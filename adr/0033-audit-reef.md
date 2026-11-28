@@ -23,15 +23,15 @@ What the journal leaves open, and this decision answers:
 
 **Three kinds, one delivered first.**
 
-| Kind | What it answers | Delivered with |
+| Kind | What it answers | Served by |
 |---|---|---|
-| `Trail` | where the trail is kept, for how long, and its state: `Ready`, the last sequence, the last hash, the hand-over's watermark | the permissive Nereid, the first slice |
-| `Export` | a person's request for a period of the trail, for an auditor | the strict Nereid |
-| `Hold` | a person's request that a period is kept beyond its retention (a legal hold) | the strict Nereid |
+| `Trail` | where the trail is kept, for how long, and its state: `Ready`, the last sequence, the last hash, the hand-over's watermark | both Nereids; the permissive one came first |
+| `Export` | a person's request for a period of the trail, for an auditor | both Nereids: the permissive one answers `Packaged` (#2422) |
+| `Hold` | a person's request that a period is kept beyond its retention (a legal hold) | both Nereids: the permissive one answers `Kept` (#2422) |
 
 One writer per field (ADR 0005): a person writes `spec`, the Nereid writes `status`. An installation has one `Trail`, named `default` and created with the Reef. `Trail.spec` holds what a person decides about the trail, its retention; how the Nereid reaches the destination (the storage account, the container, the identity that writes) is in `Mandate.spec.params` (ADR 0011). There is no separate kind for the storage while a trail has one destination; one comes when a trail has two, such as the secondary write-once storage of #2173's step 4.
 
-**A `Hold` exists because the retention ends.** The strict Nereid keeps each period for the retention and may delete it afterwards; a `Hold` keeps one period beyond that, for a lawsuit or an investigation, without raising the whole trail's retention. It creates no storage and copies nothing: the Nereid marks the objects that hold the period, so the strict Nereid writes the trail in segments, one object per range. Creating and removing a `Hold` are audited. With the permissive Nereid, which deletes nothing, a `Hold` changes nothing. An `Export` is what becomes something new: a package of the period's lines with the proof of their chain. The entries are not a kind: they are read through the Reef's read API and never written by a person.
+**A `Hold` exists because the retention ends.** The strict Nereid keeps each period for the retention and may delete it afterwards; a `Hold` keeps one period beyond that, for a lawsuit or an investigation, without raising the whole trail's retention. It creates no storage and copies nothing: the Nereid marks the objects that hold the period, so the strict Nereid writes the trail in segments, one object per range. Creating and removing a `Hold` are audited. With the permissive Nereid, which deletes nothing, a `Hold` changes nothing: it answers `Ready=True`, reason `Kept`. An `Export` is what becomes something new: a package of the period's lines with the proof of their chain. The permissive Nereid answers it `Ready=True`, reason `Packaged`, with the count of the trail's lines in the period and their SHA-256 digest in its status (0 lines while the trail awaits the hand-over). Both Nereids serve the three kinds, so the Reef has no entry in the list of kinds only some Nereids serve (#2422). The entries are not a kind: they are read through the Reef's read API and never written by a person.
 
 **The level of rigour is the Nereid the Mandate names.** Both are Nereus's own code, so they take sea names, as `doris`, `thetis` and `leagore` do: `apseudes`, the one who does not lie, and `nemertes`, the unerring one. Both join the reserved list, so no agent session gets them.
 
