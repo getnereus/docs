@@ -165,6 +165,11 @@
       "md": "adr/0032-machines-assume-a-role.md",
       "title": "Machines assume a role"
     },
+    "adr/0033-audit-reef/": {
+      "goal": "Status: Proposed (2026-11-28)",
+      "md": "adr/0033-audit-reef.md",
+      "title": "The audit Reef"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",
