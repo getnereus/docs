@@ -875,9 +875,7 @@ REVISION: 1
 DESCRIPTION: Install complete
 ```
 
-The chart does not make the API's signing key, the Secret `nereus-api-signing` that machines' tokens (ADR 0032) are signed with; `nereus init` makes it, a helm-only install does not, and every machine exchange answers 503 until it exists.
-
-Make it once, never again (a new key invalidates the tokens live): `kubectl get secret nereus-api-signing --namespace nereus-system || kubectl create secret generic nereus-api-signing --namespace nereus-system --from-file=key.pem=<(openssl genpkey -algorithm ed25519)`.
+The Nereus API holds no signing key: the machines' tokens (ADR 0032) are minted by the `pronoe` Nereid of the authentication Reef, which makes its own key when it is installed (#2395).
 
 The profile is the file `profiles/<profile>.yaml` of the chart; a name with no file fails before anything is installed, listing the profiles there are.
 
@@ -971,8 +969,6 @@ scripts/deploy/live --allow-kept-cluster --dry-run
 ### 2. Deploy and test
 
 The script fetches `origin/main`, runs `helm upgrade --install` for `nereus-reefs`, then `nereus`, from `oci://ghcr.io/getnereus/nereus/charts`, records the commit as the annotation `deploy.getnereus.dev/commit` on `nereus-system`, then runs the smoke test. The first run on a cluster names the installation, which never changes after that.
-
-Between the two charts the script makes the API's signing key, the Secret `nereus-api-signing`, when it is absent, and never replaces one (a new key invalidates the machines' tokens).
 
 ```bash
 scripts/deploy/live --allow-kept-cluster --installation-name nereus
@@ -4006,6 +4002,8 @@ nereus config set usage_machine owner-laptop
 ```
 
 From then on `nereus usage report` signs in with the machine's key and sends the machine's token, kept for ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
+
+The Nereus API hands the exchange to the `pronoe` Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without that Mandate, the exchange answers 503 with the command to run.
 
 ## Check it worked
 
@@ -9612,7 +9610,7 @@ Each Nereid comes after the Nereids of the Reefs it requires. With this profile 
 - **Secrets:** Nereid `openbao`, Mandate `default` and the vault `default` ([Keep a secret](https://docs.getnereus.dev/guides/reefs/secrets/)).
 - **Release:** Nereid `flux` and Mandate `flux` ([Release a chart](https://docs.getnereus.dev/guides/reefs/release/)).
 - **Database:** Nereid `cloudnative-pg`, which installs CloudNativePG through a Release, and Mandate `cloudnative-pg`.
-- **Authentication:** Nereid `keycloak`, its Database `keycloak` and Mandate `keycloak` ([Turn on authentication](https://docs.getnereus.dev/guides/access/authentication/)).
+- **Authentication:** Nereid `keycloak`, its Database `keycloak` and Mandate `keycloak` ([Turn on authentication](https://docs.getnereus.dev/guides/access/authentication/)); Nereid `pronoe` and its Mandate `pronoe`, not the default, which serve the machine token exchange the Nereus API delegates ([#2395](https://github.com/getnereus/nereus/issues/2395)).
 - **The entrance:** the Gateway API CRDs, Istio through the release Reef and the Gateway `istio-system/ingress` ([#951](https://github.com/getnereus/nereus/issues/951)).
 - **Portal:** Nereid and Mandate `nereus-portal`, after the entrance ([#896](https://github.com/getnereus/nereus/issues/896)).
 - **Metrics:** Nereid and Mandate `victoriametrics` ([Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics/)).
@@ -9914,7 +9912,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | teams | `Team` and `Member` on the tenancy tree. [#1646](https://github.com/getnereus/nereus/issues/1646) | [built] |
 | presentations | A deck kept by the platform and a Session to follow. [ADR 0028](https://docs.getnereus.dev/adr/0028-presentations-reef/) | [built] |
 | authorization | `Role` and `Binding`, asked before every read and write. [ADR 0027](https://docs.getnereus.dev/adr/0027-teams-roles-and-users/) | [built] |
-| authentication | The `pronoe` Nereid: a Machine's signed assertion exchanged for a token of ten minutes; the Nereus API delegates to it next. [#2395](https://github.com/getnereus/nereus/issues/2395) | [built] |
+| authentication | The `pronoe` Nereid: a Machine's signed assertion exchanged for a token of ten minutes: the Nereus API delegates `POST /v1/machines/<name>/token` to it and verifies its tokens by its JWKS, with no signing key of its own; in the profile internal-developer-platform. [#2395](https://github.com/getnereus/nereus/issues/2395) | [built] |
 
 ## Building Nereids and the platform
 

@@ -7574,7 +7574,7 @@
 </tr>
 <tr>
 <td>authentication</td>
-<td>The <code>pronoe</code> Nereid: a Machine's signed assertion exchanged for a token of ten minutes; the Nereus API delegates to it next. <a href="https://github.com/getnereus/nereus/issues/2395">#2395</a></td>
+<td>The <code>pronoe</code> Nereid: a Machine's signed assertion exchanged for a token of ten minutes: the Nereus API delegates <code>POST /v1/machines/&lt;name&gt;/token</code> to it and verifies its tokens by its JWKS, with no signing key of its own; in the profile internal-developer-platform. <a href="https://github.com/getnereus/nereus/issues/2395">#2395</a></td>
 <td><span class="chip built">built</span></td>
 </tr>
 </tbody>

@@ -66,7 +66,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | teams | `Team` and `Member` on the tenancy tree. [#1646](https://github.com/getnereus/nereus/issues/1646) | [built] |
 | presentations | A deck kept by the platform and a Session to follow. [ADR 0028](../adr/0028-presentations-reef.md) | [built] |
 | authorization | `Role` and `Binding`, asked before every read and write. [ADR 0027](../adr/0027-teams-roles-and-users.md) | [built] |
-| authentication | The `pronoe` Nereid: a Machine's signed assertion exchanged for a token of ten minutes; the Nereus API delegates to it next. [#2395](https://github.com/getnereus/nereus/issues/2395) | [built] |
+| authentication | The `pronoe` Nereid: a Machine's signed assertion exchanged for a token of ten minutes: the Nereus API delegates `POST /v1/machines/<name>/token` to it and verifies its tokens by its JWKS, with no signing key of its own; in the profile internal-developer-platform. [#2395](https://github.com/getnereus/nereus/issues/2395) | [built] |
 
 ## Building Nereids and the platform
 

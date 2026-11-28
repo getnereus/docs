@@ -3,10 +3,10 @@
   "command": "make --no-print-directory shellcheck",
   "result": "pass",
   "exit": 0,
-  "seconds": 21,
+  "seconds": 19,
   "passed": 0,
   "failed": 0,
   "failure": null,
-  "commit": "09966036",
-  "started": "2026-11-28T21:30:14Z"
+  "commit": "f406b730",
+  "started": "2026-11-28T22:06:48Z"
 }

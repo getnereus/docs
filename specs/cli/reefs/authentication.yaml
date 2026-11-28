@@ -243,7 +243,7 @@ slides:
       - "**Apply it:** [nereus nereid apply](../core.html#nereid-apply) `pronoe`, which makes its signing key once, in the Secret `nereus-sts-signing`"
       - "**Bind it:** [nereus mandate apply](../core.html#mandate-apply) `pronoe --reef authentication --nereid pronoe`, never the Reef's default: the login keeps its own"
     notes: |-
-      **The machine token exchange of ADR 0032** (#2395): pronoe verifies a Machine's signed assertion and mints a token of ten minutes (`iss` `nereus-sts`), on a port only the Nereus API reaches. It publishes `status.sts` on its Mandate, and the exchange takes only the Mandates whose status holds it (ADR 0017). `Machine` stays in core: the API passes its public key, so pronoe reads no core object. No new command.
+      **The machine token exchange of ADR 0032** (#2395): in one call, pronoe verifies a Machine's signed assertion and only then mints a token of ten minutes (`iss` `nereus-sts`); only the Nereus API may call it, told by its ServiceAccount token through a TokenReview. It publishes `status.sts` on its Mandate, and the exchange takes only the Mandates whose status holds it (ADR 0017). `Machine` stays in core: the API passes its public key, so pronoe reads no core object. No new command.
     pt:
       topic: "mandate"
       message: "O token de uma máquina vem do Nereid {nereid:pronoe}"
@@ -252,7 +252,7 @@ slides:
         - "**Aplique:** [nereus nereid apply](../core.html#nereid-apply) `pronoe`, que faz a sua chave de assinatura uma vez, no Secret `nereus-sts-signing`"
         - "**Vincule:** [nereus mandate apply](../core.html#mandate-apply) `pronoe --reef authentication --nereid pronoe`, nunca o padrão do Reef: o login mantém o seu"
       notes: |-
-        **A troca de tokens de máquina do ADR 0032** (#2395): a pronoe verifica a asserção assinada de uma Machine e emite um token de dez minutos (`iss` `nereus-sts`), numa porta que só a API do Nereus alcança. Publica `status.sts` no seu Mandate, e a troca considera só os Mandates cujo status o tem (ADR 0017). `Machine` fica no core: a API passa a sua chave pública, então a pronoe não lê nenhum objeto do core. Nenhum comando novo.
+        **A troca de tokens de máquina do ADR 0032** (#2395): numa só chamada, a pronoe verifica a asserção assinada de uma Machine e só então emite um token de dez minutos (`iss` `nereus-sts`); só a API do Nereus pode chamá-la, reconhecida pelo token da sua ServiceAccount num TokenReview. Publica `status.sts` no seu Mandate, e a troca considera só os Mandates cujo status o tem (ADR 0017). `Machine` fica no core: a API passa a sua chave pública, então a pronoe não lê nenhum objeto do core. Nenhum comando novo.
 
   - name: app-register
     act: platform

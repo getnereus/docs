@@ -30,7 +30,7 @@ Each Nereid comes after the Nereids of the Reefs it requires. With this profile 
 - **Secrets:** Nereid `openbao`, Mandate `default` and the vault `default` ([Keep a secret](../guides/reefs/secrets.md)).
 - **Release:** Nereid `flux` and Mandate `flux` ([Release a chart](../guides/reefs/release.md)).
 - **Database:** Nereid `cloudnative-pg`, which installs CloudNativePG through a Release, and Mandate `cloudnative-pg`.
-- **Authentication:** Nereid `keycloak`, its Database `keycloak` and Mandate `keycloak` ([Turn on authentication](../guides/access/authentication.md)).
+- **Authentication:** Nereid `keycloak`, its Database `keycloak` and Mandate `keycloak` ([Turn on authentication](../guides/access/authentication.md)); Nereid `pronoe` and its Mandate `pronoe`, not the default, which serve the machine token exchange the Nereus API delegates ([#2395](https://github.com/getnereus/nereus/issues/2395)).
 - **The entrance:** the Gateway API CRDs, Istio through the release Reef and the Gateway `istio-system/ingress` ([#951](https://github.com/getnereus/nereus/issues/951)).
 - **Portal:** Nereid and Mandate `nereus-portal`, after the entrance ([#896](https://github.com/getnereus/nereus/issues/896)).
 - **Metrics:** Nereid and Mandate `victoriametrics` ([Collect metrics](../guides/reefs/metrics.md)).

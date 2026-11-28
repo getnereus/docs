@@ -114,6 +114,8 @@ nereus config set usage_machine owner-laptop
 
 From then on `nereus usage report` signs in with the machine's key and sends the machine's token, kept for ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
 
+The Nereus API hands the exchange to the `pronoe` Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without that Mandate, the exchange answers 503 with the command to run.
+
 ## Check it worked
 
 `nereus usage get weekly` shows the share you reported, its forecast, and today never below zero after a reset.

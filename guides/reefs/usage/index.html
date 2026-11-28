@@ -7519,6 +7519,7 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span 
 nereus<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>usage_machine<span class="w"> </span>owner-laptop
 </code></pre></div>
 <p>From then on <code>nereus usage report</code> signs in with the machine's key and sends the machine's token, kept for ten minutes at <code>~/.local/state/nereus/machines/owner-laptop.token</code>. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. <code>nereus machine create owner-laptop</code> makes a missing key.</p>
+<p>The Nereus API hands the exchange to the <code>pronoe</code> Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without that Mandate, the exchange answers 503 with the command to run.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><code>nereus usage get weekly</code> shows the share you reported, its forecast, and today never below zero after a reset.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>get<span class="w"> </span>weekly
