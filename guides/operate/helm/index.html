@@ -7502,6 +7502,8 @@ STATUS: deployed
 REVISION: 1
 DESCRIPTION: Install complete
 </code></pre></div>
+<p>The chart does not make the API's signing key, the Secret <code>nereus-api-signing</code> that machines' tokens (ADR 0032) are signed with; <code>nereus init</code> makes it, a helm-only install does not, and every machine exchange answers 503 until it exists.</p>
+<p>Make it once, never again (a new key invalidates the tokens live): <code>kubectl get secret nereus-api-signing --namespace nereus-system || kubectl create secret generic nereus-api-signing --namespace nereus-system --from-file=key.pem=&lt;(openssl genpkey -algorithm ed25519)</code>.</p>
 <p>The profile is the file <code>profiles/&lt;profile&gt;.yaml</code> of the chart; a name with no file fails before anything is installed, listing the profiles there are.</p>
 <p>The metrics Reef scrapes every 30s; <code>--set metrics.scrapeInterval=15s</code> changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate (<a href="https://github.com/getnereus/nereus/issues/2199">#2199</a>). Any other value fails the chart.</p>
 <h3 id="4-remove-the-ca-key">4. Remove the CA key<a class="headerlink" href="#4-remove-the-ca-key" title="Permanent link">&para;</a></h3>

@@ -46,9 +46,9 @@ The API's signing key is a secret of its own, made at install and rotated by a c
 
 **The exchange sits behind a Nereid's contract** (owner, 2026-11-28). Checking an assertion, keeping a signing key and minting tokens is authentication, which the platform delivers through a Nereid of the `authentication` Reef, not through core. In this first slice the API runs it in process, behind two calls shaped like a Nereid's contract: `verify(assertion) -> machine` and `mint(machine, user, role) -> token`. Nothing else in the API touches the key or the claims, so moving the exchange out changes no route and no client.
 
-**A request with a machine token.** The verifier tells the two tokens apart by `iss`. A machine token gives a `Principal` with the machine and the User; every check asks both: the route's question is checked for `machine:<name>` (through its binding) and for the User, and is allowed only when both answer yes. The usage routes key the window by the User, so the machine's report lands in the person's window, the same one the portal shows. The emergency exit of `api/authorization.py` (a token in `nereus-admins`) never applies to a machine token.
+**A request with a machine token.** The verifier tells the two tokens apart by `iss`. A machine token gives a `Principal` with the machine and the User; every check asks both: the route's question is checked for `machine:<name>` (through its binding) and for the User, and is allowed only when both answer yes. The usage routes key the window by `server.who(principal)`, and a machine principal carries its User's username, so the machine's report lands in the person's window, the same one the portal shows. The emergency exit of `api/authorization.py` (a token in `nereus-admins`) never applies to a machine token.
 
-**The first role is `usage-reporter`**: one rule, `usage:windows:report`. The CLI reports with the machine when `nereus config` names one for usage (`usage.machine: owner-laptop`), else with the person's token as today. It keeps the machine's token until a minute before it expires, beside the usage cache, under the same lock.
+**The first role is `usage-reporter`**: one rule, `usage:windows:report`. The CLI reports with the machine when `nereus config` names one for usage (`usage_machine owner-laptop`, a flat key as the others), else with the person's token as today. It keeps the machine's token until a minute before it expires, beside the usage cache, under the same lock.
 
 **Audit.** The API logs every exchange (machine, User, role, node, allowed or why not) and every request made with a machine token with both names, to the audit journal of #2385 when it exists.
 
@@ -61,7 +61,7 @@ The thin slice first, end to end, then the rest:
 1. `Machine` in core, `nereus machine create|get|list|delete`, the key on disk.
 2. `machine` as a Binding subject, in the API and the OpenFGA model, with the no-escalation rule.
 3. The exchange route and the API's signing key; the verifier accepts machine tokens, the check asks both subjects.
-4. `nereus usage report` with `usage.machine`; the owner's status line switches to it.
+4. `nereus usage report` with `usage_machine`; the owner's status line switches to it.
 5. `rotate`, the audit lines, the docs page.
 
 Metrics (#1565 step 7 onwards) reuse the same `Machine` and exchange: `--machine` on a source becomes a binding of a sender role.
@@ -89,12 +89,12 @@ Settled while writing, after a builder's read (2026-11-28); each can be changed 
 
 - **Names are global**, like other core objects: `owner-laptop` taken by one person is refused (409) to another, who picks another name. The subject is `machine:<name>`.
 - **A machine's role holds concrete rules only** in this slice: no `*` in a rule bound to a machine, so the no-escalation check is one `/v1/check` question per rule, asked for the User at the binding's node.
-- **The check path:** `/v1/check` takes the subject as `machine:<name>` beside `user:<name>`; the `Binding` gains `spec.subject.machine`, and the `openfga` Nereid writes its tuple as for the other subjects. A person's request asks exactly what it asks today; only a machine token asks twice (the machine, then the User).
+- **The check path:** `/v1/check` takes the subject as `machine:<name>` beside `user:<name>`; the `Binding` gains `spec.machine`, flat beside `spec.team` and `spec.user`, and the `openfga` Nereid writes its tuple as for the other subjects. A person's request asks exactly what it asks today; only a machine token asks twice (the machine, then the User).
 - **The usage routes:** they are `anyone` today (any token with a User), and stay so for people. For a machine token `anyone` is not enough: the machine's role must cover the route's reef, kind and verb. The window's PUT declares the verb `report`, the word of the CLI and of the role's rule; its node is the instance.
 - **The `Principal`** gains `machine` and `actor` (the User's name), with no groups. The User is read by name; a User deleted or unlinked fails the next exchange (403) and the next request with a live token.
 - **The API's signing key** is a Secret the install writes (`nereus init`, and the k3d dev path), never the API at runtime. `rotate` adds a new `kid`, publishes both, and drops the old one after the token's lifetime.
 - **The `jti` memory** is in the API's process: a restart forgets the last two minutes, and a replayed assertion only gets the same machine the same token, so it is accepted.
-- **`nereus machine create`** calls its own route (`/v1/machines`), which writes `spec.user` from the token; `status.lastExchangeTime` is written at most every five minutes.
+- **`nereus machine create`** calls its own route (`/v1/core/machines`), which writes `spec.user` from the token; `status.lastExchangeTime` is written at most every five minutes.
 
 ## Open questions
 

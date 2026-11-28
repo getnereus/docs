@@ -22,6 +22,8 @@ scripts/deploy/live --allow-kept-cluster --dry-run
 
 The script fetches `origin/main`, runs `helm upgrade --install` for `nereus-reefs`, then `nereus`, from `oci://ghcr.io/getnereus/nereus/charts`, records the commit as the annotation `deploy.getnereus.dev/commit` on `nereus-system`, then runs the smoke test. The first run on a cluster names the installation, which never changes after that.
 
+Between the two charts the script makes the API's signing key, the Secret `nereus-api-signing`, when it is absent, and never replaces one (a new key invalidates the machines' tokens).
+
 ```bash
 scripts/deploy/live --allow-kept-cluster --installation-name nereus
 ```

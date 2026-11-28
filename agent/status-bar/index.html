@@ -7365,6 +7365,7 @@
 <span class="go">  Weekly quota: 16% used, resets Mon 09/11 01:00, target 100%</span>
 </code></pre></div>
 <h2 id="where-it-lives">Where it lives<a class="headerlink" href="#where-it-lives" title="Permanent link">&para;</a></h2>
+<p>When <code>usage_machine</code> is set (<code>nereus config set usage_machine &lt;name&gt;</code>), the report behind the bar sends with that machine's token (ADR 0032, <code>cli/src/nereus/machine_session.py</code>) instead of the login's. A missing key or a refused exchange fails the send like any other: the cache marks <code>sendFailing</code>, keeps the real text in <code>lastError</code> and backs off as usual. The fix is <code>nereus machine create &lt;name&gt;</code> for a missing key, <code>nereus machine get &lt;name&gt;</code> and the role's binding for a refusal.</p>
 <p>The bar is the owner's own tooling, not part of Nereus: <code>scripts/bin/claude-status-line</code>, <code>claude-usage-plan</code> and <code>claude-usage-forecast</code> in the owner's dotfiles repository, set up by its <code>statusline-setup</code> skill.</p>
 <p>To choose which limits appear:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>claude-status-line-limits<span class="w"> </span>--show<span class="w"> </span>weekly

@@ -875,6 +875,10 @@ REVISION: 1
 DESCRIPTION: Install complete
 ```
 
+The chart does not make the API's signing key, the Secret `nereus-api-signing` that machines' tokens (ADR 0032) are signed with; `nereus init` makes it, a helm-only install does not, and every machine exchange answers 503 until it exists.
+
+Make it once, never again (a new key invalidates the tokens live): `kubectl get secret nereus-api-signing --namespace nereus-system || kubectl create secret generic nereus-api-signing --namespace nereus-system --from-file=key.pem=<(openssl genpkey -algorithm ed25519)`.
+
 The profile is the file `profiles/<profile>.yaml` of the chart; a name with no file fails before anything is installed, listing the profiles there are.
 
 The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)). Any other value fails the chart.
@@ -967,6 +971,8 @@ scripts/deploy/live --allow-kept-cluster --dry-run
 ### 2. Deploy and test
 
 The script fetches `origin/main`, runs `helm upgrade --install` for `nereus-reefs`, then `nereus`, from `oci://ghcr.io/getnereus/nereus/charts`, records the commit as the annotation `deploy.getnereus.dev/commit` on `nereus-system`, then runs the smoke test. The first run on a cluster names the installation, which never changes after that.
+
+Between the two charts the script makes the API's signing key, the Secret `nereus-api-signing`, when it is absent, and never replaces one (a new key invalidates the machines' tokens).
 
 ```bash
 scripts/deploy/live --allow-kept-cluster --installation-name nereus
@@ -3988,6 +3994,19 @@ Next steps:
 jq '.figures.forecast' ~/.local/state/nereus/usage/weekly.json
 ```
 
+### 6. Report with a machine
+
+A status line that runs unattended can report as a machine (ADR 0032) instead of your login, so an expired login never stops it. The machine holds a key made on the computer, and the role `usage-reporter` lets it do one thing: report your windows.
+
+```bash
+nereus machine create owner-laptop
+nereus authorization role create usage-reporter --rule usage:windows:report
+nereus authorization binding create --role usage-reporter --machine owner-laptop
+nereus config set usage_machine owner-laptop
+```
+
+From then on `nereus usage report` signs in with the machine's key and sends the machine's token, kept for ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
+
 ## Check it worked
 
 `nereus usage get weekly` shows the share you reported, its forecast, and today never below zero after a reset.
@@ -4825,6 +4844,8 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus profile apply internal-developer-platform`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#nereid-apply) openfga answers who may do what
 - [`nereus user create ana`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#user-create) A person is one User, whatever the login
 - [`nereus user list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#user-list) Every User, and how many identities each has
+- [`nereus machine create owner-laptop`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#machine-create) A machine is a key pair its person registers
+- [`nereus machine list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#machine-list) Every machine, and the User who answers for it
 - [`nereus authorization role list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#role-list) One built-in role, four examples to edit
 - [`nereus authorization role get team-lead`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#role-get) A role is a list of rules: Reef, kinds, verbs
 - [`nereus authorization role create release-manager`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#role-create) A new role takes the words the CLI already uses
@@ -4905,6 +4926,37 @@ nereus user list
 NAME   EMAIL              IDENTITIES  AGE
 ana    ana@example.com    1           2m
 bruno  bruno@example.com  0           1m
+```
+
+### machine-create
+
+Ana registers her laptop: the private key stays on it.
+
+```bash
+nereus machine create owner-laptop
+```
+
+``` { .text .output title="output" }
+✓ core/machines/owner-laptop created (key 3f9a1c0b7d2e4a68)
+
+The private key is at <key file>, mode 0600, and never leaves this machine.
+
+Next steps:
+
+  nereus machine get owner-laptop
+```
+
+### machine-list
+
+The machines of this instance.
+
+```bash
+nereus machine list
+```
+
+``` { .text .output title="output" }
+NAME          USER  KEY               AGE
+owner-laptop  ana   3f9a1c0b7d2e4a68  1m
 ```
 
 ### role-list

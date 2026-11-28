@@ -296,6 +296,62 @@ slides:
 
         **As listas são alfabéticas** e aceitam `--sort-by` e `--output` (ADR 0013, convenções de comando).
 
+  - name: machine-create
+    act: people
+    topic: "machine create"
+    status: built
+    issue: 2400
+    message: "A machine is a key pair its person registers"
+    accent: "a key pair"
+    terminal:
+      steps:
+        - comment: "Ana registers her laptop: the private key stays on it"
+          run: "nereus machine create owner-laptop"
+          output: |-
+            ✓ core/machines/owner-laptop created (key 3f9a1c0b7d2e4a68)
+
+            The private key is at <key file>, mode 0600, and never leaves this machine.
+
+            Next steps:
+
+              nereus machine get owner-laptop
+    notes: |-
+      **`Machine` is a kind of core** (ADR 0032, machines assume a role): the command makes an Ed25519 key on this machine and registers only the public key, as a JWK with its `kid`.
+
+      **The User who answers for the machine is Ana's,** written by the API from her token, never from the request: only she, or an administrator, deletes it.
+    pt:
+      topic: "machine create"
+      message: "Uma máquina é um par de chaves que a sua pessoa registra"
+      accent: "um par de chaves"
+      notes: |-
+        **`Machine` é um kind do core** (ADR 0032, máquinas assumem um papel): o comando faz uma chave Ed25519 nesta máquina e registra só a chave pública, como um JWK com o seu `kid`.
+
+        **O User que responde pela máquina é a Ana,** escrito pela API a partir do token dela, nunca do pedido: só ela, ou um administrador, a apaga.
+
+  - name: machine-list
+    act: people
+    topic: "machine list"
+    status: built
+    issue: 2400
+    message: "Every machine, and the User who answers for it"
+    accent: "who answers for it"
+    terminal:
+      steps:
+        - comment: "The machines of this instance"
+          run: "nereus machine list"
+          output: |-
+            NAME          USER  KEY               AGE
+            owner-laptop  ana   3f9a1c0b7d2e4a68  1m
+    dependsOn: [machine-create]
+    notes: |-
+      **`KEY` is the key id (`kid`) of the registered public key.**
+    pt:
+      topic: "machine list"
+      message: "Toda máquina, e o User que responde por ela"
+      accent: "que responde por ela"
+      notes: |-
+        **`KEY` é o id (`kid`) da chave pública registrada.**
+
   - name: role-list
     act: roles
     topic: "role list"

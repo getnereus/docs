@@ -101,6 +101,19 @@ Next steps:
 jq '.figures.forecast' ~/.local/state/nereus/usage/weekly.json
 ```
 
+### 6. Report with a machine
+
+A status line that runs unattended can report as a machine (ADR 0032) instead of your login, so an expired login never stops it. The machine holds a key made on the computer, and the role `usage-reporter` lets it do one thing: report your windows.
+
+```bash
+nereus machine create owner-laptop
+nereus authorization role create usage-reporter --rule usage:windows:report
+nereus authorization binding create --role usage-reporter --machine owner-laptop
+nereus config set usage_machine owner-laptop
+```
+
+From then on `nereus usage report` signs in with the machine's key and sends the machine's token, kept for ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
+
 ## Check it worked
 
 `nereus usage get weekly` shows the share you reported, its forecast, and today never below zero after a reset.

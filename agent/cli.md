@@ -169,7 +169,7 @@ nereus config set check_interval 24h
 | `-j` | `--project` |
 | `-k` | `--kind` |
 | `-l` | `--local` |
-| `-m` | `--email`, `--match`, `--messaging-url` |
+| `-m` | `--email`, `--machine`, `--match`, `--messaging-url` |
 | `-n` | `--name`, `--naming-override`, `--nereid` |
 | `-N` | `--display-name`, `--installation-name` |
 | `-O` | `--orange`, `--organization` |

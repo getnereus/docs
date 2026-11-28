@@ -2485,6 +2485,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-report-with-a-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Report with a machine
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7337,6 +7348,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-report-with-a-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Report with a machine
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7452,6 +7474,14 @@ Next steps:
 <p><code>report</code> keeps a local cache, one JSON file per window under <code>~/.local/state/nereus/usage/</code>, and sends at most every 3 minutes (<code>nereus config set usage_send_interval &lt;interval&gt;</code> changes it, at least <code>1m</code>), so a status line can run it on every reading and read the figures back with <code>jq</code>. Offline, the cache keeps the reading and <code>get</code> answers from it, marked <code>local</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>jq<span class="w"> </span><span class="s1">'.figures.forecast'</span><span class="w"> </span>~/.local/state/nereus/usage/weekly.json
 </code></pre></div>
+<h3 id="6-report-with-a-machine">6. Report with a machine<a class="headerlink" href="#6-report-with-a-machine" title="Permanent link">&para;</a></h3>
+<p>A status line that runs unattended can report as a machine (ADR 0032) instead of your login, so an expired login never stops it. The machine holds a key made on the computer, and the role <code>usage-reporter</code> lets it do one thing: report your windows.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>machine<span class="w"> </span>create<span class="w"> </span>owner-laptop
+nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>usage-reporter<span class="w"> </span>--rule<span class="w"> </span>usage:windows:report
+nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>--role<span class="w"> </span>usage-reporter<span class="w"> </span>--machine<span class="w"> </span>owner-laptop
+nereus<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>usage_machine<span class="w"> </span>owner-laptop
+</code></pre></div>
+<p>From then on <code>nereus usage report</code> signs in with the machine's key and sends the machine's token, kept for ten minutes at <code>~/.local/state/nereus/machines/owner-laptop.token</code>. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. <code>nereus machine create owner-laptop</code> makes a missing key.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><code>nereus usage get weekly</code> shows the share you reported, its forecast, and today never below zero after a reset.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>get<span class="w"> </span>weekly

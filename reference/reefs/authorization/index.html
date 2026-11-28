@@ -3229,6 +3229,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#machine-create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        machine-create
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#machine-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        machine-list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#role-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7534,6 +7556,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#machine-create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        machine-create
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#machine-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        machine-list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#role-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7814,6 +7858,10 @@
   A person is one User, whatever the login</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#user-list"><code>nereus user list</code></a><br>
   Every User, and how many identities each has</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#machine-create"><code>nereus machine create owner-laptop</code></a><br>
+  A machine is a key pair its person registers</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#machine-list"><code>nereus machine list</code></a><br>
+  Every machine, and the User who answers for it</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#role-list"><code>nereus authorization role list</code></a><br>
   One built-in role, four examples to edit</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#role-get"><code>nereus authorization role get team-lead</code></a><br>
@@ -7892,6 +7940,25 @@ Next steps:
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME   EMAIL              IDENTITIES  AGE
 ana    ana@example.com    1           2m
 bruno  bruno@example.com  0           1m
+</code></pre></div>
+<h3 id="machine-create">machine-create<a class="headerlink" href="#machine-create" title="Permanent link">&para;</a></h3>
+<p>Ana registers her laptop: the private key stays on it.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>machine<span class="w"> </span>create<span class="w"> </span>owner-laptop
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/machines/owner-laptop created (key 3f9a1c0b7d2e4a68)
+
+The private key is at &lt;key file&gt;, mode 0600, and never leaves this machine.
+
+Next steps:
+
+  nereus machine get owner-laptop
+</code></pre></div>
+<h3 id="machine-list">machine-list<a class="headerlink" href="#machine-list" title="Permanent link">&para;</a></h3>
+<p>The machines of this instance.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>machine<span class="w"> </span>list
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME          USER  KEY               AGE
+owner-laptop  ana   3f9a1c0b7d2e4a68  1m
 </code></pre></div>
 <h3 id="role-list">role-list<a class="headerlink" href="#role-list" title="Permanent link">&para;</a></h3>
 <p>The roles of this instance.</p>

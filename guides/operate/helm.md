@@ -69,6 +69,10 @@ REVISION: 1
 DESCRIPTION: Install complete
 ```
 
+The chart does not make the API's signing key, the Secret `nereus-api-signing` that machines' tokens (ADR 0032) are signed with; `nereus init` makes it, a helm-only install does not, and every machine exchange answers 503 until it exists.
+
+Make it once, never again (a new key invalidates the tokens live): `kubectl get secret nereus-api-signing --namespace nereus-system || kubectl create secret generic nereus-api-signing --namespace nereus-system --from-file=key.pem=<(openssl genpkey -algorithm ed25519)`.
+
 The profile is the file `profiles/<profile>.yaml` of the chart; a name with no file fails before anything is installed, listing the profiles there are.
 
 The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)). Any other value fails the chart.

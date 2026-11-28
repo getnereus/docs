@@ -53,6 +53,8 @@ $ claude-usage-plan
 
 ## Where it lives
 
+When `usage_machine` is set (`nereus config set usage_machine <name>`), the report behind the bar sends with that machine's token (ADR 0032, `cli/src/nereus/machine_session.py`) instead of the login's. A missing key or a refused exchange fails the send like any other: the cache marks `sendFailing`, keeps the real text in `lastError` and backs off as usual. The fix is `nereus machine create <name>` for a missing key, `nereus machine get <name>` and the role's binding for a refusal.
+
 The bar is the owner's own tooling, not part of Nereus: `scripts/bin/claude-status-line`, `claude-usage-plan` and `claude-usage-forecast` in the owner's dotfiles repository, set up by its `statusline-setup` skill.
 
 To choose which limits appear:

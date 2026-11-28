@@ -8,6 +8,8 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus profile apply internal-developer-platform`](../../specs/cli/reefs/authorization.html#nereid-apply) openfga answers who may do what
 - [`nereus user create ana`](../../specs/cli/reefs/authorization.html#user-create) A person is one User, whatever the login
 - [`nereus user list`](../../specs/cli/reefs/authorization.html#user-list) Every User, and how many identities each has
+- [`nereus machine create owner-laptop`](../../specs/cli/reefs/authorization.html#machine-create) A machine is a key pair its person registers
+- [`nereus machine list`](../../specs/cli/reefs/authorization.html#machine-list) Every machine, and the User who answers for it
 - [`nereus authorization role list`](../../specs/cli/reefs/authorization.html#role-list) One built-in role, four examples to edit
 - [`nereus authorization role get team-lead`](../../specs/cli/reefs/authorization.html#role-get) A role is a list of rules: Reef, kinds, verbs
 - [`nereus authorization role create release-manager`](../../specs/cli/reefs/authorization.html#role-create) A new role takes the words the CLI already uses
@@ -88,6 +90,37 @@ nereus user list
 NAME   EMAIL              IDENTITIES  AGE
 ana    ana@example.com    1           2m
 bruno  bruno@example.com  0           1m
+```
+
+### machine-create
+
+Ana registers her laptop: the private key stays on it.
+
+```bash
+nereus machine create owner-laptop
+```
+
+``` { .text .output title="output" }
+✓ core/machines/owner-laptop created (key 3f9a1c0b7d2e4a68)
+
+The private key is at <key file>, mode 0600, and never leaves this machine.
+
+Next steps:
+
+  nereus machine get owner-laptop
+```
+
+### machine-list
+
+The machines of this instance.
+
+```bash
+nereus machine list
+```
+
+``` { .text .output title="output" }
+NAME          USER  KEY               AGE
+owner-laptop  ana   3f9a1c0b7d2e4a68  1m
 ```
 
 ### role-list
