@@ -7442,6 +7442,7 @@
 <h2 id="internal-developer-platform">internal-developer-platform<a class="headerlink" href="#internal-developer-platform" title="Permanent link">&para;</a></h2>
 <p>Each Nereid comes after the Nereids of the Reefs it requires. With this profile the instance offers sign-in, so <code>nereus status</code>, <code>reef</code> and <code>nereid</code> read through the Nereus API with your token.</p>
 <ul>
+<li><strong>Audit:</strong> Nereid and Mandate <code>apseudes</code>, first, since it requires no Reef: it keeps the trail on its own volume and answers the Trail <code>default</code>, <code>Ready=False</code> until the CLI hands its journal over (<a href="https://github.com/getnereus/nereus/issues/2405">#2405</a>, <a href="../../adr/0033-audit-reef/">ADR 0033</a>).</li>
 <li><strong>Secrets:</strong> Nereid <code>openbao</code>, Mandate <code>default</code> and the vault <code>default</code> (<a href="../../guides/reefs/secrets/">Keep a secret</a>).</li>
 <li><strong>Release:</strong> Nereid <code>flux</code> and Mandate <code>flux</code> (<a href="../../guides/reefs/release/">Release a chart</a>).</li>
 <li><strong>Database:</strong> Nereid <code>cloudnative-pg</code>, which installs CloudNativePG through a Release, and Mandate <code>cloudnative-pg</code>.</li>

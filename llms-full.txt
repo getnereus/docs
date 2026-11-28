@@ -4669,12 +4669,20 @@ The run ends with `✓ azure exchanged its token as tailwind-cloud-provisioner`.
 
 Source: https://docs.getnereus.dev/reference/reefs/audit.md
 
-Every command that reads where the installation's audit trail is kept and its state.
+Every command that reads where the installation's audit trail is kept, and asks for a period of it to be held or exported.
 
 ## Commands
 
 - [`nereus audit trail list`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#trail-list) list shows who keeps the trail and how far it goes
 - [`nereus audit trail get default`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#trail-get) get shows one Trail in the same columns
+- [`nereus audit hold apply`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-apply) apply asks for a period to be kept beyond the retention
+- [`nereus audit hold list`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-list) list shows each period and whether its Nereid keeps it
+- [`nereus audit hold get case-0001`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-get) get shows one Hold, why it is kept and what its Nereid says
+- [`nereus audit hold delete case-0001`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-delete) delete ends the Hold, never a line of the trail
+- [`nereus audit export apply`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-apply) apply asks for a period packaged for an auditor
+- [`nereus audit export list`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-list) list shows each period and whether its package exists
+- [`nereus audit export get q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-get) get shows one Export and its package
+- [`nereus audit export delete q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-delete) delete ends the request, never a line of the trail
 
 ## Examples
 
@@ -4702,6 +4710,119 @@ nereus audit trail get default
 ``` { .text .output title="output" }
 NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER
 default  reference-audit  True   0         -     -
+```
+
+### hold-apply
+
+hold.yaml: a Hold of audit.getnereus.dev/v1alpha1, case-0001, from 2026-01-01 to 2026-03-31, with its reason.
+
+```bash
+nereus audit hold apply \
+  --from-file hold.yaml
+```
+
+``` { .text .output title="output" }
+✓ audit/holds/case-0001 created
+```
+
+### hold-list
+
+nemertes, with no destination in its Mandate's params.
+
+```bash
+nereus audit hold list
+```
+
+``` { .text .output title="output" }
+NAME       FROM        TO          READY  REASON
+case-0001  2026-01-01  2026-03-31  False  NoDestination
+```
+
+### hold-get
+
+The Hold case-0001.
+
+```bash
+nereus audit hold get case-0001
+```
+
+``` { .text .output title="output" }
+Name:     case-0001
+Path:     audit/holds/case-0001
+From:     2026-01-01
+To:       2026-03-31
+Why:      case 0001, kept until it closes
+Ready:    False (NoDestination)
+Message:  nemertes keeps nothing: its Mandate's params name no destination; name one with 'nereus mandate apply <name> --reef audit --nereid nemertes --default --param destination=<scheme>://<where>'
+```
+
+### hold-delete
+
+The case closed.
+
+```bash
+nereus audit hold delete case-0001
+```
+
+``` { .text .output title="output" }
+✓ audit/holds/case-0001 deleted
+```
+
+### export-apply
+
+export.yaml: an Export of audit.getnereus.dev/v1alpha1, q1-2026, from 2026-01-01 to 2026-03-31.
+
+```bash
+nereus audit export apply \
+  --from-file export.yaml
+```
+
+``` { .text .output title="output" }
+✓ audit/exports/q1-2026 created
+```
+
+### export-list
+
+nemertes, with no destination in its Mandate's params.
+
+```bash
+nereus audit export list
+```
+
+``` { .text .output title="output" }
+NAME     FROM        TO          READY  REASON
+q1-2026  2026-01-01  2026-03-31  False  NoDestination
+```
+
+### export-get
+
+The Export q1-2026.
+
+```bash
+nereus audit export get q1-2026
+```
+
+``` { .text .output title="output" }
+Name:     q1-2026
+Path:     audit/exports/q1-2026
+From:     2026-01-01
+To:       2026-03-31
+Ready:    False (NoDestination)
+Message:  nemertes keeps nothing: its Mandate's params name no destination; name one with 'nereus mandate apply <name> --reef audit --nereid nemertes --default --param destination=<scheme>://<where>'
+Address:  -
+Digest:   -
+```
+
+### export-delete
+
+The auditor has it.
+
+```bash
+nereus audit export delete q1-2026
+```
+
+``` { .text .output title="output" }
+✓ audit/exports/q1-2026 deleted
 ```
 
 # authentication
@@ -9487,6 +9608,7 @@ The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 
 
 Each Nereid comes after the Nereids of the Reefs it requires. With this profile the instance offers sign-in, so `nereus status`, `reef` and `nereid` read through the Nereus API with your token.
 
+- **Audit:** Nereid and Mandate `apseudes`, first, since it requires no Reef: it keeps the trail on its own volume and answers the Trail `default`, `Ready=False` until the CLI hands its journal over ([#2405](https://github.com/getnereus/nereus/issues/2405), [ADR 0033](https://docs.getnereus.dev/adr/0033-audit-reef/)).
 - **Secrets:** Nereid `openbao`, Mandate `default` and the vault `default` ([Keep a secret](https://docs.getnereus.dev/guides/reefs/secrets/)).
 - **Release:** Nereid `flux` and Mandate `flux` ([Release a chart](https://docs.getnereus.dev/guides/reefs/release/)).
 - **Database:** Nereid `cloudnative-pg`, which installs CloudNativePG through a Release, and Mandate `cloudnative-pg`.

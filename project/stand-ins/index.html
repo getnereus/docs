@@ -7451,6 +7451,18 @@
 <td><code>apseudes</code>, the permissive Nereid, which takes the journal over and keeps the trail (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
 </tr>
 <tr>
+<td><code>apseudes</code>, the audit Reef's permissive Nereid, holds no entry yet: the <code>Trail</code> default reads <code>Ready=False</code> (<code>AwaitingHandOver</code>) with sequence 0, and the CLI's local journal holds every entry (<a href="https://github.com/getnereus/nereus/issues/2405">#2405</a>)</td>
+<td>The hand-over of the CLI's journal through the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
+</tr>
+<tr>
+<td>The trail's volume, <code>apseudes-trail</code>, asks for 1Gi, as <code>openbao</code>'s does, with no measure behind the number (<a href="https://github.com/getnereus/nereus/issues/2405">#2405</a>)</td>
+<td>The sizing note of the audit volume (<a href="https://github.com/getnereus/nereus/issues/2175">#2175</a>)</td>
+</tr>
+<tr>
+<td><code>nemertes</code>, the strict Nereid of the audit Reef, keeps nothing: no write-once destination is built, so the <code>Trail</code>, every <code>Hold</code> and every <code>Export</code> it answers say <code>Ready=False</code>, <code>NoDestination</code> (<a href="https://github.com/getnereus/nereus/issues/2413">#2413</a>)</td>
+<td>The write-once destination (Azure immutable storage, S3 Object Lock), its write identity, segments and signed checkpoints: the later sub-issues of step 3 of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a></td>
+</tr>
+<tr>
 <td>The audit journal is a file on the machine that runs <code>nereus init</code>, written by the CLI, and <code>nereus audit list</code> and <code>verify</code> read that file, not the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2385">#2385</a>)</td>
 <td>The <code>audit</code> Reef, whose Nereid takes the journal over and serves it through the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
 </tr>

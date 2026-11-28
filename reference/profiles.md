@@ -26,6 +26,7 @@ The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 
 
 Each Nereid comes after the Nereids of the Reefs it requires. With this profile the instance offers sign-in, so `nereus status`, `reef` and `nereid` read through the Nereus API with your token.
 
+- **Audit:** Nereid and Mandate `apseudes`, first, since it requires no Reef: it keeps the trail on its own volume and answers the Trail `default`, `Ready=False` until the CLI hands its journal over ([#2405](https://github.com/getnereus/nereus/issues/2405), [ADR 0033](../adr/0033-audit-reef.md)).
 - **Secrets:** Nereid `openbao`, Mandate `default` and the vault `default` ([Keep a secret](../guides/reefs/secrets.md)).
 - **Release:** Nereid `flux` and Mandate `flux` ([Release a chart](../guides/reefs/release.md)).
 - **Database:** Nereid `cloudnative-pg`, which installs CloudNativePG through a Release, and Mandate `cloudnative-pg`.

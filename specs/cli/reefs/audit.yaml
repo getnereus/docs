@@ -1,11 +1,11 @@
 deck:
   name: audit
   title: "The audit Reef"
-  subtitle: "Every command that reads where the installation's audit trail is kept and its state"
+  subtitle: "Every command that reads where the installation's audit trail is kept, and asks for a period of it to be held or exported"
   accent: "the installation's audit trail"
   pt:
     title: "O Reef audit"
-    subtitle: "Todos os comandos que leem onde a trilha de auditoria da instalação é guardada e o seu estado"
+    subtitle: "Todos os comandos que leem onde a trilha de auditoria da instalação é guardada e pedem que um período dela seja retido ou exportado"
     accent: "a trilha de auditoria da instalação"
 
 acts:
@@ -15,6 +15,12 @@ acts:
   - name: trail
     title: "Trail"
     pt: {title: "Trail"}
+  - name: hold
+    title: "Hold"
+    pt: {title: "Hold"}
+  - name: export
+    title: "Export"
+    pt: {title: "Export"}
 
 slides:
   - name: cover
@@ -22,11 +28,11 @@ slides:
     cover: true
     message: "The audit Reef"
     notes: |-
-      **The source of truth for the commands of the audit Reef** (ADR 0033, the audit Reef). #2404 builds its first slice: the kind `Trail`, the Nereus API's routes `/v1/audit/trails`, `nereus audit trail list` and `get`, and the reference Nereid `reference-audit`. The group is `audit.getnereus.dev/v1alpha1`, cluster-scoped. The local journal's `nereus audit list` and `verify` are the core's (#2385); the Reef's own Nereid and the hand-over are #2386's.
+      **The source of truth for the commands of the audit Reef** (ADR 0033, the audit Reef). #2404 builds its first slice: the kind `Trail`, the Nereus API's routes `/v1/audit/trails`, `nereus audit trail list` and `get`, and the reference Nereid `reference-audit`. #2413 adds the kinds `Hold` and `Export`, their routes and commands, and the strict Nereid `nemertes`. The group is `audit.getnereus.dev/v1alpha1`, cluster-scoped. The local journal's `nereus audit list` and `verify` are the core's (#2385); the permissive Nereid and the hand-over are #2386's.
     pt:
       message: "O Reef audit"
       notes: |-
-        **A fonte da verdade dos comandos do Reef audit** (ADR 0033, o Reef audit). A #2404 constrói a primeira fatia: o kind `Trail`, as rotas `/v1/audit/trails` da Nereus API, `nereus audit trail list` e `get` e o Nereid de referência `reference-audit`. O grupo é `audit.getnereus.dev/v1alpha1`, com escopo de cluster. O `nereus audit list` e o `verify` do journal local são do core (#2385); o Nereid do próprio Reef e a passagem são da #2386.
+        **A fonte da verdade dos comandos do Reef audit** (ADR 0033, o Reef audit). A #2404 constrói a primeira fatia: o kind `Trail`, as rotas `/v1/audit/trails` da Nereus API, `nereus audit trail list` e `get` e o Nereid de referência `reference-audit`. A #2413 traz os kinds `Hold` e `Export`, suas rotas e comandos, e o Nereid estrito `nemertes`. O grupo é `audit.getnereus.dev/v1alpha1`, com escopo de cluster. O `nereus audit list` e o `verify` do journal local são do core (#2385); o Nereid permissivo e a passagem são da #2386.
 
   - name: kinds
     act: opening
@@ -36,7 +42,8 @@ slides:
     screen:
       - "**`Trail`:** `spec` has the `retention` (optional, such as `7y`); `status` has the Nereid, the last `sequence`, the last hash (`head`) and the hand-over's watermark (`handedOver`)"
       - "**One per installation, named `default`:** made with the Reef, never created or deleted by a person"
-      - "**`Export` and `Hold`:** with the strict Nereid, step 3 of #2173"
+      - "**`Hold`:** a period kept beyond the retention, for a case; `spec` has `from`, `to` and `reason`"
+      - "**`Export`:** a period packaged with the proof of its chain, for an auditor; `spec` has `from` and `to`, `status` the package's `address` and `digest`"
     notes: |-
       **The Nereid decides where the trail is kept and how strictly, never whether it exists** (ADR 0033). The CLI writes the local journal from `nereus init` on; the Reef's Nereid takes it over through the Nereus API and writes every later entry. How the Nereid reaches its destination is in its Mandate's params, never in the Trail. One writer per field (ADR 0005): a person writes `spec`, the Nereid writes `status`.
     pt:
@@ -46,7 +53,8 @@ slides:
       screen:
         - "**`Trail`:** o `spec` tem a `retention` (opcional, como `7y`); o `status` tem o Nereid, a última `sequence`, o último hash (`head`) e a marca d'água da passagem (`handedOver`)"
         - "**Uma por instalação, chamada `default`:** feita com o Reef, nunca criada nem apagada por uma pessoa"
-        - "**`Export` e `Hold`:** com o Nereid estrito, o passo 3 da #2173"
+        - "**`Hold`:** um período retido além da retenção, para um caso; o `spec` tem `from`, `to` e `reason`"
+        - "**`Export`:** um período empacotado com a prova da sua cadeia, para um auditor; o `spec` tem `from` e `to`, o `status` o `address` e o `digest` do pacote"
       notes: |-
         **O Nereid decide onde a trilha é guardada e com que rigor, nunca se ela existe** (ADR 0033). A CLI escreve o journal local desde o `nereus init`; o Nereid do Reef o assume pela Nereus API e escreve cada entrada seguinte. Como o Nereid chega ao destino está nos params do seu Mandate, nunca na Trail. Um escritor por campo (ADR 0005): uma pessoa escreve o `spec`, o Nereid escreve o `status`.
 
@@ -89,10 +97,209 @@ slides:
             default  reference-audit  True   0         -     -
     dependsOn: [trail-list]
     notes: |-
-      **No create and no delete:** the Trail is made with the Reef and never deleted by a person. `apply`, for the retention, comes with the Reef's own Nereid (#2386); `--output yaml` prints the whole object. Once a Nereid keeps the trail, the row reads `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)`.
+      **No create and no delete:** the Trail is made with the Reef and never deleted by a person: the cluster refuses its delete, kubectl's included (#2405). `apply`, for the retention, comes with the Reef's own Nereid (#2386); `--output yaml` prints the whole object. With `apseudes`, the Reef's permissive Nereid (#2405), the row reads `default  apseudes  False  0  -  -` until the hand-over (reason `AwaitingHandOver`); once it keeps the trail, `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)`.
     pt:
       topic: "audit trail get"
       message: "O get mostra uma Trail nas mesmas colunas"
       accent: "as mesmas colunas"
       notes: |-
-        **Sem create e sem delete:** a Trail é feita com o Reef e nunca apagada por uma pessoa. O `apply`, para a retenção, vem com o Nereid do próprio Reef (#2386); `--output yaml` imprime o objeto inteiro. Quando um Nereid guarda a trilha, a linha mostra `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)`.
+        **Sem create e sem delete:** a Trail é feita com o Reef e nunca apagada por uma pessoa: o cluster recusa o delete, também o do kubectl (#2405). O `apply`, para a retenção, vem com o Nereid do próprio Reef (#2386); `--output yaml` imprime o objeto inteiro. Com o `apseudes`, o Nereid permissivo do Reef (#2405), a linha mostra `default  apseudes  False  0  -  -` até a passagem (motivo `AwaitingHandOver`); quando ele guarda a trilha, `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)`.
+
+  - name: hold-apply
+    act: hold
+    topic: "audit hold apply"
+    status: built
+    issue: 2413
+    message: "apply asks for a period to be kept beyond the retention"
+    accent: "beyond the retention"
+    terminal:
+      steps:
+        - comment: "hold.yaml: a Hold of audit.getnereus.dev/v1alpha1, case-0001, from 2026-01-01 to 2026-03-31, with its reason"
+          run: "nereus audit hold apply"
+          options: ["--from-file hold.yaml"]
+          output: |-
+            ✓ audit/holds/case-0001 created
+    notes: |-
+      **A Hold creates no storage and copies nothing:** the strict Nereid marks the objects that hold the period, so they outlive the trail's retention. `from` and `to` are days, both included; `reason` says why, in free text, never a person's name. The same file again prints `unchanged`; `--dry-run` says what would change. Through the Nereus API only, for a person in nereus-admins; an agent does the same with the task tool `audit_hold_apply`.
+    pt:
+      topic: "audit hold apply"
+      message: "O apply pede que um período seja retido além da retenção"
+      accent: "além da retenção"
+      notes: |-
+        **Um Hold não cria armazenamento nem copia nada:** o Nereid estrito marca os objetos que guardam o período, para que sobrevivam à retenção da trilha. `from` e `to` são dias, ambos incluídos; `reason` diz por quê, em texto livre, nunca o nome de uma pessoa. O mesmo arquivo de novo imprime `unchanged`; `--dry-run` diz o que mudaria. Só pela Nereus API, para uma pessoa em nereus-admins; um agente faz o mesmo com a task tool `audit_hold_apply`.
+
+  - name: hold-list
+    act: hold
+    topic: "audit hold list"
+    status: built
+    issue: 2413
+    message: "list shows each period and whether its Nereid keeps it"
+    accent: "whether its Nereid keeps it"
+    terminal:
+      steps:
+        - comment: "nemertes, with no destination in its Mandate's params"
+          run: "nereus audit hold list"
+          output: |-
+            NAME       FROM        TO          READY  REASON
+            case-0001  2026-01-01  2026-03-31  False  NoDestination
+    dependsOn: [hold-apply]
+    notes: |-
+      **NoDestination is nemertes saying it keeps nothing:** its Mandate's params name no destination, so no period is kept beyond anything, and the status says so instead of claiming it. The reference Nereid answers `True  Reference`. `--output json` prints the objects.
+    pt:
+      topic: "audit hold list"
+      message: "O list mostra cada período e se o seu Nereid o guarda"
+      accent: "se o seu Nereid o guarda"
+      notes: |-
+        **NoDestination é o nemertes dizendo que não guarda nada:** os params do seu Mandate não nomeiam destino, então nenhum período é retido além de nada, e o status diz isso em vez de fingir. O Nereid de referência responde `True  Reference`. `--output json` imprime os objetos.
+
+  - name: hold-get
+    act: hold
+    topic: "audit hold get"
+    status: built
+    issue: 2413
+    message: "get shows one Hold, why it is kept and what its Nereid says"
+    accent: "what its Nereid says"
+    terminal:
+      steps:
+        - comment: "The Hold case-0001"
+          run: "nereus audit hold get case-0001"
+          output: |-
+            Name:     case-0001
+            Path:     audit/holds/case-0001
+            From:     2026-01-01
+            To:       2026-03-31
+            Why:      case 0001, kept until it closes
+            Ready:    False (NoDestination)
+            Message:  nemertes keeps nothing: its Mandate's params name no destination; name one with 'nereus mandate apply <name> --reef audit --nereid nemertes --default --param destination=<scheme>://<where>'
+    dependsOn: [hold-apply]
+    notes: |-
+      **The message names the command that fixes it** (ADR 0012): a destination in the Mandate's params. No destination is built yet (#2173's step 3), so today every value answers `NoDestination`. `--output yaml` prints the whole object.
+    pt:
+      topic: "audit hold get"
+      message: "O get mostra um Hold, por que ele é retido e o que o seu Nereid diz"
+      accent: "o que o seu Nereid diz"
+      notes: |-
+        **A mensagem nomeia o comando que resolve** (ADR 0012): um destino nos params do Mandate. Nenhum destino está construído ainda (passo 3 da #2173), então hoje todo valor responde `NoDestination`. `--output yaml` imprime o objeto inteiro.
+
+  - name: hold-delete
+    act: hold
+    topic: "audit hold delete"
+    status: built
+    issue: 2413
+    message: "delete ends the Hold, never a line of the trail"
+    accent: "never a line of the trail"
+    terminal:
+      steps:
+        - comment: "The case closed"
+          run: "nereus audit hold delete case-0001"
+          output: |-
+            ✓ audit/holds/case-0001 deleted
+    dependsOn: [hold-apply]
+    notes: |-
+      **The period goes back to the trail's retention:** nothing of the trail is deleted with the Hold. `--dry-run` says what would be deleted. Recording who created and removed a Hold in the trail comes with the hand-over (#2406).
+    pt:
+      topic: "audit hold delete"
+      message: "O delete encerra o Hold, nunca uma linha da trilha"
+      accent: "nunca uma linha da trilha"
+      notes: |-
+        **O período volta à retenção da trilha:** nada da trilha é apagado com o Hold. `--dry-run` diz o que seria apagado. Registrar na trilha quem criou e removeu um Hold vem com a passagem (#2406).
+
+  - name: export-apply
+    act: export
+    topic: "audit export apply"
+    status: built
+    issue: 2413
+    message: "apply asks for a period packaged for an auditor"
+    accent: "for an auditor"
+    terminal:
+      steps:
+        - comment: "export.yaml: an Export of audit.getnereus.dev/v1alpha1, q1-2026, from 2026-01-01 to 2026-03-31"
+          run: "nereus audit export apply"
+          options: ["--from-file export.yaml"]
+          output: |-
+            ✓ audit/exports/q1-2026 created
+    notes: |-
+      **An Export is the period's lines with the proof of their chain,** so an auditor verifies it without trusting Nereus. Its Nereid writes the package's address and digest in `status` once it exists. The same file again prints `unchanged`; an agent does the same with the task tool `audit_export_apply`.
+    pt:
+      topic: "audit export apply"
+      message: "O apply pede um período empacotado para um auditor"
+      accent: "para um auditor"
+      notes: |-
+        **Um Export são as linhas do período com a prova da sua cadeia,** para que um auditor o verifique sem confiar na Nereus. O seu Nereid escreve o endereço e o digest do pacote no `status` quando ele existe. O mesmo arquivo de novo imprime `unchanged`; um agente faz o mesmo com a task tool `audit_export_apply`.
+
+  - name: export-list
+    act: export
+    topic: "audit export list"
+    status: built
+    issue: 2413
+    message: "list shows each period and whether its package exists"
+    accent: "whether its package exists"
+    terminal:
+      steps:
+        - comment: "nemertes, with no destination in its Mandate's params"
+          run: "nereus audit export list"
+          output: |-
+            NAME     FROM        TO          READY  REASON
+            q1-2026  2026-01-01  2026-03-31  False  NoDestination
+    dependsOn: [export-apply]
+    notes: |-
+      **No destination, no package:** nemertes answers `NoDestination` and makes nothing. With no Export yet, list says how to make one.
+    pt:
+      topic: "audit export list"
+      message: "O list mostra cada período e se o seu pacote existe"
+      accent: "se o seu pacote existe"
+      notes: |-
+        **Sem destino, sem pacote:** o nemertes responde `NoDestination` e não faz nada. Sem nenhum Export ainda, o list diz como fazer um.
+
+  - name: export-get
+    act: export
+    topic: "audit export get"
+    status: built
+    issue: 2413
+    message: "get shows one Export and its package"
+    accent: "its package"
+    terminal:
+      steps:
+        - comment: "The Export q1-2026"
+          run: "nereus audit export get q1-2026"
+          output: |-
+            Name:     q1-2026
+            Path:     audit/exports/q1-2026
+            From:     2026-01-01
+            To:       2026-03-31
+            Ready:    False (NoDestination)
+            Message:  nemertes keeps nothing: its Mandate's params name no destination; name one with 'nereus mandate apply <name> --reef audit --nereid nemertes --default --param destination=<scheme>://<where>'
+            Address:  -
+            Digest:   -
+    dependsOn: [export-apply]
+    notes: |-
+      **Address and Digest stay `-` until a package exists:** once a destination is built, they say where the package is and its `sha256:` digest. `--output yaml` prints the whole object.
+    pt:
+      topic: "audit export get"
+      message: "O get mostra um Export e o seu pacote"
+      accent: "o seu pacote"
+      notes: |-
+        **Address e Digest ficam `-` até o pacote existir:** quando um destino estiver construído, dizem onde está o pacote e o seu digest `sha256:`. `--output yaml` imprime o objeto inteiro.
+
+  - name: export-delete
+    act: export
+    topic: "audit export delete"
+    status: built
+    issue: 2413
+    message: "delete ends the request, never a line of the trail"
+    accent: "never a line of the trail"
+    terminal:
+      steps:
+        - comment: "The auditor has it"
+          run: "nereus audit export delete q1-2026"
+          output: |-
+            ✓ audit/exports/q1-2026 deleted
+    dependsOn: [export-apply]
+    notes: |-
+      **The request goes, the trail stays:** `--dry-run` says what would be deleted.
+    pt:
+      topic: "audit export delete"
+      message: "O delete encerra o pedido, nunca uma linha da trilha"
+      accent: "nunca uma linha da trilha"
+      notes: |-
+        **O pedido vai, a trilha fica:** `--dry-run` diz o que seria apagado.
