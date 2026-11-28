@@ -5119,6 +5119,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-11-28-the-installation-reef-and-thetis-is-its-nereid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-11-28): the installation Reef, and thetis is its Nereid
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7414,6 +7425,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-11-28-the-installation-reef-and-thetis-is-its-nereid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-11-28): the installation Reef, and thetis is its Nereid
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7591,6 +7613,15 @@ nereus<span class="w"> </span>init<span class="w"> </span>--profile<span class="
 <li>This replaces the rewrite of #1363 and #1403: a pinned digest is never dropped, and a local build is named by the values the chart is given, not by thetis' environment.</li>
 </ul>
 <p><em>Origin: decided by the owner on 2026-11-12, in #1425, after #1406's recorded run found that thetis inside an Environment cannot reach the local registry.</em></p>
+<h2 id="amendment-2026-11-28-the-installation-reef-and-thetis-is-its-nereid">Amendment (2026-11-28): the installation Reef, and thetis is its Nereid<a class="headerlink" href="#amendment-2026-11-28-the-installation-reef-and-thetis-is-its-nereid" title="Permanent link">&para;</a></h2>
+<p><strong><code>Installation</code> and <code>Profile</code> leave <code>core</code> for a Reef of their own, <code>installation</code></strong> (<code>installation.getnereus.dev</code>, #1063), and thetis is its Nereid, with a <code>Nereid</code> object like every other. A Nereid that serves one kind of a Reef would be odd (owner, 2026-11-28); thetis serves the whole Reef, and the conformance check keeps no exception.</p>
+<ul>
+<li><strong>The Reef comes up with core</strong>, as <code>tenancy</code> does: the chart <code>nereus-reefs</code> holds its kinds and the chart <code>nereus</code> its <code>Reef</code> object, because the identity is written at install time, before any Nereid. Its CRDs say it needs no Nereid (<code>core.getnereus.dev/nereid: none</code>), so with no profile, and so no thetis, <code>nereus status</code> shows it <code>Ready</code> with none and the CLI runs the steps, as before. <code>Installation</code> is its default kind.</li>
+<li><strong>thetis's <code>Nereid</code> object is the chart's</strong>, rendered beside its Deployment when <code>profile</code> is set, so <code>helm uninstall</code> removes both; thetis writes its status: the Reef's two kinds it serves and <code>Ready</code> while its passes run, whatever the <code>Profile</code> says. Its Deployment is labelled as a Nereid's, and <code>nereus status</code> lists it under <code>installation</code>, no longer as a row of <code>core</code>.</li>
+<li><strong>The stored objects move with the chart, at the upgrade:</strong> the template of the <code>Installation</code> reads the stored one in <code>installation.getnereus.dev</code>, else in <code>core.getnereus.dev</code>, and writes it whole to the new group (its id and every field kept); the <code>Profile</code> keeps the stored <code>spec.exclude</code> the same way. Until the copy exists, every reader of the identity (the CLI, the Nereus API, the Nereids) falls back to the one in <code>core</code>, so <code>init</code> never makes a new id. The old objects and kinds stay in the cluster (<code>helm.sh/resource-policy: keep</code>), unread, and a later release removes them.</li>
+<li><code>nereus profile apply</code> stays what a person types, a shortcut into the Reef (ADR 0013); <code>core</code> keeps <code>Reef</code>, <code>Nereid</code>, <code>Mandate</code>, <code>User</code> and <code>Machine</code>.</li>
+</ul>
+<p><em>Origin: decided by the owner on 2026-11-28 in #1063 and the journey #2420; the move at the upgrade by the chart, not by thetis's first pass, since an installation with no profile has no thetis.</em></p>
 
 
 

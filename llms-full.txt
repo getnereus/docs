@@ -892,7 +892,7 @@ The key now lives in the Secret, kept on uninstall, and in Helm's release histor
 thetis installs each Reef, Nereid and Mandate in the order of what each requires; the Profile is Ready when the last one is, in about 8 minutes.
 
 ```bash
-kubectl get profiles.core.getnereus.dev nereus --watch
+kubectl get profiles.installation.getnereus.dev nereus --watch
 ```
 
 ``` { .text .output title="output" }
@@ -9910,6 +9910,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | ideas | The `doris` Nereid and Tide, its portal tab. [#1106](https://github.com/getnereus/nereus/issues/1106) | [built] |
 | portal | A PWA that says who you are. [spec 0008](https://docs.getnereus.dev/specs/0008-portal-first-slice/) | [built] |
 | usage | A coding agent's quota window and its forecast. [#1590](https://github.com/getnereus/nereus/issues/1590) | [built] |
+| installation | `Installation` and `Profile`, with the `thetis` Nereid; up with core. [#1063](https://github.com/getnereus/nereus/issues/1063) | [built] |
 | teams | `Team` and `Member` on the tenancy tree. [#1646](https://github.com/getnereus/nereus/issues/1646) | [built] |
 | presentations | A deck kept by the platform and a Session to follow. [ADR 0028](https://docs.getnereus.dev/adr/0028-presentations-reef/) | [built] |
 | authorization | `Role` and `Binding`, asked before every read and write. [ADR 0027](https://docs.getnereus.dev/adr/0027-teams-roles-and-users/) | [built] |

@@ -62,6 +62,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | ideas | The `doris` Nereid and Tide, its portal tab. [#1106](https://github.com/getnereus/nereus/issues/1106) | [built] |
 | portal | A PWA that says who you are. [spec 0008](../specs/0008-portal-first-slice.md) | [built] |
 | usage | A coding agent's quota window and its forecast. [#1590](https://github.com/getnereus/nereus/issues/1590) | [built] |
+| installation | `Installation` and `Profile`, with the `thetis` Nereid; up with core. [#1063](https://github.com/getnereus/nereus/issues/1063) | [built] |
 | teams | `Team` and `Member` on the tenancy tree. [#1646](https://github.com/getnereus/nereus/issues/1646) | [built] |
 | presentations | A deck kept by the platform and a Session to follow. [ADR 0028](../adr/0028-presentations-reef.md) | [built] |
 | authorization | `Role` and `Binding`, asked before every read and write. [ADR 0027](../adr/0027-teams-roles-and-users.md) | [built] |

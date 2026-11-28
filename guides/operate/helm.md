@@ -86,7 +86,7 @@ The key now lives in the Secret, kept on uninstall, and in Helm's release histor
 thetis installs each Reef, Nereid and Mandate in the order of what each requires; the Profile is Ready when the last one is, in about 8 minutes.
 
 ```bash
-kubectl get profiles.core.getnereus.dev nereus --watch
+kubectl get profiles.installation.getnereus.dev nereus --watch
 ```
 
 ``` { .text .output title="output" }

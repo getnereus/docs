@@ -175,3 +175,14 @@ reefs:
 - This replaces the rewrite of #1363 and #1403: a pinned digest is never dropped, and a local build is named by the values the chart is given, not by thetis' environment.
 
 *Origin: decided by the owner on 2026-11-12, in #1425, after #1406's recorded run found that thetis inside an Environment cannot reach the local registry.*
+
+## Amendment (2026-11-28): the installation Reef, and thetis is its Nereid
+
+**`Installation` and `Profile` leave `core` for a Reef of their own, `installation`** (`installation.getnereus.dev`, #1063), and thetis is its Nereid, with a `Nereid` object like every other. A Nereid that serves one kind of a Reef would be odd (owner, 2026-11-28); thetis serves the whole Reef, and the conformance check keeps no exception.
+
+- **The Reef comes up with core**, as `tenancy` does: the chart `nereus-reefs` holds its kinds and the chart `nereus` its `Reef` object, because the identity is written at install time, before any Nereid. Its CRDs say it needs no Nereid (`core.getnereus.dev/nereid: none`), so with no profile, and so no thetis, `nereus status` shows it `Ready` with none and the CLI runs the steps, as before. `Installation` is its default kind.
+- **thetis's `Nereid` object is the chart's**, rendered beside its Deployment when `profile` is set, so `helm uninstall` removes both; thetis writes its status: the Reef's two kinds it serves and `Ready` while its passes run, whatever the `Profile` says. Its Deployment is labelled as a Nereid's, and `nereus status` lists it under `installation`, no longer as a row of `core`.
+- **The stored objects move with the chart, at the upgrade:** the template of the `Installation` reads the stored one in `installation.getnereus.dev`, else in `core.getnereus.dev`, and writes it whole to the new group (its id and every field kept); the `Profile` keeps the stored `spec.exclude` the same way. Until the copy exists, every reader of the identity (the CLI, the Nereus API, the Nereids) falls back to the one in `core`, so `init` never makes a new id. The old objects and kinds stay in the cluster (`helm.sh/resource-policy: keep`), unread, and a later release removes them.
+- `nereus profile apply` stays what a person types, a shortcut into the Reef (ADR 0013); `core` keeps `Reef`, `Nereid`, `Mandate`, `User` and `Machine`.
+
+*Origin: decided by the owner on 2026-11-28 in #1063 and the journey #2420; the move at the upgrade by the chart, not by thetis's first pass, since an installation with no profile has no thetis.*
