@@ -1,0 +1,98 @@
+deck:
+  name: audit
+  title: "The audit Reef"
+  subtitle: "Every command that reads where the installation's audit trail is kept and its state"
+  accent: "the installation's audit trail"
+  pt:
+    title: "O Reef audit"
+    subtitle: "Todos os comandos que leem onde a trilha de auditoria da instalação é guardada e o seu estado"
+    accent: "a trilha de auditoria da instalação"
+
+acts:
+  - name: opening
+    title: "Opening"
+    pt: {title: "Abertura"}
+  - name: trail
+    title: "Trail"
+    pt: {title: "Trail"}
+
+slides:
+  - name: cover
+    act: opening
+    cover: true
+    message: "The audit Reef"
+    notes: |-
+      **The source of truth for the commands of the audit Reef** (ADR 0033, the audit Reef). #2404 builds its first slice: the kind `Trail`, the Nereus API's routes `/v1/audit/trails`, `nereus audit trail list` and `get`, and the reference Nereid `reference-audit`. The group is `audit.getnereus.dev/v1alpha1`, cluster-scoped. The local journal's `nereus audit list` and `verify` are the core's (#2385); the Reef's own Nereid and the hand-over are #2386's.
+    pt:
+      message: "O Reef audit"
+      notes: |-
+        **A fonte da verdade dos comandos do Reef audit** (ADR 0033, o Reef audit). A #2404 constrói a primeira fatia: o kind `Trail`, as rotas `/v1/audit/trails` da Nereus API, `nereus audit trail list` e `get` e o Nereid de referência `reference-audit`. O grupo é `audit.getnereus.dev/v1alpha1`, com escopo de cluster. O `nereus audit list` e o `verify` do journal local são do core (#2385); o Nereid do próprio Reef e a passagem são da #2386.
+
+  - name: kinds
+    act: opening
+    topic: "the kinds"
+    message: "A Trail says where the trail is kept and how far it goes"
+    accent: "how far it goes"
+    screen:
+      - "**`Trail`:** `spec` has the `retention` (optional, such as `7y`); `status` has the Nereid, the last `sequence`, the last hash (`head`) and the hand-over's watermark (`handedOver`)"
+      - "**One per installation, named `default`:** made with the Reef, never created or deleted by a person"
+      - "**`Export` and `Hold`:** with the strict Nereid, step 3 of #2173"
+    notes: |-
+      **The Nereid decides where the trail is kept and how strictly, never whether it exists** (ADR 0033). The CLI writes the local journal from `nereus init` on; the Reef's Nereid takes it over through the Nereus API and writes every later entry. How the Nereid reaches its destination is in its Mandate's params, never in the Trail. One writer per field (ADR 0005): a person writes `spec`, the Nereid writes `status`.
+    pt:
+      topic: "os kinds"
+      message: "Uma Trail diz onde a trilha é guardada e até onde ela vai"
+      accent: "até onde ela vai"
+      screen:
+        - "**`Trail`:** o `spec` tem a `retention` (opcional, como `7y`); o `status` tem o Nereid, a última `sequence`, o último hash (`head`) e a marca d'água da passagem (`handedOver`)"
+        - "**Uma por instalação, chamada `default`:** feita com o Reef, nunca criada nem apagada por uma pessoa"
+        - "**`Export` e `Hold`:** com o Nereid estrito, o passo 3 da #2173"
+      notes: |-
+        **O Nereid decide onde a trilha é guardada e com que rigor, nunca se ela existe** (ADR 0033). A CLI escreve o journal local desde o `nereus init`; o Nereid do Reef o assume pela Nereus API e escreve cada entrada seguinte. Como o Nereid chega ao destino está nos params do seu Mandate, nunca na Trail. Um escritor por campo (ADR 0005): uma pessoa escreve o `spec`, o Nereid escreve o `status`.
+
+  - name: trail-list
+    act: trail
+    topic: "audit trail list"
+    status: built
+    issue: 2404
+    message: "list shows who keeps the trail and how far it goes"
+    accent: "how far it goes"
+    terminal:
+      steps:
+        - comment: "The installation's one Trail, answered by the reference Nereid"
+          run: "nereus audit trail list"
+          output: |-
+            NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER
+            default  reference-audit  True   0         -     -
+    notes: |-
+      **SEQUENCE and HEAD are the last entry the trail holds; HANDED OVER is the last line of the CLI's journal the Nereid took over**, with that line's hash. The reference Nereid keeps no trail: sequence 0, no head, nothing handed over, and the local journal holds every entry. Through the Nereus API only, for a person in nereus-admins.
+    pt:
+      topic: "audit trail list"
+      message: "O list mostra quem guarda a trilha e até onde ela vai"
+      accent: "até onde ela vai"
+      notes: |-
+        **SEQUENCE e HEAD são a última entrada que a trilha tem; HANDED OVER é a última linha do journal da CLI que o Nereid assumiu**, com o hash dessa linha. O Nereid de referência não guarda trilha: sequence 0, sem head, nada passado, e o journal local tem cada entrada. Só pela Nereus API, para uma pessoa em nereus-admins.
+
+  - name: trail-get
+    act: trail
+    topic: "audit trail get"
+    status: built
+    issue: 2404
+    message: "get shows one Trail in the same columns"
+    accent: "the same columns"
+    terminal:
+      steps:
+        - comment: "The Trail default"
+          run: "nereus audit trail get default"
+          output: |-
+            NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER
+            default  reference-audit  True   0         -     -
+    dependsOn: [trail-list]
+    notes: |-
+      **No create and no delete:** the Trail is made with the Reef and never deleted by a person. `apply`, for the retention, comes with the Reef's own Nereid (#2386); `--output yaml` prints the whole object. Once a Nereid keeps the trail, the row reads `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)`.
+    pt:
+      topic: "audit trail get"
+      message: "O get mostra uma Trail nas mesmas colunas"
+      accent: "as mesmas colunas"
+      notes: |-
+        **Sem create e sem delete:** a Trail é feita com o Reef e nunca apagada por uma pessoa. O `apply`, para a retenção, vem com o Nereid do próprio Reef (#2386); `--output yaml` imprime o objeto inteiro. Quando um Nereid guarda a trilha, a linha mostra `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)`.

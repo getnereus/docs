@@ -59,6 +59,7 @@ slides:
       - "**[{reef:notifications}](reefs/notifications.html):** notification, subscription: tell a person something, on their devices"
       - "**[{reef:teams}](reefs/teams.html):** team, member: who works with whom, on the tenancy tree"
       - "**[{reef:authorization}](reefs/authorization.html):** user, team, role, binding, can-i · planned"
+      - "**[{reef:audit}](reefs/audit.html):** trail: where the installation's audit trail is kept and how far it goes"
     notes: |-
       **The edge Reef is the first deck**, the walking skeleton of #477, the release Reef the first ported one (#479) and the secrets Reef the next (#530), every command built; a Reef's name opens its deck. The walkthroughs (`docs/walkthrough/decks/`) link to its slides, one per step. The tenancy Reef's deck holds only ideas (#569), until #573 builds them. The others are ported one Reef per pull request: their commands are in `docs/agent/cli.md` and the walkthroughs until then.
     pt:
@@ -86,5 +87,6 @@ slides:
         - "**[{reef:notifications}](reefs/notifications.html):** notification, subscription: contar algo a uma pessoa, nos dispositivos dela"
         - "**[{reef:teams}](reefs/teams.html):** team, member: quem trabalha com quem, na árvore de tenancy"
         - "**[{reef:authorization}](reefs/authorization.html):** user, team, role, binding, can-i · planejado"
+        - "**[{reef:audit}](reefs/audit.html):** trail: onde a trilha de auditoria da instalação é guardada e até onde ela vai"
       notes: |-
         **O Reef edge é o primeiro deck**, o walking skeleton do #477, o Reef release o primeiro migrado (#479) e o Reef secrets o seguinte (#530), todo comando pronto; o nome de um Reef abre o seu deck. Os walkthroughs (`docs/walkthrough/decks/`) apontam para os seus slides, um por passo. O deck do Reef tenancy tem só ideias (#569), até o #573 construí-las. Os outros são migrados um Reef por pull request: até lá, os seus comandos estão em `docs/agent/cli.md` e nos walkthroughs.

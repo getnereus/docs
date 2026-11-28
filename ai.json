@@ -580,6 +580,11 @@
       "md": "reference/reefs-and-nereids.md",
       "title": "Reefs and Nereids"
     },
+    "reference/reefs/audit/": {
+      "goal": "Every command of the audit Reef",
+      "md": "reference/reefs/audit.md",
+      "title": "audit"
+    },
     "reference/reefs/authentication/": {
       "goal": "Every command of the authentication Reef",
       "md": "reference/reefs/authentication.md",

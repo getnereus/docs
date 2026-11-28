@@ -70,6 +70,7 @@
 ## Reference
 
 - [CLI](https://docs.getnereus.dev/specs/cli/index.html)
+- [audit](https://docs.getnereus.dev/reference/reefs/audit.md): Every command of the audit Reef
 - [authentication](https://docs.getnereus.dev/reference/reefs/authentication.md): Every command of the authentication Reef
 - [authorization](https://docs.getnereus.dev/reference/reefs/authorization.md): Every command of the authorization Reef
 - [build](https://docs.getnereus.dev/reference/reefs/build.md): Every command of the build Reef

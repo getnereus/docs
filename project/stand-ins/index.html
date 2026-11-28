@@ -2996,6 +2996,8 @@
       
         
       
+        
+      
     
     
     
@@ -3038,6 +3040,41 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    audit
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -7408,6 +7445,10 @@
 <tr>
 <td>The reference Nereid of the notifications Reef delivers nothing: each delivery is <code>Skipped</code> (<a href="https://github.com/getnereus/nereus/issues/2147">#2147</a>)</td>
 <td>The webpush Nereid, which sends Web Push to each Subscription (<a href="https://github.com/getnereus/nereus/issues/2148">#2148</a>)</td>
+</tr>
+<tr>
+<td>The reference Nereid of the audit Reef keeps no trail: the <code>Trail</code> default reads sequence 0, with no head and nothing handed over, and the CLI's local journal holds every entry (<a href="https://github.com/getnereus/nereus/issues/2404">#2404</a>)</td>
+<td><code>apseudes</code>, the permissive Nereid, which takes the journal over and keeps the trail (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
 </tr>
 <tr>
 <td>The audit journal is a file on the machine that runs <code>nereus init</code>, written by the CLI, and <code>nereus audit list</code> and <code>verify</code> read that file, not the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2385">#2385</a>)</td>
