@@ -166,7 +166,7 @@
       "title": "Machines assume a role"
     },
     "adr/0033-audit-reef/": {
-      "goal": "Status: Proposed (2026-11-28)",
+      "goal": "Status: Accepted (2026-11-28)",
       "md": "adr/0033-audit-reef.md",
       "title": "The audit Reef"
     },

@@ -7278,9 +7278,9 @@
 <h1 id="0033-the-audit-reef-the-trails-destination-is-a-kind-its-rigour-is-the-nereid-the-mandate-names">0033. The audit Reef: the trail's destination is a kind, its rigour is the Nereid the Mandate names<a class="headerlink" href="#0033-the-audit-reef-the-trails-destination-is-a-kind-its-rigour-is-the-nereid-the-mandate-names" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>The <code>audit</code> Reef keeps the installation's audit trail. The CLI starts it at <code>nereus init</code>, the Reef's Nereid takes it over through the Nereus API, and the Mandate chooses how strictly it is kept: a permissive Nereid for a demo, a strict one for a regulated company. Status: Proposed (2026-11-28).</p>
+<p>The <code>audit</code> Reef keeps the installation's audit trail. The CLI starts it at <code>nereus init</code>, the Reef's Nereid takes it over through the Nereus API, and the Mandate chooses how strictly it is kept: a permissive Nereid for a demo, a strict one for a regulated company. Status: Accepted (2026-11-28).</p>
 </div>
-<p><strong>Status:</strong> Proposed (2026-11-28)</p>
+<p><strong>Status:</strong> Accepted (2026-11-28)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>The journey #2173 (observable and auditable Nereids) asks for an audit trail that is immutable and that anyone can verify without trusting Nereus. On 2026-11-28 the owner decided that the audit is a Reef with a Nereid per level of rigour, that it holds everything from <code>nereus init</code> on, and that it comes before the messaging slice.</p>
 <p>The floor is already in the core: <code>nereus init</code> writes a journal on the machine that runs it (#2385, <a href="../../reference/audit-journal/">The audit journal</a>), one CloudEvent 1.0 per line, each line chained to the one before by <code>previoushash</code>, the SHA-256 of that line's bytes as written. <code>nereus audit list</code> prints it and <code>nereus audit verify</code> checks its chain. Init happens before any Nereid exists, and the swap of the audit Nereid itself must be recorded, so no Nereid can be the first writer.</p>

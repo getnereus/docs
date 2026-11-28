@@ -1,9 +1,9 @@
 # 0033. The audit Reef: the trail's destination is a kind, its rigour is the Nereid the Mandate names
 
 !!! note "In short"
-    The `audit` Reef keeps the installation's audit trail. The CLI starts it at `nereus init`, the Reef's Nereid takes it over through the Nereus API, and the Mandate chooses how strictly it is kept: a permissive Nereid for a demo, a strict one for a regulated company. Status: Proposed (2026-11-28).
+    The `audit` Reef keeps the installation's audit trail. The CLI starts it at `nereus init`, the Reef's Nereid takes it over through the Nereus API, and the Mandate chooses how strictly it is kept: a permissive Nereid for a demo, a strict one for a regulated company. Status: Accepted (2026-11-28).
 
-**Status:** Proposed (2026-11-28)
+**Status:** Accepted (2026-11-28)
 
 ## Context
 
