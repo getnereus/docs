@@ -233,6 +233,27 @@ slides:
       notes: |-
         **Os comandos do Mandate são do core, não do Reef** (#482): os seus slides foram para o deck do core, com as suas saídas. Sem `--vendor` e sem kind `Application` (dono, 2026-11-09): `github` aparece só no `nereid apply` e no `mandate create`, nunca num comando de Reef.
 
+  - name: sts
+    act: platform
+    topic: "mandate"
+    status: built
+    message: "A machine's token comes from the {nereid:pronoe} Nereid"
+    accent: "{nereid:pronoe}"
+    screen:
+      - "**Apply it:** [nereus nereid apply](../core.html#nereid-apply) `pronoe`, which makes its signing key once, in the Secret `nereus-sts-signing`"
+      - "**Bind it:** [nereus mandate apply](../core.html#mandate-apply) `pronoe --reef authentication --nereid pronoe`, never the Reef's default: the login keeps its own"
+    notes: |-
+      **The machine token exchange of ADR 0032** (#2395): pronoe verifies a Machine's signed assertion and mints a token of ten minutes (`iss` `nereus-sts`), on a port only the Nereus API reaches. It publishes `status.sts` on its Mandate, and the exchange takes only the Mandates whose status holds it (ADR 0017). `Machine` stays in core: the API passes its public key, so pronoe reads no core object. No new command.
+    pt:
+      topic: "mandate"
+      message: "O token de uma máquina vem do Nereid {nereid:pronoe}"
+      accent: "{nereid:pronoe}"
+      screen:
+        - "**Aplique:** [nereus nereid apply](../core.html#nereid-apply) `pronoe`, que faz a sua chave de assinatura uma vez, no Secret `nereus-sts-signing`"
+        - "**Vincule:** [nereus mandate apply](../core.html#mandate-apply) `pronoe --reef authentication --nereid pronoe`, nunca o padrão do Reef: o login mantém o seu"
+      notes: |-
+        **A troca de tokens de máquina do ADR 0032** (#2395): a pronoe verifica a asserção assinada de uma Machine e emite um token de dez minutos (`iss` `nereus-sts`), numa porta que só a API do Nereus alcança. Publica `status.sts` no seu Mandate, e a troca considera só os Mandates cujo status o tem (ADR 0017). `Machine` fica no core: a API passa a sua chave pública, então a pronoe não lê nenhum objeto do core. Nenhum comando novo.
+
   - name: app-register
     act: platform
     topic: "app-register"

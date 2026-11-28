@@ -68,7 +68,7 @@ Metrics (#1565 step 7 onwards) reuse the same `Machine` and exchange: `--machine
 
 ## Evolution
 
-- **The exchange moves to an `sts` Nereid of the `authentication` Reef** (#2395, owner, 2026-11-28): the Nereus API delegates `verify` and `mint` to the default Mandate's Nereid, as for any Reef, and only verifies the tokens by the JWKS it publishes; the signing key leaves the API. It is separate from the login Nereids, so the exchange still holds the same with Keycloak, Auth0 or any other (ADR 0025's reason). Whether `Machine` itself stays in core beside `User` is decided then.
+- **The exchange moves to an `sts` Nereid of the `authentication` Reef** (#2395, owner, 2026-11-28): the Nereus API delegates `verify` and `mint` to the default Mandate's Nereid, as for any Reef, and only verifies the tokens by the JWKS it publishes; the signing key leaves the API. It is separate from the login Nereids, so the exchange still holds the same with Keycloak, Auth0 or any other (ADR 0025's reason). Whether `Machine` itself stays in core beside `User` is decided then. Decided (owner, 2026-11-28): the Nereid is `pronoe` (Pronoe, a Nereid of Hesiod's *Theogony*, `controllers/pronoe`); `Machine` stays in core, and the API passes the Machine's public key in `verify`, so the Nereid reads no core object; the exchange takes only the Mandates of the Reef whose status holds `sts` (ADR 0017, only the Nereids that serve the request take part), so the login's Mandate stays the Reef's default.
 
 ## Prior art
 
