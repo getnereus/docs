@@ -177,7 +177,7 @@ nereus config set check_interval 24h
 | `-P` | `--ingress-port`, `--path`, `--publish` |
 | `-r` | `--red`, `--reef`, `--refresh`, `--repository` |
 | `-R` | `--ref` |
-| `-s` | `--check-slo`, `--scope`, `--skip`, `--sort-by` |
+| `-s` | `--check-slo`, `--scope`, `--session`, `--skip`, `--sort-by` |
 | `-S` | `--set` |
 | `-t` | `--timeout`, `--title`, `--tolerance` |
 | `-T` | `--target`, `--to`, `--type` |

@@ -2,7 +2,8 @@
 Chromium: <nereus-usage> over a fake api, at the narrowest width and in both languages. The node tests check its
 figures; these check what only a browser can: the chart, the week's table and today's strip stay inside the card, each
 day's column sits under its stretch of the chart, the whole card fits a phone's screen, and a long day-off reason never
-pushes anything out of the card; the segmented button Week | Days (#2377) switches both."""
+pushes anything out of the card; the segmented button Week | Days (#2377) switches both; the mark of a replace (#2467)
+stays inside the chart."""
 import http.server
 import json
 import pathlib
@@ -170,3 +171,19 @@ def test_a_window_with_a_zone_shows_the_same_times_and_no_notice(usage_page):
   shown = resets_and_notice(usage_page(week(), lang="en", timezone_id="America/Sao_Paulo"))
   assert "Mon 01:00" in shown["label"], shown
   assert shown["notice"] is None, shown
+
+
+@pytest.mark.parametrize("replaced_at", ["2026-11-23T05:00:00Z", "2026-11-26T22:00:00Z"])
+def test_the_mark_of_a_replace_stays_inside_the_chart(usage_page, replaced_at):
+  """#2467: "↓ 1" at the peak a replace went down from, at the top of the chart, at the week's start or at now."""
+  window = {**week(), "used": 98, "forecast": 99.0, "pace": "steady", "replacedAt": replaced_at, "replacedPeak": 99}
+  page = usage_page(window, lang="en")
+  found = page.evaluate("""() => {
+    const root = document.querySelector('nereus-usage').shadowRoot;
+    const box = (node) => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+    const mark = root.querySelector('.corridor svg .c-drop');
+    return { text: mark?.textContent, mark: mark && box(mark), chart: box(root.querySelector('.corridor svg')) };
+  }""")
+  assert found["text"] == "↓ 1", found
+  mark, chart = found["mark"], found["chart"]
+  assert chart["left"] <= mark["left"] and mark["right"] <= chart["right"] and chart["top"] <= mark["top"] and mark["bottom"] <= chart["bottom"], found

@@ -143,6 +143,52 @@ slides:
       notes: |-
         **Uma fatia menor só ganha pela palavra da pessoa** (`replace: true` no corpo da API): a status line de cada sessão reporta a sua leitura, e uma sessão parada pode reportar uma fatia antiga e menor, então sem `--replace` a fatia maior fica. Uma regra, `usage_rules.taken`, para a API e para o cache local. **A proteção contra leitura velha:** por uma hora depois de um replace (`REPLACE_GUARD_SECONDS`), uma leitura acima da fatia substituída mas não acima do pico que ela substituiu (98% aqui, guardado em `spec.replacedPeak` com `spec.replacedAt`) é de uma sessão velha e imprime `kept`; uma leitura acima desse pico sempre ganha. Um replace pula os limites do report e vai à API na hora; offline fica no cache e falha, para a pessoa reportar de novo. **Os inícios dos dias ficam:** o início de hoje desce para a fatia substituída quando ela é menor, então a fatia de hoje nunca é negativa; os dias anteriores mantêm os seus. Sem `--replace`, a única saída era `nereus usage delete weekly`, que perdia os inícios dos dias.
 
+  - name: usage-session
+    act: window
+    topic: "usage report --session"
+    status: built
+    issue: 2467
+    message: "A lower share read by the same session replaces the kept one"
+    accent: "the same session"
+    terminal:
+      steps:
+        - comment: "The status line's session 3f2a9c1e reads 99%"
+          run: "nereus usage report weekly"
+          options: ["--used 99", "--resets-at 2026-11-30T01:00:00-03:00", "--session 3f2a9c1e"]
+          output: |-
+            ✓ usage/windows/weekly reported (99% used, resets Mon 30/11 01:00)
+
+            Next steps:
+
+              nereus usage get weekly
+        - comment: "The model's usage was reset: the same session reads 98%"
+          run: "nereus usage report weekly"
+          options: ["--used 98", "--resets-at 2026-11-30T01:00:00-03:00", "--session 3f2a9c1e"]
+          output: |-
+            ✓ usage/windows/weekly replaced 99%: this session read it lower (98% used, resets Mon 30/11 01:00), forecast 106.9% slow
+
+            Next steps:
+
+              nereus usage get weekly
+        - comment: "Another session reads 97%: maybe a stale one, so the kept share stays"
+          run: "nereus usage report weekly"
+          options: ["--used 97", "--resets-at 2026-11-30T01:00:00-03:00", "--session 7b10d4aa"]
+          output: |-
+            usage/windows/weekly kept (98% used, resets Mon 30/11 01:00): this reading of 97% is lower, or of an earlier window, so the kept higher share stays
+
+            Next steps:
+
+              nereus usage get weekly
+    dependsOn: [usage-replace]
+    notes: |-
+      **A session's own readings only go down when the share really went down:** a stale session repeats its old share, it never lowers it. So `--session <id>` (the status line passes the first 8 characters of `session_id`) lets the local cache keep, per window, the last share each session reported (`sessions`, cleared when the window resets), and a reading lower than the same session's last one is sent as `replace: true`, through the path of `--replace`: the stale guard, the days' starts kept. Any drop counts, whatever its size. A first reading of a session, or a lower one from another session, keeps the rule of `report`: the higher share stays. The API stays unaware of sessions. **A stale peak loses too:** after a model reset every session may read the lower share, none of them ever having read the peak, so no session reads it lower. When no session read the kept share for 30 minutes (`STALE_PEAK_SECONDS`: an active session re-sends the same share within about 5) and the first lower reading since then came 10 minutes ago or more (`DROP_CONFIRM_SECONDS`, kept as `firstLowerAt`, cleared by a reading at or above the kept share and by a new window), the lower reading is sent as a replace and prints `replaced 99%: no session read it for 30 minutes`; the 10 minutes guard against a session resumed after a long idle, which shows its old share until its first request. Offline, the drop is kept locally and its marks stay, so the next report finds the drop again. The Usage tab marks the replace on the Week curve, `↓ 1` at the point of `replacedAt`.
+    pt:
+      topic: "usage report --session"
+      message: "Uma fatia menor lida pela mesma sessão substitui a guardada"
+      accent: "mesma sessão"
+      notes: |-
+        **As leituras de uma sessão só descem quando a fatia caiu de verdade:** uma sessão velha repete a sua fatia antiga, nunca a diminui. Então `--session <id>` (a status line passa os 8 primeiros caracteres do `session_id`) faz o cache local guardar, por janela, a última fatia que cada sessão reportou (`sessions`, apagado quando a janela reinicia), e uma leitura menor que a última da mesma sessão vai como `replace: true`, pelo caminho do `--replace`: a proteção contra leitura velha, os inícios dos dias mantidos. Qualquer queda conta, de qualquer tamanho. A primeira leitura de uma sessão, ou uma menor de outra sessão, segue a regra do `report`: a fatia maior fica. A API não sabe de sessões. **Um pico velho também perde:** depois de um reset do modelo toda sessão pode ler a fatia menor sem nenhuma ter lido o pico, então nenhuma sessão lê menos. Quando nenhuma sessão leu a fatia guardada por 30 minutos (`STALE_PEAK_SECONDS`: uma sessão ativa reenvia a mesma fatia em cerca de 5) e a primeira leitura menor desde então chegou há 10 minutos ou mais (`DROP_CONFIRM_SECONDS`, guardada em `firstLowerAt`, apagada por uma leitura igual ou acima da guardada e por uma janela nova), a leitura menor vai como replace e imprime `replaced 99%: no session read it for 30 minutes`; os 10 minutos protegem contra uma sessão retomada depois de muito tempo parada, que mostra a fatia antiga até a primeira requisição. Offline, a queda fica no cache local e as suas marcas ficam, então o próximo report encontra a queda de novo. A aba Usage marca o replace na curva da Semana, `↓ 1` no ponto do `replacedAt`.
+
   - name: usage-offline
     act: window
     topic: "usage offline"

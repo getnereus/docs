@@ -9123,6 +9123,7 @@ Every command that reports a coding agent's quota window and shows where it is h
 
 - [`nereus usage report weekly`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-report) report sends a reading, read now
 - [`nereus usage report weekly`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-replace) --replace says the share really went down
+- [`nereus usage report weekly`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-session) A lower share read by the same session replaces the kept one
 - [`nereus usage report weekly`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-offline) offline, report keeps the reading locally and get answers from it
 - [`nereus usage apply`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-apply) apply writes the windows of a file, under the same rules
 - [`nereus usage get weekly`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-get) get shows the forecast at the reset, today's goal and the week day by day
@@ -9163,6 +9164,25 @@ nereus usage report weekly \
 
 ``` { .text .output title="output" }
 ✓ usage/windows/weekly replaced 98% (91% used, resets Mon 16/11 01:00), forecast 110.7% slow
+
+Next steps:
+
+  nereus usage get weekly
+```
+
+### usage-session
+
+The status line's session 3f2a9c1e reads 99%.
+
+```bash
+nereus usage report weekly \
+  --used 99 \
+  --resets-at 2026-11-30T01:00:00-03:00 \
+  --session 3f2a9c1e
+```
+
+``` { .text .output title="output" }
+✓ usage/windows/weekly reported (99% used, resets Mon 30/11 01:00)
 
 Next steps:
 
