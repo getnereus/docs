@@ -70,7 +70,7 @@ def row(reef, nereid, status="Ready", reason=None, version="1.0.0", created="202
 
 
 # core's two rows (#2195): the Nereus API and thetis, each a Nereid with its signals and its screen.
-CORE_ROW = row("core", "nereus-api", version="0.1.0")
+CORE_ROW = row("core", "core", version="0.1.0")
 THETIS_ROW = row("core", "thetis", version="0.1.0")
 INSTALLATION = {"name": "nereus", "alias": "nereus-local", "url": "https://nereus.example.com"}
 STATUS = {
@@ -792,7 +792,7 @@ def test_the_list_shows_each_nereid_s_red_line_and_sparkline(portal_page, scheme
   shot(page, f"signals-list-phone-{scheme}")
   page.locator("#see-all").click()
   good = page.locator("#good .row")
-  # core's nereus-api is a Nereid with its own RED line (#2195).
+  # core's row (the Nereus API's, named core since #2437) is a Nereid with its own RED line (#2195).
   expect(good.nth(0).locator(".red-line span")).to_have_text(["2.40/s", "0% err", "p95 20ms"])
   expect(good.nth(1).locator(".red-line span")).to_have_text(["4.8/min", "0% err", "p95 120ms"])
   assert good.nth(1).locator(".red-errors").evaluate("e => getComputedStyle(e).color") != ERROR[scheme]
@@ -1111,8 +1111,8 @@ def test_a_card_with_a_nereid_opens_its_screen(portal_page):
   to_grid(page, expect)
   cards = page.locator("#status-grid .signal-card")
   assert cards.nth(1).evaluate("e => e.tagName") == "DIV"
-  # core's nereus-api card opens its screen like any Nereid's (#2195).
-  expect(cards.nth(2)).to_have_attribute("href", "#/nereids/core/nereus-api/1h")
+  # core's card, the Nereus API's row core (#2437), opens its screen like any Nereid's (#2195).
+  expect(cards.nth(2)).to_have_attribute("href", "#/nereids/core/core/1h")
   expect(cards.nth(3)).to_have_attribute("href", "#/nereids/presentations/leagore/1h")
   cards.nth(0).click()
   detail(page)
@@ -1127,18 +1127,18 @@ def test_cores_two_cards_the_api_and_thetis_open_their_screens(portal_page):
   the API's screen has no queue depth to wait for."""
   opened, expect = portal_page
   core = {**SIGNALLED, "items": [{**CORE_ROW, "signals": signals(2.4, 0.0, 0.02)}, {**THETIS_ROW, "signals": signals(0.03, 0.0, 0.4)}, row("secrets", "openbao")]}
-  api = {**DETAIL, "reef": "core", "nereid": "nereus-api", "missing": {}}
+  api = {**DETAIL, "reef": "core", "nereid": "core", "missing": {}}
   thetis = {**DETAIL, "reef": "core", "nereid": "thetis"}
-  page = home(opened([], status=(200, core), detail={"core/nereus-api": (200, api), "core/thetis": (200, thetis)}))
+  page = home(opened([], status=(200, core), detail={"core/core": (200, api), "core/thetis": (200, thetis)}))
   to_grid(page, expect)
   cards = page.locator("#status-grid .signal-card")
   expect(cards).to_have_count(3)
-  expect(cards.nth(0)).to_have_attribute("href", "#/nereids/core/nereus-api/1h")
+  expect(cards.nth(0)).to_have_attribute("href", "#/nereids/core/core/1h")
   expect(cards.nth(1)).to_have_attribute("href", "#/nereids/core/thetis/1h")
   cards.nth(0).click()
   detail(page)
   expect(page.locator("#detail-reef")).to_have_text("core")
-  expect(page.locator("#detail-nereid")).to_have_text("Nereid nereus-api · 0.1.0")
+  expect(page.locator("#detail-nereid")).to_have_text("Nereid core · 0.1.0")
   expect(page.locator("#detail-signals .detail-value")).to_have_text(["0.26/s", "15%", "652ms", "31%"])
   # The API answers requests, not passes; its Ready state colours the charts green.
   expect(page.locator("#detail-signals .detail-hint")).to_have_text(["requests", "5xx of requests", "p95", "busy"])

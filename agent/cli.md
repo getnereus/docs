@@ -232,7 +232,7 @@ A Reef's own objects key their entries by Reef, never by Nereid: a `Cloud` acces
 ```text
 $ nereus status
 REEF     NEREID           VERSION  STATUS  AGE
-core     nereus-api       0.1.0    Ready   38m
+core     core             0.1.0    Ready   38m
 secrets  azure-key-vault  0.1.0    Ready   8m
 
 $ nereus nereid list

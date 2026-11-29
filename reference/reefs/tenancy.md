@@ -45,7 +45,7 @@ nereus status
 
 ``` { .text .output title="output" }
 REEF     NEREID      VERSION  STATUS  AGE
-core     nereus-api  0.1.0    Ready   2m
+core     core        0.1.0    Ready   2m
 tenancy  core        0.1.0    Ready   2m
 ```
 

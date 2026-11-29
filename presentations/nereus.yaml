@@ -244,7 +244,7 @@ slides:
           run: "nereus status"
           output: |-
             REEF         NEREID      VERSION  STATUS  AGE
-            core         nereus-api  0.1.0    Ready   5m
+            core         core        0.1.0    Ready   5m
             environment  vcluster    0.1.0    Ready   20s
             secrets      openbao     0.1.0    Ready   5m
     dependsOn: [apply-reef]

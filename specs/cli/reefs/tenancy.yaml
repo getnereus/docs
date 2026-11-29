@@ -111,7 +111,7 @@ slides:
           run: "nereus status"
           output: |-
             REEF     NEREID      VERSION  STATUS  AGE
-            core     nereus-api  0.1.0    Ready   2m
+            core     core        0.1.0    Ready   2m
             tenancy  core        0.1.0    Ready   2m
     notes: |-
       **A Reef that needs no Nereid reads `Ready`, not `Waiting`** (#651): every CRD in `reefs/tenancy/` carries the annotation `core.getnereus.dev/nereid: "none"`, so `nereus status` knows the API keeps the Reef's objects, as it keeps core's (ADR 0015). A Reef that waits for a Nereid it has not got yet still reads `Waiting`.

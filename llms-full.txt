@@ -1167,7 +1167,7 @@ nereus status
 REEF            NEREID           VERSION  STATUS  AGE
 authentication  keycloak         0.1.0    Ready   7m
 catalog         catalog          0.1.0    Ready   1m
-core            nereus-api       0.1.0    Ready   9m
+core            core             0.1.0    Ready   9m
                 thetis           0.1.0    Ready   9m
 database        cloudnative-pg   0.1.0    Ready   7m
 delivery        kubernetes       0.1.0    Ready   1m
@@ -1797,7 +1797,7 @@ nereus status
 ``` { .text .output title="output" }
 REEF            NEREID      VERSION  STATUS  AGE
 authentication  keycloak    0.1.0    Ready   2m
-core            nereus-api  0.1.0    Ready   4m
+core            core        0.1.0    Ready   4m
                 thetis      0.1.0    Ready   4m
 release         flux        0.1.0    Ready   3m
 secrets         openbao     0.1.0    Ready   4m
@@ -4532,7 +4532,7 @@ nereus status
 ``` { .text .output title="output" }
 REEF            NEREID      VERSION  STATUS  AGE
 authentication  keycloak    0.1.0    Ready   2m
-core            nereus-api  0.1.0    Ready   4m
+core            core        0.1.0    Ready   4m
                 thetis      0.1.0    Ready   4m
 release         flux        0.1.0    Ready   3m
 secrets         openbao     0.1.0    Ready   4m
@@ -8952,7 +8952,7 @@ nereus status
 
 ``` { .text .output title="output" }
 REEF     NEREID      VERSION  STATUS  AGE
-core     nereus-api  0.1.0    Ready   2m
+core     core        0.1.0    Ready   2m
 tenancy  core        0.1.0    Ready   2m
 ```
 
