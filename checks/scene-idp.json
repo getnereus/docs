@@ -3,10 +3,10 @@
   "command": "test/scene-idp",
   "result": "pass",
   "exit": 0,
-  "seconds": 1010,
-  "passed": 55,
+  "seconds": 993,
+  "passed": 59,
   "failed": 0,
   "failure": null,
-  "commit": "2fec605b",
-  "started": "2026-11-28T23:21:25Z"
+  "commit": "6b090631",
+  "started": "2026-11-29T00:13:07Z"
 }

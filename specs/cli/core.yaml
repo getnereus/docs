@@ -1459,7 +1459,7 @@ slides:
 
               nereus audit verify
     notes: |-
-      **The journal init starts on the machine that runs it** (#2385, journey #2173): `~/.local/state/nereus/installations/<id>/audit/journal.jsonl`, one CloudEvent 1.0 per line, chained by `previoushash`. `--since 1d12h` keeps the last day and a half (days, hours, minutes); `--output json` prints the lines as they are written; `--installation <id>` reads another installation's journal. The audit Reef (#2386) moves it behind the Nereus API.
+      **The journal init starts on the machine that runs it** (#2385, journey #2173): `~/.local/state/nereus/installations/<id>/audit/journal.jsonl`, one CloudEvent 1.0 per line, chained by `previoushash`. `--since 1d12h` keeps the last day and a half (days, hours, minutes); `--output json` prints the lines as they are written; `--installation <id>` reads another installation's journal. Once `nereus login` hands the journal over to the audit Reef's Nereid (#2406), it reads the trail through the Nereus API; `--local`, or no API answering, reads the machine's journal.
 
       **The output is from an offline run**: a journal written as init writes it, under a throwaway home.
     pt:
@@ -1467,7 +1467,7 @@ slides:
       message: "O histórico da instalação desde o init, uma entrada por passo"
       accent: "desde o init"
       notes: |-
-        **O journal que o init começa na máquina que o roda** (#2385, jornada #2173): `~/.local/state/nereus/installations/<id>/audit/journal.jsonl`, um CloudEvent 1.0 por linha, encadeados por `previoushash`. `--since 1d12h` mantém o último dia e meio (dias, horas, minutos); `--output json` imprime as linhas como foram escritas; `--installation <id>` lê o journal de outra instalação. O Reef audit (#2386) o leva para trás da Nereus API.
+        **O journal que o init começa na máquina que o roda** (#2385, jornada #2173): `~/.local/state/nereus/installations/<id>/audit/journal.jsonl`, um CloudEvent 1.0 por linha, encadeados por `previoushash`. `--since 1d12h` mantém o último dia e meio (dias, horas, minutos); `--output json` imprime as linhas como foram escritas; `--installation <id>` lê o journal de outra instalação. Depois que o `nereus login` passa o journal ao Nereid do Reef audit (#2406), ele lê a trilha pela Nereus API; `--local`, ou nenhuma API respondendo, lê o journal da máquina.
 
         **A saída é de uma execução offline**: um journal escrito como o init o escreve, num home descartável.
 
@@ -1490,10 +1490,15 @@ slides:
         - comment: "After a byte of entry 2 changed"
           run: "nereus audit verify"
           output: |-
-            ✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit list --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
+            ✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit list --local --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
+        - comment: "Once handed over: the trail's chain recomputed here, and the local head found in it"
+          run: "nereus audit verify"
+          output: |-
+            ✓ The trail's chain holds: 15 entries, head sha256:5b7a02ce
+            ✓ The local journal's head (sequence 14, sha256:9c41e0d2) is in the trail
     dependsOn: [audit-list]
     notes: |-
-      **Each entry carries the SHA-256 of the line before** (#2385), the first one a genesis value of 64 zeros: a line changed, removed or swapped is named (`Entry 2 is missing`, `Entry 2 is out of place`). It does not stop whoever owns the machine from rewriting the whole file: that is the audit Reef's Nereids, WORM and signed checkpoints (#2173).
+      **Each entry carries the SHA-256 of the line before** (#2385), the first one a genesis value of 64 zeros: a line changed, removed or swapped is named (`Entry 2 is missing`, `Entry 2 is out of place`). It does not stop whoever owns the machine from rewriting the whole file: that is the audit Reef's Nereids, WORM and signed checkpoints (#2173). Once handed over (#2406), it reads the trail's lines and recomputes their chain on the machine, never trusting the Nereid, then finds the local journal's head in the trail; `--local` checks the machine's journal alone.
 
       **The output is from an offline run**, the second after one byte of entry 2 changed by hand.
     pt:
@@ -1501,6 +1506,6 @@ slides:
       message: "A cadeia de hashes verificada, e a primeira entrada alterada nomeada"
       accent: "a primeira entrada alterada"
       notes: |-
-        **Cada entrada carrega o SHA-256 da linha anterior** (#2385), a primeira um valor gênese de 64 zeros: uma linha alterada, removida ou trocada é nomeada (`Entry 2 is missing`, `Entry 2 is out of place`). Isso não impede quem é dono da máquina de reescrever o arquivo inteiro: isso é dos Nereids do Reef audit, WORM e checkpoints assinados (#2173).
+        **Cada entrada carrega o SHA-256 da linha anterior** (#2385), a primeira um valor gênese de 64 zeros: uma linha alterada, removida ou trocada é nomeada (`Entry 2 is missing`, `Entry 2 is out of place`). Isso não impede quem é dono da máquina de reescrever o arquivo inteiro: isso é dos Nereids do Reef audit, WORM e checkpoints assinados (#2173). Depois da passagem (#2406), ele lê as linhas da trilha e recalcula a cadeia na máquina, sem confiar no Nereid, e acha a cabeça do journal local na trilha; `--local` verifica só o journal da máquina.
 
         **A saída é de uma execução offline**, a segunda depois de um byte da entrada 2 alterado à mão.

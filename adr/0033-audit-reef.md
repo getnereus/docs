@@ -57,6 +57,8 @@ One writer per field (ADR 0005): a person writes `spec`, the Nereid writes `stat
 
 The local journal stays on the machine as the person's own copy.
 
+**Who sends the hand-over, and when: the CLI at the end of `nereus login`** (owner, 2026-11-28, #2386, #2406). It is the first moment the CLI holds a token: `nereus init` never calls the Nereus API, and every route of the API asks for a token. Only the admins may hand over in this first slice, as only they read the trail (`POST /v1/audit/trails/default/handover`; owner, 2026-11-28), so no other signed-in person can start or seal the trail; the authorization Reef widens it later; the Nereid records who sent it in its hand-over entry (`data.sentBy`). A hand-over left pending is tried again by the `nereus audit` commands. On an installation where nobody ever logs in, the journal stays on the machine and the Trail answers `AwaitingHandOver`. The Nereid refuses a journal line that claims to be one of its own entries (its types, its actor or its source), so no line sent can fake the hand-over.
+
 **A line the CLI writes after the hand-over reaches the trail inside an entry of the Nereid.** A second `init` while the API is down still writes to the local journal; those lines chain to the journal, not to the trail, so they cannot be appended unchanged. The Nereid writes one entry of its own per such line, carrying the line verbatim, so both chains still verify and nothing the CLI did stays only on one machine. The watermark covers them as it covers the first hand-over.
 
 ```text
@@ -110,7 +112,6 @@ $ nereus audit verify
 
 ## Open questions
 
-- **How the hand-over proves who sends it** on an installation with no login, where the journal's actor is `local:<hash>`.
 - **Retention on a chain:** deleting the oldest entries breaks a verification from the first line. Pruning needs segments whose first line carries the previous segment's last hash and a checkpoint that outlives them; decided with the strict Nereid, with the default retention (#2173's open question 3).
 - **Build the notary or adopt one** (#2173's open question 4), decided with the strict Nereid. What is known: a C2SP checkpoint's third line is the root of an RFC 6962 Merkle tree, so the chain's head cannot be published as one; a Merkle tree can be computed over the lines' hashes later without changing the lines, so the journal's format does not close that door. Tessera lists no Azure storage.
 - **A write-only role on Azure:** the built-in role that writes blobs also deletes them; a custom role without delete is to be checked with the strict Nereid.

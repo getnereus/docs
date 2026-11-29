@@ -7406,6 +7406,7 @@
 <li><strong>The watermark closes the journal's last-line gap</strong> for what was handed over: the last line's hash is held on both sides.</li>
 </ul>
 <p>The local journal stays on the machine as the person's own copy.</p>
+<p><strong>Who sends the hand-over, and when: the CLI at the end of <code>nereus login</code></strong> (owner, 2026-11-28, #2386, #2406). It is the first moment the CLI holds a token: <code>nereus init</code> never calls the Nereus API, and every route of the API asks for a token. Only the admins may hand over in this first slice, as only they read the trail (<code>POST /v1/audit/trails/default/handover</code>; owner, 2026-11-28), so no other signed-in person can start or seal the trail; the authorization Reef widens it later; the Nereid records who sent it in its hand-over entry (<code>data.sentBy</code>). A hand-over left pending is tried again by the <code>nereus audit</code> commands. On an installation where nobody ever logs in, the journal stays on the machine and the Trail answers <code>AwaitingHandOver</code>. The Nereid refuses a journal line that claims to be one of its own entries (its types, its actor or its source), so no line sent can fake the hand-over.</p>
 <p><strong>A line the CLI writes after the hand-over reaches the trail inside an entry of the Nereid.</strong> A second <code>init</code> while the API is down still writes to the local journal; those lines chain to the journal, not to the trail, so they cannot be appended unchanged. The Nereid writes one entry of its own per such line, carrying the line verbatim, so both chains still verify and nothing the CLI did stays only on one machine. The watermark covers them as it covers the first hand-over.</p>
 <div class="language-text highlight"><pre><span></span><code>$ nereus init --profile internal-developer-platform
 ...
@@ -7450,7 +7451,6 @@ $ nereus audit verify
 </ul>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>How the hand-over proves who sends it</strong> on an installation with no login, where the journal's actor is <code>local:&lt;hash&gt;</code>.</li>
 <li><strong>Retention on a chain:</strong> deleting the oldest entries breaks a verification from the first line. Pruning needs segments whose first line carries the previous segment's last hash and a checkpoint that outlives them; decided with the strict Nereid, with the default retention (#2173's open question 3).</li>
 <li><strong>Build the notary or adopt one</strong> (#2173's open question 4), decided with the strict Nereid. What is known: a C2SP checkpoint's third line is the root of an RFC 6962 Merkle tree, so the chain's head cannot be published as one; a Merkle tree can be computed over the lines' hashes later without changing the lines, so the journal's format does not close that door. Tessera lists no Azure storage.</li>
 <li><strong>A write-only role on Azure:</strong> the built-in role that writes blobs also deletes them; a custom role without delete is to be checked with the strict Nereid.</li>

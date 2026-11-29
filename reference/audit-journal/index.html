@@ -4065,6 +4065,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#handed-over-at-login" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Handed over at login
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-it-does-not-prove-yet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7309,6 +7320,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#handed-over-at-login" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Handed over at login
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-it-does-not-prove-yet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7411,8 +7433,15 @@ Next steps:
 <p>After a byte of entry 2 changed, it names the first broken entry and exits 1; a line removed or two lines swapped are named the same way (<code>Entry 2 is missing</code>, <code>Entry 2 is out of place</code>):</p>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit list --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
 </code></pre></div>
+<h2 id="handed-over-at-login">Handed over at login<a class="headerlink" href="#handed-over-at-login" title="Permanent link">&para;</a></h2>
+<p>At the end of <code>nereus login</code>, the CLI hands the journal over to the <code>audit</code> Reef's Nereid through the Nereus API, in batches of at most 1 MiB (<a href="https://github.com/getnereus/nereus/issues/2406">#2406</a>, ADR 0033).</p>
+<p>It keeps the last sequence acknowledged and its hash in <code>watermark.json</code> beside the journal, and resumes from it:</p>
+<div class="language-text highlight"><pre><span></span><code>✓ Audit journal handed over: 4 entries, head sha256:ea72889c
+</code></pre></div>
+<p>From then on <code>nereus audit list</code> and <code>nereus audit verify</code> read the trail: <code>verify</code> recomputes the trail's chain on the machine and finds the journal's head in it.</p>
+<p><code>--local</code> reads this file, as they do when no API answers. A hand-over that failed is tried again by the next <code>nereus audit list</code> or <code>verify</code>.</p>
 <h2 id="what-it-does-not-prove-yet">What it does not prove yet<a class="headerlink" href="#what-it-does-not-prove-yet" title="Permanent link">&para;</a></h2>
-<p>The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line, which no later entry vouches for.</p>
+<p>The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line before the hand-over holds its hash on both sides.</p>
 <p>The proof against that is the journey's next steps (<a href="https://github.com/getnereus/nereus/issues/2173">#2173</a>): the <code>audit</code> Reef's Nereids taking the journal over (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>), WORM storage and signed checkpoints.</p>
 <p>Each append takes an exclusive lock on the file: a second run that cannot take it within 5 seconds fails and says so, and never writes out of order.</p>
 

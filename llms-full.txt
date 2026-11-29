@@ -9568,9 +9568,23 @@ After a byte of entry 2 changed, it names the first broken entry and exits 1; a 
 ✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit list --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
 ```
 
+## Handed over at login
+
+At the end of `nereus login`, the CLI hands the journal over to the `audit` Reef's Nereid through the Nereus API, in batches of at most 1 MiB ([#2406](https://github.com/getnereus/nereus/issues/2406), ADR 0033).
+
+It keeps the last sequence acknowledged and its hash in `watermark.json` beside the journal, and resumes from it:
+
+```text
+✓ Audit journal handed over: 4 entries, head sha256:ea72889c
+```
+
+From then on `nereus audit list` and `nereus audit verify` read the trail: `verify` recomputes the trail's chain on the machine and finds the journal's head in it.
+
+`--local` reads this file, as they do when no API answers. A hand-over that failed is tried again by the next `nereus audit list` or `verify`.
+
 ## What it does not prove yet
 
-The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line, which no later entry vouches for.
+The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line before the hand-over holds its hash on both sides.
 
 The proof against that is the journey's next steps ([#2173](https://github.com/getnereus/nereus/issues/2173)): the `audit` Reef's Nereids taking the journal over ([#2386](https://github.com/getnereus/nereus/issues/2386)), WORM storage and signed checkpoints.
 
