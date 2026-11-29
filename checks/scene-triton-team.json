@@ -3,10 +3,10 @@
   "command": "test/scene-triton-team",
   "result": "pass",
   "exit": 0,
-  "seconds": 330,
-  "passed": 119,
+  "seconds": 331,
+  "passed": 135,
   "failed": 0,
   "failure": null,
-  "commit": "0731638f+",
-  "started": "2026-11-23T18:30:27Z"
+  "commit": "8ca02480",
+  "started": "2026-11-29T18:13:39Z"
 }
