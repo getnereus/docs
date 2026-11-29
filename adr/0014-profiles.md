@@ -186,3 +186,9 @@ reefs:
 - `nereus profile apply` stays what a person types, a shortcut into the Reef (ADR 0013); `core` keeps `Reef`, `Nereid`, `Mandate`, `User` and `Machine`.
 
 *Origin: decided by the owner on 2026-11-28 in #1063 and the journey #2420; the move at the upgrade by the chart, not by thetis's first pass, since an installation with no profile has no thetis.*
+
+## Amendment (2026-11-28): the core's Nereid serves core, tenancy and teams
+
+**The Nereus API is the Nereid named `core`** (ADR 0002, ADR 0018), and it serves the Reefs `core`, `tenancy` and `teams`. The amendment of 2026-10-30 still holds: every installation applies the tenancy Reef, and core installs no Reef a person did not ask for. What changes is how it reads: the tenancy and teams Reefs are served by the core's Nereid, no longer `Ready` with no Nereid, and `nereus status` lists them under `core`. On the portal's Status screen they have no card of their own: the card of `core` names them (#2416).
+
+*Origin: decided by the owner on 2026-11-28 in the journey #2420, recorded in #2391; raw data in Drive `#pontos/raw/2026-11-28/`.*

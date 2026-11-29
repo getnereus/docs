@@ -4711,6 +4711,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open questions
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7270,6 +7281,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open questions
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7351,6 +7373,7 @@
 </table>
 <ul>
 <li><strong>A Reef is a capability, an API group</strong> <code>&lt;reef&gt;.getnereus.dev/v1alpha1</code> (ADR 0009). A Reef can exist with no Nereid; it then waits. The <code>core</code> Reef is built in.</li>
+<li><strong>The core is a Nereid like the others, installed in a different way</strong> (owner, 2026-11-28, #2391): the Nereus API (ADR 0018) is the Nereid named <code>core</code>, serving the Reefs <code>core</code>, <code>tenancy</code> and <code>teams</code>. It is the first piece, put in place by <code>nereus init</code> (the chart) before anything else can install a Nereid, and from then on looked after like every other: a <code>Nereid</code> object, a row in <code>nereus status</code>, its metrics. thetis, the installer, is the Nereid of the Reef <code>installation</code> (<code>Installation</code> and <code>Profile</code>, ADR 0014). Every Nereid keeps a Deployment of its own; whether Nereids share a host process is decided after measuring what each one costs (#2420).</li>
 <li><strong>A Nereid is a controller installed in the platform</strong>, top-level, with a name global to the platform. One Nereid may look after many Reefs, as one controller manager looks after many kinds; one Reef may have many Nereids. Its name is free: the Tool's name (<code>keycloak</code>) or a name from the myth (<code>sao</code>, <code>nereus nereid suggest</code>).</li>
 <li><strong>A Nereid owns its authentication and its default target parameters</strong> (for example <code>authentication=workload-identity</code> and a default <code>vaultUrl</code>), as the provisioner holds the credentials and the StorageClass only selects. They are set once, when the Nereid is added.</li>
 <li><strong>A Mandate binds one Reef to one Nereid.</strong> It may override the Nereid's target parameters with <code>--param</code> (a Nereid may serve several vaults); one Mandate per Reef is the default. A Mandate's <code>match</code> may also route requests (ADR 0017).</li>
@@ -7368,8 +7391,13 @@
 <li>Swapping a Nereid (Keycloak for Auth0) changes no API code: only which Mandate is the default and what the Nereid publishes.</li>
 <li>Each Reef needs a written contract: the fields a Nereid must publish for the API and the CLI to work, and the capabilities it must offer (for <code>secrets</code>, client-side encryption, ADR 0011).</li>
 <li>Credentials of a Tool are never repeated per Mandate: they live with the Nereid.</li>
+<li>The core follows the same rules as every Nereid (its kinds, status, metrics, events and audit), so it needs no special case there; its installation is the one difference.</li>
 </ul>
-<p><em>Rewritten 2026-10-25 from voice session; raw data in Drive #pontos/raw/2026-10-25. Rewritten again 2026-10-25 (order 20261025-1724): "Mandate" is the working term and "Instance" keeps its name. Rewritten again 2026-10-25 (order 20261025-1805): the kinds are <code>Reef</code>, <code>Nereid</code> and <code>Mandate</code> in <code>core.getnereus.dev/v1alpha1</code>.</em></p>
+<h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>How the core is swapped,</strong> when it is the piece that installs and upgrades the others. Today an in-place <code>nereus init</code> upgrades it (<code>test/scene-core-upgrade</code>); a swap for another core is not designed.</li>
+</ul>
+<p><em>Rewritten 2026-10-25 from voice session; raw data in Drive #pontos/raw/2026-10-25. Rewritten again 2026-10-25 (order 20261025-1724): "Mandate" is the working term and "Instance" keeps its name. Rewritten again 2026-10-25 (order 20261025-1805): the kinds are <code>Reef</code>, <code>Nereid</code> and <code>Mandate</code> in <code>core.getnereus.dev/v1alpha1</code>. Rewritten again 2026-11-29 from the owner's decisions of 2026-11-28 (#2391, journey #2420): the core is the Nereid <code>core</code>, installed in a different way; raw data in Drive <code>#pontos/raw/2026-11-28/</code>.</em></p>
 
 
 

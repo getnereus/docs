@@ -17,8 +17,8 @@ The question came back with `nereus whoami` (#605): its first design sent the pe
 
 **The Nereus API is the one door of the platform.** The CLI, a portal, an IDE and the agents talk to it, with the person's token from the authentication Reef (ADR 0006). Everything else sits behind it: the Kubernetes API with the Reefs' kinds, the Nereids, the tools they drive. A client never needs a kubeconfig to use the platform.
 
-- **It runs in the cluster:** a Deployment and a Service `nereus-api` in `nereus-system`, installed by `nereus init` with the `core` Reef (owner, 2026-10-30, over a process on the person's machine or a route inside `nereus-mcp`). Its public name is `api.<domain>`, `api.getnereus.dev` for Nereus itself (#577, the edge Reef).
-- **It validates the token, and only it:** the issuer and the JWKS come from the default Mandate of the authentication Reef (`status.oidc`), the audience is `nereus-api`. The Kubernetes apiserver is not taught to trust the issuer: a person's token never reaches it.
+- **It runs in the cluster:** a Deployment and a Service `core` in `nereus-system`, installed by `nereus init` with the `core` Reef (owner, 2026-10-30, over a process on the person's machine or a route inside `nereus-mcp`). It is the Nereid `core`, serving the Reefs `core`, `tenancy` and `teams` (owner, 2026-11-28, ADR 0002); everything named `nereus-api` is renamed with it (#2438), its signing Secret `core-signing` keeping the old key on an upgrade. Its public name is `api.<domain>`, `api.getnereus.dev` for Nereus itself (#577, the edge Reef).
+- **It validates the token, and only it:** the issuer and the JWKS come from the default Mandate of the authentication Reef (`status.oidc`), the audience is `core`, with `nereus-api` still accepted for one release so tokens minted before an upgrade verify (#2439). The Kubernetes apiserver is not taught to trust the issuer: a person's token never reaches it.
 - **It acts on the cluster with its own identity** (a ServiceAccount and its RBAC), and decides what the person may do (by group, later by team) before acting.
 - **It speaks of Reefs, never of tools** (ADR 0002): its routes name Reefs and their kinds, and it reads what the Nereids publish in `status`.
 - **Its first slice is `GET /healthz` and `GET /v1/me`** (#607), which `nereus whoami` calls. The rest of the CLI moves behind it one command group at a time; until a group moves, its commands keep using the kubeconfig, a stand-in this ADR names.
@@ -50,3 +50,5 @@ Every new command, Reef or screen reaches the platform through the Nereus API, f
 *Origin: the owner's decisions of 2026-10-30 in the session that built `nereus login` (#605): the correction of `whoami` and the choice of the API in the cluster; the raw log under `#pontos/raw/2026-10-30/`.*
 
 *Rewritten 2026-11-14 from the owner's ban of the kubeconfig (#1529) and the request to make it the rule for every new feature; raw data in `#pontos/raw/2026-11-14/`.*
+
+*Rewritten 2026-11-29 from the owner's decisions of 2026-11-28 (#2391, journey #2420): the Deployment, the Service and the token's audience are named `core`, the Nereid of the core; raw data in `#pontos/raw/2026-11-28/`.*

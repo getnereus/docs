@@ -133,7 +133,7 @@ spec:
 - **`requireMandate: true`:** an e-mail of the verified domains enters only with a token of the Mandate that matches the Organization. The API refuses the field while no authentication Mandate matches the Organization, so nobody is locked out.
 - **A team is a `match` on Projects.** The tenancy has Organization and Project, no Team kind: a Mandate for "one or more teams" matches their Projects, until the tenancy gets teams.
 
-**The first version has no tenancy Nereid:** the API keeps the tree, as it keeps the `core` kinds. A Nereid comes when the tree is synced from or to another system (Keycloak groups, a human-resources system); OpenFGA's tuples are written from the tree by the authorization Reef's `openfga` Nereid (ADR 0027). That work is what makes tenancy a Reef rather than two more kinds in `core`: `core` is the mechanism (Reef, Nereid, Mandate) and never has a Nereid.
+**The first version has no tenancy Nereid of its own:** the Nereus API keeps the tree, as it keeps the `core` kinds, so the core's Nereid, `core`, serves the Reef (owner, 2026-11-28, ADR 0002). Another Nereid comes when the tree is synced from or to another system (Keycloak groups, a human-resources system); OpenFGA's tuples are written from the tree by the authorization Reef's `openfga` Nereid (ADR 0027). That work is what makes tenancy a Reef rather than two more kinds in `core`: `core` is the mechanism (Reef, Nereid, Mandate), and tenancy is a contract another Nereid may take.
 
 **Sharing across Projects or Organizations goes by publishing or by access, never by a permission climbing the tree.** A Project runs its own copy from a published `Package` (a chart in an OCI registry, installed through the release Reef, as Keycloak is today), or talks to the running thing through its `audience` (Triton, for agents and people of any Project); the registry decides who pulls.
 
@@ -170,3 +170,5 @@ spec:
 *Rewritten 2026-11-12 from the owner's decisions of 2026-11-10 (#1311: an Organization's `domains` and `requireMandate`, teams as a `match` on Projects) and of 2026-11-12 (a domain is verified by a DNS TXT record); raw data in Drive `#pontos/raw/2026-11-10/` and `#pontos/raw/2026-11-12/`.*
 
 *Amended 2026-11-15 from the owner's decisions refining #897 into spec 0011 (decision 11: one OpenFGA type, `node`, for every tenancy kind; ADR 0027); raw data in Drive `#pontos/raw/2026-11-15/`.*
+
+*Amended 2026-11-29 from the owner's decisions of 2026-11-28 (#2391, journey #2420): the core's Nereid, `core`, serves the tenancy Reef until a Nereid of its own comes; raw data in Drive `#pontos/raw/2026-11-28/`.*

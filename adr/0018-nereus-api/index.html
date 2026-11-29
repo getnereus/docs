@@ -7347,8 +7347,8 @@
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
 <p><strong>The Nereus API is the one door of the platform.</strong> The CLI, a portal, an IDE and the agents talk to it, with the person's token from the authentication Reef (ADR 0006). Everything else sits behind it: the Kubernetes API with the Reefs' kinds, the Nereids, the tools they drive. A client never needs a kubeconfig to use the platform.</p>
 <ul>
-<li><strong>It runs in the cluster:</strong> a Deployment and a Service <code>nereus-api</code> in <code>nereus-system</code>, installed by <code>nereus init</code> with the <code>core</code> Reef (owner, 2026-10-30, over a process on the person's machine or a route inside <code>nereus-mcp</code>). Its public name is <code>api.&lt;domain&gt;</code>, <code>api.getnereus.dev</code> for Nereus itself (#577, the edge Reef).</li>
-<li><strong>It validates the token, and only it:</strong> the issuer and the JWKS come from the default Mandate of the authentication Reef (<code>status.oidc</code>), the audience is <code>nereus-api</code>. The Kubernetes apiserver is not taught to trust the issuer: a person's token never reaches it.</li>
+<li><strong>It runs in the cluster:</strong> a Deployment and a Service <code>core</code> in <code>nereus-system</code>, installed by <code>nereus init</code> with the <code>core</code> Reef (owner, 2026-10-30, over a process on the person's machine or a route inside <code>nereus-mcp</code>). It is the Nereid <code>core</code>, serving the Reefs <code>core</code>, <code>tenancy</code> and <code>teams</code> (owner, 2026-11-28, ADR 0002); everything named <code>nereus-api</code> is renamed with it (#2438), its signing Secret <code>core-signing</code> keeping the old key on an upgrade. Its public name is <code>api.&lt;domain&gt;</code>, <code>api.getnereus.dev</code> for Nereus itself (#577, the edge Reef).</li>
+<li><strong>It validates the token, and only it:</strong> the issuer and the JWKS come from the default Mandate of the authentication Reef (<code>status.oidc</code>), the audience is <code>core</code>, with <code>nereus-api</code> still accepted for one release so tokens minted before an upgrade verify (#2439). The Kubernetes apiserver is not taught to trust the issuer: a person's token never reaches it.</li>
 <li><strong>It acts on the cluster with its own identity</strong> (a ServiceAccount and its RBAC), and decides what the person may do (by group, later by team) before acting.</li>
 <li><strong>It speaks of Reefs, never of tools</strong> (ADR 0002): its routes name Reefs and their kinds, and it reads what the Nereids publish in <code>status</code>.</li>
 <li><strong>Its first slice is <code>GET /healthz</code> and <code>GET /v1/me</code></strong> (#607), which <code>nereus whoami</code> calls. The rest of the CLI moves behind it one command group at a time; until a group moves, its commands keep using the kubeconfig, a stand-in this ADR names.</li>
@@ -7377,6 +7377,7 @@
 </ul>
 <p><em>Origin: the owner's decisions of 2026-10-30 in the session that built <code>nereus login</code> (#605): the correction of <code>whoami</code> and the choice of the API in the cluster; the raw log under <code>#pontos/raw/2026-10-30/</code>.</em></p>
 <p><em>Rewritten 2026-11-14 from the owner's ban of the kubeconfig (#1529) and the request to make it the rule for every new feature; raw data in <code>#pontos/raw/2026-11-14/</code>.</em></p>
+<p><em>Rewritten 2026-11-29 from the owner's decisions of 2026-11-28 (#2391, journey #2420): the Deployment, the Service and the token's audience are named <code>core</code>, the Nereid of the core; raw data in <code>#pontos/raw/2026-11-28/</code>.</em></p>
 
 
 
