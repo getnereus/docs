@@ -28,6 +28,8 @@ The admission policy pins the VMAgent at the interval read at `nereus nereid app
 
 The VMPodScrape `nereids` selects every pod labelled `core.getnereus.dev/metrics: "true"` in `nereus-system`, on its port `http` and path `/metrics`. Each Nereid built on nereid-sdk carries that label ([#741](https://github.com/getnereus/nereus/issues/741)), so no Nereid is ever named.
 
+A pod also labelled `core.getnereus.dev/metrics-port` is scraped on its port `metrics` instead, since its command port lets in only the Nereus API: apseudes, doris and leagore ([#2444](https://github.com/getnereus/nereus/issues/2444)).
+
 The label `nereid` of each series comes from the pod's `app.kubernetes.io/name`, never from what the pod serves, so no pod can pose as a Nereid.
 
 The VMNodeScrape `kubelet-cadvisor` reads each node's kubelet at `/metrics/cadvisor`: CPU and memory per container. A target that fails shows as down, and nothing else stops.
