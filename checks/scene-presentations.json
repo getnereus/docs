@@ -3,10 +3,10 @@
   "command": "test/scene-presentations",
   "result": "pass",
   "exit": 0,
-  "seconds": 911,
+  "seconds": 886,
   "passed": 149,
   "failed": 0,
   "failure": null,
-  "commit": "b9ed0b38",
-  "started": "2026-11-29T15:46:15Z"
+  "commit": "82a071a1",
+  "started": "2026-11-29T20:57:34Z"
 }

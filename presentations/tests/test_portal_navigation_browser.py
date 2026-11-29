@@ -1119,6 +1119,71 @@ def test_a_row_with_a_nereid_opens_its_screen_and_back_returns_home(portal_page,
   assert at_hash(page) == ""
 
 
+
+# The Reefs a Nereid serves and the kinds it looks after in each (#2417): one closed group per Reef under the pods.
+BUS_REEFS = ["messaging", "storage"]
+BUS_STATUS = {**SIGNALLED, "items": [
+  {**CORE_ROW, "signals": signals(2.4, 0.0, 0.02)},
+  {**row("messaging", "bus"), "reefs": BUS_REEFS, "signals": signals(0.3, 0.0, 0.1)},
+  {**row("storage", "bus"), "reefs": BUS_REEFS, "signals": signals(0.3, 0.0, 0.1)},
+]}
+BUS = {**DETAIL, "reef": "messaging", "nereid": "bus", "reefs": [
+  {"name": "messaging", "kinds": [
+    {"kind": "Queue", "plural": "queues", "group": "messaging.example.com", "count": 0},
+    {"kind": "Topic", "plural": "topics", "group": "messaging.example.com", "count": 1234},
+  ]},
+  {"name": "storage", "kinds": [{"kind": "Bucket", "plural": "buckets", "group": "storage.example.com", "count": None}]},
+]}
+
+
+@pytest.mark.parametrize("locale, words", [
+  ("en-US", {"title": "Reefs and kinds", "two": "2 kinds", "one": "1 kind", "count": "1,234"}),
+  ("pt-BR", {"title": "Reefs e kinds", "two": "2 kinds", "one": "1 kind", "count": "1.234"}),
+])
+def test_a_nereid_of_several_reefs_lists_each_reef_s_kinds_closed_under_the_pods(portal_page, locale, words):
+  opened, expect = portal_page
+  page = opened([], locale=locale, status=(200, BUS_STATUS), detail={"messaging/bus": (200, BUS)})
+  home(page)
+  page.evaluate("location.hash = '#/nereids/messaging/bus/1h'")
+  detail(page)
+  section = page.locator("#detail-kinds")
+  expect(section).to_be_visible()
+  expect(section.locator(".group-title")).to_have_text(words["title"])
+  # Under the pods' section.
+  assert section.bounding_box()["y"] > page.locator("#detail-pods").bounding_box()["y"]
+  groups = section.locator(".kind-group")
+  expect(groups.locator(".kind-reef")).to_have_text(BUS_REEFS)
+  expect(groups.locator(".kind-summary .supporting")).to_have_text([words["two"], words["one"]])
+  # Closed by default: no kind shows until a group opens.
+  expect(section.locator(".kind").first).to_be_hidden()
+  assert groups.evaluate_all("all => all.map(e => e.open)") == [False, False]
+  groups.nth(0).locator("summary").click()
+  messaging = groups.nth(0).locator(".kind")
+  expect(messaging.locator(".kind-name")).to_have_text(["Queue", "Topic"])
+  expect(messaging.locator(".kind-resource")).to_have_text(["queues.messaging.example.com", "topics.messaging.example.com"])
+  # Zero is a count; it reads 0.
+  expect(messaging.locator(".kind-count")).to_have_text(["0", words["count"]])
+  groups.nth(1).locator("summary").click()
+  # A kind with no count shows no number, never zero.
+  bucket = groups.nth(1).locator(".kind")
+  expect(bucket.locator(".kind-name")).to_have_text("Bucket")
+  expect(bucket.locator(".kind-count")).to_have_count(0)
+  # Nothing passes the phone's edge.
+  assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+  if locale == "en-US":
+    shot(page, "detail-kinds-390-en", full=True)
+
+
+def test_a_reef_whose_kinds_cannot_be_read_says_so(portal_page):
+  opened, expect = portal_page
+  answer = {**BUS, "reefs": [{"name": "messaging", "kinds": None}, {"name": "storage", "kinds": []}]}
+  page = opened([], status=(200, BUS_STATUS), detail={"messaging/bus": (200, answer)})
+  home(page)
+  page.evaluate("location.hash = '#/nereids/messaging/bus/1h'")
+  detail(page)
+  expect(page.locator("#detail-kinds .kind-summary .supporting")).to_have_text(["kinds not available", "no kind"])
+
+
 def test_a_card_with_a_nereid_opens_its_screen(portal_page):
   opened, expect = portal_page
   page = home(opened([], status=(200, SIGNALLED), detail=FLUX))

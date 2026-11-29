@@ -90,6 +90,8 @@ The prototype is the reference for the look; the words below are the rules.
 │ Restarts · 24h 3 · Queue depth 3       │
 │ nereus-flux-…-qdmup   Ready            │
 │   node · 11m · 3 restarts · last OOM   │
+│ Reefs and kinds                        │
+│ ┌ release · 2 kinds                 ⌄ ┐│  ← one closed group per Reef
 │─────────────────────────────────────── │
 │ ● Live                    updated 20:29│  ← bottom bar, away from the camera
 └────────────────────────────────────────┘
@@ -98,6 +100,7 @@ The prototype is the reference for the look; the words below are the rules.
 - The four RED signals, each a number and a chart of the chosen range: Rate (passes), Errors (% of passes), Duration (p95), Saturation (the share of time the Nereid is busy, as #744 defines it).
 - The range is an M3 segmented button: 5m, 1h (default), 24h, 7d.
 - Pods: CPU and memory as numbers and charts; a meter of each against its limit, with a mark at the request; restarts in 24h; the queue depth; one line per pod with its node, age, restarts and the last restart's reason.
+- Reefs and kinds (#2417): under the pods, an M3 expandable list with one group per Reef the Nereid serves, closed by default so the signals stay first on a phone; opened, the kinds it looks after in that Reef (its `status.kinds`), each with its count of objects, from the metrics Reef's `apiserver_resource_objects`, else `apiserver_storage_objects` on a cluster before Kubernetes 1.34 (the victoriametrics Nereid scrapes the API server for those two series alone), else, for core's kinds, the API's list of one item and its `remainingItemCount`. A count shows only to whoever may list that kind; a kind with no count shows no number, never zero. The core Nereid lists the kinds of `core`, `tenancy` and `teams`, never `Profile` (thetis's, #1063).
 - While the screen is visible, it refreshes on its own; the "Live" mark and the time of the last update sit in the bottom bar, never at the top centre (`docs/agent/decks.md`, screens on a phone).
 - With a value missing (no metrics Reef, no kube-state-metrics yet), its card says what is missing in one line instead of a zero.
 
