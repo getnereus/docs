@@ -49,7 +49,7 @@ nereus edge route create triton --hostname triton.getnereus.dev
 Repeat for `auth`, `portal` and `api`; the Nereid makes each CNAME. The chart's API route answers only at `localhost`; this one adds `portal` and `api`:
 
 ```bash
-kubectl apply --filename deploy/ingress/nereus-api-public.yaml
+kubectl apply --filename deploy/ingress/core-public.yaml
 ```
 
 Give the Installation its public address (#2291):

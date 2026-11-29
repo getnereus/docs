@@ -7528,7 +7528,7 @@
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> </span>create<span class="w"> </span>triton<span class="w"> </span>--hostname<span class="w"> </span>triton.getnereus.dev
 </code></pre></div>
 <p>Repeat for <code>auth</code>, <code>portal</code> and <code>api</code>; the Nereid makes each CNAME. The chart's API route answers only at <code>localhost</code>; this one adds <code>portal</code> and <code>api</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>--filename<span class="w"> </span>deploy/ingress/nereus-api-public.yaml
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>--filename<span class="w"> </span>deploy/ingress/core-public.yaml
 </code></pre></div>
 <p>Give the Installation its public address (#2291):</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>config<span class="w"> </span>installation<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--public-url<span class="w"> </span>https://api.getnereus.dev

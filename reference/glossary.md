@@ -7,7 +7,7 @@ The project's words and acronyms, one line each. A new term enters in the pull r
 | Term | Meaning |
 |---|---|
 | Nereus | The project: a composable API platform, with an API and a CLI: Reefs add the APIs, Nereids look after them, installed at runtime. An Internal Developer Platform is one profile of it. Organisation `getnereus`, domains `getnereus.dev` (development) and `getnereus.app` (production). After [Nereus](https://en.wikipedia.org/wiki/Nereus), the old man of the sea. |
-| Nereus API | `nereus-api`, the platform's own HTTP API in the cluster (`api/`, #607): `GET /v1/me` answers who a token names, after checking it against the default authentication Mandate; `GET /v1/status`, what `nereus status --output json` prints (#739). |
+| Nereus API | `core`, the platform's own HTTP API in the cluster (`api/`, #607): `GET /v1/me` answers who a token names, after checking it against the default authentication Mandate; `GET /v1/status`, what `nereus status --output json` prints (#739). |
 
 ## The model
 

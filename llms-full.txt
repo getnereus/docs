@@ -615,7 +615,7 @@ Usage: nereus whoami [OPTIONS]
 
 ## How it works
 
-- It runs in the cluster as `nereus-api` in `nereus-system`, installed by `nereus init` with core; its public name is `api.<domain>`.
+- It runs in the cluster as `core` in `nereus-system`, installed by `nereus init` with core; its public name is `api.<domain>`.
 - It alone validates the token: the issuer and keys come from the authentication Reef's default Mandate, the audience is `core` (`nereus-api`, the one before #2439, still accepted for one release), and the Kubernetes apiserver never sees a person's token.
 - It acts with its own identity, and decides what the person may do before acting ([Tenancy and access](https://docs.getnereus.dev/concepts/tenancy-and-access/)).
 - It speaks of Reefs and their kinds, never of tools, and reads what the Nereids publish in `status`; what it did not read, it says it did not.
@@ -1084,7 +1084,7 @@ nereus edge route create triton --hostname triton.getnereus.dev
 Repeat for `auth`, `portal` and `api`; the Nereid makes each CNAME. The chart's API route answers only at `localhost`; this one adds `portal` and `api`:
 
 ```bash
-kubectl apply --filename deploy/ingress/nereus-api-public.yaml
+kubectl apply --filename deploy/ingress/core-public.yaml
 ```
 
 Give the Installation its public address (#2291):
@@ -1230,6 +1230,13 @@ nereus nereid apply keycloak \
 ### 4. Move the API and the charts
 
 Run `make cli`, then `make nereids`, so the CLI and the images share a version. [`nereus init`](https://docs.getnereus.dev/specs/cli/core.html#init) without `--create-cluster` upgrades the charts `nereus-reefs` and `nereus` in place; the API is ready a few seconds after the `nereus` line.
+
+Once, after the rename (#2438), move the route:
+
+```bash
+kubectl --context k3d-nereus apply --filename deploy/ingress/core-public.yaml
+kubectl --context k3d-nereus delete httproute nereus-api-public --namespace nereus-system
+```
 
 When the registry lacks an image at the CLI's version (`make cli` ran again after `make nereids`), init stops at its `images` step, before the `nereus` line, and changes nothing:
 
@@ -1657,7 +1664,7 @@ The tunnel carries the hostname only when the endpoint is publishable, granted a
 
 Only a Nereid with an HTTPRoute of its own on the hostname counts for `Exposes`: what a Nereid says in its status alone never takes another Nereid's route off the air.
 
-Any other HTTPRoute the entrance's Gateway admits on the hostname makes the route `Exposes` too, naming it as `<namespace>/<name>`: one with no Nereid label (the chart's `nereus-api`, one a Release made), one of another namespace, or one whose Nereid publishes no granted endpoint there. Give such a host its own hostname, or publish its endpoint.
+Any other HTTPRoute the entrance's Gateway admits on the hostname makes the route `Exposes` too, naming it as `<namespace>/<name>`: one with no Nereid label (the chart's `core`, one a Release made), one of another namespace, or one whose Nereid publishes no granted endpoint there. Give such a host its own hostname, or publish its endpoint.
 
 ## Check it worked
 
@@ -5054,7 +5061,7 @@ nereus profile apply internal-developer-platform
 ```
 
 ``` { .text .output title="output" }
-✓ networkpolicy openfga                      0.0s  networkpolicies/openfga applied (only nereus-api and vmagent-nereus reach openfga)
+✓ networkpolicy openfga                      0.0s  networkpolicies/openfga applied (only core and vmagent-nereus reach openfga)
 ✓ nereid openfga                            1m19s  core/nereids/openfga created, Ready
 ✓ mandate openfga                            7.0s  core/mandates/openfga created (reef: authorization, nereid: openfga, default)
 ```
@@ -9891,7 +9898,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 
 | Feature | What it gives | Status |
 |---|---|---|
-| Nereus API | `nereus-api` in the cluster; `nereus whoami` calls `GET /v1/me`. [#607](https://github.com/getnereus/nereus/issues/607) | [built] |
+| Nereus API | `core` in the cluster; `nereus whoami` calls `GET /v1/me`. [#607](https://github.com/getnereus/nereus/issues/607) | [built] |
 | MCP tools from Reefs | A Reef declares tools; the API serves them at `/mcp`. [ADR 0029](https://docs.getnereus.dev/adr/0029-mcp-tools/) | [built] |
 | Chosen MCP tools | `nereus mcp tool enable | disable` in the `Installation`. [#1809](https://github.com/getnereus/nereus/issues/1809) | [built] |
 | `/mcp` in Claude Code | `nereus mcp client add claude-code`. [#1880](https://github.com/getnereus/nereus/issues/1880) | [built] |
@@ -9951,7 +9958,7 @@ The project's words and acronyms, one line each. A new term enters in the pull r
 | Term | Meaning |
 |---|---|
 | Nereus | The project: a composable API platform, with an API and a CLI: Reefs add the APIs, Nereids look after them, installed at runtime. An Internal Developer Platform is one profile of it. Organisation `getnereus`, domains `getnereus.dev` (development) and `getnereus.app` (production). After [Nereus](https://en.wikipedia.org/wiki/Nereus), the old man of the sea. |
-| Nereus API | `nereus-api`, the platform's own HTTP API in the cluster (`api/`, #607): `GET /v1/me` answers who a token names, after checking it against the default authentication Mandate; `GET /v1/status`, what `nereus status --output json` prints (#739). |
+| Nereus API | `core`, the platform's own HTTP API in the cluster (`api/`, #607): `GET /v1/me` answers who a token names, after checking it against the default authentication Mandate; `GET /v1/status`, what `nereus status --output json` prints (#739). |
 
 ## The model
 

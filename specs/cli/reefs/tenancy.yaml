@@ -116,7 +116,7 @@ slides:
     notes: |-
       **A Reef that needs no Nereid reads `Ready`, not `Waiting`** (#651): every CRD in `reefs/tenancy/` carries the annotation `core.getnereus.dev/nereid: "none"`, so `nereus status` knows the API keeps the Reef's objects, as it keeps core's (ADR 0015). A Reef that waits for a Nereid it has not got yet still reads `Waiting`.
 
-      **`nereus status --output json` says why** in the row's `reason`: "The tenancy Reef needs no Nereid: the API keeps its objects." The annotation goes on every CRD of a Reef or on none; a Reef with some CRDs annotated and others not is refused by `nereus reef apply`.
+      **`nereus status --output json` says why** in the row's `reason`: "The core Nereid serves the tenancy Reef: the Nereus API keeps its objects." The annotation goes on every CRD of a Reef or on none; a Reef with some CRDs annotated and others not is refused by `nereus reef apply`.
     pt:
       topic: "status"
       message: "Nenhuma Nereid por design: o Reef {reef:tenancy} fica Ready sem nenhuma"
@@ -124,7 +124,7 @@ slides:
       notes: |-
         **Um Reef que não precisa de Nereid aparece `Ready`, não `Waiting`** (#651): todo CRD em `reefs/tenancy/` leva a annotation `core.getnereus.dev/nereid: "none"`, então o `nereus status` sabe que a API guarda os objetos do Reef, como guarda os do core (ADR 0015). Um Reef que espera uma Nereid que ainda não tem continua `Waiting`.
 
-        **O `nereus status --output json` diz por quê** no `reason` da linha: "The tenancy Reef needs no Nereid: the API keeps its objects." A annotation vai em todo CRD de um Reef ou em nenhum; um Reef com alguns CRDs anotados e outros não é recusado pelo `nereus reef apply`.
+        **O `nereus status --output json` diz por quê** no `reason` da linha: "The core Nereid serves the tenancy Reef: the Nereus API keeps its objects." A annotation vai em todo CRD de um Reef ou em nenhum; um Reef com alguns CRDs anotados e outros não é recusado pelo `nereus reef apply`.
 
   - name: organization-create
     act: tree

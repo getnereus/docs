@@ -201,7 +201,7 @@ slides:
             {"sub": "<sub8>", "email": "nereus@example.com", "groups": ["nereus-admins", "nereus-users"]}
     dependsOn: [login]
     notes: |-
-      **The answer comes from the Nereus API, never from the local token:** `nereus-api` runs in the cluster (`nereus init` installs it in `nereus-system`) and checks the token's signature against the default authentication Mandate's keys (`status.oidc.clusterJwksUrl`), its issuer and the audience `nereus-api`. The CLI reaches it through `kubectl port-forward`, or `NEREUS_API_URL` until the API has a public address (#577).
+      **The answer comes from the Nereus API, never from the local token:** its Deployment `core` runs in the cluster (`nereus init` installs it in `nereus-system`) and checks the token's signature against the default authentication Mandate's keys (`status.oidc.clusterJwksUrl`), its issuer and the audience `nereus-api`. The CLI reaches it through `kubectl port-forward`, or `NEREUS_API_URL` until the API has a public address (#577).
 
       **An expired token, or one from another issuer, is refused** with `Not logged in` and the command to log in again.
     pt:
@@ -209,7 +209,7 @@ slides:
       message: "A API do Nereus diz quem você é"
       accent: "diz quem você é"
       notes: |-
-        **A resposta vem da API do Nereus, nunca do token local:** a `nereus-api` roda no cluster (o `nereus init` a instala em `nereus-system`) e confere a assinatura do token com as chaves do Mandate padrão do Reef authentication (`status.oidc.clusterJwksUrl`), o issuer e a audience `nereus-api`. O CLI chega nela por `kubectl port-forward`, ou por `NEREUS_API_URL` até a API ter um endereço público (#577).
+        **A resposta vem da API do Nereus, nunca do token local:** o Deployment `core` dela roda no cluster (o `nereus init` o instala em `nereus-system`) e confere a assinatura do token com as chaves do Mandate padrão do Reef authentication (`status.oidc.clusterJwksUrl`), o issuer e a audience `nereus-api`. O CLI chega nela por `kubectl port-forward`, ou por `NEREUS_API_URL` até a API ter um endereço público (#577).
 
         **Um token expirado, ou de outro issuer, é recusado** com `Not logged in` e o comando para entrar de novo.
 

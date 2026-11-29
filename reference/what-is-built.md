@@ -29,7 +29,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 
 | Feature | What it gives | Status |
 |---|---|---|
-| Nereus API | `nereus-api` in the cluster; `nereus whoami` calls `GET /v1/me`. [#607](https://github.com/getnereus/nereus/issues/607) | [built] |
+| Nereus API | `core` in the cluster; `nereus whoami` calls `GET /v1/me`. [#607](https://github.com/getnereus/nereus/issues/607) | [built] |
 | MCP tools from Reefs | A Reef declares tools; the API serves them at `/mcp`. [ADR 0029](../adr/0029-mcp-tools.md) | [built] |
 | Chosen MCP tools | `nereus mcp tool enable | disable` in the `Installation`. [#1809](https://github.com/getnereus/nereus/issues/1809) | [built] |
 | `/mcp` in Claude Code | `nereus mcp client add claude-code`. [#1880](https://github.com/getnereus/nereus/issues/1880) | [built] |

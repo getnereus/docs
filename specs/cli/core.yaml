@@ -1092,7 +1092,7 @@ slides:
             ✓ nereid nereus-portal            0.3s  core/nereids/nereus-portal unchanged, Ready
             ✓ mandate nereus-portal           0.0s  core/mandates/nereus-portal unchanged (reef: portal, nereid: nereus-portal, default)
             ✓ reef metrics                    0.0s  core/reefs/metrics unchanged (metrics.getnereus.dev/v1alpha1)
-            ✓ networkpolicy vmsingle-nereus   0.0s  networkpolicies/vmsingle-nereus applied (only vmagent-nereus and nereus-api reach vmsingle-nereus)
+            ✓ networkpolicy vmsingle-nereus   0.0s  networkpolicies/vmsingle-nereus applied (only vmagent-nereus and core reach vmsingle-nereus)
             ✓ nereid victoriametrics          0.1s  core/nereids/victoriametrics unchanged, Ready
             ✓ mandate victoriametrics         0.0s  core/mandates/victoriametrics unchanged (reef: metrics, nereid: victoriametrics, default)
             ✓ reef environment                0.0s  core/reefs/environment 0.1.0 unchanged (environment.getnereus.dev/v1alpha1: environments)

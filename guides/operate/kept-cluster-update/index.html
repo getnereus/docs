@@ -7477,6 +7477,10 @@ Nothing changed (--dry-run).
 </code></pre></div>
 <h3 id="4-move-the-api-and-the-charts">4. Move the API and the charts<a class="headerlink" href="#4-move-the-api-and-the-charts" title="Permanent link">&para;</a></h3>
 <p>Run <code>make cli</code>, then <code>make nereids</code>, so the CLI and the images share a version. <a href="../../../specs/cli/core.html#init"><code>nereus init</code></a> without <code>--create-cluster</code> upgrades the charts <code>nereus-reefs</code> and <code>nereus</code> in place; the API is ready a few seconds after the <code>nereus</code> line.</p>
+<p>Once, after the rename (#2438), move the route:</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>--context<span class="w"> </span>k3d-nereus<span class="w"> </span>apply<span class="w"> </span>--filename<span class="w"> </span>deploy/ingress/core-public.yaml
+kubectl<span class="w"> </span>--context<span class="w"> </span>k3d-nereus<span class="w"> </span>delete<span class="w"> </span>httproute<span class="w"> </span>nereus-api-public<span class="w"> </span>--namespace<span class="w"> </span>nereus-system
+</code></pre></div>
 <p>When the registry lacks an image at the CLI's version (<code>make cli</code> ran again after <code>make nereids</code>), init stops at its <code>images</code> step, before the <code>nereus</code> line, and changes nothing:</p>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ images                    0.0s
   total                     0.0s  slo 8m, 0% green

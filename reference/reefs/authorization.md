@@ -60,7 +60,7 @@ nereus profile apply internal-developer-platform
 ```
 
 ``` { .text .output title="output" }
-✓ networkpolicy openfga                      0.0s  networkpolicies/openfga applied (only nereus-api and vmagent-nereus reach openfga)
+✓ networkpolicy openfga                      0.0s  networkpolicies/openfga applied (only core and vmagent-nereus reach openfga)
 ✓ nereid openfga                            1m19s  core/nereids/openfga created, Ready
 ✓ mandate openfga                            7.0s  core/mandates/openfga created (reef: authorization, nereid: openfga, default)
 ```
