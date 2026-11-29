@@ -440,18 +440,23 @@ def test_the_home_screen_shows_the_worst_state_and_the_rows_that_need_attention_
   expect(page.locator("#summary-title")).to_have_text("1 reef needs attention")
   expect(page.locator("#summary-counts")).to_have_text("5 reefs · 4 Nereids")
   expect(page.locator("#summary-checked")).to_contain_text("checked at")
-  expect(page.locator("#attention .headline")).to_have_text(["release", "tenancy"])
-  expect(page.locator("#attention .supporting").first).to_have_text("flux · the HelmRelease podinfo failed: install retries exhausted")
-  expect(page.locator("#attention .chip")).to_have_text(["NotReady", "Waiting"])
+  # One row per Nereid (#2416): the Nereid over the reefs it serves; the reef waiting for one listed under the rows.
+  expect(page.locator("#attention .headline")).to_have_text(["flux"])
+  expect(page.locator("#attention .supporting").first).to_have_text("release · the HelmRelease podinfo failed: install retries exhausted")
+  expect(page.locator("#attention .chip")).to_have_text(["NotReady"])
+  expect(page.locator("#unserved-title")).to_have_text("Reefs waiting for a Nereid")
+  expect(page.locator("#unserved .headline")).to_have_text(["tenancy"])
+  expect(page.locator("#unserved .chip")).to_have_text(["Waiting"])
   assert page.locator("#attention .chip").first.evaluate("e => getComputedStyle(e).color") == WARNING[scheme]
   # On a phone the good rows fold while some need attention.
   expect(page.locator("#good-title")).to_have_text("All good · 4")
   expect(page.locator("#good")).to_be_hidden()
   shot(page, f"home-phone-attention-{scheme}")
   page.locator("#see-all").click()
-  expect(page.locator("#good .headline")).to_have_text(["core", "presentations", "secrets", "usage"])
+  expect(page.locator("#good .headline")).to_have_text(["core", "leagore", "openbao", "reference-usage"])
+  expect(page.locator("#good .supporting")).to_have_text(["core", "presentations", "secrets", "usage"])
   assert page.locator("#good .chip").first.evaluate("e => getComputedStyle(e).color") == SUCCESS[scheme]
-  # The same rows as nereus status, one per reef and Nereid pair.
+  # One row per Nereid and one per reef waiting for one: here as many as nereus status's rows.
   assert page.locator("#status .row").count() == len(STATUS["items"])
   for button in page.locator("#status .row-head, #refresh, #avatar, #see-all:visible").all():
     box = button.bounding_box()
@@ -469,7 +474,7 @@ def test_all_good_shows_every_row_and_no_attention_group(portal_page):
   expect(page.locator("#summary-title")).to_have_text("All good")
   expect(page.locator("#attention-title")).to_be_hidden()
   expect(page.locator("#see-all")).to_be_hidden()
-  expect(page.locator("#good .headline")).to_have_text(["core", "secrets", "usage"])
+  expect(page.locator("#good .headline")).to_have_text(["core", "openbao", "reference-usage"])
   assert page.locator("#summary-icon svg").evaluate("e => getComputedStyle(e).fill") == SUCCESS["dark"]
 
 
@@ -506,7 +511,7 @@ def test_the_api_s_error_shows_with_a_retry(portal_page):
   page.stand.answers[0] = (200, STATUS)
   page.locator("#status-retry").click()
   expect(page.locator("#status-error")).to_be_hidden()
-  expect(page.locator("#attention .headline")).to_have_text(["release", "tenancy"])
+  expect(page.locator("#attention .headline")).to_have_text(["flux"])
 
 
 def test_the_home_screen_follows_the_language(portal_page):
@@ -785,8 +790,8 @@ def test_the_list_shows_each_nereid_s_red_line_and_sparkline(portal_page, scheme
   expect(release.locator(".red-line span")).to_have_text(["0.31/s", "12% err", "p95 840ms"])
   assert release.locator(".red-errors").evaluate("e => getComputedStyle(e).color") == ERROR[scheme]
   assert release.locator(".spark-line").evaluate("e => getComputedStyle(e).stroke") == WARNING[scheme]
-  # The Nereid-less row keeps its state and shows no numbers.
-  tenancy = page.locator("#attention .row").nth(1)
+  # The reef waiting for a Nereid, listed under the rows (#2416), keeps its state and shows no numbers.
+  tenancy = page.locator("#unserved .row").first
   expect(tenancy.locator(".chip")).to_have_text("Waiting")
   expect(tenancy.locator(".red-line, .spark")).to_have_count(0)
   shot(page, f"signals-list-phone-{scheme}")
@@ -810,20 +815,24 @@ def test_the_grid_shows_two_columns_of_cards_attention_first_and_the_choice_is_k
   expect(page.locator("#view-toggle")).to_have_attribute("data-view", "list")
   expect(page.locator("#status-list")).to_be_hidden()
   cards = page.locator("#status-grid .signal-card")
-  expect(cards.locator(".card-reef")).to_have_text(["release", "tenancy", "core", "presentations", "secrets", "usage"])
+  # One card per Nereid (#2416), titled by the Nereid over the reefs it serves; the reef waiting for one is listed under.
+  expect(page.locator("#grid-title")).to_have_text("Nereids")
+  expect(cards.locator(".card-title")).to_have_text(["flux", "core", "leagore", "openbao", "reference-usage"])
+  expect(page.locator("#unserved-title")).to_have_text("Reefs waiting for a Nereid")
+  expect(page.locator("#unserved .headline")).to_have_text(["tenancy"])
   first, second, third = (cards.nth(n).bounding_box() for n in (0, 1, 2))
   assert first["y"] == pytest.approx(second["y"], abs=1) and second["x"] > first["x"] + first["width"]
   assert third["y"] > first["y"] + first["height"] - 1
   assert cards.nth(0).evaluate("e => getComputedStyle(e).borderTopColor") == WARNING[scheme]
   assert cards.nth(2).evaluate("e => getComputedStyle(e).borderTopColor") == "rgba(0, 0, 0, 0)"
-  expect(cards.nth(0).locator(".card-nereid")).to_have_text("flux")
+  expect(cards.nth(0).locator(".card-reefs")).to_have_text("release")
   expect(cards.nth(0).locator(".card-state")).to_have_text("NotReady")
   expect(cards.nth(0).locator(".card-rate")).to_have_text("0.31/s")
   expect(cards.nth(0).locator(".red-errors")).to_have_text("12%")
   assert cards.nth(0).locator(".red-errors").evaluate("e => getComputedStyle(e).color") == ERROR[scheme]
   expect(cards.nth(0).locator(".spark")).to_have_count(1)
-  expect(cards.nth(1).locator(".card-numbers, .spark")).to_have_count(0)
-  expect(cards.nth(3).locator(".card-rate")).to_have_text("4.8/min")
+  expect(page.locator("#unserved .row").locator(".red-line, .spark")).to_have_count(0)
+  expect(cards.nth(2).locator(".card-rate")).to_have_text("4.8/min")
   shot(page, f"signals-grid-phone-{scheme}")
   page.reload()
   home(page)
@@ -840,16 +849,18 @@ def test_the_chips_filter_both_views(portal_page):
   page.locator('#status-rows [data-filter="attention"]').click()
   expect(page.locator('#status-rows [data-filter="attention"]')).to_have_attribute("aria-pressed", "true")
   expect(page.locator('#status-rows [data-filter="all"]')).to_have_attribute("aria-pressed", "false")
-  expect(page.locator("#attention .headline")).to_have_text(["release", "tenancy"])
+  expect(page.locator("#attention .headline")).to_have_text(["flux"])
   expect(page.locator("#good-title")).to_be_hidden()
   expect(page.locator("#see-all")).to_be_hidden()
   to_grid(page, expect)
-  expect(page.locator("#status-grid .card-reef")).to_have_text(["release", "tenancy"])
+  expect(page.locator("#status-grid .card-title")).to_have_text(["flux"])
+  expect(page.locator("#unserved .headline")).to_have_text(["tenancy"])
   page.locator('#status-rows [data-filter="ready"]').click()
-  expect(page.locator("#status-grid .card-reef")).to_have_text(["core", "presentations", "secrets", "usage"])
+  expect(page.locator("#status-grid .card-title")).to_have_text(["core", "leagore", "openbao", "reference-usage"])
+  expect(page.locator("#unserved-title")).to_be_hidden()
   page.locator("#view-toggle").click()
   expect(page.locator("#attention-title")).to_be_hidden()
-  expect(page.locator("#good .headline")).to_have_text(["core", "presentations", "secrets", "usage"])
+  expect(page.locator("#good .headline")).to_have_text(["core", "leagore", "openbao", "reference-usage"])
   expect(page.locator("#good")).to_be_visible()
   expect(page.locator("#filter-empty")).to_be_hidden()
 
@@ -868,13 +879,13 @@ def test_the_search_finds_a_nereid_by_its_reef_or_its_name_together_with_the_chi
   expect(page.locator("#status-rows .filter-chips")).to_be_hidden()
   # By the reef's name, case-insensitive, the match underlined.
   page.locator("#search-text").fill("REL")
-  expect(page.locator("#attention .headline")).to_have_text(["release"])
-  expect(page.locator("#attention .headline mark")).to_have_text(["rel"])
+  expect(page.locator("#attention .headline")).to_have_text(["flux"])
+  expect(page.locator("#attention .supporting mark")).to_have_text(["rel"])
   expect(page.locator("#search-count")).to_have_text("1 of 6 Nereids · “REL”")
   # By the Nereid's name: openbao's reef is secrets.
   page.locator("#search-text").fill("bao")
-  expect(page.locator("#good .headline")).to_have_text(["secrets"])
-  expect(page.locator("#good .supporting mark")).to_have_text(["bao"])
+  expect(page.locator("#good .headline")).to_have_text(["openbao"])
+  expect(page.locator("#good .headline mark")).to_have_text(["bao"])
   expect(page.locator("#good-title")).to_have_text("All good · 1")
   page.locator("#search-text").fill("e")
   expect(page.locator("#see-all")).to_be_hidden()
@@ -892,14 +903,17 @@ def test_the_search_finds_a_nereid_by_its_reef_or_its_name_together_with_the_chi
   expect(page.locator("#status-rows .filter-chips")).to_be_visible()
   page.locator('#status-rows [data-filter="attention"]').click()
   search(page, "ten")
-  expect(page.locator("#attention .headline")).to_have_text(["tenancy"])
+  expect(page.locator("#attention .row")).to_have_count(0)
+  expect(page.locator("#unserved .headline")).to_have_text(["tenancy"])
   expect(page.locator("#good .row")).to_have_count(0)
   # The grid filters the same way.
   page.locator("#view-toggle").click()
-  expect(page.locator("#status-grid .card-reef")).to_have_text(["tenancy"])
+  expect(page.locator("#status-grid .signal-card")).to_have_count(0)
+  expect(page.locator("#unserved .headline")).to_have_text(["tenancy"])
   page.locator("#search-reset").click()
   expect(page.locator("#search-text")).to_be_hidden()
-  expect(page.locator("#status-grid .card-reef")).to_have_text(["release", "tenancy"])
+  expect(page.locator("#status-grid .card-title")).to_have_text(["flux"])
+  expect(page.locator("#unserved .headline")).to_have_text(["tenancy"])
 
 
 def test_the_search_with_nothing_found_offers_to_clear_it_and_escape_contracts_it(portal_page):
@@ -912,12 +926,12 @@ def test_the_search_with_nothing_found_offers_to_clear_it_and_escape_contracts_i
   page.locator("#search-empty-clear").click()
   expect(page.locator("#search-empty")).to_be_hidden()
   expect(page.locator("#search-text")).to_be_hidden()
-  expect(page.locator("#attention .headline")).to_have_text(["release", "tenancy"])
+  expect(page.locator("#attention .headline")).to_have_text(["flux"])
   search(page, "flux")
   page.locator("#search-text").press("Escape")
   expect(page.locator("#search-text")).to_be_hidden()
   expect(page.locator("#search-line")).to_be_hidden()
-  expect(page.locator("#attention .headline")).to_have_text(["release", "tenancy"])
+  expect(page.locator("#attention .headline")).to_have_text(["flux"])
   # Left empty, a tap elsewhere contracts it; the text is kept nowhere.
   page.locator("#search-open").click()
   page.locator("#attention-title").click()
@@ -1047,7 +1061,7 @@ def test_a_row_with_a_nereid_opens_its_screen_and_back_returns_home(portal_page,
   page = home(opened([], scheme=scheme, status=(200, SIGNALLED), detail=FLUX))
   # A row with a Nereid is a link; a reef with no Nereid opens nothing.
   expect(page.locator("#attention .row-head").first).to_have_attribute("href", f"{ROUTE}/1h")
-  assert page.locator("#attention .row-head").nth(1).evaluate("e => e.tagName") == "DIV"
+  assert page.locator("#unserved .row-head").evaluate("e => e.tagName") == "DIV"
   page.locator("#attention .row-head").first.click()
   detail(page)
   assert at_hash(page) == f"{ROUTE}/1h"
@@ -1110,10 +1124,11 @@ def test_a_card_with_a_nereid_opens_its_screen(portal_page):
   page = home(opened([], status=(200, SIGNALLED), detail=FLUX))
   to_grid(page, expect)
   cards = page.locator("#status-grid .signal-card")
-  assert cards.nth(1).evaluate("e => e.tagName") == "DIV"
+  # A reef waiting for a Nereid has no card (#2416): its line under the grid opens nothing.
+  assert page.locator("#unserved .row-head").evaluate("e => e.tagName") == "DIV"
   # core's card, the Nereus API's row core (#2437), opens its screen like any Nereid's (#2195).
-  expect(cards.nth(2)).to_have_attribute("href", "#/nereids/core/core/1h")
-  expect(cards.nth(3)).to_have_attribute("href", "#/nereids/presentations/leagore/1h")
+  expect(cards.nth(1)).to_have_attribute("href", "#/nereids/core/core/1h")
+  expect(cards.nth(2)).to_have_attribute("href", "#/nereids/presentations/leagore/1h")
   cards.nth(0).click()
   detail(page)
   expect(page.locator("#detail-reef")).to_have_text("release")

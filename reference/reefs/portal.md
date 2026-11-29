@@ -1,6 +1,6 @@
 # The portal Reef
 
-Nereus in the browser: a PWA that signs a person in and shows who they are.
+Nereus in the browser: a PWA that signs a person in, shows who they are and the instance's status, one card per Nereid naming the Reefs it serves.
 
 ## Commands
 

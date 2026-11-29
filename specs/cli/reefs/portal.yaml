@@ -1,11 +1,11 @@
 deck:
   name: portal
   title: "The portal Reef"
-  subtitle: "Nereus in the browser: a PWA that signs a person in and shows who they are"
+  subtitle: "Nereus in the browser: a PWA that signs a person in, shows who they are and the instance's status, one card per Nereid naming the Reefs it serves"
   accent: "in the browser"
   pt:
     title: "O Reef portal"
-    subtitle: "O Nereus no navegador: um PWA que faz o login de uma pessoa e mostra quem ela é"
+    subtitle: "O Nereus no navegador: um PWA que faz o login de uma pessoa, mostra quem ela é e o status da instância, um card por Nereid com os Reefs que ela serve"
     accent: "no navegador"
 
 acts:
