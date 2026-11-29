@@ -32,7 +32,7 @@ Usage: nereus whoami [OPTIONS]
 ## How it works
 
 - It runs in the cluster as `nereus-api` in `nereus-system`, installed by `nereus init` with core; its public name is `api.<domain>`.
-- It alone validates the token: the issuer and keys come from the authentication Reef's default Mandate, the audience is `nereus-api`, and the Kubernetes apiserver never sees a person's token.
+- It alone validates the token: the issuer and keys come from the authentication Reef's default Mandate, the audience is `core` (`nereus-api`, the one before #2439, still accepted for one release), and the Kubernetes apiserver never sees a person's token.
 - It acts with its own identity, and decides what the person may do before acting ([Tenancy and access](tenancy-and-access.md)).
 - It speaks of Reefs and their kinds, never of tools, and reads what the Nereids publish in `status`; what it did not read, it says it did not.
 - Command groups move behind it one at a time; the rest keep the kubeconfig as a stand-in, and the check `kubeconfig-ban` refuses any new use outside `nereus init` and the bootstrap.

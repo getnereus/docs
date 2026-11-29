@@ -7371,7 +7371,7 @@
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <ul>
 <li>It runs in the cluster as <code>nereus-api</code> in <code>nereus-system</code>, installed by <code>nereus init</code> with core; its public name is <code>api.&lt;domain&gt;</code>.</li>
-<li>It alone validates the token: the issuer and keys come from the authentication Reef's default Mandate, the audience is <code>nereus-api</code>, and the Kubernetes apiserver never sees a person's token.</li>
+<li>It alone validates the token: the issuer and keys come from the authentication Reef's default Mandate, the audience is <code>core</code> (<code>nereus-api</code>, the one before #2439, still accepted for one release), and the Kubernetes apiserver never sees a person's token.</li>
 <li>It acts with its own identity, and decides what the person may do before acting (<a href="../tenancy-and-access/">Tenancy and access</a>).</li>
 <li>It speaks of Reefs and their kinds, never of tools, and reads what the Nereids publish in <code>status</code>; what it did not read, it says it did not.</li>
 <li>Command groups move behind it one at a time; the rest keep the kubeconfig as a stand-in, and the check <code>kubeconfig-ban</code> refuses any new use outside <code>nereus init</code> and the bootstrap.</li>
