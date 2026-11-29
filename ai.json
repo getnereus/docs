@@ -705,6 +705,11 @@
       "md": "references.md",
       "title": "References"
     },
+    "research/audit-sizing/": {
+      "goal": "How many events per hour the audit trail must carry, and the buffer that gives the stream of step 2 (#2175, step 1 of jo",
+      "md": "research/audit-sizing.md",
+      "title": "Audit sizing"
+    },
     "research/board-tools/": {
       "goal": "A snapshot of 2026-11-05: versions, activity and features change, so check them again before deciding.",
       "md": "research/board-tools.md",

@@ -165,6 +165,7 @@
 - [Production-grade checklist](https://docs.getnereus.dev/research/production-checklist.md): The list follows the production-grade infrastructure checklist in Yevgeniy Brikman's book Terraform: Up & Running: Writi
 - [Board tools](https://docs.getnereus.dev/research/board-tools.md): A snapshot of 2026-11-05: versions, activity and features change, so check them again before deciding.
 - [Nereid SDK metrics](https://docs.getnereus.dev/research/nereid-sdk-metrics.md): Asked by the owner (2026-11-17), from a voice session.
+- [Audit sizing](https://docs.getnereus.dev/research/audit-sizing.md): How many events per hour the audit trail must carry, and the buffer that gives the stream of step 2 (#2175, step 1 of jo
 - [Platform in an era of AI agents](https://docs.getnereus.dev/research/platform-in-an-era-of-ai-agents.md): Credit: What does the concept of the platform mean in an era of AI agents?, Thoughtworks Technology Podcast, published 2
 - [Infrastructure governance in the agentic era](https://docs.getnereus.dev/research/infrastructure-governance-agentic-era.md): Credit: Infrastructure governance for platform teams in the agentic era, an "Enterprise in Practice" report of 28 pages
 - [Decks](https://docs.getnereus.dev/project/decks.md): Find the presentation deck for a topic and what it is for

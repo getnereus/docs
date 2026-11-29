@@ -4,6 +4,7 @@ Notes that compare tools or assess a design before a decision. Facts change, so 
 
 | Note | What it answers |
 |---|---|
+| [Audit sizing](../research/audit-sizing.md) | How many events per hour the audit trail carries, and the buffer of its stream |
 | [Board tools](../research/board-tools.md) | Which open source board works on a phone, to self-host |
 | [kagent for Amphitrite](../research/kagent.md) | Adopt kagent as the runtime of the Nereid that gives the platform its AI agents |
 | [Kamaji or vCluster](../research/kamaji.md) | Keep vCluster for Environments and register Kamaji as the candidate for clusters with nodes |
