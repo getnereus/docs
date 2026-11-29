@@ -76,7 +76,7 @@
       "title": "Profiles"
     },
     "adr/0015-tenancy/": {
-      "goal": "Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15)",
+      "goal": "Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29)",
       "md": "adr/0015-tenancy.md",
       "title": "Tenancy"
     },

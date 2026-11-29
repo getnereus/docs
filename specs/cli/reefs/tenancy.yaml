@@ -399,6 +399,94 @@ slides:
       notes: |-
         **Uma referência para todo Reef** (ADR 0015): ela substitui o `spec.project` da primeira proposta, e um Reef novo que precisa dizer de quem é uma coisa a reusa sem aprender um nome de kind. Na linha de comando ela é `--organization <name>` ou `--project <name>` (as colunas ORGANIZATION e PROJECT de toda lista; `--owner <kind>/<name>` ainda funciona, oculto), como o `nereus environment create a --project nereus` já aceita ([o Reef environment](environment.html#create)).
 
+  - name: namespace-apply
+    act: owner
+    topic: "namespace apply"
+    status: built
+    issue: 2478
+    message: "A namespace has one owner in the tree, set only by the API"
+    accent: "one owner in the tree"
+    terminal:
+      steps:
+        - comment: "Whoever may apply namespaces at project/payments, and on the instance to claim one no one owns"
+          run: "nereus tenancy namespace apply apps"
+          options: ["--owner project/payments"]
+          output: |-
+            ✓ tenancy/namespaces/apps configured: owned by project/payments
+
+            Next steps:
+
+              nereus tenancy namespace list
+        - comment: "kube-*, nereus-* and the namespaces Nereus runs in (default, builds, flux-system...) are the platform's"
+          run: "nereus tenancy namespace apply kube-system"
+          options: ["--owner project/payments"]
+          output: |-
+            ✗ tenancy/namespaces/kube-system: namespace kube-system is the platform's own (kube-*, nereus-*, and the namespaces Nereus runs in), and has no owner in the tree. Nothing was changed.
+    dependsOn: [project-create]
+    notes: |-
+      **Two labels on the Namespace, `tenancy.getnereus.dev/owner-kind` and `owner-name`** (#2478, ADR 0015): a label value cannot hold `/`; beside them, the owner node's uid in the annotation `owner-uid`, so a node deleted and made again under the same name owns none of its predecessor's namespaces. Any tree kind may own a namespace. Only the Nereus API sets them: an admission policy installed with it refuses them to everyone else, so the command never uses a kubeconfig.
+
+      **Who may set it:** a right on the new owner, on the old one too when it moves, and on the instance to claim a namespace no one owns; `create` only claims, `apply` also moves. A route that writes into a namespace (a messaging Reader's credential, #2453) asks its own verb at that owner, beside its own node.
+    pt:
+      topic: "namespace apply"
+      message: "Um namespace tem um owner na árvore, definido só pela API"
+      accent: "um owner na árvore"
+      notes: |-
+        **Dois labels no Namespace, `tenancy.getnereus.dev/owner-kind` e `owner-name`** (#2478, ADR 0015): um valor de label não aceita `/`; ao lado deles, o uid do nó owner na annotation `owner-uid`, então um nó apagado e criado de novo com o mesmo nome não herda nenhum namespace do anterior. Qualquer kind da árvore pode ser dono de um namespace. Só a Nereus API os define: uma admission policy instalada com ela os recusa a qualquer outro, então o comando nunca usa um kubeconfig.
+
+        **Quem pode defini-lo:** um direito no owner novo, no antigo também quando ele muda, e na instância para reivindicar um namespace sem dono; o `create` só reivindica, o `apply` também move. Uma rota que escreve num namespace (a credencial de um Reader do messaging, #2453) pergunta o seu próprio verbo nesse owner, ao lado do seu próprio nó.
+
+  - name: namespace-list
+    act: owner
+    topic: "namespace list"
+    status: built
+    issue: 2478
+    message: "Every namespace that has an owner, and whose it is"
+    accent: "whose it is"
+    terminal:
+      steps:
+        - comment: "Each kept by a check at its owner"
+          run: "nereus tenancy namespace list"
+          output: |-
+            NAME  OWNER
+            apps  project/payments
+    dependsOn: [namespace-apply]
+    notes: |-
+      **A namespace with no owner is not listed, and is checked on the instance** (owner, 2026-11-29). `nereus tenancy namespace get apps` shows one, owner or not.
+    pt:
+      topic: "namespace list"
+      message: "Todo namespace que tem um owner, e de quem é"
+      accent: "de quem é"
+      notes: |-
+        **Um namespace sem owner não aparece na lista, e é verificado na instância** (owner, 2026-11-29). O `nereus tenancy namespace get apps` mostra um, com owner ou não.
+
+  - name: namespace-delete
+    act: owner
+    topic: "namespace delete"
+    status: built
+    issue: 2478
+    message: "Delete takes the owner away, the namespace stays"
+    accent: "the namespace stays"
+    terminal:
+      steps:
+        - comment: "Whoever may delete namespaces at project/payments"
+          run: "nereus tenancy namespace delete apps"
+          output: |-
+            ✓ tenancy/namespaces/apps deleted: it was owned by project/payments; the namespace stays
+
+            Next steps:
+
+              nereus tenancy namespace list
+    dependsOn: [namespace-list]
+    notes: |-
+      **Nereus never creates nor deletes a Namespace here,** only its owner: the API reads, lists and patches namespaces, nothing more.
+    pt:
+      topic: "namespace delete"
+      message: "O delete tira o owner, o namespace fica"
+      accent: "o namespace fica"
+      notes: |-
+        **Aqui o Nereus nunca cria nem apaga um Namespace,** só o seu owner: a API lê, lista e faz patch em namespaces, nada mais.
+
   - name: config-owner
     act: owner
     topic: "config set owner"

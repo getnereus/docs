@@ -103,6 +103,22 @@ Next steps:
   nereus authorization binding list --owner project/payments
 ```
 
+### 5. Give a namespace its owner
+
+A write into a Kubernetes namespace is asked at the namespace's owner too, so name it with [`nereus tenancy namespace apply`](../../specs/cli/reefs/tenancy.html#namespace-apply). A namespace with no owner is checked on the whole instance.
+
+```bash
+nereus tenancy namespace apply apps --owner project/payments
+```
+
+``` { .text .output title="output" }
+✓ tenancy/namespaces/apps configured: owned by project/payments
+
+Next steps:
+
+  nereus tenancy namespace list
+```
+
 ## Check it worked
 
 [`nereus authorization binding list`](../../specs/cli/reefs/authorization.html#binding-list) shows who holds what on the Project.

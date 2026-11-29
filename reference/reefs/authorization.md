@@ -24,6 +24,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus authorization can-i assist presentations/sessions/platform-day`](../../specs/cli/reefs/authorization.html#can-i-assist) The staff assists a Session, and never drives it
 - [`nereus environment create staging`](../../specs/cli/reefs/authorization.html#enforce-denied) Bruno's environment is refused, politely
 - [`nereus environment create staging`](../../specs/cli/reefs/authorization.html#enforce-allowed) Ana's environment is created
+- [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/authorization.html#enforce-namespace) [planned #2453] A write into a namespace is asked at the namespace's owner too
 - [`nereus teams member delete ana`](../../specs/cli/reefs/authorization.html#leave-team) [planned #1307] Leaving the team removes the access
 - [`nereus environment list`](../../specs/cli/reefs/authorization.html#fail-closed) Without openfga, everything closes
 - [`nereus authorization gate create payments-environments`](../../specs/cli/reefs/authorization.html#gate-create) A Gate says which requests wait, and for whom
@@ -344,6 +345,21 @@ nereus environment create staging \
 Next steps:
 
   nereus environment get staging --watch
+```
+
+### enforce-namespace
+
+Signed in as ana: a right on the Topic, none on project/payments, which owns apps.
+
+```bash
+nereus messaging reader create audit-feed \
+  --topic events-secrets \
+  --namespace apps
+```
+
+``` { .text .output title="output" }
+✗ ana may not create messaging/readers in namespace apps: it belongs to project/payments.
+  To see who may, run: nereus authorization binding list --project payments
 ```
 
 ### leave-team

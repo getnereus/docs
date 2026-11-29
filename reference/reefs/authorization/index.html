@@ -3442,6 +3442,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#enforce-namespace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        enforce-namespace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#leave-team" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7799,6 +7810,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#enforce-namespace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        enforce-namespace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#leave-team" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7957,6 +7979,8 @@
   Bruno's environment is refused, politely</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#enforce-allowed"><code>nereus environment create staging</code></a><br>
   Ana's environment is created</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#enforce-namespace"><code>nereus messaging reader create audit-feed</code></a> <span class="chip planned">planned #2453</span><br>
+  A write into a namespace is asked at the namespace's owner too</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#leave-team"><code>nereus teams member delete ana</code></a> <span class="chip planned">planned #1307</span><br>
   Leaving the team removes the access</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#fail-closed"><code>nereus environment list</code></a><br>
@@ -8165,6 +8189,15 @@ Next steps:
 Next steps:
 
   nereus environment get staging --watch
+</code></pre></div>
+<h3 id="enforce-namespace">enforce-namespace<a class="headerlink" href="#enforce-namespace" title="Permanent link">&para;</a></h3>
+<p>Signed in as ana: a right on the Topic, none on project/payments, which owns apps.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>reader<span class="w"> </span>create<span class="w"> </span>audit-feed<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--topic<span class="w"> </span>events-secrets<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--namespace<span class="w"> </span>apps
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ ana may not create messaging/readers in namespace apps: it belongs to project/payments.
+  To see who may, run: nereus authorization binding list --project payments
 </code></pre></div>
 <h3 id="leave-team">leave-team<a class="headerlink" href="#leave-team" title="Permanent link">&para;</a></h3>
 <p>Ana leaves the team.</p>

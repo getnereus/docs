@@ -14,6 +14,9 @@ Every command of the tenancy Reef: whose a thing is, as a tree of Organizations 
 - [`nereus tenancy apply`](../../specs/cli/reefs/tenancy.html#apply) Nereus's own tree, from files, parents before children
 - [`nereus tenancy project delete shop`](../../specs/cli/reefs/tenancy.html#delete) A node with children waits for them
 - [`nereus tenancy project delete shop`](../../specs/cli/reefs/tenancy.html#delete-cascade) A node and everything under it, deepest first
+- [`nereus tenancy namespace apply apps`](../../specs/cli/reefs/tenancy.html#namespace-apply) A namespace has one owner in the tree, set only by the API
+- [`nereus tenancy namespace list`](../../specs/cli/reefs/tenancy.html#namespace-list) Every namespace that has an owner, and whose it is
+- [`nereus tenancy namespace delete apps`](../../specs/cli/reefs/tenancy.html#namespace-delete) Delete takes the owner away, the namespace stays
 - [`nereus config set owner project/triton`](../../specs/cli/reefs/tenancy.html#config-owner) The current owner in the CLI's config, so --owner is optional
 
 ## Examples
@@ -185,6 +188,52 @@ nereus tenancy project delete shop \
 ``` { .text .output title="output" }
 tenancy/organizations/example/projects/shop/projects/checkout deleted (dry run)
 tenancy/organizations/example/projects/shop deleted (dry run)
+```
+
+### namespace-apply
+
+Whoever may apply namespaces at project/payments, and on the instance to claim one no one owns.
+
+```bash
+nereus tenancy namespace apply apps \
+  --owner project/payments
+```
+
+``` { .text .output title="output" }
+✓ tenancy/namespaces/apps configured: owned by project/payments
+
+Next steps:
+
+  nereus tenancy namespace list
+```
+
+### namespace-list
+
+Each kept by a check at its owner.
+
+```bash
+nereus tenancy namespace list
+```
+
+``` { .text .output title="output" }
+NAME  OWNER
+apps  project/payments
+```
+
+### namespace-delete
+
+Whoever may delete namespaces at project/payments.
+
+```bash
+nereus tenancy namespace delete apps
+```
+
+``` { .text .output title="output" }
+✓ tenancy/namespaces/apps deleted: it was owned by project/payments; the namespace stays
+
+Next steps:
+
+  nereus tenancy namespace list
 ```
 
 ### config-owner

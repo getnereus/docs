@@ -1826,6 +1826,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-give-a-namespace-its-owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Give a namespace its owner
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7393,6 +7404,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-give-a-namespace-its-owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Give a namespace its owner
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7520,6 +7542,16 @@ Next steps:
 Next steps:
 
   nereus authorization binding list --owner project/payments
+</code></pre></div>
+<h3 id="5-give-a-namespace-its-owner">5. Give a namespace its owner<a class="headerlink" href="#5-give-a-namespace-its-owner" title="Permanent link">&para;</a></h3>
+<p>A write into a Kubernetes namespace is asked at the namespace's owner too, so name it with <a href="../../../specs/cli/reefs/tenancy.html#namespace-apply"><code>nereus tenancy namespace apply</code></a>. A namespace with no owner is checked on the whole instance.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>namespace<span class="w"> </span>apply<span class="w"> </span>apps<span class="w"> </span>--owner<span class="w"> </span>project/payments
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/namespaces/apps configured: owned by project/payments
+
+Next steps:
+
+  nereus tenancy namespace list
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/authorization.html#binding-list"><code>nereus authorization binding list</code></a> shows who holds what on the Project.</p>

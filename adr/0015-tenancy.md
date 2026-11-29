@@ -1,9 +1,9 @@
 # 0015. Tenancy: a tenancy Reef whose kinds come from each instance, with one fixed shape
 
 !!! note "In short"
-    Tenancy is a Reef whose kinds come from each instance, with one fixed shape: every kind is a tree node with an optional parent, and one kind is the boundary. Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15).
+    Tenancy is a Reef whose kinds come from each instance, with one fixed shape: every kind is a tree node with an optional parent, and one kind is the boundary. Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29).
 
-**Status:** Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15)
+**Status:** Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29)
 
 ## Context
 
@@ -105,6 +105,19 @@ Next steps:
 
 **A Project is not a namespace.** A Project is an object of the platform, cluster-scoped, with its parent in `spec`; the namespace is only where a Project runs, one per environment (`triton` on `nereus`, the kept k3d cluster, `triton` again on the `pr-<n>` vcluster). The API projects who may act on a Project into the namespaces where it runs; it has to stand in front of the Reefs in any case (ADR 0010, open question on the Platform API).
 
+**A namespace has one owner in the tree, and the API asks there** (owner, 2026-11-29, #2478). A Kubernetes Namespace names its owner with the labels `tenancy.<domain>/owner-kind` and `owner-name`. Only the Nereus API sets them, with the owner node's uid in the annotation `tenancy.<domain>/owner-uid`, guarded by an admission policy, and only on a check: a right on the new owner, on the old owner too when it moves, and on the instance to claim a namespace no one owns. A route that writes into a namespace asks its own verb at that owner, beside its own node. A namespace with no owner is checked on the instance, and so is one whose recorded uid is no longer its owner's: a node deleted and made again under the same name owns none of its predecessor's namespaces. The authorization model does not change: the namespace is resolved to a tree node before the check.
+
+```text
+$ nereus tenancy namespace apply apps --owner project/payments
+✓ tenancy/namespaces/apps configured: owned by project/payments
+
+$ nereus messaging reader create audit-feed --topic events-secrets --namespace apps
+✗ ana may not create messaging/readers in namespace apps: it belongs to project/payments.
+  To see who may, run: nereus authorization binding list --project payments
+```
+
+Any tree kind may own a namespace (a Project, an Environment, an Organization, or this instance's own vocabulary), two labels because a label value cannot hold `/`. The command refuses the namespaces the platform runs in (`kube-*`, `nereus-*`, `default`, `builds`, `flux-system` and the others Nereus names), and its route is `/v1/core/namespaces/{name}`, so it never collides with a plural of the instance's tenancy kinds. A namespace that cannot be read fails closed (the check answers that authorization is down). Weighed and dropped: a namespace node of its own in OpenFGA (it changes the Binding owner check and both authorization Nereids, and a grant waits for a sync; it can come later with the label as its source), an Environment's `status.kubernetes.namespaces` (anyone who may create a Target could claim a namespace), and a tenancy kind `Namespace` (it would force one vocabulary on every instance).
+
 **The permissions are relations, in the authorization Reef.** The tenancy Reef holds the tree; who may do what on it is the authorization Reef's job, with its `openfga` Nereid (ADR 0027), permission flowing down the tree and never up. **One OpenFGA type, `node`, serves every tenancy kind** (owner, 2026-11-15, spec 0011, decision 11): the kinds come from each instance, and the model is fixed, versioned with the Nereid, so it cannot name them. A node's id is its kind in lowercase, a slash and its name (`node:project/triton`), and its `parent` is another node or, for a root, the one `instance`. A new tenancy kind on another instance changes no model, only tuples.
 
 ```text
@@ -154,13 +167,14 @@ spec:
 - A new Reef that needs to say whose a thing is reuses the field and the climb to the root; none of them learns a kind name.
 - Each instance owns its `reefs/tenancy/`; the kinds of this instance (`Organization`, `Project`) are the reference ones, shipped with `nereus init`, and the first entries are Nereus itself: Organization `getnereus`, Project `nereus`, and `core`, `nereids`, `triton` and `docs` under it.
 - Permissions are not free from Kubernetes RBAC: the API projects them into the namespaces where a Project runs, and the authorization Reef holds the relations.
+- A namespace's owner is two labels the API alone writes (#2478): the API reads, lists and patches namespaces, an admission policy installed with it refuses those labels to everyone else, and a route that writes into a namespace (a messaging Reader's credential, #2453) asks at its owner. SecretBinding and a release Target adopt the same check later.
 - The output of `nereus reef apply` grows a list of the kinds it created, for every Reef.
 - The boundary kind's shape grows two optional fields, `domains` and `requireMandate`; #1314 (the API accepts several issuers) builds `requireMandate`, and #1315 (identifier-first login) builds `domains` and their verification, deciding the TXT record's name and the `status` fields.
 
 ## Open questions
 
 - **A depth limit:** a limit (four levels, for example) until a case asks for more, as #21 (Organization and nested Projects) suggested; not decided.
-- **How permissions are projected** from a Project into the namespaces where it runs, per environment, and what the API does when a Project runs on a cluster it does not own.
+- **How permissions are projected** from a Project into the namespaces where it runs, per environment, and what the API does when a Project runs on a cluster it does not own. Part of it is answered (#2478): a namespace names one owner, and a write into it is asked there; what labels the profile's own namespaces at install, and a namespace on a cluster the API does not own, stay open.
 - **The tenancy Nereid:** when the tree is synced with Keycloak groups or a human-resources system, which side is the source, and what `status` it writes on each node. OpenFGA's tuples are settled (ADR 0027): the tree is the source, and the authorization Reef's `openfga` Nereid reads it, so tenancy still needs no Nereid of its own for them.
 - **The Organization of `nereus init`:** where the first Organization and Project come from on a fresh cluster (#21's "what the first slice becomes").
 - **Two Organizations that claim one domain.** Recommendation for #1315: the first to verify it holds it, and the second is refused.

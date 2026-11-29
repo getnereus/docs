@@ -3962,6 +3962,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#namespace-apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        namespace-apply
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#namespace-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        namespace-list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#namespace-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        namespace-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#config-owner" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7502,6 +7535,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#namespace-apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        namespace-apply
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#namespace-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        namespace-list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#namespace-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        namespace-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#config-owner" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7563,6 +7629,12 @@
   A node with children waits for them</li>
 <li><a href="../../../specs/cli/reefs/tenancy.html#delete-cascade"><code>nereus tenancy project delete shop</code></a><br>
   A node and everything under it, deepest first</li>
+<li><a href="../../../specs/cli/reefs/tenancy.html#namespace-apply"><code>nereus tenancy namespace apply apps</code></a><br>
+  A namespace has one owner in the tree, set only by the API</li>
+<li><a href="../../../specs/cli/reefs/tenancy.html#namespace-list"><code>nereus tenancy namespace list</code></a><br>
+  Every namespace that has an owner, and whose it is</li>
+<li><a href="../../../specs/cli/reefs/tenancy.html#namespace-delete"><code>nereus tenancy namespace delete apps</code></a><br>
+  Delete takes the owner away, the namespace stays</li>
 <li><a href="../../../specs/cli/reefs/tenancy.html#config-owner"><code>nereus config set owner project/triton</code></a><br>
   The current owner in the CLI's config, so --owner is optional</li>
 </ul>
@@ -7675,6 +7747,34 @@ Next steps:
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>tenancy/organizations/example/projects/shop/projects/checkout deleted (dry run)
 tenancy/organizations/example/projects/shop deleted (dry run)
+</code></pre></div>
+<h3 id="namespace-apply">namespace-apply<a class="headerlink" href="#namespace-apply" title="Permanent link">&para;</a></h3>
+<p>Whoever may apply namespaces at project/payments, and on the instance to claim one no one owns.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>namespace<span class="w"> </span>apply<span class="w"> </span>apps<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--owner<span class="w"> </span>project/payments
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/namespaces/apps configured: owned by project/payments
+
+Next steps:
+
+  nereus tenancy namespace list
+</code></pre></div>
+<h3 id="namespace-list">namespace-list<a class="headerlink" href="#namespace-list" title="Permanent link">&para;</a></h3>
+<p>Each kept by a check at its owner.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>namespace<span class="w"> </span>list
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME  OWNER
+apps  project/payments
+</code></pre></div>
+<h3 id="namespace-delete">namespace-delete<a class="headerlink" href="#namespace-delete" title="Permanent link">&para;</a></h3>
+<p>Whoever may delete namespaces at project/payments.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>namespace<span class="w"> </span>delete<span class="w"> </span>apps
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/namespaces/apps deleted: it was owned by project/payments; the namespace stays
+
+Next steps:
+
+  nereus tenancy namespace list
 </code></pre></div>
 <h3 id="config-owner">config-owner<a class="headerlink" href="#config-owner" title="Permanent link">&para;</a></h3>
 <p>The node the next commands are for.</p>

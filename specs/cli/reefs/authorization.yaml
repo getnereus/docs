@@ -793,6 +793,35 @@ slides:
       notes: |-
         **O mesmo comando, outra pessoa, outra resposta.** Nada mudou no Reef environment: a pergunta é feita na porta.
 
+  - name: enforce-namespace
+    act: enforcement
+    topic: "in a namespace"
+    status: planned
+    issue: 2453
+    message: "A write into a namespace is asked at the namespace's owner too"
+    accent: "the namespace's owner"
+    terminal:
+      steps:
+        - comment: "Signed in as ana: a right on the Topic, none on project/payments, which owns apps"
+          run: "nereus messaging reader create audit-feed"
+          options: ["--topic events-secrets", "--namespace apps"]
+          output: |-
+            ✗ ana may not create messaging/readers in namespace apps: it belongs to project/payments.
+              To see who may, run: nereus authorization binding list --project payments
+    dependsOn: [enforce-allowed]
+    notes: |-
+      **A namespace names one owner in the tree** ([`nereus tenancy namespace apply`](tenancy.html#namespace-apply), #2478, ADR 0015), and a route that writes into it asks its own verb there, beside its own node; one check when both are the same node. A namespace with no owner is checked on the instance, and one that cannot be read closes everything, as a Nereid down does.
+
+      **The check is built** (#2478); the messaging Reader, the first route to use it, comes with #2453. The authorization model does not change: the namespace is resolved to a tree node before the check.
+    pt:
+      topic: "num namespace"
+      message: "Uma escrita num namespace é perguntada também ao owner do namespace"
+      accent: "owner do namespace"
+      notes: |-
+        **Um namespace nomeia um owner na árvore** ([`nereus tenancy namespace apply`](tenancy.html#namespace-apply), #2478, ADR 0015), e uma rota que escreve nele pergunta o seu próprio verbo ali, ao lado do seu próprio nó; uma verificação só quando os dois são o mesmo nó. Um namespace sem owner é verificado na instância, e um que não pode ser lido fecha tudo, como uma Nereid fora do ar.
+
+        **A verificação está pronta** (#2478); o Reader do messaging, a primeira rota a usá-la, vem com o #2453. O modelo de autorização não muda: o namespace vira um nó da árvore antes da verificação.
+
   - name: leave-team
     act: enforcement
     topic: "member delete"
