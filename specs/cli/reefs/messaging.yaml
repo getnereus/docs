@@ -1,11 +1,11 @@
 deck:
   name: messaging
   title: "The messaging Reef"
-  subtitle: "Every command of the messaging Reef: topics and queues, the engine under the rooms Reef"
+  subtitle: "Every command of the messaging Reef: topics, queues and readers, the engine under the rooms Reef"
   accent: "the engine under the rooms Reef"
   pt:
     title: "O Reef messaging"
-    subtitle: "Todos os comandos do Reef messaging: tópicos e filas, o motor sob o Reef rooms"
+    subtitle: "Todos os comandos do Reef messaging: tópicos, filas e leitores, o motor sob o Reef rooms"
     accent: "o motor sob o Reef rooms"
 
 acts:
@@ -24,6 +24,10 @@ acts:
     title: "Queue"
     question: "Where does a message wait for one worker?"
     pt: {title: "Fila", question: "Onde uma mensagem espera por um worker?"}
+  - name: reader
+    title: "Reader"
+    question: "How does code in another namespace read a topic, and never write to it?"
+    pt: {title: "Leitor", question: "Como um código de outro namespace lê um tópico, sem nunca escrever nele?"}
 
 slides:
   - name: cover
@@ -377,3 +381,111 @@ slides:
       accent: "descarta as mensagens"
       notes: |-
         **O YAML do dry run é o que o `apply` recebe** (ADR 0013, as convenções de comandos). Com `deletionPolicy: delete` a Nereid descarta o stream e as suas mensagens quando a fila sai.
+
+  - name: reader-create
+    act: reader
+    topic: "create and list"
+    status: built
+    message: "A reader reads one topic from its own namespace, and never publishes"
+    accent: "never publishes"
+    terminal:
+      steps:
+        - comment: "A reader of the secrets' events, for the code of the namespace apps"
+          run: "nereus messaging reader create audit-feed"
+          options: ["--topic events-secrets", "--namespace apps"]
+          output: |-
+            ✓ messaging/readers/apps/audit-feed created
+            Secret audit-feed-reader ready in namespace apps: it reads topic events-secrets, and never publishes on it.
+
+            Next steps:
+
+              nereus messaging reader get audit-feed --namespace apps
+        - comment: "The readers of every namespace"
+          run: "nereus messaging reader list"
+          output: |-
+            READER      NAMESPACE  TOPIC           READY
+            audit-feed  apps       events-secrets  True
+    dependsOn: [topic-create]
+    notes: |-
+      **A reader is a read-only credential on one topic** (#2453): a NATS user in an account of its own, `reader_<namespace>_<reader>`, which imports from the topic owner's account (#2071) the topic's subjects and the one consumer the Nereid made for it, `<namespace>_<reader>`: it subscribes to `topics.<topic>.>` and pulls the stream `topic-<topic>`, and has no publish grant on a topic. Its binding is the Secret `<reader>-reader` in the reader's namespace; its key `apiPrefix` (`reader.API`) is JetStream's API prefix its client sets in place of `$JS.API`. The topic must have `access: owner` and a stream, and never changes: the consumer lives in that owner's account. The Nereus API asks the authorization Reef whether you hold a right on the topic's owner before it writes a reader, whatever namespace it goes to.
+    pt:
+      topic: "create e list"
+      message: "Um leitor lê um tópico do seu próprio namespace, e nunca publica"
+      accent: "nunca publica"
+      notes: |-
+        **Um leitor é uma credencial só de leitura sobre um tópico** (#2453): um usuário NATS numa conta própria, `reader_<namespace>_<reader>`, que importa da conta do dono do tópico (#2071) os subjects do tópico e o único consumer que a Nereid fez para ele, `<namespace>_<reader>`: ele assina `topics.<topic>.>` e puxa o stream `topic-<topic>`, e não tem permissão de publicar em nenhum tópico. O binding é o Secret `<reader>-reader` no namespace do leitor; a chave `apiPrefix` (`reader.API`) é o prefixo da API do JetStream que o cliente usa no lugar de `$JS.API`. O tópico precisa de `access: owner` e de um stream, e nunca muda: o consumer vive na conta daquele dono. A API do Nereus pergunta ao Reef authorization se você tem direito sobre o dono do tópico antes de escrever um leitor, seja qual for o namespace.
+
+  - name: reader-get
+    act: reader
+    topic: "get and delete"
+    status: built
+    message: "One reader shows where its credential is, and delete takes it back"
+    accent: "takes it back"
+    terminal:
+      steps:
+        - comment: "Every detail of one reader"
+          run: "nereus messaging reader get audit-feed"
+          options: ["--namespace apps"]
+          output: |-
+            Name:         audit-feed
+            Namespace:    apps
+            Topic:        events-secrets
+            Nereid:       nats
+            Ready:        True
+            Connection:   secret apps/audit-feed-reader (host, port, uri, username, password, inboxPrefix, subject, stream, consumer, apiPrefix)
+        - comment: "Remove it: its user, its consumer and its Secret go"
+          run: "nereus messaging reader delete audit-feed"
+          options: ["--namespace apps"]
+          output: |-
+            ✓ messaging/readers/apps/audit-feed deleted
+
+            Next steps:
+
+              nereus messaging reader list --namespace apps
+    dependsOn: [reader-create]
+    notes: |-
+      **`get` names the binding's keys, never their values.** A reader fails, saying why, when its topic is missing, shared or keeps no stream, or when its topic was made again or given another owner since it was granted: its user, consumer and Secret are then taken back.
+    pt:
+      topic: "get e delete"
+      message: "Um leitor mostra onde está a sua credencial, e o delete a retira"
+      accent: "a retira"
+      notes: |-
+        **O `get` nomeia as chaves do binding, nunca os valores.** Um leitor falha, dizendo por quê, quando o tópico não existe, é shared ou não guarda stream, ou quando o tópico foi feito de novo ou ganhou outro dono depois da concessão: o usuário, o consumer e o Secret são então retirados.
+
+  - name: reader-apply
+    act: reader
+    topic: "apply"
+    status: built
+    message: "A reader from a file: the dry run writes it, apply takes it"
+    accent: "apply takes it"
+    terminal:
+      steps:
+        - comment: "The YAML of a reader, written by a dry run"
+          run: "nereus messaging reader create audit-feed"
+          options: ["--topic events-secrets", "--namespace apps", "--dry-run", "--output yaml"]
+          output: |-
+            apiVersion: messaging.getnereus.dev/v1alpha1
+            kind: Reader
+            metadata:
+              name: audit-feed
+              namespace: apps
+            spec:
+              topic: events-secrets
+        - comment: "Apply that file"
+          run: "nereus messaging reader apply"
+          options: ["--from-file audit-feed.yaml"]
+          output: |-
+            ✓ messaging/readers/apps/audit-feed created
+
+            Next steps:
+
+              nereus messaging reader list
+    dependsOn: [reader-create]
+    notes: |-
+      **The dry run's YAML is what `apply` takes** (ADR 0013), its namespace in `metadata.namespace`; applying it again reports `unchanged`, and a file naming another topic is refused: a reader's topic never changes.
+    pt:
+      topic: "apply"
+      message: "Um leitor de um arquivo: o dry run o escreve, o apply o recebe"
+      accent: "o apply o recebe"
+      notes: |-
+        **O YAML do dry run é o que o `apply` recebe** (ADR 0013), com o namespace em `metadata.namespace`; aplicá-lo de novo diz `unchanged`, e um arquivo que nomeia outro tópico é recusado: o tópico de um leitor nunca muda.

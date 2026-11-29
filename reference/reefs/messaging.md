@@ -1,6 +1,6 @@
 # The messaging Reef
 
-Every command of the messaging Reef: topics and queues, the engine under the rooms Reef.
+Every command of the messaging Reef: topics, queues and readers, the engine under the rooms Reef.
 
 ## Commands
 
@@ -12,6 +12,9 @@ Every command of the messaging Reef: topics and queues, the engine under the roo
 - [`nereus messaging queue create builds`](../../specs/cli/reefs/messaging.html#queue-create) A queue keeps each message until one worker takes it
 - [`nereus messaging queue get builds`](../../specs/cli/reefs/messaging.html#queue-get) A queue names its stream, and delete keeps its messages
 - [`nereus messaging queue create scratch`](../../specs/cli/reefs/messaging.html#queue-apply) A queue from a file, whose delete drops its messages
+- [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-create) A reader reads one topic from its own namespace, and never publishes
+- [`nereus messaging reader get audit-feed`](../../specs/cli/reefs/messaging.html#reader-get) One reader shows where its credential is, and delete takes it back
+- [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-apply) A reader from a file: the dry run writes it, apply takes it
 
 ## Examples
 
@@ -176,4 +179,63 @@ spec:
     name: triton
   engine: nats
   deletionPolicy: delete
+```
+
+### reader-create
+
+A reader of the secrets' events, for the code of the namespace apps.
+
+```bash
+nereus messaging reader create audit-feed \
+  --topic events-secrets \
+  --namespace apps
+```
+
+``` { .text .output title="output" }
+✓ messaging/readers/apps/audit-feed created
+Secret audit-feed-reader ready in namespace apps: it reads topic events-secrets, and never publishes on it.
+
+Next steps:
+
+  nereus messaging reader get audit-feed --namespace apps
+```
+
+### reader-get
+
+Every detail of one reader.
+
+```bash
+nereus messaging reader get audit-feed \
+  --namespace apps
+```
+
+``` { .text .output title="output" }
+Name:         audit-feed
+Namespace:    apps
+Topic:        events-secrets
+Nereid:       nats
+Ready:        True
+Connection:   secret apps/audit-feed-reader (host, port, uri, username, password, inboxPrefix, subject, stream, consumer, apiPrefix)
+```
+
+### reader-apply
+
+The YAML of a reader, written by a dry run.
+
+```bash
+nereus messaging reader create audit-feed \
+  --topic events-secrets \
+  --namespace apps \
+  --dry-run \
+  --output yaml
+```
+
+``` { .text .output title="output" }
+apiVersion: messaging.getnereus.dev/v1alpha1
+kind: Reader
+metadata:
+  name: audit-feed
+  namespace: apps
+spec:
+  topic: events-secrets
 ```

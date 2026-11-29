@@ -796,8 +796,7 @@ slides:
   - name: enforce-namespace
     act: enforcement
     topic: "in a namespace"
-    status: planned
-    issue: 2453
+    status: built
     message: "A write into a namespace is asked at the namespace's owner too"
     accent: "the namespace's owner"
     terminal:
@@ -812,7 +811,7 @@ slides:
     notes: |-
       **A namespace names one owner in the tree** ([`nereus tenancy namespace apply`](tenancy.html#namespace-apply), #2478, ADR 0015), and a route that writes into it asks its own verb there, beside its own node; one check when both are the same node. A namespace with no owner is checked on the instance, and one that cannot be read closes everything, as a Nereid down does.
 
-      **The check is built** (#2478); the messaging Reader, the first route to use it, comes with #2453. The authorization model does not change: the namespace is resolved to a tree node before the check.
+      **The messaging Reader is the first route to use it** (#2453): `reader create` and `reader apply` ask at the namespace's owner beside the Topic's owner, a `reader delete` is allowed at either, and `get` and `list` stay on the Topic's owner. The authorization model does not change: the namespace is resolved to a tree node before the check (#2478).
     pt:
       topic: "num namespace"
       message: "Uma escrita num namespace é perguntada também ao owner do namespace"
@@ -820,7 +819,7 @@ slides:
       notes: |-
         **Um namespace nomeia um owner na árvore** ([`nereus tenancy namespace apply`](tenancy.html#namespace-apply), #2478, ADR 0015), e uma rota que escreve nele pergunta o seu próprio verbo ali, ao lado do seu próprio nó; uma verificação só quando os dois são o mesmo nó. Um namespace sem owner é verificado na instância, e um que não pode ser lido fecha tudo, como uma Nereid fora do ar.
 
-        **A verificação está pronta** (#2478); o Reader do messaging, a primeira rota a usá-la, vem com o #2453. O modelo de autorização não muda: o namespace vira um nó da árvore antes da verificação.
+        **O Reader do messaging é a primeira rota a usá-la** (#2453): `reader create` e `reader apply` perguntam ao owner do namespace ao lado do owner do Topic, um `reader delete` é permitido em qualquer um dos dois, e `get` e `list` ficam no owner do Topic. O modelo de autorização não muda: o namespace vira um nó da árvore antes da verificação (#2478).
 
   - name: leave-team
     act: enforcement

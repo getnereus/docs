@@ -179,7 +179,7 @@ nereus config set check_interval 24h
 | `-R` | `--ref` |
 | `-s` | `--check-slo`, `--scope`, `--session`, `--skip`, `--sort-by` |
 | `-S` | `--set` |
-| `-t` | `--timeout`, `--title`, `--tolerance` |
+| `-t` | `--timeout`, `--title`, `--tolerance`, `--topic` |
 | `-T` | `--target`, `--to`, `--type` |
 | `-u` | `--public-url`, `--url`, `--user` |
 | `-v` | `--show-requests` |
