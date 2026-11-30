@@ -140,9 +140,10 @@ def test_the_chart_the_week_and_today_stay_inside_the_card_each_day_under_its_st
   axis = (boxes["chart"]["left"] + 52, boxes["chart"]["right"])
   assert abs(boxes["days"][0]["left"] - axis[0]) <= 1.5 and abs(boxes["days"][-1]["right"] - axis[1]) <= 1.5, boxes
   assert all(abs(each["width"] - (axis[1] - axis[0]) / 7) <= 1.5 for each in boxes["days"]), boxes
-  # the whole card fits a phone's screen of 780 px with the portal's title and its bottom bar; the segmented button
-  # Week | Days (#2377) adds its 40 px row, measured at the narrowest width, where the share's word wraps
-  assert hero["bottom"] - hero["top"] <= 600, hero
+  # the whole screen fits a phone's screen of 900 px with the portal's title and its bottom bar, measured at the
+  # narrowest width, where the share's word wraps: three sections and a taller chart (#2490) take more than the one
+  # card of #2377 did, and each section folds to its first line
+  assert hero["bottom"] - hero["top"] <= 720, hero
 
 
 def test_a_long_day_off_reason_stays_inside_the_card(usage_page):

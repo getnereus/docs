@@ -3,10 +3,10 @@
   "command": "make --no-print-directory test",
   "result": "pass",
   "exit": 0,
-  "seconds": 820,
-  "passed": 12319,
+  "seconds": 824,
+  "passed": 12298,
   "failed": 0,
   "failure": null,
-  "commit": "4a022c5b",
-  "started": "2026-11-30T16:11:25Z"
+  "commit": "c95fb2e8+",
+  "started": "2026-11-30T16:10:36Z"
 }
