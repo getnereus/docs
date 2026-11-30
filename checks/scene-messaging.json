@@ -3,10 +3,10 @@
   "command": "test/scene-messaging",
   "result": "pass",
   "exit": 0,
-  "seconds": 263,
+  "seconds": 220,
   "passed": 62,
   "failed": 0,
   "failure": null,
-  "commit": "1c0ee8a1",
-  "started": "2026-11-29T23:19:53Z"
+  "commit": "9a8b5109+",
+  "started": "2026-11-30T12:28:29Z"
 }
