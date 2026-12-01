@@ -4497,6 +4497,8 @@
       
         
       
+        
+      
     
     
     
@@ -5616,6 +5618,34 @@
     
   
     Folder-aware verbs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0035-event-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The event contract
   
 
     
@@ -7375,9 +7405,9 @@
 <h1 id="0019-the-messaging-reef-threads-orders-and-claims-as-records-a-bus-behind-a-nereid">0019. The messaging Reef: threads, orders and claims as records, a bus behind a Nereid<a class="headerlink" href="#0019-the-messaging-reef-threads-orders-and-claims-as-records-a-bus-behind-a-nereid" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>The conversation joins the <code>messaging</code> Reef as records (<code>Thread</code>, <code>Order</code>, <code>Claim</code>, <code>Message</code>), with a bus behind a Nereid. Status: Proposed (2026-10-26).</p>
+<p>The conversation joins the <code>messaging</code> Reef as records (<code>Thread</code>, <code>Order</code>, <code>Claim</code>, <code>Message</code>), with a bus behind a Nereid. Status: Proposed (2026-10-26, amended 2026-11-30).</p>
 </div>
-<p><strong>Status:</strong> Proposed (2026-10-26)</p>
+<p><strong>Status:</strong> Proposed (2026-10-26, amended 2026-11-30)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>Work orders reach the local agents through a stand-in: the voice session writes a Markdown file to a Google Drive folder (the beach, <a href="../../agent/beach/">Beach</a>), and <code>scripts/beach/watch</code> on each machine polls it and starts Claude Code on the orders assigned to its agent. A security review of the watcher found two gaps in its only gate, "the file's Drive owner is the trusted owner":</p>
 <ol>
@@ -7436,7 +7466,7 @@
 <li><strong>The text checked is the text run.</strong> <code>Order.spec</code> is immutable (a CEL rule <code>self == oldSelf</code>); the Nereid writes <code>status.digest</code>; the runner reads the order once, checks the digest, records it in the <code>Claim</code>, and passes that text to the run on stdin.</li>
 <li><strong>Each run is isolated:</strong> a rootless container (podman first, a Kubernetes Job later) with the worktree only, no sudo, a one-hour GitHub App token scoped to the repository, egress limited to GitHub, the model's API and Nereus; pushing to <code>main</code> and merging are refused by a ruleset, not by the agent's restraint.</li>
 </ul>
-<p><strong>The bus is a Nereid, and not part of the first slice.</strong> A Kubernetes watch already delivers each change to a subscriber; the first Nereid only keeps the records and writes <code>status</code>. When #254's events or the number of subscribers need one, the bus is NATS with JetStream, the one Triton runs on and ADR 0017's <code>nats</code> Nereid serves (#576): it publishes one CloudEvent per record (<code>type</code> <code>dev.getnereus.messaging.&lt;kind&gt;.created.v1</code>, extension <code>thread</code>), with a reference to the record and never the order's body.</p>
+<p><strong>The bus is a Nereid, and not part of the first slice.</strong> A Kubernetes watch already delivers each change to a subscriber; the first Nereid only keeps the records and writes <code>status</code>. When #254's events or the number of subscribers need one, the bus is NATS with JetStream, the one Triton runs on and ADR 0017's <code>nats</code> Nereid serves (#576): it publishes one CloudEvent per record, with a reference to the record and never the order's body, under the platform's event contract (amended 2026-11-30 by <a href="../0035-event-contract/">ADR 0035</a>, the platform's event contract: <code>type</code> <code>dev.getnereus.messaging.&lt;kind&gt;.created.v1</code>, and the thread travels in the extension <code>correlationid</code>, which replaces <code>thread</code>).</p>
 <p><strong>The terminal is the first client</strong> (ADR 0013 verbs), the voice session the second, through the <code>/mcp</code> tools of the Nereus API (ADR 0029) with the same nouns:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>thread<span class="w"> </span>create<span class="w"> </span>messaging-reef-design<span class="w"> </span>--title<span class="w"> </span><span class="s2">"Design the messaging reef"</span>
 nereus<span class="w"> </span>order<span class="w"> </span>create<span class="w"> </span><span class="m">20261026</span>-1236-messaging-reef-design<span class="w"> </span><span class="se">\</span>
@@ -7486,6 +7516,7 @@ merge-readme-pr-437     Merge the README PR         needs-you  m15    question, 
 <li>Whether an agent's question blocks its run or ends it.</li>
 </ul>
 <p><em>Reviewed 2026-10-31 against Triton (#495, #497, #506), ADR 0017 and ADR 0018, at the owner's request, before its first merge; renumbered from the draft's 0015, taken by ADR 0015 (tenancy).</em></p>
+<p><em>Amended 2026-11-30 by ADR 0035 (the platform's event contract: CloudEvents 1.0, types by Reef, kind and verb, the extensions <code>correlationid</code>, <code>actor</code> and <code>sequence</code>), from the owner's decisions of 2026-11-23 on #2173, for #2506: the extension <code>thread</code> becomes <code>correlationid</code>; raw data in Drive <code>#pontos/raw/2026-11-23/</code>.</em></p>
 
 
 

@@ -129,7 +129,7 @@
 - [The catalog reef](https://docs.getnereus.dev/adr/0016-catalog-reef.md): Status: Proposed (2026-10-30, rewritten 2026-11-03)
 - [Resource reefs](https://docs.getnereus.dev/adr/0017-resource-reefs.md): Status: Accepted (2026-11-14, by the owner; proposed 2026-10-30, rewritten 2026-11-12)
 - [The Nereus API](https://docs.getnereus.dev/adr/0018-nereus-api.md): Status: Proposed (2026-10-30)
-- [Messaging reef](https://docs.getnereus.dev/adr/0019-messaging-reef.md): Status: Proposed (2026-10-26)
+- [Messaging reef](https://docs.getnereus.dev/adr/0019-messaging-reef.md): Status: Proposed (2026-10-26, amended 2026-11-30)
 - [Delivery reef](https://docs.getnereus.dev/adr/0020-delivery-reef.md): Status: Proposed (2026-11-03)
 - [Registry reef](https://docs.getnereus.dev/adr/0021-registry-reef.md): Status: Proposed (2026-11-05)
 - [Reef screens in the portal](https://docs.getnereus.dev/adr/0022-reef-screens-in-the-portal.md): Status: Accepted (2026-11-08)
@@ -145,6 +145,7 @@
 - [Machines assume a role](https://docs.getnereus.dev/adr/0032-machines-assume-a-role.md): Status: Accepted (2026-11-28)
 - [The audit Reef](https://docs.getnereus.dev/adr/0033-audit-reef.md): Status: Accepted (2026-11-28)
 - [Folder-aware verbs](https://docs.getnereus.dev/adr/0034-folder-aware-verbs.md): Status: Accepted (2026-11-30)
+- [The event contract](https://docs.getnereus.dev/adr/0035-event-contract.md): Status: Accepted (2026-12-01)
 - [Specs](https://docs.getnereus.dev/project/specs.md): Find the spec that settles a slice or a design, with its status
 - [First slice](https://docs.getnereus.dev/specs/0001-first-slice.md): Status: Done (2026-10-17)
 - [Reef at runtime](https://docs.getnereus.dev/specs/0002-reef-at-runtime.md): Status: Done (2026-10-17)

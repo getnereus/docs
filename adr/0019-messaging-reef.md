@@ -1,9 +1,9 @@
 # 0019. The messaging Reef: threads, orders and claims as records, a bus behind a Nereid
 
 !!! note "In short"
-    The conversation joins the `messaging` Reef as records (`Thread`, `Order`, `Claim`, `Message`), with a bus behind a Nereid. Status: Proposed (2026-10-26).
+    The conversation joins the `messaging` Reef as records (`Thread`, `Order`, `Claim`, `Message`), with a bus behind a Nereid. Status: Proposed (2026-10-26, amended 2026-11-30).
 
-**Status:** Proposed (2026-10-26)
+**Status:** Proposed (2026-10-26, amended 2026-11-30)
 
 ## Context
 
@@ -49,7 +49,7 @@ Separate kinds, rather than one message with a type field, because RBAC authoris
 - **The text checked is the text run.** `Order.spec` is immutable (a CEL rule `self == oldSelf`); the Nereid writes `status.digest`; the runner reads the order once, checks the digest, records it in the `Claim`, and passes that text to the run on stdin.
 - **Each run is isolated:** a rootless container (podman first, a Kubernetes Job later) with the worktree only, no sudo, a one-hour GitHub App token scoped to the repository, egress limited to GitHub, the model's API and Nereus; pushing to `main` and merging are refused by a ruleset, not by the agent's restraint.
 
-**The bus is a Nereid, and not part of the first slice.** A Kubernetes watch already delivers each change to a subscriber; the first Nereid only keeps the records and writes `status`. When #254's events or the number of subscribers need one, the bus is NATS with JetStream, the one Triton runs on and ADR 0017's `nats` Nereid serves (#576): it publishes one CloudEvent per record (`type` `dev.getnereus.messaging.<kind>.created.v1`, extension `thread`), with a reference to the record and never the order's body.
+**The bus is a Nereid, and not part of the first slice.** A Kubernetes watch already delivers each change to a subscriber; the first Nereid only keeps the records and writes `status`. When #254's events or the number of subscribers need one, the bus is NATS with JetStream, the one Triton runs on and ADR 0017's `nats` Nereid serves (#576): it publishes one CloudEvent per record, with a reference to the record and never the order's body, under the platform's event contract (amended 2026-11-30 by [ADR 0035](0035-event-contract.md), the platform's event contract: `type` `dev.getnereus.messaging.<kind>.created.v1`, and the thread travels in the extension `correlationid`, which replaces `thread`).
 
 **The terminal is the first client** (ADR 0013 verbs), the voice session the second, through the `/mcp` tools of the Nereus API (ADR 0029) with the same nouns:
 
@@ -106,3 +106,5 @@ merge-readme-pr-437     Merge the README PR         needs-you  m15    question, 
 - Whether an agent's question blocks its run or ends it.
 
 *Reviewed 2026-10-31 against Triton (#495, #497, #506), ADR 0017 and ADR 0018, at the owner's request, before its first merge; renumbered from the draft's 0015, taken by ADR 0015 (tenancy).*
+
+*Amended 2026-11-30 by ADR 0035 (the platform's event contract: CloudEvents 1.0, types by Reef, kind and verb, the extensions `correlationid`, `actor` and `sequence`), from the owner's decisions of 2026-11-23 on #2173, for #2506: the extension `thread` becomes `correlationid`; raw data in Drive `#pontos/raw/2026-11-23/`.*
