@@ -124,7 +124,7 @@ Read in the server's code at the tag `v2.15.2` (`server/stream.go`, `server/acco
 | euagore | `sequence` is a string (`"3"`) | an Integer (`3`) | the type of the sequence; `sequence_of` reads both meanwhile |
 | euagore | the `resourceVersion` only inside `id` | `data.resourceVersion` too | one field in `data` |
 | euagore | no `correlationid` | the object's correlation id, once #2508 stamps it | read it from the object |
-| euagore | `VERBS` lists Pending, Ready and Failed | the verbs from `nereid.contract.PHASES` | in the open PR of #2496 |
+| euagore | `VERBS` lists Pending, Ready and Failed | the verbs from `nereid.contract.PHASES` | done in #2514 (#2496) |
 | the Nereus API (hand-over) | `data.sentBy` is `<issuer>#<subject>` (`api/audit_handover.py`) | `user:<subject>`, the issuer in `data.actor` | the form of the actor sent to apseudes |
 | the audit journal page | cites ADR 0019's envelope; lists only `local:` | cites this ADR, the actor's forms | `docs/reference/audit-journal.md` |
 
