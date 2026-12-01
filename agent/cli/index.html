@@ -4493,6 +4493,8 @@
       
         
       
+        
+      
     
     
     
@@ -5482,6 +5484,34 @@
     
   
     The audit Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0034-folder-aware-verbs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Folder-aware verbs
   
 
     
@@ -7740,6 +7770,7 @@ core/mandates/default unchanged (reef: secrets, nereid: openbao, default)
 </li>
 <li><strong>What a delete must respect lives behind the API (#874):</strong> the vcluster Nereid holds an Environment's finalizer while a Target names it and says why in the status, for any client; <code>nereus environment delete</code> checks first only to refuse early, and refuses when it cannot check.</li>
 <li><strong>Discovery (#839):</strong> a Reef's commands come from a cache, as <code>kubectl</code>'s discovery. <code>nereus login</code> fills it from <code>GET /v1/discovery</code>, open to any signed-in person (the kubeconfig without sign-in); a run naming a Reef refreshes it past one hour or from another instance; an unknown first word rediscovers once, then fails naming <code>nereus status</code>. <code>--help</code> and completion never call.</li>
+<li><strong>Folder-aware verbs (ADR 0034, #2501):</strong> <code>nereus build</code>, <code>test</code>, <code>release</code> and <code>deploy</code> read the current folder like <code>git</code>, take components by exact name or path (<code>nereus build triton controllers/euagore</code>), show a picker on a terminal and print the equivalent command, and exit 2 listing the valid values off a terminal. Their local half is in the CLI core and needs no login, network or Reef; their platform step (a <code>Delivery</code>, a <code>Package</code>) runs only when the Reef that declares it is in discovery. A Reef verb after the word (<code>nereus build list</code>) keeps reaching the Reef.</li>
 <li>
 <p><strong>Next steps:</strong> every output ends with a <code>Next steps:</code> label, a blank line before and after it, and the command indented two spaces:</p>
 <div class="language-text highlight"><pre><span></span><code>core/reefs/secrets created (secrets.getnereus.dev/v1alpha1: secrets, secretbindings, vaults)
