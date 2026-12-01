@@ -3,10 +3,10 @@
   "command": "test/scene-core",
   "result": "pass",
   "exit": 0,
-  "seconds": 1561,
-  "passed": 429,
+  "seconds": 1601,
+  "passed": 428,
   "failed": 0,
   "failure": null,
-  "commit": "b384fad4+",
-  "started": "2026-12-01T04:56:37Z"
+  "commit": "dc7a19a4+",
+  "started": "2026-12-01T05:19:51Z"
 }

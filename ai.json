@@ -355,6 +355,11 @@
       "md": "guides/build/conformance.md",
       "title": "Pass the conformance tests"
     },
+    "guides/build/folder-verbs/": {
+      "goal": "Build, test and deploy a component from its folder with the team's own recipe",
+      "md": "guides/build/folder-verbs.md",
+      "title": "Build, test and deploy from the folder"
+    },
     "guides/build/image/": {
       "goal": "Build a Nereid's image with the labels that name its Reef, push it and apply it",
       "md": "guides/build/image.md",

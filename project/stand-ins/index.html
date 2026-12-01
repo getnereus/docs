@@ -2380,6 +2380,8 @@
       
         
       
+        
+      
     
     
     
@@ -2508,6 +2510,41 @@
     
   
     Build a Nereid's image
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/build/folder-verbs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build, test and deploy from the folder
   
 
     
@@ -7555,6 +7592,10 @@
 <tr>
 <td>The audit journal is a file on the machine that runs <code>nereus init</code>, written by the CLI, and <code>nereus audit list</code> and <code>verify</code> read that file, not the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2385">#2385</a>)</td>
 <td>The <code>audit</code> Reef, whose Nereid takes the journal over and serves it through the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
+</tr>
+<tr>
+<td>The folder-aware verbs know their components from a table in the CLI, <code>workspace.COMPONENTS</code>, with Triton alone: its path, its build and test recipes and its catalog Workload (<a href="https://github.com/getnereus/nereus/issues/2512">#2512</a>, <a href="../../adr/0034-folder-aware-verbs/">ADR 0034</a>)</td>
+<td>The declaration next to the code, the catalog's <code>Workload</code> and <code>Package</code> plus one recipe field, read by the CLI (step 4 of <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>)</td>
 </tr>
 </tbody>
 </table>

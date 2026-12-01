@@ -59,6 +59,7 @@
 - [Run the CLI from a checkout](https://docs.getnereus.dev/guides/build/cli-checkout.md): Put an editable nereus on the PATH from a checkout, with Tab completion
 - [Start a new Nereid](https://docs.getnereus.dev/guides/build/new-nereid.md): Start a new Nereid from the template, with its tests passing, ready for the Tool's work
 - [Build a Nereid's image](https://docs.getnereus.dev/guides/build/image.md): Build a Nereid's image with the labels that name its Reef, push it and apply it
+- [Build, test and deploy from the folder](https://docs.getnereus.dev/guides/build/folder-verbs.md): Build, test and deploy a component from its folder with the team's own recipe
 - [Require a reef](https://docs.getnereus.dev/guides/build/requires.md): Make a Nereid require another Reef, so it is applied only once that Reef has a Nereid
 - [Pass the conformance tests](https://docs.getnereus.dev/guides/build/conformance.md): Prove that a Nereid serves every verb of every kind of its Reef and honours its contract
 - [A name is taken](https://docs.getnereus.dev/guides/troubleshoot/name-taken.md): Fix an init that stops because the issuer storage account name is taken in Azure
