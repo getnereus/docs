@@ -1,12 +1,12 @@
 {
   "name": "scene-events",
-  "command": "make --no-print-directory scene-events",
+  "command": "test/scene-events",
   "result": "pass",
   "exit": 0,
-  "seconds": 268,
-  "passed": 43,
+  "seconds": 280,
+  "passed": 44,
   "failed": 0,
   "failure": null,
-  "commit": "1374fc2e",
-  "started": "2026-12-01T01:28:42Z"
+  "commit": "b384fad4+",
+  "started": "2026-12-01T05:22:38Z"
 }

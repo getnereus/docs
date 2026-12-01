@@ -1,12 +1,12 @@
 {
   "name": "scene-core",
-  "command": "make --no-print-directory scene-core",
+  "command": "test/scene-core",
   "result": "pass",
   "exit": 0,
-  "seconds": 1587,
-  "passed": 428,
+  "seconds": 1561,
+  "passed": 429,
   "failed": 0,
   "failure": null,
-  "commit": "1374fc2e",
-  "started": "2026-12-01T01:02:15Z"
+  "commit": "b384fad4+",
+  "started": "2026-12-01T04:56:37Z"
 }
