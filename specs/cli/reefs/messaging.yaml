@@ -1,11 +1,11 @@
 deck:
   name: messaging
   title: "The messaging Reef"
-  subtitle: "Every command of the messaging Reef: topics, queues and readers, the engine under the rooms Reef"
+  subtitle: "Every command of the messaging Reef: topics, queues, readers and writers, the engine under the rooms Reef"
   accent: "the engine under the rooms Reef"
   pt:
     title: "O Reef messaging"
-    subtitle: "Todos os comandos do Reef messaging: tópicos, filas e leitores, o motor sob o Reef rooms"
+    subtitle: "Todos os comandos do Reef messaging: tópicos, filas, leitores e escritores, o motor sob o Reef rooms"
     accent: "o motor sob o Reef rooms"
 
 acts:
@@ -28,6 +28,10 @@ acts:
     title: "Reader"
     question: "How does code in another namespace read a topic, and never write to it?"
     pt: {title: "Leitor", question: "Como um código de outro namespace lê um tópico, sem nunca escrever nele?"}
+  - name: writer
+    title: "Writer"
+    question: "How does code publish on one part of a queue, and never read it?"
+    pt: {title: "Escritor", question: "Como um código publica numa parte de uma fila, sem nunca lê-la?"}
 
 slides:
   - name: cover
@@ -489,3 +493,115 @@ slides:
       accent: "o apply o recebe"
       notes: |-
         **O YAML do dry run é o que o `apply` recebe** (ADR 0013), com o namespace em `metadata.namespace`; aplicá-lo de novo diz `unchanged`, e um arquivo que nomeia outro tópico é recusado: o tópico de um leitor nunca muda.
+
+  - name: writer-create
+    act: writer
+    topic: "create and list"
+    status: built
+    message: "A writer publishes on one subject of a queue, and never reads it"
+    accent: "never reads it"
+    terminal:
+      steps:
+        - comment: "The messaging Reef's writer on the audit's queue, in nereus-system"
+          run: "nereus messaging writer create messaging"
+          options: ["--queue audit", "--subject messaging", "--namespace nereus-system"]
+          output: |-
+            ✓ messaging/writers/nereus-system/messaging created
+            Secret messaging-writer ready in namespace nereus-system: it publishes on queue audit, subject messaging, and never reads it.
+
+            Next steps:
+
+              nereus messaging writer get messaging --namespace nereus-system
+        - comment: "The writers of every namespace"
+          run: "nereus messaging writer list"
+          output: |-
+            WRITER           NAMESPACE      QUEUE  SUBJECT    READY
+            api-audit        nereus-system  audit  *          True
+            messaging        nereus-system  audit  messaging  True
+            messaging-audit  nereus-system  audit  messaging  True
+    dependsOn: [queue-create]
+    notes: |-
+      **A writer is a publish-only credential on one subject tree of a queue** (#2507), the reader reversed: a NATS user in an account of its own, `writer_<namespace>_<writer>`, which imports from the queue owner's account (#2071), as a service, the tree `queues.<queue>.<subject>.>` (`queues.<queue>.>` for `--subject '*'`). It publishes there and the stream's acknowledgement comes back as the service's answer; it subscribes to nothing but its own inbox, so it never reads the queue. Its binding is the Secret `<writer>-writer` in its namespace. The queue must have `access: owner`, and the queue and the subject never change. The Nereus API asks the authorization Reef whether you hold a right on the queue's owner before it writes one; besides, the installer Nereid writes the audit's writers: `<reef>-audit` for each Reef it installed and `api-audit`, the only one on `*`.
+    pt:
+      topic: "create e list"
+      message: "Um escritor publica num subject de uma fila, e nunca a lê"
+      accent: "nunca a lê"
+      notes: |-
+        **Um escritor é uma credencial só de publicação sobre uma árvore de subjects de uma fila** (#2507), o leitor ao contrário: um usuário NATS numa conta própria, `writer_<namespace>_<writer>`, que importa da conta do dono da fila (#2071), como serviço, a árvore `queues.<queue>.<subject>.>` (`queues.<queue>.>` com `--subject '*'`). Ele publica ali e a confirmação do stream volta como resposta do serviço; ele só assina a própria inbox, então nunca lê a fila. O binding é o Secret `<writer>-writer` no seu namespace. A fila precisa de `access: owner`, e a fila e o subject nunca mudam. A API do Nereus pergunta ao Reef authorization se você tem direito sobre o dono da fila antes de escrever um; além dela, a Nereid instaladora escreve os escritores da auditoria: `<reef>-audit` para cada Reef que instalou e `api-audit`, o único em `*`.
+
+  - name: writer-get
+    act: writer
+    topic: "get and delete"
+    status: built
+    message: "One writer shows where its credential is, and delete takes it back"
+    accent: "takes it back"
+    terminal:
+      steps:
+        - comment: "Every detail of one writer"
+          run: "nereus messaging writer get messaging"
+          options: ["--namespace nereus-system"]
+          output: |-
+            Name:         messaging
+            Namespace:    nereus-system
+            Queue:        audit
+            Subject:      messaging
+            Nereid:       nats
+            Ready:        True
+            Connection:   secret nereus-system/messaging-writer (host, port, uri, username, password, inboxPrefix, subject, stream)
+        - comment: "Remove it: its user and its Secret go"
+          run: "nereus messaging writer delete messaging"
+          options: ["--namespace nereus-system"]
+          output: |-
+            ✓ messaging/writers/nereus-system/messaging deleted
+
+            Next steps:
+
+              nereus messaging writer list --namespace nereus-system
+    dependsOn: [writer-create]
+    notes: |-
+      **`get` names the binding's keys, never their values.** A writer waits while its queue is not ready, and fails, saying why, when its queue is missing or shared, or was made again or given another owner since it was granted: its user and Secret are then taken back.
+    pt:
+      topic: "get e delete"
+      message: "Um escritor mostra onde está a sua credencial, e o delete a retira"
+      accent: "a retira"
+      notes: |-
+        **O `get` nomeia as chaves do binding, nunca os valores.** Um escritor espera enquanto a fila não está pronta, e falha, dizendo por quê, quando a fila não existe ou é shared, ou foi feita de novo ou ganhou outro dono depois da concessão: o usuário e o Secret são então retirados.
+
+  - name: writer-apply
+    act: writer
+    topic: "apply"
+    status: built
+    message: "A writer from a file: the dry run writes it, apply takes it"
+    accent: "apply takes it"
+    terminal:
+      steps:
+        - comment: "The YAML of a writer, written by a dry run"
+          run: "nereus messaging writer create billing"
+          options: ["--queue audit", "--subject billing", "--namespace apps", "--dry-run", "--output yaml"]
+          output: |-
+            apiVersion: messaging.getnereus.dev/v1alpha1
+            kind: Writer
+            metadata:
+              name: billing
+              namespace: apps
+            spec:
+              queue: audit
+              subject: billing
+        - comment: "Apply that file"
+          run: "nereus messaging writer apply"
+          options: ["--from-file billing.yaml"]
+          output: |-
+            ✓ messaging/writers/apps/billing created
+
+            Next steps:
+
+              nereus messaging writer list
+    dependsOn: [writer-create]
+    notes: |-
+      **The dry run's YAML is what `apply` takes** (ADR 0013), its namespace in `metadata.namespace`; applying it again reports `unchanged`, and a file naming another queue or subject is refused: neither ever changes.
+    pt:
+      topic: "apply"
+      message: "Um escritor de um arquivo: o dry run o escreve, o apply o recebe"
+      accent: "o apply o recebe"
+      notes: |-
+        **O YAML do dry run é o que o `apply` recebe** (ADR 0013), com o namespace em `metadata.namespace`; aplicá-lo de novo diz `unchanged`, e um arquivo que nomeia outra fila ou outro subject é recusado: nenhum dos dois muda.

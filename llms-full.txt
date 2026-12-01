@@ -6761,7 +6761,7 @@ Next steps:
 
 Source: https://docs.getnereus.dev/reference/reefs/messaging.md
 
-Every command of the messaging Reef: topics, queues and readers, the engine under the rooms Reef.
+Every command of the messaging Reef: topics, queues, readers and writers, the engine under the rooms Reef.
 
 ## Commands
 
@@ -6776,6 +6776,9 @@ Every command of the messaging Reef: topics, queues and readers, the engine unde
 - [`nereus messaging reader create audit-feed`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#reader-create) A reader reads one topic from its own namespace, and never publishes
 - [`nereus messaging reader get audit-feed`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#reader-get) One reader shows where its credential is, and delete takes it back
 - [`nereus messaging reader create audit-feed`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#reader-apply) A reader from a file: the dry run writes it, apply takes it
+- [`nereus messaging writer create messaging`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-create) A writer publishes on one subject of a queue, and never reads it
+- [`nereus messaging writer get messaging`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-get) One writer shows where its credential is, and delete takes it back
+- [`nereus messaging writer create billing`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-apply) A writer from a file: the dry run writes it, apply takes it
 
 ## Examples
 
@@ -6999,6 +7002,69 @@ metadata:
   namespace: apps
 spec:
   topic: events-secrets
+```
+
+### writer-create
+
+The messaging Reef's writer on the audit's queue, in nereus-system.
+
+```bash
+nereus messaging writer create messaging \
+  --queue audit \
+  --subject messaging \
+  --namespace nereus-system
+```
+
+``` { .text .output title="output" }
+✓ messaging/writers/nereus-system/messaging created
+Secret messaging-writer ready in namespace nereus-system: it publishes on queue audit, subject messaging, and never reads it.
+
+Next steps:
+
+  nereus messaging writer get messaging --namespace nereus-system
+```
+
+### writer-get
+
+Every detail of one writer.
+
+```bash
+nereus messaging writer get messaging \
+  --namespace nereus-system
+```
+
+``` { .text .output title="output" }
+Name:         messaging
+Namespace:    nereus-system
+Queue:        audit
+Subject:      messaging
+Nereid:       nats
+Ready:        True
+Connection:   secret nereus-system/messaging-writer (host, port, uri, username, password, inboxPrefix, subject, stream)
+```
+
+### writer-apply
+
+The YAML of a writer, written by a dry run.
+
+```bash
+nereus messaging writer create billing \
+  --queue audit \
+  --subject billing \
+  --namespace apps \
+  --dry-run \
+  --output yaml
+```
+
+``` { .text .output title="output" }
+apiVersion: messaging.getnereus.dev/v1alpha1
+kind: Writer
+metadata:
+  name: billing
+  namespace: apps
+spec:
+  queue: audit
+  subject: billing
 ```
 
 # notifications

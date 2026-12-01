@@ -170,14 +170,15 @@ nereus config set check_interval 24h
 | `-k` | `--kind` |
 | `-l` | `--local` |
 | `-m` | `--email`, `--machine`, `--match`, `--messaging-url` |
-| `-n` | `--name`, `--naming-override`, `--nereid` |
+| `-n` | `--name`, `--namespace`, `--naming-override`, `--nereid` |
 | `-N` | `--display-name`, `--installation-name` |
 | `-O` | `--orange`, `--organization` |
 | `-p` | `--param`, `--profile` |
 | `-P` | `--ingress-port`, `--path`, `--publish` |
 | `-r` | `--red`, `--reef`, `--refresh`, `--repository` |
 | `-R` | `--ref` |
-| `-s` | `--check-slo`, `--scope`, `--session`, `--skip`, `--sort-by` |
+| `-q` | `--queue` |
+| `-s` | `--check-slo`, `--scope`, `--session`, `--skip`, `--sort-by`, `--subject` |
 | `-S` | `--set` |
 | `-t` | `--timeout`, `--title`, `--tolerance`, `--topic` |
 | `-T` | `--target`, `--to`, `--type` |

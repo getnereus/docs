@@ -105,7 +105,7 @@ topics.events-secrets.secret.>          # every event of the kind Secret
 topics.events-secrets.*.failed.>        # every failure in the Reef
 ```
 
-**The audit stream is the Queue `audit` of the messaging Reef, its subjects `queues.audit.<reef>.<kind>`** (owner, 2026-12-01, #2507): the audit Reef asks the messaging Reef for a Queue, never NATS by name; its stream `queue-audit` captures `queues.audit` and the tree under it, as a Topic's (#2452), lives in the audit Reef's own NATS account (owner the Project `audit`, `access: owner`), so it overlaps no other stream, and a producer's permission names its own Reef only (the `Writer` of cut 2). apseudes carries each event as `carried` once its `source` names the Reef of its subject, and tells a repeat by its `source` and `id`.
+**The audit stream is the Queue `audit` of the messaging Reef, its subjects `queues.audit.<reef>.<kind>`** (owner, 2026-12-01, #2507): the audit Reef asks the messaging Reef for a Queue, never NATS by name; its stream `queue-audit` captures `queues.audit` and the tree under it, as a Topic's (#2452), lives in the audit Reef's own NATS account (owner the Project `audit`, `access: owner`), so it overlaps no other stream, and a producer's permission names its own Reef only (the `Writer` of cut 2). apseudes carries each event as `carried` once its `source` names the Reef of its subject, and tells a repeat by its `source` and `id`. A repeat of a `source` and `id` whose bytes differ from the event carried is written as a `conflict` entry with both digests, then acknowledged, never dropped silently (owner, 2026-12-01, #2507).
 
 ### Checked against nats-server 2.15.2
 
