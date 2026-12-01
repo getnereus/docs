@@ -15,7 +15,7 @@ Every command of the messaging Reef: topics, queues, readers and writers, the en
 - [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-create) A reader reads one topic from its own namespace, and never publishes
 - [`nereus messaging reader get audit-feed`](../../specs/cli/reefs/messaging.html#reader-get) One reader shows where its credential is, and delete takes it back
 - [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-apply) A reader from a file: the dry run writes it, apply takes it
-- [`nereus messaging writer create messaging`](../../specs/cli/reefs/messaging.html#writer-create) A writer publishes on one subject of a queue, and never reads it
+- [`nereus messaging writer create orders`](../../specs/cli/reefs/messaging.html#writer-create) A writer publishes on one subject of a queue, and never reads it
 - [`nereus messaging writer get messaging`](../../specs/cli/reefs/messaging.html#writer-get) One writer shows where its credential is, and delete takes it back
 - [`nereus messaging writer create billing`](../../specs/cli/reefs/messaging.html#writer-apply) A writer from a file: the dry run writes it, apply takes it
 
@@ -245,22 +245,22 @@ spec:
 
 ### writer-create
 
-The messaging Reef's writer on the audit's queue, in nereus-system.
+A writer of your own on the audit's queue, in nereus-system, on a subject no Reef of the platform has.
 
 ```bash
-nereus messaging writer create messaging \
+nereus messaging writer create orders \
   --queue audit \
-  --subject messaging \
+  --subject orders \
   --namespace nereus-system
 ```
 
 ``` { .text .output title="output" }
-✓ messaging/writers/nereus-system/messaging created
-Secret messaging-writer ready in namespace nereus-system: it publishes on queue audit, subject messaging, and never reads it.
+✓ messaging/writers/nereus-system/orders created
+Secret orders-writer ready in namespace nereus-system: it publishes on queue audit, subject orders, and never reads it.
 
 Next steps:
 
-  nereus messaging writer get messaging --namespace nereus-system
+  nereus messaging writer get orders --namespace nereus-system
 ```
 
 ### writer-get

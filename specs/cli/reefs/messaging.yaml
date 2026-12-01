@@ -502,32 +502,32 @@ slides:
     accent: "never reads it"
     terminal:
       steps:
-        - comment: "The messaging Reef's writer on the audit's queue, in nereus-system"
-          run: "nereus messaging writer create messaging"
-          options: ["--queue audit", "--subject messaging", "--namespace nereus-system"]
+        - comment: "A writer of your own on the audit's queue, in nereus-system, on a subject no Reef of the platform has"
+          run: "nereus messaging writer create orders"
+          options: ["--queue audit", "--subject orders", "--namespace nereus-system"]
           output: |-
-            ✓ messaging/writers/nereus-system/messaging created
-            Secret messaging-writer ready in namespace nereus-system: it publishes on queue audit, subject messaging, and never reads it.
+            ✓ messaging/writers/nereus-system/orders created
+            Secret orders-writer ready in namespace nereus-system: it publishes on queue audit, subject orders, and never reads it.
 
             Next steps:
 
-              nereus messaging writer get messaging --namespace nereus-system
-        - comment: "The writers of every namespace"
+              nereus messaging writer get orders --namespace nereus-system
+        - comment: "The writers of every namespace: the platform's beside yours"
           run: "nereus messaging writer list"
           output: |-
             WRITER           NAMESPACE      QUEUE  SUBJECT    READY
             api-audit        nereus-system  audit  *          True
-            messaging        nereus-system  audit  messaging  True
             messaging-audit  nereus-system  audit  messaging  True
+            orders           nereus-system  audit  orders     True
     dependsOn: [queue-create]
     notes: |-
-      **A writer is a publish-only credential on one subject tree of a queue** (#2507), the reader reversed: a NATS user in an account of its own, `writer_<namespace>_<writer>`, which imports from the queue owner's account (#2071), as a service, the tree `queues.<queue>.<subject>.>` (`queues.<queue>.>` for `--subject '*'`). It publishes there and the stream's acknowledgement comes back as the service's answer; it subscribes to nothing but its own inbox, so it never reads the queue. Its binding is the Secret `<writer>-writer` in its namespace. The queue must have `access: owner`, and the queue and the subject never change. The Nereus API asks the authorization Reef whether you hold a right on the queue's owner before it writes one; besides, the installer Nereid writes the audit's writers: `<reef>-audit` for each Reef it installed and `api-audit`, the only one on `*`.
+      **A writer is a publish-only credential on one subject tree of a queue** (#2507), the reader reversed: a NATS user in an account of its own, `writer_<namespace>_<writer>`, which imports from the queue owner's account (#2071), as a service, the tree `queues.<queue>.<subject>.>` (`queues.<queue>.>` for `--subject '*'`). It publishes there and the stream's acknowledgement comes back as the service's answer; it subscribes to nothing but its own inbox, so it never reads the queue. Its binding is the Secret `<writer>-writer` in its namespace. The queue must have `access: owner`, and the queue and the subject never change. The Nereus API asks the authorization Reef whether you hold a right on the queue's owner before it writes one; besides, the installer Nereid writes the audit's writers: `<reef>-audit` for each Reef it installed and `api-audit`, the only one on `*`. **The subject of a Reef the Profile declares is the platform's** (#2526): the API refuses, with 403, a writer on it, or one named `api-audit` or `<reef>-audit` in nereus-system, and the Nereid fails one made otherwise.
     pt:
       topic: "create e list"
       message: "Um escritor publica num subject de uma fila, e nunca a lê"
       accent: "nunca a lê"
       notes: |-
-        **Um escritor é uma credencial só de publicação sobre uma árvore de subjects de uma fila** (#2507), o leitor ao contrário: um usuário NATS numa conta própria, `writer_<namespace>_<writer>`, que importa da conta do dono da fila (#2071), como serviço, a árvore `queues.<queue>.<subject>.>` (`queues.<queue>.>` com `--subject '*'`). Ele publica ali e a confirmação do stream volta como resposta do serviço; ele só assina a própria inbox, então nunca lê a fila. O binding é o Secret `<writer>-writer` no seu namespace. A fila precisa de `access: owner`, e a fila e o subject nunca mudam. A API do Nereus pergunta ao Reef authorization se você tem direito sobre o dono da fila antes de escrever um; além dela, a Nereid instaladora escreve os escritores da auditoria: `<reef>-audit` para cada Reef que instalou e `api-audit`, o único em `*`.
+        **Um escritor é uma credencial só de publicação sobre uma árvore de subjects de uma fila** (#2507), o leitor ao contrário: um usuário NATS numa conta própria, `writer_<namespace>_<writer>`, que importa da conta do dono da fila (#2071), como serviço, a árvore `queues.<queue>.<subject>.>` (`queues.<queue>.>` com `--subject '*'`). Ele publica ali e a confirmação do stream volta como resposta do serviço; ele só assina a própria inbox, então nunca lê a fila. O binding é o Secret `<writer>-writer` no seu namespace. A fila precisa de `access: owner`, e a fila e o subject nunca mudam. A API do Nereus pergunta ao Reef authorization se você tem direito sobre o dono da fila antes de escrever um; além dela, a Nereid instaladora escreve os escritores da auditoria: `<reef>-audit` para cada Reef que instalou e `api-audit`, o único em `*`. **O subject de um Reef que o Profile declara é da plataforma** (#2526): a API recusa, com 403, um escritor nele, ou um chamado `api-audit` ou `<reef>-audit` em nereus-system, e a Nereid faz falhar um criado de outro jeito.
 
   - name: writer-get
     act: writer

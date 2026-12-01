@@ -7728,7 +7728,7 @@
   One reader shows where its credential is, and delete takes it back</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#reader-apply"><code>nereus messaging reader create audit-feed</code></a><br>
   A reader from a file: the dry run writes it, apply takes it</li>
-<li><a href="../../../specs/cli/reefs/messaging.html#writer-create"><code>nereus messaging writer create messaging</code></a><br>
+<li><a href="../../../specs/cli/reefs/messaging.html#writer-create"><code>nereus messaging writer create orders</code></a><br>
   A writer publishes on one subject of a queue, and never reads it</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#writer-get"><code>nereus messaging writer get messaging</code></a><br>
   One writer shows where its credential is, and delete takes it back</li>
@@ -7893,18 +7893,18 @@ spec:
   topic: events-secrets
 </code></pre></div>
 <h3 id="writer-create">writer-create<a class="headerlink" href="#writer-create" title="Permanent link">&para;</a></h3>
-<p>The messaging Reef's writer on the audit's queue, in nereus-system.</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>writer<span class="w"> </span>create<span class="w"> </span>messaging<span class="w"> </span><span class="se">\</span>
+<p>A writer of your own on the audit's queue, in nereus-system, on a subject no Reef of the platform has.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>writer<span class="w"> </span>create<span class="w"> </span>orders<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--queue<span class="w"> </span>audit<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--subject<span class="w"> </span>messaging<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--subject<span class="w"> </span>orders<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--namespace<span class="w"> </span>nereus-system
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/writers/nereus-system/messaging created
-Secret messaging-writer ready in namespace nereus-system: it publishes on queue audit, subject messaging, and never reads it.
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/writers/nereus-system/orders created
+Secret orders-writer ready in namespace nereus-system: it publishes on queue audit, subject orders, and never reads it.
 
 Next steps:
 
-  nereus messaging writer get messaging --namespace nereus-system
+  nereus messaging writer get orders --namespace nereus-system
 </code></pre></div>
 <h3 id="writer-get">writer-get<a class="headerlink" href="#writer-get" title="Permanent link">&para;</a></h3>
 <p>Every detail of one writer.</p>
