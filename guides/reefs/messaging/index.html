@@ -7594,7 +7594,8 @@
 
 <h1 id="send-messages">Send messages<a class="headerlink" href="#send-messages" title="Permanent link">&para;</a></h1>
 <p>Give a project a topic and a queue on NATS, each with a Secret that says where to reach it, made by the <code>nats</code> Nereid. The Mandate picks the Nereid, so the code asks for an engine, never for a server.</p>
-<p>A topic carries each message to everyone who listens, on the subject <code>topics.&lt;name&gt;</code>. A queue keeps each message until one worker takes it, in the JetStream stream <code>queue-&lt;name&gt;</code> on <code>queues.&lt;name&gt;</code>. To put a coding agent in the team's room, see <a href="../team-room/">Join the team's room</a>.</p>
+<p>A topic carries each message to everyone who listens, on the subject <code>topics.&lt;name&gt;</code>. A queue keeps each message until one worker takes it, in the JetStream stream <code>queue-&lt;name&gt;</code> on <code>queues.&lt;name&gt;</code> and the subjects under it, such as <code>queues.&lt;name&gt;.&lt;reef&gt;.&lt;kind&gt;</code>.</p>
+<p>A topic or queue with <code>--access owner</code> lives in its owner's NATS account, which takes on disk what its streams ask (their <code>maxBytes</code>); NATS's whole store is the nats Mandate's <code>storeSize</code>, which the chart derives from the audit's queue. To put a coding agent in the team's room, see <a href="../team-room/">Join the team's room</a>.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A cluster from <a href="../../../start/init/">Prepare the cluster</a>, with the <a href="../../../concepts/tenancy-and-access/">tenancy tree</a> its profile seeds: the owner of each topic and queue, here the project <code>triton</code>, must exist in it.</li>

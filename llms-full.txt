@@ -3421,7 +3421,9 @@ Source: https://docs.getnereus.dev/guides/reefs/messaging.md
 
 Give a project a topic and a queue on NATS, each with a Secret that says where to reach it, made by the `nats` Nereid. The Mandate picks the Nereid, so the code asks for an engine, never for a server.
 
-A topic carries each message to everyone who listens, on the subject `topics.<name>`. A queue keeps each message until one worker takes it, in the JetStream stream `queue-<name>` on `queues.<name>`. To put a coding agent in the team's room, see [Join the team's room](https://docs.getnereus.dev/guides/reefs/team-room/).
+A topic carries each message to everyone who listens, on the subject `topics.<name>`. A queue keeps each message until one worker takes it, in the JetStream stream `queue-<name>` on `queues.<name>` and the subjects under it, such as `queues.<name>.<reef>.<kind>`.
+
+A topic or queue with `--access owner` lives in its owner's NATS account, which takes on disk what its streams ask (their `maxBytes`); NATS's whole store is the nats Mandate's `storeSize`, which the chart derives from the audit's queue. To put a coding agent in the team's room, see [Join the team's room](https://docs.getnereus.dev/guides/reefs/team-room/).
 
 ## Before you start
 

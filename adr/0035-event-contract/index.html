@@ -7787,7 +7787,7 @@
 <tbody>
 <tr>
 <td>The stream's buffer</td>
-<td>NATS: <code>topic-events-&lt;reef&gt;</code>; the audit stream (#2507)</td>
+<td>NATS: <code>topic-events-&lt;reef&gt;</code>; the audit's Queue, <code>queue-audit</code> (#2507)</td>
 <td>a Topic's <code>spec.maxAge</code>, 7 days for <code>events-&lt;reef&gt;</code> (#2495); the audit stream sized for a 60 h unattended outage (#2175)</td>
 <td>carrying events; not a record</td>
 </tr>
@@ -7812,14 +7812,14 @@
 topics.events-secrets.secret.&gt;          # every event of the kind Secret
 topics.events-secrets.*.failed.&gt;        # every failure in the Reef
 </code></pre></div>
-<p><strong>The audit stream's subject is #2507's decision.</strong> Recommended: <code>audit.&lt;reef&gt;.&lt;kind&gt;</code>, outside <code>topics.&gt;</code>: JetStream refuses a stream whose subjects overlap another's in the same account, so a stream that captured <code>topics.&gt;</code> beside the Topics' streams cannot exist there.</p>
+<p><strong>The audit stream is the Queue <code>audit</code> of the messaging Reef, its subjects <code>queues.audit.&lt;reef&gt;.&lt;kind&gt;</code></strong> (owner, 2026-12-01, #2507): the audit Reef asks the messaging Reef for a Queue, never NATS by name; its stream <code>queue-audit</code> captures <code>queues.audit</code> and the tree under it, as a Topic's (#2452), lives in the audit Reef's own NATS account (owner the Project <code>audit</code>, <code>access: owner</code>), so it overlaps no other stream, and a producer's permission names its own Reef only (the <code>Writer</code> of cut 2). apseudes carries each event as <code>carried</code> once its <code>source</code> names the Reef of its subject, and tells a repeat by its <code>source</code> and <code>id</code>.</p>
 <h3 id="checked-against-nats-server-2152">Checked against nats-server 2.15.2<a class="headerlink" href="#checked-against-nats-server-2152" title="Permanent link">&para;</a></h3>
 <p>Read in the server's code at the tag <code>v2.15.2</code> (<code>server/stream.go</code>, <code>server/accounts.go</code>, <code>server/client.go</code>):</p>
 <ul>
 <li><strong>Subject overlap is refused per account.</strong> Creating a stream checks its subjects against every other stream of the same JetStream account (<code>jsAccount.subjectsOverlap</code>, <code>SubjectsCollide</code>) and fails with error 10065, "subjects overlap with an existing stream". Streams in different accounts never collide, so the audit stream in its own account (decision 2 of 2026-11-23) may name any subject.</li>
 <li><strong>A message carries no auth context of its publisher.</strong> The server adds <code>Nats-Request-Info</code> (the client's info) only when a message crosses accounts through a service import, and JetStream removes that header before storing a message. The <code>actor</code> is the producer's own statement; what makes it trustworthy is that only the producer's user may publish on its subjects (<code>controllers/nats/access.py</code>).</li>
 <li><strong><code>republish</code> is a stream's option</strong> (<code>src</code>, <code>dest</code>, <code>headers_only</code>): once a message is stored, the stream's leader publishes it again on a core NATS subject, with the headers <code>Nats-Stream</code>, <code>Nats-Sequence</code>, <code>Nats-Time-Stamp</code>, <code>Nats-Subject</code> and <code>Nats-Last-Sequence</code>. A destination that collides with the stream's own subjects is refused as a cycle. Core NATS keeps no copy, so <code>republish</code> can feed the live view but never the trail; no stream of Nereus uses it today.</li>
-<li><strong>Deduplication by <code>Nats-Msg-Id</code> lasts the stream's duplicate window</strong>, 2 minutes by default (<code>StreamDefaultDuplicatesWindow</code>); <code>controllers/nats/broker.py</code> sets none. A repeat after the window is stored again: euagore avoids it by reading the stream's last event per subject before it publishes again.</li>
+<li><strong>Deduplication by <code>Nats-Msg-Id</code> lasts the stream's duplicate window</strong>, 2 minutes by default (<code>StreamDefaultDuplicatesWindow</code>); <code>controllers/nats/broker.py</code> sends a Queue's <code>duplicateWindow</code> (#2507: an hour for the audit's Queue) and the server's default otherwise. A repeat after the window is stored again: euagore avoids it by reading the stream's last event per subject before it publishes again.</li>
 </ul>
 <h3 id="what-each-producer-changes">What each producer changes<a class="headerlink" href="#what-each-producer-changes" title="Permanent link">&para;</a></h3>
 <table>

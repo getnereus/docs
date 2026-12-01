@@ -3,10 +3,10 @@
   "command": "test/scene-events",
   "result": "pass",
   "exit": 0,
-  "seconds": 280,
+  "seconds": 282,
   "passed": 44,
   "failed": 0,
   "failure": null,
-  "commit": "b384fad4+",
-  "started": "2026-12-01T05:22:38Z"
+  "commit": "9e772405",
+  "started": "2026-12-01T06:31:29Z"
 }

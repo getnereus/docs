@@ -89,7 +89,7 @@ In a hash-chained file (the journal, the trail), `sequence` is the line's place 
 
 | Retention | Where | How long | What it is for |
 |---|---|---|---|
-| The stream's buffer | NATS: `topic-events-<reef>`; the audit stream (#2507) | a Topic's `spec.maxAge`, 7 days for `events-<reef>` (#2495); the audit stream sized for a 60 h unattended outage (#2175) | carrying events; not a record |
+| The stream's buffer | NATS: `topic-events-<reef>`; the audit's Queue, `queue-audit` (#2507) | a Topic's `spec.maxAge`, 7 days for `events-<reef>` (#2495); the audit stream sized for a 60 h unattended outage (#2175) | carrying events; not a record |
 | The trail | the `audit` Reef's `Trail` (ADR 0033) | `Trail.spec`: kept forever by the permissive Nereid, enforced on write-once storage by the strict one, extended by a `Hold` | the immutable record |
 | The live view | the Nereus API and the portal (decision 4 of 2026-11-23) | the API's own window, decided with the live view | showing what happens now |
 
@@ -105,7 +105,7 @@ topics.events-secrets.secret.>          # every event of the kind Secret
 topics.events-secrets.*.failed.>        # every failure in the Reef
 ```
 
-**The audit stream's subject is #2507's decision.** Recommended: `audit.<reef>.<kind>`, outside `topics.>`: JetStream refuses a stream whose subjects overlap another's in the same account, so a stream that captured `topics.>` beside the Topics' streams cannot exist there.
+**The audit stream is the Queue `audit` of the messaging Reef, its subjects `queues.audit.<reef>.<kind>`** (owner, 2026-12-01, #2507): the audit Reef asks the messaging Reef for a Queue, never NATS by name; its stream `queue-audit` captures `queues.audit` and the tree under it, as a Topic's (#2452), lives in the audit Reef's own NATS account (owner the Project `audit`, `access: owner`), so it overlaps no other stream, and a producer's permission names its own Reef only (the `Writer` of cut 2). apseudes carries each event as `carried` once its `source` names the Reef of its subject, and tells a repeat by its `source` and `id`.
 
 ### Checked against nats-server 2.15.2
 
@@ -114,7 +114,7 @@ Read in the server's code at the tag `v2.15.2` (`server/stream.go`, `server/acco
 - **Subject overlap is refused per account.** Creating a stream checks its subjects against every other stream of the same JetStream account (`jsAccount.subjectsOverlap`, `SubjectsCollide`) and fails with error 10065, "subjects overlap with an existing stream". Streams in different accounts never collide, so the audit stream in its own account (decision 2 of 2026-11-23) may name any subject.
 - **A message carries no auth context of its publisher.** The server adds `Nats-Request-Info` (the client's info) only when a message crosses accounts through a service import, and JetStream removes that header before storing a message. The `actor` is the producer's own statement; what makes it trustworthy is that only the producer's user may publish on its subjects (`controllers/nats/access.py`).
 - **`republish` is a stream's option** (`src`, `dest`, `headers_only`): once a message is stored, the stream's leader publishes it again on a core NATS subject, with the headers `Nats-Stream`, `Nats-Sequence`, `Nats-Time-Stamp`, `Nats-Subject` and `Nats-Last-Sequence`. A destination that collides with the stream's own subjects is refused as a cycle. Core NATS keeps no copy, so `republish` can feed the live view but never the trail; no stream of Nereus uses it today.
-- **Deduplication by `Nats-Msg-Id` lasts the stream's duplicate window**, 2 minutes by default (`StreamDefaultDuplicatesWindow`); `controllers/nats/broker.py` sets none. A repeat after the window is stored again: euagore avoids it by reading the stream's last event per subject before it publishes again.
+- **Deduplication by `Nats-Msg-Id` lasts the stream's duplicate window**, 2 minutes by default (`StreamDefaultDuplicatesWindow`); `controllers/nats/broker.py` sends a Queue's `duplicateWindow` (#2507: an hour for the audit's Queue) and the server's default otherwise. A repeat after the window is stored again: euagore avoids it by reading the stream's last event per subject before it publishes again.
 
 ### What each producer changes
 
