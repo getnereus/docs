@@ -6,7 +6,7 @@ The owner's working agreement of 2026-11-14: to cut the owner's load of deciding
 
 - **A parent issue with the `journey` label**; its sub-issues are the steps, in order. An existing issue that already has another parent is named in the body instead (GitHub allows one parent per issue).
 - **One owner:** the session of one tmux window, named in a comment on the parent issue ("Owner session: <name>"). Another session that touches a step asks the owner session first (`docs/agent/peers.md`).
-- **At most about three active journeys:** a soft limit; `queue doctor` warns above it, never refuses (#1566).
+- **At most about ten active journeys** (owner, 2026-11-30, raised from three): a soft limit; `queue doctor` warns above it, never refuses (#1566).
 
 ## The decision envelope
 
