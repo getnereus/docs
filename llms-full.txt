@@ -1207,7 +1207,7 @@ make kept-update
 
 It runs `make cli`, `make nereids` and [`nereus init`](https://docs.getnereus.dev/specs/cli/core.html#init) in place, with the profile the cluster was installed with. Each step is one line, and the full output goes to the log whose `tail -f` line it prints first.
 
-It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` picks another cluster than `nereus`.
+It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` picks another cluster than `nereus`. An agent runs it only after the owner's `/land e2e` in its session: the guard `.claude/hooks/guard-kept-cluster` refuses it otherwise.
 
 ### 2. Read the check at its end
 

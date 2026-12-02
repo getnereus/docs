@@ -7568,7 +7568,7 @@
 <div class="language-bash highlight"><pre><span></span><code>make<span class="w"> </span>kept-update
 </code></pre></div>
 <p>It runs <code>make cli</code>, <code>make nereids</code> and <a href="../../../specs/cli/core.html#init"><code>nereus init</code></a> in place, with the profile the cluster was installed with. Each step is one line, and the full output goes to the log whose <code>tail -f</code> line it prints first.</p>
-<p>It refuses <code>--create-cluster</code> and a cluster that is not there. <code>NAME=&lt;cluster&gt;</code> picks another cluster than <code>nereus</code>.</p>
+<p>It refuses <code>--create-cluster</code> and a cluster that is not there. <code>NAME=&lt;cluster&gt;</code> picks another cluster than <code>nereus</code>. An agent runs it only after the owner's <code>/land e2e</code> in its session: the guard <code>.claude/hooks/guard-kept-cluster</code> refuses it otherwise.</p>
 <h3 id="2-read-the-check-at-its-end">2. Read the check at its end<a class="headerlink" href="#2-read-the-check-at-its-end" title="Permanent link">&para;</a></h3>
 <p><code>scripts/deploy/kept-smoke</code> ends the run, and also runs alone. It fails when the API's <code>/healthz</code> answers another <code>commit</code> than <code>git rev-parse --short HEAD</code>, or another <code>version</code> than the CLI's. It also fails when the API or a Nereid runs another digest than the one the registry holds for the CLI's version. Each failure names its <code>fix</code> line:</p>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ the API runs commit '68f72aeb', this checkout is a1d09fce
