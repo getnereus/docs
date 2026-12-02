@@ -1,16 +1,16 @@
 # The profiles
 
-The four built-in profiles, `core`, `internal-developer-platform`, `reference` and `secrets`, and what each installs. What a profile is: [Runtime install and profiles](../concepts/runtime-and-profiles.md).
+The five built-in profiles, `core`, `internal-developer-platform`, `reference`, `reference-events` and `secrets`, and what each installs. What a profile is: [Runtime install and profiles](../concepts/runtime-and-profiles.md).
 
 ## Choose one
 
 [`nereus init --profile internal-developer-platform`](../specs/cli/core.html#init-profile) installs core, then the profile ([ADR 0014](../adr/0014-profiles.md), [#420](https://github.com/getnereus/nereus/issues/420)). An unknown profile is refused before anything changes:
 
 ``` { .text .output title="output" }
-'minimal' is not a profile: core, internal-developer-platform, reference, secrets
+'minimal' is not a profile: core, internal-developer-platform, reference, reference-events, secrets
 ```
 
-[`nereus profile list`](../specs/cli/core.html#profile-list) lists the four; `core` is the default. Profiles are built in; `profile create` is not built yet.
+[`nereus profile list`](../specs/cli/core.html#profile-list) lists the five; `core` is the default. Profiles are built in; `profile create` is not built yet.
 
 ## core
 
@@ -21,6 +21,12 @@ No `--profile`, or `--profile core`, installs core alone with the tenancy Reef (
 `--profile reference` ([#1421](https://github.com/getnereus/nereus/issues/1421)) installs the reference Nereid of each Reef that has one, such as `reference-secrets` ([#486](https://github.com/getnereus/nereus/issues/486)), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. `make scene-core` runs it.
 
 The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 0031](../adr/0031-gates-and-approvals.md) there: a held object stays `Pending` until its Approval is decided ([#2213](https://github.com/getnereus/nereus/issues/2213)).
+
+## reference-events
+
+`--profile reference-events` ([#2491](https://github.com/getnereus/nereus/issues/2491)) installs the secrets Reef's `reference-secrets` and the messaging Reef's real Nereid `nats` with NATS and its Mandate `messaging-nats` (`jetstream: "true"`), messaging first.
+
+thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make scene-events` runs it; `reference` stays without any tool image, so `make scene-core` pulls no NATS.
 
 ## internal-developer-platform
 

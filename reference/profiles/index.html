@@ -4152,6 +4152,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reference-events
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#internal-developer-platform" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7495,6 +7506,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reference-events
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#internal-developer-platform" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7592,17 +7614,20 @@
 
 
 <h1 id="the-profiles">The profiles<a class="headerlink" href="#the-profiles" title="Permanent link">&para;</a></h1>
-<p>The four built-in profiles, <code>core</code>, <code>internal-developer-platform</code>, <code>reference</code> and <code>secrets</code>, and what each installs. What a profile is: <a href="../../concepts/runtime-and-profiles/">Runtime install and profiles</a>.</p>
+<p>The five built-in profiles, <code>core</code>, <code>internal-developer-platform</code>, <code>reference</code>, <code>reference-events</code> and <code>secrets</code>, and what each installs. What a profile is: <a href="../../concepts/runtime-and-profiles/">Runtime install and profiles</a>.</p>
 <h2 id="choose-one">Choose one<a class="headerlink" href="#choose-one" title="Permanent link">&para;</a></h2>
 <p><a href="../../specs/cli/core.html#init-profile"><code>nereus init --profile internal-developer-platform</code></a> installs core, then the profile (<a href="../../adr/0014-profiles/">ADR 0014</a>, <a href="https://github.com/getnereus/nereus/issues/420">#420</a>). An unknown profile is refused before anything changes:</p>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>'minimal' is not a profile: core, internal-developer-platform, reference, secrets
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>'minimal' is not a profile: core, internal-developer-platform, reference, reference-events, secrets
 </code></pre></div>
-<p><a href="../../specs/cli/core.html#profile-list"><code>nereus profile list</code></a> lists the four; <code>core</code> is the default. Profiles are built in; <code>profile create</code> is not built yet.</p>
+<p><a href="../../specs/cli/core.html#profile-list"><code>nereus profile list</code></a> lists the five; <code>core</code> is the default. Profiles are built in; <code>profile create</code> is not built yet.</p>
 <h2 id="core">core<a class="headerlink" href="#core" title="Permanent link">&para;</a></h2>
 <p>No <code>--profile</code>, or <code>--profile core</code>, installs core alone with the tenancy Reef (<a href="../../adr/0015-tenancy/">ADR 0015</a>, <a href="https://github.com/getnereus/nereus/issues/646">#646</a>): no other Reef, no Nereid.</p>
 <h2 id="reference">reference<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
 <p><code>--profile reference</code> (<a href="https://github.com/getnereus/nereus/issues/1421">#1421</a>) installs the reference Nereid of each Reef that has one, such as <code>reference-secrets</code> (<a href="https://github.com/getnereus/nereus/issues/486">#486</a>), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. <code>make scene-core</code> runs it.</p>
 <p>The authorization Reef's, <code>reference-authorization</code>, is the gate Nereid of <a href="../../adr/0031-gates-and-approvals/">ADR 0031</a> there: a held object stays <code>Pending</code> until its Approval is decided (<a href="https://github.com/getnereus/nereus/issues/2213">#2213</a>).</p>
+<h2 id="reference-events">reference-events<a class="headerlink" href="#reference-events" title="Permanent link">&para;</a></h2>
+<p><code>--profile reference-events</code> (<a href="https://github.com/getnereus/nereus/issues/2491">#2491</a>) installs the secrets Reef's <code>reference-secrets</code> and the messaging Reef's real Nereid <code>nats</code> with NATS and its Mandate <code>messaging-nats</code> (<code>jetstream: "true"</code>), messaging first.</p>
+<p>thetis then creates the Topic <code>events-secrets</code> itself (<a href="https://github.com/getnereus/nereus/issues/2454">#2454</a>) and euagore publishes a Secret's transitions on it. <code>make scene-events</code> runs it; <code>reference</code> stays without any tool image, so <code>make scene-core</code> pulls no NATS.</p>
 <h2 id="internal-developer-platform">internal-developer-platform<a class="headerlink" href="#internal-developer-platform" title="Permanent link">&para;</a></h2>
 <p>Each Nereid comes after the Nereids of the Reefs it requires. With this profile the instance offers sign-in, so <code>nereus status</code>, <code>reef</code> and <code>nereid</code> read through the Nereus API with your token.</p>
 <ul>
