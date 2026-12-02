@@ -4375,7 +4375,7 @@ Source: https://docs.getnereus.dev/guides/build/folder-verbs.md
 
 Run the team's own recipe for a component with `nereus build`, `nereus test` and `nereus deploy`, the folder-aware verbs of [ADR 0034](https://docs.getnereus.dev/adr/0034-folder-aware-verbs/). `build` and `test` need no login, network or Reef; `deploy` runs only when the delivery Reef is installed.
 
-Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511): the components come from the checkout by convention, each `controllers/<name>/` with a `Dockerfile` and a `nereid-image-<name>` make target, tested by `make test-<name>` when that target exists, and each `lib/<name>/` with a `pyproject.toml`, listed with no recipe yet. The picker ([#2524](https://github.com/getnereus/nereus/issues/2524)) and the declaration next to the code come in the next steps.
+Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511): the components come from the checkout by convention, each `controllers/<name>/` with a `Dockerfile` and a `nereid-image-<name>` make target, tested by `make test-<name>` when that target exists, and each `lib/<name>/` with a `pyproject.toml`, listed with no recipe yet. The declaration next to the code comes in a next step.
 
 ## Before you start
 
@@ -4409,7 +4409,7 @@ Next steps:
 
 ### 2. Build the component
 
-Name it, or give its path from the current folder (`nereus build controllers/triton`, or `nereus build .` inside it). The verb prints the recipe it calls, its output, then one line:
+Name it, or give its path from the current folder (`nereus build controllers/triton`, or `nereus build .` inside it); with no name, inside a component's folder the verb takes that one. The verb prints the recipe it calls, its output, then one line:
 
 ```console
 $ nereus build triton
@@ -4417,6 +4417,29 @@ $ nereus build triton
 ...
 ✓ localhost:5111/triton-controller:0.1.75.dev17 pushed
 ✓ localhost:5111/triton-controller:0.1.75.dev17 built in 10.7s   (local only)
+```
+
+From the root of the checkout with no name, a terminal shows a picker ([#2524](https://github.com/getnereus/nereus/issues/2524)): space marks, enter confirms, and a component with no recipe for the verb is shown but cannot be marked:
+
+```console
+$ nereus build
+? Components to build (space marks, enter confirms)
+   ○ apseudes   controllers/apseudes
+ » ● euagore    controllers/euagore
+   ○ triton     controllers/triton
+   - nereid     lib/nereid (no build recipe)
+→ make nereid-sdk nereid-image-euagore
+```
+
+Off a terminal (an agent, a script, a pipe), or with nothing marked, the verb opens no picker and refuses (exit 2) with the valid values:
+
+```console
+$ nereus build < /dev/null
+✗ no component chosen; valid values: apseudes, euagore, ..., triton
+
+Next steps:
+
+  nereus build --list
 ```
 
 A verb or a kind of the Reef of the same name keeps reaching it: `nereus build list` still lists the build Reef's Builds. A component whose name is also one of those words is reached by its path or by `--component`.
@@ -4439,6 +4462,29 @@ A recipe that fails ends the verb with its exit code.
 ```console
 $ nereus deploy triton --environment dev
 → nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17
+```
+
+`--environment` is repeatable. With none, a terminal shows the Environments: the `Ready` ones can be marked, one or more, and the component is deployed to each, with one journal line per Environment:
+
+```console
+$ nereus deploy triton
+? Environments to deploy triton to (space marks, enter confirms)
+   ● dev       vcluster   Ready
+ » ● staging   vcluster   Ready
+   - demo      vcluster   Expired (not selectable)
+→ nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17
+→ nereus workload deploy triton@staging --image localhost:5111/triton-controller:0.1.75.dev17
+```
+
+Off a terminal it refuses with the Ready ones (exit 2):
+
+```console
+$ nereus deploy triton < /dev/null
+✗ no environment chosen; valid values: dev, staging
+
+Next steps:
+
+  nereus deploy triton --environment dev
 ```
 
 With no delivery Reef installed, it leads to it (exit 2):
@@ -5613,8 +5659,8 @@ nereus authorization approval list
 ```
 
 ``` { .text .output title="output" }
-NAME                 TARGET                            VERB    REQUESTED BY  NEREID                   PHASE    AGE
-staging-create-7f3a  environment/environments/staging  create  bruno         reference-authorization  Pending  2m
+NAME                 TARGET                            VERB    REQUESTED BY  PHASE    AGE
+staging-create-7f3a  environment/environments/staging  create  bruno         Pending  2m
 ```
 
 ### approval-approve

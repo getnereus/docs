@@ -987,8 +987,8 @@ slides:
         - comment: "Every held request has one Approval"
           run: "nereus authorization approval list"
           output: |-
-            NAME                 TARGET                            VERB    REQUESTED BY  NEREID                   PHASE    AGE
-            staging-create-7f3a  environment/environments/staging  create  bruno         reference-authorization  Pending  2m
+            NAME                 TARGET                            VERB    REQUESTED BY  PHASE    AGE
+            staging-create-7f3a  environment/environments/staging  create  bruno         Pending  2m
     dependsOn: [create-held]
     notes: |-
       **One Approval per held request,** named `<target>-<verb>-<4 hex>`. Its `spec` is written only by the Nereus API and its `status` only by the gate Nereid; it goes away with the held object.

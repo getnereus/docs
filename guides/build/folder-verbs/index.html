@@ -7624,7 +7624,7 @@
 
 <h1 id="build-test-and-deploy-from-the-folder">Build, test and deploy from the folder<a class="headerlink" href="#build-test-and-deploy-from-the-folder" title="Permanent link">&para;</a></h1>
 <p>Run the team's own recipe for a component with <code>nereus build</code>, <code>nereus test</code> and <code>nereus deploy</code>, the folder-aware verbs of <a href="../../../adr/0034-folder-aware-verbs/">ADR 0034</a>. <code>build</code> and <code>test</code> need no login, network or Reef; <code>deploy</code> runs only when the delivery Reef is installed.</p>
-<p>Part of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>: the components come from the checkout by convention, each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, tested by <code>make test-&lt;name&gt;</code> when that target exists, and each <code>lib/&lt;name&gt;/</code> with a <code>pyproject.toml</code>, listed with no recipe yet. The picker (<a href="https://github.com/getnereus/nereus/issues/2524">#2524</a>) and the declaration next to the code come in the next steps.</p>
+<p>Part of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>: the components come from the checkout by convention, each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, tested by <code>make test-&lt;name&gt;</code> when that target exists, and each <code>lib/&lt;name&gt;/</code> with a <code>pyproject.toml</code>, listed with no recipe yet. The declaration next to the code comes in a next step.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A checkout of <code>getnereus/nereus</code>: the verbs run the recipe at its root.</li>
@@ -7648,12 +7648,29 @@
 <span class="go">  nereus test --list</span>
 </code></pre></div>
 <h3 id="2-build-the-component">2. Build the component<a class="headerlink" href="#2-build-the-component" title="Permanent link">&para;</a></h3>
-<p>Name it, or give its path from the current folder (<code>nereus build controllers/triton</code>, or <code>nereus build .</code> inside it). The verb prints the recipe it calls, its output, then one line:</p>
+<p>Name it, or give its path from the current folder (<code>nereus build controllers/triton</code>, or <code>nereus build .</code> inside it); with no name, inside a component's folder the verb takes that one. The verb prints the recipe it calls, its output, then one line:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>triton
 <span class="go">→ make nereid-sdk nereid-image-triton</span>
 <span class="go">...</span>
 <span class="go">✓ localhost:5111/triton-controller:0.1.75.dev17 pushed</span>
 <span class="go">✓ localhost:5111/triton-controller:0.1.75.dev17 built in 10.7s   (local only)</span>
+</code></pre></div>
+<p>From the root of the checkout with no name, a terminal shows a picker (<a href="https://github.com/getnereus/nereus/issues/2524">#2524</a>): space marks, enter confirms, and a component with no recipe for the verb is shown but cannot be marked:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build
+<span class="go">? Components to build (space marks, enter confirms)</span>
+<span class="go">   ○ apseudes   controllers/apseudes</span>
+<span class="go"> » ● euagore    controllers/euagore</span>
+<span class="go">   ○ triton     controllers/triton</span>
+<span class="go">   - nereid     lib/nereid (no build recipe)</span>
+<span class="go">→ make nereid-sdk nereid-image-euagore</span>
+</code></pre></div>
+<p>Off a terminal (an agent, a script, a pipe), or with nothing marked, the verb opens no picker and refuses (exit 2) with the valid values:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>&lt;<span class="w"> </span>/dev/null
+<span class="go">✗ no component chosen; valid values: apseudes, euagore, ..., triton</span>
+
+<span class="go">Next steps:</span>
+
+<span class="go">  nereus build --list</span>
 </code></pre></div>
 <p>A verb or a kind of the Reef of the same name keeps reaching it: <code>nereus build list</code> still lists the build Reef's Builds. A component whose name is also one of those words is reached by its path or by <code>--component</code>.</p>
 <h3 id="3-test-it">3. Test it<a class="headerlink" href="#3-test-it" title="Permanent link">&para;</a></h3>
@@ -7667,6 +7684,23 @@
 <p><code>deploy</code> writes the component's <code>Delivery</code>, the way <code>nereus workload deploy</code> does, with the image of its last <code>nereus build</code>, or the one <code>--image</code> names. The Workload has the component's name, and the delivery Reef refuses one the catalog does not have:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton<span class="w"> </span>--environment<span class="w"> </span>dev
 <span class="go">→ nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17</span>
+</code></pre></div>
+<p><code>--environment</code> is repeatable. With none, a terminal shows the Environments: the <code>Ready</code> ones can be marked, one or more, and the component is deployed to each, with one journal line per Environment:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton
+<span class="go">? Environments to deploy triton to (space marks, enter confirms)</span>
+<span class="go">   ● dev       vcluster   Ready</span>
+<span class="go"> » ● staging   vcluster   Ready</span>
+<span class="go">   - demo      vcluster   Expired (not selectable)</span>
+<span class="go">→ nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17</span>
+<span class="go">→ nereus workload deploy triton@staging --image localhost:5111/triton-controller:0.1.75.dev17</span>
+</code></pre></div>
+<p>Off a terminal it refuses with the Ready ones (exit 2):</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton<span class="w"> </span>&lt;<span class="w"> </span>/dev/null
+<span class="go">✗ no environment chosen; valid values: dev, staging</span>
+
+<span class="go">Next steps:</span>
+
+<span class="go">  nereus deploy triton --environment dev</span>
 </code></pre></div>
 <p>With no delivery Reef installed, it leads to it (exit 2):</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton<span class="w"> </span>--environment<span class="w"> </span>dev
