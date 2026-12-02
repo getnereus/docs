@@ -565,6 +565,11 @@
       "md": "reference/checks.md",
       "title": "The checks"
     },
+    "reference/feature-toggles/": {
+      "goal": "The ConfigMap nereus-features, the toggles the Nereus API reads from it and how to switch one",
+      "md": "reference/feature-toggles.md",
+      "title": "The feature toggles"
+    },
     "reference/glossary/": {
       "goal": "Every word and acronym of Nereus, one line each",
       "md": "reference/glossary.md",
