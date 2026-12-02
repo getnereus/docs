@@ -5613,8 +5613,8 @@ nereus authorization approval list
 ```
 
 ``` { .text .output title="output" }
-NAME                 TARGET                            VERB    REQUESTED BY  PHASE    AGE
-staging-create-7f3a  environment/environments/staging  create  bruno         Pending  2m
+NAME                 TARGET                            VERB    REQUESTED BY  NEREID                   PHASE    AGE
+staging-create-7f3a  environment/environments/staging  create  bruno         reference-authorization  Pending  2m
 ```
 
 ### approval-approve
