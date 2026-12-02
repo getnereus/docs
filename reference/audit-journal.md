@@ -36,14 +36,24 @@ Next steps:
 
 ## The entry
 
-Each line is a CloudEvent 1.0 in its JSON format, the envelope of ADR 0019 (the messaging Reef), with four extension attributes:
+Each line is a CloudEvent 1.0 in its JSON format, the envelope of ADR 0035 (the platform's event contract: types by Reef, kind and verb, and the extensions `correlationid`, `actor` and `sequence`), with four extension attributes:
 
 | Attribute | What it holds |
 |---|---|
 | `sequence` | 1 for the first entry, then one more per line |
 | `previoushash` | `sha256:` and the SHA-256 of the line before, its bytes as written, without the newline |
 | `correlationid` | the run's id, the same on every entry of one `init` |
-| `actor` | who ran it: `local:<hash>` for a person on this machine with no login |
+| `actor` | who ran it, in one of the forms below |
+
+The actor's forms, as ADR 0035 sets them:
+
+| Form | Who | Where |
+|---|---|---|
+| `local:<hash>` | a person on this machine with no login, the first 8 hex digits of a salted hash of user and host | every entry the journal writes |
+| `user:<subject>` | a signed-in person, by their token's subject; the issuer goes in `data.actor` | the trail's hand-over entry, in `data.sentBy` |
+| `nereid:<name>` | a Nereid acting on its own account | the `audit` Reef's own entries in the trail (`nereid:apseudes`) |
+
+A person's agent is never an actor: its claimed name goes only in `data.actor.agent`, beside the person's `user:` form, until an agent has an identity of its own.
 
 The first entry's `previoushash` is the genesis value, `sha256:` and 64 zeros. The schema version is the type's `.v1` suffix and the `dataschema`; a renamed attribute is a new version.
 
@@ -89,6 +99,12 @@ It keeps the last sequence acknowledged and its hash in `watermark.json` beside 
 ```text
 ✓ Audit journal handed over: 4 entries, head sha256:ea72889c
 ```
+
+The trail records the hand-over in an entry of its own, which names who sent it: `data.sentBy` is `user:<subject>` and `data.actor` holds the person's `type`, `issuer` and `subject` ([#2516](https://github.com/getnereus/nereus/issues/2516)).
+
+That form needs the toggle `handover-actor-v2` on ([Feature toggles](feature-toggles.md)). With it off, the API sends `<issuer>#<subject>` and the entry has no `data.actor`.
+
+Entries handed over before keep `<issuer>#<subject>` in `data.sentBy`, with no `data.actor`: the chain is immutable, and `verify` reads neither field, so both forms verify.
 
 From then on `nereus audit list` and `nereus audit verify` read the trail: `verify` recomputes the trail's chain on the machine and finds the journal's head in it.
 

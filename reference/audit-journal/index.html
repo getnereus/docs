@@ -7570,7 +7570,7 @@ Next steps:
 </code></pre></div>
 <p><code>--since 1d12h</code> keeps the entries of the last day and a half (days <code>d</code>, hours <code>h</code> and minutes <code>m</code>); <code>--output json</code> prints the lines as they are written; <code>--installation &lt;id&gt;</code> reads another installation's journal.</p>
 <h2 id="the-entry">The entry<a class="headerlink" href="#the-entry" title="Permanent link">&para;</a></h2>
-<p>Each line is a CloudEvent 1.0 in its JSON format, the envelope of ADR 0019 (the messaging Reef), with four extension attributes:</p>
+<p>Each line is a CloudEvent 1.0 in its JSON format, the envelope of ADR 0035 (the platform's event contract: types by Reef, kind and verb, and the extensions <code>correlationid</code>, <code>actor</code> and <code>sequence</code>), with four extension attributes:</p>
 <table>
 <thead>
 <tr>
@@ -7593,10 +7593,38 @@ Next steps:
 </tr>
 <tr>
 <td><code>actor</code></td>
-<td>who ran it: <code>local:&lt;hash&gt;</code> for a person on this machine with no login</td>
+<td>who ran it, in one of the forms below</td>
 </tr>
 </tbody>
 </table>
+<p>The actor's forms, as ADR 0035 sets them:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Who</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>local:&lt;hash&gt;</code></td>
+<td>a person on this machine with no login, the first 8 hex digits of a salted hash of user and host</td>
+<td>every entry the journal writes</td>
+</tr>
+<tr>
+<td><code>user:&lt;subject&gt;</code></td>
+<td>a signed-in person, by their token's subject; the issuer goes in <code>data.actor</code></td>
+<td>the trail's hand-over entry, in <code>data.sentBy</code></td>
+</tr>
+<tr>
+<td><code>nereid:&lt;name&gt;</code></td>
+<td>a Nereid acting on its own account</td>
+<td>the <code>audit</code> Reef's own entries in the trail (<code>nereid:apseudes</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>A person's agent is never an actor: its claimed name goes only in <code>data.actor.agent</code>, beside the person's <code>user:</code> form, until an agent has an identity of its own.</p>
 <p>The first entry's <code>previoushash</code> is the genesis value, <code>sha256:</code> and 64 zeros. The schema version is the type's <code>.v1</code> suffix and the <code>dataschema</code>; a renamed attribute is a new version.</p>
 <h2 id="what-it-never-holds">What it never holds<a class="headerlink" href="#what-it-never-holds" title="Permanent link">&para;</a></h2>
 <p>Never a secret, a token, a header or a value. A credential is named by its identity: the kubeconfig context's name, or a signed-in person's issuer, subject and token id.</p>
@@ -7624,6 +7652,9 @@ Next steps:
 <p>It keeps the last sequence acknowledged and its hash in <code>watermark.json</code> beside the journal, and resumes from it:</p>
 <div class="language-text highlight"><pre><span></span><code>✓ Audit journal handed over: 4 entries, head sha256:ea72889c
 </code></pre></div>
+<p>The trail records the hand-over in an entry of its own, which names who sent it: <code>data.sentBy</code> is <code>user:&lt;subject&gt;</code> and <code>data.actor</code> holds the person's <code>type</code>, <code>issuer</code> and <code>subject</code> (<a href="https://github.com/getnereus/nereus/issues/2516">#2516</a>).</p>
+<p>That form needs the toggle <code>handover-actor-v2</code> on (<a href="../feature-toggles/">Feature toggles</a>). With it off, the API sends <code>&lt;issuer&gt;#&lt;subject&gt;</code> and the entry has no <code>data.actor</code>.</p>
+<p>Entries handed over before keep <code>&lt;issuer&gt;#&lt;subject&gt;</code> in <code>data.sentBy</code>, with no <code>data.actor</code>: the chain is immutable, and <code>verify</code> reads neither field, so both forms verify.</p>
 <p>From then on <code>nereus audit list</code> and <code>nereus audit verify</code> read the trail: <code>verify</code> recomputes the trail's chain on the machine and finds the journal's head in it.</p>
 <p><code>--local</code> reads this file, as they do when no API answers. A hand-over that failed is tried again by the next <code>nereus audit list</code> or <code>verify</code>.</p>
 <h2 id="each-write-through-the-api">Each write through the API<a class="headerlink" href="#each-write-through-the-api" title="Permanent link">&para;</a></h2>
