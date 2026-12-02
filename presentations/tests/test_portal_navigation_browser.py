@@ -437,14 +437,14 @@ def test_the_home_screen_shows_the_worst_state_and_the_rows_that_need_attention_
   expect(page.locator("#app-title")).to_have_text("Nereus")
   expect(page.locator("#app-subtitle")).to_have_text("nereus-local · portal.example.com")
   expect(page.locator("#avatar")).to_have_text("AE")
-  expect(page.locator("#summary-title")).to_have_text("1 reef needs attention")
-  expect(page.locator("#summary-counts")).to_have_text("5 reefs · 4 Nereids")
+  expect(page.locator("#summary-title")).to_have_text("1 needs attention")
+  expect(page.locator("#summary-counts")).to_have_text("6 reefs · 5 Nereids · 1 without a Nereid")
   expect(page.locator("#summary-checked")).to_contain_text("checked at")
   # One row per Nereid (#2416): the Nereid over the reefs it serves; the reef waiting for one listed under the rows.
   expect(page.locator("#attention .headline")).to_have_text(["flux"])
   expect(page.locator("#attention .supporting").first).to_have_text("release · the HelmRelease podinfo failed: install retries exhausted")
   expect(page.locator("#attention .chip")).to_have_text(["NotReady"])
-  expect(page.locator("#unserved-title")).to_have_text("Reefs waiting for a Nereid")
+  expect(page.locator("#unserved-title")).to_have_text("Reefs waiting for a Nereid · 1")
   expect(page.locator("#unserved .headline")).to_have_text(["tenancy"])
   expect(page.locator("#unserved .chip")).to_have_text(["Waiting"])
   assert page.locator("#attention .chip").first.evaluate("e => getComputedStyle(e).color") == WARNING[scheme]
@@ -517,11 +517,11 @@ def test_the_api_s_error_shows_with_a_retry(portal_page):
 def test_the_home_screen_follows_the_language(portal_page):
   opened, expect = portal_page
   page = home(opened([], locale="pt-BR"))
-  expect(page.locator("#summary-title")).to_have_text("1 reef precisa de atenção")
-  expect(page.locator("#attention-title")).to_have_text("Precisa de atenção")
+  expect(page.locator("#summary-title")).to_have_text("1 precisa de atenção")
+  expect(page.locator("#attention-title")).to_have_text("Precisa de atenção · 1")
   expect(page.locator("#see-all")).to_have_text("Ver todos os 4")
   choose_language(page, "en")
-  expect(page.locator("#summary-title")).to_have_text("1 reef needs attention")
+  expect(page.locator("#summary-title")).to_have_text("1 needs attention")
   expect(page.locator("#see-all")).to_have_text("See all 4")
 
 
@@ -701,7 +701,7 @@ def test_the_language_switch_lives_in_the_sheet(portal_page):
   expect(page.locator("#account")).to_be_visible()
   expect(page.locator("#role-chip")).to_have_text("Platform administrator")
   expect(page.locator('#account [data-action="signout"]')).to_have_text("Sign out")
-  expect(page.locator("#summary-title")).to_have_text("1 reef needs attention")
+  expect(page.locator("#summary-title")).to_have_text("1 needs attention")
 
 
 def test_the_focus_stays_in_the_sheet_while_it_is_open(portal_page):
@@ -816,9 +816,9 @@ def test_the_grid_shows_two_columns_of_cards_attention_first_and_the_choice_is_k
   expect(page.locator("#status-list")).to_be_hidden()
   cards = page.locator("#status-grid .signal-card")
   # One card per Nereid (#2416), titled by the Nereid over the reefs it serves; the reef waiting for one is listed under.
-  expect(page.locator("#grid-title")).to_have_text("Nereids")
+  expect(page.locator("#grid-title")).to_have_text("Nereids · 5")
   expect(cards.locator(".card-title")).to_have_text(["flux", "core", "leagore", "openbao", "reference-usage"])
-  expect(page.locator("#unserved-title")).to_have_text("Reefs waiting for a Nereid")
+  expect(page.locator("#unserved-title")).to_have_text("Reefs waiting for a Nereid · 1")
   expect(page.locator("#unserved .headline")).to_have_text(["tenancy"])
   first, second, third = (cards.nth(n).bounding_box() for n in (0, 1, 2))
   assert first["y"] == pytest.approx(second["y"], abs=1) and second["x"] > first["x"] + first["width"]
