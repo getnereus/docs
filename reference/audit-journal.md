@@ -137,6 +137,10 @@ It is switched by the toggle `nereid-applied-events`, off by default. A publish 
 
 A change made outside the API, a `kubectl edit`, has no correlation id ([#2543](https://github.com/getnereus/nereus/issues/2543)). The object keeps the last request's annotation, so the Nereid reads its `managedFields`: the id counts only when the API's write (`nereus-api`) made the spec.
 
+euagore follows the same rule for the status transitions it publishes on `events-<reef>` ([#2546](https://github.com/getnereus/nereus/issues/2546)): the `ready` of a generation a `kubectl edit` made carries no correlation id.
+
+A `deleted` never carries one, since the API stamps nothing on a delete and the annotation names the last write, not the request that deleted.
+
 Who made such a change is in the Kubernetes audit log, not in the trail:
 
 ```text

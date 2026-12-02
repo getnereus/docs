@@ -3,10 +3,10 @@
   "command": "make --no-print-directory deck-test",
   "result": "pass",
   "exit": 0,
-  "seconds": 319,
+  "seconds": 316,
   "passed": 527,
   "failed": 0,
   "failure": null,
-  "commit": "ebc51079",
-  "started": "2026-12-02T12:21:02Z"
+  "commit": "a1d09fce+",
+  "started": "2026-12-02T12:30:46Z"
 }

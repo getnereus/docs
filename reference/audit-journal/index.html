@@ -7674,6 +7674,8 @@ SEQUENCE  TIME                  TYPE                                       ACTOR
 <p>The Nereid that applies the object then emits <code>applied</code>, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored (<a href="https://github.com/getnereus/nereus/issues/2509">#2509</a>).</p>
 <p>It is switched by the toggle <code>nereid-applied-events</code>, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.</p>
 <p>A change made outside the API, a <code>kubectl edit</code>, has no correlation id (<a href="https://github.com/getnereus/nereus/issues/2543">#2543</a>). The object keeps the last request's annotation, so the Nereid reads its <code>managedFields</code>: the id counts only when the API's write (<code>nereus-api</code>) made the spec.</p>
+<p>euagore follows the same rule for the status transitions it publishes on <code>events-&lt;reef&gt;</code> (<a href="https://github.com/getnereus/nereus/issues/2546">#2546</a>): the <code>ready</code> of a generation a <code>kubectl edit</code> made carries no correlation id.</p>
+<p>A <code>deleted</code> never carries one, since the API stamps nothing on a delete and the annotation names the last write, not the request that deleted.</p>
 <p>Who made such a change is in the Kubernetes audit log, not in the trail:</p>
 <div class="language-text highlight"><pre><span></span><code>$ kubectl -n team-a edit secret.secrets.getnereus.dev app
 $ nereus audit list
