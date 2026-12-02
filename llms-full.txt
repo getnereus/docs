@@ -4128,7 +4128,7 @@ scripts/nereid/new --reef edge --tool caddy
 ✓ controllers/caddy/ created from templates/nereid (copier 9.19.1)
   server.py            the reconcile loop on nereid-sdk, Ready, status.kinds, GET /metrics, the commands' HTTP server
   kube.py              the Kubernetes API, standard library
-  requirements.txt     nereid-sdk==0.10.0 (#754), pinned
+  requirements.txt     nereid-sdk==0.10.1 (#754), pinned
   Dockerfile           edge-caddy-controller, nereid-sdk from the build context (#741)
   README.md            what the Nereid does, and what every Nereid must do
   test_server.py       the loop's tests, a failing pass counted with its reason
@@ -9936,6 +9936,18 @@ The events are switched by the feature toggle `api-write-events`, off by default
 The Nereid that applies the object then emits `applied`, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored ([#2509](https://github.com/getnereus/nereus/issues/2509)).
 
 It is switched by the toggle `nereid-applied-events`, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.
+
+A change made outside the API, a `kubectl edit`, has no correlation id ([#2543](https://github.com/getnereus/nereus/issues/2543)). The object keeps the last request's annotation, so the Nereid reads its `managedFields`: the id counts only when the API's write (`nereus-api`) made the spec.
+
+Who made such a change is in the Kubernetes audit log, not in the trail:
+
+```text
+$ kubectl -n team-a edit secret.secrets.getnereus.dev app
+$ nereus audit list
+SEQUENCE  TIME                  TYPE                                       ACTOR           AGENT  CORRELATION  OUTCOME
+43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao         9b2f6c1e
+44        2026-12-01T10:20:41Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao
+```
 
 ## What it does not prove yet
 

@@ -135,6 +135,18 @@ The Nereid that applies the object then emits `applied`, once per generation, wi
 
 It is switched by the toggle `nereid-applied-events`, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.
 
+A change made outside the API, a `kubectl edit`, has no correlation id ([#2543](https://github.com/getnereus/nereus/issues/2543)). The object keeps the last request's annotation, so the Nereid reads its `managedFields`: the id counts only when the API's write (`nereus-api`) made the spec.
+
+Who made such a change is in the Kubernetes audit log, not in the trail:
+
+```text
+$ kubectl -n team-a edit secret.secrets.getnereus.dev app
+$ nereus audit list
+SEQUENCE  TIME                  TYPE                                       ACTOR           AGENT  CORRELATION  OUTCOME
+43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao         9b2f6c1e
+44        2026-12-01T10:20:41Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao
+```
+
 ## What it does not prove yet
 
 The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line before the hand-over holds its hash on both sides.

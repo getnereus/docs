@@ -7673,6 +7673,14 @@ SEQUENCE  TIME                  TYPE                                       ACTOR
 <p>The events are switched by the feature toggle <code>api-write-events</code>, off by default (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>): switched off, a write emits nothing and carries no correlation id.</p>
 <p>The Nereid that applies the object then emits <code>applied</code>, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored (<a href="https://github.com/getnereus/nereus/issues/2509">#2509</a>).</p>
 <p>It is switched by the toggle <code>nereid-applied-events</code>, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.</p>
+<p>A change made outside the API, a <code>kubectl edit</code>, has no correlation id (<a href="https://github.com/getnereus/nereus/issues/2543">#2543</a>). The object keeps the last request's annotation, so the Nereid reads its <code>managedFields</code>: the id counts only when the API's write (<code>nereus-api</code>) made the spec.</p>
+<p>Who made such a change is in the Kubernetes audit log, not in the trail:</p>
+<div class="language-text highlight"><pre><span></span><code>$ kubectl -n team-a edit secret.secrets.getnereus.dev app
+$ nereus audit list
+SEQUENCE  TIME                  TYPE                                       ACTOR           AGENT  CORRELATION  OUTCOME
+43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao         9b2f6c1e
+44        2026-12-01T10:20:41Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao
+</code></pre></div>
 <h2 id="what-it-does-not-prove-yet">What it does not prove yet<a class="headerlink" href="#what-it-does-not-prove-yet" title="Permanent link">&para;</a></h2>
 <p>The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line before the hand-over holds its hash on both sides.</p>
 <p>The proof against that is the journey's next steps (<a href="https://github.com/getnereus/nereus/issues/2173">#2173</a>): the <code>audit</code> Reef's Nereids taking the journal over (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>), WORM storage and signed checkpoints.</p>
