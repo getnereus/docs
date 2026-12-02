@@ -129,6 +129,16 @@ The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, 
 
 A write whose `requested` event the audit's Queue does not take is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
 
+So is a write while the API has no Writer `api-audit`'s credential yet; `nereus doctor` names it in its `audit` row ([#2553](https://github.com/getnereus/nereus/issues/2553)).
+
+```text
+$ nereus secrets create demo --from-literal key=value
+✗ the audit cannot record this write: the API has no Writer's credential yet (503)
+  fix  nereus doctor
+```
+
+The API's `GET /metrics` counts every write it began with no event: `nereus_api_writes_unaudited_total{reason="toggle_off|no_credential|no_kind"}`.
+
 The events are switched by the feature toggle `api-write-events`, off by default ([#2531](https://github.com/getnereus/nereus/issues/2531)): switched off, a write emits nothing and carries no correlation id.
 
 The Nereid that applies the object then emits `applied`, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored ([#2509](https://github.com/getnereus/nereus/issues/2509)).

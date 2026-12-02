@@ -2680,10 +2680,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-build-the-component" class="md-nav__link">
+  <a href="#1-see-what-a-verb-offers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Build the component
+        1. See what a verb offers
       
     </span>
   </a>
@@ -2691,10 +2691,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-test-it" class="md-nav__link">
+  <a href="#2-build-the-component" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Test it
+        2. Build the component
       
     </span>
   </a>
@@ -2702,10 +2702,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-deploy-it" class="md-nav__link">
+  <a href="#3-test-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Deploy it
+        3. Test it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-deploy-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Deploy it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-see-what-your-change-touches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. See what your change touches
       
     </span>
   </a>
@@ -7499,10 +7521,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-build-the-component" class="md-nav__link">
+  <a href="#1-see-what-a-verb-offers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Build the component
+        1. See what a verb offers
       
     </span>
   </a>
@@ -7510,10 +7532,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-test-it" class="md-nav__link">
+  <a href="#2-build-the-component" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Test it
+        2. Build the component
       
     </span>
   </a>
@@ -7521,10 +7543,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-deploy-it" class="md-nav__link">
+  <a href="#3-test-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Deploy it
+        3. Test it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-deploy-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Deploy it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-see-what-your-change-touches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. See what your change touches
       
     </span>
   </a>
@@ -7580,7 +7624,7 @@
 
 <h1 id="build-test-and-deploy-from-the-folder">Build, test and deploy from the folder<a class="headerlink" href="#build-test-and-deploy-from-the-folder" title="Permanent link">&para;</a></h1>
 <p>Run the team's own recipe for a component with <code>nereus build</code>, <code>nereus test</code> and <code>nereus deploy</code>, the folder-aware verbs of <a href="../../../adr/0034-folder-aware-verbs/">ADR 0034</a>. <code>build</code> and <code>test</code> need no login, network or Reef; <code>deploy</code> runs only when the delivery Reef is installed.</p>
-<p>This is the first slice of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>: one component, <code>triton</code>, named by its name or its path. Detection in any folder, the picker and the declaration next to the code come in the next steps.</p>
+<p>Part of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>: the components come from the checkout by convention, each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, tested by <code>make test-&lt;name&gt;</code> when that target exists, and each <code>lib/&lt;name&gt;/</code> with a <code>pyproject.toml</code>, listed with no recipe yet. The picker (<a href="https://github.com/getnereus/nereus/issues/2524">#2524</a>) and the declaration next to the code come in the next steps.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A checkout of <code>getnereus/nereus</code>: the verbs run the recipe at its root.</li>
@@ -7588,7 +7632,22 @@
 <li>For <code>deploy</code>, the delivery Reef and the Environment you deploy to.</li>
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
-<h3 id="1-build-the-component">1. Build the component<a class="headerlink" href="#1-build-the-component" title="Permanent link">&para;</a></h3>
+<h3 id="1-see-what-a-verb-offers">1. See what a verb offers<a class="headerlink" href="#1-see-what-a-verb-offers" title="Permanent link">&para;</a></h3>
+<p><code>--list</code> runs nothing: inside a component's folder it shows that component, elsewhere in the checkout every one, and <code>--output json</code> gives the same list to an agent:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>controllers/euagore
+<span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>--list
+<span class="go">COMPONENT  PATH                 BUILD                                 TEST</span>
+<span class="go">euagore    controllers/euagore  make nereid-sdk nereid-image-euagore  -</span>
+</code></pre></div>
+<p>A component with no recipe for the verb is refused before anything runs:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>euagore
+<span class="go">✗ euagore has no test recipe: no make target test-euagore</span>
+
+<span class="go">Next steps:</span>
+
+<span class="go">  nereus test --list</span>
+</code></pre></div>
+<h3 id="2-build-the-component">2. Build the component<a class="headerlink" href="#2-build-the-component" title="Permanent link">&para;</a></h3>
 <p>Name it, or give its path from the current folder (<code>nereus build controllers/triton</code>, or <code>nereus build .</code> inside it). The verb prints the recipe it calls, its output, then one line:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>triton
 <span class="go">→ make nereid-sdk nereid-image-triton</span>
@@ -7597,15 +7656,15 @@
 <span class="go">✓ localhost:5111/triton-controller:0.1.75.dev17 built in 10.7s   (local only)</span>
 </code></pre></div>
 <p>A verb or a kind of the Reef of the same name keeps reaching it: <code>nereus build list</code> still lists the build Reef's Builds. A component whose name is also one of those words is reached by its path or by <code>--component</code>.</p>
-<h3 id="2-test-it">2. Test it<a class="headerlink" href="#2-test-it" title="Permanent link">&para;</a></h3>
+<h3 id="3-test-it">3. Test it<a class="headerlink" href="#3-test-it" title="Permanent link">&para;</a></h3>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>triton
 <span class="go">→ make test-triton</span>
 <span class="go">...</span>
 <span class="go">✓ triton tested in 4.4s   (local only)</span>
 </code></pre></div>
 <p>A recipe that fails ends the verb with its exit code.</p>
-<h3 id="3-deploy-it">3. Deploy it<a class="headerlink" href="#3-deploy-it" title="Permanent link">&para;</a></h3>
-<p><code>deploy</code> writes the component's <code>Delivery</code>, the way <code>nereus workload deploy</code> does, with the image of its last <code>nereus build</code>, or the one <code>--image</code> names:</p>
+<h3 id="4-deploy-it">4. Deploy it<a class="headerlink" href="#4-deploy-it" title="Permanent link">&para;</a></h3>
+<p><code>deploy</code> writes the component's <code>Delivery</code>, the way <code>nereus workload deploy</code> does, with the image of its last <code>nereus build</code>, or the one <code>--image</code> names. The Workload has the component's name, and the delivery Reef refuses one the catalog does not have:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton<span class="w"> </span>--environment<span class="w"> </span>dev
 <span class="go">→ nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17</span>
 </code></pre></div>
@@ -7616,6 +7675,20 @@
 <span class="go">Next steps:</span>
 
 <span class="go">  nereus reef create delivery</span>
+</code></pre></div>
+<h3 id="5-see-what-your-change-touches">5. See what your change touches<a class="headerlink" href="#5-see-what-your-change-touches" title="Permanent link">&para;</a></h3>
+<p>Before a PR, <code>nereus affected</code> names the components whose folders the branch changes and the checks it needs, each with the path that asked for it and whether a feature toggle may stand in for a scene, from the table <code>scripts/checks/paths</code>. <code>--checks</code> prints the lines <code>scripts/checks/which</code> prints:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>affected
+<span class="go">COMPONENT  PATH</span>
+<span class="go">triton     controllers/triton</span>
+
+<span class="go">CHECK            WHY                           TOGGLE</span>
+<span class="go">make checks      controllers/triton/server.py  -</span>
+<span class="go">make scene-core  controllers/triton/server.py  no</span>
+
+<span class="gp">$ </span>nereus<span class="w"> </span>affected<span class="w"> </span>--checks
+<span class="go">make checks</span>
+<span class="go">make scene-core          toggle: no (controllers/triton/server.py)</span>
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>Each run writes one line to the audit journal: the verb, the component, the recipe, the duration and the result. It goes to the journal of the last <code>nereus init</code>, or to this machine's own journal when there was none:</p>

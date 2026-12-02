@@ -2,7 +2,7 @@
 
 Run the team's own recipe for a component with `nereus build`, `nereus test` and `nereus deploy`, the folder-aware verbs of [ADR 0034](../../adr/0034-folder-aware-verbs.md). `build` and `test` need no login, network or Reef; `deploy` runs only when the delivery Reef is installed.
 
-This is the first slice of journey [#2511](https://github.com/getnereus/nereus/issues/2511): one component, `triton`, named by its name or its path. Detection in any folder, the picker and the declaration next to the code come in the next steps.
+Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511): the components come from the checkout by convention, each `controllers/<name>/` with a `Dockerfile` and a `nereid-image-<name>` make target, tested by `make test-<name>` when that target exists, and each `lib/<name>/` with a `pyproject.toml`, listed with no recipe yet. The picker ([#2524](https://github.com/getnereus/nereus/issues/2524)) and the declaration next to the code come in the next steps.
 
 ## Before you start
 
@@ -12,7 +12,29 @@ This is the first slice of journey [#2511](https://github.com/getnereus/nereus/i
 
 ## Steps
 
-### 1. Build the component
+### 1. See what a verb offers
+
+`--list` runs nothing: inside a component's folder it shows that component, elsewhere in the checkout every one, and `--output json` gives the same list to an agent:
+
+```console
+$ cd controllers/euagore
+$ nereus build --list
+COMPONENT  PATH                 BUILD                                 TEST
+euagore    controllers/euagore  make nereid-sdk nereid-image-euagore  -
+```
+
+A component with no recipe for the verb is refused before anything runs:
+
+```console
+$ nereus test euagore
+✗ euagore has no test recipe: no make target test-euagore
+
+Next steps:
+
+  nereus test --list
+```
+
+### 2. Build the component
 
 Name it, or give its path from the current folder (`nereus build controllers/triton`, or `nereus build .` inside it). The verb prints the recipe it calls, its output, then one line:
 
@@ -26,7 +48,7 @@ $ nereus build triton
 
 A verb or a kind of the Reef of the same name keeps reaching it: `nereus build list` still lists the build Reef's Builds. A component whose name is also one of those words is reached by its path or by `--component`.
 
-### 2. Test it
+### 3. Test it
 
 ```console
 $ nereus test triton
@@ -37,9 +59,9 @@ $ nereus test triton
 
 A recipe that fails ends the verb with its exit code.
 
-### 3. Deploy it
+### 4. Deploy it
 
-`deploy` writes the component's `Delivery`, the way `nereus workload deploy` does, with the image of its last `nereus build`, or the one `--image` names:
+`deploy` writes the component's `Delivery`, the way `nereus workload deploy` does, with the image of its last `nereus build`, or the one `--image` names. The Workload has the component's name, and the delivery Reef refuses one the catalog does not have:
 
 ```console
 $ nereus deploy triton --environment dev
@@ -55,6 +77,24 @@ $ nereus deploy triton --environment dev
 Next steps:
 
   nereus reef create delivery
+```
+
+### 5. See what your change touches
+
+Before a PR, `nereus affected` names the components whose folders the branch changes and the checks it needs, each with the path that asked for it and whether a feature toggle may stand in for a scene, from the table `scripts/checks/paths`. `--checks` prints the lines `scripts/checks/which` prints:
+
+```console
+$ nereus affected
+COMPONENT  PATH
+triton     controllers/triton
+
+CHECK            WHY                           TOGGLE
+make checks      controllers/triton/server.py  -
+make scene-core  controllers/triton/server.py  no
+
+$ nereus affected --checks
+make checks
+make scene-core          toggle: no (controllers/triton/server.py)
 ```
 
 ## Check it worked

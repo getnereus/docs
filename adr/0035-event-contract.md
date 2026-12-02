@@ -151,6 +151,7 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 - The API's event per write (#2508), `applied` (#2509) and the audit stream (#2507) start from one contract; a consumer reads every producer the same way.
 - euagore and the hand-over's actor change (the table above), each in its own issue.
 - A consumer finds a lost event by `source` and `sequence`, and a repeat by `id`.
+- With the API's events on (the toggle `api-write-events`), a write the API cannot audit because it holds no Writer's credential is refused with 503, as one whose `requested` the Queue does not take, and every write the API begins with no event is counted by reason (owner, 2026-12-02, #2553).
 - The trail holds no secret and only salted hashes of the machine's user and host, so it can be immutable without holding what LGPD would make it erase.
 - ADR 0019's CloudEvents sentence is amended by this ADR.
 

@@ -7707,6 +7707,12 @@ SEQUENCE  TIME                  TYPE                                       ACTOR
 </code></pre></div>
 <p>The actor is always the person. <code>NEREUS_AGENT</code>, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session.</p>
 <p>A write whose <code>requested</code> event the audit's Queue does not take is refused with <code>503 AuditUnavailable</code>, and nothing is written. A dry run emits nothing.</p>
+<p>So is a write while the API has no Writer <code>api-audit</code>'s credential yet; <code>nereus doctor</code> names it in its <code>audit</code> row (<a href="https://github.com/getnereus/nereus/issues/2553">#2553</a>).</p>
+<div class="language-text highlight"><pre><span></span><code>$ nereus secrets create demo --from-literal key=value
+✗ the audit cannot record this write: the API has no Writer's credential yet (503)
+  fix  nereus doctor
+</code></pre></div>
+<p>The API's <code>GET /metrics</code> counts every write it began with no event: <code>nereus_api_writes_unaudited_total{reason="toggle_off|no_credential|no_kind"}</code>.</p>
 <p>The events are switched by the feature toggle <code>api-write-events</code>, off by default (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>): switched off, a write emits nothing and carries no correlation id.</p>
 <p>The Nereid that applies the object then emits <code>applied</code>, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored (<a href="https://github.com/getnereus/nereus/issues/2509">#2509</a>).</p>
 <p>It is switched by the toggle <code>nereid-applied-events</code>, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.</p>
