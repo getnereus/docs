@@ -9896,6 +9896,26 @@ From then on `nereus audit list` and `nereus audit verify` read the trail: `veri
 
 `--local` reads this file, as they do when no API answers. A hand-over that failed is tried again by the next `nereus audit list` or `verify`.
 
+## Each write through the API
+
+Each write through the Nereus API adds two events to the trail: `requested` before the write, then its outcome ([#2508](https://github.com/getnereus/nereus/issues/2508), ADR 0035). The API stamps the request's correlation id on the object it writes, as the annotation `getnereus.dev/correlation-id`:
+
+```text
+$ NEREUS_AGENT=ploto nereus secrets apply --from-file app.yaml
+✓ secrets/vaults/default/secrets/app created
+
+$ nereus audit list
+SEQUENCE  TIME                  TYPE                                       ACTOR        AGENT        CORRELATION  OUTCOME
+41        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.requested.v1  user:<sub8>  agent:ploto  9b2f6c1e
+42        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.created.v1    user:<sub8>  agent:ploto  9b2f6c1e     written
+```
+
+The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session.
+
+A write whose `requested` event the audit's Queue does not take is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
+
+The events are switched by the feature toggle `api-write-events`, off by default ([#2531](https://github.com/getnereus/nereus/issues/2531)): switched off, a write emits nothing and carries no correlation id.
+
 ## What it does not prove yet
 
 The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line before the hand-over holds its hash on both sides.

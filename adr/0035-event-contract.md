@@ -56,11 +56,12 @@ CloudEvents extension names are lowercase letters and digits, at most 20 charact
 | Form | Who | Example |
 |---|---|---|
 | `user:<subject>` | a signed-in person, by the subject of their token; the issuer and the token id go in `data.actor` | `user:<sub8>` |
+| `user:<subject>`, with `data.actor.machine` | a Machine's token (ADR 0032) acting for its User: that User's subject, the Machine named in `data.actor.machine` (owner, 2026-12-01, #2508) | `user:<sub8>` |
 | `agent:<claimed name>` | never alone: a person's agent, in `data.actor.agent` beside `user:`, since an agent stays a claim until it has an identity of its own (#2042) | `agent:ploto` |
 | `nereid:<name>` | a Nereid acting on its own account | `nereid:apseudes` |
 | `local:<hash>` | a person on the machine with no login, the first 8 hex digits of a salted hash of user and host, as the journal writes | `local:f5198a52` |
 
-The actor is the person, never the agent: a claimed name cannot take a person's place in the trail. A status transition's actor is the Nereid that wrote the status (`status.nereid`).
+The actor is the person, never the agent: a claimed name cannot take a person's place in the trail, and never a Machine: a machine's token is its User's act, so the trail names the User and keeps the Machine beside them. A status transition's actor is the Nereid that wrote the status (`status.nereid`).
 
 ```json
 "actor": "user:<sub8>",
@@ -72,6 +73,8 @@ The actor is the person, never the agent: a claimed name cannot take a person's 
 ```json
 "sequence": 3
 ```
+
+The Nereus API's events (#2508) take one `source` per Reef and replica, `//<reef>.<domain>/api/<pod>`, so each replica counts its own sequence with no counter shared, and `id` is `<pod>.<boot>.<n>`, n counted across the replica's sources, so no two of its events share a `Nats-Msg-Id` in the audit's one stream.
 
 In a hash-chained file (the journal, the trail), `sequence` is the line's place in the chain and travels with `previoushash`, the SHA-256 of the line before; the trail begins with the journal's lines, unchanged. An event from another source enters a chain wrapped (apseudes's `carried`, its bytes in `data.line`), never with its own `sequence` rewritten. `previoushash` belongs to chained files only, never to an event on NATS.
 
@@ -153,7 +156,6 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 ## Open questions
 
 - **Which subject names a person** when an installation trusts more than one issuer: the token's `sub` is unique only per issuer; the User's id (spec 0011) is the other candidate.
-- **The API's `source` and sequence** with several replicas (#2508): one `source` per object, as euagore, or per replica.
 - **Names with a dot, and cluster-scoped kinds, on a subject.** A Kubernetes name may hold `.`, which adds tokens to a NATS subject and escapes a filter with `*`; a cluster-scoped object has no namespace token. Not checked against each Reef's name rules; decided before euagore watches such a kind.
 - **The schemas behind `dataschema`** are not published at their URLs yet.
 - **The Integer's range** (CloudEvents: 32 bits) ends at 2,147,483,647 entries per source; not reached by any sizing today (#2175).

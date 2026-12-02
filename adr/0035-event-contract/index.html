@@ -7782,6 +7782,11 @@
 <td><code>user:&lt;sub8&gt;</code></td>
 </tr>
 <tr>
+<td><code>user:&lt;subject&gt;</code>, with <code>data.actor.machine</code></td>
+<td>a Machine's token (ADR 0032) acting for its User: that User's subject, the Machine named in <code>data.actor.machine</code> (owner, 2026-12-01, #2508)</td>
+<td><code>user:&lt;sub8&gt;</code></td>
+</tr>
+<tr>
 <td><code>agent:&lt;claimed name&gt;</code></td>
 <td>never alone: a person's agent, in <code>data.actor.agent</code> beside <code>user:</code>, since an agent stays a claim until it has an identity of its own (#2042)</td>
 <td><code>agent:ploto</code></td>
@@ -7798,13 +7803,14 @@
 </tr>
 </tbody>
 </table>
-<p>The actor is the person, never the agent: a claimed name cannot take a person's place in the trail. A status transition's actor is the Nereid that wrote the status (<code>status.nereid</code>).</p>
+<p>The actor is the person, never the agent: a claimed name cannot take a person's place in the trail, and never a Machine: a machine's token is its User's act, so the trail names the User and keeps the Machine beside them. A status transition's actor is the Nereid that wrote the status (<code>status.nereid</code>).</p>
 <div class="language-json highlight"><pre><span></span><code><span class="nt">"actor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user:&lt;sub8&gt;"</span><span class="p">,</span>
 <span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"actor"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"person"</span><span class="p">,</span><span class="w"> </span><span class="nt">"issuer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://login.example.com"</span><span class="p">,</span><span class="w"> </span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;sub8&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"tokenId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;jti8&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent:ploto"</span><span class="p">}}</span>
 </code></pre></div>
 <p><strong><code>sequence</code></strong> (Integer, a JSON number) counts the events of one <code>source</code>: 1 for the first, then one more each, with no gap (owner, 2026-12-01, #2506's question 2: per <code>source</code>, not per <code>source</code> and <code>subject</code>). A consumer finds a gap per <code>source</code>. A producer that serves many objects gives each its own <code>source</code> (euagore: one per object), so its sequence needs no counter shared between replicas.</p>
 <div class="language-json highlight"><pre><span></span><code><span class="nt">"sequence"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span>
 </code></pre></div>
+<p>The Nereus API's events (#2508) take one <code>source</code> per Reef and replica, <code>//&lt;reef&gt;.&lt;domain&gt;/api/&lt;pod&gt;</code>, so each replica counts its own sequence with no counter shared, and <code>id</code> is <code>&lt;pod&gt;.&lt;boot&gt;.&lt;n&gt;</code>, n counted across the replica's sources, so no two of its events share a <code>Nats-Msg-Id</code> in the audit's one stream.</p>
 <p>In a hash-chained file (the journal, the trail), <code>sequence</code> is the line's place in the chain and travels with <code>previoushash</code>, the SHA-256 of the line before; the trail begins with the journal's lines, unchanged. An event from another source enters a chain wrapped (apseudes's <code>carried</code>, its bytes in <code>data.line</code>), never with its own <code>sequence</code> rewritten. <code>previoushash</code> belongs to chained files only, never to an event on NATS.</p>
 <h3 id="identity-versions-and-what-an-event-never-holds">Identity, versions and what an event never holds<a class="headerlink" href="#identity-versions-and-what-an-event-never-holds" title="Permanent link">&para;</a></h3>
 <p><strong><code>id</code> is also <code>Nats-Msg-Id</code>.</strong> A producer that may publish the same event twice (two replicas, a retry, a resync) computes <code>id</code> from the object, so JetStream stores it once: euagore uses <code>&lt;uid&gt;.&lt;resourceVersion&gt;</code>. A single writer appending under a lock (the journal) may use a random UUID.</p>
@@ -7937,7 +7943,6 @@ topics.events-secrets.*.failed.&gt;        # every failure in the Reef
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Which subject names a person</strong> when an installation trusts more than one issuer: the token's <code>sub</code> is unique only per issuer; the User's id (spec 0011) is the other candidate.</li>
-<li><strong>The API's <code>source</code> and sequence</strong> with several replicas (#2508): one <code>source</code> per object, as euagore, or per replica.</li>
 <li><strong>Names with a dot, and cluster-scoped kinds, on a subject.</strong> A Kubernetes name may hold <code>.</code>, which adds tokens to a NATS subject and escapes a filter with <code>*</code>; a cluster-scoped object has no namespace token. Not checked against each Reef's name rules; decided before euagore watches such a kind.</li>
 <li><strong>The schemas behind <code>dataschema</code></strong> are not published at their URLs yet.</li>
 <li><strong>The Integer's range</strong> (CloudEvents: 32 bits) ends at 2,147,483,647 entries per source; not reached by any sizing today (#2175).</li>
