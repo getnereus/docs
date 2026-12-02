@@ -137,6 +137,7 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 
 - **An event the gate causes has no actor yet.** A held object's `rejected` and `expired` (ADR 0031, gates and approvals) carry no `status.nereid`, so euagore omits `actor` until the gate writes it (#2505).
 - **euagore's sequence starts again at 1** for an object with no event left in the 7-day stream (#2495): a consumer reads a 1 after a higher number as a new start, not as a gap.
+- **A name deleted and created again starts its sequence at 1** on the same `source`, since euagore's `source` is the namespace and name, with no uid (owner, 2026-12-02, #2515): a 1 after a `deleted` is a new object, not a gap.
 
 ## Prior art
 

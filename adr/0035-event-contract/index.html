@@ -7924,6 +7924,7 @@ topics.events-secrets.*.failed.&gt;        # every failure in the Reef
 <ul>
 <li><strong>An event the gate causes has no actor yet.</strong> A held object's <code>rejected</code> and <code>expired</code> (ADR 0031, gates and approvals) carry no <code>status.nereid</code>, so euagore omits <code>actor</code> until the gate writes it (#2505).</li>
 <li><strong>euagore's sequence starts again at 1</strong> for an object with no event left in the 7-day stream (#2495): a consumer reads a 1 after a higher number as a new start, not as a gap.</li>
+<li><strong>A name deleted and created again starts its sequence at 1</strong> on the same <code>source</code>, since euagore's <code>source</code> is the namespace and name, with no uid (owner, 2026-12-02, #2515): a 1 after a <code>deleted</code> is a new object, not a gap.</li>
 </ul>
 <h2 id="prior-art">Prior art<a class="headerlink" href="#prior-art" title="Permanent link">&para;</a></h2>
 <ul>
