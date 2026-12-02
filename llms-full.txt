@@ -4128,7 +4128,7 @@ scripts/nereid/new --reef edge --tool caddy
 ✓ controllers/caddy/ created from templates/nereid (copier 9.19.1)
   server.py            the reconcile loop on nereid-sdk, Ready, status.kinds, GET /metrics, the commands' HTTP server
   kube.py              the Kubernetes API, standard library
-  requirements.txt     nereid-sdk==0.9.0 (#754), pinned
+  requirements.txt     nereid-sdk==0.10.0 (#754), pinned
   Dockerfile           edge-caddy-controller, nereid-sdk from the build context (#741)
   README.md            what the Nereid does, and what every Nereid must do
   test_server.py       the loop's tests, a failing pass counted with its reason
@@ -9924,6 +9924,7 @@ $ nereus audit list
 SEQUENCE  TIME                  TYPE                                       ACTOR        AGENT        CORRELATION  OUTCOME
 41        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.requested.v1  user:<sub8>  agent:ploto  9b2f6c1e
 42        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.created.v1    user:<sub8>  agent:ploto  9b2f6c1e     written
+43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao            9b2f6c1e
 ```
 
 The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session.
@@ -9931,6 +9932,10 @@ The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, 
 A write whose `requested` event the audit's Queue does not take is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
 
 The events are switched by the feature toggle `api-write-events`, off by default ([#2531](https://github.com/getnereus/nereus/issues/2531)): switched off, a write emits nothing and carries no correlation id.
+
+The Nereid that applies the object then emits `applied`, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored ([#2509](https://github.com/getnereus/nereus/issues/2509)).
+
+It is switched by the toggle `nereid-applied-events`, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.
 
 ## What it does not prove yet
 
@@ -9944,11 +9949,11 @@ Each append takes an exclusive lock on the file: a second run that cannot take i
 
 Source: https://docs.getnereus.dev/reference/feature-toggles.md
 
-The Nereus API reads its feature toggles from the ConfigMap `nereus-features` in `nereus-system`, so a change that merges switched off is switched on in a running cluster without a deploy ([#2531](https://github.com/getnereus/nereus/issues/2531)).
+The Nereus API and the Nereids read their feature toggles from the ConfigMap `nereus-features` in `nereus-system`, so a change that merges switched off is switched on in a running cluster without a deploy ([#2531](https://github.com/getnereus/nereus/issues/2531)).
 
 ## The keys
 
-Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-events`, `handover-actor-v2` and `nats-metrics`.
+Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-events`, `handover-actor-v2`, `nats-metrics` and `nereid-applied-events` (a Nereid's `applied` audit event, read by nereid-sdk, [#2509](https://github.com/getnereus/nereus/issues/2509)).
 
 A missing ConfigMap, a missing key, any other value and a failed read are all off. The API logs a bad value or a failed read once.
 

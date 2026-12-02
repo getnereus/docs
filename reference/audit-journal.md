@@ -122,6 +122,7 @@ $ nereus audit list
 SEQUENCE  TIME                  TYPE                                       ACTOR        AGENT        CORRELATION  OUTCOME
 41        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.requested.v1  user:<sub8>  agent:ploto  9b2f6c1e
 42        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.created.v1    user:<sub8>  agent:ploto  9b2f6c1e     written
+43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao            9b2f6c1e
 ```
 
 The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session.
@@ -129,6 +130,10 @@ The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, 
 A write whose `requested` event the audit's Queue does not take is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
 
 The events are switched by the feature toggle `api-write-events`, off by default ([#2531](https://github.com/getnereus/nereus/issues/2531)): switched off, a write emits nothing and carries no correlation id.
+
+The Nereid that applies the object then emits `applied`, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored ([#2509](https://github.com/getnereus/nereus/issues/2509)).
+
+It is switched by the toggle `nereid-applied-events`, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.
 
 ## What it does not prove yet
 

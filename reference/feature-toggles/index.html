@@ -7416,9 +7416,9 @@
 
 
 <h1 id="the-feature-toggles">The feature toggles<a class="headerlink" href="#the-feature-toggles" title="Permanent link">&para;</a></h1>
-<p>The Nereus API reads its feature toggles from the ConfigMap <code>nereus-features</code> in <code>nereus-system</code>, so a change that merges switched off is switched on in a running cluster without a deploy (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>).</p>
+<p>The Nereus API and the Nereids read their feature toggles from the ConfigMap <code>nereus-features</code> in <code>nereus-system</code>, so a change that merges switched off is switched on in a running cluster without a deploy (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>).</p>
 <h2 id="the-keys">The keys<a class="headerlink" href="#the-keys" title="Permanent link">&para;</a></h2>
-<p>Each key is a toggle and its value is <code>on</code> or <code>off</code>. The keys today: <code>api-write-events</code>, <code>handover-actor-v2</code> and <code>nats-metrics</code>.</p>
+<p>Each key is a toggle and its value is <code>on</code> or <code>off</code>. The keys today: <code>api-write-events</code>, <code>handover-actor-v2</code>, <code>nats-metrics</code> and <code>nereid-applied-events</code> (a Nereid's <code>applied</code> audit event, read by nereid-sdk, <a href="https://github.com/getnereus/nereus/issues/2509">#2509</a>).</p>
 <p>A missing ConfigMap, a missing key, any other value and a failed read are all off. The API logs a bad value or a failed read once.</p>
 <h2 id="switch-one">Switch one<a class="headerlink" href="#switch-one" title="Permanent link">&para;</a></h2>
 <p>The chart does not create the ConfigMap, so a <code>helm upgrade</code> never resets a switch. Create it once:</p>

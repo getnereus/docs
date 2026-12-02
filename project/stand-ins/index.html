@@ -7635,6 +7635,10 @@
 <td>The audit's Queue and the API's Writer made at install before the first write through the API, so every write emits its events or is refused</td>
 </tr>
 <tr>
+<td>Only the openbao Nereid emits <code>applied</code>, for a Secret it stored, switched by the toggle <code>nereid-applied-events</code>, off by default (<a href="https://github.com/getnereus/nereus/issues/2509">#2509</a>)</td>
+<td>Every Nereid calling nereid-sdk's <code>events.applied()</code> where it finishes applying, and the toggle removed once the trail is the platform's</td>
+</tr>
+<tr>
 <td>The folder-aware verbs know their components from a table in the CLI, <code>workspace.COMPONENTS</code>, with Triton alone: its path, its build and test recipes and its catalog Workload (<a href="https://github.com/getnereus/nereus/issues/2512">#2512</a>, <a href="../../adr/0034-folder-aware-verbs/">ADR 0034</a>)</td>
 <td>The declaration next to the code, the catalog's <code>Workload</code> and <code>Package</code> plus one recipe field, read by the CLI (step 4 of <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>)</td>
 </tr>

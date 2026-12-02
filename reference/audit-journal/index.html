@@ -7666,10 +7666,13 @@ $ nereus audit list
 SEQUENCE  TIME                  TYPE                                       ACTOR        AGENT        CORRELATION  OUTCOME
 41        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.requested.v1  user:&lt;sub8&gt;  agent:ploto  9b2f6c1e
 42        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.created.v1    user:&lt;sub8&gt;  agent:ploto  9b2f6c1e     written
+43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao            9b2f6c1e
 </code></pre></div>
 <p>The actor is always the person. <code>NEREUS_AGENT</code>, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session.</p>
 <p>A write whose <code>requested</code> event the audit's Queue does not take is refused with <code>503 AuditUnavailable</code>, and nothing is written. A dry run emits nothing.</p>
 <p>The events are switched by the feature toggle <code>api-write-events</code>, off by default (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>): switched off, a write emits nothing and carries no correlation id.</p>
+<p>The Nereid that applies the object then emits <code>applied</code>, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored (<a href="https://github.com/getnereus/nereus/issues/2509">#2509</a>).</p>
+<p>It is switched by the toggle <code>nereid-applied-events</code>, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.</p>
 <h2 id="what-it-does-not-prove-yet">What it does not prove yet<a class="headerlink" href="#what-it-does-not-prove-yet" title="Permanent link">&para;</a></h2>
 <p>The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line before the hand-over holds its hash on both sides.</p>
 <p>The proof against that is the journey's next steps (<a href="https://github.com/getnereus/nereus/issues/2173">#2173</a>): the <code>audit</code> Reef's Nereids taking the journal over (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>), WORM storage and signed checkpoints.</p>
