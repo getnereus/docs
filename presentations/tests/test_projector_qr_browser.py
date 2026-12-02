@@ -34,9 +34,11 @@ INSIDE = """() => { const box = document.querySelector('#share').getBoundingClie
 
 
 def decoded(png: bytes) -> list[str]:
+  """The QR codes on a screenshot, and no other format: read with every format, zxing-cpp now and then also finds a Micro QR
+  code in a corner of the QR code itself (`0662` at the finder pattern of the address on port 38169, #2530)."""
   import zxingcpp
   from PIL import Image
-  return [found.text for found in zxingcpp.read_barcodes(Image.open(io.BytesIO(png)))]
+  return [found.text for found in zxingcpp.read_barcodes(Image.open(io.BytesIO(png)), formats=zxingcpp.BarcodeFormat.QRCode)]
 
 
 def page_of(browser, stand, locale, viewport, search, errors):
