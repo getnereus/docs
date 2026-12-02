@@ -4294,6 +4294,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#last-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Last runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#make-checks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7396,6 +7407,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#last-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Last runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#make-checks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7460,8 +7482,169 @@
 
 
 <h1 id="the-checks">The checks<a class="headerlink" href="#the-checks" title="Permanent link">&para;</a></h1>
-<p><code>make checks</code> runs six checks locally, because CI is off, and records each result in <code>docs/checks/&lt;name&gt;.json</code>.</p>
+<p><code>make checks</code> runs seven checks locally, because CI is off, and records each result in <code>docs/checks/&lt;name&gt;.json</code>, which git ignores (#2539): a pull request carries the results in its description instead.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># The block a pull request's description carries: this checkout's last run of each check</span>
+scripts/checks/checks<span class="w"> </span>pr
+
+<span class="c1"># The last runs of one check, from this machine's history</span>
+scripts/checks/checks<span class="w"> </span><span class="nb">history</span><span class="w"> </span><span class="nb">test</span><span class="w"> </span>--last<span class="w"> </span><span class="m">5</span>
+</code></pre></div>
 <p>Run one check alone with <code>make &lt;name&gt;</code>. Its record holds the result, the time, how many checks passed, the first failure and the commit.</p>
+<h2 id="last-runs">Last runs<a class="headerlink" href="#last-runs" title="Permanent link">&para;</a></h2>
+<p>The last run of each check and scene on the machine that built this page.</p>
+<!-- checks:table -->
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+<th>Time</th>
+<th>Passed</th>
+<th>Commit</th>
+<th>Date (UTC)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>make deck-test</code></td>
+<td>✅ pass</td>
+<td>5m18s</td>
+<td>527</td>
+<td><code>b83ed50a</code></td>
+<td>2026-12-02 14:19</td>
+</tr>
+<tr>
+<td><code>make docs-build</code></td>
+<td>✅ pass</td>
+<td>5s</td>
+<td>0</td>
+<td><code>b83ed50a</code></td>
+<td>2026-12-02 14:24</td>
+</tr>
+<tr>
+<td><code>make kubeconfig-ban</code></td>
+<td>✅ pass</td>
+<td>1s</td>
+<td>19</td>
+<td><code>b83ed50a</code></td>
+<td>2026-12-02 14:24</td>
+</tr>
+<tr>
+<td><code>make lint</code></td>
+<td>✅ pass</td>
+<td>1s</td>
+<td>0</td>
+<td><code>b83ed50a</code></td>
+<td>2026-12-02 14:05</td>
+</tr>
+<tr>
+<td><code>make mcp-coverage</code></td>
+<td>✅ pass</td>
+<td>3s</td>
+<td>0</td>
+<td><code>b83ed50a</code></td>
+<td>2026-12-02 14:24</td>
+</tr>
+<tr>
+<td><code>make scene-chart</code></td>
+<td>✅ pass</td>
+<td>9m37s</td>
+<td>21</td>
+<td><code>cb9a5b6c</code></td>
+<td>2026-11-20 15:42</td>
+</tr>
+<tr>
+<td><code>make scene-cloudflare</code></td>
+<td>✅ pass</td>
+<td>5m02s</td>
+<td>72</td>
+<td><code>4100f9fd+</code></td>
+<td>2026-11-21 09:41</td>
+</tr>
+<tr>
+<td><code>make scene-core</code></td>
+<td>✅ pass</td>
+<td>26m14s</td>
+<td>430</td>
+<td><code>d2787976</code></td>
+<td>2026-12-02 13:37</td>
+</tr>
+<tr>
+<td><code>make scene-events</code></td>
+<td>✅ pass</td>
+<td>4m51s</td>
+<td>44</td>
+<td><code>a1d09fce+</code></td>
+<td>2026-12-02 13:12</td>
+</tr>
+<tr>
+<td><code>make scene-helm-ghcr</code></td>
+<td>❌ fail: ✗ reference-pipeline looks after pipeline, and reef pipeline does not exist.</td>
+<td>15m35s</td>
+<td>53</td>
+<td><code>1e34130b</code></td>
+<td>2026-11-21 00:10</td>
+</tr>
+<tr>
+<td><code>make scene-idp</code></td>
+<td>✅ pass</td>
+<td>20m02s</td>
+<td>72</td>
+<td><code>d5817c84+</code></td>
+<td>2026-12-02 11:44</td>
+</tr>
+<tr>
+<td><code>make scene-messaging</code></td>
+<td>✅ pass</td>
+<td>3m40s</td>
+<td>62</td>
+<td><code>9a8b5109+</code></td>
+<td>2026-11-30 12:28</td>
+</tr>
+<tr>
+<td><code>make scene-metrics</code></td>
+<td>✅ pass</td>
+<td>11m01s</td>
+<td>61</td>
+<td><code>fe0a0372</code></td>
+<td>2026-11-27 16:50</td>
+</tr>
+<tr>
+<td><code>make scene-presentations</code></td>
+<td>✅ pass</td>
+<td>14m20s</td>
+<td>150</td>
+<td><code>5d91298e+</code></td>
+<td>2026-12-02 00:12</td>
+</tr>
+<tr>
+<td><code>make scene-triton-team</code></td>
+<td>✅ pass</td>
+<td>5m31s</td>
+<td>135</td>
+<td><code>8ca02480</code></td>
+<td>2026-11-29 18:13</td>
+</tr>
+<tr>
+<td><code>make shellcheck</code></td>
+<td>✅ pass</td>
+<td>21s</td>
+<td>0</td>
+<td><code>b83ed50a</code></td>
+<td>2026-12-02 14:24</td>
+</tr>
+<tr>
+<td><code>make test</code></td>
+<td>✅ pass</td>
+<td>14m06s</td>
+<td>12774</td>
+<td><code>b83ed50a</code></td>
+<td>2026-12-02 14:05</td>
+</tr>
+</tbody>
+</table>
+<!-- /checks:table -->
+
 <h2 id="make-checks">make checks<a class="headerlink" href="#make-checks" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7510,7 +7693,13 @@
 </tbody>
 </table>
 <h2 id="before-a-pull-request">Before a pull request<a class="headerlink" href="#before-a-pull-request" title="Permanent link">&para;</a></h2>
-<p>Run <code>make checks</code> always. Add <code>make scene-core</code> when the change touches a cluster, and <code>make catalog-check</code> when it touches <code>catalog/</code>, <code>reefs/catalog/</code> or the tenancy.</p>
+<p>Run what <code>scripts/checks/which</code> prints: <code>make checks</code>, then the scenes <code>scripts/checks/paths</code> names for the changed paths.</p>
+<p>Beside each scene, <code>toggle: yes</code> says a feature toggle may stand in for it: an API behaviour merges with its feature off and runs the scene after (#2539). <code>toggle: no (&lt;path&gt;)</code> names the path that keeps the scene.</p>
+<div class="language-bash highlight"><pre><span></span><code>$<span class="w"> </span>scripts/checks/which
+make<span class="w"> </span>checks
+make<span class="w"> </span>scene-core<span class="w">          </span>toggle:<span class="w"> </span>yes
+</code></pre></div>
+<p>Then paste <code>scripts/checks/checks pr</code> into the pull request's description.</p>
 <h2 id="scenes">Scenes<a class="headerlink" href="#scenes" title="Permanent link">&para;</a></h2>
 <p>A scene runs a Reef end to end on a throwaway k3d cluster, and <code>make scene-&lt;name&gt;</code> records <code>scene-&lt;name&gt;.json</code> beside the checks. Scenes with the real tools run only on the owner's word.</p>
 <table>

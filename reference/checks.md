@@ -1,8 +1,23 @@
 # The checks
 
-`make checks` runs six checks locally, because CI is off, and records each result in `docs/checks/<name>.json`.
+`make checks` runs seven checks locally, because CI is off, and records each result in `docs/checks/<name>.json`, which git ignores (#2539): a pull request carries the results in its description instead.
+
+```bash
+# The block a pull request's description carries: this checkout's last run of each check
+scripts/checks/checks pr
+
+# The last runs of one check, from this machine's history
+scripts/checks/checks history test --last 5
+```
 
 Run one check alone with `make <name>`. Its record holds the result, the time, how many checks passed, the first failure and the commit.
+
+## Last runs
+
+The last run of each check and scene on the machine that built this page.
+
+<!-- checks:table -->
+<!-- /checks:table -->
 
 ## make checks
 
@@ -18,7 +33,17 @@ Run one check alone with `make <name>`. Its record holds the result, the time, h
 
 ## Before a pull request
 
-Run `make checks` always. Add `make scene-core` when the change touches a cluster, and `make catalog-check` when it touches `catalog/`, `reefs/catalog/` or the tenancy.
+Run what `scripts/checks/which` prints: `make checks`, then the scenes `scripts/checks/paths` names for the changed paths.
+
+Beside each scene, `toggle: yes` says a feature toggle may stand in for it: an API behaviour merges with its feature off and runs the scene after (#2539). `toggle: no (<path>)` names the path that keeps the scene.
+
+```bash
+$ scripts/checks/which
+make checks
+make scene-core          toggle: yes
+```
+
+Then paste `scripts/checks/checks pr` into the pull request's description.
 
 ## Scenes
 

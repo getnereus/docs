@@ -7495,7 +7495,7 @@
 <li>[ ] <strong>Step 1: failing tests:</strong> <code>test_machine_session.py::test_reuses_a_live_token</code> (one exchange for two calls), <code>::test_renews_a_minute_before_expiry</code>, <code>::test_missing_key_names_the_fix</code>; <code>test_usage_commands.py::test_report_uses_the_machine_when_set</code> (request carries the machine token, not <code>auth.access_token</code>), <code>::test_report_without_the_key_records_the_error_in_the_cache</code>.</li>
 <li>[ ] <strong>Step 2:</strong> FAIL.</li>
 <li>[ ] <strong>Step 3:</strong> Implement; the config key validated as a machine name.</li>
-<li>[ ] <strong>Step 4:</strong> PASS; then <code>make checks</code> (log <code>/tmp/&lt;agent&gt;-checks.log</code>, show <code>tail -f</code>) and <code>make scene-core</code>; record them in <code>docs/checks/</code>.</li>
+<li>[ ] <strong>Step 4:</strong> PASS; then <code>make checks</code> (log <code>/tmp/&lt;agent&gt;-checks.log</code>, show <code>tail -f</code>) and <code>make scene-core</code>; paste <code>scripts/checks/checks pr</code> into the PR.</li>
 <li>[ ] <strong>Step 5:</strong> Commit <code>feat(usage): report with a machine's token when usage_machine is set (ADR 0032)</code>.</li>
 </ul>
 <h3 id="task-6-delivery-and-the-owners-switch-after-the-merge">Task 6: delivery and the owner's switch (after the merge)<a class="headerlink" href="#task-6-delivery-and-the-owners-switch-after-the-merge" title="Permanent link">&para;</a></h3>
