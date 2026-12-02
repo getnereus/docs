@@ -59,7 +59,7 @@ When the registry lacks an image at the CLI's version (`make cli` ran again afte
   fix         make nereids
 ```
 
-Run the `fix` line, then init again. A Pod that cannot pull its image anyway (`ImagePullBackOff`) stops the `ready` step at once, naming the Pod, its image and the same `fix`, instead of waiting for the step's timeout of 30 minutes.
+Run the `fix` line, then init again. A Pod that cannot pull its image (`ImagePullBackOff`) stops the `ready` step at once, naming the Pod, its image and the same `fix`.
 
 ```bash
 nereus init \
@@ -113,5 +113,6 @@ Run each `fix` line init printed, as in steps 2 and 3. thetis's next pass finds 
 
 ## Next
 
+- [Move the kept cluster to this checkout](kept-update.md): everything at once.
 - [Rebuild the kept cluster](kept-cluster.md) when an in-place update is not enough.
 - [Get a Reef's commands working again](../troubleshoot/nereid-stops.md) when a Nereid has no pod serving.

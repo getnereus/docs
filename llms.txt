@@ -32,6 +32,7 @@
 - [Install with Helm](https://docs.getnereus.dev/guides/operate/helm.md): Install Nereus and a profile with two Helm charts, without nereus init
 - [Deploy main to the live cluster](https://docs.getnereus.dev/guides/operate/deploy-live.md): Upgrade the live cluster in place to the commit of main, then run its smoke test
 - [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster.md): Rebuild the kept cluster that runs Triton from nothing, with its public hostnames
+- [Move the kept cluster to this checkout](https://docs.getnereus.dev/guides/operate/kept-update.md): Move the kept cluster to the build of this checkout in one command, and prove it runs that build
 - [Update the kept cluster without a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster-update.md): Move one Nereid or the Nereus API of the kept cluster to a new build, without a rebuild
 - [Meet the time SLO](https://docs.getnereus.dev/guides/operate/slo.md): See and change the time objective nereus init is measured against
 - [Prepare the undercloud](https://docs.getnereus.dev/guides/operate/undercloud.md): Create the undercloud, the local cluster whose public issuer a cloud trusts

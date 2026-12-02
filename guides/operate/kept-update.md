@@ -1,0 +1,40 @@
+# Move the kept cluster to this checkout
+
+`make kept-update` moves the kept cluster `k3d-nereus` to the build of this checkout: the CLI, the Nereus API, thetis and every local Nereid, keeping the Installation and every Reef, Nereid and secret (#2538).
+
+## Before you start
+
+- The kept cluster of [Rebuild the kept cluster](kept-cluster.md), and a clone at the commit to deliver.
+- No scene of another session using the registry `localhost:5111`.
+
+## Steps
+
+### 1. Run it
+
+```bash
+make kept-update
+```
+
+It runs `make cli`, `make nereids` and [`nereus init`](../../specs/cli/core.html#init) in place, with the profile the cluster was installed with. Each step is one line, and the full output goes to the log whose `tail -f` line it prints first.
+
+It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` picks another cluster than `nereus`.
+
+### 2. Read the check at its end
+
+`scripts/deploy/kept-smoke` ends the run, and also runs alone. It fails when the API's `/healthz` answers another `commit` than `git rev-parse --short HEAD`, or another `version` than the CLI's. It also fails when the API or a Nereid runs another digest than the one the registry holds for the CLI's version. Each failure names its `fix` line:
+
+``` { .text .output title="output" }
+✗ the API runs commit '68f72aeb', this checkout is a1d09fce
+  fix  scripts/deploy/kept-update --name nereus
+```
+
+A Nereid applied by hand keeps its image; its `fix` line is the `nereus nereid apply` of [Update the kept cluster without a rebuild](kept-cluster-update.md).
+
+## Check it worked
+
+The last line is `ok: the API and every Nereid run this build`.
+
+## Next
+
+- [Update the kept cluster without a rebuild](kept-cluster-update.md) to move one Nereid alone.
+- [Rebuild the kept cluster](kept-cluster.md) when an in-place update is not enough.

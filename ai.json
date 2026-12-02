@@ -415,6 +415,11 @@
       "md": "guides/operate/kept-cluster.md",
       "title": "Rebuild the kept cluster"
     },
+    "guides/operate/kept-update/": {
+      "goal": "Move the kept cluster to the build of this checkout in one command, and prove it runs that build",
+      "md": "guides/operate/kept-update.md",
+      "title": "Move the kept cluster to this checkout"
+    },
     "guides/operate/slo/": {
       "goal": "See and change the time objective nereus init is measured against",
       "md": "guides/operate/slo.md",
