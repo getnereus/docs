@@ -19,8 +19,8 @@ Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511). In thi
 ```console
 $ cd controllers/euagore
 $ nereus build --list
-COMPONENT  PATH                 BUILD                                 TEST  FROM
-euagore    controllers/euagore  make nereid-sdk nereid-image-euagore  -     Makefile
+COMPONENT  PATH                 BUILD                                         TEST  FROM
+euagore    controllers/euagore  make nereid-sdk && make nereid-image-euagore  -     Makefile
 ```
 
 A component with no recipe for the verb is refused before anything runs:
@@ -40,7 +40,9 @@ Name it, or give its path from the current folder (`nereus build controllers/tri
 
 ```console
 $ nereus build triton
-→ make nereid-sdk nereid-image-triton
+→ make nereid-sdk
+...
+→ make nereid-image-triton
 ...
 ✓ localhost:5111/triton-controller:0.1.75.dev17 pushed
 ✓ localhost:5111/triton-controller:0.1.75.dev17 built in 10.7s   (local only)
@@ -55,10 +57,24 @@ $ nereus build
  » ● euagore    controllers/euagore
    ○ triton     controllers/triton
    - nereid     lib/nereid (no build recipe)
-→ make nereid-sdk nereid-image-euagore
+→ make nereid-sdk
 ```
 
-Off a terminal (an agent, a script, a pipe), or with nothing marked, the verb opens no picker and refuses (exit 2) with the valid values:
+`--parallel N` runs up to N components at once after their shared prerequisite, each line named by its component; a failure starts no other ([#2573](https://github.com/getnereus/nereus/issues/2573)):
+
+```console
+$ nereus build euagore triton --parallel 2
+→ make nereid-sdk
+...
+→ [euagore] make nereid-image-euagore
+→ [triton]  make nereid-image-triton
+[euagore] ✓ localhost:5111/euagore:0.1.80.dev27 pushed
+✓ localhost:5111/euagore:0.1.80.dev27 built in 0.8s   (local only)
+[triton]  ✓ localhost:5111/triton-controller:0.1.80.dev27 pushed
+✓ localhost:5111/triton-controller:0.1.80.dev27 built in 0.8s   (local only)
+```
+
+Off a terminal, or with nothing marked, the verb refuses (exit 2) with the valid values:
 
 ```console
 $ nereus build < /dev/null
@@ -127,7 +143,7 @@ Next steps:
 
 ### 5. See what your change touches
 
-Before a PR, `nereus affected` names the components whose folders the branch changes and the checks it needs, each with the path that asked for it and whether a feature toggle may stand in for a scene, from the table `scripts/checks/paths`. `--checks` prints the lines `scripts/checks/which` prints:
+Before a PR, `nereus affected` names the components whose folders the branch changes and the checks it needs, each with the path that asked for it and its toggle, from the table `scripts/checks/paths`. `--checks` prints the lines `scripts/checks/which` prints:
 
 ```console
 $ nereus affected
@@ -155,7 +171,7 @@ $ nereus test --list
 COMPONENT  PATH  BUILD           TEST           FROM
 payments   .     docker build .  go test ./...  Dockerfile go.mod
 $ nereus test --dry-run --output json
-[{"component": "payments", "verb": "test", "recipe": ["go", "test", "./..."], "from": "go.mod", "cwd": "."}]
+[{"component": "payments", "verb": "test", "prerequisite": null, "recipe": ["go", "test", "./..."], "from": "go.mod", "cwd": "."}]
 ```
 
 A program missing from the `PATH` is refused before anything runs.

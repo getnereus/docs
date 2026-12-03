@@ -7688,8 +7688,8 @@
 <p><code>--list</code> runs nothing: inside a component's folder it shows that component, elsewhere in the checkout every one, and <code>--output json</code> gives the same list to an agent:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>controllers/euagore
 <span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>--list
-<span class="go">COMPONENT  PATH                 BUILD                                 TEST  FROM</span>
-<span class="go">euagore    controllers/euagore  make nereid-sdk nereid-image-euagore  -     Makefile</span>
+<span class="go">COMPONENT  PATH                 BUILD                                         TEST  FROM</span>
+<span class="go">euagore    controllers/euagore  make nereid-sdk &amp;&amp; make nereid-image-euagore  -     Makefile</span>
 </code></pre></div>
 <p>A component with no recipe for the verb is refused before anything runs:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>euagore
@@ -7702,7 +7702,9 @@
 <h3 id="2-build-the-component">2. Build the component<a class="headerlink" href="#2-build-the-component" title="Permanent link">&para;</a></h3>
 <p>Name it, or give its path from the current folder (<code>nereus build controllers/triton</code>, or <code>nereus build .</code> inside it); with no name, inside a component's folder the verb takes that one. The verb prints the recipe it calls, its output, then one line:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>triton
-<span class="go">→ make nereid-sdk nereid-image-triton</span>
+<span class="go">→ make nereid-sdk</span>
+<span class="go">...</span>
+<span class="go">→ make nereid-image-triton</span>
 <span class="go">...</span>
 <span class="go">✓ localhost:5111/triton-controller:0.1.75.dev17 pushed</span>
 <span class="go">✓ localhost:5111/triton-controller:0.1.75.dev17 built in 10.7s   (local only)</span>
@@ -7714,9 +7716,20 @@
 <span class="go"> » ● euagore    controllers/euagore</span>
 <span class="go">   ○ triton     controllers/triton</span>
 <span class="go">   - nereid     lib/nereid (no build recipe)</span>
-<span class="go">→ make nereid-sdk nereid-image-euagore</span>
+<span class="go">→ make nereid-sdk</span>
 </code></pre></div>
-<p>Off a terminal (an agent, a script, a pipe), or with nothing marked, the verb opens no picker and refuses (exit 2) with the valid values:</p>
+<p><code>--parallel N</code> runs up to N components at once after their shared prerequisite, each line named by its component; a failure starts no other (<a href="https://github.com/getnereus/nereus/issues/2573">#2573</a>):</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>euagore<span class="w"> </span>triton<span class="w"> </span>--parallel<span class="w"> </span><span class="m">2</span>
+<span class="go">→ make nereid-sdk</span>
+<span class="go">...</span>
+<span class="go">→ [euagore] make nereid-image-euagore</span>
+<span class="go">→ [triton]  make nereid-image-triton</span>
+<span class="go">[euagore] ✓ localhost:5111/euagore:0.1.80.dev27 pushed</span>
+<span class="go">✓ localhost:5111/euagore:0.1.80.dev27 built in 0.8s   (local only)</span>
+<span class="go">[triton]  ✓ localhost:5111/triton-controller:0.1.80.dev27 pushed</span>
+<span class="go">✓ localhost:5111/triton-controller:0.1.80.dev27 built in 0.8s   (local only)</span>
+</code></pre></div>
+<p>Off a terminal, or with nothing marked, the verb refuses (exit 2) with the valid values:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>&lt;<span class="w"> </span>/dev/null
 <span class="go">✗ no component chosen; valid values: apseudes, euagore, ..., triton</span>
 
@@ -7763,7 +7776,7 @@
 <span class="go">  nereus reef create delivery</span>
 </code></pre></div>
 <h3 id="5-see-what-your-change-touches">5. See what your change touches<a class="headerlink" href="#5-see-what-your-change-touches" title="Permanent link">&para;</a></h3>
-<p>Before a PR, <code>nereus affected</code> names the components whose folders the branch changes and the checks it needs, each with the path that asked for it and whether a feature toggle may stand in for a scene, from the table <code>scripts/checks/paths</code>. <code>--checks</code> prints the lines <code>scripts/checks/which</code> prints:</p>
+<p>Before a PR, <code>nereus affected</code> names the components whose folders the branch changes and the checks it needs, each with the path that asked for it and its toggle, from the table <code>scripts/checks/paths</code>. <code>--checks</code> prints the lines <code>scripts/checks/which</code> prints:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>affected
 <span class="go">COMPONENT  PATH</span>
 <span class="go">triton     controllers/triton</span>
@@ -7784,7 +7797,7 @@
 <span class="go">COMPONENT  PATH  BUILD           TEST           FROM</span>
 <span class="go">payments   .     docker build .  go test ./...  Dockerfile go.mod</span>
 <span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--dry-run<span class="w"> </span>--output<span class="w"> </span>json
-<span class="go">[{"component": "payments", "verb": "test", "recipe": ["go", "test", "./..."], "from": "go.mod", "cwd": "."}]</span>
+<span class="go">[{"component": "payments", "verb": "test", "prerequisite": null, "recipe": ["go", "test", "./..."], "from": "go.mod", "cwd": "."}]</span>
 </code></pre></div>
 <p>A program missing from the <code>PATH</code> is refused before anything runs.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
