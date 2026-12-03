@@ -7734,7 +7734,8 @@
 <span class="w">  </span>--namespace<span class="w"> </span>nereus-system
 </code></pre></div>
 <h3 id="2-count-each-nereids-passes">2. Count each Nereid's passes<a class="headerlink" href="#2-count-each-nereids-passes" title="Permanent link">&para;</a></h3>
-<p>The queries are <a href="https://docs.victoriametrics.com/metricsql/">MetricsQL</a>, a superset of PromQL. Each Nereid built on nereid-sdk serves its metrics with the label <code>nereid</code>, taken from its Pod, so no Pod can pose as a Nereid. One series per Nereid: its reconcile passes since it started.</p>
+<p>The queries are <a href="https://docs.victoriametrics.com/metricsql/">MetricsQL</a>, a superset of PromQL. Each Nereid built on nereid-sdk serves its metrics with the label <code>nereid</code>, taken from its Pod, so no Pod can pose as a Nereid. The core is one of them: the Nereus API counts its own loop's passes the same way, under <code>nereid="core"</code>.</p>
+<p>One series per Nereid: its reconcile passes since it started.</p>
 <div class="language-text highlight"><pre><span></span><code>sum by (nereid) (nereus_nereid_reconcile_total)
 </code></pre></div>
 <h3 id="3-see-which-failed-and-why">3. See which failed, and why<a class="headerlink" href="#3-see-which-failed-and-why" title="Permanent link">&para;</a></h3>

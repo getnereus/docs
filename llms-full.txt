@@ -3141,7 +3141,9 @@ kubectl port-forward service/vmsingle-nereus 8428:8428 \
 
 ### 2. Count each Nereid's passes
 
-The queries are [MetricsQL](https://docs.victoriametrics.com/metricsql/), a superset of PromQL. Each Nereid built on nereid-sdk serves its metrics with the label `nereid`, taken from its Pod, so no Pod can pose as a Nereid. One series per Nereid: its reconcile passes since it started.
+The queries are [MetricsQL](https://docs.victoriametrics.com/metricsql/), a superset of PromQL. Each Nereid built on nereid-sdk serves its metrics with the label `nereid`, taken from its Pod, so no Pod can pose as a Nereid. The core is one of them: the Nereus API counts its own loop's passes the same way, under `nereid="core"`.
+
+One series per Nereid: its reconcile passes since it started.
 
 ```text
 sum by (nereid) (nereus_nereid_reconcile_total)
