@@ -2734,6 +2734,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-use-it-in-any-repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Use it in any repository
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4771,6 +4782,8 @@
       
         
       
+        
+      
     
     
     
@@ -5816,6 +5829,34 @@
     
   
     The event contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0036-audit-notary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The audit notary
   
 
     
@@ -7575,6 +7616,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-use-it-in-any-repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Use it in any repository
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7624,10 +7676,10 @@
 
 <h1 id="build-test-and-deploy-from-the-folder">Build, test and deploy from the folder<a class="headerlink" href="#build-test-and-deploy-from-the-folder" title="Permanent link">&para;</a></h1>
 <p>Run the team's own recipe for a component with <code>nereus build</code>, <code>nereus test</code> and <code>nereus deploy</code>, the folder-aware verbs of <a href="../../../adr/0034-folder-aware-verbs/">ADR 0034</a>. <code>build</code> and <code>test</code> need no login, network or Reef; <code>deploy</code> runs only when the delivery Reef is installed.</p>
-<p>Part of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>: the components come from the checkout by convention, each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, tested by <code>make test-&lt;name&gt;</code> when that target exists, and each <code>lib/&lt;name&gt;/</code> with a <code>pyproject.toml</code>, listed with no recipe yet. The declaration next to the code comes in a next step.</p>
+<p>Part of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>. In this repository the components come by convention: each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, tested by <code>make test-&lt;name&gt;</code>, and each <code>lib/&lt;name&gt;/</code> with a <code>pyproject.toml</code>, with no recipe yet. In any other repository the recipe is detected (step 6).</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A checkout of <code>getnereus/nereus</code>: the verbs run the recipe at its root.</li>
+<li>A git checkout: the verbs run the recipe at its root.</li>
 <li>Docker and the local registry <code>localhost:5111</code> for <code>build</code>: <a href="../../../start/init/">Prepare the cluster</a> creates it.</li>
 <li>For <code>deploy</code>, the delivery Reef and the Environment you deploy to.</li>
 </ul>
@@ -7636,8 +7688,8 @@
 <p><code>--list</code> runs nothing: inside a component's folder it shows that component, elsewhere in the checkout every one, and <code>--output json</code> gives the same list to an agent:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>controllers/euagore
 <span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>--list
-<span class="go">COMPONENT  PATH                 BUILD                                 TEST</span>
-<span class="go">euagore    controllers/euagore  make nereid-sdk nereid-image-euagore  -</span>
+<span class="go">COMPONENT  PATH                 BUILD                                 TEST  FROM</span>
+<span class="go">euagore    controllers/euagore  make nereid-sdk nereid-image-euagore  -     Makefile</span>
 </code></pre></div>
 <p>A component with no recipe for the verb is refused before anything runs:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>euagore
@@ -7724,6 +7776,17 @@
 <span class="go">make checks</span>
 <span class="go">make scene-core          toggle: no (controllers/triton/server.py)</span>
 </code></pre></div>
+<h3 id="6-use-it-in-any-repository">6. Use it in any repository<a class="headerlink" href="#6-use-it-in-any-repository" title="Permanent link">&para;</a></h3>
+<p>Outside Nereus the repository is one component, its recipe detected from its files by a table in the CLI (<code>recipes.toml</code>): the team's own script first (a target of a Makefile, Taskfile or justfile, a <code>package.json</code> script), else a <code>Dockerfile</code> as the build, else the command of Maven, Gradle, .NET, Python, Cargo or Go.</p>
+<p><code>--dry-run</code> prints the plan and runs nothing:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>~/src/payments
+<span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--list
+<span class="go">COMPONENT  PATH  BUILD           TEST           FROM</span>
+<span class="go">payments   .     docker build .  go test ./...  Dockerfile go.mod</span>
+<span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--dry-run<span class="w"> </span>--output<span class="w"> </span>json
+<span class="go">[{"component": "payments", "verb": "test", "recipe": ["go", "test", "./..."], "from": "go.mod", "cwd": "."}]</span>
+</code></pre></div>
+<p>A program missing from the <code>PATH</code> is refused before anything runs.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>Each run writes one line to the audit journal: the verb, the component, the recipe, the duration and the result. It goes to the journal of the last <code>nereus init</code>, or to this machine's own journal when there was none:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>audit<span class="w"> </span>list

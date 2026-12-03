@@ -180,6 +180,11 @@
       "md": "adr/0035-event-contract.md",
       "title": "The event contract"
     },
+    "adr/0036-audit-notary/": {
+      "goal": "Status: Accepted (2026-12-02)",
+      "md": "adr/0036-audit-notary.md",
+      "title": "The audit notary"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",

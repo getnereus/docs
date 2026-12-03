@@ -4618,6 +4618,8 @@
       
         
       
+        
+      
     
     
     
@@ -5663,6 +5665,34 @@
     
   
     The event contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0036-audit-notary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The audit notary
   
 
     
@@ -7664,6 +7694,10 @@
 <td>The write-once destination (Azure immutable storage, S3 Object Lock), its write identity, segments and signed checkpoints: the later sub-issues of step 3 of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a></td>
 </tr>
 <tr>
+<td>The write-once store of the audit Reef's tests is Versity Gateway on a throwaway cluster, started by <code>test/worm-store/run</code>, each bucket with a random writer kept in a Secret (<a href="https://github.com/getnereus/nereus/issues/2566">#2566</a>)</td>
+<td>Azure immutable storage or S3 Object Lock in an account administered by other people, reached with an identity (step 3 of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a>)</td>
+</tr>
+<tr>
 <td>The audit journal is a file on the machine that runs <code>nereus init</code>, written by the CLI, and <code>nereus audit list</code> and <code>verify</code> read that file, not the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2385">#2385</a>)</td>
 <td>The <code>audit</code> Reef, whose Nereid takes the journal over and serves it through the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
 </tr>
@@ -7676,7 +7710,7 @@
 <td>Every Nereid calling nereid-sdk's <code>events.applied()</code> where it finishes applying, and the toggle removed once the trail is the platform's</td>
 </tr>
 <tr>
-<td>The folder-aware verbs find their components by a convention in the CLI, <code>workspace.components()</code>: each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, its recipes the make targets <code>nereid-image-&lt;name&gt;</code> and <code>test-&lt;name&gt;</code>, its catalog Workload its own name (<a href="https://github.com/getnereus/nereus/issues/2512">#2512</a>, <a href="https://github.com/getnereus/nereus/issues/2521">#2521</a>, <a href="../../adr/0034-folder-aware-verbs/">ADR 0034</a>)</td>
+<td>The folder-aware verbs find their components by a convention in the CLI, <code>workspace.components()</code>: each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, its recipes the make targets <code>nereid-image-&lt;name&gt;</code> and <code>test-&lt;name&gt;</code>, its catalog Workload its own name; in a repository with neither <code>controllers/</code> nor <code>lib/</code>, the repository itself, its recipes detected from its files by the table <code>recipes.toml</code> (<a href="https://github.com/getnereus/nereus/issues/2512">#2512</a>, <a href="https://github.com/getnereus/nereus/issues/2521">#2521</a>, <a href="https://github.com/getnereus/nereus/issues/2563">#2563</a>, <a href="../../adr/0034-folder-aware-verbs/">ADR 0034</a>)</td>
 <td>The declaration next to the code, the catalog's <code>Workload</code> and <code>Package</code> plus one recipe field, read by the CLI (step 4 of <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>)</td>
 </tr>
 </tbody>

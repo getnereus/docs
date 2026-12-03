@@ -4375,11 +4375,11 @@ Source: https://docs.getnereus.dev/guides/build/folder-verbs.md
 
 Run the team's own recipe for a component with `nereus build`, `nereus test` and `nereus deploy`, the folder-aware verbs of [ADR 0034](https://docs.getnereus.dev/adr/0034-folder-aware-verbs/). `build` and `test` need no login, network or Reef; `deploy` runs only when the delivery Reef is installed.
 
-Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511): the components come from the checkout by convention, each `controllers/<name>/` with a `Dockerfile` and a `nereid-image-<name>` make target, tested by `make test-<name>` when that target exists, and each `lib/<name>/` with a `pyproject.toml`, listed with no recipe yet. The declaration next to the code comes in a next step.
+Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511). In this repository the components come by convention: each `controllers/<name>/` with a `Dockerfile` and a `nereid-image-<name>` make target, tested by `make test-<name>`, and each `lib/<name>/` with a `pyproject.toml`, with no recipe yet. In any other repository the recipe is detected (step 6).
 
 ## Before you start
 
-- A checkout of `getnereus/nereus`: the verbs run the recipe at its root.
+- A git checkout: the verbs run the recipe at its root.
 - Docker and the local registry `localhost:5111` for `build`: [Prepare the cluster](https://docs.getnereus.dev/start/init/) creates it.
 - For `deploy`, the delivery Reef and the Environment you deploy to.
 
@@ -4392,8 +4392,8 @@ Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511): the co
 ```console
 $ cd controllers/euagore
 $ nereus build --list
-COMPONENT  PATH                 BUILD                                 TEST
-euagore    controllers/euagore  make nereid-sdk nereid-image-euagore  -
+COMPONENT  PATH                 BUILD                                 TEST  FROM
+euagore    controllers/euagore  make nereid-sdk nereid-image-euagore  -     Makefile
 ```
 
 A component with no recipe for the verb is refused before anything runs:
@@ -4515,6 +4515,23 @@ $ nereus affected --checks
 make checks
 make scene-core          toggle: no (controllers/triton/server.py)
 ```
+
+### 6. Use it in any repository
+
+Outside Nereus the repository is one component, its recipe detected from its files by a table in the CLI (`recipes.toml`): the team's own script first (a target of a Makefile, Taskfile or justfile, a `package.json` script), else a `Dockerfile` as the build, else the command of Maven, Gradle, .NET, Python, Cargo or Go.
+
+`--dry-run` prints the plan and runs nothing:
+
+```console
+$ cd ~/src/payments
+$ nereus test --list
+COMPONENT  PATH  BUILD           TEST           FROM
+payments   .     docker build .  go test ./...  Dockerfile go.mod
+$ nereus test --dry-run --output json
+[{"component": "payments", "verb": "test", "recipe": ["go", "test", "./..."], "from": "go.mod", "cwd": "."}]
+```
+
+A program missing from the `PATH` is refused before anything runs.
 
 ## Check it worked
 
