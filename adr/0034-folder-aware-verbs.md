@@ -63,6 +63,12 @@ error: no component chosen; valid values: triton, euagore, nereid-sdk
 
 **Who records a run** (owner, 2026-12-01, after both flows were weighed in [#2512](https://github.com/getnereus/nereus/issues/2512)): the verb, one line of the audit journal per run; `make` never calls the CLI. `make` is the team's recipe the verb calls on the developer's machine, a stand-in until the declaration next to the code.
 
+**A run reaches the platform** (owner, 2026-12-03, [#2600](https://github.com/getnereus/nereus/issues/2600): signed in, a verb that only runs `make` is a harmless alias): the line carries the commit, whether the tree was dirty and the digest a push printed, never the recipe's output nor the environment.
+
+**Where a run goes:** signed in, the verb's runs go to the audit trail of the instance's installation once the verb ends, through the login's hand-over (#2406); signed out after a login, they wait in that instance's journal for the next login to it; a machine that never signed in keeps them local. A failed hand-over warns and never fails the verb.
+
+**The instance never picks a journal** (security review of #2600): the login binds the instance's URL to the installation it names, and refuses one bound to another URL, or whose journal on the machine is another init's; a journal bound to another instance is never handed over.
+
 **Future direction: the verbs leave the core as `nereus-<verb>` executables** (owner, 2026-12-02, [#2521](https://github.com/getnereus/nereus/issues/2521)). Nereus is an API, an extension of the Kubernetes API composed of Reefs, and an Internal Developer Platform is one profile of it: the core must not become an IDP. The local half stays in the core for now, to avoid a large change, but it is a step, not the target: the verbs are to move to executables found on the `PATH` (`nereus-build`, `nereus-test`, ...), as kubectl plugins installed through krew and `gh` extensions are, so the CLI core stays agnostic and a profile such as the IDP brings its verbs with it. The plugin stays an executable the person installs, never code the server delivers (ADR 0004 holds); the trigger to start is a need the core's data table and the declaration next to the code cannot meet, or the IDP profile shipping as an installable set.
 
 **Open questions:**
