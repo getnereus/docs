@@ -398,6 +398,7 @@ nereus authorization gate create payments-environments \
   --reef environment \
   --kinds environments \
   --verbs create \
+  --approvers team/payments/tech-lead \
   --project payments
 ```
 

@@ -901,6 +901,7 @@ slides:
             - "--reef environment"
             - "--kinds environments"
             - "--verbs create"
+            - "--approvers team/payments/tech-lead"
             - "--project payments"
           output: |-
             ✓ authorization/gates/payments-environments created
@@ -911,13 +912,13 @@ slides:
         - comment: "And the gates in force"
           run: "nereus authorization gate list"
           output: |-
-            NAME                   REEF         KINDS         VERBS   ORGANIZATION  PROJECT   APPROVERS  EXPIRES
-            payments-environments  environment  environments  create  example       payments  -          7d
+            NAME                   REEF         KINDS         VERBS   ORGANIZATION  PROJECT   APPROVERS                EXPIRES
+            payments-environments  environment  environments  create  example       payments  team/payments/tech-lead  7d
     dependsOn: [fail-closed]
     notes: |-
       **A hard gate refuses, a soft gate holds** (ADR 0031): without a right to the verb the answer is a 403, as today; a person who may only `request` it creates the object, and it waits for an approver.
 
-      **A Gate belongs to a node of the tenancy tree,** as a Binding does, and holds for that node and the nodes under it. It names a Reef, its kinds and the verbs (`create` only, for now); the approvers, once #2220 serves them, are the subjects a Binding takes (until then whoever may `create` the kind at the node approves). A `request` with no Gate to match is refused, since nobody would decide it.
+      **A Gate belongs to a node of the tenancy tree,** as a Binding does, and holds for that node and the nodes under it. It names a Reef, its kinds and the verbs (`create` only, for now). Whoever may `create` the kind at the node, or above it, always approves; `--approvers` adds subjects who approve without that right, the ones a Binding takes (`user/<user>`, `team/<team>`, `team/<team>/<position>`, each existing, #2220). A Gate that names approvers needs `create` on its kinds at its node, so nobody grants through a Gate what they could not do themselves; one with no list prints a `warning:` when no Binding below the instance, at its node, above or under it, grants `create`, since only the instance's root could approve. A `request` with no Gate to match is refused, since nobody would decide it.
 
       **A new kind gets approvals by a Gate alone:** no Reef writes its own flow.
     pt:
@@ -927,7 +928,7 @@ slides:
       notes: |-
         **Um hard gate recusa, um soft gate segura** (ADR 0031): sem o direito ao verbo a resposta é um 403, como hoje; quem só pode fazer `request` cria o objeto, e ele espera por um aprovador.
 
-        **Um Gate pertence a um nó da árvore de tenancy,** como um Binding, e vale para esse nó e os nós abaixo dele. Ele nomeia um Reef, os seus kinds e os verbos (só `create`, por enquanto); os aprovadores, quando a #2220 os servir, são os sujeitos que um Binding aceita (até lá, aprova quem pode `create` o kind no nó). Um `request` sem Gate que o cubra é recusado, já que ninguém o decidiria.
+        **Um Gate pertence a um nó da árvore de tenancy,** como um Binding, e vale para esse nó e os nós abaixo dele. Ele nomeia um Reef, os seus kinds e os verbos (só `create`, por enquanto). Quem pode `create` o kind no nó, ou acima dele, sempre aprova; `--approvers` acrescenta sujeitos que aprovam sem esse direito, os que um Binding aceita (`user/<user>`, `team/<team>`, `team/<team>/<position>`, #2220). Um Gate que nomeia aprovadores exige `create` nos seus kinds no seu nó, para ninguém conceder por um Gate o que não poderia fazer; um sem lista imprime um `warning:` quando nenhum Binding abaixo da instância, no nó, acima ou abaixo dele, concede `create`, já que só o root da instância poderia aprovar. Um `request` sem Gate que o cubra é recusado, já que ninguém o decidiria.
 
         **Um kind novo ganha aprovações só com um Gate:** nenhum Reef escreve o seu próprio fluxo.
 
