@@ -10209,8 +10209,8 @@ Pin the verifier key once, away from Nereus, then check the trail against it thr
 ```bash
 nereus audit key > audit.vkey
 nereus audit checkpoint
-nereus audit verify --vkey "$(cat audit.vkey)"
-nereus audit verify --vkey "$(cat audit.vkey)" --from-folder ./audit-copy
+nereus audit verify --vkey "$(cat audit.vkey)" --checkpoint audit.checkpoint
+nereus audit verify --vkey "$(cat audit.vkey)" --checkpoint audit.checkpoint --from-folder ./audit-copy
 ```
 
 ```text
@@ -10218,15 +10218,31 @@ nereus audit verify --vkey "$(cat audit.vkey)" --from-folder ./audit-copy
 ✓ 37 digests chain back to the first, 4 of them empty
 ✓ Every range's chain matches its digest's head: 1342 entries in 19 segments
 ! 12 entries (1343 to 1354) are stored, not yet notarised
+✓ The newest digest is 25m old, within 2h
+✓ The trail extends the pinned checkpoint (2026-12-02T09:00:00Z); audit.checkpoint now holds 2026-12-02T10:00:00Z
 ```
 
-A copy in files keeps no versions, so `--from-folder` says the versions were not checked. The checks, in order:
+A copy in files keeps no versions, so `--from-folder` says the versions were not checked.
+
+**A rollback** (#2590): a store that serves an older prefix of the digests and segments holds every check of a chain, so two more refuse it, each failing in one line a script catches:
+
+- **`--checkpoint <file>`** keeps the newest digest each green verify accepted. The next verify fails unless the served chain holds that note byte for byte (`does not extend the pinned checkpoint`), and leaves the file as it was. The first run creates it.
+- **The newest digest's age** must stay under twice the interval, the smallest step between two signed digests in a row, or under `--max-age` (`older than`). With one digest and no `--max-age` there is no interval, so verify fails: a store rolled back to the first digest would pass otherwise.
+
+```text
+✗ the trail does not extend the pinned checkpoint of 2026-12-02T10:00:00Z, it serves no digest at that time: it was rolled back or replaced; check: nereus audit checkpoint
+✗ the newest digest (2026-12-02T10:00:00Z) is 3h12m old, older than 2h: the trail was rolled back or the notary stopped signing; check: nereus audit checkpoint
+```
+
+The checks, in order:
 
 1. Check the newest digest's signature with the pinned verifier key.
-2. Walk `previous` back to the first digest: a digest removed or replaced breaks the walk.
-3. Check the ranges follow each other, then recompute the chain from the segments' lines and compare each range's last line with its `head`.
-4. A second version or a delete marker on any segment or digest is tampering: the store kept an overwrite.
-5. Lines after the newest digest are stored, not yet notarised: up to one interval, protected by the write-once store alone.
+2. Check each digest's key names its signed time: a digest moved to another key is refused.
+3. Walk `previous` back to the first digest: a digest removed or replaced breaks the walk.
+4. Check the ranges follow each other, then recompute the chain from the segments' lines and compare each range's last line with its `head`.
+5. A second version or a delete marker on any segment or digest is tampering: the store kept an overwrite.
+6. With `--checkpoint`, the served digests hold the pinned one; then the newest digest's age against the local clock.
+7. Lines after the newest digest are stored, not yet notarised: up to one interval, protected by the write-once store alone.
 
 The CLI's verifier is `cli/src/nereus/audit_digest.py`; a test checks it against a note of Go's [`golang.org/x/mod/sumdb/note`](https://pkg.go.dev/golang.org/x/mod/sumdb/note), an implementation that is not Nereus's.
 

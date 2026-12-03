@@ -185,6 +185,11 @@
       "md": "adr/0036-audit-notary.md",
       "title": "The audit notary"
     },
+    "adr/0037-declaration-next-to-code/": {
+      "goal": "Status: Accepted (2026-12-03)",
+      "md": "adr/0037-declaration-next-to-code.md",
+      "title": "The declaration next to the code"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",

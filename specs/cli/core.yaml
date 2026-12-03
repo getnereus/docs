@@ -1504,11 +1504,19 @@ slides:
             ✓ 37 digests chain back to the first, 4 of them empty
             ✓ Every range's chain matches its digest's head: 1342 entries in 19 segments
             ! 12 entries (1343 to 1354) are stored, not yet notarised
+            ✓ The newest digest is 25m old, within 2h
+        - comment: "A rollback refused: the store serves the chain as it was before the checkpoint pinned (#2590)"
+          run: "nereus audit verify"
+          options: ["--vkey \"$(cat audit.vkey)\"", "--checkpoint audit.checkpoint"]
+          output: |-
+            ✗ the trail does not extend the pinned checkpoint of 2026-12-02T10:00:00Z, it serves no digest at that time: it was rolled back or replaced; check: nereus audit checkpoint
     dependsOn: [audit-list]
     notes: |-
       **Each entry carries the SHA-256 of the line before** (#2385), the first one a genesis value of 64 zeros: a line changed, removed or swapped is named (`Entry 2 is missing`, `Entry 2 is out of place`). It does not stop whoever owns the machine from rewriting the whole file: that is the audit Reef's Nereids, WORM and signed checkpoints (#2173). Once handed over (#2406), it reads the trail's lines and recomputes their chain on the machine, never trusting the Nereid, then finds the local journal's head in the trail; `--local` checks the machine's journal alone.
 
       **The output is from an offline run**, the second after one byte of entry 2 changed by hand.
+
+      **A rollback** (#2590): `--checkpoint <file>` keeps the newest digest a green verify accepted, and the next one fails unless the served chain holds it; the newest digest must also be younger than twice the interval, or `--max-age`.
     pt:
       topic: "audit verify"
       message: "A cadeia de hashes verificada, e a primeira entrada alterada nomeada"
@@ -1517,6 +1525,8 @@ slides:
         **Cada entrada carrega o SHA-256 da linha anterior** (#2385), a primeira um valor gênese de 64 zeros: uma linha alterada, removida ou trocada é nomeada (`Entry 2 is missing`, `Entry 2 is out of place`). Isso não impede quem é dono da máquina de reescrever o arquivo inteiro: isso é dos Nereids do Reef audit, WORM e checkpoints assinados (#2173). Depois da passagem (#2406), ele lê as linhas da trilha e recalcula a cadeia na máquina, sem confiar no Nereid, e acha a cabeça do journal local na trilha; `--local` verifica só o journal da máquina.
 
         **A saída é de uma execução offline**, a segunda depois de um byte da entrada 2 alterado à mão.
+
+        **Um rollback** (#2590): `--checkpoint <arquivo>` guarda o digest mais novo que um verify verde aceitou, e o próximo falha se a cadeia servida não o contiver; o digest mais novo também precisa ser mais novo que duas vezes o intervalo, ou `--max-age`.
 
   - name: audit-key
     act: audit

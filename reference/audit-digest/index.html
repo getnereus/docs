@@ -4745,6 +4745,8 @@
       
         
       
+        
+      
     
     
     
@@ -5818,6 +5820,34 @@
     
   
     The audit notary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0037-declaration-next-to-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The declaration next to the code
   
 
     
@@ -7629,20 +7659,33 @@ previous sha256:9c41e0d27a3b5c8e1f4a6d9b2c5e8f1a3d6b9c2e5f8a1d4b7c0e3f6a9d2b5c8e
 <p>Pin the verifier key once, away from Nereus, then check the trail against it through the Nereus API, or a copy of the two buckets' <code>digests/</code> and <code>segments/</code> with no API:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>key<span class="w"> </span>&gt;<span class="w"> </span>audit.vkey
 nereus<span class="w"> </span>audit<span class="w"> </span>checkpoint
-nereus<span class="w"> </span>audit<span class="w"> </span>verify<span class="w"> </span>--vkey<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>audit.vkey<span class="k">)</span><span class="s2">"</span>
-nereus<span class="w"> </span>audit<span class="w"> </span>verify<span class="w"> </span>--vkey<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>audit.vkey<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--from-folder<span class="w"> </span>./audit-copy
+nereus<span class="w"> </span>audit<span class="w"> </span>verify<span class="w"> </span>--vkey<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>audit.vkey<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--checkpoint<span class="w"> </span>audit.checkpoint
+nereus<span class="w"> </span>audit<span class="w"> </span>verify<span class="w"> </span>--vkey<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>audit.vkey<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--checkpoint<span class="w"> </span>audit.checkpoint<span class="w"> </span>--from-folder<span class="w"> </span>./audit-copy
 </code></pre></div>
 <div class="language-text highlight"><pre><span></span><code>✓ The newest digest (2026-12-02T10:00:00Z) is signed by the pinned key
 ✓ 37 digests chain back to the first, 4 of them empty
 ✓ Every range's chain matches its digest's head: 1342 entries in 19 segments
 ! 12 entries (1343 to 1354) are stored, not yet notarised
+✓ The newest digest is 25m old, within 2h
+✓ The trail extends the pinned checkpoint (2026-12-02T09:00:00Z); audit.checkpoint now holds 2026-12-02T10:00:00Z
 </code></pre></div>
-<p>A copy in files keeps no versions, so <code>--from-folder</code> says the versions were not checked. The checks, in order:</p>
+<p>A copy in files keeps no versions, so <code>--from-folder</code> says the versions were not checked.</p>
+<p><strong>A rollback</strong> (#2590): a store that serves an older prefix of the digests and segments holds every check of a chain, so two more refuse it, each failing in one line a script catches:</p>
+<ul>
+<li><strong><code>--checkpoint &lt;file&gt;</code></strong> keeps the newest digest each green verify accepted. The next verify fails unless the served chain holds that note byte for byte (<code>does not extend the pinned checkpoint</code>), and leaves the file as it was. The first run creates it.</li>
+<li><strong>The newest digest's age</strong> must stay under twice the interval, the smallest step between two signed digests in a row, or under <code>--max-age</code> (<code>older than</code>). With one digest and no <code>--max-age</code> there is no interval, so verify fails: a store rolled back to the first digest would pass otherwise.</li>
+</ul>
+<div class="language-text highlight"><pre><span></span><code>✗ the trail does not extend the pinned checkpoint of 2026-12-02T10:00:00Z, it serves no digest at that time: it was rolled back or replaced; check: nereus audit checkpoint
+✗ the newest digest (2026-12-02T10:00:00Z) is 3h12m old, older than 2h: the trail was rolled back or the notary stopped signing; check: nereus audit checkpoint
+</code></pre></div>
+<p>The checks, in order:</p>
 <ol>
 <li>Check the newest digest's signature with the pinned verifier key.</li>
+<li>Check each digest's key names its signed time: a digest moved to another key is refused.</li>
 <li>Walk <code>previous</code> back to the first digest: a digest removed or replaced breaks the walk.</li>
 <li>Check the ranges follow each other, then recompute the chain from the segments' lines and compare each range's last line with its <code>head</code>.</li>
 <li>A second version or a delete marker on any segment or digest is tampering: the store kept an overwrite.</li>
+<li>With <code>--checkpoint</code>, the served digests hold the pinned one; then the newest digest's age against the local clock.</li>
 <li>Lines after the newest digest are stored, not yet notarised: up to one interval, protected by the write-once store alone.</li>
 </ol>
 <p>The CLI's verifier is <code>cli/src/nereus/audit_digest.py</code>; a test checks it against a note of Go's <a href="https://pkg.go.dev/golang.org/x/mod/sumdb/note"><code>golang.org/x/mod/sumdb/note</code></a>, an implementation that is not Nereus's.</p>
