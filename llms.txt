@@ -130,7 +130,7 @@
 - [Command conventions](https://docs.getnereus.dev/adr/0013-command-conventions.md): Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03 and 2026-11-15)
 - [Profiles](https://docs.getnereus.dev/adr/0014-profiles.md): Status: Proposed (2026-10-26)
 - [Tenancy](https://docs.getnereus.dev/adr/0015-tenancy.md): Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29)
-- [The catalog reef](https://docs.getnereus.dev/adr/0016-catalog-reef.md): Status: Proposed (2026-10-30, rewritten 2026-11-03)
+- [The catalog reef](https://docs.getnereus.dev/adr/0016-catalog-reef.md): Status: Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03)
 - [Resource reefs](https://docs.getnereus.dev/adr/0017-resource-reefs.md): Status: Accepted (2026-11-14, by the owner; proposed 2026-10-30, rewritten 2026-11-12)
 - [The Nereus API](https://docs.getnereus.dev/adr/0018-nereus-api.md): Status: Proposed (2026-10-30)
 - [Messaging reef](https://docs.getnereus.dev/adr/0019-messaging-reef.md): Status: Proposed (2026-10-26, amended 2026-11-30)

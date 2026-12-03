@@ -331,7 +331,7 @@ slides:
     terminal:
       cwd: "~/git/nereus"
       steps:
-        - comment: "Nereus's own catalog today: no contradiction, and each gap with its issue"
+        - comment: "The fixture of Nereus's scene today: no contradiction, and each gap with its issue"
           run: "nereus catalog check"
           output: |-
             ✓ tenancy: 1 organization, 5 projects, every owner resolves

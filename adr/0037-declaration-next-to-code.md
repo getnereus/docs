@@ -11,7 +11,7 @@ ADR 0034 (folder-aware verbs) finds what a folder produces in three layers: a co
 
 ADR 0034 also decided that a Reef never sends a recipe to run on the person's machine, and that an organization's convention reaches a repository through `nereus adopt`, which writes the declaration next to the code, reviewed in git. Step 4 of journey #2511, issue #2606, designs that layer.
 
-The first idea was ADR 0016's catalog file (`catalog/workloads/<name>.yaml`) with a recipe field. A second opinion found the repository's own `catalog/` stopped on 2026-11-03: 3 commits, 5 Workloads for 28 folders in `controllers/`, read routinely only by `test/scene-core-catalog`, never by the verbs. Its fate is decided apart, in #2608.
+The first idea was ADR 0016's catalog file (`catalog/workloads/<name>.yaml`) with a recipe field. A second opinion found the repository's own `catalog/` stopped on 2026-11-03: 3 commits, 5 Workloads for 28 folders in `controllers/`, read routinely only by `test/scene-core-catalog`, never by the verbs. Its fate was decided apart, in #2608: ADR 0016's amendment of 2026-12-03 made it the fixture of that scene, `test/scene-core-catalog.d/`.
 
 A PoC listed what detection leaves without a recipe. A demo monorepo (a Node `api/`, a Go `worker/` with a Dockerfile) left nothing. Nereus left 26 Nereids without `test`, only `make test-triton` exists, and `lib/nereid` without `build` nor `test`: gaps of Nereus's own convention, not exceptions.
 

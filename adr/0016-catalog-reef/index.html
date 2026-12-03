@@ -5281,6 +5281,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-scene-fixture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-12-03): the repository's own catalog/ is a scene fixture
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7612,6 +7623,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-scene-fixture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-12-03): the repository's own catalog/ is a scene fixture
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7635,9 +7657,9 @@
 <h1 id="0016-the-catalog-reef-workload-and-package-three-characteristics-configurable-types">0016. The catalog Reef: Workload and Package, three characteristics, configurable types<a class="headerlink" href="#0016-the-catalog-reef-workload-and-package-three-characteristics-configurable-types" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>A <code>catalog</code> Reef holds two kinds split by lifecycle, <code>Workload</code> for what runs and <code>Package</code> for what is published, with three characteristics and configurable types. Status: Proposed (2026-10-30, rewritten 2026-11-03).</p>
+<p>A <code>catalog</code> Reef holds two kinds split by lifecycle, <code>Workload</code> for what runs and <code>Package</code> for what is published, with three characteristics and configurable types. Status: Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03: the repository's own <code>catalog/</code> is a scene fixture).</p>
 </div>
-<p><strong>Status:</strong> Proposed (2026-10-30, rewritten 2026-11-03)</p>
+<p><strong>Status:</strong> Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>While the wasp-idp deck's "Developer Control Plane" part was ported as a Nereus deck (#541, the Developer Control Plane deck, PR #557), its golden-path slide showed <code>nereus catalog create hello-api --system greeter --template python-service</code>, a command with no counterpart in the CLI design (<code>docs/agent/cli.md</code>). The owner reacted to the model behind it, Backstage's: a <code>Component</code> (which the owner never knew the meaning of), under a <code>System</code>, under a <code>Domain</code>, with its <code>type</code> as a free string. The design session of 2026-10-29 and 2026-10-30 turned that reaction into three refinements: the catalog's kinds (#559, the catalog Reef: Workload, Package and their types), the tenancy model (#21, Organization and nested Projects, ADR 0015) and the resource Reefs (#560, the resource Reefs and how a Mandate picks their Nereid, ADR 0017).</p>
 <p>The diagnosis that held through the session: Backstage classifies software for a portal, to look at; Nereus classifies it for a control plane, to act on. A type says what shape a thing has; a platform needs to know what it must do for the thing, and only that can be checked by a script. The owner's provocation, that classifying software by Backstage's words may be looking at the problem from an older time, was tested against the ways software is delivered in 2026 (micro-frontends, a BFF, edge sites, serverless functions, agents, MCP servers, inference endpoints, workers of a workflow engine, operators): every one of them is something that runs, something that is published, or both from one repository, and a type alone fits few of them without a qualifier.</p>
@@ -7735,7 +7757,7 @@
 <p><strong>Every entry names its owner in the tenancy tree</strong> (ADR 0015) as <code>owner: {kind, name}</code>, never a namespace and never an apiVersion.</p>
 <p><strong>A Workload says nothing about where it is delivered.</strong> One Workload runs in several Environments, so a delivery's namespace and running image live in the <code>Delivery</code>'s <code>status</code> (ADR 0020, the delivery Reef). <code>runtime</code> is for what runs outside a Delivery, and <code>runtime.namespace</code> is allowed only with <code>runtime.kind: Deployment</code>, which cannot be found without it, as Triton today.</p>
 <p><strong>A Workload may name its chart:</strong> <code>spec.chart: {package: &lt;name&gt;}</code> references a <code>Package</code> of <code>type: chart</code>, with no new kind. With no <code>spec.chart</code>, the delivery Reef uses the curated chart <code>app-template</code>.</p>
-<p><strong>The first entries are Nereus itself</strong>, one file each in a <code>catalog/</code> folder at the repository's root:</p>
+<p><strong>The first entries are Nereus itself</strong>, one file each in a <code>catalog/</code> folder at the repository's root (amended 2026-12-03: that folder is now the fixture of <code>test/scene-core-catalog</code>, <code>test/scene-core-catalog.d/</code>, and no longer describes Nereus; see the amendment below):</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="c1"># catalog/workloads/triton.yaml: the room and the MCP door in one Pod, one entry until</span>
 <span class="c1"># #508 (the bridge that splits Triton's room from the door)</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">catalog.getnereus.dev/v1alpha1</span>
@@ -7899,6 +7921,16 @@ Next steps:
 </ul>
 <p><em>Origin: the owner's decisions of 2026-10-30 in a design session on the catalog (#559, the catalog Reef: Workload, Package and their types), tenancy (#21, Organization and nested Projects) and the resource Reefs (#560, the resource Reefs and how a Mandate picks their Nereid); raw data in Drive <code>#pontos/beach/opinions/2026-10-29/</code>, <code>#pontos/beach/opinions/2026-10-30/</code> (the brief, the opinions, the research and the YAML proposal) and <code>#pontos/raw/2026-10-29/</code>.</em></p>
 <p><em>Rewritten 2026-11-03 from the owner's decisions of 2026-11-02 and 2026-11-03 (#835, the delivery model of the internal-developer-platform profile; #843, the delivery Reef's ADR): <code>runtime.namespace</code> and the running image, <code>spec.chart</code>, the <code>Template</code> kind and the <code>DELIVERIES</code> column; raw data in Drive <code>#pontos/raw/2026-11-02/</code> and <code>#pontos/raw/2026-11-03/</code>. Amended the same day (owner, #574): one image per Nereid, so <code>openbao-image</code> replaces the <code>local-nereids</code> image, which #611 had already retired.</em></p>
+<h2 id="amendment-2026-12-03-the-repositorys-own-catalog-is-a-scene-fixture">Amendment (2026-12-03): the repository's own <code>catalog/</code> is a scene fixture<a class="headerlink" href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-scene-fixture" title="Permanent link">&para;</a></h2>
+<p><strong>The repository's own catalog files are the fixture of <code>test/scene-core-catalog</code>, in <code>test/scene-core-catalog.d/</code>, and no longer describe Nereus</strong> (#2608). The folder stopped the day it was born: three commits on 2026-11-03, five Workloads for 28 folders in <code>controllers/</code>, read routinely only by that scene. A list kept by hand that nobody reads drifts from what it claims to describe.</p>
+<ul>
+<li><strong>What moved:</strong> the Workloads <code>triton</code>, <code>openbao</code>, <code>keycloak</code>, <code>flux</code> and <code>catalog</code>, the Packages <code>nereus</code>, <code>openbao-image</code> and <code>catalog-image</code>, and the four types they name (<code>controller</code>, <code>service</code>, <code>cli</code>, <code>image</code>), which the scene asserts one by one.</li>
+<li><strong>What went:</strong> the types no entry names (<code>web-app</code>, <code>static-site</code>, <code>worker</code>, <code>job</code>, <code>function</code>; <code>chart</code>, <code>library</code>, <code>module</code>, <code>reef</code>). The tables above stay as the Reef's design; a repository adds a type with a file of its own.</li>
+<li><strong>What reads it:</strong> <code>test/scene-core-catalog</code> and <code>cli/tests/test_catalog_commands.py</code> apply it whole, <code>make catalog-check</code> checks it against the tenancy tree, and the delivery, build, idp and golden-path scenes apply its <code>service</code> type.</li>
+<li><strong>What holds:</strong> the Reef, its Nereid, its commands and <code>catalog check</code> are unchanged; a repository's <code>catalog/</code> folder stays the way a team registers what it runs and publishes.</li>
+</ul>
+<p>The two other options were set aside. Generating the folder from what the folder-aware verbs find (#2511) is revisited once those verbs report to the catalog Reef; keeping and filling it by hand, with a check in <code>make checks</code>, repeats what stopped.</p>
+<p><em>Amended 2026-12-03 from the owner's choice of option 2 on #2608 (the fate of the repository's own <code>catalog/</code> folder), after a second opinion for #2606 (the declaration next to the code); raw data in Drive <code>#pontos/raw/2026-12-03/</code>.</em></p>
 
 
 

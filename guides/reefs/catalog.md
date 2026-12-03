@@ -6,7 +6,7 @@ Register what a repository says it runs and publishes, Workloads and Packages, f
 
 - A cluster from [Prepare the cluster](../../start/init.md) with `--profile internal-developer-platform`: it brings the catalog Reef with its Nereid `catalog`, which writes each entry's status and changes nothing an entry names.
 - The [tenancy tree](../access/tenancy.md) the entries name as owners.
-- A checkout with a `catalog/` folder, such as Nereus's own.
+- A checkout with a `catalog/` folder, such as the fixture of Nereus's own scene, `test/scene-core-catalog.d/`.
 
 ## Steps
 

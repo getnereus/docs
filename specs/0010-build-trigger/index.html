@@ -7702,7 +7702,7 @@
 <p><strong>Status:</strong> Proposed (2026-11-11)</p>
 <p>From #914 (a push starts a build), with the owner's decisions of 2026-11-11 recorded on the issue.</p>
 <h2 id="the-answer">The answer<a class="headerlink" href="#the-answer" title="Permanent link">&para;</a></h2>
-<p>A <code>Trigger</code> of the build Reef names a Workload (here <code>triton</code>, the Workload of <code>catalog/workloads/triton.yaml</code>, whose source is this repository). Its Nereid follows the scm Reef's Mirror of that Workload's repository and, whenever the Mirror's <code>status.commit</code> changes, creates a Build of that commit. Each Nereid writes only its own Reef's objects: the forgejo Nereid keeps the Mirror's commit, the buildkit Nereid creates the Builds.</p>
+<p>A <code>Trigger</code> of the build Reef names a Workload (here <code>triton</code>, the Workload of <code>test/scene-core-catalog.d/workloads/triton.yaml</code>, whose source is this repository). Its Nereid follows the scm Reef's Mirror of that Workload's repository and, whenever the Mirror's <code>status.commit</code> changes, creates a Build of that commit. Each Nereid writes only its own Reef's objects: the forgejo Nereid keeps the Mirror's commit, the buildkit Nereid creates the Builds.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>create<span class="w"> </span>nereus<span class="w"> </span>--from<span class="w"> </span>https://github.com/getnereus/nereus
 <span class="go">✓ scm/mirrors/nereus created (mandate forgejo)</span>
 

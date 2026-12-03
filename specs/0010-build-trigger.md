@@ -6,7 +6,7 @@ From #914 (a push starts a build), with the owner's decisions of 2026-11-11 reco
 
 ## The answer
 
-A `Trigger` of the build Reef names a Workload (here `triton`, the Workload of `catalog/workloads/triton.yaml`, whose source is this repository). Its Nereid follows the scm Reef's Mirror of that Workload's repository and, whenever the Mirror's `status.commit` changes, creates a Build of that commit. Each Nereid writes only its own Reef's objects: the forgejo Nereid keeps the Mirror's commit, the buildkit Nereid creates the Builds.
+A `Trigger` of the build Reef names a Workload (here `triton`, the Workload of `test/scene-core-catalog.d/workloads/triton.yaml`, whose source is this repository). Its Nereid follows the scm Reef's Mirror of that Workload's repository and, whenever the Mirror's `status.commit` changes, creates a Build of that commit. Each Nereid writes only its own Reef's objects: the forgejo Nereid keeps the Mirror's commit, the buildkit Nereid creates the Builds.
 
 ```console
 $ nereus scm mirror create nereus --from https://github.com/getnereus/nereus

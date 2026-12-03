@@ -1,9 +1,9 @@
 # 0016. The catalog Reef: Workload and Package, three characteristics, configurable types
 
 !!! note "In short"
-    A `catalog` Reef holds two kinds split by lifecycle, `Workload` for what runs and `Package` for what is published, with three characteristics and configurable types. Status: Proposed (2026-10-30, rewritten 2026-11-03).
+    A `catalog` Reef holds two kinds split by lifecycle, `Workload` for what runs and `Package` for what is published, with three characteristics and configurable types. Status: Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03: the repository's own `catalog/` is a scene fixture).
 
-**Status:** Proposed (2026-10-30, rewritten 2026-11-03)
+**Status:** Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03)
 
 ## Context
 
@@ -55,7 +55,7 @@ The initial WorkloadTypes, in `catalog/workload-types/`:
 
 **A Workload may name its chart:** `spec.chart: {package: <name>}` references a `Package` of `type: chart`, with no new kind. With no `spec.chart`, the delivery Reef uses the curated chart `app-template`.
 
-**The first entries are Nereus itself**, one file each in a `catalog/` folder at the repository's root:
+**The first entries are Nereus itself**, one file each in a `catalog/` folder at the repository's root (amended 2026-12-03: that folder is now the fixture of `test/scene-core-catalog`, `test/scene-core-catalog.d/`, and no longer describes Nereus; see the amendment below):
 
 ```yaml
 # catalog/workloads/triton.yaml: the room and the MCP door in one Pod, one entry until
@@ -249,3 +249,16 @@ Decided by the owner on 2026-11-03 (#904, the catalog Nereid writes status); `co
 *Origin: the owner's decisions of 2026-10-30 in a design session on the catalog (#559, the catalog Reef: Workload, Package and their types), tenancy (#21, Organization and nested Projects) and the resource Reefs (#560, the resource Reefs and how a Mandate picks their Nereid); raw data in Drive `#pontos/beach/opinions/2026-10-29/`, `#pontos/beach/opinions/2026-10-30/` (the brief, the opinions, the research and the YAML proposal) and `#pontos/raw/2026-10-29/`.*
 
 *Rewritten 2026-11-03 from the owner's decisions of 2026-11-02 and 2026-11-03 (#835, the delivery model of the internal-developer-platform profile; #843, the delivery Reef's ADR): `runtime.namespace` and the running image, `spec.chart`, the `Template` kind and the `DELIVERIES` column; raw data in Drive `#pontos/raw/2026-11-02/` and `#pontos/raw/2026-11-03/`. Amended the same day (owner, #574): one image per Nereid, so `openbao-image` replaces the `local-nereids` image, which #611 had already retired.*
+
+## Amendment (2026-12-03): the repository's own `catalog/` is a scene fixture
+
+**The repository's own catalog files are the fixture of `test/scene-core-catalog`, in `test/scene-core-catalog.d/`, and no longer describe Nereus** (#2608). The folder stopped the day it was born: three commits on 2026-11-03, five Workloads for 28 folders in `controllers/`, read routinely only by that scene. A list kept by hand that nobody reads drifts from what it claims to describe.
+
+- **What moved:** the Workloads `triton`, `openbao`, `keycloak`, `flux` and `catalog`, the Packages `nereus`, `openbao-image` and `catalog-image`, and the four types they name (`controller`, `service`, `cli`, `image`), which the scene asserts one by one.
+- **What went:** the types no entry names (`web-app`, `static-site`, `worker`, `job`, `function`; `chart`, `library`, `module`, `reef`). The tables above stay as the Reef's design; a repository adds a type with a file of its own.
+- **What reads it:** `test/scene-core-catalog` and `cli/tests/test_catalog_commands.py` apply it whole, `make catalog-check` checks it against the tenancy tree, and the delivery, build, idp and golden-path scenes apply its `service` type.
+- **What holds:** the Reef, its Nereid, its commands and `catalog check` are unchanged; a repository's `catalog/` folder stays the way a team registers what it runs and publishes.
+
+The two other options were set aside. Generating the folder from what the folder-aware verbs find (#2511) is revisited once those verbs report to the catalog Reef; keeping and filling it by hand, with a check in `make checks`, repeats what stopped.
+
+*Amended 2026-12-03 from the owner's choice of option 2 on #2608 (the fate of the repository's own `catalog/` folder), after a second opinion for #2606 (the declaration next to the code); raw data in Drive `#pontos/raw/2026-12-03/`.*

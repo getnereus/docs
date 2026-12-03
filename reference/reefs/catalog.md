@@ -129,7 +129,7 @@ worker       always  event           Ready
 
 ### check
 
-Nereus's own catalog today: no contradiction, and each gap with its issue.
+The fixture of Nereus's scene today: no contradiction, and each gap with its issue.
 
 ```bash
 nereus catalog check
