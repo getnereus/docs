@@ -7871,10 +7871,10 @@
 <p>Exceptions go to a committed <code>.nereus/config.yaml</code>, ranked first (<a href="../../../adr/0037-declaration-next-to-code/">ADR 0037</a>); <code>nereus adopt</code> writes a skeleton per gap.</p>
 <p>Two folders of one name are named by their paths.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
-<p>Each run writes one line to the audit journal: the verb, the component, the recipe, the duration and the result. It goes to the journal of the last <code>nereus init</code>, or to this machine's own journal when there was none:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>audit<span class="w"> </span>list
-<span class="go">SEQUENCE  TIME                  TYPE                                        ACTOR           OUTCOME</span>
-<span class="go">1         2026-12-01T04:20:57Z  dev.getnereus.workspace.component.build.v1  local:9b085986  succeeded</span>
+<p>Each run writes one line to the audit journal: the component, the recipe, the duration, the result, the agent <code>NEREUS_AGENT</code> names, the branch and a salted id of the worktree, never its path. <code>--stats</code> reads them back:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>--stats
+<span class="go">COMPONENT  AGENT  WORKTREE  RUNS  FAILED  MEDIAN  LAST</span>
+<span class="go">triton     nana   3f9c1a2e  3     1       41.0s   2026-12-03 19:40</span>
 </code></pre></div>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>

@@ -4557,12 +4557,12 @@ Two folders of one name are named by their paths.
 
 ## Check it worked
 
-Each run writes one line to the audit journal: the verb, the component, the recipe, the duration and the result. It goes to the journal of the last `nereus init`, or to this machine's own journal when there was none:
+Each run writes one line to the audit journal: the component, the recipe, the duration, the result, the agent `NEREUS_AGENT` names, the branch and a salted id of the worktree, never its path. `--stats` reads them back:
 
 ```console
-$ nereus audit list
-SEQUENCE  TIME                  TYPE                                        ACTOR           OUTCOME
-1         2026-12-01T04:20:57Z  dev.getnereus.workspace.component.build.v1  local:9b085986  succeeded
+$ nereus build --stats
+COMPONENT  AGENT  WORKTREE  RUNS  FAILED  MEDIAN  LAST
+triton     nana   3f9c1a2e  3     1       41.0s   2026-12-03 19:40
 ```
 
 ## Next
