@@ -7489,6 +7489,10 @@
 <td><code>doris</code> reading the notes' store itself with a credential from the secrets Reef (its own issue, opened when #1106 closes)</td>
 </tr>
 <tr>
+<td>The API server's audit log (path B of the audit) is turned on for a new k3d cluster by the environment variable <code>NEREUS_K3D_AUDIT_POLICY</code>, set by <code>make scene-audit</code> (<a href="https://github.com/getnereus/nereus/issues/2570">#2570</a>)</td>
+<td><code>nereus init</code> turning it on itself (<a href="https://github.com/getnereus/nereus/issues/2614">#2614</a>)</td>
+</tr>
+<tr>
 <td>leagore's memory store (<code>STORE=memory</code>), for unit tests and <code>make scene-core</code>, which install no database: a Session and its deck last as long as the process (<a href="https://github.com/getnereus/nereus/issues/1695">#1695</a>, <a href="https://github.com/getnereus/nereus/tree/main/controllers/leagore">controllers/leagore</a>)</td>
 <td>the PostgreSQL store, a Database of the database Reef, which is what every installation runs (<code>STORE=postgres</code>)</td>
 </tr>

@@ -1,16 +1,16 @@
 # The profiles
 
-The five built-in profiles, `core`, `internal-developer-platform`, `reference`, `reference-events` and `secrets`, and what each installs. What a profile is: [Runtime install and profiles](../concepts/runtime-and-profiles.md).
+The six built-in profiles, `audit-strict`, `core`, `internal-developer-platform`, `reference`, `reference-events` and `secrets`, and what each installs. What a profile is: [Runtime install and profiles](../concepts/runtime-and-profiles.md).
 
 ## Choose one
 
 [`nereus init --profile internal-developer-platform`](../specs/cli/core.html#init-profile) installs core, then the profile ([ADR 0014](../adr/0014-profiles.md), [#420](https://github.com/getnereus/nereus/issues/420)). An unknown profile is refused before anything changes:
 
 ``` { .text .output title="output" }
-'minimal' is not a profile: core, internal-developer-platform, reference, reference-events, secrets
+'minimal' is not a profile: audit-strict, core, internal-developer-platform, reference, reference-events, secrets
 ```
 
-[`nereus profile list`](../specs/cli/core.html#profile-list) lists the five; `core` is the default. Profiles are built in; `profile create` is not built yet.
+[`nereus profile list`](../specs/cli/core.html#profile-list) lists the six; `core` is the default. Profiles are built in; `profile create` is not built yet.
 
 ## core
 
@@ -21,6 +21,12 @@ No `--profile`, or `--profile core`, installs core alone with the tenancy Reef (
 `--profile reference` ([#1421](https://github.com/getnereus/nereus/issues/1421)) installs the reference Nereid of each Reef that has one, such as `reference-secrets` ([#486](https://github.com/getnereus/nereus/issues/486)), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. `make scene-core` runs it.
 
 The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 0031](../adr/0031-gates-and-approvals.md) there: a held object stays `Pending` until its Approval is decided ([#2213](https://github.com/getnereus/nereus/issues/2213)).
+
+## audit-strict
+
+`--profile audit-strict` ([#2570](https://github.com/getnereus/nereus/issues/2570)) installs the audit Reef's strict Nereid `nemertes`, with no Mandate, then `nats` with its Mandate `messaging-nats` (`jetstream: "true"`) and `openbao`, the secrets Reef's default.
+
+The admin applies nemertes's Mandate, whose params name the write-once store ([nemertes](https://github.com/getnereus/nereus/tree/main/controllers/nemertes)). thetis creates the audit's Queue, and `make scene-audit` runs it.
 
 ## reference-events
 
