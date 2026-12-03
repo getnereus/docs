@@ -7716,7 +7716,7 @@
 <p>Part of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>. In this repository the components come by convention: each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, tested by <code>make test-&lt;name&gt;</code>, and each <code>lib/&lt;name&gt;/</code> with a <code>pyproject.toml</code>, with no recipe yet. In any other repository the recipe is detected (step 6).</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A git checkout: the verbs run the recipe at its root.</li>
+<li>A git checkout.</li>
 <li>Docker and the local registry <code>localhost:5111</code> for <code>build</code>: <a href="../../../start/init/">Prepare the cluster</a> creates it.</li>
 <li>For <code>deploy</code>, the delivery Reef and the Environment you deploy to.</li>
 </ul>
@@ -7827,16 +7827,18 @@
 <span class="go">make scene-core          toggle: no (controllers/triton/server.py)</span>
 </code></pre></div>
 <h3 id="6-use-it-in-any-repository">6. Use it in any repository<a class="headerlink" href="#6-use-it-in-any-repository" title="Permanent link">&para;</a></h3>
-<p>Outside Nereus the repository is one component, its recipe detected from its files by a table in the CLI (<code>recipes.toml</code>): the team's own script first (a target of a Makefile, Taskfile or justfile, a <code>package.json</code> script), else a <code>Dockerfile</code> as the build, else the command of Maven, Gradle, .NET, Python, Cargo or Go.</p>
-<p><code>--dry-run</code> prints the plan and runs nothing:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>~/src/payments
+<p>Outside Nereus the recipe comes from the files, by the CLI's table <code>recipes.toml</code>: the team's script (Makefile, Taskfile, justfile, <code>package.json</code>), else a <code>Dockerfile</code> as the build, else the command of Maven, Gradle, .NET, Python, Cargo or Go.</p>
+<p>A root with a recipe is one component; otherwise each project up to three folders down is one (<a href="https://github.com/getnereus/nereus/issues/2577">#2577</a>), its recipe run in its folder. Hidden, ignored and <code>node_modules</code>-like folders are skipped:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>~/src/shop
 <span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--list
-<span class="go">COMPONENT  PATH  BUILD           TEST           FROM</span>
-<span class="go">payments   .     docker build .  go test ./...  Dockerfile go.mod</span>
-<span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--dry-run<span class="w"> </span>--output<span class="w"> </span>json
-<span class="go">[{"component": "payments", "verb": "test", "prerequisite": null, "recipe": ["go", "test", "./..."], "from": "go.mod", "cwd": "."}]</span>
+<span class="go">COMPONENT     PATH               BUILD           TEST           FROM</span>
+<span class="go">apps-web      apps/web           npm run build   -              package.json</span>
+<span class="go">payments      services/payments  docker build .  go test ./...  Dockerfile go.mod</span>
+<span class="go">services-web  services/web       -               npm test       package.json</span>
+<span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>services/payments<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--dry-run
+<span class="go">→ go test ./...   (payments, from go.mod, in .)</span>
 </code></pre></div>
-<p>A program missing from the <code>PATH</code> is refused before anything runs.</p>
+<p>Two folders of one name are named by their paths.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>Each run writes one line to the audit journal: the verb, the component, the recipe, the duration and the result. It goes to the journal of the last <code>nereus init</code>, or to this machine's own journal when there was none:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>audit<span class="w"> </span>list

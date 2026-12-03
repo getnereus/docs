@@ -4379,7 +4379,7 @@ Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511). In thi
 
 ## Before you start
 
-- A git checkout: the verbs run the recipe at its root.
+- A git checkout.
 - Docker and the local registry `localhost:5111` for `build`: [Prepare the cluster](https://docs.getnereus.dev/start/init/) creates it.
 - For `deploy`, the delivery Reef and the Environment you deploy to.
 
@@ -4534,20 +4534,22 @@ make scene-core          toggle: no (controllers/triton/server.py)
 
 ### 6. Use it in any repository
 
-Outside Nereus the repository is one component, its recipe detected from its files by a table in the CLI (`recipes.toml`): the team's own script first (a target of a Makefile, Taskfile or justfile, a `package.json` script), else a `Dockerfile` as the build, else the command of Maven, Gradle, .NET, Python, Cargo or Go.
+Outside Nereus the recipe comes from the files, by the CLI's table `recipes.toml`: the team's script (Makefile, Taskfile, justfile, `package.json`), else a `Dockerfile` as the build, else the command of Maven, Gradle, .NET, Python, Cargo or Go.
 
-`--dry-run` prints the plan and runs nothing:
+A root with a recipe is one component; otherwise each project up to three folders down is one ([#2577](https://github.com/getnereus/nereus/issues/2577)), its recipe run in its folder. Hidden, ignored and `node_modules`-like folders are skipped:
 
 ```console
-$ cd ~/src/payments
+$ cd ~/src/shop
 $ nereus test --list
-COMPONENT  PATH  BUILD           TEST           FROM
-payments   .     docker build .  go test ./...  Dockerfile go.mod
-$ nereus test --dry-run --output json
-[{"component": "payments", "verb": "test", "prerequisite": null, "recipe": ["go", "test", "./..."], "from": "go.mod", "cwd": "."}]
+COMPONENT     PATH               BUILD           TEST           FROM
+apps-web      apps/web           npm run build   -              package.json
+payments      services/payments  docker build .  go test ./...  Dockerfile go.mod
+services-web  services/web       -               npm test       package.json
+$ cd services/payments && nereus test --dry-run
+→ go test ./...   (payments, from go.mod, in .)
 ```
 
-A program missing from the `PATH` is refused before anything runs.
+Two folders of one name are named by their paths.
 
 ## Check it worked
 
