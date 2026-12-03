@@ -10204,6 +10204,24 @@ Each digest is a write-once object, `digests/<time>.note`, in the trail's bucket
 
 ## Verifying
 
+Pin the verifier key once, away from Nereus, then check the trail against it through the Nereus API, or a copy of the two buckets' `digests/` and `segments/` with no API:
+
+```bash
+nereus audit key > audit.vkey
+nereus audit checkpoint
+nereus audit verify --vkey "$(cat audit.vkey)"
+nereus audit verify --vkey "$(cat audit.vkey)" --from-folder ./audit-copy
+```
+
+```text
+✓ The newest digest (2026-12-02T10:00:00Z) is signed by the pinned key
+✓ 37 digests chain back to the first, 4 of them empty
+✓ Every range's chain matches its digest's head: 1342 entries in 19 segments
+! 12 entries (1343 to 1354) are stored, not yet notarised
+```
+
+A copy in files keeps no versions, so `--from-folder` says the versions were not checked. The checks, in order:
+
 1. Check the newest digest's signature with the pinned verifier key.
 2. Walk `previous` back to the first digest: a digest removed or replaced breaks the walk.
 3. Check the ranges follow each other, then recompute the chain from the segments' lines and compare each range's last line with its `head`.

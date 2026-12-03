@@ -159,7 +159,7 @@ nereus config set check_interval 24h
 | `-A` | `--approve-access` |
 | `-b` | `--background`, `--build` |
 | `-c` | `--check`, `--cloud`, `--create-cluster` |
-| `-d` | `--dry-run`, `--use-device-code` |
+| `-d` | `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--default` |
 | `-E` | `--environment` |
 | `-f` | `--file`, `--follow`, `--from-file` |
@@ -167,7 +167,7 @@ nereus config set check_interval 24h
 | `-g` | `--generate-file` |
 | `-i` | `--image`, `--installation` |
 | `-j` | `--project` |
-| `-k` | `--kind` |
+| `-k` | `--kind`, `--vkey` |
 | `-l` | `--local` |
 | `-m` | `--email`, `--machine`, `--match`, `--messaging-url` |
 | `-n` | `--name`, `--namespace`, `--naming-override`, `--nereid` |

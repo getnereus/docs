@@ -1496,6 +1496,14 @@ slides:
           output: |-
             ✓ The trail's chain holds: 15 entries, head sha256:5b7a02ce
             ✓ The local journal's head (sequence 14, sha256:9c41e0d2) is in the trail
+        - comment: "With the strict Nereid: the trail against its signed digests, the key pinned (#2568)"
+          run: "nereus audit verify"
+          options: ["--vkey \"$(cat audit.vkey)\""]
+          output: |-
+            ✓ The newest digest (2026-12-02T10:00:00Z) is signed by the pinned key
+            ✓ 37 digests chain back to the first, 4 of them empty
+            ✓ Every range's chain matches its digest's head: 1342 entries in 19 segments
+            ! 12 entries (1343 to 1354) are stored, not yet notarised
     dependsOn: [audit-list]
     notes: |-
       **Each entry carries the SHA-256 of the line before** (#2385), the first one a genesis value of 64 zeros: a line changed, removed or swapped is named (`Entry 2 is missing`, `Entry 2 is out of place`). It does not stop whoever owns the machine from rewriting the whole file: that is the audit Reef's Nereids, WORM and signed checkpoints (#2173). Once handed over (#2406), it reads the trail's lines and recomputes their chain on the machine, never trusting the Nereid, then finds the local journal's head in the trail; `--local` checks the machine's journal alone.
@@ -1509,3 +1517,41 @@ slides:
         **Cada entrada carrega o SHA-256 da linha anterior** (#2385), a primeira um valor gênese de 64 zeros: uma linha alterada, removida ou trocada é nomeada (`Entry 2 is missing`, `Entry 2 is out of place`). Isso não impede quem é dono da máquina de reescrever o arquivo inteiro: isso é dos Nereids do Reef audit, WORM e checkpoints assinados (#2173). Depois da passagem (#2406), ele lê as linhas da trilha e recalcula a cadeia na máquina, sem confiar no Nereid, e acha a cabeça do journal local na trilha; `--local` verifica só o journal da máquina.
 
         **A saída é de uma execução offline**, a segunda depois de um byte da entrada 2 alterado à mão.
+
+  - name: audit-key
+    act: audit
+    topic: "audit key"
+    status: built
+    message: "The key the trail's digests are signed with, to pin away from Nereus"
+    accent: "to pin away from Nereus"
+    terminal:
+      steps:
+        - comment: "The verifier key: keep it in a file of your own, nereus audit key > audit.vkey"
+          run: "nereus audit key"
+          output: |-
+            audit.example.com/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b/digest+3f2a9c1d+AXk3pQ...
+
+            Next steps:
+
+              nereus audit key > audit.vkey
+              nereus audit verify --vkey "$(cat audit.vkey)"
+        - comment: "The newest signed digest, as it is published"
+          run: "nereus audit checkpoint"
+          output: |-
+            audit.example.com/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b
+            nereus-audit-digest v1
+            time 2026-12-02T10:00:00Z
+            range 1343 1342
+            head sha256:5b7a02ce41f0d3a8c9e27b6d10f4a5c3e8d92b71f0a6c4e3d5b8a2f9c1e07d64
+            previous sha256:9c41e0d2a7b3f5c8e1d46a2b9f0c7e3d5a8b1f4c6e2d9a0b7c3f5e8d1a4b6c29
+
+            — audit.example.com/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b/digest PyqcHR4m...
+    dependsOn: [audit-verify]
+    notes: |-
+      **The strict Nereid signs one digest per interval** (ADR 0036, #2568): a C2SP signed note, Ed25519, also when nothing was written, published to a bucket outside. `key` prints its verifier key, the next step on stderr so `nereus audit key > audit.vkey` keeps the key alone; `checkpoint` prints the newest digest. Pin the key once, away from Nereus: `verify --vkey` then trusts nothing the instance says. The format: docs/reference/audit-digest.md.
+    pt:
+      topic: "audit key"
+      message: "A chave com que os digests da trilha são assinados, para fixar longe do Nereus"
+      accent: "para fixar longe do Nereus"
+      notes: |-
+        **O Nereid estrito assina um digest por intervalo** (ADR 0036, #2568): uma signed note C2SP, Ed25519, também quando nada foi escrito, publicada num bucket de fora. `key` imprime a verifier key, o próximo passo no stderr para que `nereus audit key > audit.vkey` guarde só a chave; `checkpoint` imprime o digest mais novo. Fixe a chave uma vez, longe do Nereus: o `verify --vkey` então não confia em nada que a instância diga. O formato: docs/reference/audit-digest.md.
