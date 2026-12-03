@@ -23,6 +23,7 @@ spec:
   undercloud:
     create: false
     name: nereus
+    auditLog: true
 ---
 apiVersion: core.getnereus.dev/v1alpha1
 kind: Installation
@@ -43,6 +44,7 @@ Every key lives under `spec` of the `InitConfig` document.
 | `cloud` | `--target` | absent (`k3d`) |
 | `undercloud.create` | `--create-cluster` | `false` |
 | `undercloud.name` | `--name` | `nereus` |
+| `undercloud.auditLog` | `--audit-log`, `--no-audit-log` | `true` |
 
 `profile` is what `init` installs after core: `core` (nothing more), `internal-developer-platform` or `secrets` ([ADR 0014](../adr/0014-profiles.md), the profiles). A cloud target takes no profile yet.
 
@@ -51,6 +53,8 @@ Every key lives under `spec` of the `InitConfig` document.
 `cloud` names the Nereid of the cloud Reef whose cloud the cluster bootstraps. It is absent for a local `k3d` cluster, and it cannot be `k3d`.
 
 `undercloud.create` creates the cluster, or reuses it when it exists. `undercloud.name` is the name of the cluster to create.
+
+`undercloud.auditLog` turns on the API server's audit log on a cluster `init` creates: the body of every write to the platform's groups, never a Secret's ([#2614](https://github.com/getnereus/nereus/issues/2614)). A reused cluster keeps what it was made with.
 
 ## Installation
 

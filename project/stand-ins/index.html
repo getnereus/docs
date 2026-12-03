@@ -7489,10 +7489,6 @@
 <td><code>doris</code> reading the notes' store itself with a credential from the secrets Reef (its own issue, opened when #1106 closes)</td>
 </tr>
 <tr>
-<td>The API server's audit log (path B of the audit) is turned on for a new k3d cluster by the environment variable <code>NEREUS_K3D_AUDIT_POLICY</code>, set by <code>make scene-audit</code> (<a href="https://github.com/getnereus/nereus/issues/2570">#2570</a>)</td>
-<td><code>nereus init</code> turning it on itself (<a href="https://github.com/getnereus/nereus/issues/2614">#2614</a>)</td>
-</tr>
-<tr>
 <td>leagore's memory store (<code>STORE=memory</code>), for unit tests and <code>make scene-core</code>, which install no database: a Session and its deck last as long as the process (<a href="https://github.com/getnereus/nereus/issues/1695">#1695</a>, <a href="https://github.com/getnereus/nereus/tree/main/controllers/leagore">controllers/leagore</a>)</td>
 <td>the PostgreSQL store, a Database of the database Reef, which is what every installation runs (<code>STORE=postgres</code>)</td>
 </tr>
@@ -7789,7 +7785,7 @@
 <td>Every Nereid calling nereid-sdk's <code>events.applied()</code> where it finishes applying, and the toggle removed once the trail is the platform's</td>
 </tr>
 <tr>
-<td>Path B of the audit runs on a throwaway k3d cluster: <code>test/scene-path-b</code> sets the API server's audit flags by hand, generates the policy from every Reef the CLI knows (<code>test/path-b/policy.py</code>) and installs Vector's chart, which ships the API server's log file to the write-once store's bucket <code>path-b</code> (<a href="https://github.com/getnereus/nereus/issues/2569">#2569</a>)</td>
+<td>Path B of the audit runs on a throwaway k3d cluster: <code>nereus init</code> turns the API server's audit log on with the policy of every Reef the CLI knows (<code>nereus.audit_policy</code>, <a href="https://github.com/getnereus/nereus/issues/2614">#2614</a>), and <code>test/scene-path-b</code> installs Vector's chart, which ships the API server's log file to the write-once store's bucket <code>path-b</code> (<a href="https://github.com/getnereus/nereus/issues/2569">#2569</a>)</td>
 <td>A Nereid of the audit Reef that installs the shipper with the policy of the installed Reefs, reading AKS <code>kube-audit-admin</code> or EKS control plane logging in the clouds</td>
 </tr>
 </tbody>

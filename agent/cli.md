@@ -169,6 +169,7 @@ nereus config set check_interval 24h
 | `-j` | `--project` |
 | `-k` | `--kind`, `--vkey` |
 | `-l` | `--local` |
+| `-L` | `--audit-log` |
 | `-m` | `--email`, `--machine`, `--match`, `--messaging-url` |
 | `-n` | `--name`, `--namespace`, `--naming-override`, `--nereid` |
 | `-N` | `--display-name`, `--installation-name` |
