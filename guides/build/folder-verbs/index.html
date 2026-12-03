@@ -7743,7 +7743,7 @@
 
 <h1 id="build-test-and-deploy-from-the-folder">Build, test and deploy from the folder<a class="headerlink" href="#build-test-and-deploy-from-the-folder" title="Permanent link">&para;</a></h1>
 <p>Run the team's own recipe for a component with <code>nereus build</code>, <code>nereus test</code> and <code>nereus deploy</code>, the folder-aware verbs of <a href="../../../adr/0034-folder-aware-verbs/">ADR 0034</a>. <code>build</code> and <code>test</code> need no login, network or Reef; <code>deploy</code> runs only when the delivery Reef is installed.</p>
-<p>Part of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>. In this repository the components come by convention: each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, tested by <code>make test-&lt;name&gt;</code>, and each <code>lib/&lt;name&gt;/</code> with a <code>pyproject.toml</code>, with no recipe yet. In any other repository the recipe is detected (step 6).</p>
+<p>Part of journey <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>. Here the components come by convention: each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, tested by <code>make test-&lt;name&gt;</code> or pytest, and each <code>lib/&lt;name&gt;/</code> with a <code>pyproject.toml</code>, built by <code>uv build</code>. In any other repository the recipe is detected (step 6).</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A git checkout.</li>

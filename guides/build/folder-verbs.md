@@ -2,7 +2,7 @@
 
 Run the team's own recipe for a component with `nereus build`, `nereus test` and `nereus deploy`, the folder-aware verbs of [ADR 0034](../../adr/0034-folder-aware-verbs.md). `build` and `test` need no login, network or Reef; `deploy` runs only when the delivery Reef is installed.
 
-Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511). In this repository the components come by convention: each `controllers/<name>/` with a `Dockerfile` and a `nereid-image-<name>` make target, tested by `make test-<name>`, and each `lib/<name>/` with a `pyproject.toml`, with no recipe yet. In any other repository the recipe is detected (step 6).
+Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511). Here the components come by convention: each `controllers/<name>/` with a `Dockerfile` and a `nereid-image-<name>` make target, tested by `make test-<name>` or pytest, and each `lib/<name>/` with a `pyproject.toml`, built by `uv build`. In any other repository the recipe is detected (step 6).
 
 ## Before you start
 
