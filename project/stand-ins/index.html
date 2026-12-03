@@ -7690,8 +7690,12 @@
 <td>The sizing note of the audit volume (<a href="https://github.com/getnereus/nereus/issues/2175">#2175</a>)</td>
 </tr>
 <tr>
-<td><code>nemertes</code>, the strict Nereid of the audit Reef, keeps nothing: no write-once destination is built, so the <code>Trail</code>, every <code>Hold</code> and every <code>Export</code> it answers say <code>Ready=False</code>, <code>NoDestination</code> (<a href="https://github.com/getnereus/nereus/issues/2413">#2413</a>)</td>
-<td>The write-once destination (Azure immutable storage, S3 Object Lock), its write identity, segments and signed checkpoints: the later sub-issues of step 3 of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a></td>
+<td><code>nemertes</code>, the strict Nereid of the audit Reef, keeps only the <code>Trail</code>, only in S3 Object Lock: a <code>Hold</code> and an <code>Export</code> say <code>Ready=False</code>, <code>NotApplicable</code>, and the audit's Queue does not reach it yet (<a href="https://github.com/getnereus/nereus/issues/2567">#2567</a>)</td>
+<td>Azure immutable storage, <code>Hold</code> and <code>Export</code> from the segments, the Queue's events (<a href="https://github.com/getnereus/nereus/issues/2583">#2583</a>) and the signed digests (<a href="https://github.com/getnereus/nereus/issues/2568">#2568</a>): the later steps of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a></td>
+</tr>
+<tr>
+<td><code>nemertes</code> writes to its bucket with a stored credential: the Secret <code>nemertes-destination</code> (an access key and a secret), mounted in its Pod (<a href="https://github.com/getnereus/nereus/issues/2567">#2567</a>)</td>
+<td>The write identity ADR 0033 asks for (an IAM role, a workload identity), with the cloud slices of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a></td>
 </tr>
 <tr>
 <td>The write-once store of the audit Reef's tests is Versity Gateway on a throwaway cluster, started by <code>test/worm-store/run</code>, each bucket with a random writer kept in a Secret (<a href="https://github.com/getnereus/nereus/issues/2566">#2566</a>)</td>
