@@ -52,6 +52,10 @@ acts:
     title: "Audit"
     question: "What happened since init?"
     pt: {title: "Audit", question: "O que aconteceu desde o init?"}
+  - name: adopt
+    title: "Adopt"
+    question: "Which recipe does each component of a repository get?"
+    pt: {title: "Adopt", question: "Qual receita cada componente de um repositório recebe?"}
 
 slides:
   - name: cover
@@ -1565,3 +1569,34 @@ slides:
       accent: "para fixar longe do Nereus"
       notes: |-
         **O Nereid estrito assina um digest por intervalo** (ADR 0036, #2568): uma signed note C2SP, Ed25519, também quando nada foi escrito, publicada num bucket de fora. `key` imprime a verifier key, o próximo passo no stderr para que `nereus audit key > audit.vkey` guarde só a chave; `checkpoint` imprime o digest mais novo. Fixe a chave uma vez, longe do Nereus: o `verify --vkey` então não confia em nada que a instância diga. O formato: docs/reference/audit-digest.md.
+
+  - name: adopt
+    act: adopt
+    topic: "adopt"
+    status: built
+    message: "Every component's recipes, and a skeleton only for what has none"
+    accent: "a skeleton only for what has none"
+    terminal:
+      steps:
+        - comment: "In the repository: what nereus build and test would run, and the one gap"
+          run: "nereus adopt"
+          output: |-
+            COMPONENT  VERB   RECIPE           FROM
+            api        build  npm run build    package.json
+                       test   npm test         package.json
+            worker     build  docker build .   Dockerfile
+                       test   no recipe found  written to .nereus/config.yaml
+            ✓ .nereus/config.yaml: 1 component to fill
+
+            Next steps:
+
+              edit .nereus/config.yaml
+              git add .nereus/.gitignore .nereus/config.yaml
+    notes: |-
+      **The declaration next to the code lists only the exceptions** (ADR 0037, #2612): `adopt` prints each component found by convention, by detection or by `.nereus/config.yaml`, with the file each recipe comes from, and writes a commented skeleton only for a verb with no recipe, or a folder of `controllers/` or `lib/` the convention left out. An entry the file has is never overwritten, a second run adds nothing, and `--dry-run` writes nothing; with no gap it writes no file. The skeleton is a comment, so the file still reads until the team fills it.
+    pt:
+      topic: "adopt"
+      message: "As receitas de cada componente, e um esqueleto só para o que não tem nenhuma"
+      accent: "um esqueleto só para o que não tem nenhuma"
+      notes: |-
+        **A declaração ao lado do código lista só as exceções** (ADR 0037, #2612): o `adopt` imprime cada componente achado por convenção, por detecção ou pelo `.nereus/config.yaml`, com o arquivo de onde vem cada receita, e escreve um esqueleto comentado só para um verbo sem receita, ou uma pasta de `controllers/` ou `lib/` que a convenção deixou de fora. Uma entrada que o arquivo tem nunca é sobrescrita, uma segunda execução não acrescenta nada, e o `--dry-run` não escreve nada; sem lacuna, nenhum arquivo é escrito. O esqueleto é um comentário, então o arquivo continua legível até o time preenchê-lo.
