@@ -45,6 +45,7 @@ Each Nereid comes after the Nereids of the Reefs it requires. With this profile 
 - **Authentication:** Nereid `keycloak`, its Database `keycloak` and Mandate `keycloak` ([Turn on authentication](../guides/access/authentication.md)); Nereid `pronoe` and its Mandate `pronoe`, not the default, which serve the machine token exchange the Nereus API delegates ([#2395](https://github.com/getnereus/nereus/issues/2395)).
 - **The entrance:** the Gateway API CRDs, Istio through the release Reef and the Gateway `istio-system/ingress` ([#951](https://github.com/getnereus/nereus/issues/951)).
 - **Portal:** Nereid and Mandate `nereus-portal`, after the entrance ([#896](https://github.com/getnereus/nereus/issues/896)).
+- **Notifications:** Nereid and Mandate `webpush`, after the portal: each Notification is pushed to its person's devices, and the contact of the VAPID key is the portal's `publicUrl` when it is https (a local k3d's is not: the Nereid is Ready with the reason `NoContact` and pushes nothing until a `contact` param is set) ([#2223](https://github.com/getnereus/nereus/issues/2223)).
 - **Metrics:** Nereid and Mandate `victoriametrics` ([Collect metrics](../guides/reefs/metrics.md)).
 - **Environment:** Nereid and Mandate `vcluster` ([#827](https://github.com/getnereus/nereus/issues/827)).
 - **Catalog and delivery:** Nereids `catalog` and `kubernetes` ([Follow the golden path](../guides/reefs/golden-path.md)).
