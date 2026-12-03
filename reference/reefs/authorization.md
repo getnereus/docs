@@ -32,6 +32,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus authorization approval list`](../../specs/cli/reefs/authorization.html#approval-list) The approver sees what waits for a decision
 - [`nereus authorization approval approve staging-create-7f3a`](../../specs/cli/reefs/authorization.html#approval-approve) Approving lifts the hold, and the Nereid provisions
 - [`nereus authorization approval reject staging-create-7f3a`](../../specs/cli/reefs/authorization.html#approval-reject) Rejecting keeps the history, and provisions nothing
+- [`nereus authorization approval get staging-create-7f3a`](../../specs/cli/reefs/authorization.html#approval-watch) Watch follows a request to its outcome
 - [`nereus authorization can-i create environment/environments`](../../specs/cli/reefs/authorization.html#can-i-may-ask) No, but Bruno may ask
 
 ## Examples
@@ -463,6 +464,21 @@ nereus authorization approval reject staging-create-7f3a \
 
 ``` { .text .output title="output" }
 ✓ authorization/approvals/staging-create-7f3a rejected; environment/environments/staging will not be provisioned
+```
+
+### approval-watch
+
+Bruno follows his request: a line per phase, until it is provisioned.
+
+```bash
+nereus authorization approval get staging-create-7f3a \
+  --watch
+```
+
+``` { .text .output title="output" }
+staging-create-7f3a   environment/environments/staging   Pending
+staging-create-7f3a   environment/environments/staging   Approved
+staging-create-7f3a   environment/environments/staging   Provisioned
 ```
 
 ### can-i-may-ask

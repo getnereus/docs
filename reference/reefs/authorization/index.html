@@ -3608,6 +3608,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#approval-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        approval-watch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#can-i-may-ask" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8136,6 +8147,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#approval-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        approval-watch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#can-i-may-ask" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8233,6 +8255,8 @@
   Approving lifts the hold, and the Nereid provisions</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#approval-reject"><code>nereus authorization approval reject staging-create-7f3a</code></a><br>
   Rejecting keeps the history, and provisions nothing</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#approval-watch"><code>nereus authorization approval get staging-create-7f3a</code></a><br>
+  Watch follows a request to its outcome</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#can-i-may-ask"><code>nereus authorization can-i create environment/environments</code></a><br>
   No, but Bruno may ask</li>
 </ul>
@@ -8497,6 +8521,15 @@ staging-create-7f3a  environment/environments/staging  create  bruno         ref
 <span class="w">  </span>--reason<span class="w"> </span><span class="s2">"use the shared staging"</span>
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authorization/approvals/staging-create-7f3a rejected; environment/environments/staging will not be provisioned
+</code></pre></div>
+<h3 id="approval-watch">approval-watch<a class="headerlink" href="#approval-watch" title="Permanent link">&para;</a></h3>
+<p>Bruno follows his request: a line per phase, until it is provisioned.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>get<span class="w"> </span>staging-create-7f3a<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--watch
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>staging-create-7f3a   environment/environments/staging   Pending
+staging-create-7f3a   environment/environments/staging   Approved
+staging-create-7f3a   environment/environments/staging   Provisioned
 </code></pre></div>
 <h3 id="can-i-may-ask">can-i-may-ask<a class="headerlink" href="#can-i-may-ask" title="Permanent link">&para;</a></h3>
 <p>The answer to create is still no, and says who decides.</p>

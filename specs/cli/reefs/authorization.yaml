@@ -1060,6 +1060,36 @@ slides:
 
         **Quem pediu é avisado** pelo Reef de mensagens, com o motivo que o aprovador deu.
 
+  - name: approval-watch
+    act: gates
+    topic: "approval get --watch"
+    status: built
+    issue: 2217
+    message: "Watch follows a request to its outcome"
+    accent: "its outcome"
+    terminal:
+      steps:
+        - comment: "Bruno follows his request: a line per phase, until it is provisioned"
+          run: "nereus authorization approval get staging-create-7f3a"
+          options: ["--watch"]
+          output: |-
+            staging-create-7f3a   environment/environments/staging   Pending
+            staging-create-7f3a   environment/environments/staging   Approved
+            staging-create-7f3a   environment/environments/staging   Provisioned
+    dependsOn: [approval-approve]
+    notes: |-
+      **Any held kind is followed,** because the line comes from the Approval, not from the kind's own `get`. Exit code 0 on `Provisioned`; 1 on `Rejected`, `Expired`, a provisioning that failed (the `Provisioned` condition's reason `ProvisioningFailed`, with the target's own reason and message), a target that ended (reason `Ended`: it expired, is terminating or was deleted) or a request removed mid-watch, with why; 2 when `--timeout` (seconds, 600 by default) ends the wait. A 5xx or an unreachable API is waited out until then.
+
+      **`nereus environment get staging --watch` goes through `Pending`** (`WaitingApproval`) without stopping, and ends on `Ready` (exit 0), or on `Failed`, `Rejected`, `Expired` or `ApprovalMissing` (exit 1).
+    pt:
+      topic: "approval get --watch"
+      message: "O watch acompanha o pedido até o desfecho"
+      accent: "até o desfecho"
+      notes: |-
+        **Qualquer kind retido é acompanhado,** porque a linha vem da Approval, não do `get` do próprio kind. Código de saída 0 em `Provisioned`; 1 em `Rejected`, `Expired`, um provisionamento que falhou (o motivo `ProvisioningFailed` da condição `Provisioned`, com o motivo e a mensagem do próprio alvo), um alvo que terminou (motivo `Ended`: expirou, está sendo removido ou foi apagado) ou um pedido removido durante o watch, dizendo por quê; 2 quando o `--timeout` (segundos, 600 por padrão) encerra a espera. Um 5xx ou uma API inalcançável é esperado até lá.
+
+        **`nereus environment get staging --watch` passa por `Pending`** (`WaitingApproval`) sem parar, e termina em `Ready` (saída 0), ou em `Failed`, `Rejected`, `Expired` ou `ApprovalMissing` (saída 1).
+
   - name: can-i-may-ask
     act: gates
     topic: "can-i, may ask"
