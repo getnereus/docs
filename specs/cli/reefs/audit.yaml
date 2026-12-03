@@ -70,16 +70,16 @@ slides:
         - comment: "The installation's one Trail, answered by the reference Nereid"
           run: "nereus audit trail list"
           output: |-
-            NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER
-            default  reference-audit  True   0         -     -
+            NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
+            default  reference-audit  True   0         -     -            -
     notes: |-
-      **SEQUENCE and HEAD are the last entry the trail holds; HANDED OVER is the last line of the CLI's journal the Nereid took over**, with that line's hash. The reference Nereid keeps no trail: sequence 0, no head, nothing handed over, and the local journal holds every entry. Through the Nereus API only, for a person in nereus-admins.
+      **SEQUENCE and HEAD are the last entry the trail holds; HANDED OVER is the last line of the CLI's journal the Nereid took over**, with that line's hash. STORE says where the Nereid's store stands: `kept`, or while nemertes's store does not answer, its spill (#2621). The reference Nereid keeps no trail: sequence 0, no head, nothing handed over, `-` in STORE, and the local journal holds every entry. Through the Nereus API only, for a person in nereus-admins.
     pt:
       topic: "audit trail list"
       message: "O list mostra quem guarda a trilha e até onde ela vai"
       accent: "até onde ela vai"
       notes: |-
-        **SEQUENCE e HEAD são a última entrada que a trilha tem; HANDED OVER é a última linha do journal da CLI que o Nereid assumiu**, com o hash dessa linha. O Nereid de referência não guarda trilha: sequence 0, sem head, nada passado, e o journal local tem cada entrada. Só pela Nereus API, para uma pessoa em nereus-admins.
+        **SEQUENCE e HEAD são a última entrada que a trilha tem; HANDED OVER é a última linha do journal da CLI que o Nereid assumiu**, com o hash dessa linha. STORE diz onde está o store do Nereid: `kept`, ou, enquanto o store do nemertes não responde, o seu spill (#2621). O Nereid de referência não guarda trilha: sequence 0, sem head, nada passado, `-` em STORE, e o journal local tem cada entrada. Só pela Nereus API, para uma pessoa em nereus-admins.
 
   - name: trail-get
     act: trail
@@ -93,17 +93,26 @@ slides:
         - comment: "The Trail default"
           run: "nereus audit trail get default"
           output: |-
-            NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER
-            default  reference-audit  True   0         -     -
+            NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
+            default  reference-audit  True   0         -     -            -
+        - comment: "nemertes, its store down: the audit's Queue spills to its volume"
+          run: "nereus audit trail get default"
+          output: |-
+            NAME     NEREID    READY  SEQUENCE  HEAD             HANDED OVER           STORE
+            default  nemertes  False  1342      sha256:5b7a02ce  14 (sha256:9c41e0d2)  unreachable 2h13m: 4120 entries spilled to the volume (12 MiB of 1 GiB)
     dependsOn: [trail-list]
     notes: |-
-      **No create and no delete:** the Trail is made with the Reef and never deleted by a person: the cluster refuses its delete, kubectl's included (#2405). `apply`, for the retention, comes with the Reef's own Nereid (#2386); `--output yaml` prints the whole object. With `apseudes`, the Reef's permissive Nereid (#2405), the row reads `default  apseudes  False  0  -  -` until the hand-over (reason `AwaitingHandOver`); once it keeps the trail, `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)`.
+      **No create and no delete:** the Trail is made with the Reef and never deleted by a person: the cluster refuses its delete, kubectl's included (#2405). `apply`, for the retention, comes with the Reef's own Nereid (#2386); `--output yaml` prints the whole object. With `apseudes`, the Reef's permissive Nereid (#2405), the row reads `default  apseudes  False  0  -  -  -` until the hand-over (reason `AwaitingHandOver`); once it keeps the trail, `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)  kept`.
+
+      **While nemertes's store does not answer** (#2621), the Queue spills to its volume, reason `Spilling`: SEQUENCE and HEAD stay the store's, which the notary signs, and no digest is signed meanwhile. Once the store answers, STORE reads `answers again: 2000 spilled entries left to write (6 MiB of 1 GiB)`, then `kept: the 4120 spilled entries written as 3 segments`; a full volume reads `the volume is full (1 GiB of 1 GiB), the Queue holds the rest`. `--output json` shows `status.spill` and `status.lastSpill`.
     pt:
       topic: "audit trail get"
       message: "O get mostra uma Trail nas mesmas colunas"
       accent: "as mesmas colunas"
       notes: |-
-        **Sem create e sem delete:** a Trail é feita com o Reef e nunca apagada por uma pessoa: o cluster recusa o delete, também o do kubectl (#2405). O `apply`, para a retenção, vem com o Nereid do próprio Reef (#2386); `--output yaml` imprime o objeto inteiro. Com o `apseudes`, o Nereid permissivo do Reef (#2405), a linha mostra `default  apseudes  False  0  -  -` até a passagem (motivo `AwaitingHandOver`); quando ele guarda a trilha, `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)`.
+        **Sem create e sem delete:** a Trail é feita com o Reef e nunca apagada por uma pessoa: o cluster recusa o delete, também o do kubectl (#2405). O `apply`, para a retenção, vem com o Nereid do próprio Reef (#2386); `--output yaml` imprime o objeto inteiro. Com o `apseudes`, o Nereid permissivo do Reef (#2405), a linha mostra `default  apseudes  False  0  -  -  -` até a passagem (motivo `AwaitingHandOver`); quando ele guarda a trilha, `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)  kept`.
+
+        **Enquanto o store do nemertes não responde** (#2621), a Queue transborda para o volume dele, motivo `Spilling`: SEQUENCE e HEAD seguem as do store, que o notary assina, e nenhum digest é assinado nesse meio tempo. Quando o store volta, STORE mostra `answers again: 2000 spilled entries left to write (6 MiB of 1 GiB)`, depois `kept: the 4120 spilled entries written as 3 segments`; um volume cheio mostra `the volume is full (1 GiB of 1 GiB), the Queue holds the rest`. `--output json` mostra `status.spill` e `status.lastSpill`.
 
   - name: hold-apply
     act: hold

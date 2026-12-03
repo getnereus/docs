@@ -26,8 +26,8 @@ nereus audit trail list
 ```
 
 ``` { .text .output title="output" }
-NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER
-default  reference-audit  True   0         -     -
+NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
+default  reference-audit  True   0         -     -            -
 ```
 
 ### trail-get
@@ -39,8 +39,8 @@ nereus audit trail get default
 ```
 
 ``` { .text .output title="output" }
-NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER
-default  reference-audit  True   0         -     -
+NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
+default  reference-audit  True   0         -     -            -
 ```
 
 ### hold-apply

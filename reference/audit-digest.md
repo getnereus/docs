@@ -28,7 +28,7 @@ previous sha256:9c41e0d27a3b5c8e1f4a6d9b2c5e8f1a3d6b9c2e5f8a1d4b7c0e3f6a9d2b5c8e
 
 - **An empty interval** is `range <n+1> <n>`, repeating the previous `head`. The first digest's `previous` is `sha256:` and 64 zeros.
 - **A line's hash** is the SHA-256 of the line as written, without its newline, as the trail's `previoushash` ([The audit journal](audit-journal.md)).
-- **An interval nemertes missed** (it was down) gets no digest afterwards: the next digest covers every line since the last one, and the gap in `time` stays visible.
+- **An interval nemertes missed** (it was down, or its store did not answer while the audit's Queue spilled to its volume, [#2621](https://github.com/getnereus/nereus/issues/2621)) gets no digest afterwards: the next digest covers every line since the last one, and the gap in `time` stays visible.
 
 ## The key
 
