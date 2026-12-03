@@ -7752,7 +7752,7 @@
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-see-what-a-verb-offers">1. See what a verb offers<a class="headerlink" href="#1-see-what-a-verb-offers" title="Permanent link">&para;</a></h3>
-<p><code>--list</code> runs nothing: inside a component's folder it shows that component, elsewhere in the checkout every one, and <code>--output json</code> gives the same list to an agent:</p>
+<p><code>--list</code> runs nothing: inside a component's folder it shows that one, elsewhere every one; <code>--output json</code> serves an agent:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>controllers/euagore
 <span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>--list
 <span class="go">COMPONENT  PATH                 BUILD                                         TEST  FROM</span>
@@ -7804,7 +7804,7 @@
 
 <span class="go">  nereus build --list</span>
 </code></pre></div>
-<p>A verb or a kind of the Reef of the same name keeps reaching it: <code>nereus build list</code> still lists the build Reef's Builds. A component whose name is also one of those words is reached by its path or by <code>--component</code>.</p>
+<p>A verb or kind of the Reef of the same name keeps reaching it (<code>nereus build list</code>); a component of that name is reached by its path or <code>--component</code>.</p>
 <h3 id="3-test-it">3. Test it<a class="headerlink" href="#3-test-it" title="Permanent link">&para;</a></h3>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>triton
 <span class="go">→ make test-triton</span>
@@ -7868,6 +7868,7 @@
 <span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>services/payments<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--dry-run
 <span class="go">→ go test ./...   (payments, from go.mod, in .)</span>
 </code></pre></div>
+<p>An exception goes to <code>.nereus/config.yaml</code> at the root, committed: <code>components.&lt;name&gt;</code> with <code>path</code> and <code>build</code> or <code>test</code>, ranked first (<a href="../../../adr/0037-declaration-next-to-code/">ADR 0037</a>).</p>
 <p>Two folders of one name are named by their paths.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>Each run writes one line to the audit journal: the verb, the component, the recipe, the duration and the result. It goes to the journal of the last <code>nereus init</code>, or to this machine's own journal when there was none:</p>

@@ -14,7 +14,7 @@ Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511). Here t
 
 ### 1. See what a verb offers
 
-`--list` runs nothing: inside a component's folder it shows that component, elsewhere in the checkout every one, and `--output json` gives the same list to an agent:
+`--list` runs nothing: inside a component's folder it shows that one, elsewhere every one; `--output json` serves an agent:
 
 ```console
 $ cd controllers/euagore
@@ -85,7 +85,7 @@ Next steps:
   nereus build --list
 ```
 
-A verb or a kind of the Reef of the same name keeps reaching it: `nereus build list` still lists the build Reef's Builds. A component whose name is also one of those words is reached by its path or by `--component`.
+A verb or kind of the Reef of the same name keeps reaching it (`nereus build list`); a component of that name is reached by its path or `--component`.
 
 ### 3. Test it
 
@@ -175,6 +175,8 @@ services-web  services/web       -               npm test       package.json
 $ cd services/payments && nereus test --dry-run
 → go test ./...   (payments, from go.mod, in .)
 ```
+
+An exception goes to `.nereus/config.yaml` at the root, committed: `components.<name>` with `path` and `build` or `test`, ranked first ([ADR 0037](../../adr/0037-declaration-next-to-code.md)).
 
 Two folders of one name are named by their paths.
 

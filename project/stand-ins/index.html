@@ -7789,10 +7789,6 @@
 <td>Every Nereid calling nereid-sdk's <code>events.applied()</code> where it finishes applying, and the toggle removed once the trail is the platform's</td>
 </tr>
 <tr>
-<td>The folder-aware verbs find their components by a convention in the CLI, <code>workspace.components()</code>: each <code>controllers/&lt;name&gt;/</code> with a <code>Dockerfile</code> and a <code>nereid-image-&lt;name&gt;</code> make target, its recipes the make targets <code>nereid-image-&lt;name&gt;</code> and <code>test-&lt;name&gt;</code>, its catalog Workload its own name; in a repository with neither <code>controllers/</code> nor <code>lib/</code>, the repository itself, its recipes detected from its files by the table <code>recipes.toml</code> (<a href="https://github.com/getnereus/nereus/issues/2512">#2512</a>, <a href="https://github.com/getnereus/nereus/issues/2521">#2521</a>, <a href="https://github.com/getnereus/nereus/issues/2563">#2563</a>, <a href="../../adr/0034-folder-aware-verbs/">ADR 0034</a>)</td>
-<td>The declaration next to the code, the catalog's <code>Workload</code> and <code>Package</code> plus one recipe field, read by the CLI (step 4 of <a href="https://github.com/getnereus/nereus/issues/2511">#2511</a>)</td>
-</tr>
-<tr>
 <td>Path B of the audit runs on a throwaway k3d cluster: <code>test/scene-path-b</code> sets the API server's audit flags by hand, generates the policy from every Reef the CLI knows (<code>test/path-b/policy.py</code>) and installs Vector's chart, which ships the API server's log file to the write-once store's bucket <code>path-b</code> (<a href="https://github.com/getnereus/nereus/issues/2569">#2569</a>)</td>
 <td>A Nereid of the audit Reef that installs the shipper with the policy of the installed Reefs, reading AKS <code>kube-audit-admin</code> or EKS control plane logging in the clouds</td>
 </tr>
