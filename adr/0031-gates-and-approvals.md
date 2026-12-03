@@ -95,6 +95,7 @@ status:
 | an `Approval`'s `spec`, its `decisions[]` included | the Nereus API |
 | the held object's `status` and finalizers, while the hold is on | the gate Nereid |
 | the held object's `status`, once the hold is lifted | the kind's own Nereid, as usual |
+| the `status.phase` and `status.nereid` the gate wrote, once the hold is lifted | the gate Nereid, which may only remove them (#2602, owner 2026-12-03) |
 | an `Approval`'s `status` | the gate Nereid |
 
 **The gate Nereid** is the Nereid of the `authorization` Reef's default Mandate (the `openfga` Nereid in an install, the reference Nereid in `make scene-core`). While the hold is on it writes the held object's `status.phase: Pending` and the condition `Ready=False`, reason `WaitingApproval`, with a message that names the Approval and who may approve (with no list: `whoever may create environment/environments at project/payments`). After a rejection it writes `phase: Rejected`, `Ready=False`, reason `Rejected`; at expiry `phase: Expired`, reason `Expired`. Once the hold is lifted it stops writing the object and follows its `Ready` into the Approval's `Provisioned` condition, which the notifications read.
@@ -171,7 +172,7 @@ One ValidatingAdmissionPolicy for every Reef kind (the groups `*.getnereus.dev`)
 
 ## Consequences
 
-- The `authorization` Reef gains `Gate` and `Approval`, and its Nereid gains a second job: the gate Nereid, the first Nereid that writes the status of objects of other Reefs, and only while they are held.
+- The `authorization` Reef gains `Gate` and `Approval`, and its Nereid gains a second job: the gate Nereid, the first Nereid that writes the status of objects of other Reefs, and only while they are held. After the hold, the gate Nereid may only remove the `status.phase` and `status.nereid` it wrote (#2602, owner 2026-12-03).
 - ADR 0005 holds with one handover: while the hold is on, the gate Nereid is the one writer of the held object's `status`; the kind's own Nereid writes it from the moment the hold is lifted.
 - ADR 0013 gains the right `request` and the commands `approve` and `reject` of the `approval` kind.
 - Every Nereid moves to an SDK that skips held objects (step 3 of #2117); a Nereid outside the SDK that ignores the hold could still act outside the cluster before trying to write. The admission refuses any trace of it in the cluster, step 3's conformance test catches it before install, and #894 and #86 narrow it further.

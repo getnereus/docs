@@ -7914,6 +7914,10 @@
 <td>the kind's own Nereid, as usual</td>
 </tr>
 <tr>
+<td>the <code>status.phase</code> and <code>status.nereid</code> the gate wrote, once the hold is lifted</td>
+<td>the gate Nereid, which may only remove them (#2602, owner 2026-12-03)</td>
+</tr>
+<tr>
 <td>an <code>Approval</code>'s <code>status</code></td>
 <td>the gate Nereid</td>
 </tr>
@@ -7979,7 +7983,7 @@ $ nereus authorization gate create payments-environments \
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The <code>authorization</code> Reef gains <code>Gate</code> and <code>Approval</code>, and its Nereid gains a second job: the gate Nereid, the first Nereid that writes the status of objects of other Reefs, and only while they are held.</li>
+<li>The <code>authorization</code> Reef gains <code>Gate</code> and <code>Approval</code>, and its Nereid gains a second job: the gate Nereid, the first Nereid that writes the status of objects of other Reefs, and only while they are held. After the hold, the gate Nereid may only remove the <code>status.phase</code> and <code>status.nereid</code> it wrote (#2602, owner 2026-12-03).</li>
 <li>ADR 0005 holds with one handover: while the hold is on, the gate Nereid is the one writer of the held object's <code>status</code>; the kind's own Nereid writes it from the moment the hold is lifted.</li>
 <li>ADR 0013 gains the right <code>request</code> and the commands <code>approve</code> and <code>reject</code> of the <code>approval</code> kind.</li>
 <li>Every Nereid moves to an SDK that skips held objects (step 3 of #2117); a Nereid outside the SDK that ignores the hold could still act outside the cluster before trying to write. The admission refuses any trace of it in the cluster, step 3's conformance test catches it before install, and #894 and #86 narrow it further.</li>
