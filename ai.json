@@ -565,6 +565,11 @@
       "md": "project/stand-ins.md",
       "title": "Stand-ins"
     },
+    "reference/audit-digest/": {
+      "goal": "Read, write or verify the signed digests the strict audit Nereid publishes, from this page alone",
+      "md": "reference/audit-digest.md",
+      "title": "The audit digest"
+    },
     "reference/audit-journal/": {
       "goal": "Find, read and verify the audit journal init starts on the machine that runs it",
       "md": "reference/audit-journal.md",

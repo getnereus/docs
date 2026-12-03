@@ -4172,7 +4172,7 @@ scripts/nereid/new --reef edge --tool caddy
 ✓ controllers/caddy/ created from templates/nereid (copier 9.19.1)
   server.py            the reconcile loop on nereid-sdk, Ready, status.kinds, GET /metrics, the commands' HTTP server
   kube.py              the Kubernetes API, standard library
-  requirements.txt     nereid-sdk==0.12.0 (#754), pinned
+  requirements.txt     nereid-sdk==0.13.0 (#754), pinned
   Dockerfile           edge-caddy-controller, nereid-sdk from the build context (#741)
   README.md            what the Nereid does, and what every Nereid must do
   test_server.py       the loop's tests, a failing pass counted with its reason
@@ -10134,6 +10134,65 @@ The chain shows a change in the middle of the file. It does not stop whoever own
 The proof against that is the journey's next steps ([#2173](https://github.com/getnereus/nereus/issues/2173)): the `audit` Reef's Nereids taking the journal over ([#2386](https://github.com/getnereus/nereus/issues/2386)), WORM storage and signed checkpoints.
 
 Each append takes an exclusive lock on the file: a second run that cannot take it within 5 seconds fails and says so, and never writes out of order.
+
+# The audit digest
+
+Source: https://docs.getnereus.dev/reference/audit-digest.md
+
+`nemertes`, the strict Nereid of the audit Reef, signs one digest of the trail per interval and publishes it outside the trail ([ADR 0036](https://docs.getnereus.dev/adr/0036-audit-notary/), [#2568](https://github.com/getnereus/nereus/issues/2568)). This page is the format, so a verifier can be written without Nereus's code.
+
+## The note
+
+A digest is a [C2SP signed note](https://c2sp.org/signed-note) signed with Ed25519: the text, a blank line, and one signature line.
+
+```text
+audit.example.com/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b
+nereus-audit-digest v1
+time 2026-12-02T10:00:00Z
+range 1201 1342
+head sha256:5b7a02ce3f1d9a8e0c6b4f2a7d9e1c3b5a7f9e2d4c6b8a0f1e3d5c7b9a2e4f6d
+previous sha256:9c41e0d27a3b5c8e1f4a6d9b2c5e8f1a3d6b9c2e5f8a1d4b7c0e3f6a9d2b5c8e
+
+— audit.example.com/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b/digest Uq3f9wAbC0dEfGh...
+```
+
+| Line | Value |
+|---|---|
+| origin | `audit.<domain>/installations/<installation id>`, the `subject` of the trail's first line |
+| `nereus-audit-digest v1` | the format and its version; never a decimal, so the note never parses as a [tlog-checkpoint](https://c2sp.org/tlog-checkpoint) |
+| `time` | the interval's end, UTC, a multiple of the interval since the Unix epoch |
+| `range <first> <last>` | the trail's sequences written since the previous digest |
+| `head` | `sha256:` and the hash of line `<last>`, the chain's head at `time` |
+| `previous` | `sha256:` and the hash of the previous note's bytes, its signature line included |
+
+- **An empty interval** is `range <n+1> <n>`, repeating the previous `head`. The first digest's `previous` is `sha256:` and 64 zeros.
+- **A line's hash** is the SHA-256 of the line as written, without its newline, as the trail's `previoushash` ([The audit journal](https://docs.getnereus.dev/reference/audit-journal/)).
+- **An interval nemertes missed** (it was down) gets no digest afterwards: the next digest covers every line since the last one, and the gap in `time` stays visible.
+
+## The key
+
+The key's name is the origin and `/digest`. The verifier key is the C2SP form: the name, the key hash and the public key.
+
+```text
+audit.example.com/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b/digest+3f2a9c1d+AXk3pQ...
+```
+
+- **The key hash** is the first 4 bytes of SHA-256 of the name, a newline, the byte `0x01` and the 32-byte public key; 8 hex digits in the verifier key.
+- **The signature line** is `— <name> ` and the base64 of the 4-byte key hash followed by the 64-byte Ed25519 signature of the text.
+
+## Where they are
+
+Each digest is a write-once object, `digests/<time>.note`, in the trail's bucket (locked as the segments are, [nemertes](https://github.com/getnereus/nereus/tree/main/controllers/nemertes)) and in the bucket the Mandate's param `publish` names, with its own credential.
+
+## Verifying
+
+1. Check the newest digest's signature with the pinned verifier key.
+2. Walk `previous` back to the first digest: a digest removed or replaced breaks the walk.
+3. Check the ranges follow each other, then recompute the chain from the segments' lines and compare each range's last line with its `head`.
+4. A second version or a delete marker on any segment or digest is tampering: the store kept an overwrite.
+5. Lines after the newest digest are stored, not yet notarised: up to one interval, protected by the write-once store alone.
+
+The CLI's verifier is `cli/src/nereus/audit_digest.py`; a test checks it against a note of Go's [`golang.org/x/mod/sumdb/note`](https://pkg.go.dev/golang.org/x/mod/sumdb/note), an implementation that is not Nereus's.
 
 # The feature toggles
 

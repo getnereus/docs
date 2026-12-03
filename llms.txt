@@ -98,6 +98,7 @@
 - [The installation](https://docs.getnereus.dev/reference/installation.md): The installation's name, id and alias, and the rules that keep them
 - [What init does](https://docs.getnereus.dev/reference/init.md): What nereus init does, step by step, and what it leaves behind
 - [The audit journal](https://docs.getnereus.dev/reference/audit-journal.md): Find, read and verify the audit journal init starts on the machine that runs it
+- [The audit digest](https://docs.getnereus.dev/reference/audit-digest.md): Read, write or verify the signed digests the strict audit Nereid publishes, from this page alone
 - [The feature toggles](https://docs.getnereus.dev/reference/feature-toggles.md): The ConfigMap nereus-features, the toggles the Nereus API reads from it and how to switch one
 - [The profiles](https://docs.getnereus.dev/reference/profiles.md): The built-in profiles, what each installs, and how to apply one on a running installation
 - [Reefs and Nereids](https://docs.getnereus.dev/reference/reefs-and-nereids.md): How the CLI applies, lists and deletes a Reef and a Nereid, and the objects behind them

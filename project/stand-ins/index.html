@@ -2969,6 +2969,8 @@
       
         
       
+        
+      
     
     
     
@@ -4015,6 +4017,41 @@
     
   
     The audit journal
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/audit-digest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The audit digest
   
 
     
@@ -7691,7 +7728,11 @@
 </tr>
 <tr>
 <td><code>nemertes</code>, the strict Nereid of the audit Reef, keeps only the <code>Trail</code>, only in S3 Object Lock: a <code>Hold</code> and an <code>Export</code> say <code>Ready=False</code>, <code>NotApplicable</code>, and the audit's Queue does not reach it yet (<a href="https://github.com/getnereus/nereus/issues/2567">#2567</a>)</td>
-<td>Azure immutable storage, <code>Hold</code> and <code>Export</code> from the segments, the Queue's events (<a href="https://github.com/getnereus/nereus/issues/2583">#2583</a>) and the signed digests (<a href="https://github.com/getnereus/nereus/issues/2568">#2568</a>): the later steps of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a></td>
+<td>Azure immutable storage, <code>Hold</code> and <code>Export</code> from the segments, the Queue's events (<a href="https://github.com/getnereus/nereus/issues/2583">#2583</a>): the later steps of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a></td>
+</tr>
+<tr>
+<td><code>nemertes</code> publishes its signed digests to a second bucket of the same store, and signs them with an Ed25519 key in the Secret <code>nemertes-signing</code> (<a href="https://github.com/getnereus/nereus/issues/2568">#2568</a>)</td>
+<td>An account other people administer (<a href="https://github.com/getnereus/nereus/issues/241">#241</a>) and a cloud KMS key that never leaves it (ADR 0036)</td>
 </tr>
 <tr>
 <td><code>nemertes</code> writes to its bucket with a stored credential: the Secret <code>nemertes-destination</code> (an access key and a secret), mounted in its Pod (<a href="https://github.com/getnereus/nereus/issues/2567">#2567</a>)</td>
