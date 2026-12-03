@@ -7811,6 +7811,9 @@ SEQUENCE  TIME                  TYPE                                       ACTOR
 </code></pre></div>
 <p>The API's <code>GET /metrics</code> counts every write it began with no event: <code>nereus_api_writes_unaudited_total{reason="toggle_off|no_credential|no_kind"}</code>.</p>
 <p>The events are switched by the feature toggle <code>api-write-events</code>, off by default (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>): switched off, a write emits nothing and carries no correlation id.</p>
+<p>While a write runs, every Kubernetes call the API makes for it carries the header <code>Audit-ID</code> (<a href="https://github.com/getnereus/nereus/issues/2622">#2622</a>). Its value is the write's audit id, a uuid4 the API makes per write, and the write's events carry it in <code>data.auditid</code>.</p>
+<p>The API server keeps that header as the audit Event's <code>auditID</code>, at every level and verb. Path B's events then join the trail's <code>data.auditid</code>, deletes and Secrets included.</p>
+<p>The audit id is never the correlation id: a client chooses that one and can send it on two writes, which would make their <code>auditID</code>s collide.</p>
 <p>The Nereid that applies the object then emits <code>applied</code>, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored (<a href="https://github.com/getnereus/nereus/issues/2509">#2509</a>).</p>
 <p>It is switched by the toggle <code>nereid-applied-events</code>, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.</p>
 <p>A change made outside the API, a <code>kubectl edit</code>, has no correlation id (<a href="https://github.com/getnereus/nereus/issues/2543">#2543</a>). The object keeps the last request's annotation, so the Nereid reads its <code>managedFields</code>: the id counts only when the API's write (<code>nereus-api</code>) made the spec.</p>

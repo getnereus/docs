@@ -141,6 +141,12 @@ The API's `GET /metrics` counts every write it began with no event: `nereus_api_
 
 The events are switched by the feature toggle `api-write-events`, off by default ([#2531](https://github.com/getnereus/nereus/issues/2531)): switched off, a write emits nothing and carries no correlation id.
 
+While a write runs, every Kubernetes call the API makes for it carries the header `Audit-ID` ([#2622](https://github.com/getnereus/nereus/issues/2622)). Its value is the write's audit id, a uuid4 the API makes per write, and the write's events carry it in `data.auditid`.
+
+The API server keeps that header as the audit Event's `auditID`, at every level and verb. Path B's events then join the trail's `data.auditid`, deletes and Secrets included.
+
+The audit id is never the correlation id: a client chooses that one and can send it on two writes, which would make their `auditID`s collide.
+
 The Nereid that applies the object then emits `applied`, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored ([#2509](https://github.com/getnereus/nereus/issues/2509)).
 
 It is switched by the toggle `nereid-applied-events`, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.
