@@ -70,13 +70,36 @@ Its series keep their own `namespace` and `pod` (`honorLabels: true`): those of 
 
 ## The contract
 
-The Mandate `victoriametrics` publishes `status.query.url`, the in-cluster address of the query API, `status.query.scrapeInterval` (`30s`) and its Ready condition; `nereus mandate get victoriametrics` shows them. It names no backend: another Nereid of the metrics Reef would publish the same fields.
+The Mandate `victoriametrics` publishes `status.query.url`, the in-cluster address of the query API, `status.query.scrapeInterval` (`30s`), `status.query.queueRateWindow` (`6h`, [#2620](https://github.com/getnereus/nereus/issues/2620)) and its Ready condition, which `nereus mandate get victoriametrics` shows.
+
+It names no backend: another Nereid of the metrics Reef would publish the same fields.
 
 The Nereus API keeps the status signals one scrape interval and steps the detail's 5m and 1h ranges by it.
 
+## The audit Queue's alerts
+
+vmalert, beside VictoriaMetrics, records when the audit Queue fills at its recent rate and alerts at 48 h, 12 h and 4 h ([#2620](https://github.com/getnereus/nereus/issues/2620)).
+
+`nereus status` prints it after the table, and a firing 12 h or 4 h alert turns `messaging/nats` Degraded (`AuditQueueFilling`):
+
+```bash
+nereus status
+```
+
+```text
+Queues
+  messaging/queues/audit  81% full, full in 1d 23h (at the last 6h's rate): AuditQueueFull48h firing
+```
+
+The Mandate's param `queueRateWindow` sets the rate's window (`6h`, `5m` to `24h`); `alertTo` names who will be told (`user/<name>` or `team/<name>`) once the Nereus API's alerts route exists, #2620's second PR.
+
+Alertmanager's config sits in the pinned spec of the VMAlertmanager, never in a Secret.
+
 ## Who reaches it
 
-The query API has no credentials yet. A NetworkPolicy, applied by `nereus nereid apply`, lets only the VMAgent and the Nereus API reach port 8428; a port-forward is not subject to it.
+The query API has no credentials yet. A NetworkPolicy, applied by `nereus nereid apply`, lets only the VMAgent, vmalert and the Nereus API reach port 8428.
+
+Three more policies let only vmalert reach Alertmanager and nothing reach vmalert or the VMAgent. A port-forward is not subject to them.
 
 Deleting series takes a random key nobody is given (`-deleteAuthKey`, from the Secret `victoriametrics-delete-key`). An admission policy holds every object the Nereid writes to its name and its whole spec.
 

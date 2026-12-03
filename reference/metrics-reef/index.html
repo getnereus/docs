@@ -4318,6 +4318,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-audit-queues-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The audit Queue's alerts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#who-reaches-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7618,6 +7629,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-audit-queues-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The audit Queue's alerts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#who-reaches-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7695,10 +7717,22 @@
 <p>The recommender keeps the history in the VPA's checkpoints in <code>nereus-system</code>: a recommendation takes about 24 h after it starts and survives its restarts.</p>
 <p>Its series keep their own <code>namespace</code> and <code>pod</code> (<code>honorLabels: true</code>): those of the pods they describe.</p>
 <h2 id="the-contract">The contract<a class="headerlink" href="#the-contract" title="Permanent link">&para;</a></h2>
-<p>The Mandate <code>victoriametrics</code> publishes <code>status.query.url</code>, the in-cluster address of the query API, <code>status.query.scrapeInterval</code> (<code>30s</code>) and its Ready condition; <code>nereus mandate get victoriametrics</code> shows them. It names no backend: another Nereid of the metrics Reef would publish the same fields.</p>
+<p>The Mandate <code>victoriametrics</code> publishes <code>status.query.url</code>, the in-cluster address of the query API, <code>status.query.scrapeInterval</code> (<code>30s</code>), <code>status.query.queueRateWindow</code> (<code>6h</code>, <a href="https://github.com/getnereus/nereus/issues/2620">#2620</a>) and its Ready condition, which <code>nereus mandate get victoriametrics</code> shows.</p>
+<p>It names no backend: another Nereid of the metrics Reef would publish the same fields.</p>
 <p>The Nereus API keeps the status signals one scrape interval and steps the detail's 5m and 1h ranges by it.</p>
+<h2 id="the-audit-queues-alerts">The audit Queue's alerts<a class="headerlink" href="#the-audit-queues-alerts" title="Permanent link">&para;</a></h2>
+<p>vmalert, beside VictoriaMetrics, records when the audit Queue fills at its recent rate and alerts at 48 h, 12 h and 4 h (<a href="https://github.com/getnereus/nereus/issues/2620">#2620</a>).</p>
+<p><code>nereus status</code> prints it after the table, and a firing 12 h or 4 h alert turns <code>messaging/nats</code> Degraded (<code>AuditQueueFilling</code>):</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>status
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Queues
+  messaging/queues/audit  81% full, full in 1d 23h (at the last 6h's rate): AuditQueueFull48h firing
+</code></pre></div>
+<p>The Mandate's param <code>queueRateWindow</code> sets the rate's window (<code>6h</code>, <code>5m</code> to <code>24h</code>); <code>alertTo</code> names who will be told (<code>user/&lt;name&gt;</code> or <code>team/&lt;name&gt;</code>) once the Nereus API's alerts route exists, #2620's second PR.</p>
+<p>Alertmanager's config sits in the pinned spec of the VMAlertmanager, never in a Secret.</p>
 <h2 id="who-reaches-it">Who reaches it<a class="headerlink" href="#who-reaches-it" title="Permanent link">&para;</a></h2>
-<p>The query API has no credentials yet. A NetworkPolicy, applied by <code>nereus nereid apply</code>, lets only the VMAgent and the Nereus API reach port 8428; a port-forward is not subject to it.</p>
+<p>The query API has no credentials yet. A NetworkPolicy, applied by <code>nereus nereid apply</code>, lets only the VMAgent, vmalert and the Nereus API reach port 8428.</p>
+<p>Three more policies let only vmalert reach Alertmanager and nothing reach vmalert or the VMAgent. A port-forward is not subject to them.</p>
 <p>Deleting series takes a random key nobody is given (<code>-deleteAuthKey</code>, from the Secret <code>victoriametrics-delete-key</code>). An admission policy holds every object the Nereid writes to its name and its whole spec.</p>
 <h2 id="the-proof">The proof<a class="headerlink" href="#the-proof" title="Permanent link">&para;</a></h2>
 <p><code>make scene-metrics</code> installs the Reef on a throwaway cluster and runs the three queries of <a href="../../guides/reefs/metrics/">Collect metrics</a>, expecting one series per Nereid.</p>
