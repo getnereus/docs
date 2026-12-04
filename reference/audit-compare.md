@@ -1,0 +1,84 @@
+# The audit comparison
+
+`nemertes` compares the trail (path A) with the API server's audit log (path B, the write-once bucket Vector writes to) every day and on demand, so a write the trail missed is found without anyone looking ([#2622](https://github.com/getnereus/nereus/issues/2622)).
+
+```bash
+nereus audit compare --since 24h
+```
+
+```text
+✓ 1340 writes to the platform's groups in path B from 2026-12-02T10:00:00Z to 2026-12-03T09:59:00Z
+✓ 1337 by the Nereus API in the trail: 1301 by object and resourceVersion, 36 by Audit-ID
+✗ 1 write by the Nereus API in path B and not in the trail:
+  2026-12-02T14:03:11Z create secrets/vaults/scene-gap by system:serviceaccount:nereus-system:core audit 5d1c0b6e…
+✓ 2 writes by Nereids and the platform's controllers (their own writes), path B only, as expected
+✓ Every trail event with a resourceVersion is in path B
+
+Next steps:
+
+  nereus audit list --since 24h
+```
+
+It exits 1 on a gap or on a trail event path B does not hold, else 0. `--output json` prints the report; each list names at most 100, the counts are whole.
+
+## Turn it on
+
+```bash
+kubectl --namespace nereus-system create secret generic nemertes-path-b --from-literal=access=<reader> --from-literal=secret=<secret>
+nereus mandate apply audit-strict --reef audit --nereid nemertes --default \
+  --param destination=s3://trail --param retention=7y --param path-b=s3://path-b --param compare=24h
+```
+
+| Param | Value |
+|---|---|
+| `path-b` | `s3://<bucket>`, the bucket Vector writes the audit log to, on the destination's `endpoint` |
+| `compare` | how often the daily run compares, `<n>m`, `<n>h` or `<n>d`; `24h` when not given |
+
+The Secret `nemertes-path-b` holds a reader of path B, never its writer. With no `path-b`, nothing is compared and the trail is kept as before.
+
+## The daily run
+
+Once `compare` has passed since the last run, a pass compares from where the last one ended up to a minute ago, and writes the result to the Trail's status:
+
+```bash
+nereus audit trail get default --output yaml
+```
+
+```yaml
+status:
+  compared:
+    at: "2026-12-03T10:00:00Z"
+    since: "2026-12-02T09:59:00Z"
+    until: "2026-12-03T09:59:00Z"
+    writes: 1340
+    matched: 1337
+    gaps: 1
+    trailOnly: 0
+    outside: 0
+    nereids: 2
+```
+
+The gauges `nemertes_compare_gaps`, `nemertes_compare_trail_only` and `nemertes_compare_last_success_timestamp_seconds` carry the same counts for an alert. A path B that does not answer keeps the last counts, with a `message`.
+
+## How a write is matched
+
+A write of path B is an accepted `create`, `update`, `patch`, `delete` or `deletecollection` of a `<reef>.<domain>` group, at `ResponseComplete`, not a dry run. It lands in exactly one row:
+
+| Row | When |
+|---|---|
+| by object and resourceVersion | its group, namespace, name and the `resourceVersion` its response carries equal an outcome's in the trail |
+| by Audit-ID | the API server authenticated the Nereus API's ServiceAccount, and its `auditID` equals an outcome's `data.auditid` (the header the API sets on every call of a write, [#2632](https://github.com/getnereus/nereus/pull/2632)) |
+| gap | the Nereus API's ServiceAccount, and neither |
+| Nereids and the platform's controllers | another ServiceAccount of the platform's namespace: its own status and finalizers |
+| outside the Nereus API | anyone else, such as `kubectl` |
+
+An outcome is a trail event of the Nereus API whose `data.outcome` is `written` or `held`. One with a `resourceVersion` that no write of path B holds, by either key, means path B lost lines.
+
+An `unchanged` apply wrote nothing and never counts. Matches are searched 5 minutes beyond the window.
+
+The API's own writes made outside a request (thetis's built-ins, sweepers) carry no stamp, so they show as gaps: each source gets an issue that gives it an event.
+
+## Learn more
+
+- [The audit journal](audit-journal.md): the events of path A and the `Audit-ID` that joins the paths.
+- [The audit digest](audit-digest.md): the signed digests of the same trail.

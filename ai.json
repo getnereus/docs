@@ -575,6 +575,11 @@
       "md": "project/stand-ins.md",
       "title": "Stand-ins"
     },
+    "reference/audit-compare/": {
+      "goal": "Read what nereus audit compare reports and how each write of path B is matched in the trail",
+      "md": "reference/audit-compare.md",
+      "title": "The audit comparison"
+    },
     "reference/audit-digest/": {
       "goal": "Read, write or verify the signed digests the strict audit Nereid publishes, from this page alone",
       "md": "reference/audit-digest.md",
