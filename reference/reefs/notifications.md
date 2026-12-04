@@ -92,6 +92,7 @@ nereus notifications subscription list
 ```
 
 ``` { .text .output title="output" }
-NAME       USER        AGENT              AGE
-s-3f2a9c   user/alice  Chrome on Android  2d
+NAME       DEVICE             LAST PUSH   AGE
+s-3f2a9c   Chrome on Android  2m          2d
+s-07b2de   Firefox on Linux   1d          9d
 ```
