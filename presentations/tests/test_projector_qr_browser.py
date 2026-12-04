@@ -11,6 +11,7 @@ import datetime
 import io
 import os
 import pathlib
+import sys
 
 import pytest
 import test_drive_browser
@@ -129,19 +130,22 @@ class Driving(test_drive_browser.Stand):
   """The drive screen's stand, whose posted `sharing` reaches the follow stand's stream, as leagore's state reaches the
   followers through the API (#1859)."""
 
-  def __init__(self, directory, follow):
-    super().__init__(directory)
+  def __init__(self, directory, follow, engine=False):
+    super().__init__(directory, engine=engine)
     self.follow = follow
     self.sharing = False
+    self.shared = None
 
   def posted(self, path, body):
     if path != f"{test_drive_browser.BASE}/sharing":
       return super().posted(path, body)
+    # As leagore keeps them (#1859, #1875): the follow card or one reference, never both; `on` false clears both.
     with self.lock:
-      self.sharing = body["on"]
-    self.follow.extra["sharing"] = body["on"]
+      self.sharing = body["on"] and "url" not in body
+      self.shared = body.get("url") if body["on"] else None
+    self.follow.extra["sharing"], self.follow.extra["shared"] = self.sharing, self.shared
     self.follow.go(self.follow.step)
-    return self.json({**self.state(), "sharing": self.sharing})
+    return self.json({**self.state(), "sharing": self.sharing, "shared": self.shared})
 
 
 def test_the_speaker_shows_the_follow_qr_on_the_projector_on_demand_from_the_drive_screen(tmp_path):
@@ -181,6 +185,78 @@ def test_the_speaker_shows_the_follow_qr_on_the_projector_on_demand_from_the_dri
       toggle.click()
       projector.locator(SHARE).wait_for(state="hidden", timeout=3000)
       assert toggle.get_attribute("aria-checked") == "false"
+      assert projector.evaluate("window.__csp") == [] and speaker.evaluate("window.__csp") == []
+      assert speaker_errors == []
+      browser.close()
+  finally:
+    drive.close()
+    follow.close()
+  assert errors == []
+
+
+REFERENCES = ("https://example.com/first-source", "https://example.com/second-source")
+
+
+def test_the_speaker_shows_a_reference_s_qr_to_the_room_from_the_references_and_takes_it_down(tmp_path, monkeypatch):
+  """#1875: the drive screen opens the references in the engine, the button under a source's QR code shows that source to
+  the room on the projector (its QR code decodes to the source's address, its address under it), the same button takes it
+  down, and leaving the source's slide drops it; the label fits one line at 340 px in both languages."""
+  pytest.importorskip("playwright")
+  import yaml
+  from playwright import sync_api
+  outline = yaml.safe_load(test_drive_browser.DECK.read_text())
+  outline["references"] = [
+    {"name": name, "title": f"Source {name}", "url": url, "about": "A source.", "forUs": "Read it.", "pt": {"about": "Uma fonte.", "forUs": "Leia."}}
+    for name, url in zip(("first", "second"), REFERENCES)
+  ]
+  outline["slides"][1]["refs"] = ["first", "second"]
+  deck = tmp_path / "deck.yaml"
+  deck.write_text(yaml.safe_dump(outline, allow_unicode=True))
+  monkeypatch.setattr(test_drive_browser, "DECK", deck)
+  monkeypatch.setattr(sys.modules["test_follow_browser"], "DECK", deck)
+  (tmp_path / "follow").mkdir()
+  (tmp_path / "drive").mkdir()
+  follow = Stand(tmp_path / "follow")
+  drive = Driving(tmp_path / "drive", follow, engine=True)
+  follow.go(1)
+  errors: list[str] = []
+  try:
+    with sync_api.sync_playwright() as playwright:
+      browser = chromium(playwright)
+      projector = page_of(browser, follow, "en-US", SCREENS[0], "?projector", errors)
+      assert not projector.locator(SHARE).is_visible()
+      speaker, speaker_errors = test_drive_browser.phone(playwright, browser, "en")
+      test_drive_browser.opened(speaker, drive, "en", 340)
+      speaker.locator("[data-role=session]").first.click()
+      engine = speaker.frame_locator("iframe")
+      engine.locator("#refsBtn").click()
+      engine.locator("a[data-go='ref-first']").first.click()
+      button = engine.locator(".slide.on .room button")
+      button.wait_for(state="visible", timeout=5000)
+      # One line at 340 px, in both languages, and as tall as a finger.
+      for label in ("Show to the room", "Mostrar para a plateia"):
+        if label.startswith("Mostrar"):
+          engine.locator("#langBtn").click()
+        assert button.inner_text() == label
+        box = button.evaluate("(node) => ({h: node.getBoundingClientRect().height, w: node.getBoundingClientRect().width, "
+                              "fits: node.scrollWidth <= node.clientWidth, line: node.getBoundingClientRect().height < 64})")
+        assert box["fits"] and box["line"] and box["h"] >= 44 and box["w"] <= 340, (label, box)
+      engine.locator("#langBtn").click()
+      assert button.get_attribute("aria-pressed") == "false"
+      button.click()
+      projector.locator(SHARE).wait_for(state="visible", timeout=3000)
+      assert decoded(projector.screenshot()) == [REFERENCES[0]]
+      assert projector.locator("#share-code").inner_text() == REFERENCES[0]
+      assert button.get_attribute("aria-pressed") == "true" and button.inner_text() == "Hide from the room"
+      button.click()
+      projector.locator(SHARE).wait_for(state="hidden", timeout=3000)
+      assert button.get_attribute("aria-pressed") == "false" and button.inner_text() == "Show to the room"
+      # Shown again, it goes when the speaker leaves the references.
+      button.click()
+      projector.locator(SHARE).wait_for(state="visible", timeout=3000)
+      engine.locator("#refsBtn").click()
+      projector.locator(SHARE).wait_for(state="hidden", timeout=3000)
+      assert drive.shared is None
       assert projector.evaluate("window.__csp") == [] and speaker.evaluate("window.__csp") == []
       assert speaker_errors == []
       browser.close()

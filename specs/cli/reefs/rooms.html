@@ -219,6 +219,13 @@ ul.refs small { color: var(--muted); }
 .url a { min-width: 0; }
 .qb { flex: none; margin-left: auto; width: 44px; height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
 .url .qb { margin-left: 0; }
+/* Show a source's QR code to the room (#1875): only on the speaker's deck in the portal (data-mode="drive"), under the source's
+   QR code and address; a pill as tall as a finger, its label on one line at 340 px in both languages. */
+.room { display: none; margin: 14px 0 0; }
+html[data-mode="drive"] .room { display: block; }
+.room button { max-width: 100%; min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font: 600 .9rem/1.2 var(--sans); white-space: nowrap; cursor: pointer; }
+.room button:hover, .room button:focus-visible { border-color: var(--muted); }
+.room button[aria-pressed="true"] { background: var(--link); border-color: var(--link); color: #fff; }
 .qb svg, .qv .qi svg { width: 100%; height: 100%; display: block; }
 .np .qb { display: inline-flex; vertical-align: middle; margin-left: 8px; width: 30px; height: 30px; padding: 3px; }
 .qv { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; padding: 16px; }
@@ -527,7 +534,7 @@ ID                    AGENT  STATUS       TEXT
 <div class="tipv" id="tipv" role="tooltip"></div>
 <div class="qv pv" id="pv" role="dialog" aria-label="Details"><div class="pc"><button type="button" class="x" id="pvx" aria-label="Close">×</button><div id="pvb"></div></div></div>
 <div class="qv" id="qv" role="dialog" aria-label="QR code"><div class="qc"><button type="button" class="x" id="qvx" aria-label="Close">×</button><div class="qi" id="qvi"></div><a class="qu" id="qvu" target="_blank" rel="noopener"></a></div></div>
-<script type="application/json" id="words">{"en": {"notes": "notes", "references": "References", "back": "Back to the deck", "referenceDeck": "Reference deck", "noNotes": "No notes on this slide.", "copied": "copied", "index": "Index", "termMore": "Terminal options", "termCopy": "Copy the whole terminal", "termSmaller": "Smaller font", "termLarger": "Larger font", "termNarrow": "Narrower terminal", "termWide": "Wider terminal", "title": "The rooms Reef"}, "pt": {"notes": "notas", "references": "Referências", "back": "Voltar ao deck", "referenceDeck": "Deck de referências", "noNotes": "Sem notas neste slide.", "copied": "copiado", "index": "Índice", "termMore": "Opções do terminal", "termCopy": "Copiar o terminal inteiro", "termSmaller": "Fonte menor", "termLarger": "Fonte maior", "termNarrow": "Terminal mais estreito", "termWide": "Terminal mais largo", "title": "O Reef rooms"}}</script>
+<script type="application/json" id="words">{"en": {"notes": "notes", "references": "References", "back": "Back to the deck", "referenceDeck": "Reference deck", "noNotes": "No notes on this slide.", "copied": "copied", "index": "Index", "showRoom": "Show to the room", "hideRoom": "Hide from the room", "termMore": "Terminal options", "termCopy": "Copy the whole terminal", "termSmaller": "Smaller font", "termLarger": "Larger font", "termNarrow": "Narrower terminal", "termWide": "Wider terminal", "title": "The rooms Reef"}, "pt": {"notes": "notas", "references": "Referências", "back": "Voltar ao deck", "referenceDeck": "Deck de referências", "noNotes": "Sem notas neste slide.", "copied": "copiado", "index": "Índice", "showRoom": "Mostrar para a plateia", "hideRoom": "Ocultar da plateia", "termMore": "Opções do terminal", "termCopy": "Copiar o terminal inteiro", "termSmaller": "Fonte menor", "termLarger": "Fonte maior", "termNarrow": "Terminal mais estreito", "termWide": "Terminal mais largo", "title": "O Reef rooms"}}</script>
 <script>
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -580,6 +587,7 @@ ID                    AGENT  STATUS       TEXT
     }
     if ($('#np').classList.contains('open')) fillNotes();
     if ($('#ix').classList.contains('open')) fillIndex();
+    keepRoom();
     report();
   }
   function go(d) {
@@ -845,6 +853,43 @@ ID                    AGENT  STATUS       TEXT
     partsOf(d, order[d._next]).forEach(g => g.classList.remove('part-hidden'));
     d._next++;
     return true;
+  }
+
+  // Show a reference to the room (#1875): on the speaker's deck in the portal, each source's slide has a button under its QR
+  // code. A press asks the host (`nereus-share` {url, on}); the host answers with `nereus-shared` {url} (the source on the
+  // projector now, or null), which sets the label and aria-pressed. The ask is dropped, and the host told, when the slide
+  // of the source leaves the screen: the speaker moved on or left the references.
+  let shared = null;
+  const roomBtns = $$('.room button');
+  function room(url, on) {
+    shared = on ? url : null;
+    marked();
+  }
+  function marked() {
+    roomBtns.forEach(b => {
+      const on = b.dataset.share === shared;
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = W(on ? 'hideRoom' : 'showRoom');
+    });
+  }
+  roomBtns.forEach(b => b.addEventListener('click', () => {
+    const on = shared !== b.dataset.share;
+    room(b.dataset.share, on);
+    document.dispatchEvent(new CustomEvent('nereus-share', { detail: { url: b.dataset.share, on } }));
+  }));
+  document.addEventListener('nereus-shared', e => {
+    const u = e.detail && typeof e.detail.url === 'string' ? e.detail.url : null;
+    shared = roomBtns.some(b => b.dataset.share === u) ? u : null;
+    marked();
+  });
+  // Called by show(): drops the ask when the slide on screen is not the shared source's.
+  function keepRoom() {
+    if (shared !== null && !$$('.room button', cur()).some(b => b.dataset.share === shared)) {
+      const url = shared;
+      room(url, false);
+      document.dispatchEvent(new CustomEvent('nereus-share', { detail: { url, on: false } }));
+    }
+    marked();
   }
 
   // QR codes: each lives once, on its reference's slide; every other button copies it.
