@@ -10463,7 +10463,9 @@ The Secret `nemertes-path-b` holds a reader of path B, never its writer. With no
 
 ## The daily run
 
-Once `compare` has passed since the last run, a pass compares from where the last one ended up to a minute ago, and writes the result to the Trail's status:
+nemertes keeps this schedule itself: it reads `status.compared` only when it starts, and ignores an `at` in the future, so a write to `trails/status` cannot suspend a run ([#2671](https://github.com/getnereus/nereus/issues/2671)).
+
+Once `compare` has passed since the last run, a pass compares from where the last one ended up to a minute ago, 31 days at most (`message` names what it skipped), and writes the result to the Trail's status:
 
 ```bash
 nereus audit trail get default --output yaml

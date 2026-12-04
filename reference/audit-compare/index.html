@@ -7708,7 +7708,8 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w
 </table>
 <p>The Secret <code>nemertes-path-b</code> holds a reader of path B, never its writer. With no <code>path-b</code>, nothing is compared and the trail is kept as before.</p>
 <h2 id="the-daily-run">The daily run<a class="headerlink" href="#the-daily-run" title="Permanent link">&para;</a></h2>
-<p>Once <code>compare</code> has passed since the last run, a pass compares from where the last one ended up to a minute ago, and writes the result to the Trail's status:</p>
+<p>nemertes keeps this schedule itself: it reads <code>status.compared</code> only when it starts, and ignores an <code>at</code> in the future, so a write to <code>trails/status</code> cannot suspend a run (<a href="https://github.com/getnereus/nereus/issues/2671">#2671</a>).</p>
+<p>Once <code>compare</code> has passed since the last run, a pass compares from where the last one ended up to a minute ago, 31 days at most (<code>message</code> names what it skipped), and writes the result to the Trail's status:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>trail<span class="w"> </span>get<span class="w"> </span>default<span class="w"> </span>--output<span class="w"> </span>yaml
 </code></pre></div>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">status</span><span class="p">:</span>
