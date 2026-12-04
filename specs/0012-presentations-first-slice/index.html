@@ -6389,6 +6389,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The Nereus API">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-staffs-warning-1728" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The staff's warning (#1728)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7695,6 +7712,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The Nereus API">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-staffs-warning-1728" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The staff's warning (#1728)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8073,6 +8107,16 @@
 <td>drives: the audience's questions in arrival order, each device by its six-character label only (#1716); the drive screen reads it every 5 s into its Questions sheet</td>
 </tr>
 <tr>
+<td><code>GET /v1/presentations/sessions/{name}/staff</code></td>
+<td>the Reef</td>
+<td>assists (#1728): the staff screen's reading of a Session, <code>{session, presentation, state, slides, pace, thermometer: {on, slow, fast}, questions: [{device, text, at}], warning, now}</code>, never cached; the right is <code>assist</code> on the Session's own node, held by the members of its <code>spec.staff</code> team (#1727) and by whoever holds <code>drive</code> (the API asks <code>assist</code>, then <code>drive</code>: <code>IMPLIED</code>), so the staff follow and never drive; anyone else is refused <code>403 Forbidden</code> in the words of ADR 0012 ("dora is not on the staff of platform-day and does not drive it", with <code>nereus presentations session get platform-day</code> as the next step); no code, revision, speakers nor team in it, and the questions as the speaker's list gives them (the device by its six-character label)</td>
+</tr>
+<tr>
+<td><code>GET /v1/presentations/staff</code></td>
+<td>the Reef</td>
+<td>assists (#1728): the Sessions the person may assist (the check of <code>assist</code> on each Session's own node), each trimmed to <code>metadata.name</code>, <code>spec.presentation</code>, <code>talk</code>, <code>questions</code>, <code>rehearsal</code> and <code>status.step</code>, <code>slides</code>, <code>ended</code>; <code>{"items": []}</code> for a person who is neither staff nor speaker</td>
+</tr>
+<tr>
 <td><code>GET /v1/presentations/sessions/{name}/feedback</code></td>
 <td>the Reef</td>
 <td>drives: the audience's feedback once the rating opened or the Session ended (#1717, #1876), <code>{count, average, comments}</code>, the average to one decimal (<code>null</code> with no answer), no device; the drive screen shows it in its Questions sheet and <code>nereus presentations session get</code> under the Session</td>
@@ -8110,6 +8154,8 @@
 </tbody>
 </table>
 <p>The follow link the CLI prints joins the installation's address with <code>/p/&lt;code&gt;</code>, the portal's public page (#1697). The public link (#1704) joins it with <code>/d/&lt;link&gt;</code>: the portal's <code>shared.html</code>, where anyone with the link moves through the deck on their own, with every control of the engine.</p>
+<h3 id="the-staffs-warning-1728">The staff's warning (#1728)<a class="headerlink" href="#the-staffs-warning-1728" title="Permanent link">&para;</a></h3>
+<p>Each question waiting is worth <code>QUESTION_SECONDS</code> = 120 seconds (<code>api/presentations_staff.py</code>, decided by the owner): the staff are warned (<code>warning.tooMany</code>) when <code>waiting × 120</code> is more than the seconds left. The seconds left, on the API's clock: once the speaker opened the questions (<code>questions_open</code>), the questions' time less the time since the opening; before that, what is left of the talk (never below zero, the whole talk before it starts) plus the questions' time; <code>null</code> for a Session with neither time, or one that has ended, and then nobody is warned. <code>warning</code> is <code>{waiting, perQuestion, secondsLeft, secondsNeeded, tooMany}</code>, and the screen shows it as a banner with the minutes needed and left.</p>
 <h2 id="the-portals-screens-1697">The portal's screens (#1697)<a class="headerlink" href="#the-portals-screens-1697" title="Permanent link">&para;</a></h2>
 <p>Phone first: each screen is designed for 390 × 844, then checked at 1920 × 1080. All of them run under the portal's CSP, unchanged: no inline script or style, no <code>innerHTML</code>.</p>
 <table>
@@ -8145,6 +8191,12 @@
 <td>the Decks tab (#1705): leagore's contract publishes <code>nereus-presentations-decks</code> (<code>ui/decks.js</code>, asset <code>decks.css</code>) on the same <code>uiPort</code></td>
 <td>the person's</td>
 <td>lists <code>GET /v1/presentations/presentations</code>; imports a deck from a file (a package <code>.tar</code>, or a YAML alone) or, where the browser has one, a folder (the chosen deck and the files it seems to name); Check posts <code>?dryRun=true</code> and shows the steps and warnings or every reason the Nereid gives; Create, open only after a clean check, posts the same body</td>
+</tr>
+<tr>
+<td>Staff</td>
+<td>the Staff tab (#1728): leagore's contract publishes <code>nereus-presentations-staff</code> (<code>ui/staff.js</code>, asset <code>staff.css</code>) on the same <code>uiPort</code></td>
+<td>the person's</td>
+<td>lists <code>GET /v1/presentations/staff</code>, and a Session opens with three cards read from <code>GET …/sessions/{name}/staff</code> every 3 s: the pace (the talk's clock and the pace against the last rehearsal, as the drive screen computes them), the room's thermometer (Too slow on the left, Too fast on the right, or a line that it is off) and the queue of questions, with a warning above it when the questions outnumber the time left. It posts nothing; a refusal is the error line (ADR 0012). One line of controls from 340 to 412 px, English and pt-BR</td>
 </tr>
 </tbody>
 </table>
