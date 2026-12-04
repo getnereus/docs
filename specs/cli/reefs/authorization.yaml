@@ -995,6 +995,8 @@ slides:
       **One Approval per held request,** named `<target>-<verb>-<4 hex>`. Its `spec` is written only by the Nereus API and its `status` only by the gate Nereid; it goes away with the held object.
 
       **The requester is a User id, never an e-mail.** The phase is `Pending`, `Approved`, `Rejected` or `Expired`; an Approval expires at the Gate's `expires` (7 days by default).
+
+      **Three filters.** `--mine` lists your own requests in every phase, `--decidable` the pending ones you may decide, and `--decided` is History: the requests you decided and the ones that expired waiting for a decision you could have made, never a request someone else decided. A decided Approval is kept until it is deleted, with its object: nothing expires it by age.
     pt:
       topic: "approval list"
       message: "Quem aprova vê o que espera uma decisão"
@@ -1003,6 +1005,8 @@ slides:
         **Uma Approval por pedido retido,** com o nome `<alvo>-<verbo>-<4 hex>`. O seu `spec` é escrito só pela Nereus API e o seu `status` só pela Nereid do gate; ela some com o objeto retido.
 
         **Quem pediu é um id de User, nunca um e-mail.** A fase é `Pending`, `Approved`, `Rejected` ou `Expired`; uma Approval expira no `expires` do Gate (7 dias por padrão).
+
+        **Três filtros.** `--mine` lista os seus pedidos em qualquer fase, `--decidable` os pendentes que você pode decidir, e `--decided` é o Histórico: os pedidos que você decidiu e os que expiraram esperando uma decisão que você podia dar, nunca um pedido que outra pessoa decidiu. Uma Approval decidida fica até ser apagada, com o seu objeto: nada a expira por idade.
 
   - name: approval-approve
     act: gates
