@@ -38,6 +38,10 @@ The VMServiceScrape `kubernetes-apiserver` reads the Kubernetes API server's `/m
 
 They count the objects of each kind, which a Nereid's screen in the portal shows.
 
+The VMPodScrape `ingress` reads the entrance's Istio gateway ([#2379](https://github.com/getnereus/nereus/issues/2379)): the pods `istio=gateway` of `istio-system`, on Envoy's port `http-envoy-prom` (15090) at `/stats/prometheus`, keeping only `istio_requests_total` and `istio_request_duration_milliseconds_bucket`.
+
+Every request that enters the instance goes through the gateway, so these series count a Workload's requests, errors and latency by the Service its route points to, with no mesh.
+
 The VMPodScrape `kube-state-metrics` reads [kube-state-metrics](https://github.com/kubernetes/kube-state-metrics) ([#2177](https://github.com/getnereus/nereus/issues/2177)), which the Nereid also asks the release Reef for: chart 9.1.0, v2.20.0 pinned by digest, in `metrics-system`. The Nereid does not wait for it: it logs a Release not Ready.
 
 It reads only pods, Deployments, ResourceQuotas and VerticalPodAutoscalers, through a Role in each namespace it reads, and no Secret. It exposes only the series the portal reads.
