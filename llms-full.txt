@@ -10673,7 +10673,13 @@ Queues
   messaging/queues/audit  81% full, full in 1d 23h (at the last 6h's rate): AuditQueueFull48h firing
 ```
 
-The Mandate's param `queueRateWindow` sets the rate's window (`6h`, `5m` to `24h`); `alertTo` names who will be told (`user/<name>` or `team/<name>`) once the Nereus API's alerts route exists, #2620's second PR.
+The Mandate's param `queueRateWindow` sets the rate's window (`6h`, `5m` to `24h`). Its param `alertTo` names who is told: `user/<name>`, or every Member of `team/<name>`.
+
+The VMAlertmanager calls the Nereus API's `POST /v1/metrics/alerts` with the token of the Secret `victoriametrics-alert-token`. The API writes one Notification per person, delivered by Web Push.
+
+The 48 h and 12 h alerts are a `note`, the 4 h one an `ask`, and its resolution a `done`. The text says the Queue's fill and time to full as the API reads them, never the alert's labels.
+
+`nereus status` says who each alert tells, or `no one told` with the fix.
 
 Alertmanager's config sits in the pinned spec of the VMAlertmanager, never in a Secret.
 

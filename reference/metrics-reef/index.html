@@ -7765,7 +7765,10 @@
 <div class="language-text highlight"><pre><span></span><code>Queues
   messaging/queues/audit  81% full, full in 1d 23h (at the last 6h's rate): AuditQueueFull48h firing
 </code></pre></div>
-<p>The Mandate's param <code>queueRateWindow</code> sets the rate's window (<code>6h</code>, <code>5m</code> to <code>24h</code>); <code>alertTo</code> names who will be told (<code>user/&lt;name&gt;</code> or <code>team/&lt;name&gt;</code>) once the Nereus API's alerts route exists, #2620's second PR.</p>
+<p>The Mandate's param <code>queueRateWindow</code> sets the rate's window (<code>6h</code>, <code>5m</code> to <code>24h</code>). Its param <code>alertTo</code> names who is told: <code>user/&lt;name&gt;</code>, or every Member of <code>team/&lt;name&gt;</code>.</p>
+<p>The VMAlertmanager calls the Nereus API's <code>POST /v1/metrics/alerts</code> with the token of the Secret <code>victoriametrics-alert-token</code>. The API writes one Notification per person, delivered by Web Push.</p>
+<p>The 48 h and 12 h alerts are a <code>note</code>, the 4 h one an <code>ask</code>, and its resolution a <code>done</code>. The text says the Queue's fill and time to full as the API reads them, never the alert's labels.</p>
+<p><code>nereus status</code> says who each alert tells, or <code>no one told</code> with the fix.</p>
 <p>Alertmanager's config sits in the pinned spec of the VMAlertmanager, never in a Secret.</p>
 <h2 id="who-reaches-it">Who reaches it<a class="headerlink" href="#who-reaches-it" title="Permanent link">&para;</a></h2>
 <p>The query API has no credentials yet. A NetworkPolicy, applied by <code>nereus nereid apply</code>, lets only the VMAgent, vmalert and the Nereus API reach port 8428.</p>
