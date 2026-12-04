@@ -10,6 +10,8 @@ Every command that tells a person something and the devices that receive it.
 - [`nereus notifications subscription create`](../../specs/cli/reefs/notifications.html#subscription-create) create subscribes one of your devices from the file its browser gave
 - [`nereus notifications subscription list`](../../specs/cli/reefs/notifications.html#subscription-list) list shows your own devices, never their endpoints
 - [`nereus notifications subscription test s-3f2a9c`](../../specs/cli/reefs/notifications.html#subscription-test) test sends a push to one of your devices and says how it went
+- [`nereus notifications preference get`](../../specs/cli/reefs/notifications.html#preference-get) get says which notifications reach your devices
+- [`nereus notifications preference set`](../../specs/cli/reefs/notifications.html#preference-set) set changes only the kinds you name
 
 ## Examples
 
@@ -108,4 +110,42 @@ nereus notifications subscription test s-3f2a9c
 
 ``` { .text .output title="output" }
 ✓ test sent to s-3f2a9c (Chrome on Android): look at your lock screen
+```
+
+### preference-get
+
+Your own choice, the same for every device.
+
+```bash
+nereus notifications preference get
+```
+
+``` { .text .output title="output" }
+KIND      PUSHED   WHEN
+waiting   yes      A request waits for my decision
+decided   yes      My request is decided
+ready     no       What I asked for is ready
+What is not pushed is still listed in the portal.
+
+Next steps:
+
+  nereus notifications preference set --ready --no-decided
+```
+
+### preference-set
+
+Push what you asked for once it is ready, and stop pushing the decisions of your requests.
+
+```bash
+nereus notifications preference set \
+  --ready \
+  --no-decided
+```
+
+``` { .text .output title="output" }
+✓ notifications/preferences/alice created
+
+Next steps:
+
+  nereus notifications preference get
 ```

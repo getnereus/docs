@@ -160,7 +160,7 @@ nereus config set check_interval 24h
 | `-b` | `--background`, `--build` |
 | `-c` | `--check`, `--checkpoint`, `--cloud`, `--create-cluster` |
 | `-d` | `--dry-run`, `--from-folder`, `--use-device-code` |
-| `-D` | `--default` |
+| `-D` | `--decided`, `--default` |
 | `-E` | `--environment` |
 | `-f` | `--file`, `--follow`, `--from-file` |
 | `-F` | `--force` |
@@ -177,7 +177,7 @@ nereus config set check_interval 24h
 | `-p` | `--param`, `--profile` |
 | `-P` | `--ingress-port`, `--path`, `--publish` |
 | `-r` | `--red`, `--reef`, `--refresh`, `--repository` |
-| `-R` | `--ref` |
+| `-R` | `--ready`, `--ref` |
 | `-q` | `--queue` |
 | `-s` | `--check-slo`, `--scope`, `--session`, `--skip`, `--sort-by`, `--subject` |
 | `-S` | `--set` |
@@ -185,7 +185,7 @@ nereus config set check_interval 24h
 | `-T` | `--target`, `--to`, `--type` |
 | `-u` | `--public-url`, `--url`, `--user` |
 | `-v` | `--show-requests` |
-| `-w` | `--owner`, `--wait` |
+| `-w` | `--owner`, `--wait`, `--waiting` |
 | `-W` | `--without` |
 | `-y` | `--yellow`, `--yes` |
 

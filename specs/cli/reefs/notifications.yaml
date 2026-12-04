@@ -18,6 +18,9 @@ acts:
   - name: subscription
     title: "Subscription"
     pt: {title: "Subscription"}
+  - name: preference
+    title: "Preference"
+    pt: {title: "Preference"}
 
 slides:
   - name: cover
@@ -208,3 +211,61 @@ slides:
       accent: "diz como foi"
       notes: |-
         **Ele cria uma Notification de kind `test` para você que nomeia o dispositivo,** então o Nereid webpush a entrega pelo caminho de sempre e o `status.deliveries` diz como foi; o comando espera até 20 segundos por essa entrada e mostra o motivo quando o aviso não foi entregue (`--no-wait` só cria, `--dry-run` não envia nada). **Um dispositivo que não é seu responde `NotFound`**, como um que não existe; um que o serviço de push descartou é recusado (`Refused`), e um segundo teste ao mesmo dispositivo em 30 segundos é `RateLimited` (por dispositivo e sem garantia). Um novo teste substitui os anteriores ao dispositivo, e remover o dispositivo remove os seus testes. A aba Devices do portal tem o mesmo botão (#2663).
+
+  - name: preference-get
+    act: preference
+    topic: "notifications preference get"
+    status: built
+    issue: 2664
+    message: "get says which notifications reach your devices"
+    accent: "which notifications reach your devices"
+    terminal:
+      steps:
+        - comment: "Your own choice, the same for every device"
+          run: "nereus notifications preference get"
+          output: |-
+            KIND      PUSHED   WHEN
+            waiting   yes      A request waits for my decision
+            decided   yes      My request is decided
+            ready     no       What I asked for is ready
+            What is not pushed is still listed in the portal.
+
+            Next steps:
+
+              nereus notifications preference set --ready --no-decided
+    notes: |-
+      **One `Preference` per person, named after them, for all their devices** (never one per device); `get` shows yours, with the defaults (waiting on, decided on, ready off) until you choose. The Nereid that delivers reads it before it pushes: a kind kept off is not pushed and is still listed in the portal and in Approvals. A person reads and writes only their own; the portal's Devices page shows the same three choices as checkboxes under the devices (#2664).
+    pt:
+      topic: "notifications preference get"
+      message: "O get diz quais notificações chegam aos seus dispositivos"
+      accent: "quais notificações chegam aos seus dispositivos"
+      notes: |-
+        **Uma `Preference` por pessoa, com o nome dela, para todos os dispositivos** (nunca uma por dispositivo); o `get` mostra a sua, com os padrões (waiting ligado, decided ligado, ready desligado) até você escolher. O Nereid que entrega a lê antes de enviar: um tipo desligado não é enviado e continua listado no portal e em Aprovações. Cada pessoa lê e escreve só a sua; a página Dispositivos do portal mostra as mesmas três escolhas como caixas de seleção sob os dispositivos (#2664).
+
+  - name: preference-set
+    act: preference
+    topic: "notifications preference set"
+    status: built
+    issue: 2664
+    message: "set changes only the kinds you name"
+    accent: "only the kinds you name"
+    terminal:
+      steps:
+        - comment: "Push what you asked for once it is ready, and stop pushing the decisions of your requests"
+          run: "nereus notifications preference set"
+          options: ["--ready", "--no-decided"]
+          output: |-
+            ✓ notifications/preferences/alice created
+
+            Next steps:
+
+              nereus notifications preference get
+    dependsOn: [preference-get]
+    notes: |-
+      **`--waiting`, `--decided` and `--ready`, each with its `--no-` form; the kinds you do not name stay as they are.** With none of them it fails and says so. `--dry-run` shows what would change. The user is always the caller's, never an option. The MCP tool `notifications_preference_set` (the webpush Nereid's contract) does the same as that person (#2664).
+    pt:
+      topic: "notifications preference set"
+      message: "O set muda só os tipos que você nomeia"
+      accent: "só os tipos que você nomeia"
+      notes: |-
+        **`--waiting`, `--decided` e `--ready`, cada um com a forma `--no-`; os tipos que você não nomeia ficam como estão.** Sem nenhum deles, falha e diz isso. O `--dry-run` mostra o que mudaria. O usuário é sempre o de quem chama, nunca uma opção. A ferramenta MCP `notifications_preference_set` (o contrato do Nereid webpush) faz o mesmo, como essa pessoa (#2664).

@@ -3719,6 +3719,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#preference-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preference-get
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#preference-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preference-set
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7744,6 +7766,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#preference-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preference-get
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#preference-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preference-set
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7787,6 +7831,10 @@
   list shows your own devices, never their endpoints</li>
 <li><a href="../../../specs/cli/reefs/notifications.html#subscription-test"><code>nereus notifications subscription test s-3f2a9c</code></a><br>
   test sends a push to one of your devices and says how it went</li>
+<li><a href="../../../specs/cli/reefs/notifications.html#preference-get"><code>nereus notifications preference get</code></a><br>
+  get says which notifications reach your devices</li>
+<li><a href="../../../specs/cli/reefs/notifications.html#preference-set"><code>nereus notifications preference set</code></a><br>
+  set changes only the kinds you name</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="notify">notify<a class="headerlink" href="#notify" title="Permanent link">&para;</a></h3>
@@ -7849,6 +7897,32 @@ s-07b2de   Firefox on Linux   1d          9d
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>notifications<span class="w"> </span>subscription<span class="w"> </span><span class="nb">test</span><span class="w"> </span>s-3f2a9c
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ test sent to s-3f2a9c (Chrome on Android): look at your lock screen
+</code></pre></div>
+<h3 id="preference-get">preference-get<a class="headerlink" href="#preference-get" title="Permanent link">&para;</a></h3>
+<p>Your own choice, the same for every device.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>notifications<span class="w"> </span>preference<span class="w"> </span>get
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>KIND      PUSHED   WHEN
+waiting   yes      A request waits for my decision
+decided   yes      My request is decided
+ready     no       What I asked for is ready
+What is not pushed is still listed in the portal.
+
+Next steps:
+
+  nereus notifications preference set --ready --no-decided
+</code></pre></div>
+<h3 id="preference-set">preference-set<a class="headerlink" href="#preference-set" title="Permanent link">&para;</a></h3>
+<p>Push what you asked for once it is ready, and stop pushing the decisions of your requests.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>notifications<span class="w"> </span>preference<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--ready<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--no-decided
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ notifications/preferences/alice created
+
+Next steps:
+
+  nereus notifications preference get
 </code></pre></div>
 
 
