@@ -3152,6 +3152,16 @@ Next steps:
   nereus workload logs hello-dev
 ```
 
+A Ready Delivery answers through the cluster's ingress, at `<workload>.<environment>.<the instance's host>`: the Nereid `kubernetes` publishes its route on the entrance, with no port-forward. `nereus delivery get hello-dev` prints the address on its `URL:` line; on a local cluster whose entrance is `http://localhost:8080`, that is `http://hello.dev.localhost:8080`.
+
+```bash
+curl --header "Host: hello.dev.localhost" http://localhost:8080/
+```
+
+``` { .text .output title="output" }
+hello from the golden path
+```
+
 [`nereus workload logs`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#workload-logs) reads the Pods' output through the Nereus API, with no kubeconfig and no port-forward of yours; `--follow` stays until Ctrl+C.
 
 ```bash
