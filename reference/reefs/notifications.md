@@ -9,6 +9,7 @@ Every command that tells a person something and the devices that receive it.
 - [`nereus notifications notification list`](../../specs/cli/reefs/notifications.html#notification-list) list shows what was delivered of what was asked
 - [`nereus notifications subscription create`](../../specs/cli/reefs/notifications.html#subscription-create) create subscribes one of your devices from the file its browser gave
 - [`nereus notifications subscription list`](../../specs/cli/reefs/notifications.html#subscription-list) list shows your own devices, never their endpoints
+- [`nereus notifications subscription test s-3f2a9c`](../../specs/cli/reefs/notifications.html#subscription-test) test sends a push to one of your devices and says how it went
 
 ## Examples
 
@@ -95,4 +96,16 @@ nereus notifications subscription list
 NAME       DEVICE             LAST PUSH   AGE
 s-3f2a9c   Chrome on Android  2m          2d
 s-07b2de   Firefox on Linux   1d          9d
+```
+
+### subscription-test
+
+A test push to one of your own devices, and whether it was delivered.
+
+```bash
+nereus notifications subscription test s-3f2a9c
+```
+
+``` { .text .output title="output" }
+✓ test sent to s-3f2a9c (Chrome on Android): look at your lock screen
 ```

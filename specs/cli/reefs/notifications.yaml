@@ -100,13 +100,13 @@ slides:
               nereus notifications notification get n-20261122-0002
     dependsOn: [notify]
     notes: |-
-      **An admin notifies any User; a person only themselves** (403 `Forbidden` otherwise, with the fix), until gates and approvals (#2117) need more. An unknown User, a `kind` outside the four, a `url` that is not https and an empty `text` are refused with ADR 0012's lines, and nothing is created.
+      **An admin notifies any User; a person only themselves** (403 `Forbidden` otherwise, with the fix), until gates and approvals (#2117) need more. An unknown User, a `kind` outside the five, a `url` that is not https and an empty `text` are refused with ADR 0012's lines, and nothing is created.
     pt:
       topic: "notifications notification create"
       message: "O create monta uma Notification a partir de flags"
       accent: "a partir de flags"
       notes: |-
-        **Um admin notifica qualquer User; uma pessoa só a si mesma** (403 `Forbidden` do contrário, com a correção), até gates e approvals (#2117) pedirem mais. Um User que não existe, um `kind` fora dos quatro, uma `url` que não é https e um `text` vazio são recusados com as linhas da ADR 0012, e nada é criado.
+        **Um admin notifica qualquer User; uma pessoa só a si mesma** (403 `Forbidden` do contrário, com a correção), até gates e approvals (#2117) pedirem mais. Um User que não existe, um `kind` fora dos cinco, uma `url` que não é https e um `text` vazio são recusados com as linhas da ADR 0012, e nada é criado.
 
   - name: notification-list
     act: notification
@@ -185,3 +185,26 @@ slides:
       accent: "nunca os seus endpoints"
       notes: |-
         **Todos, admins também, leem, criam e apagam só as suas Subscriptions**; uma que não é sua responde `NotFound`. O `delete` remove o objeto e o seu Secret. O `get` mostra um dispositivo. LAST PUSH é há quanto tempo o serviço de push aceitou o último aviso para o dispositivo (`status.lastDelivered`), `-` antes do primeiro; um dispositivo que o serviço de push descartou mostra `(gone)` depois do nome e fica até você apagá-lo (#2662).
+
+  - name: subscription-test
+    act: subscription
+    topic: "notifications subscription test"
+    status: built
+    issue: 2663
+    message: "test sends a push to one of your devices and says how it went"
+    accent: "says how it went"
+    terminal:
+      steps:
+        - comment: "A test push to one of your own devices, and whether it was delivered"
+          run: "nereus notifications subscription test s-3f2a9c"
+          output: |-
+            ✓ test sent to s-3f2a9c (Chrome on Android): look at your lock screen
+    dependsOn: [subscription-create]
+    notes: |-
+      **It creates a Notification of kind `test` for you that names the device,** so the webpush Nereid delivers it on the usual path and `status.deliveries` says how it went; the command waits up to 20 seconds for that entry and prints the reason when the push was not delivered (`--no-wait` only creates it, `--dry-run` sends nothing). **A device that is not yours answers `NotFound`**, as one that does not exist; one the push service dropped is refused (`Refused`), and a second test to the same device within 30 seconds is `RateLimited` (per device and best effort). A new test replaces the earlier ones to the device, and removing the device removes its tests. The Devices tab of the portal has the same button (#2663).
+    pt:
+      topic: "notifications subscription test"
+      message: "O test envia um aviso a um dos seus dispositivos e diz como foi"
+      accent: "diz como foi"
+      notes: |-
+        **Ele cria uma Notification de kind `test` para você que nomeia o dispositivo,** então o Nereid webpush a entrega pelo caminho de sempre e o `status.deliveries` diz como foi; o comando espera até 20 segundos por essa entrada e mostra o motivo quando o aviso não foi entregue (`--no-wait` só cria, `--dry-run` não envia nada). **Um dispositivo que não é seu responde `NotFound`**, como um que não existe; um que o serviço de push descartou é recusado (`Refused`), e um segundo teste ao mesmo dispositivo em 30 segundos é `RateLimited` (por dispositivo e sem garantia). Um novo teste substitui os anteriores ao dispositivo, e remover o dispositivo remove os seus testes. A aba Devices do portal tem o mesmo botão (#2663).

@@ -3708,6 +3708,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#subscription-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        subscription-test
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7722,6 +7733,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#subscription-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        subscription-test
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7763,6 +7785,8 @@
   create subscribes one of your devices from the file its browser gave</li>
 <li><a href="../../../specs/cli/reefs/notifications.html#subscription-list"><code>nereus notifications subscription list</code></a><br>
   list shows your own devices, never their endpoints</li>
+<li><a href="../../../specs/cli/reefs/notifications.html#subscription-test"><code>nereus notifications subscription test s-3f2a9c</code></a><br>
+  test sends a push to one of your devices and says how it went</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="notify">notify<a class="headerlink" href="#notify" title="Permanent link">&para;</a></h3>
@@ -7819,6 +7843,12 @@ Next steps:
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME       DEVICE             LAST PUSH   AGE
 s-3f2a9c   Chrome on Android  2m          2d
 s-07b2de   Firefox on Linux   1d          9d
+</code></pre></div>
+<h3 id="subscription-test">subscription-test<a class="headerlink" href="#subscription-test" title="Permanent link">&para;</a></h3>
+<p>A test push to one of your own devices, and whether it was delivered.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>notifications<span class="w"> </span>subscription<span class="w"> </span><span class="nb">test</span><span class="w"> </span>s-3f2a9c
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ test sent to s-3f2a9c (Chrome on Android): look at your lock screen
 </code></pre></div>
 
 
