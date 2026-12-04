@@ -65,6 +65,7 @@ When an idea moves, its row changes ring and date in the same pull request.
 | `nereus init` creates the k3d cluster with external volumes | 2026-10-29 | no issue yet |
 | An `edge` Reef with a `cloudflare` Nereid, behind a tunnel | 2026-10-29 | [#470](https://github.com/getnereus/nereus/issues/470) |
 | The beach watcher claims an order while it serves the only agent | 2026-10-28 | no issue yet |
+| A data Reef: data contracts, a catalog and access requests between teams, Apache Iceberg as a later lake | 2026-12-04 | [#2668](https://github.com/getnereus/nereus/issues/2668), [#2675](https://github.com/getnereus/nereus/issues/2675) |
 
 ### Exploring
 
@@ -123,6 +124,7 @@ Each ends in a spec or an ADR, not in code. Open issues only.
 | Agents as subjects with their own identity and scope | [#2042](https://github.com/getnereus/nereus/issues/2042) | [idea] |
 | Resources outside Nereus, listed and adopted | [#2043](https://github.com/getnereus/nereus/issues/2043) | [idea] |
 | Change classes: gates alone or a person | [#2044](https://github.com/getnereus/nereus/issues/2044) | [idea] |
+| A data Reef: data contracts, a catalog and access requests between teams | [#2668](https://github.com/getnereus/nereus/issues/2668) | [idea] |
 
 ## Next
 
