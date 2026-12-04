@@ -181,13 +181,13 @@ slides:
             s-07b2de   Firefox on Linux   1d          9d
     dependsOn: [subscription-create]
     notes: |-
-      **Everyone, admins too, reads, creates and deletes only their own Subscriptions**; one that is not yours answers `NotFound`. `delete` removes the object and its Secret. `get` shows one device. LAST PUSH is how long ago the push service last accepted a push to the device (`status.lastDelivered`), `-` before the first; a device the push service dropped shows `(gone)` after its name and stays until you delete it (#2662).
+      **Everyone, admins too, reads, creates and deletes only their own Subscriptions**; one that is not yours answers `NotFound`. `delete` removes the object and its Secret. `get` shows one device. LAST PUSH is how long ago the push service last accepted a push to the device (`status.lastDelivered`), `-` before the first; a device the push service dropped shows `(gone)` after its name and stays until you delete it, or 30 days (#2662, #2683); the list says so under the table.
     pt:
       topic: "notifications subscription list"
       message: "O list mostra os seus dispositivos, nunca os seus endpoints"
       accent: "nunca os seus endpoints"
       notes: |-
-        **Todos, admins também, leem, criam e apagam só as suas Subscriptions**; uma que não é sua responde `NotFound`. O `delete` remove o objeto e o seu Secret. O `get` mostra um dispositivo. LAST PUSH é há quanto tempo o serviço de push aceitou o último aviso para o dispositivo (`status.lastDelivered`), `-` antes do primeiro; um dispositivo que o serviço de push descartou mostra `(gone)` depois do nome e fica até você apagá-lo (#2662).
+        **Todos, admins também, leem, criam e apagam só as suas Subscriptions**; uma que não é sua responde `NotFound`. O `delete` remove o objeto e o seu Secret. O `get` mostra um dispositivo. LAST PUSH é há quanto tempo o serviço de push aceitou o último aviso para o dispositivo (`status.lastDelivered`), `-` antes do primeiro; um dispositivo que o serviço de push descartou mostra `(gone)` depois do nome e fica até você apagá-lo, ou por 30 dias (#2662, #2683); a lista diz isso abaixo da tabela.
 
   - name: subscription-test
     act: subscription
