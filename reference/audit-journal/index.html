@@ -7878,6 +7878,7 @@ SEQUENCE  TIME                  TYPE                                       ACTOR
 </code></pre></div>
 <p>The actor is always the person. <code>NEREUS_AGENT</code>, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session.</p>
 <p>A write whose <code>requested</code> event the audit's Queue does not take is refused with <code>503 AuditUnavailable</code>, and nothing is written. A dry run emits nothing.</p>
+<p>The API also writes the status of the core Nereid, <code>nereids/core</code>, with no request behind it. That write emits the same two events, with the actor <code>nereid:core</code> and <code>data.subresource</code> set to <code>status</code> (<a href="https://github.com/getnereus/nereus/issues/2672">#2672</a>).</p>
 <p>So is a write while the API has no Writer <code>api-audit</code>'s credential yet; <code>nereus doctor</code> names it in its <code>audit</code> row (<a href="https://github.com/getnereus/nereus/issues/2553">#2553</a>).</p>
 <div class="language-text highlight"><pre><span></span><code>$ nereus secrets create demo --from-literal key=value
 ✗ the audit cannot record this write: the API has no Writer's credential yet (503)

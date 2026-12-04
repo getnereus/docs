@@ -80,6 +80,8 @@ An `unchanged` apply wrote nothing and never counts. Matches are searched 5 minu
 
 The API's own writes made outside a request (thetis's built-ins, sweepers) carry no stamp, so they show as gaps: each source gets an issue that gives it an event.
 
+Every write made with the API's credential belongs in the trail. The core Nereid's status, which the API writes on a thread of its own, has its events as `nereid:core` and joins by its Audit-ID ([#2672](https://github.com/getnereus/nereus/issues/2672)).
+
 ## Learn more
 
 - [The audit journal](audit-journal.md): the events of path A and the `Audit-ID` that joins the paths.

@@ -7760,6 +7760,7 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w
 <p>An outcome is a trail event of the Nereus API whose <code>data.outcome</code> is <code>written</code> or <code>held</code>. One with a <code>resourceVersion</code> that no write of path B holds, by either key, means path B lost lines.</p>
 <p>An <code>unchanged</code> apply wrote nothing and never counts. Matches are searched 5 minutes beyond the window.</p>
 <p>The API's own writes made outside a request (thetis's built-ins, sweepers) carry no stamp, so they show as gaps: each source gets an issue that gives it an event.</p>
+<p>Every write made with the API's credential belongs in the trail. The core Nereid's status, which the API writes on a thread of its own, has its events as <code>nereid:core</code> and joins by its Audit-ID (<a href="https://github.com/getnereus/nereus/issues/2672">#2672</a>).</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../audit-journal/">The audit journal</a>: the events of path A and the <code>Audit-ID</code> that joins the paths.</li>
