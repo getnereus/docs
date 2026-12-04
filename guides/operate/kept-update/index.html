@@ -7739,13 +7739,15 @@
 <div class="language-bash highlight"><pre><span></span><code>make<span class="w"> </span>kept-update
 </code></pre></div>
 <p>It runs <code>make cli</code>, <code>make nereids</code> and <a href="../../../specs/cli/core.html#init"><code>nereus init</code></a> in place, with the profile the cluster was installed with. Each step is one line, and the full output goes to the log whose <code>tail -f</code> line it prints first.</p>
+<p>What the profile does not hold follows too. Each Reef installed outside the profile is applied again at the version the CLI pins (#2652); one the CLI pins none of is kept.</p>
+<p>Each Nereid applied by hand that still runs an older digest is applied again at the new build, one at a time, keeping its <code>--set</code> values and bindings (#2676). One that does not come back Ready stops the run with its <code>fix</code> line.</p>
 <p>It refuses <code>--create-cluster</code> and a cluster that is not there. <code>NAME=&lt;cluster&gt;</code> picks another cluster than <code>nereus</code>. An agent runs it only after the owner's <code>/land e2e</code> in its session: the guard <code>.claude/hooks/guard-kept-cluster</code> refuses it otherwise.</p>
 <h3 id="2-read-the-check-at-its-end">2. Read the check at its end<a class="headerlink" href="#2-read-the-check-at-its-end" title="Permanent link">&para;</a></h3>
 <p><code>scripts/deploy/kept-smoke</code> ends the run, and also runs alone. It fails when the API's <code>/healthz</code> answers another <code>commit</code> than <code>git rev-parse --short HEAD</code>, or another <code>version</code> than the CLI's. It also fails when the API or a Nereid runs another digest than the one the registry holds for the CLI's version. Each failure names its <code>fix</code> line:</p>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ the API runs commit '68f72aeb', this checkout is a1d09fce
   fix  scripts/deploy/kept-update --name nereus
 </code></pre></div>
-<p>A Nereid applied by hand keeps its image; its <code>fix</code> line is the <code>nereus nereid apply</code> of <a href="../kept-cluster-update/">Update the kept cluster without a rebuild</a>.</p>
+<p>A Nereid applied by hand with an image of another registry keeps it; its <code>fix</code> line is the <code>nereus nereid apply</code> of <a href="../kept-cluster-update/">Update the kept cluster without a rebuild</a>.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>The last line is <code>ok: the API and every Nereid run this build</code>.</p>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>

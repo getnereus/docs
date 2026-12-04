@@ -17,6 +17,10 @@ make kept-update
 
 It runs `make cli`, `make nereids` and [`nereus init`](../../specs/cli/core.html#init) in place, with the profile the cluster was installed with. Each step is one line, and the full output goes to the log whose `tail -f` line it prints first.
 
+What the profile does not hold follows too. Each Reef installed outside the profile is applied again at the version the CLI pins (#2652); one the CLI pins none of is kept.
+
+Each Nereid applied by hand that still runs an older digest is applied again at the new build, one at a time, keeping its `--set` values and bindings (#2676). One that does not come back Ready stops the run with its `fix` line.
+
 It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` picks another cluster than `nereus`. An agent runs it only after the owner's `/land e2e` in its session: the guard `.claude/hooks/guard-kept-cluster` refuses it otherwise.
 
 ### 2. Read the check at its end
@@ -28,7 +32,7 @@ It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` 
   fix  scripts/deploy/kept-update --name nereus
 ```
 
-A Nereid applied by hand keeps its image; its `fix` line is the `nereus nereid apply` of [Update the kept cluster without a rebuild](kept-cluster-update.md).
+A Nereid applied by hand with an image of another registry keeps it; its `fix` line is the `nereus nereid apply` of [Update the kept cluster without a rebuild](kept-cluster-update.md).
 
 ## Check it worked
 
