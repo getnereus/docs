@@ -330,6 +330,11 @@
       "md": "concepts/what-is-nereus.md",
       "title": "What Nereus is"
     },
+    "guides/access/approvals/": {
+      "goal": "Make a request wait for an approver, ask for something held, and decide it from the CLI or the phone",
+      "md": "guides/access/approvals.md",
+      "title": "Ask for an approval"
+    },
     "guides/access/authentication/": {
       "goal": "Turn on sign-in, log in as the initial admin, and give the realm a public host",
       "md": "guides/access/authentication.md",

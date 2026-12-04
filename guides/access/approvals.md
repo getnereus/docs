@@ -1,0 +1,90 @@
+# Ask for an approval
+
+Hold the creation of a kind until someone approves it: a person who may only request it is held in `Pending`, not refused, and an approver decides from the CLI, the portal or the phone.
+
+## Before you start
+
+- A cluster with `--profile internal-developer-platform`: the authorization Reef, its Nereid `openfga` with the default Mandate, and the notifications Reef.
+- A Project and its people, from [Authorize a team](authorization.md): `project/triton` below, with `alice`, who may create Rooms there, and `dave`, who may not.
+- [ADR 0031](../../adr/0031-gates-and-approvals.md) says what a Gate holds and who may approve.
+
+## Steps
+
+### 1. Hold a kind with a Gate
+
+[`nereus authorization gate create`](../../specs/cli/reefs/authorization.html#gate-create) holds every `create` of the kind under the Project. Without `--approvers`, whoever may create it there approves; `--approvers user/<name>` adds someone who may not, and tells them by push.
+
+```bash
+nereus authorization gate create triton-rooms --reef rooms \
+  --kinds rooms --verbs create --project triton
+```
+
+### 2. Let the requester ask
+
+A Role with `request` and without `create` makes a person ask instead of being refused.
+
+```bash
+nereus authorization role create rooms-requester \
+  --rule 'rooms:rooms:request,get,list' --project triton
+```
+
+``` { .text .output title="output" }
+✓ authorization/roles/rooms-requester created
+```
+
+```bash
+nereus authorization binding create dave-rooms \
+  --role rooms-requester --user dave --project triton
+```
+
+``` { .text .output title="output" }
+✓ authorization/bindings/dave-rooms created
+```
+
+[`nereus authorization can-i`](../../specs/cli/reefs/authorization.html#can-i-may-ask) then answers dave with "no, but may ask", naming the Gate and its approvers.
+
+### 3. Ask
+
+dave creates the Room as usual. The object is written and held: its Nereid does nothing until the decision.
+
+```bash
+nereus rooms create planning --project triton
+```
+
+It prints `created, waiting for approval`, naming the Approval (`authorization/approvals/planning-create-<id>`) and its approvers. The Room reads `Ready=False` with the reason `WaitingApproval`, and dave gets a Notification, Waiting for approval.
+
+### 4. Decide
+
+The approver lists the requests waiting, reads one and decides it with a reason.
+
+```bash
+nereus authorization approval approve planning-create-<id> \
+  --reason "sprint planning"
+```
+
+``` { .text .output title="output" }
+✓ authorization/approvals/planning-create-aaed approved; rooms/rooms/planning released
+```
+
+[`nereus authorization approval reject`](../../specs/cli/reefs/authorization.html#approval-reject) takes the same arguments and leaves the object `Rejected`. A request no one decides expires after the Gate's `--expires` (7 days by default).
+
+### 5. Decide on the phone
+
+In the portal installed as an app, turn on **Receive notifications**. A request then reaches the approver's phone as **Approval needed**, with **Approve** and **Reject** buttons that open it in **Approvals**, the screen that lists what waits for you.
+
+## Check it worked
+
+The released object turns Ready, and `nereus authorization approval get <name>` shows who decided, when and why.
+
+## Clean up
+
+```bash
+nereus authorization gate delete triton-rooms
+```
+
+Requests already decided stay as they are; a Room asked for after the delete is created at once.
+
+## Next
+
+- [Authorize a team](authorization.md): the roles that say who may create, and so who approves.
+- [Prepare the cluster](../../start/init.md): the profile that brings the notifications Reef.

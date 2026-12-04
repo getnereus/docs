@@ -41,6 +41,7 @@
 - [Turn on authentication](https://docs.getnereus.dev/guides/access/authentication.md): Turn on sign-in, log in as the initial admin, and give the realm a public host
 - [Grant access](https://docs.getnereus.dev/guides/access/grant-access.md): Grant a Nereid the cloud roles it asks for, with your own login
 - [Say who may do what](https://docs.getnereus.dev/guides/access/authorization.md): Give a team a role on a Project, so its members may act there and others may not
+- [Ask for an approval](https://docs.getnereus.dev/guides/access/approvals.md): Make a request wait for an approver, ask for something held, and decide it from the CLI or the phone
 - [Know whose each thing is](https://docs.getnereus.dev/guides/access/tenancy.md): Build the tree of Organizations and Projects that every Workload, Environment and database names as its owner
 - [Prove a GitHub App is installed](https://docs.getnereus.dev/guides/access/github-app.md): Connect a GitHub App to the installation and lend one repository to a consumer for an hour
 - [Keep a secret](https://docs.getnereus.dev/guides/reefs/secrets.md): Keep a secret in the installation, encrypted on your machine before it leaves it
