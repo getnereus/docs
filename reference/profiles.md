@@ -1,16 +1,16 @@
 # The profiles
 
-The six built-in profiles, `audit-strict`, `core`, `internal-developer-platform`, `reference`, `reference-events` and `secrets`, and what each installs. What a profile is: [Runtime install and profiles](../concepts/runtime-and-profiles.md).
+The seven built-in profiles, `audit-strict`, `core`, `internal-developer-platform`, `reference`, `reference-events`, `secrets` and `talks`, and what each installs. What a profile is: [Runtime install and profiles](../concepts/runtime-and-profiles.md).
 
 ## Choose one
 
 [`nereus init --profile internal-developer-platform`](../specs/cli/core.html#init-profile) installs core, then the profile ([ADR 0014](../adr/0014-profiles.md), [#420](https://github.com/getnereus/nereus/issues/420)). An unknown profile is refused before anything changes:
 
 ``` { .text .output title="output" }
-'minimal' is not a profile: audit-strict, core, internal-developer-platform, reference, reference-events, secrets
+'minimal' is not a profile: audit-strict, core, internal-developer-platform, reference, reference-events, secrets, talks
 ```
 
-[`nereus profile list`](../specs/cli/core.html#profile-list) lists the six; `core` is the default. Profiles are built in; `profile create` is not built yet.
+[`nereus profile list`](../specs/cli/core.html#profile-list) lists the seven; `core` is the default. Profiles are built in; `profile create` is not built yet.
 
 ## core
 
@@ -33,6 +33,20 @@ The admin applies nemertes's Mandate, whose params name the write-once store ([n
 `--profile reference-events` ([#2491](https://github.com/getnereus/nereus/issues/2491)) installs the secrets Reef's `reference-secrets` and the messaging Reef's real Nereid `nats` with NATS and its Mandate `messaging-nats` (`jetstream: "true"`), messaging first.
 
 thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make scene-events` runs it; `reference` stays without any tool image, so `make scene-core` pulls no NATS.
+
+## talks
+
+`--profile talks` ([#1682](https://github.com/getnereus/nereus/issues/1682)) installs a platform for running talks at an event, from a conference down to a meetup or a workshop.
+
+It holds the presentations Reef with `leagore` and only what it and its four screens need (the speaker's, the projector's, the staff's and the audience's).
+
+- **Secrets, release and database:** `openbao`, `flux` and `cloudnative-pg`, which the others require.
+- **Authentication:** Nereid `keycloak`, the speaker's and the staff's login.
+- **Teams and authorization:** the `teams` Reef (the staff is a team) and Nereid `openfga` (the right to present is a rule).
+- **The entrance and the portal:** the Gateway API CRDs, Istio and the Gateway `istio-system/ingress`, then Nereid `nereus-portal`.
+- **Presentations:** Nereid `leagore` and its Database.
+
+`make scene-presentations` runs it. Credentials ([#1681](https://github.com/getnereus/nereus/issues/1681)) and events ([#1202](https://github.com/getnereus/nereus/issues/1202)) join it as they exist.
 
 ## internal-developer-platform
 
