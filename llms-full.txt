@@ -10509,6 +10509,8 @@ The API's own writes made outside a request (thetis's built-ins, sweepers) carry
 
 Every write made with the API's credential belongs in the trail. The core Nereid's status, which the API writes on a thread of its own, has its events as `nereid:core` and joins by its Audit-ID ([#2672](https://github.com/getnereus/nereus/issues/2672)).
 
+The Notifications the audit Queue's alert webhook writes (`POST /v1/metrics/alerts`) have theirs as `nereid:victoriametrics`, the Nereid that points the VMAlertmanager at the API ([#2694](https://github.com/getnereus/nereus/issues/2694)).
+
 ## Learn more
 
 - [The audit journal](https://docs.getnereus.dev/reference/audit-journal/): the events of path A and the `Audit-ID` that joins the paths.

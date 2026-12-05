@@ -7761,6 +7761,7 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w
 <p>An <code>unchanged</code> apply wrote nothing and never counts. Matches are searched 5 minutes beyond the window.</p>
 <p>The API's own writes made outside a request (thetis's built-ins, sweepers) carry no stamp, so they show as gaps: each source gets an issue that gives it an event.</p>
 <p>Every write made with the API's credential belongs in the trail. The core Nereid's status, which the API writes on a thread of its own, has its events as <code>nereid:core</code> and joins by its Audit-ID (<a href="https://github.com/getnereus/nereus/issues/2672">#2672</a>).</p>
+<p>The Notifications the audit Queue's alert webhook writes (<code>POST /v1/metrics/alerts</code>) have theirs as <code>nereid:victoriametrics</code>, the Nereid that points the VMAlertmanager at the API (<a href="https://github.com/getnereus/nereus/issues/2694">#2694</a>).</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../audit-journal/">The audit journal</a>: the events of path A and the <code>Audit-ID</code> that joins the paths.</li>
