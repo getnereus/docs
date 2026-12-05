@@ -612,14 +612,20 @@ def test_on_a_phone_the_avatar_opens_a_bottom_sheet_with_the_account(portal_page
   expect(page.locator("#account-name")).to_have_text("Ana Example")
   expect(page.locator("#account-email")).to_have_text("ana@example.com")
   expect(page.locator("#role-chip")).to_have_text("Platform administrator")
-  expect(page.locator("#account-groups .chip")).to_have_text(["nereus-admins", "nereus-users"])
-  expect(page.locator("#via-provider")).to_have_text("Google")
+  expect(page.locator("#account-groups .nk-chip")).to_have_text(["nereus-admins", "nereus-users"])
+  # #2709: sentence-case headings, the sign-in and the instance as rows, no all-caps label and no second notifications switch.
+  expect(page.locator("#account .nk-section")).to_have_text(["This session", "On this device"])
+  assert page.evaluate("[...document.querySelectorAll('#account .nk-section, #account .nk-row-line')].every((n) => getComputedStyle(n).textTransform === 'none')")
+  expect(page.locator("#push-row")).to_be_visible()
+  expect(page.locator("#push-row .nk-row-title")).to_have_text("Notifications")
+  expect(page.locator('#account [role="switch"]')).to_have_count(0)
+  expect(page.locator("#via-provider")).to_have_text("Signed in with Google")
   expect(page.locator("#via-host")).to_have_text("auth.example.com")
-  expect(page.locator("#instance-name")).to_have_text("nereus-local")
+  expect(page.locator("#instance-name")).to_have_text("Instance nereus-local")
   # #2045: the API's host, not the portal's, and the line that signs the CLI in.
   expect(page.locator("#instance-host")).to_have_text("nereus.example.com")
-  expect(page.locator("#instance-terminal dt")).to_have_text("In the terminal")
-  expect(page.locator("#instance-terminal code")).to_have_text("$ nereus login https://nereus.example.com")
+  expect(page.locator("#instance-terminal .sheet-hint")).to_have_text("Sign the CLI in to this instance from your terminal.")
+  expect(page.locator("#instance-terminal code")).to_have_text("nereus login https://nereus.example.com")
   expect(page.locator('#account [data-action="signout"]')).to_be_visible()
   # The status screen stays where it was, behind the scrim.
   expect(page.locator("#status")).to_be_visible()
@@ -652,7 +658,7 @@ def test_an_instance_with_no_address_hides_its_host_and_the_terminal_block(porta
   bare = {**STATUS, "installation": {"name": "nereus", "alias": "nereus-local", "url": None}}
   page = home(opened([], locale="pt-BR", status=(200, bare)))
   open_sheet(page)
-  expect(page.locator("#instance-name")).to_have_text("nereus-local")
+  expect(page.locator("#instance-name")).to_have_text("Instância nereus-local")
   expect(page.locator("#instance-host")).to_be_hidden()
   expect(page.locator("#instance-terminal")).to_be_hidden()
 
@@ -661,7 +667,7 @@ def test_the_terminal_block_speaks_portuguese(portal_page):
   opened, expect = portal_page
   page = home(opened([], locale="pt-BR"))
   open_sheet(page)
-  expect(page.locator("#instance-terminal dt")).to_have_text("No terminal")
+  expect(page.locator("#instance-terminal .sheet-hint")).to_have_text("Entre com a CLI nesta instância a partir do terminal.")
   expect(page.locator("#copy-login")).to_have_attribute("aria-label", "Copiar o comando de login")
 
 @pytest.mark.parametrize("width", [700, 1280])
@@ -685,8 +691,8 @@ def test_without_nereus_admins_there_is_no_role_and_the_login_names_the_instance
   opened, expect = portal_page
   page = home(opened([], person=BRUNO))
   page.locator("#avatar").click()
-  expect(page.locator("#role-row")).to_be_hidden()
-  expect(page.locator("#account-groups .chip")).to_have_text(["nereus-users"])
+  expect(page.locator("#role-chip")).to_be_hidden()
+  expect(page.locator("#account-groups .nk-chip")).to_have_text(["nereus-users"])
   expect(page.locator("#via-provider")).to_have_text("The instance's login")
 
 

@@ -8101,7 +8101,7 @@
 <tr>
 <td><code>GET /v1/presentations/sessions[/{name}]</code>, <code>DELETE …/{name}</code></td>
 <td>the Reef</td>
-<td>list, get (with the live step, the followers, the <code>slides</code> of every step, #1759, and the last rehearsal's <code>pace</code>, #1711), delete</td>
+<td>list, get (with the live step, the followers, the <code>slides</code> of every step, #1759, and the last rehearsal's <code>pace</code>, #1711), delete; whoever holds <code>drive</code> on a Session's own node (a speaker, or who received the drive, #1925) also lists and reads it, with no binding at its owner (#1729), and never deletes it by that</td>
 </tr>
 <tr>
 <td><code>POST /v1/presentations/sessions/{name}/step</code></td>
