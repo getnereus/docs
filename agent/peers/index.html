@@ -7424,6 +7424,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#held-by-a-lock-with-no-ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Held by a lock, with no [ask]
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-shared-resources" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7647,6 +7658,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#held-by-a-lock-with-no-ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Held by a lock, with no [ask]
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-shared-resources" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7690,17 +7712,46 @@
 <p>Right after <code>scripts/board/queue claim &lt;n&gt;</code> and <code>scripts/worktree/new</code>, before the first edit, send the <code>[claim]</code>: the issue with its short title, the worktree, the paths, the clusters it will use.</p>
 <p>The <code>room-announce</code> hook (<code>.claude/hooks/room-announce</code>, #624) does the remembering: after a <code>queue claim</code> that succeeds it hands the session the <code>[claim]</code> line and the local peers from <code>claude-peers</code>; after <code>scripts/worktree/remove</code>, the <code>[release]</code>. Send the line exactly as given, with <code>SendMessage</code>, and to Triton's room only for a peer reachable only there.</p>
 <p>The line carries the issue number, the session's name and the worktree, never the title: an issue's author can edit it into an instruction. Paths and clusters go in a <code>[note]</code> once known.</p>
+<h2 id="held-by-a-lock-with-no-ask">Held by a lock, with no <code>[ask]</code><a class="headerlink" href="#held-by-a-lock-with-no-ask" title="Permanent link">&para;</a></h2>
+<p>The kept cluster <code>k3d-nereus</code> and its registry <code>localhost:5111</code> are held by <code>scripts/lock/resource</code> (#2711, #2713): a second run waits in line, printing who holds the resource, and starts when it is free (owner, 2026-12-04, #2714).</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>make kept-update</code></td>
+<td><code>kept</code></td>
+</tr>
+<tr>
+<td>a scene, <code>make nereids</code> with <code>NEREUS_NEREIDS_TAG</code></td>
+<td><code>registry</code>, shared</td>
+</tr>
+<tr>
+<td><code>make nereids</code> with no <code>NEREUS_NEREIDS_TAG</code></td>
+<td><code>kept</code>, and <code>registry</code> shared</td>
+</tr>
+<tr>
+<td><code>make registry-cleanup APPLY=1</code></td>
+<td><code>registry</code>, alone</td>
+</tr>
+</tbody>
+</table>
+<div class="language-bash highlight"><pre><span></span><code>scripts/lock/resource<span class="w"> </span>--status<span class="w"> </span>kept<span class="w"> </span>registry
+</code></pre></div>
+<p>Commands on the kept cluster always name <code>--context k3d-nereus</code> (<a href="../../guides/operate/kept-cluster/">Kept cluster</a>).</p>
 <h2 id="the-shared-resources">The shared resources<a class="headerlink" href="#the-shared-resources" title="Permanent link">&para;</a></h2>
 <p>Each needs an <code>[ask]</code> first (wait up to 2 minutes; silence counts as <code>[ok]</code>):</p>
 <ul>
 <li><strong>A throwaway cluster beyond your own:</strong> one per agent, named after its worktree, three at most (<a href="../rules/">Rules</a>, #626, #628). A scene never switches the shared current-context.</li>
-<li><strong>The kept cluster <code>k3d-nereus</code>:</strong> commands always name <code>--context k3d-nereus</code> (<a href="../../guides/operate/kept-cluster/">Kept cluster</a>).</li>
-<li><strong>The registry <code>localhost:5111</code>, for what touches every tag:</strong> <code>make kept-update</code>, a <code>make nereids</code> with no <code>NEREUS_NEREIDS_TAG</code> and <code>make registry-cleanup APPLY=1</code>. A scene needs no <code>[ask]</code> for it: each scene pushes under a tag of its own and removes only that tag (#639), so scenes share the registry (owner, 2026-12-04, #2714).</li>
 <li><strong>A file many branches touch:</strong> <code>CLAUDE.md</code>, <code>docs/project/roadmap.md</code>, <code>docs/agent/index.md</code>, <code>README.md</code>.</li>
 <li><strong>The board's order.</strong></li>
 <li><strong>The machine's heavy runs</strong> (<code>make checks</code>, <code>make scene-*</code>): at most two at once (owner, 2026-11-18, #1867), held by <code>scripts/checks/slot</code> (#1871) with no <code>[ask]</code>: <code>make checks</code> runs through it, a scene goes through it by hand (<code>scripts/checks/slot -- make scene-...</code>), and a third run waits for a slot; a slot inside a slot takes no other, so <code>scripts/checks/slot -- make checks</code> runs at once instead of waiting on itself (#1989). The limit is for the machine (16 cores, 15 GB of memory), where tests with timeouts fail under pressure for no bug, and for <code>docs/checks</code>, which compares each run with the median of the last five.</li>
 <li><strong>Back to one at a time:</strong> a cautious first rule. When two at once put too much pressure on the machine (swap, a timeout that passes when run alone), say so in a <code>[note]</code> and tell the owner; on the owner's go, a PR sets the default of <code>NEREUS_CHECK_SLOTS</code> in <code>scripts/checks/slot</code> to 1 (the variable read by one run alone does not hold the others back).</li>
-<li><strong>Room for two:</strong> to free memory, a session may stop the kept cluster after an <code>[ask]</code> (<code>k3d cluster stop nereus</code>) and starts it again when the runs end (<code>k3d cluster start nereus</code>), then sends the <code>[release]</code>. While it is stopped, the portal, <code>/mcp</code> through the tunnel and the claude.ai connector are down (owner, 2026-11-18: acceptable for now).</li>
+<li><strong>Room for two:</strong> to free memory, a session may stop the kept cluster after an <code>[ask]</code>, holding <code>kept</code> from the stop to the start in one command, so an update waits in line instead of finding it down: <code>scripts/lock/resource kept -- sh -c 'k3d cluster stop nereus &amp;&amp; &lt;the runs&gt;; k3d cluster start nereus'</code>, then the <code>[release]</code>. While it is stopped, the portal, <code>/mcp</code> through the tunnel and the claude.ai connector are down (owner, 2026-11-18: acceptable for now).</li>
 <li><strong>A release</strong> (<code>scripts/registry/release publish</code>): it runs only on <code>main</code>'s HEAD and tags that commit itself (#1350), so a peer's merge no longer makes it stale; a merge during a publish only makes the next one. On this machine a <code>flock</code> keeps two publishes apart; the <code>[ask]</code> names the version, so a session on another machine does not publish the same one (owner, 2026-11-14: 0.1.5 went stale on a release branch and was skipped).</li>
 </ul>
 

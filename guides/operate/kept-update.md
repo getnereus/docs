@@ -5,7 +5,7 @@
 ## Before you start
 
 - The kept cluster of [Rebuild the kept cluster](kept-cluster.md), and a clone at the commit to deliver.
-- No scene of another session using the registry `localhost:5111`.
+- No need to wait for other sessions: `make kept-update` waits its turn for `kept` and the registry (`scripts/lock/resource --status`).
 
 ## Steps
 

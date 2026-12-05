@@ -1042,7 +1042,7 @@ Rebuild `k3d-nereus`, the kept cluster used as production, from nothing: the pro
 
 ## Before you start
 
-- A clone on `main`, and no scene of another session using the registry `localhost:5111`.
+- A clone on `main`; `make nereids` waits its turn for the registry (`scripts/lock/resource --status`).
 - `~/.config/nereus/google-keycloak.env`, exporting `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` of the Google OAuth client.
 - The tunnel's credentials, `~/.cloudflared/<UUID>.json` from `cloudflared tunnel create nereus`, mode 0400: the one piece that cannot be made again without Cloudflare's dashboard. On a new machine, copy `~/.cloudflared/` and `~/.config/nereus/`.
 
@@ -1195,7 +1195,7 @@ Source: https://docs.getnereus.dev/guides/operate/kept-update.md
 ## Before you start
 
 - The kept cluster of [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/), and a clone at the commit to deliver.
-- No scene of another session using the registry `localhost:5111`.
+- No need to wait for other sessions: `make kept-update` waits its turn for `kept` and the registry (`scripts/lock/resource --status`).
 
 ## Steps
 
@@ -1242,7 +1242,7 @@ Move one Nereid, or the Nereus API and its charts, of the kept cluster `k3d-nere
 ## Before you start
 
 - The kept cluster of [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/), and a clone on `main`.
-- No scene of another session using the registry `localhost:5111`.
+- A shell holding `kept`: `scripts/lock/resource kept -- bash`.
 
 ## Steps
 

@@ -5,7 +5,7 @@ Move one Nereid, or the Nereus API and its charts, of the kept cluster `k3d-nere
 ## Before you start
 
 - The kept cluster of [Rebuild the kept cluster](kept-cluster.md), and a clone on `main`.
-- No scene of another session using the registry `localhost:5111`.
+- A shell holding `kept`: `scripts/lock/resource kept -- bash`.
 
 ## Steps
 

@@ -7769,7 +7769,7 @@
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The kept cluster of <a href="../kept-cluster/">Rebuild the kept cluster</a>, and a clone at the commit to deliver.</li>
-<li>No scene of another session using the registry <code>localhost:5111</code>.</li>
+<li>No need to wait for other sessions: <code>make kept-update</code> waits its turn for <code>kept</code> and the registry (<code>scripts/lock/resource --status</code>).</li>
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-run-it">1. Run it<a class="headerlink" href="#1-run-it" title="Permanent link">&para;</a></h3>
