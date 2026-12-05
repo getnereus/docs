@@ -620,6 +620,11 @@
       "md": "reference/metrics-reef.md",
       "title": "Inside the metrics reef"
     },
+    "reference/portal-kit/": {
+      "goal": "Every piece of the portal's kit, kit.css, that a reef's screen composes instead of drawing its own",
+      "md": "reference/portal-kit.md",
+      "title": "The portal's kit"
+    },
     "reference/profiles/": {
       "goal": "The built-in profiles, what each installs, and how to apply one on a running installation",
       "md": "reference/profiles.md",

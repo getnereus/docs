@@ -96,6 +96,7 @@
 - [tenancy](https://docs.getnereus.dev/reference/reefs/tenancy.md): Every command of the tenancy Reef
 - [usage](https://docs.getnereus.dev/reference/reefs/usage.md): Every command of the usage Reef
 - [The settings file](https://docs.getnereus.dev/reference/settings.md): Every key of the settings file ~/.config/nereus/init.yaml
+- [The portal's kit](https://docs.getnereus.dev/reference/portal-kit.md): Every piece of the portal's kit, kit.css, that a reef's screen composes instead of drawing its own
 - [The installation](https://docs.getnereus.dev/reference/installation.md): The installation's name, id and alias, and the rules that keep them
 - [What init does](https://docs.getnereus.dev/reference/init.md): What nereus init does, step by step, and what it leaves behind
 - [The audit journal](https://docs.getnereus.dev/reference/audit-journal.md): Find, read and verify the audit journal init starts on the machine that runs it

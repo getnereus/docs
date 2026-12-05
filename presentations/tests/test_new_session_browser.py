@@ -16,7 +16,7 @@ from test_list_detail_browser import Portal, portal_page
 
 SESSIONS = "/v1/presentations/sessions"
 DECKS = ["storytelling", "release"]
-CONTROLS = ".fab, .sheet-title, .input, .field-label, .field-help, .switch-row, .sheet-actions button, .sheet-error, .session, .chip"
+CONTROLS = ".nk-fab, .sheet-title, .input, .field-label, .field-help, .switch-row, .sheet-actions button, .sheet-error, .session, .nk-state"
 PRESSED = ("new-session", "new-session-presentation", "new-session-name", "new-session-talk", "new-session-rehearsal", "new-session-cancel", "new-session-create", "session")
 # The deepest focused element, through the shadow roots, is inside the sheet; or the body, the step where a modal dialog
 # lets the focus go to the browser's own controls, never to the page behind.

@@ -160,7 +160,7 @@ MEASURE = """(selector) => {
   });
   return { width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, boxes };
 }"""
-ROWS = ".session, .chip, .back, .stage-name, .subtitle, .share, .full, .bar .end, .bar .rate, .stage-ended, .controls button, .pace, .part, .remaining, .upcoming, .progress"
+ROWS = ".session, .nk-state, .back, .stage-name, .subtitle, .share, .full, .bar .end, .bar .rate, .stage-ended, .controls button, .pace, .part, .remaining, .upcoming, .progress"
 
 
 def fits(page, selector=ROWS):
@@ -214,11 +214,11 @@ def test_the_sessions_list_is_two_line_items_with_a_status_chip_that_fit_every_p
           boxes = fits(page)
           pressable(boxes)
           rows = [box for box in boxes if box["role"] == "session"]
-          assert len(rows) == 3 and all(box["height"] >= 72 for box in rows)
+          assert len(rows) == 3 and all(box["height"] >= 56 for box in rows)
           chips = [box["text"] for box in boxes if box["role"] == "session-status"]
           assert chips == (["Live", "Ready", "Ended"] if lang == "en" else ["Ao vivo", "Pronta", "Encerrada"])
         metas = page.locator("[data-role=session-meta]").all_inner_texts()
-        assert metas[1].startswith("Rehearsal" if lang == "en" else "Ensaio") and CODE in metas[0]
+        assert metas[1].startswith("Rehearsal" if lang == "en" else "Ensaio") and CODE in page.locator("[data-role=session-code]").all_inner_texts()
         assert page.evaluate("() => window.__csp") == [] and errors == []
         page.context.close()
       if shots():

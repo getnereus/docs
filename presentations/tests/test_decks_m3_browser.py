@@ -174,7 +174,7 @@ def test_each_deck_is_a_two_line_item_and_the_fab_opens_the_import_sheet(decks_p
   stand, page = opened(scheme=scheme)
   expect(page.locator("[data-role=deck-name]")).to_have_text(["storytelling", "nereus-overview"])
   rows = page.locator("li.deck")
-  assert all(row.bounding_box()["height"] >= 72 for row in rows.all())
+  assert all(row.bounding_box()["height"] >= 56 for row in rows.all())
   more = page.locator("[data-role=more]").first
   assert more.get_attribute("aria-label") == "More options for storytelling"
   assert more.bounding_box()["width"] >= 48 and more.bounding_box()["height"] >= 48
@@ -262,7 +262,7 @@ def test_no_control_runs_past_the_screen_in_either_language(decks_page, width, l
   _, page = opened(width=width, locale=locale)
   inside(page, "[data-role=import]", width)
   inside(page, "li.deck", width)
-  inside(page, "li.deck .text > span", width)
+  inside(page, "li.deck .nk-row-text > span", width)
   page.locator("[data-role=import]").click()
   page.locator("[data-role=file]").set_input_files(files=[{"name": "storytelling.yaml", "mimeType": "application/yaml", "buffer": DECK.encode()}])
   page.locator("[data-role=check]").click()

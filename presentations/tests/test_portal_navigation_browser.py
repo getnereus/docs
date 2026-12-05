@@ -1638,6 +1638,16 @@ ENVIRONMENTS = {
 }
 
 
+def expired_and_rejected(count=0):
+  """The ENVIRONMENTS plus two expired ones, a rejected one and, with count, that many more live ones."""
+  gone = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3, minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+  items = ENVIRONMENTS["/v1/environment/environments"][1]["items"] + [
+    environment("demo", "Expired", expiresAt=gone), environment("trial-ana", expiresAt=gone, owner=("Project", "gates-trial")),
+    environment("denied", "Rejected"), *[environment(f"extra-{n}") for n in range(count)],
+  ]
+  return {**ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items})}
+
+
 def environments(page):
   page.locator('#tabs [data-tab="environments"]:not([hidden])').click()
   page.locator("#env-rows:not([hidden])").wait_for()
@@ -1656,32 +1666,33 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   page = environments(home(opened([], width=360, scheme=scheme, api=ENVIRONMENTS)))
   expect(page.locator("#app-title")).to_have_text("Environments")
   expect(page.locator("#env-summary-title")).to_have_text("2 need attention")
-  expect(page.locator("#env-summary-counts")).to_have_text("4 environments · 6 workloads")
-  expect(page.locator("#env-attention .headline")).to_have_text(["shop-dev", "pr-2291"])
-  expect(page.locator("#env-attention .row-meta")).to_have_text(["4 workloads · 1 needs attention", "1 workload · 1 needs attention · expires in 2d"])
-  expect(page.locator("#env-good .headline")).to_have_text(["staging", "billing-dev"])
-  expect(page.locator("#env-good .supporting")).to_have_text(["project/shop", "organization/acme"])
+  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^4 environments, 6 workloads\. Checked at "))
+  expect(page.locator("#env-attention .nk-row-title")).to_have_text(["shop-dev", "pr-2291"])
+  expect(page.locator("#env-attention .nk-row-line")).to_have_text(["shop, 4 workloads, 1 needs attention", "shop, 1 workload, 1 needs attention"])
+  expect(page.locator("#env-attention .nk-row-time")).to_have_text(["expires in 2d"])
+  expect(page.locator("#env-good .nk-row-title")).to_have_text(["staging", "billing-dev"])
+  expect(page.locator("#env-good .nk-row-line")).to_have_text(["shop, 1 workload", "acme, 0 workloads"])
+  expect(page.locator("#env-chips")).to_be_hidden()
+  expect(page.locator("#env-fold")).to_be_hidden()
   expect(page.locator("#env-rows .view-toggle")).to_have_count(0)
   shot(page, f"environments-list-{scheme}")
   page.locator("#env-rows .search-open").click()
   page.locator("#env-rows .search-text").fill("DEV")
-  expect(page.locator("#env-rows .headline")).to_have_text(["shop-dev", "billing-dev"])
+  expect(page.locator("#env-rows .nk-row-title")).to_have_text(["shop-dev", "billing-dev"])
   expect(page.locator("#env-rows .search-count")).to_have_text("2 of 4 Environments · “DEV”")
-  page.locator("#env-rows .filter-chip[data-filter='ready']").evaluate("(chip) => chip.click()")
-  expect(page.locator("#env-rows .headline")).to_have_text(["billing-dev"])
   shot(page, f"environments-search-{scheme}")
   # The text lives in the screen only: the home again empties it; the chip stays, as on the home.
   page.locator('#tabs [data-tab="status"]').click()
   environments(page)
   expect(page.locator("#env-rows .search-text")).to_be_hidden()
-  expect(page.locator("#env-rows .headline")).to_have_text(["staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-row-title")).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
 
 
 @pytest.mark.parametrize("scheme", ["dark", "light"])
 def test_one_environment_shows_its_workloads_in_a_list_or_a_grid_kept_apart_from_the_home(portal_page, scheme):
   opened, expect = portal_page
   page = environments(home(opened([], width=360, scheme=scheme, api=ENVIRONMENTS)))
-  page.locator("#env-attention a.row-head", has_text="shop-dev").click()
+  page.locator("#env-attention a.nk-row", has_text="shop-dev").click()
   expect(page).to_have_url(re.compile(r"#/environments/shop-dev$"))
   expect(page.locator("#env-name")).to_have_text("shop-dev")
   expect(page.locator("#env-owner")).to_have_text("project/shop · Nereid vcluster")
@@ -1708,7 +1719,7 @@ def test_one_environment_shows_its_workloads_in_a_list_or_a_grid_kept_apart_from
 def test_an_environment_in_progress_says_why_and_when_it_expires_and_one_unknown_says_so(portal_page):
   opened, expect = portal_page
   page = environments(home(opened([], api=ENVIRONMENTS)))
-  page.locator("#env-attention a.row-head", has_text="pr-2291").click()
+  page.locator("#env-attention a.nk-row", has_text="pr-2291").click()
   expect(page.locator("#env-reason")).to_have_text("the vcluster starts")
   expect(page.locator("#env-expiry")).to_have_text("Expires in 2d, with its workloads")
   page.evaluate("location.hash = '#/environments/nobody'")
@@ -1719,7 +1730,7 @@ def test_an_environment_in_progress_says_why_and_when_it_expires_and_one_unknown
 def test_an_environment_with_nothing_delivered_says_so(portal_page):
   opened, expect = portal_page
   page = environments(home(opened([], locale="pt-BR", api=ENVIRONMENTS)))
-  page.locator("#env-good a.row-head", has_text="billing-dev").click()
+  page.locator("#env-good a.nk-row", has_text="billing-dev").click()
   expect(page.locator("#wl-title")).to_have_text("Workloads · 0")
   expect(page.locator("#wl-empty")).to_be_visible()
   expect(page.locator("#wl-body")).to_be_hidden()
@@ -1736,7 +1747,36 @@ def test_nothing_on_the_environments_passes_the_phone_s_edge(portal_page, width,
       .map((e) => e.id || e.className || e.tagName),
   })"""
   assert page.evaluate(edge) == {"scroll": False, "out": []}
-  page.locator("#env-attention a.row-head").first.click()
+  page.locator("#env-attention a.nk-row").first.click()
   page.locator("#env-one:not([hidden])").wait_for()
   assert page.evaluate(edge) == {"scroll": False, "out": []}
   shot(page, f"environment-{width}-{locale}")
+
+
+def test_expired_environments_fold_at_the_end_and_a_rejected_one_is_no_row(portal_page):
+  """#2709: the summary counts only the live ones; "Show 2 expired" opens them as Expired with how long ago, never
+  expires in 0m; the rejected one never shows; "Check again" is in the top app bar."""
+  opened, expect = portal_page
+  page = environments(home(opened([], api=expired_and_rejected())))
+  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^4 environments, 6 workloads\. Checked at "))
+  expect(page.locator("#app-bar #env-refresh")).to_be_visible()
+  expect(page.locator("#env-rows .nk-row-title")).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
+  expect(page.locator("#env-fold")).to_have_text("Show 2 expired")
+  expect(page.locator("#env-expired")).to_be_hidden()
+  page.locator("#env-fold").click()
+  expect(page.locator("#env-fold")).to_have_text("Hide 2 expired")
+  expect(page.locator("#env-expired .nk-row-title")).to_have_text(["demo", "trial-ana"])
+  expect(page.locator("#env-expired .nk-state")).to_have_text(["Expired", "Expired"])
+  expect(page.locator("#env-expired .nk-row-time")).to_have_text(["3h ago", "3h ago"])
+  expect(page.locator("#env-expired .nk-row-line").nth(1)).to_have_text("gates-trial, 0 workloads")
+  expect(page.locator("#env-rows .nk-row-title", has_text="denied")).to_have_count(0)
+  page.locator("#env-fold").click()
+  expect(page.locator("#env-expired")).to_be_hidden()
+
+
+def test_the_chips_show_only_when_there_are_more_than_six_environments(portal_page):
+  opened, expect = portal_page
+  page = environments(home(opened([], api=expired_and_rejected(count=3))))
+  expect(page.locator("#env-chips")).to_be_visible()
+  page.locator("#env-chips [data-filter='ready']").click()
+  expect(page.locator("#env-attention-title")).to_be_hidden()

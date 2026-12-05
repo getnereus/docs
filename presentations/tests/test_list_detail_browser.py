@@ -19,7 +19,7 @@ SCREENS = [
   {"reef": "presentations", "tab": "Decks", "element": "nereus-presentations-decks", "module": "decks.js", "icon": "folder"},
 ]
 SIZES = ((1280, 800), (1024, 768))
-WIDE = ".session, .chip, .stage-name, .subtitle, .share, .full, .bar .end, .stage-ended, .controls button, .pace, .part, .remaining, .upcoming, .progress, .pick, .elapsed, .total"
+WIDE = ".session, .nk-state, .stage-name, .subtitle, .share, .full, .bar .end, .stage-ended, .controls button, .pace, .part, .remaining, .upcoming, .progress, .pick, .elapsed, .total"
 # The two panes' boxes, the selected row and the colors the detail and the row take from the portal's roles.
 PANES = """() => {
   const root = document.querySelector('nereus-presentations-drive').shadowRoot;
@@ -28,7 +28,7 @@ PANES = """() => {
   const selected = root.querySelector('.session[aria-current="true"]');
   return {
     list: box(root.querySelector('.list-pane')), detail: box(detail), rail: box(document.getElementById('tabs')),
-    selected: selected ? selected.querySelector('.headline').textContent : null,
+    selected: selected ? selected.querySelector('.nk-row-title').textContent : null,
     selectedBg: selected ? getComputedStyle(selected).backgroundColor : null,
     detailBg: getComputedStyle(detail).backgroundColor, radius: getComputedStyle(detail).borderTopLeftRadius,
     back: box(root.querySelector('[data-role=back]')),
@@ -128,7 +128,7 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
           # A step from the detail: the slide moves, the post reaches the API, and the row's chip turns Live.
           page.locator("[data-role=next]").click()
           page.locator("[data-role=progress]").filter(has_text="2").wait_for(timeout=2000)
-          page.wait_for_function("() => document.querySelector('nereus-presentations-drive').shadowRoot.querySelector('.session[aria-current=\"true\"] .chip.live')")
+          page.wait_for_function("() => document.querySelector('nereus-presentations-drive').shadowRoot.querySelector('.session[aria-current=\"true\"] .nk-state[data-tone=\"ok\"]')")
           assert stand.posts == [1], stand.posts
           if lang == "en" and shots():
             for scheme in ("dark", "light"):
