@@ -183,7 +183,9 @@ def test_a_staff_member_sees_the_pace_the_thermometer_and_the_queue(staff_page, 
   stand, page = opened(scheme=scheme)
   expect(page.locator("[data-role=name]")).to_have_text(["platform-day"])
   page.locator("[data-role=open]").click()
-  expect(page.locator("[data-role=title]")).to_have_text("platform-day")
+  # The Session's name and the back arrow are the portal's top app bar's (#2730), not the screen's.
+  expect(page.locator("#app-title")).to_have_text("platform-day")
+  expect(page.locator("#app-back")).to_be_visible()
   expect(page.locator("[data-role=pace-text]")).to_have_text("+0:30 behind")
   expect(page.locator("[data-role=slow-count]")).to_have_text("3")
   expect(page.locator("[data-role=fast-count]")).to_have_text("1")
@@ -191,6 +193,11 @@ def test_a_staff_member_sees_the_pace_the_thermometer_and_the_queue(staff_page, 
   expect(page.locator("[data-role=warning]")).to_have_count(0)
   shot(page, f"staff-390x844-{scheme}")
   assert not [call for call in stand.calls if isinstance(call, tuple)], "the staff screen never posts"
+  # The bar's back arrow returns to the list and gives the bar back to the portal.
+  page.locator("#app-back").click()
+  expect(page.locator("[data-role=name]")).to_have_text(["platform-day"])
+  expect(page.locator("#app-back")).to_be_hidden()
+  expect(page.locator("#app-title")).not_to_have_text("platform-day")
 
 
 def test_the_warning_shows_when_the_questions_outnumber_the_time_left(staff_page):
@@ -217,8 +224,9 @@ def test_no_control_runs_past_the_screen_in_either_language(staff_page, width, l
   inside(page, "[data-role=open]", width)
   page.locator("[data-role=open]").click()
   expect(page.locator("[data-role=warning]")).to_be_visible()
-  for selector in ("[data-role=back]", "[data-role=title]", "[data-role=gauge] > *", "[data-role=warning]", "[data-role=clock]", "[data-role=pace-text]", ".question"):
+  for selector in ("#app-back", "#app-title", "[data-role=gauge] > *", "[data-role=warning]", "[data-role=clock]", "[data-role=pace-text]", ".question"):
     inside(page, selector, width)
-  one_line(page, "[data-role=back], [data-role=title]")
+  # The title sits over the destination's name (#2730): the arrow centres on the two, as one block.
+  one_line(page, "#app-back, #app-bar .app-titles")
   one_line(page, "[data-role=gauge] > *")
   assert page.evaluate("document.scrollingElement.scrollWidth") <= width
