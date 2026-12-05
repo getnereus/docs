@@ -95,6 +95,12 @@ Queues
   messaging/queues/audit  81% full, full in 1d 23h (at the last 6h's rate): AuditQueueFull48h firing
 ```
 
+While the write-once store is down, nemertes spills the Queue to its volume and the Queue stays near empty. The time to full is then the spill's, and the line says so:
+
+```text
+  messaging/queues/audit  1% full, full in 3h 40m (the spill on nemertes's volume, at the last 6h's rate): AuditQueueFull4h firing
+```
+
 The Mandate's param `queueRateWindow` sets the rate's window (`6h`, `5m` to `24h`). Its param `alertTo` names who is told: `user/<name>`, or every Member of `team/<name>`.
 
 The VMAlertmanager calls the Nereus API's `POST /v1/metrics/alerts` with the token of the Secret `victoriametrics-alert-token`. The API writes one Notification per person, delivered by Web Push.

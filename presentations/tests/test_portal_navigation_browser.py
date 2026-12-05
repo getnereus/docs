@@ -1629,7 +1629,8 @@ def workload(env, name, phase="Ready", message="", version="1.0.0"):
           "version": version, "namespace": env, "target": env, "owner": {"kind": "Project", "name": "shop"}}
 
 
-IN_TWO_DAYS = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=2, minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+# Read at import, so a margin of hours: a suite that runs past it saw "47h" (remaining() shows whole days from 48 h on).
+IN_TWO_DAYS = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=2, hours=12)).strftime("%Y-%m-%dT%H:%M:%SZ")
 ENVIRONMENTS = {
   "/v1/environment/environments": (200, {"items": [
     environment("shop-dev"), environment("pr-2291", "Progressing", expiresAt=IN_TWO_DAYS, message="the vcluster starts"),
