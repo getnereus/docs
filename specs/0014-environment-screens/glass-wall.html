@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Environments: the glass wall (spec 0014)</title>
+<style>
+  :root {
+    --page: #000; --c1: #141414; --c2: #1c1c1c; --c3: #242424;
+    --line: #262626; --text: #f5f5f5; --muted: #a3a3a3; --outline: #444;
+    --ok: #4ade80; --ok-bg: rgba(74,222,128,.12); --warn: #fbbf24; --warn-bg: rgba(251,191,36,.12);
+    --bad: #f87171; --bad-bg: rgba(248,113,113,.14); --info: #7cc4ff; --info-bg: rgba(124,196,255,.12);
+    --sec: #4a4458; --on-sec: #e8def8;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Roboto Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0a0a; color: var(--text); font: 14px/1.4 var(--font); padding: 16px 16px 72px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .ic { vertical-align: -0.2em; flex: none; }
+  .switch, .seg { display: inline-flex; border: 1px solid var(--outline); border-radius: 20px; overflow: hidden; }
+  .switch button, .seg button { background: none; border: 0; color: var(--text); padding: 7px 14px; font: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .switch button.on, .seg button.on { background: var(--sec); color: var(--on-sec); }
+  .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .stage { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .notes { flex: 1 1 280px; max-width: 420px; background: var(--c1); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .notes h3 { margin: 0 0 6px; font-size: 14px; }
+  .notes li { margin: 4px 0; color: #d4d4d4; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .info { color: var(--info); }
+  .ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .chip { font-size: 11px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; flex: none; }
+  .chip.Ready { background: var(--ok-bg); color: var(--ok); }
+  .chip.Provisioning { background: var(--info-bg); color: var(--info); }
+  .chip.Deleting { background: var(--warn-bg); color: var(--warn); }
+  .chip.Failing { background: var(--bad-bg); color: var(--bad); }
+  .steps { display: flex; gap: 3px; }
+  .steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--c3); }
+  .steps i.done { background: var(--ok); } .steps i.now { background: var(--info); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @keyframes flash { from { box-shadow: inset 0 0 0 999px rgba(124,196,255,.35); } to { box-shadow: inset 0 0 0 999px transparent; } }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 4px; animation: pulse 1.4s infinite; }
+  .mode { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .mode .seg button { padding: 4px 10px; }
+  .pending { background: var(--info-bg); color: var(--info); border: 0; border-radius: 14px; padding: 4px 10px; font: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+
+  /* phone */
+  .phone { width: 360px; height: 780px; background: var(--page); border: 1px solid #333; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; }
+  .p-top { padding: 14px 16px 8px; }
+  .p-title { display: flex; align-items: center; justify-content: space-between; }
+  .p-title b { font-size: 22px; font-weight: 500; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); cursor: pointer; }
+  .p-body { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
+  .counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 6px; }
+  .count { background: var(--c1); border-radius: 12px; padding: 8px 6px; text-align: center; }
+  button.count { border: 2px solid transparent; color: var(--text); font: inherit; cursor: pointer; } button.count.sel { border-color: var(--on-sec); background: var(--sec); }
+  .count b { display: block; font-size: 22px; font-weight: 500; }
+  .count span { font-size: 11px; color: var(--muted); }
+  .avg { display: flex; align-items: center; gap: 8px; background: var(--c1); border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--muted); }
+  .avg b { color: var(--text); font-family: var(--mono); font-size: 15px; font-weight: 500; }
+  .sect { font-size: 12px; color: var(--muted); margin: 12px 4px 6px; }
+  .row { background: var(--c1); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; cursor: pointer; display: grid; grid-template-columns: 24px 1fr; gap: 0 10px; }
+  .row .ricon { grid-row: span 3; color: var(--muted); padding-top: 1px; }
+  .row .l1 { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-width: 0; }
+  .row .name { font-weight: 500; }
+  .row .l2, .row .l3 { font-size: 12px; color: var(--muted); min-width: 0; }
+  .row .l3 { font-family: var(--mono); margin-top: 2px; }
+  .row .steps { grid-column: 2; margin-top: 6px; }
+  .p-foot { border-top: 1px solid var(--line); padding: 8px 14px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  .card { background: var(--c1); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .tl { list-style: none; padding: 0; margin: 6px 0 0; font-size: 12px; }
+  .tl li { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+  .dep { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .dep .via { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .dep .t { font-family: var(--mono); text-align: right; }
+
+  /* wall */
+  .wall-frame { width: 100%; max-width: 1280px; aspect-ratio: 16/9; background: var(--page); border: 1px solid #333; border-radius: 10px; overflow: hidden; position: relative; }
+  .wall { position: absolute; top: 0; left: 0; width: 1600px; height: 900px; transform-origin: 0 0; padding: 18px 28px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .w-head { display: flex; align-items: center; gap: 24px; }
+  .w-head b { font-size: 30px; font-weight: 500; }
+  .w-head .mode { font-size: 17px; margin-left: auto; }
+  .w-head .clock { font-family: var(--mono); font-size: 28px; color: var(--muted); }
+  .w-tabs { display: flex; align-items: flex-end; gap: 6px; border-bottom: 1px solid var(--line); }
+  .w-tab { position: relative; padding: 8px 18px 10px; font-size: 19px; color: var(--muted); cursor: pointer; }
+  .w-tab.on { color: var(--text); }
+  .w-tab .prog { position: absolute; left: 0; bottom: -1px; height: 3px; width: 100%; border-radius: 3px 3px 0 0; }
+  .w-tab.on { font-weight: 500; } .w-tab.on .prog { background: var(--on-sec); } .rot .w-tab.on .prog { background: var(--outline); }
+  .w-tab.on .prog i { display: block; height: 100%; background: var(--on-sec); transition: width 1s linear; }
+  .w-rot { margin-left: auto; display: flex; align-items: center; gap: 10px; padding-bottom: 8px; font-size: 15px; color: var(--muted); }
+  .w-rot .seg button { padding: 4px 10px; font-size: 14px; }
+  .w-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .kpi { background: var(--c1); border-radius: 16px; padding: 10px 16px; }
+  .kpi b { font-size: 44px; font-weight: 500; display: block; line-height: 1.1; }
+  .kpi span { font-size: 16px; color: var(--muted); }
+  .w-mid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 440px; gap: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; }
+  .tile { background: var(--c1); border-radius: 16px; padding: 14px 16px; border-left: 6px solid var(--ok); display: grid; grid-template-rows: 32px 24px 14px 1fr auto; gap: 4px; min-width: 0; }
+  .tile.Provisioning { border-color: var(--info); } .tile.Deleting { border-color: var(--warn); } .tile.Failing { border-color: var(--bad); }
+  .tile .tn { font-size: 24px; font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tile .tw { font-size: 15px; color: var(--muted); display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tile .tw .chip { font-size: 14px; }
+  .tile .steps { align-self: center; } .tile .steps i { height: 7px; }
+  .tile .big { grid-row: 5; font-family: var(--mono); font-size: 30px; }
+  .tile .big small { font-size: 17px; color: var(--muted); }
+  .feed { background: var(--c1); border-radius: 16px; padding: 12px 16px; overflow: hidden; }
+  .feed h4, .lanes h4 { margin: 0 0 6px; font-size: 17px; color: var(--muted); font-weight: 500; }
+  .feed div { font-size: 15px; padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; }
+  .ts { font-family: var(--mono); color: var(--muted); flex: none; }
+  .ev-env { font-weight: 500; flex: none; max-width: 210px; }
+  .lanes { background: var(--c1); border-radius: 16px; padding: 10px 16px; flex: none; }
+  .lane { display: grid; grid-template-columns: 250px 1fr; align-items: center; height: 19px; font-size: 14px; font-family: var(--mono); }
+  .lane .track { position: relative; height: 12px; }
+  .seg-up, .seg-run, .seg-del { position: absolute; height: 100%; border-radius: 3px; }
+  .seg-up { background: var(--info); } .seg-run { background: var(--ok); opacity: .55; } .seg-del { background: var(--warn); }
+  .axis { display: grid; grid-template-columns: 250px 1fr; font-size: 13px; color: var(--muted); font-family: var(--mono); }
+  .axis div:last-child { display: flex; justify-content: space-between; }
+
+  /* activity tab */
+  .alts { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); }
+  .alts .seg button { font-size: 15px; padding: 6px 14px; }
+  .act { flex: 1; min-height: 0; background: var(--c1); border-radius: 16px; padding: 14px 18px; overflow: hidden; }
+  /* A: lanes */
+  .sl { display: grid; grid-template-columns: 270px 1fr; height: 100%; grid-template-rows: 26px repeat(6, 1fr); }
+  .sl .hdr { grid-column: 2; position: relative; font: 13px var(--mono); color: var(--muted); }
+  .sl .hdr span { position: absolute; transform: translateX(-50%); }
+  .sl .who { border-top: 1px solid var(--line); padding: 8px 12px 0 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .sl .who .n { font-size: 19px; font-weight: 500; display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .sl .who .m { font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .sl .trk { border-top: 1px solid var(--line); position: relative; overflow: hidden; }
+  .sl .phase { position: absolute; bottom: 8px; height: 6px; border-radius: 3px; }
+  .pill { position: absolute; transform: translateX(-6px); width: max-content; max-width: 230px; font-size: 14px; padding: 3px 10px 3px 8px; border-radius: 12px; background: var(--c3); border-left: 3px solid var(--info); }
+  .pill.dep { border-color: var(--ok); } .pill.bad { border-color: var(--bad); color: #fecaca; } .pill.new { animation: flash 3s ease-out; }
+  .pill::before { content: ""; position: absolute; left: -3px; top: 100%; width: 1px; height: 120px; background: var(--outline); }
+  .pill.r { transform: translateX(calc(-100% + 6px)); border-left: 0; border-right: 3px solid var(--info); padding: 3px 8px 3px 10px; }
+  .pill.r.dep { border-color: var(--ok); } .pill.r.bad { border-color: var(--bad); }
+  .pill.r::before { left: auto; right: -3px; }
+  .more { position: absolute; right: 8px; bottom: 18px; font: 12px var(--mono); color: var(--muted); }
+  .nowline { position: absolute; top: 0; bottom: 0; right: 0; width: 2px; background: var(--on-sec); opacity: .5; }
+  /* B: columns */
+  .cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; height: 100%; }
+  .col { background: var(--c2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow: hidden; border-top: 5px solid var(--ok); }
+  .col.Provisioning { border-color: var(--info); } .col.Deleting { border-color: var(--warn); } .col.Failing { border-color: var(--bad); }
+  .col .n { font-size: 18px; font-weight: 500; }
+  .col .m { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .col .big { font: 24px var(--mono); }
+  .col .e { font-size: 14px; padding: 6px 8px; border-radius: 8px; background: var(--c1); border-left: 3px solid var(--info); }
+  .col .e.dep { border-color: var(--ok); } .col .e.bad { border-color: var(--bad); color: #fecaca; } .col .e.new { animation: flash 3s ease-out; }
+  .col .e .ts { display: block; font-size: 12px; }
+  /* C: trace */
+  .trace { display: grid; grid-template-columns: 300px 1fr; gap: 16px; height: 100%; }
+  .picks { display: flex; flex-direction: column; gap: 6px; }
+  .pick { background: var(--c2); border-radius: 12px; padding: 10px 12px; cursor: pointer; border-left: 5px solid var(--ok); min-width: 0; }
+  .pick.Provisioning { border-color: var(--info); } .pick.Deleting { border-color: var(--warn); } .pick.Failing { border-color: var(--bad); }
+  .pick.on { outline: 2px solid var(--on-sec); }
+  .pick .n { font-size: 17px; font-weight: 500; } .pick .m { font-size: 13px; color: var(--muted); }
+  .tr { display: flex; flex-direction: column; min-width: 0; }
+  .tr h3 { margin: 0; font-size: 24px; font-weight: 500; display: flex; gap: 10px; align-items: center; }
+  .tr .tsub { color: var(--muted); font-size: 15px; margin: 2px 0 10px; }
+  .span { display: grid; grid-template-columns: 300px 1fr; align-items: center; height: 34px; font-size: 15px; }
+  .span .lbl { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+  .span .lbl small { color: var(--muted); font: 12px var(--mono); }
+  .span .bt { position: relative; height: 18px; }
+  .span .b { position: absolute; height: 100%; border-radius: 4px; background: var(--info); }
+  .span .b.dep { background: var(--ok); opacity: .8; } .span .b.roll { background: var(--ok); opacity: .4; animation: pulse 1.4s infinite; } .span .b.bad { background: var(--bad); }
+  .span .b em { position: absolute; left: calc(100% + 8px); top: -1px; font: normal 14px var(--mono); color: var(--text); white-space: nowrap; }
+  .tr .grp { color: var(--muted); font-size: 14px; margin: 10px 0 2px; border-top: 1px solid var(--line); padding-top: 6px; }
+
+  .tiles { flex: 1; }
+  .w-head .filters { display: flex; gap: 8px; margin-left: 12px; position: relative; }
+  .fchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--outline); border-radius: 8px; padding: 5px 12px; font-size: 16px; color: var(--text); cursor: pointer; position: relative; }
+  .fchip.set { background: var(--sec); color: var(--on-sec); border-color: var(--sec); }
+  .fchip small { color: var(--muted); } .fchip.set small { color: var(--on-sec); opacity: .8; }
+  .menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; background: var(--c3); border-radius: 8px; padding: 6px 0; min-width: 200px; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+  .menu div { padding: 8px 16px; font-size: 16px; cursor: pointer; } .menu div:hover { background: var(--c2); } .menu div.on { color: var(--on-sec); font-weight: 600; }
+  .filtered { font-size: 15px; color: var(--muted); }
+  body.full .notes, body.full h1, body.full .sub, body.full .bar { display: none; }
+  body.full .wall-frame { max-width: none; }
+  .wall-frame:fullscreen { border: 0; border-radius: 0; aspect-ratio: auto; }
+  .livehead { display: flex; align-items: center; gap: 14px; font-size: 16px; color: var(--muted); }
+  .onair { background: #dc2626; color: #fff; font-weight: 700; padding: 3px 10px; border-radius: 6px; letter-spacing: .08em; }
+  .live { flex: 1; min-height: 0; display: flex; }
+  .live > .lp.big { flex: 1; }
+  .splitter { width: 16px; flex: none; cursor: col-resize; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .splitter i { width: 4px; height: 72px; border-radius: 2px; background: var(--outline); }
+  .splitter:hover i { background: var(--on-sec); }
+  .side { flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .side .lp { flex: 1; min-height: 0; padding: 12px 16px; gap: 6px; }
+  .side .lp.l2 .lstep b { display: none; } .side .lp.l1 .lw, .side .lp.l1 .lsteps, .side .lp.l1 .hl small { display: none; }
+  .side .lp.l2 .hl { font-size: 20px; } .side .lp.l2 .ln { font-size: 21px; }
+  .side .lp.l1 .ln { font-size: 19px; } .side .lp.l1 .hl { font-size: 19px; }
+  .pin { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; z-index: 3; }
+  .pin:hover { background: var(--c3); color: var(--text); } .pin.on { color: var(--on-sec); background: var(--sec); }
+  .lp.pinned { box-shadow: inset 0 0 0 2px var(--sec); }
+  .lp .ln { padding-right: 44px; } .side .lp .ln { padding-right: 92px; }
+  .pin.bring { right: 56px; }
+  .tile { cursor: pointer; transition: outline-color .2s; outline: 2px solid transparent; } .tile:hover { outline-color: var(--on-sec); }
+  .sidectl { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .icon-btn.sm { width: 32px; height: 32px; border: 1px solid var(--outline); border-radius: 16px; }
+  .live.n1 { grid-template-columns: 1fr; } .live.n2 { grid-template-columns: 2fr 1fr; } .live.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+  .live.n3 .lp.big { grid-row: span 2; }
+  .lp { background: var(--c1); border-radius: 18px; padding: 16px 22px; position: relative; overflow: hidden; border-top: 6px solid var(--ok); display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+  .lp.Provisioning { border-color: var(--info); } .lp.Deleting { border-color: var(--warn); } .lp.Failing { border-color: var(--bad); }
+  .lp.cut { animation: cutin .6s ease-out; } @keyframes cutin { from { opacity: .15; } }
+  .lp .ln { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 500; min-width: 0; } .lp.big .ln { font-size: 40px; }
+  .lp .ln .chip { font-size: 14px; } .lp.big .ln .chip { font-size: 18px; padding: 3px 12px; }
+  .lp .lw { font-size: 15px; color: var(--muted); } .lp.big .lw { font-size: 19px; margin-top: -6px; }
+  .lp .hl { font-size: 24px; } .lp.big .hl { font-size: 38px; }
+  .lp .hl small { display: block; font-size: 15px; color: var(--muted); } .lp.big .hl small { font-size: 19px; }
+  .lsteps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .lstep i { display: block; height: 8px; border-radius: 4px; background: var(--c3); margin-bottom: 4px; }
+  .lstep.done i { background: var(--ok); } .lstep.now i { background: var(--info); animation: pulse 1.4s infinite; }
+  .lstep b { display: block; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lp.big .lstep b { font-size: 16px; }
+  .lstep.done b, .lstep.now b { color: var(--text); }
+  .lstep span { font: 12px var(--mono); color: var(--muted); } .lp.big .lstep span { font-size: 15px; }
+  .lgrp { color: var(--muted); font-size: 16px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .ldep { display: grid; grid-template-columns: 280px 1fr; align-items: center; height: 38px; font-size: 17px; }
+  .ldep .lbl { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; } .ldep .lbl small { color: var(--muted); font: 13px var(--mono); }
+  .ldep .bt { position: relative; height: 18px; }
+  .ldep .b { position: absolute; left: 0; height: 100%; border-radius: 4px; background: var(--ok); opacity: .85; }
+  .ldep .b.roll { opacity: .45; animation: pulse 1.4s infinite; } .ldep .b.bad { background: var(--bad); }
+  .ldep .b em { position: absolute; left: calc(100% + 8px); top: -1px; font: normal 15px var(--mono); color: var(--text); white-space: nowrap; }
+  .lp.big { padding-bottom: 92px; }
+  .lp { position: relative; }
+  .ltag { display: flex; gap: 8px; align-items: center; font-size: 14px; min-width: 0; color: #d4d4d4; }
+  .ltag b { font-size: 11px; letter-spacing: .08em; padding: 2px 6px; border-radius: 4px; color: #000; background: var(--info); flex: none; }
+  .ltag.ok b { background: var(--ok); } .ltag.bad b { background: var(--bad); } .ltag.warn b { background: var(--warn); } .ltag.mute b { background: var(--outline); color: var(--text); }
+  .lp.no-evs .levs, .lp.no-times .lstep span, .lp.no-times .lstep b, .lp.no-steps .lsteps, .lp.no-small .hl small, .lp.no-lw .lw, .lp.no-tag .ltag { display: none; }
+  .lp.no-steps .lgrp, .lp.no-steps .ldep { display: none; }
+  .lp > * { flex-shrink: 0; }
+  .chip.Removed { background: var(--c3); color: var(--muted); } .lp.Removed { border-color: var(--outline); opacity: .75; }
+  .w-head { position: relative; }
+  .w-head .w-tabs { border-bottom: 0; margin-left: 18px; }
+  .w-head .clock { margin-left: auto; }
+  .fsum { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; color: var(--on-sec); background: var(--sec); border-radius: 8px; padding: 4px 10px; }
+  .tune { color: var(--muted); opacity: .45; cursor: pointer; } .tune:hover, .tune.on { opacity: 1; } .tune.on { background: var(--sec); color: var(--on-sec); }
+  .ctl { display: none; position: absolute; top: calc(100% - 6px); right: 0; z-index: 10; background: rgba(22,22,22,.98); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; grid-template-columns: auto auto; gap: 12px 18px; align-items: center; font-size: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.7); }
+  .ctl.open { display: grid; }
+  .ctlhead { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 2px 0; font-size: 18px; }
+  .ctl .cl { color: var(--muted); white-space: nowrap; } .ctl .cv { display: flex; align-items: center; gap: 10px; } .ctl .cv.wrap { flex-wrap: wrap; max-width: 760px; }
+  .ctl .filters { margin-left: 0; } .ctl .mode { font-size: 16px; }
+  .tchip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--outline); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  .tchip.on { background: var(--sec); color: var(--on-sec); border-color: var(--sec); }
+  .pin { opacity: 0; }  /* no transition: the render recreates the pin every second */ .lp:hover .pin, .pin.on { opacity: 1; }
+  .splitter i { opacity: 0; } .live:hover .splitter i { opacity: 1; }
+  .hist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  .hcard { background: var(--c1); border-radius: 16px; padding: 12px 16px; min-width: 0; overflow: hidden; }
+  .hcard h4 { margin: 0 0 8px; font-size: 18px; font-weight: 500; } .hcard h4 .muted { font-size: 15px; font-weight: 400; }
+  .lanescard { flex: 1; min-height: 0; }
+  .hl2 { display: grid; grid-template-columns: 250px 1fr; align-items: center; height: 24px; font-size: 15px; font-family: var(--mono); }
+  .hl2 .track { position: relative; height: 12px; }
+  .seg-run.badrun { background: var(--bad); opacity: .45; }
+  .mk { position: absolute; top: -4px; width: 10px; height: 20px; margin-left: -5px; border-radius: 3px; border: 2px solid var(--page); cursor: help; }
+  .mk.info { background: var(--info); } .mk.ok { background: var(--ok); } .mk.warn { background: var(--warn); } .mk.bad { background: var(--bad); } .mk.dep { background: #a7f3d0; width: 6px; margin-left: -3px; }
+  .hrow { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 12px; height: 380px; flex: none; }
+  .tr2 { display: grid; grid-template-columns: 170px 240px 80px 80px; align-items: center; height: 40px; font-size: 16px; }
+  .sl2 { display: grid; grid-template-columns: 210px 1fr; align-items: center; height: 40px; font-size: 16px; }
+  .sl2 .lbl, .fl2 .lbl { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; } .sl2 .lbl small, .fl2 .lbl small { color: var(--muted); font: 13px var(--mono); }
+  .sl2 .bt { position: relative; height: 16px; } .sl2 .b { position: absolute; left: 0; height: 100%; border-radius: 4px; background: var(--ok); opacity: .85; }
+  .sl2 .b em { position: absolute; left: calc(100% + 8px); top: -2px; font: normal 14px var(--mono); white-space: nowrap; }
+  .fl2 { display: grid; grid-template-columns: 50px 1fr; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+  .hbtns { display: flex; gap: 6px; margin-left: 8px; }
+  .hbtn { width: 48px; height: 48px; border-radius: 24px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; }
+  .hbtn:hover { background: var(--c3); color: var(--text); } .hbtn.on { background: var(--sec); color: var(--on-sec); }
+  .sheet { position: absolute; left: 14px; top: 74px; bottom: 16px; width: 430px; z-index: 20; display: flex; flex-direction: column;
+    background: rgba(28, 27, 31, .72); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255,255,255,.08); border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  }
+  .sheet.in { animation: sheetin .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes sheetin { from { transform: translateX(-24px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+  .sheet header { display: flex; align-items: center; gap: 4px; padding: 14px 10px 6px 24px; }
+  .sheet header b { font-size: 24px; font-weight: 500; margin-right: auto; }
+  .sbody { overflow-y: auto; padding: 0 24px 20px; scrollbar-width: thin; }
+  .sheet section { padding: 14px 0 12px; border-top: 1px solid rgba(255,255,255,.08); }
+  .sheet section:first-child { border-top: 0; }
+  .sheet h5 { margin: 0 0 8px; font-size: 15px; font-weight: 500; color: var(--on-sec); }
+  .srow { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; padding: 5px 0; font-size: 17px; }
+  .srow .sl { color: var(--text); line-height: 1.25; flex: 1; min-width: 0; }
+  .srow.top { min-height: 0; margin-top: 8px; }
+  .srow .seg, .srow .fchip, .srow .stepper { flex: none; } .srow .seg button { white-space: nowrap; }
+  .srow.dim { opacity: .4; }
+  .srow .seg button { padding: 5px 12px; font-size: 15px; }
+  .srow .fchip { font-size: 16px; padding: 6px 12px; }
+  .sheet .menu { left: auto; right: 0; }
+  .sub { font-size: 14px; color: var(--muted); margin: 8px 0 6px; line-height: 1.35; }
+  .stepper { display: inline-flex; align-items: center; gap: 12px; } .stepper b { font-size: 20px; font-weight: 500; min-width: 14px; text-align: center; }
+  .ladder { list-style: none; margin: 0 0 8px; padding: 0; counter-reset: rank; }
+  .ladder li { counter-increment: rank; display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; padding: 7px 0; }
+  .ladder li::before { content: counter(rank); color: var(--muted); font-size: 14px; text-align: center; }
+  .ladder li.off .lt { opacity: .5; }
+  .ladder .lt { display: flex; flex-direction: column; line-height: 1.2; } .ladder .lt b { font-weight: 500; font-size: 17px; } .ladder .lt small { color: var(--muted); font-size: 13px; }
+  .sw { flex: none; position: relative; width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--outline); background: var(--c3); cursor: pointer; padding: 0; transition: background .15s, border-color .15s; }
+  .sw i { position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: all .15s; }
+  .sw.on { background: var(--on-sec); border-color: var(--on-sec); } .sw.on i { left: 22px; top: 2px; width: 24px; height: 24px; background: #381e72; }
+  .sw:focus-visible, .sheet button:focus-visible, .sheet .icon-btn:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+  .sheet.rail { width: 64px; align-items: center; padding: 10px 0; gap: 10px; animation: none; }
+  .railtxt { writing-mode: vertical-rl; transform: rotate(180deg); color: var(--muted); font-size: 16px; letter-spacing: .04em; margin: 6px 0 auto; }
+  .levs { margin-top: auto; } .levs div { display: flex; gap: 10px; font-size: 15px; padding: 3px 0; color: #d4d4d4; } .lp.big .levs div { font-size: 17px; }
+  .l3rd { position: absolute; left: 0; bottom: 26px; display: flex; align-items: stretch; background: rgba(8,8,8,.94); border-radius: 0 12px 12px 0; font-size: 24px; max-width: 88%; box-shadow: 0 10px 30px rgba(0,0,0,.7); overflow: hidden; }
+  .l3rd.in { animation: slidein .5s ease-out; } @keyframes slidein { from { transform: translateX(-105%); } }
+  .l3rd .tag { padding: 12px 18px; font-weight: 800; letter-spacing: .1em; color: #000; background: var(--info); display: flex; align-items: center; }
+  .l3rd.ok .tag { background: var(--ok); } .l3rd.bad .tag { background: var(--bad); } .l3rd.warn .tag { background: var(--warn); } .l3rd.mute .tag { background: var(--outline); color: var(--text); }
+  .l3rd .msg { padding: 12px 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .l3rd .extra { padding: 12px 18px; font-family: var(--mono); color: var(--muted); border-left: 1px solid var(--line); white-space: nowrap; display: flex; align-items: center; }
+</style>
+</head>
+<body>
+<h1>Environments as a glass wall · v19</h1>
+<p class="sub">Invented data on Nereus's own clusters, simulated live. Icons: the portal's Material Symbols (search, workspaces).</p>
+<div class="bar">
+  <div class="switch" id="viewSwitch">
+    <button data-v="phone" class="on">Phone · working alone</button>
+    <button data-v="wall">TV / monitor · team or demo</button>
+  </div>
+</div>
+
+<div class="stage" id="phoneStage">
+  <div class="phone" id="phone"></div>
+  <div class="notes">
+    <h3>What changed since v1</h3>
+    <ul>
+      <li>The search and the Environment icons are the portal's Material Symbols (<span class="mono">search</span>, <span class="mono">workspaces</span>, the Environments destination's own).</li>
+      <li>"usual" is now <b>avg</b>: the average time from request to Ready over the last 24 h, on top of the list for every Environment and per scene on a row that is going up.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="stage" id="wallStage" style="display:none">
+  <div class="wall-frame" id="wallFrame"><div class="wall" id="wall"></div></div>
+  <div class="notes">
+    <h3>What changed since v8</h3>
+    <ul>
+      <li>Settings is a translucent sheet on the left, in four groups (what the wall shows, tabs, the Live main shot, the right column), with switches; the event kinds are a ladder in the director's order. The chevron collapses it to a slim rail at the edge, so the wall behind shows the changes.</li>
+      <li>Live: the open-in-full button on a right-column item brings it to the main shot (the shot it replaces moves to the top of the column). Overview: a tap on a tile opens Live with it on the main shot. The director resumes after the usual hold; the pin keeps it there.</li>
+      <li><b>History</b>, a third tab in the rotation: the last 2 hours as lanes (the removed ones too), each event a mark you can hover; under it, time to Ready by scene over 24 h against its average, the slowest Deployments from apply to Ready, and the Deployments that failed. The Environments tab lost its lanes.</li>
+      <li><b>When quiet</b> (everything Ready, nothing for 30 s): an ALL QUIET lower third, and either a slow rotation (every 60 s by default; the ones not Ready first, then oldest to newest) or the oldest Environment held. The simulation goes quiet every 5 minutes (from 2m30s) so it can be seen.</li>
+      <li>Calmer: a shot holds 20 s by default (10, 20, 30 or 60), and the controls choose what may take the main shot. Deployments, deleting and removed don't by default; they still enter the top of the right column, so you are told without losing the shot.</li>
+      <li>"Stay on it until Ready": an Environment going up keeps the shot until it is Ready (seen for 8 s); only a failure cuts in.</li>
+      <li>The header is clean: no LIVE badge (the Live tab pulses) and no "cut to..." line. A filter shows only as a summary chip.</li>
+      <li>Every control lives in Settings: the tune icon (top right) opens it, its close button hides it. The pins and the column edge appear on hover.</li>
+    </ul>
+  </div>
+</div>
+
+
+<script>
+const P = {
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  workspaces: "M6 13c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6-10C9.8 3 8 4.8 8 7s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6 10c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4z",
+  refresh: "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  timer: "M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
+  pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+  play: "M8 5v14l11-7z",
+  fullscreen: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z",
+  fsexit: "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z",
+  pin: "M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z",
+  remove: "M19 13H5v-2h14v2z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+  filter: "M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z",
+  check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  openfull: "M21 11V3h-8l3.29 3.29-10 10L3 13v8h8l-3.29-3.29 10-10z",
+  chevl: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z",
+  chevr: "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+};
+const ic = (n, s = 18, style = '') => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" style="${style}"><path d="${P[n]}" fill="currentColor"/></svg>`;
+const STEPS = ['Requested', 'Cluster created', 'Nereus installed', 'Workloads applied', 'Ready'];
+const t0 = new Date(); t0.setHours(10, 3, 40, 0);
+const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}h${String(m).padStart(2, '0')}m` : m ? `${m}m${String(s % 60).padStart(2, '0')}s` : `${s}s`; };
+const clk = s => new Date(t0.getTime() + s * 1000).toTimeString().slice(0, 8);
+const AVG24 = 158, AVG24_N = 12;
+
+// Deployments per Environment: [name, how it got there, seconds from apply to Ready (null: never), offset after "Workloads applied", applied at (absolute, for a later apply), why]
+const DEPS = {
+  'nereus': [['nereus-api', 'helm · nereus', 41, 0], ['nereus-portal', 'helm · nereus', 28, 3], ['triton', 'Release · triton', 34, 5], ['victoriametrics', 'helm · nereus-reefs', 52, 1], ['istio-ingressgateway', 'helm · nereus-reefs', 63, 2], ['hello-dev', 'Delivery · hello@dev', 12, 0, -400]],
+  'scene-helm-oxossi': [['keycloak', 'helm · nereus-reefs', null, 0, -312, 'CrashLoopBackOff'], ['nereus-api', 'helm · nereus', 44, 0], ['openbao', 'helm · nereus-reefs', 71, 2], ['zot', 'apply · test/scene-helm', 19, 0]],
+  'scene-build-oxum': [['buildkit', 'apply · test/scene-build', 23, 0], ['nereus-api', 'helm · nereus', 39, 1], ['hello', 'Delivery · hello@build', 15, 0, -500]],
+  'scene-idp-ploto': [['nereus-api', 'helm · nereus', 35, 0], ['nereus-portal', 'helm · nereus', 22, 2], ['istio-ingressgateway', 'helm · nereus-reefs', 58, 1], ['hello-dev', 'Delivery · hello@dev', 14, 8]],
+  'scene-core-exu': [['nereus-api', 'helm · nereus', 37, 0], ['nereus-portal', 'helm · nereus', 26, 2], ['openfga', 'helm · nereus-reefs', 48, 1], ['reference', 'apply · test/scene-core', 9, 0]],
+  'scene-registry-oxala': [['zot', 'apply · test/scene-registry', 19, 0]],
+  'scene-env-delivery-eudora': [['nereus-api', 'helm · nereus', 33, 0], ['hello', 'Delivery · hello@env', 12, 4]],
+};
+const OWN = [['shop-', 'example-org', 'shop', 'checkout'], ['nereus', 'getnereus', 'nereus', 'platform'], ['scene-helm', 'getnereus', 'nereus', 'platform'], ['scene-core', 'getnereus', 'nereus', 'platform'],
+  ['scene-registry', 'getnereus', 'nereus', 'platform'], ['scene-metrics', 'getnereus', 'nereus', 'platform'], ['scene-idp', 'getnereus', 'nereus', 'portal'], ['scene-login', 'getnereus', 'nereus', 'portal'],
+  ['scene-build', 'getnereus', 'nereus', 'build'], ['scene-env-delivery', 'getnereus', 'nereus', 'delivery'], ['scene-delivery', 'getnereus', 'nereus', 'delivery'], ['scene-ingress', 'getnereus', 'nereus', 'edge'], ['scene-cache', 'getnereus', 'nereus', 'platform'], ['scene-realm', 'getnereus', 'nereus', 'portal'], ['scene-events', 'getnereus', 'nereus', 'delivery'], ['scene-network', 'getnereus', 'nereus', 'edge']];
+const owner = n => { const o = OWN.find(([p]) => n.startsWith(p)); return { org: o[1], project: o[2], team: o[3] }; };
+const env = (name, kind, who, agent, at, phase, avg, delAt) => ({ name, kind, who, agent, at, phase, avg, delAt, ...owner(name) });
+Object.assign(DEPS, {
+  'shop-dev': [['storefront', 'Release · storefront', 31, 0], ['checkout', 'Release · checkout', 44, 1], ['catalog', 'Delivery · catalog@dev', 18, 0]],
+  'scene-metrics-nao': [['nereus-api', 'helm · nereus', 36, 0], ['victoriametrics', 'helm · nereus-reefs', 54, 1], ['kube-state-metrics', 'apply · test/scene-metrics', 21, 2]],
+  'scene-ingress-galene': [['nereus-api', 'helm · nereus', 34, 0], ['istio-ingressgateway', 'helm · nereus-reefs', null, 1, undefined, 'ImagePullBackOff'], ['hello', 'Delivery · hello@ingress', 13, 5]],
+  'scene-login-thetis': [['nereus-api', 'helm · nereus', 31, 0], ['keycloak', 'helm · nereus-reefs', 66, 1]],
+  'scene-delivery-proto': [['nereus-api', 'helm · nereus', 33, 0], ['hello', 'Delivery · hello@delivery', 12, 3]],
+});
+let S = {
+  sec: 0, removed: 4, feed: [], gone: {},
+  envs: [
+    env('nereus', 'k3d · kept', 'nereus init', null, [-7200, -7154, -7088, -7062, -6888], 'Ready', 300),
+    env('scene-helm-oxossi', 'k3d · expires 1h', 'oxossi · scene-helm', 'oxossi', [-520, -474, -410, -385, -312], 'Ready', 175),
+    env('shop-dev', 'vcluster · Nereid vcluster', 'project shop', null, [-90000, -89950, -89900, -89880, -89810], 'Ready', 190),
+    env('scene-build-oxum', 'k3d · expires 2h', 'oxum · scene-build', 'oxum', [-1500, -1458, -1400, -1376, -1337], 'Ready', 150),
+    env('scene-idp-ploto', 'k3d · expires 2h', 'ploto · scene-idp', 'ploto', [-32], 'Provisioning', 160),
+    env('scene-core-exu', 'k3d · expires 1h', 'exu · scene-core', 'exu', [-170, -124, -61], 'Provisioning', 170),
+    env('scene-registry-oxala', 'k3d · expires 1h', 'oxala · scene-registry', 'oxala', [-2900, -2858, -2790, -2770, -2751], 'Deleting', 155, -12),
+  ],
+};
+const get = (V, n) => V.envs.find(e => e.name === n);
+
+function deps(e, now) {
+  return (DEPS[e.name] || []).map(([n, via, t, off, applied, why]) => {
+    const start = applied ?? (e.at[3] != null ? e.at[3] + off : null);
+    let st = start == null || start > now ? 'none' : t == null ? 'bad' : start + t <= now ? 'ok' : 'roll';
+    return { n, via, t, start, st, why };
+  }).filter(d => d.st !== 'none');
+}
+function stats(e, now) { const d = deps(e, now); return { all: (DEPS[e.name] || []).length, ok: d.filter(x => x.st === 'ok').length, bad: d.filter(x => x.st === 'bad').length, d }; }
+const stateOf = (e, now) => e.phase === 'Ready' && stats(e, now).bad ? 'Failing' : e.phase;
+const cur = e => e.at.length === 4 ? 'Deployments rolling out' : STEPS[e.at.length];
+const setup = e => e.at[4] != null ? e.at[4] - e.at[0] : null;
+function stepMsg(e, i) { return i === 0 ? `requested by ${e.agent || 'nereus init'}` : i === 4 ? `Ready in ${fmt(setup(e))} · avg ${fmt(e.avg)}` : `${STEPS[i].toLowerCase()} (+${fmt(e.at[i] - e.at[0])})`; }
+function log(s, e, kind, msg) { S.feed.unshift({ s, env: e, kind, msg }); }
+
+// the seed feed comes from the same data, so every event belongs to an Environment
+S.envs.forEach(e => {
+  e.at.forEach((s, i) => s > -900 && log(s, e.name, 'life', stepMsg(e, i)));
+  deps(e, 0).forEach(d => { if (d.st === 'ok' && d.start + d.t > -900) log(d.start + d.t, e.name, 'dep', `${d.n} apply → Ready ${fmt(d.t)}`); if (d.st === 'bad') log(d.start + 300, e.name, 'bad', `${d.n} not Ready after 5m: ${d.why}`); });
+  if (e.delAt) log(e.delAt, e.name, 'life', `deleting, after ${fmt(e.delAt - e.at[0])}`);
+});
+S.feed.sort((a, b) => b.s - a.s);
+[['scene-cache-galene', 'galene', [-6400, -6352, -6290, -6268, -6240], -5000, 0], ['scene-realm-proto', 'proto', [-4700, -4655, -4590, -4570, -4540], -3600, 0],
+ ['scene-events-nao', 'nao', [-3900, -3858, -3800, -3779, -3760], -3100, 0], ['scene-network-thetis', 'thetis', [-3000, -2950, -2885, -2860, -2790], -2400, 1]].forEach(([n, a, at, del, bad]) => {
+  S.gone[n] = { ...env(n, 'k3d · expires 1h', `${a} · ${n.split('-').slice(0, 2).join('-')}`, a, at, 'Removed', 150, del), removedAt: del + 30, failed: bad }; });
+
+const script = [
+  () => advance('scene-idp-ploto'),
+  () => remove('scene-registry-oxala'),
+  () => { S.envs.push(env('scene-env-delivery-eudora', 'k3d · expires 2h', 'eudora · scene-env-delivery', 'eudora', [S.sec], 'Provisioning', 150)); log(S.sec, 'scene-env-delivery-eudora', 'life', 'requested by eudora'); },
+  () => advance('scene-core-exu'),
+  () => advance('scene-idp-ploto'),
+  () => advance('scene-env-delivery-eudora'),
+  () => advance('scene-idp-ploto'),
+  () => { const e = get(S, 'scene-helm-oxossi'); e.phase = 'Deleting'; e.delAt = S.sec; log(S.sec, e.name, 'bad', 'deleting: scene failed, logs kept'); },
+  () => advance('scene-env-delivery-eudora'),
+  () => advance('scene-env-delivery-eudora'),
+  () => remove('scene-helm-oxossi'),
+];
+function advance(n) { const e = get(S, n); if (!e || e.at.length >= 4) return; e.at.push(S.sec); log(S.sec, n, 'life', e.at.length === 4 ? `workloads applied: ${(DEPS[n] || []).length} Deployments` : stepMsg(e, e.at.length - 1)); }
+function remove(n) { const e = get(S, n); S.gone[n] = { ...e, phase: 'Removed', removedAt: S.sec }; S.envs = S.envs.filter(x => x !== e); S.removed++; log(S.sec, n, 'life', `removed (${fmt(S.sec - e.delAt)})`); }
+
+let live = true, pending = 0, frozen = null, open = null, view = 'phone';
+const TAB_ORDER = [1, 0, 2];  // Live, Overview, History
+const W = { tab: 1, rotate: false, every: 15, t: 0, ctl: false, hold: 20, follow: true, quiet: 'rotate', quietEvery: 60, focus: { FAILING: true, READY: true, NEW: true, STEP: true, DEPLOYMENT: false, DELETING: false, REMOVED: false }, sideN: 3, sideW: 520, pins: new Set(), pinMain: null, drag: null, menu: null, f: { org: null, project: null, team: null } };
+
+function counts(V) {
+  return { total: V.envs.length, prov: V.envs.filter(e => e.phase === 'Provisioning').length, ready: V.envs.filter(e => e.phase === 'Ready').length,
+    del: V.envs.filter(e => e.phase === 'Deleting').length, fail: V.envs.reduce((a, e) => a + (e.phase === 'Ready' ? stats(e, V.sec).bad : 0), 0) };
+}
+const order = { Failing: 0, Provisioning: 1, Deleting: 2, Ready: 3 };
+const sorted = V => [...V.envs].sort((a, b) => order[stateOf(a, V.sec)] - order[stateOf(b, V.sec)]);
+const stepsBar = e => `<div class="steps">${[1, 2, 3, 4].map(i => `<i class="${i < e.at.length ? 'done' : i === e.at.length ? 'now' : ''}"></i>`).join('')}</div>`;
+function status(e, V, big) {
+  const st = stats(e, V.sec);
+  if (e.phase === 'Provisioning') return big ? `${fmt(V.sec - e.at[0])} <small>${cur(e)} · avg ${fmt(e.avg)}</small>` : `${cur(e)}… ${fmt(V.sec - e.at[0])} · avg ${fmt(e.avg)}`;
+  if (e.phase === 'Deleting') return big ? `${fmt(V.sec - e.delAt)} <small>deleting</small>` : `deleting ${fmt(V.sec - e.delAt)}`;
+  return big ? `${st.ok}/${st.all} <small>Deployments${st.bad ? ` · <span class="bad">${st.bad} failing</span>` : ''}</small>`
+             : `${st.ok}/${st.all} Deployments ready${st.bad ? ` · <span class="bad">${st.bad} failing</span>` : ''} · up in ${fmt(setup(e))}`;
+}
+function modeBar(V, s = 14) {
+  return `<div class="mode"><span class="seg"><button data-m="live" class="${live ? 'on' : ''}">Live</button><button data-m="manual" class="${live ? '' : 'on'}">Manual</button></span>
+    ${live ? `<span><span class="dot"></span>updated ${clk(V.sec)}</span>` : `<button class="pending" data-refresh>${ic('refresh', s)}${pending ? `${pending} change${pending > 1 ? 's' : ''} · refresh` : 'refresh'}</button>`}</div>`;
+}
+
+function renderPhone(V) {
+  const el = document.getElementById('phone');
+  if (open && get(V, open)) return renderDetail(el, get(V, open), V);
+  open = null;
+  const c = counts(V);
+  const pf = { prov: e => e.phase === 'Provisioning', del: e => e.phase === 'Deleting', fail: e => stateOf(e, V.sec) === 'Failing' }[W.pf] || (() => true);
+  const groups = [['Needs attention', e => stateOf(e, V.sec) === 'Failing'], ['Going up', e => e.phase === 'Provisioning'], ['Deleting', e => e.phase === 'Deleting'], ['Ready', e => stateOf(e, V.sec) === 'Ready']];
+  el.innerHTML = `<div class="p-top"><div class="p-title"><b>Environments</b><span class="icon-btn">${ic('search', 24)}</span></div>${modeBar(V)}
+    <div class="counts">${[['', c.total, '', 'now'], ['prov', c.prov, 'info', 'going up'], ['del', c.del, 'warn', 'deleting'], ['fail', c.fail, c.fail ? 'bad' : '', 'failing']].map(([k, n, cls, l]) =>
+      `<button class="count ${(W.pf || '') === k ? 'sel' : ''}" data-pf="${k}" aria-pressed="${(W.pf || '') === k}"><b class="${cls}">${n}</b><span>${l}</span></button>`).join('')}</div>
+    <div class="avg">${ic('timer', 18)}<span>avg time to Ready · last 24h, ${AVG24_N} environments</span><b style="margin-left:auto">${fmt(AVG24)}</b></div></div>
+    <div class="p-body">${groups.map(([t, f]) => { const l = sorted(V).filter(pf).filter(f); return l.length ? `<div class="sect">${t} · ${l.length}</div>` + l.map(e => `
+      <div class="row" data-open="${e.name}"><span class="ricon">${ic('workspaces', 22)}</span>
+      <div class="l1"><span class="name ell" title="${e.name}">${e.name}</span><span class="chip ${stateOf(e, V.sec)}">${stateOf(e, V.sec)}</span></div>
+      <div class="l2 ell">${e.kind} · ${e.who}</div><div class="l3">${status(e, V)}</div>${e.phase === 'Provisioning' ? stepsBar(e) : ''}</div>`).join('') : ''; }).join('')}
+      <div class="sect">Removed in the last hour · ${V.removed}</div></div>
+    <div class="p-foot"><span>Status</span><b style="color:var(--text)">Environments</b><span>Approvals</span></div>`;
+}
+function renderDetail(el, e, V) {
+  const st = stats(e, V.sec), ds = [...st.d].sort((a, b) => (a.st === 'bad' ? 0 : a.st === 'roll' ? 1 : 2) - (b.st === 'bad' ? 0 : b.st === 'roll' ? 1 : 2));
+  el.innerHTML = `<div class="p-top"><div class="p-title"><span class="icon-btn" data-close>${ic('back', 24)}</span><span class="icon-btn">${ic('more', 24)}</span></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:4px">${ic('workspaces', 24, 'color:var(--muted)')}<b class="ell" style="font-size:20px;font-weight:500">${e.name}</b><span class="chip ${stateOf(e, V.sec)}">${stateOf(e, V.sec)}</span></div>
+    <div class="muted" style="font-size:12px;margin:2px 0 8px 34px">${e.kind} · ${e.who} · Nereid k3d</div>${modeBar(V)}</div>
+    <div class="p-body"><div class="card"><b>Provisioning</b> <span class="muted mono" style="font-size:12px">${setup(e) != null ? `up in ${fmt(setup(e))} · avg ${fmt(e.avg)}` : `running ${fmt(V.sec - e.at[0])} · avg ${fmt(e.avg)}`}</span>
+      <ul class="tl">${STEPS.map((s, i) => `<li><span class="${e.at[i] == null ? 'muted' : ''}">${s}</span><span class="mono muted">${e.at[i] == null ? (i === e.at.length ? '…' : '') : '+' + fmt(e.at[i] - e.at[0])}</span></li>`).join('')}</ul></div>
+      <div class="sect">Deployments · ${st.ok}/${st.all} ready${st.bad ? ` · <span class="bad">${st.bad} failing</span>` : ''}</div>
+      <div class="card" style="padding:4px 12px">${ds.length ? ds.map(d => `<div class="dep"><span><span class="${d.st === 'bad' ? 'bad' : d.st === 'roll' ? 'info' : 'ok'}">●</span> ${d.n}</span>
+        <span class="t ${d.st === 'bad' ? 'bad' : ''}">${d.st === 'bad' ? `not Ready ${fmt(V.sec - d.start)}` : d.st === 'roll' ? `rolling out ${fmt(V.sec - d.start)}` : `apply → Ready ${fmt(d.t)}`}</span>
+        <span class="via">${d.via}</span><span class="via ${d.st === 'bad' ? 'bad' : ''}" style="text-align:right">${d.why || ''}</span></div>`).join('') : '<div class="muted" style="padding:8px 0">No Deployments yet</div>'}</div></div>
+    <div class="p-foot"><span>Status</span><b style="color:var(--text)">Environments</b><span>Approvals</span></div>`;
+}
+
+function evRow(f) { return `<div><span class="ts">${clk(f.s).slice(0, 5)}</span><span class="ev-env ell">${f.env}</span><span class="ell ${f.kind === 'bad' ? 'bad' : ''}">${f.msg}</span></div>`; }
+function tabOverview(V) {
+  const c = counts(V), span = 7200, x = s => Math.max(0, Math.min(100, (s - V.sec + span) / span * 100));
+  return `<div class="kpis"><div class="kpi"><b>${c.total}</b><span>environments now</span></div><div class="kpi"><b class="info">${c.prov}</b><span>going up</span></div>
+      <div class="kpi"><b class="ok">${c.ready}</b><span>ready</span></div><div class="kpi"><b class="warn">${c.del}</b><span>deleting</span></div>
+      <div class="kpi"><b class="${c.fail ? 'bad' : ''}">${c.fail}</b><span>Deployments failing</span></div><div class="kpi"><b>${fmt(AVG24)}</b><span>avg time to Ready · 24h</span></div></div>
+    <div class="tiles">${sorted(V).slice(0, 8).map(e => `<div class="tile ${stateOf(e, V.sec)}" data-bring="${e.name}" title="open in Live">
+      <div class="tn">${ic('workspaces', 24, 'color:var(--muted)')}<span class="ell" title="${e.name}">${e.name}</span></div>
+      <div class="tw"><span class="chip ${stateOf(e, V.sec)}">${stateOf(e, V.sec)}</span><span class="ell">${e.kind} · ${e.who}</span></div>
+      ${e.phase === 'Provisioning' ? stepsBar(e) : '<div></div>'}<div class="big">${status(e, V, true)}</div></div>`).join('')}</div>`;
+}
+const SCORE = f => f.kind === 'bad' ? 100 : /^Ready/.test(f.msg) ? 70 : /^(deleting|removed)/.test(f.msg) ? 50 : /^requested/.test(f.msg) ? 40 : f.kind === 'life' ? 30 : 20;
+const TAG = f => f.quiet ? ['LAST', 'mute'] : /^removed/.test(f.msg) ? ['REMOVED', 'warn'] : /^deleting/.test(f.msg) ? ['DELETING', 'warn'] : f.kind === 'bad' ? ['FAILING', 'bad']
+  : /^Ready/.test(f.msg) ? ['READY', 'ok'] : /^requested/.test(f.msg) ? ['NEW', 'info'] : f.kind === 'dep' ? ['DEPLOYMENT', 'ok'] : ['STEP', 'info'];
+const HOLD = 6, IDLE = 8;
+const D = { main: null, since: -99, score: 0, overlay: null, idle: 0, reason: 'quiet', queue: [], history: [], last: {} };
+function cut(n, score, f, reason) {
+  if (W.pinMain && get(S, W.pinMain) && n !== W.pinMain) {
+    // the pinned shot stays; the environment of the event enters the right column at the top
+    if (f && !f.quiet) { D.last[n] = f; D.history = [n, ...D.history.filter(x => x !== n)].slice(0, 12); }
+    D.since = S.sec; D.score = score; D.reason = `pinned ${W.pinMain} · ${reason}`; return;
+  }
+  if (D.main && D.main !== n) { if (D.overlay && D.overlay.env === D.main) D.last[D.main] = D.overlay; D.history = [D.main, ...D.history.filter(x => x !== D.main)]; }
+  D.history = D.history.filter(x => x !== n).slice(0, 12);
+  D.main = n; D.since = S.sec; D.score = score; D.reason = reason; D.overlay = f ? { ...f, at: S.sec, until: S.sec + 8 } : null; }
+const KIND = f => TAG(f)[0];
+function bring(n) {
+  if (W.pinMain) W.pinMain = n;  // a pinned shot stays pinned, now on the one picked
+  W.pins.delete(n);
+  const last = S.feed.find(f => f.env === n);
+  cut(n, 50, last ? { ...last, quiet: true } : null, '');
+}
+// an event outside the main shot always enters the right column, so nothing goes unnoticed
+const quietNow = V => V.envs.every(e => e.phase === 'Ready') && V.sec - (V.feed[0] ? V.feed[0].s : -1e9) >= 30;
+function notify(f) { D.last[f.env] = f; D.history = [f.env, ...D.history.filter(x => x !== f.env)].slice(0, 12); }
+function direct() {
+  const F = filtered(S), pinned = W.pinMain && get(S, W.pinMain);
+  F.feed.filter(f => f.s === S.sec).forEach(f => {
+    if (f.env === D.main) {
+      D.overlay = { ...f, at: S.sec, until: S.sec + 8 }; D.score = Math.max(D.score, SCORE(f));
+      if (KIND(f) === 'READY') D.since = Math.max(D.since, S.sec - W.hold + 8);  // a Ready is seen for 8 s before the shot frees
+      return;
+    }
+    notify(f);
+    if (W.focus[KIND(f)] && !pinned) D.queue.push(f);
+  });
+  D.queue = D.queue.filter(f => S.sec - f.s <= W.hold && get(F, f.env)).sort((a, b) => SCORE(b) - SCORE(a) || b.s - a.s);
+  const main = get(F, D.main), held = S.sec - D.since, top = D.queue[0];
+  const following = W.follow && main && main.phase === 'Provisioning';
+  const free = !main || (held >= W.hold && !following);
+  if (top && (free || (KIND(top) === 'FAILING' && D.score < 100))) {
+    D.queue = D.queue.filter(f => f.env !== top.env);
+    cut(top.env, SCORE(top), top, '');
+  } else if (!top && !pinned && F.envs.length && !following && (!main || held >= (quietNow(F) ? W.quietEvery : W.hold * 1.5))) {
+    // nothing to show: the ones not Ready first, then from the oldest to the newest; or stay on the oldest
+    const busy = sorted(F).filter(e => e.phase !== 'Ready'), ready = F.envs.filter(e => e.phase === 'Ready').sort((a, b) => a.at[0] - b.at[0]);
+    const l = [...busy, ...ready], e = W.quiet === 'oldest' && !busy.length ? ready[0] : l[D.idle++ % l.length];
+    if (e && (e.name !== D.main || !main)) { const last = F.feed.find(f => f.env === e.name); cut(e.name, 0, last ? { ...last, quiet: true } : null, ''); }
+    else D.since = S.sec;
+  }
+  if (D.overlay && S.sec >= D.overlay.until) D.overlay = null;
+}
+function sideEnvs(V, n, main) {
+  const out = [], seen = new Set([main.name]);
+  for (const f of V.feed) { if (out.length >= n) break; const e = get(V, f.env); if (e && !seen.has(e.name)) { seen.add(e.name); out.push(e); } }
+  return out;
+}
+function headline(e, V) {
+  if (e.phase === 'Removed') return `Removed <span class="mono">${fmt(V.sec - e.removedAt)}</span> ago<small>was up ${fmt(e.delAt - (e.at[4] ?? e.at[0]))} · kept here by the pin</small>`;
+  if (e.phase === 'Provisioning') return `${cur(e)}… <span class="mono">${fmt(V.sec - e.at[0])}</span><small>avg ${fmt(e.avg)}</small>`;
+  if (e.phase === 'Deleting') return `Deleting <span class="mono">${fmt(V.sec - e.delAt)}</span><small>was up ${fmt(e.delAt - (e.at[4] ?? e.at[0]))}</small>`;
+  const st = stats(e, V.sec);
+  return `Up for <span class="mono">${fmt(V.sec - e.at[4])}</span><small>came up in ${fmt(setup(e))} · avg ${fmt(e.avg)}${st.bad ? ` · <span class="bad">${st.bad} failing</span>` : ''}</small>`;
+}
+function livePanel(e, V, big, lvl = 3) {
+  const st = stats(e, V.sec), s = stateOf(e, V.sec);
+  const steps = STEPS.map((n, i) => { const now = i === e.at.length && e.phase === 'Provisioning';
+    return `<div class="lstep ${e.at[i] != null ? 'done' : now ? 'now' : ''}"><i></i><b>${n}</b><span>${e.at[i] != null ? (i ? '+' + fmt(e.at[i] - e.at[0]) : clk(e.at[0]).slice(0, 5)) : now ? '…' : ''}</span></div>`; }).join('');
+  const maxT = Math.max(30, ...st.d.map(d => d.st === 'ok' ? d.t : V.sec - d.start));
+  const dl = big ? `<div class="lgrp">Deployments · ${st.ok}/${st.all} ready${st.bad ? ` · <span class="bad">${st.bad} failing</span>` : ''}</div>` + (st.d.length ? st.d.slice(0, 6).map(d => { const t = d.st === 'ok' ? d.t : V.sec - d.start;
+      return `<div class="ldep"><span class="lbl"><span class="ell ${d.st === 'bad' ? 'bad' : ''}">${d.n}</span><small>${d.via}</small></span><div class="bt"><i class="b ${d.st === 'ok' ? 'dep' : d.st}" style="width:${Math.max(1, Math.min(100, t / maxT * 78))}%"><em class="${d.st === 'bad' ? 'bad' : ''}">${d.st === 'bad' ? `not Ready ${fmt(t)} · ${d.why}` : d.st === 'roll' ? `rolling out ${fmt(t)}` : `apply → Ready ${fmt(t)}`}</em></i></div></div>`; }).join('') : '<div class="muted">No Deployments yet</div>') : '';
+  const evs = (big || lvl > 1 ? V.feed.filter(f => f.env === e.name).slice(0, big ? 4 : lvl === 3 ? 3 : 1) : []).map(f => `<div class="${f.kind === 'bad' ? 'bad' : ''}"><span class="ts">${clk(f.s).slice(0, 5)}</span><span class="ell">${f.msg}</span></div>`).join('');
+  const q = big && quietNow(V);
+  const o = q ? { quiet: true, all: true, msg: `${V.envs.length} environments Ready · nothing happened for ${fmt(V.sec - (V.feed[0] ? V.feed[0].s : 0))}`, at: -1 } : big && D.overlay && D.overlay.env === e.name ? D.overlay : null;
+  let extra = '';
+  if (o && /^Ready/.test(o.msg) && setup(e) != null) { const dlt = setup(e) - e.avg; extra = `${fmt(Math.abs(dlt))} ${dlt <= 0 ? 'faster' : 'slower'} than avg`; }
+  if (o && o.quiet && !o.all) extra = `${fmt(V.sec - o.s)} ago`;
+  const ov = o ? `<div class="l3rd ${TAG(o)[1]} ${V.sec === o.at ? 'in' : ''}"><span class="tag">${o.all ? 'ALL QUIET' : TAG(o)[0]}</span><span class="msg">${o.all ? '' : `<b>${e.name}</b> · `}${o.msg}</span>${extra ? `<span class="extra">${extra}</span>` : ''}</div>` : '';
+  const lt = !big && D.last[e.name];
+  const pinned = big ? W.pinMain === e.name : W.pins.has(e.name);
+  const pinBtn = `<span class="pin ${pinned ? 'on' : ''}" ${big ? 'data-pinmain' : 'data-pin'}="${e.name}" title="${pinned ? 'unpin' : big ? 'pin this shot: events go to the right column' : 'pin: never leaves the right column'}">${ic('pin', 22)}</span>`;
+  const bringBtn = big ? '' : `<span class="pin bring" data-bring="${e.name}" title="bring to the main shot">${ic('openfull', 20)}</span>`;
+  return `<div class="lp ${s} ${big ? 'big' : 'l' + lvl} ${pinned ? 'pinned' : ''}" data-env="${e.name}">${pinBtn}${bringBtn}
+    <div class="ln">${ic('workspaces', big ? 36 : 24, 'color:var(--muted)')}<span class="ell" title="${e.name}">${e.name}</span><span class="chip ${s}">${s}</span></div>
+    <div class="lw ell">${e.kind} · ${e.who}</div><div class="hl">${headline(e, V)}</div>${lt ? `<div class="ltag ${TAG(lt)[1]}"><b>${TAG(lt)[0]}</b><span class="ell">${lt.msg} · ${fmt(V.sec - lt.s)} ago</span></div>` : ''}<div class="lsteps">${steps}</div>${dl}
+    <div class="levs">${evs}</div>${ov}</div>`;
+}
+function tabLive(V) {
+  const keep = n => get(V, n) || (V.gone || {})[n];
+  const main = (W.pinMain && keep(W.pinMain)) || get(V, D.main) || sorted(V)[0];
+  const pinned = [...W.pins].map(keep).filter(e => e && e !== main);
+  let side = [...pinned, ...D.history.map(n => get(V, n)).filter(e => e && e !== main && !W.pins.has(e.name))];
+  if (side.length < W.sideN) side.push(...sideEnvs(V, W.sideN, main).filter(e => !side.includes(e)));
+  side = side.slice(0, Math.max(W.sideN, pinned.length));
+  const lvl = W.sideW >= 460 ? 3 : W.sideW >= 320 ? 2 : 1;
+  return `<div class="live">${livePanel(main, V, true)}${side.length ? `<div class="splitter" title="drag to resize"><i></i></div><div class="side" style="width:${W.sideW}px">${side.map(e => livePanel(e, V, false, lvl)).join('')}</div>` : ''}</div>`;
+}
+// History: invented numbers of the last 24 h, as the metrics reef would answer them
+const TREND = {
+  'scene-idp': [151, 158, 149, 162, 155, 171, 160, 158, 166, 174, 169, 182], 'scene-core': [162, 170, 158, 166, 172, 168, 175, 171, 163, 169, 176, 243],
+  'scene-build': [146, 150, 141, 152, 149, 147, 155, 150, 144, 151, 148, 148], 'scene-helm': [171, 176, 168, 180, 174, 169, 181, 177, 172, 175, 179, 208],
+  'scene-registry': [149, 155, 151, 158, 150, 153, 157, 152, 156, 151, 154, 151], 'scene-env-delivery': [144, 151, 148, 139, 152, 146, 150, 149, 141, 147, 153, 145],
+  'scene-metrics': [168, 161, 172, 166, 170, 163, 169, 174, 165, 171, 167, 160], 'scene-ingress': [149, 146, 153, 150, 158, 147, 151, 155, 149, 152, 156, 171],
+};
+const SLOW = [['openbao', 'helm · nereus-reefs', 71, 64], ['keycloak', 'helm · nereus-reefs', 66, 61], ['istio-ingressgateway', 'helm · nereus-reefs', 63, 58], ['victoriametrics', 'helm · nereus-reefs', 54, 50],
+  ['openfga', 'helm · nereus-reefs', 48, 45], ['nereus-api', 'helm · nereus', 44, 37], ['triton', 'Release · triton', 34, 31], ['buildkit', 'apply · test/scene-build', 23, 21]];
+const FAILS = [['keycloak', 'CrashLoopBackOff', 3, 'scene-helm-oxossi'], ['istio-ingressgateway', 'ImagePullBackOff', 2, 'scene-network-thetis'], ['openbao', 'Readiness probe failed', 1, 'scene-helm'], ['zot', 'OOMKilled', 1, 'scene-registry']];
+function spark(v, avg) {
+  const w = 230, h = 40, lo = Math.min(...v, avg) - 5, hi = Math.max(...v, avg) + 5, y = x => h - (x - lo) / (hi - lo) * h, step = w / (v.length - 1);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><line x1="0" x2="${w}" y1="${y(avg)}" y2="${y(avg)}" stroke="#666" stroke-dasharray="4 4"/>
+    <polyline fill="none" stroke="var(--info)" stroke-width="2.5" points="${v.map((x, i) => `${i * step},${y(x)}`).join(' ')}"/><circle cx="${w}" cy="${y(v[v.length - 1])}" r="4" fill="var(--text)"/></svg>`;
+}
+function tabHistory(V) {
+  const span = 7200, x = s => Math.max(0, Math.min(100, (s - V.sec + span) / span * 100));
+  const all = [...V.envs, ...Object.values(V.gone || {})].filter(e => (e.delAt ?? V.sec) > V.sec - span || !e.delAt).sort((a, b) => a.at[0] - b.at[0]);
+  const marks = e => {
+    const m = [[e.at[0], 'info', 'requested'], e.at[4] != null && [e.at[4], e.failed ? 'bad' : 'ok', `Ready in ${fmt(setup(e))}`], e.delAt != null && [e.delAt, 'warn', 'deleting'],
+      ...V.feed.filter(f => f.env === e.name && (f.kind === 'bad' || f.kind === 'dep')).map(f => [f.s, f.kind === 'bad' ? 'bad' : 'dep', f.msg])].filter(Boolean);
+    return m.map(([s, k, t]) => `<i class="mk ${k}" style="left:${x(s)}%" title="${clk(s).slice(0, 5)} ${e.name}: ${t}"></i>`).join('');
+  };
+  const lanes = all.slice(-14).map(e => { const r = e.at[4], end = e.removedAt ?? V.sec;
+    return `<div class="hl2"><span class="ell ${e.phase === 'Removed' ? 'muted' : ''}">${e.name}</span><div class="track">
+      <i class="seg-up" style="left:${x(e.at[0])}%;width:${Math.max(.3, x(r ?? V.sec) - x(e.at[0]))}%"></i>
+      ${r != null ? `<i class="seg-run ${e.failed || stats(e, V.sec).bad ? 'badrun' : ''}" style="left:${x(r)}%;width:${x(e.delAt ?? V.sec) - x(r)}%"></i>` : ''}
+      ${e.delAt != null ? `<i class="seg-del" style="left:${x(e.delAt)}%;width:${Math.max(.3, x(end) - x(e.delAt))}%"></i>` : ''}${marks(e)}</div></div>`; }).join('');
+  const trends = Object.entries(TREND).map(([n, v]) => { const avg = Math.round(v.slice(0, -1).reduce((a, b) => a + b, 0) / (v.length - 1)), last = v[v.length - 1], d = last - avg;
+    return `<div class="tr2"><span class="ell">${n}</span>${spark(v, avg)}<span class="mono">${fmt(last)}</span><span class="mono ${d > 30 ? 'bad' : d > 10 ? 'warn' : 'ok'}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt(Math.abs(d))}</span></div>`; }).join('');
+  const maxS = Math.max(...SLOW.map(r => r[2]));
+  const slow = SLOW.map(([n, via, p95, avg]) => `<div class="sl2"><span class="lbl"><span class="ell">${n}</span><small>${via}</small></span><div class="bt"><i class="b dep" style="width:${p95 / maxS * 50}%"><em>p95 ${fmt(p95)} · avg ${fmt(avg)}</em></i></div></div>`).join('');
+  const fails = FAILS.map(([n, why, c, where]) => `<div class="fl2"><b class="bad mono">${c}×</b><span class="lbl"><span class="ell">${n}</span><small>${why} · last in ${where}</small></span></div>`).join('');
+  const c24 = { up: 41, failed: 6 };
+  return `<div class="hist"><div class="hcard lanescard"><h4>Last 2 hours <span class="muted">· ${all.length} environments · ${c24.up} came up in 24 h, ${c24.failed} with a failure · hover a mark for its event</span></h4>${lanes}
+      <div class="axis"><div></div><div><span>${clk(V.sec - 7200).slice(0, 5)}</span><span>${clk(V.sec - 5400).slice(0, 5)}</span><span>${clk(V.sec - 3600).slice(0, 5)}</span><span>${clk(V.sec - 1800).slice(0, 5)}</span><span>now</span></div></div></div>
+    <div class="hrow"><div class="hcard"><h4>Time to Ready by scene · 24 h <span class="muted">· last run against the average</span></h4>${trends}</div>
+      <div class="hcard"><h4>Slowest Deployments · apply → Ready · 24 h</h4>${slow}</div>
+      <div class="hcard"><h4>Deployments that failed · 24 h</h4>${fails}</div></div></div>`;
+}
+function chips(all) {
+  const opts = (k, pool) => [...new Set(pool.map(e => e[k]))].sort();
+  const pools = { org: all.envs, project: all.envs.filter(e => !W.f.org || e.org === W.f.org), team: all.envs.filter(e => (!W.f.org || e.org === W.f.org) && (!W.f.project || e.project === W.f.project)) };
+  return `<div class="filters">${[['org', 'Organization'], ['project', 'Project'], ['team', 'Team']].map(([k, label]) => `<span class="fchip ${W.f[k] ? 'set' : ''}" data-menu="${k}"><small>${label}</small>${W.f[k] || 'All'} ▾
+    ${W.menu === k ? `<div class="menu">${['', ...opts(k, pools[k])].map(v => `<div data-fset="${k}=${v}" class="${(W.f[k] || '') === v ? 'on' : ''}">${v || 'All'}</div>`).join('')}</div>` : ''}</span>`).join('')}</div>`;
+}
+// FLIP: the panels keep their place between renders, so a cut moves them instead of redrawing them
+let K = 1;
+function flip(el, before, k) {
+  const after = new Set(), base = el.getBoundingClientRect();
+  el.querySelectorAll('.lp[data-env]').forEach(n => {
+    after.add(n.dataset.env);
+    const b = before[n.dataset.env];
+    if (!b) { n.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'ease-out' }); return; }
+    const a = n.getBoundingClientRect(), dx = (b.r.left - a.left) / k, dy = (b.r.top - a.top) / k, sx = b.r.width / a.width, sy = b.r.height / a.height;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < .01 && Math.abs(sy - 1) < .01) return;
+    n.style.zIndex = n.classList.contains('big') ? 1 : 2;
+    n.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
+  Object.entries(before).forEach(([n, b]) => {
+    if (after.has(n) || !el.querySelector('.live')) return;
+    const c = b.node.cloneNode(true);
+    Object.assign(c.style, { position: 'absolute', left: (b.r.left - base.left) / k + 'px', top: (b.r.top - base.top) / k + 'px', width: b.r.width / k + 'px', height: b.r.height / k + 'px', zIndex: 0, pointerEvents: 'none' });
+    el.appendChild(c);
+    c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(160px)' }], { duration: 800, easing: 'ease-in', fill: 'forwards' }).onfinish = () => c.remove();
+  });
+}
+function renderWall(V, all) {
+  const el = document.getElementById('wall'), sb = el.querySelector('.sbody'), keepScroll = sb ? sb.scrollTop : 0;
+  const before = {}; el.querySelectorAll('.live .lp[data-env]').forEach(n => { before[n.dataset.env] = { r: n.getBoundingClientRect(), node: n }; });
+  const NAMES = ['Overview', 'Live', 'History'];
+  const tabs = TAB_ORDER.map(i => [NAMES[i], i]).map(([t, i]) => `<div class="w-tab ${W.tab === i ? 'on' : ''}" data-tab="${i}">${i === 1 ? '<span class="dot" style="background:#dc2626"></span>' : ''}${t}<span class="prog"><i style="width:${W.tab === i && W.rotate ? W.t / W.every * 100 : 0}%"></i></span></div>`).join('');
+  const fsum = [W.f.org, W.f.project, W.f.team && `team ${W.f.team}`].filter(Boolean).join(' · ');
+  const LADDER = [['FAILING', 'Failing', 'A Deployment stops being Ready'], ['READY', 'Ready', 'An environment finishes coming up'], ['DELETING', 'Deleting', 'An environment starts being deleted'],
+    ['REMOVED', 'Removed', 'An environment is gone'], ['NEW', 'New', 'An environment is requested'], ['STEP', 'Steps', 'Cluster created, Nereus installed, workloads applied'], ['DEPLOYMENT', 'Deployments', 'A Deployment becomes Ready']];
+  const sw = (on, attr, label) => `<button class="sw ${on ? 'on' : ''}" ${attr} role="switch" aria-checked="${on}" aria-label="${label}"><i></i></button>`;
+  const seg = (vals, cur, attr, fmtv = v => v + 's') => `<span class="seg">${vals.map(v => `<button ${attr}="${v}" class="${cur === v ? 'on' : ''}">${fmtv(v)}</button>`).join('')}</span>`;
+  const fopts = (k, pool) => [...new Set(pool.map(e => e[k]))].sort();
+  const pools = { org: all.envs, project: all.envs.filter(e => !W.f.org || e.org === W.f.org), team: all.envs.filter(e => (!W.f.org || e.org === W.f.org) && (!W.f.project || e.project === W.f.project)) };
+  const frow = (k, label) => `<div class="srow"><span class="sl">${label}</span><span class="fchip ${W.f[k] ? 'set' : ''}" data-menu="${k}">${W.f[k] || 'All'} ▾
+      ${W.menu === k ? `<div class="menu">${['', ...fopts(k, pools[k])].map(v => `<div data-fset="${k}=${v}" class="${(W.f[k] || '') === v ? 'on' : ''}">${v || 'All'}</div>`).join('')}</div>` : ''}</span></div>`;
+  const sheet = !W.ctl ? '' : W.ctl === 'rail' ? `<aside class="sheet rail"><span class="icon-btn" data-rail title="expand settings">${ic('chevr', 26)}</span><span class="railtxt">Settings</span><span class="icon-btn" data-ctl title="close">${ic('close', 22)}</span></aside>` : `
+    <aside class="sheet ${W.ctlIn ? 'in' : ''}" aria-label="Settings">
+      <header><b>Settings</b><span class="icon-btn" data-rail title="collapse to the edge">${ic('chevl', 26)}</span><span class="icon-btn" data-ctl title="close">${ic('close', 24)}</span></header>
+      <div class="sbody">
+        <section><h5>Live: the right column</h5>
+          <div class="srow"><span class="sl">Items</span><span class="stepper"><span class="icon-btn sm" data-siden="-1" title="fewer">${ic('remove', 22)}</span><b>${W.sideN}</b><span class="icon-btn sm" data-siden="1" title="more">${ic('add', 22)}</span></span></div>
+          <div class="sub">Drag the column's edge to make it wider or narrower. A pinned item stays in it.</div></section>
+        <section><h5>What the wall shows</h5>${frow('org', 'Organization')}${frow('project', 'Project')}${frow('team', 'Team')}
+          <div class="srow"><span class="sl">Updates</span><span class="seg"><button data-m="live" class="${live ? 'on' : ''}">Live</button><button data-m="manual" class="${live ? '' : 'on'}">On refresh</button></span></div></section>
+        <section><h5>Tabs</h5>
+          <div class="srow"><span class="sl">Rotate between tabs</span>${sw(W.rotate, 'data-rot', 'rotate between tabs')}</div>
+          <div class="srow ${W.rotate ? '' : 'dim'}"><span class="sl">Each tab stays</span>${seg([10, 15, 30, 60], W.every, 'data-every')}</div>
+          <div class="srow"><span class="sl">Full screen</span>${sw(document.body.classList.contains('full'), 'data-full', 'full screen')}</div></section>
+        <section><h5>Live: the main shot</h5>
+          <div class="srow"><span class="sl">A shot stays at least</span>${seg([10, 20, 30, 60], W.hold, 'data-hold')}</div>
+          <div class="srow top"><span class="sl">What takes the main shot</span></div>
+          <div class="sub">Highest first. When off, the event only enters the right column.</div>
+          <ol class="ladder">${LADDER.map(([k, l, d]) => `<li class="${W.focus[k] ? '' : 'off'}"><span class="lt"><b>${l}</b><small>${d}</small></span>${sw(W.focus[k], `data-focus="${k}"`, l)}</li>`).join('')}</ol>
+          <div class="srow"><span class="sl">Stay on an environment coming up until it is Ready</span>${sw(W.follow, 'data-follow', 'stay until Ready')}</div>
+          <div class="srow"><span class="sl">When nothing happens</span><span class="seg"><button data-quiet="rotate" class="${W.quiet === 'rotate' ? 'on' : ''}">Rotate</button><button data-quiet="oldest" class="${W.quiet === 'oldest' ? 'on' : ''}">Oldest</button></span></div>
+          <div class="srow ${W.quiet === 'rotate' ? '' : 'dim'}"><span class="sl">Rotate every</span>${seg([30, 60, 120], W.quietEvery, 'data-qevery')}</div></section>
+      </div>
+    </aside>`;
+  el.innerHTML = `<div class="w-head"><b>Nereus · Environments</b><div class="w-tabs ${W.rotate ? 'rot' : ''}">${tabs}</div>
+      ${fsum ? `<span class="fsum">${ic('filter', 18)}${fsum}</span>` : ''}${!live ? `<button class="pending" data-refresh>${ic('refresh', 18)}${pending ? `${pending} change${pending > 1 ? 's' : ''} · refresh` : 'paused · refresh'}</button>` : ''}
+      <span class="clock">${clk(V.sec)}</span><span class="hbtns"><span class="hbtn" data-full title="${document.body.classList.contains('full') ? 'exit full screen' : 'full screen'}">${ic(document.body.classList.contains('full') ? 'fsexit' : 'fullscreen', 28)}</span><span class="hbtn ${W.ctl ? 'on' : ''}" data-ctl title="settings">${ic('tune', 28)}</span></span></div>
+    <div class="w-body">${W.tab === 0 ? tabOverview(V) : W.tab === 1 ? tabLive(V) : tabHistory(V)}</div>${sheet}`;
+  const fr = document.getElementById('wallFrame'), k = Math.min(fr.clientWidth / 1600, fr.clientHeight / 900); el.style.transform = `scale(${k})`;
+  K = k;
+  const sb2 = el.querySelector('.sbody'); if (sb2) sb2.scrollTop = keepScroll; W.ctlIn = false;
+  // each panel drops details, one at a time, until it fits: nothing is ever cut
+  el.querySelectorAll('.live .lp').forEach(p => { const drop = ['no-evs', 'no-times', 'no-steps', 'no-small', 'no-lw', 'no-tag']; let i = 0;
+    const over = () => { const pb = p.getBoundingClientRect().bottom - parseFloat(getComputedStyle(p).paddingBottom) * K + 1;
+      return p.scrollHeight > p.clientHeight + 1 || [...p.children].some(c => c.offsetParent && !c.classList.contains('pin') && !c.classList.contains('l3rd') && c.getBoundingClientRect().bottom > pb); };
+    while (over() && i < drop.length) p.classList.add(drop[i++]); });
+  if (W.tab === 1 && !W.drag && Object.keys(before).length) flip(el, before, k);
+}
+const visible = e => (!W.f.org || e.org === W.f.org) && (!W.f.project || e.project === W.f.project) && (!W.f.team || e.team === W.f.team);
+const filtered = V => { const envs = V.envs.filter(visible), names = new Set(envs.map(e => e.name)); const gone = Object.fromEntries(Object.entries(V.gone || {}).filter(([, e]) => visible(e))); Object.keys(gone).forEach(n => names.add(n));
+  return { ...V, envs, gone, feed: V.feed.filter(f => names.has(f.env)) }; };
+function draw() { const V = live || !frozen ? S : frozen; view === 'phone' ? renderPhone(V) : renderWall(filtered(V), V); }
+document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.splitter')) return; ev.preventDefault(); W.drag = { x: ev.clientX, w: W.sideW }; });
+document.addEventListener('pointermove', ev => { if (!W.drag) return; W.sideW = Math.round(Math.max(200, Math.min(820, W.drag.w - (ev.clientX - W.drag.x) / K))); draw(); });
+document.addEventListener('pointerup', () => { if (W.drag) { W.drag = null; draw(); } });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('full'); draw(); });
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-m],[data-refresh],[data-open],[data-close],[data-v],[data-tab],[data-every],[data-rot],[data-siden],[data-pf],[data-rail],[data-bring],[data-ctl],[data-quiet],[data-qevery],[data-hold],[data-focus],[data-follow],[data-pin],[data-pinmain],[data-menu],[data-fset],[data-full]'); if (!t) return;
+  const d = t.dataset;
+  if (d.v) { view = d.v; document.querySelectorAll('#viewSwitch button').forEach(b => b.classList.toggle('on', b === t));
+    document.getElementById('phoneStage').style.display = view === 'phone' ? 'flex' : 'none'; document.getElementById('wallStage').style.display = view === 'wall' ? 'flex' : 'none'; }
+  if (d.m) { live = d.m === 'live'; pending = 0; frozen = live ? null : structuredClone(S); }
+  if (d.refresh !== undefined) { pending = 0; frozen = structuredClone(S); }
+  if (d.open) open = d.open;
+  if (d.close !== undefined) open = null;
+  if (d.tab) { W.tab = +d.tab; W.t = 0; }
+  if (d.every) { W.every = +d.every; W.t = 0; }
+  if (d.rot !== undefined) W.rotate = !W.rotate;
+  if (d.ctl !== undefined) { W.ctl = W.ctl ? false : 'open'; W.ctlIn = !!W.ctl; W.menu = null; }
+  if (d.rail !== undefined) { W.ctl = W.ctl === 'rail' ? 'open' : 'rail'; W.ctlIn = W.ctl === 'open'; W.menu = null; }
+  if (d.bring) { if (W.tab !== 1) { W.tab = 1; W.t = 0; } bring(d.bring); }
+  if (d.pf !== undefined) W.pf = W.pf === d.pf || !d.pf ? null : d.pf;
+  if (d.hold) W.hold = +d.hold;
+  if (d.quiet) W.quiet = d.quiet;
+  if (d.qevery) W.quietEvery = +d.qevery;
+  if (d.focus) W.focus[d.focus] = !W.focus[d.focus];
+  if (d.follow !== undefined) W.follow = !W.follow;
+  if (d.siden) W.sideN = Math.max(W.pins.size, 0, Math.min(6, W.sideN + +d.siden));
+  if (d.pin) { W.pins.has(d.pin) ? W.pins.delete(d.pin) : W.pins.add(d.pin); W.sideN = Math.max(W.sideN, W.pins.size); }
+  if (d.pinmain) { W.pinMain = W.pinMain === d.pinmain ? null : d.pinmain; if (W.pinMain) { D.main = W.pinMain; W.pins.delete(W.pinMain); } }
+  if (d.fset) { const [k, v] = d.fset.split('='); W.f[k] = v || null; if (k === 'org') W.f.project = W.f.team = null; if (k === 'project') W.f.team = null; W.menu = null; D.since = -99; }
+  else if (d.menu) W.menu = W.menu === d.menu ? null : d.menu;
+  if (d.full !== undefined) { const on = !document.body.classList.contains('full'); document.body.classList.toggle('full', on);
+    const fr = document.getElementById('wallFrame'); if (on && fr.requestFullscreen) fr.requestFullscreen().catch(() => {}); if (!on && document.fullscreenElement) document.exitFullscreen(); }
+  draw();
+});
+
+const POOL = [['scene-metrics-nao', 'nao', 'scene-metrics', 165], ['scene-ingress-galene', 'galene', 'scene-ingress', 150], ['scene-login-thetis', 'thetis', 'scene-login', 140], ['scene-delivery-proto', 'proto', 'scene-delivery', 155]];
+let g = 0, p = 0;
+function gen() {
+  g++;
+  const hush = S.sec % 300 > 150;  // no new or deleted Environment then: the quiet mode can be seen
+  const gone = S.envs.find(e => e.phase === 'Deleting' && S.sec - e.delAt >= 24); if (gone) return remove(gone.name);
+  const slow = S.envs.filter(e => e.phase === 'Provisioning' && e.at.length < 4 && S.sec - e.at[e.at.length - 1] >= 14).sort((a, b) => a.at[0] - b.at[0])[0];
+  if (slow) return advance(slow.name);
+  const old = S.envs.find(e => e.name.startsWith('scene-') && e.phase === 'Ready' && S.sec - e.at[4] >= 70);
+  if (old && g % 2 && !hush) { const bad = stats(old, S.sec).bad; old.phase = 'Deleting'; old.delAt = S.sec; return log(S.sec, old.name, bad ? 'bad' : 'life', bad ? 'deleting: scene failed, logs kept' : `deleting: scene passed, after ${fmt(S.sec - old.at[0])}`); }
+  if (S.envs.length < 8 && !hush) for (let i = 0; i < POOL.length; i++) { const [n, a, sc, avg] = POOL[(p + i) % POOL.length];
+    if (!get(S, n)) { p = (p + i + 1) % POOL.length; S.envs.push(env(n, 'k3d · expires 2h', `${a} · ${sc}`, a, [S.sec], 'Provisioning', avg)); return log(S.sec, n, 'life', `requested by ${a}`); } }
+}
+let k = 0;
+setInterval(() => {
+  S.sec++;
+  const before = S.feed.length;
+  if (S.sec % 6 === 0) k < script.length ? script[k++]() : gen();
+  S.envs.forEach(e => {
+    deps(e, S.sec).forEach(d => {
+      if (d.st === 'ok' && d.start + d.t === S.sec) log(S.sec, e.name, 'dep', `${d.n} apply → Ready ${fmt(d.t)}`);
+      if (d.st === 'bad' && d.start + 45 === S.sec) log(S.sec, e.name, 'bad', `${d.n} not Ready after 45s: ${d.why}`);
+    });
+    if (e.phase === 'Provisioning' && e.at.length === 4) { const ds = deps(e, S.sec);
+      if (ds.length === (DEPS[e.name] || []).length && ds.every(d => d.st === 'ok' || (d.st === 'bad' && S.sec - d.start >= 45))) {
+        e.at.push(S.sec); e.phase = 'Ready'; const st = stats(e, S.sec);
+        log(S.sec, e.name, st.bad ? 'bad' : 'life', `${stepMsg(e, 4)} · ${st.ok}/${st.all} Deployments${st.bad ? `, ${st.bad} failing` : ''}`); } }
+  });
+  direct();
+  if (!live) pending += S.feed.length - before;
+  if (view === 'wall' && W.rotate && ++W.t >= W.every) { W.tab = TAB_ORDER[(TAB_ORDER.indexOf(W.tab) + 1) % 3]; W.t = 0; }
+  draw();
+}, 1000);
+window.addEventListener('resize', draw);
+direct();
+draw();
+</script>
+</body>
+</html>

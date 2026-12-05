@@ -7670,24 +7670,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#not-in-this-design" class="md-nav__link">
+  <a href="#the-glass-wall-amended-2026-12-05" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Not in this design
+        The glass wall (amended 2026-12-05)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The glass wall (amended 2026-12-05)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#decisions-owner-2026-12-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions (owner, 2026-12-05)
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#left-to-the-builder" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-prototype-fakes-and-where-production-gets-it-checked-against-main-2026-12-05" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Left to the builder
+        What the prototype fakes, and where production gets it (checked against main, 2026-12-05)
       
     </span>
   </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-slices-of-the-glass-wall" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The slices of the glass wall
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -7712,7 +7740,7 @@
 
 
 <h1 id="0014-the-environments-in-the-portal-each-environments-health-and-its-workloads-live-and-a-search-by-name-in-the-lists">0014. The Environments in the portal: each Environment's health and its Workloads live, and a search by name in the lists<a class="headerlink" href="#0014-the-environments-in-the-portal-each-environments-health-and-its-workloads-live-and-a-search-by-name-in-the-lists" title="Permanent link">&para;</a></h1>
-<p><strong>Status:</strong> Approved by the owner (2026-11-26), on the prototype; the calls below were accepted with it</p>
+<p><strong>Status:</strong> Approved by the owner (2026-11-26), on the prototype; the calls below were accepted with it; amended by the owner (2026-12-05) with the glass wall, on its own prototype</p>
 <p>From the owner's session of 2026-11-26. The owner shapes it on a clickable prototype kept next to this file: <a href="prototype.html"><code>0014-environment-screens/prototype.html</code></a> (invented data, simulated live updates), following spec 0013 (the Nereids' screens), which it reuses. Raw data in the session's Pontos log.</p>
 <h2 id="intent">Intent<a class="headerlink" href="#intent" title="Permanent link">&para;</a></h2>
 <p>The owner's hypothesis: seeing the applications that run in an Environment, each with its own metrics in the style of the Nereids' screens (spec 0013), next to the health of the Environment itself, helps developers analyse the health of their applications. The question the screens answer first is a developer's: "is the problem in my application or in the environment?". The owner remembered how New Relic shows a cluster's health.</p>
@@ -7872,6 +7900,86 @@ left, empty       (All)(Attention)(Ready)        [🔍] [▦]
 <li><strong>The Environment's health card:</strong> nodes, pending pods, requested of capacity.</li>
 <li><strong>The Kubernetes version and the upgrade available.</strong></li>
 <li><strong>RED at the edge</strong> for the Workloads with a route, after #470 maps routes to Workloads and the gateway is scraped.</li>
+</ol>
+<h2 id="the-glass-wall-amended-2026-12-05">The glass wall (amended 2026-12-05)<a class="headerlink" href="#the-glass-wall-amended-2026-12-05" title="Permanent link">&para;</a></h2>
+<p>The owner's session of 2026-12-05 designed a second view of the same Environments, a control room of Nereus's own environments (the kept k3d cluster and the throwaway k3d clusters of the scenes), and approved its last version as the one to take to production. Its prototype is kept next to this file: <a href="glass-wall.html"><code>0014-environment-screens/glass-wall.html</code></a> (invented data, a simulated live feed; its notes panels list the decisions round by round). It is carried by its own journey, #2753.</p>
+<p>What it changes in the text above: the phone's Environments list gains counts by state that filter it and an average time to Ready; one Environment's screen gains its provisioning steps and its Deployments' times; the wall for a TV is new. "Nothing live at the top centre" still holds on the phone. The six slices of #2302 stay as they shipped.</p>
+<h3 id="decisions-owner-2026-12-05">Decisions (owner, 2026-12-05)<a class="headerlink" href="#decisions-owner-2026-12-05" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phone, the list.</strong> It opens with four counts (now, going up, deleting, failing), which are buttons that filter the list below (a tap on the selected one, or on "now", shows all again), and the average time from request to Ready over the last 24 h. The rows are grouped as needs attention, going up, deleting, Ready; a row going up shows its current step, the time so far and its scene's average; "removed in the last hour" is one line.</li>
+<li><strong>Phone, one Environment.</strong> Its provisioning steps (Requested, Cluster created, Nereus installed, Workloads applied, Ready), each with its offset from the request; then its Deployments with how each got there (helm, apply, Release, Delivery) and its time from apply to Ready, failing first, then rolling out, then Ready.</li>
+<li><strong>TV, the wall.</strong> A fixed 1600 × 900 canvas scaled to the screen. Three tabs, Live first, then Overview and History; the rotation between tabs is off by default, and 10, 15, 30 or 60 s when on. The header holds the title, the tabs, a summary chip of the filter when one is set, the clock, a full-screen button and a Settings button; no other control is in view.</li>
+<li><strong>Overview.</strong> Six numbers (environments now, going up, Ready, deleting, Deployments failing, the average time to Ready over 24 h) and up to eight tiles, failing first; a tap on a tile opens Live with it on the main shot.</li>
+<li><strong>Live is a broadcast director.</strong> One main shot, which cuts to the Environment where the most important thing happened. The ladder, highest first: failing, Ready, deleting, removed, new, steps, Deployments. A lower third in the style of a Formula 1 overtake caption: a coloured tag, the Environment's name, the event's line and a comparison with the usual ("12s faster than avg"). A shot holds at least 20 s (10, 20, 30 or 60). "Stay on an environment coming up until it is Ready" is on by default: only a failure cuts in, and a Ready is seen for 8 s. Each event kind may or may not take the main shot (Deployments, deleting and removed do not by default); a kind that may not still enters the right column. When quiet (everything Ready, nothing for 30 s): an ALL QUIET lower third, and either a slow rotation (60 s by default; the ones not Ready first, then oldest to newest) or the oldest held.</li>
+<li><strong>The right column is the history of past shots.</strong> The shot leaving the main shot moves to the top, the others slide down and the last falls off, animated (FLIP). The column is resized by dragging its edge, and its item count set with − / +; each card drops details one at a time until it fits. A pinned item never leaves the column; a pinned main shot holds while events enter the column; a pinned item that is deleted stays as Removed. An item is brought to the main shot from the column.</li>
+<li><strong>History.</strong> The last two hours as lanes (the removed Environments too) with a mark per event; time to Ready by scene over 24 h against its average; the slowest Deployments from apply to Ready; the Deployments that failed.</li>
+<li><strong>Across both.</strong> Filters by Organization, Project and Team, shown only as a summary chip. Live or Manual updates; Manual counts the pending changes and applies them on a tap. Settings is a translucent side sheet on the left, in four groups (what the wall shows, tabs, the Live main shot, the right column), collapsible to a slim rail. Material Design 3 and the portal's Material Symbols.</li>
+<li><strong>The director does not depend on where its events come from:</strong> it reads events in ADR 0035's shape (CloudEvents 1.0), first from a route of the Nereus API; a Topic of the messaging Reef feeds it later (#2749), never as a prerequisite.</li>
+</ul>
+<h3 id="what-the-prototype-fakes-and-where-production-gets-it-checked-against-main-2026-12-05">What the prototype fakes, and where production gets it (checked against <code>main</code>, 2026-12-05)<a class="headerlink" href="#what-the-prototype-fakes-and-where-production-gets-it-checked-against-main-2026-12-05" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>On the screen</th>
+<th>Production source</th>
+<th>Today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Environments and their phase</td>
+<td>the <code>Environment</code>'s status (ADR 0026, the environment Reef), through the routes of #2304</td>
+<td>yes for <code>nereus</code> and the vcluster ones; no scene cluster is an Environment yet (#2746)</td>
+</tr>
+<tr>
+<td>Provisioning steps and their times</td>
+<td>new status written by the Nereid that makes the Environment (#2745)</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Time to Ready, per scene and overall</td>
+<td>a series through the metrics intake (ADR 0025), from the scenes' timing records (#2747)</td>
+<td>no</td>
+</tr>
+<tr>
+<td>A Deployment's apply → Ready, and which fail</td>
+<td>the Deployment's own generation and <code>Progressing</code> condition, recorded as a duration (#2747): kube-state-metrics alone is too coarse for a 12 s rollout; the failure reasons as #2346 joins them</td>
+<td>no</td>
+</tr>
+<tr>
+<td>The event feed</td>
+<td>a route of the Nereus API first (#2739); the platform's CloudEvents (ADR 0035) once the Environment's phase is published (#2749)</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-slices-of-the-glass-wall">The slices of the glass wall<a class="headerlink" href="#the-slices-of-the-glass-wall" title="Permanent link">&para;</a></h3>
+<p>Journey #2753, in this order, each shipped and shown before the next:</p>
+<ol>
+<li>
+<h1 id="2737-the-phones-list-with-counts-that-filter-and-live-or-manual-updates-the-walking-skeleton">2737: the phone's list with counts that filter, and Live or Manual updates (the walking skeleton).<a class="headerlink" href="#2737-the-phones-list-with-counts-that-filter-and-live-or-manual-updates-the-walking-skeleton" title="Permanent link">&para;</a></h1>
+</li>
+<li>
+<h1 id="2738-the-tv-wall-with-its-tabs-and-the-overview">2738: the TV wall with its tabs and the Overview.<a class="headerlink" href="#2738-the-tv-wall-with-its-tabs-and-the-overview" title="Permanent link">&para;</a></h1>
+</li>
+<li>
+<h1 id="2739-the-live-director-with-a-lower-third">2739: the Live director with a lower third.<a class="headerlink" href="#2739-the-live-director-with-a-lower-third" title="Permanent link">&para;</a></h1>
+</li>
+<li>
+<h1 id="2740-the-live-right-column">2740: the Live right column.<a class="headerlink" href="#2740-the-live-right-column" title="Permanent link">&para;</a></h1>
+</li>
+<li>
+<h1 id="2741-settings-as-a-side-sheet">2741: Settings as a side sheet.<a class="headerlink" href="#2741-settings-as-a-side-sheet" title="Permanent link">&para;</a></h1>
+</li>
+<li>
+<h1 id="2744-2745-2746-2747-the-k3d-nereid-the-provisioning-steps-in-the-environments-status-amends-adr-0026-the-scenes-clusters-made-through-environments-and-the-times-to-ready-measured">2744, #2745, #2746, #2747: the k3d Nereid, the provisioning steps in the Environment's status (amends ADR 0026), the scenes' clusters made through Environments, and the times to Ready measured.<a class="headerlink" href="#2744-2745-2746-2747-the-k3d-nereid-the-provisioning-steps-in-the-environments-status-amends-adr-0026-the-scenes-clusters-made-through-environments-and-the-times-to-ready-measured" title="Permanent link">&para;</a></h1>
+</li>
+<li>
+<h1 id="2742-the-provisioning-steps-and-apply-ready-on-the-detail-and-the-live-shot-after-2745-and-2747">2742: the provisioning steps and apply → Ready on the detail and the Live shot, after #2745 and #2747.<a class="headerlink" href="#2742-the-provisioning-steps-and-apply-ready-on-the-detail-and-the-live-shot-after-2745-and-2747" title="Permanent link">&para;</a></h1>
+</li>
+<li>
+<h1 id="2743-the-history-tab-after-2747">2743: the History tab, after #2747.<a class="headerlink" href="#2743-the-history-tab-after-2747" title="Permanent link">&para;</a></h1>
+</li>
 </ol>
 <h2 id="not-in-this-design">Not in this design<a class="headerlink" href="#not-in-this-design" title="Permanent link">&para;</a></h2>
 <ul>
