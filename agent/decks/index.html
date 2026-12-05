@@ -7423,6 +7423,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#screenshot-baselines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Screenshot baselines
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check-and-deliver" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7757,6 +7768,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#screenshot-baselines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Screenshot baselines
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check-and-deliver" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7862,6 +7884,15 @@
 <li><strong>The portal's language is the person's choice:</strong> the words of a widget inside a page (the clock, its labels) follow the language the person chose in the portal, never the language of the content it frames (owner, 2026-11-18, "Não força o idioma").</li>
 <li><strong>Try it with data that means something:</strong> a measure checked on data made for something else is right but meaningless (a pace against a rehearsal skipped through in 50 s, a talk whose clock started half an hour before). Give the owner a small fixture made for the try (<code>pace-check</code>, a five-slide deck of about two minutes, then a fresh rehearsal and a fresh talk), and explain a new measure in one line when showing it.</li>
 <li><strong>A style built from interpolated values never hides, then shows (#2656):</strong> when a style attribute (or a style string a script assembles) is built from interpolated values, a value that hides (<code>display: none</code>) must never be followed by a fixed <code>display</code> in the same attribute, since the later declaration wins and the element shows when it should be hidden. Hide with the <code>hidden</code> attribute or a class, never with a value in a string that a fixed value follows. The portal's screens carry no style attribute at all (its CSP), so this holds for decks and companion pages.</li>
+</ol>
+<h2 id="screenshot-baselines">Screenshot baselines<a class="headerlink" href="#screenshot-baselines" title="Permanent link">&para;</a></h2>
+<p>A screen whose look must not drift has a screenshot baseline, compared in <code>make deck-test</code> (#2706, the Approvals screen first).</p>
+<ol>
+<li><strong>What it takes:</strong> <code>tests/test_approvals_baseline_browser.py</code> opens the real screen inside the real portal on a stand-in API with fixed data, at 390 x 844, in light and in dark, with the clock frozen, motion reduced, animations off and the caret hidden.</li>
+<li><strong>How it compares:</strong> pixel by pixel (Pillow) with the PNG committed in <code>docs/presentations/tests/baselines/</code>; any pixel whose colour moves more than 8 of 255 on a channel fails it.</li>
+<li><strong>A failure:</strong> prints the baseline, the actual image (<code>&lt;name&gt;.actual.png</code>) and a diff image (<code>&lt;name&gt;.diff.png</code>, the changed pixels in red over the faded baseline), both written next to the baseline and ignored by git.</li>
+<li><strong>An intended visual change</strong> updates the baselines in the same PR: run <code>NEREUS_UPDATE_BASELINES=1 make deck-test</code> (or only that test file, with the same variable), look at the new PNGs, commit them and say so in the PR. A new baseline only comes in a PR that says so.</li>
+<li><strong>One machine:</strong> the fonts are the machine's <code>system-ui</code> (the portal loads no web font, and the stand aborts any request to another origin), so a baseline written on another machine or Chrome version can differ: write and compare them on the same machine.</li>
 </ol>
 <h2 id="check-and-deliver">Check and deliver<a class="headerlink" href="#check-and-deliver" title="Permanent link">&para;</a></h2>
 <ol>

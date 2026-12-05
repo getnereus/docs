@@ -79,6 +79,16 @@ The owner's feedback on the speaker's screen of the presentations Reef (#1712, 2
 6. **Try it with data that means something:** a measure checked on data made for something else is right but meaningless (a pace against a rehearsal skipped through in 50 s, a talk whose clock started half an hour before). Give the owner a small fixture made for the try (`pace-check`, a five-slide deck of about two minutes, then a fresh rehearsal and a fresh talk), and explain a new measure in one line when showing it.
 7. **A style built from interpolated values never hides, then shows (#2656):** when a style attribute (or a style string a script assembles) is built from interpolated values, a value that hides (`display: none`) must never be followed by a fixed `display` in the same attribute, since the later declaration wins and the element shows when it should be hidden. Hide with the `hidden` attribute or a class, never with a value in a string that a fixed value follows. The portal's screens carry no style attribute at all (its CSP), so this holds for decks and companion pages.
 
+## Screenshot baselines
+
+A screen whose look must not drift has a screenshot baseline, compared in `make deck-test` (#2706, the Approvals screen first).
+
+1. **What it takes:** `tests/test_approvals_baseline_browser.py` opens the real screen inside the real portal on a stand-in API with fixed data, at 390 x 844, in light and in dark, with the clock frozen, motion reduced, animations off and the caret hidden.
+2. **How it compares:** pixel by pixel (Pillow) with the PNG committed in `docs/presentations/tests/baselines/`; any pixel whose colour moves more than 8 of 255 on a channel fails it.
+3. **A failure:** prints the baseline, the actual image (`<name>.actual.png`) and a diff image (`<name>.diff.png`, the changed pixels in red over the faded baseline), both written next to the baseline and ignored by git.
+4. **An intended visual change** updates the baselines in the same PR: run `NEREUS_UPDATE_BASELINES=1 make deck-test` (or only that test file, with the same variable), look at the new PNGs, commit them and say so in the PR. A new baseline only comes in a PR that says so.
+5. **One machine:** the fonts are the machine's `system-ui` (the portal loads no web font, and the stand aborts any request to another origin), so a baseline written on another machine or Chrome version can differ: write and compare them on the same machine.
+
 ## Check and deliver
 
 1. **Render:** `make decks` re-renders every deck (the CLI reference, the walkthrough decks and the presentations), opens none and stops at the first that fails: run it after a change that crosses the docs, like a rename (#1962). `make deck OUTLINE=<name>` renders one presentation and opens it, for looking at it.
