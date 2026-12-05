@@ -111,7 +111,7 @@ def test_the_projector_shows_the_follow_qr_again_at_the_turn_to_the_questions(tm
       projector = page_of(browser, stand, "en-US", SCREENS[0], "?projector", errors)
       phone = page_of(browser, stand, "en-US", {"width": 390, "height": 844}, "", errors)
       for page in (projector, phone):
-        page.wait_for_function("() => window.__step === 2 && document.body.classList.contains('questions')", timeout=5000)
+        page.wait_for_function("() => window.__step === 2 && document.body.classList.contains('asking')", timeout=5000)
       projector.locator(SHARE).wait_for(state="visible", timeout=3000)
       assert decoded(projector.screenshot()) == [f"{stand.url}/p/{CODE}"]
       assert projector.evaluate(INSIDE) and projector.evaluate(LARGE) and projector.evaluate(CROSSED) == 0
