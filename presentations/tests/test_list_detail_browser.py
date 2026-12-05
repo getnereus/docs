@@ -190,3 +190,70 @@ def test_a_wide_screen_hosts_the_deck_engine_in_the_detail(tmp_path):
   finally:
     stand.close()
 
+
+
+# The list's left edges (#2769): the New session button, the group titles and the rows share one edge; the text, the leading
+# icon and the button's icon share another, 16 px in.
+EDGES = """() => {
+  const root = document.querySelector('nereus-presentations-drive').shadowRoot;
+  const left = (node) => node.getBoundingClientRect().left;
+  const first = (selector) => root.querySelector(selector);
+  const titles = [...root.querySelectorAll('.nk-section')];
+  return {
+    fab: left(first('.nk-fab')), titles: titles.map(left), rows: [...root.querySelectorAll('.session')].map(left),
+    fabIcon: left(first('.nk-fab .icon')), rowIcons: [...root.querySelectorAll('.nk-row-icon')].map(left),
+    titleText: titles.map((node) => left(node) + parseFloat(getComputedStyle(node).paddingLeft)),
+    groups: titles.map((node) => node.textContent),
+  };
+}"""
+# The chip at the top of an ended Session and the Presentation button beside it (the full-screen action).
+CHIP = """() => {
+  const root = document.querySelector('nereus-presentations-drive').shadowRoot;
+  const box = (selector) => root.querySelector(selector).getBoundingClientRect().toJSON();
+  return { chip: box('.stage-ended'), full: box('.full') };
+}"""
+
+
+def aligned(found, size):
+  """The list's three edges within 1 px of each other, and the icons and the group titles' text within 1 px of theirs. On a phone
+  the New session button floats at the screen's corner over the navigation bar (#1843), so only the titles and the rows line up."""
+  fab = size[0] > 840
+  assert len(found["titles"]) == 2 and len(found["rows"]) >= 2, found
+  edge = found["rows"][0]
+  for each in [*([found["fab"]] if fab else []), *found["titles"], *found["rows"]]:
+    assert abs(each - edge) <= 1, (size, "box edge", found)
+  inner = found["rowIcons"][0]
+  for each in [*([found["fabIcon"]] if fab else []), *found["rowIcons"], *found["titleText"]]:
+    assert abs(each - inner) <= 1, (size, "inner edge", found)
+
+
+def test_the_list_has_one_left_edge_and_the_ended_chip_lines_up_with_presentation(tmp_path):
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  stand = Portal(tmp_path, engine=True)
+  try:
+    with sync_api.sync_playwright() as playwright:
+      browser = chromium(playwright)
+      for lang in LANGS:
+        for width, height in ((2048, 1152), (412, 915)):
+          stand.step, stand.ended, stand.posts = 0, None, []
+          page, errors, outside = portal_page(playwright, browser, stand, lang, width, height)
+          aligned(page.evaluate(EDGES), (width, height))
+          if shots():
+            page.screenshot(path=str(shots() / f"2769-list-{width}x{height}-{lang}.png"))
+          if width > 840:
+            stand.ended = "2026-12-01T17:31:00Z"
+            page.locator("[data-role=session]").first.click()
+            page.frame_locator("iframe").locator("#joy").wait_for(state="attached", timeout=5000)
+            page.locator("[data-role=ended]").wait_for(timeout=2000)
+            found = page.evaluate(CHIP)
+            chip, full = found["chip"], found["full"]
+            assert abs((chip["top"] + chip["height"] / 2) - (full["top"] + full["height"] / 2)) <= 1, found
+            assert abs(chip["height"] - full["height"]) <= 1, found
+            if shots():
+              page.screenshot(path=str(shots() / f"2769-ended-{width}x{height}-{lang}.png"))
+          assert errors == [] and outside == []
+          page.context.close()
+      browser.close()
+  finally:
+    stand.close()
