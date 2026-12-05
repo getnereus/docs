@@ -1,9 +1,9 @@
 # 0015. Tenancy: a tenancy Reef whose kinds come from each instance, with one fixed shape
 
 !!! note "In short"
-    Tenancy is a Reef whose kinds come from each instance, with one fixed shape: every kind is a tree node with an optional parent, and one kind is the boundary. Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29).
+    Tenancy is a Reef whose kinds come from each instance, with one fixed shape: every kind is a tree node with an optional parent, and one kind is the boundary. Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15, 2026-11-29 and 2026-12-05).
 
-**Status:** Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29)
+**Status:** Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15, 2026-11-29 and 2026-12-05)
 
 ## Context
 
@@ -75,6 +75,8 @@ spec:
 spec:
   owner: {kind: Squad, name: payments}
 ```
+
+**A node is named by an id, and its NAME is unique under its parent** (amended 2026-12-05 by ADR 0039, object identity): every node and every object that points to the tree gets a random id as its `metadata.name` (`prj-c4h8w1z6tn`), and its NAME lives in `spec.name`, unique under its direct parent, so `acme/nereus/web` and `acme/infra/web` coexist and two Organizations may each have a Project `web`. A stored object refers by id, `spec.parent: {kind, id}` and `owner: {kind, id}`; a file and the CLI refer by the path of NAMEs (`owner: project/acme/nereus/web`), which the server resolves. The examples below show the shape before that change; the namespace owner label holds the owner's id, and an OpenFGA node becomes `node:<kind>/<id>` (journey #2555, step 3).
 
 **The commands** follow ADR 0013: `nereus tenancy <kind> <verb> <name>`, built from the Reef's schema, as the release Reef's are; the output names the object by its full path, parents before children; `nereus reef apply` lists the kinds the Reef created (owner, 2026-10-30).
 
@@ -169,6 +171,7 @@ spec:
 - Permissions are not free from Kubernetes RBAC: the API projects them into the namespaces where a Project runs, and the authorization Reef holds the relations.
 - A namespace's owner is two labels the API alone writes (#2478): the API reads, lists and patches namespaces, an admission policy installed with it refuses those labels to everyone else, and a route that writes into a namespace (a messaging Reader's credential, #2453) asks at its owner. SecretBinding and a release Target adopt the same check later.
 - The output of `nereus reef apply` grows a list of the kinds it created, for every Reef.
+- References to the tree move from `{kind, name}` to `{kind, id}` in stored objects, and to the path of NAMEs in files (ADR 0039, journey #2555).
 - The boundary kind's shape grows two optional fields, `domains` and `requireMandate`; #1314 (the API accepts several issuers) builds `requireMandate`, and #1315 (identifier-first login) builds `domains` and their verification, deciding the TXT record's name and the `status` fields.
 
 ## Open questions
@@ -186,3 +189,5 @@ spec:
 *Amended 2026-11-15 from the owner's decisions refining #897 into spec 0011 (decision 11: one OpenFGA type, `node`, for every tenancy kind; ADR 0027); raw data in Drive `#pontos/raw/2026-11-15/`.*
 
 *Amended 2026-11-29 from the owner's decisions of 2026-11-28 (#2391, journey #2420): the core's Nereid, `core`, serves the tenancy Reef until a Nereid of its own comes; raw data in Drive `#pontos/raw/2026-11-28/`.*
+
+*Amended 2026-12-05 by ADR 0039 (object identity, #2556): a node's id is its `metadata.name`, its NAME is unique under its parent, and stored references use the id; raw data in Drive `#pontos/raw/2026-12-05/`.*

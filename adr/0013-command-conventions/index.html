@@ -4764,6 +4764,8 @@
       
         
       
+        
+      
     
     
     
@@ -5997,6 +5999,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0039-object-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6984,6 +7014,8 @@
       
         
       
+        
+      
     
     
     
@@ -7407,6 +7439,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../agent/portal-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portal UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../agent/decks/" class="md-nav__link">
         
   
@@ -7732,9 +7792,9 @@
 <h1 id="0013-command-conventions-one-shape-kubectls-verbs-create-apply-delete-dry-runs-examples-and-refusals-that-list-what-to-run">0013. Command conventions: one shape, kubectl's verbs (create, apply, delete), dry runs, examples, and refusals that list what to run<a class="headerlink" href="#0013-command-conventions-one-shape-kubectls-verbs-create-apply-delete-dry-runs-examples-and-refusals-that-list-what-to-run" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>Commands share one shape, <code>nereus &lt;noun&gt; &lt;verb&gt; &lt;name&gt;</code>, with kubectl's verbs, dry runs, examples, and refusals that list the commands to run. Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03 and 2026-11-15).</p>
+<p>Commands share one shape, <code>nereus &lt;noun&gt; &lt;verb&gt; &lt;name&gt;</code>, with kubectl's verbs, dry runs, examples, and refusals that list the commands to run. Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15 and 2026-12-05).</p>
 </div>
-<p><strong>Status:</strong> Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03 and 2026-11-15)</p>
+<p><strong>Status:</strong> Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15 and 2026-12-05)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>ADR 0010 gave the commands that extend the platform one shape: a noun, a verb, and the name as an argument (<code>nereus reef apply release</code>). Reviewing the commands of spec 0005 (PR #151), the owner asked for more than the shape: how a command behaves when what it creates already exists, how a person changes it, how they check a change before making it, and how a person or an agent learns to use a command. Every command added later, by the CLI or by a Nereid, should answer these the same way, so a person who learned one command knows them all.</p>
 <p>The first version of this ADR, decided in an earlier review, used <code>add</code> (fails when the thing exists) and <code>remove</code>. On 2026-10-25 the owner replaced them with kubectl's own verbs: a person who knows <code>kubectl</code> should not learn a second vocabulary for the same three acts.</p>
@@ -7846,6 +7906,7 @@ core/nereids/openbao configured
 core/mandates/default unchanged (reef: secrets, nereid: openbao, default)
 </code></pre></div>
 <p>A path is read without knowing the Reef: <code>release/releases/keycloak</code> keeps <code>release</code> twice, so nobody learns an exception. A Mandate's line adds, in a parenthesis, the Reef and the Nereid it binds and whether it is the Reef's default: <code>core/mandates/flux created (reef: release, nereid: flux, default)</code>, <code>core/mandates/reference configured (reef: release, nereid: fake, no longer the default)</code> (owner, 2026-10-26, order 20261026-1843): a Mandate is a binding, and the line says what it binds.</p>
+<p><strong>A command takes a path of NAMEs or an id wherever it took a name, and <code>rename</code> changes a NAME</strong> (ADR 0039, object identity): an object a tenant creates has a random id as its <code>metadata.name</code> and a NAME unique under its parent; <code>nereus messaging topic get acme/nereus/web/events</code> and <code>nereus messaging topic get tpc-7k3m9q2x4p</code> show the same object, a short NAME resolves only when it is not ambiguous for the caller, and every kind with an id takes <code>rename &lt;name&gt; &lt;new-name&gt;</code>, which keeps the id. A <code>create</code> line adds the id to its parenthesis: <code>messaging/topics/events created (id tpc-7k3m9q2x4p, owner project/acme/nereus/web)</code>.</p>
 <p><strong>A refusal lists what to run.</strong> Every error follows ADR 0012 (every error message says what happened and how to fix it); for a command that refuses, its fix gives the command or commands that would do what the person meant, each with what it does:</p>
 <div class="language-text highlight"><pre><span></span><code>$ nereus secrets create google-oauth --from-env GOOGLE_CLIENT_ID --from-env GOOGLE_CLIENT_SECRET
 ✗ secrets/vaults/default/secrets/google-oauth already exists. To change it, run:
@@ -7880,7 +7941,7 @@ Next steps:
 <li><code>cli/tests/test_help.py</code> grows to check these conventions on every command: <code>--dry-run</code> where a command changes something, a description for each example.</li>
 <li>A new command is reviewed against this list before it merges; a command that needs another verb or behaviour gets an ADR that extends this one.</li>
 </ul>
-<p><em>Aligned in wording 2026-10-25 from voice session (Reef, Nereid, Mandate, <code>nereus</code>). Rewritten 2026-10-25 (order 20261025-1741): the verbs are kubectl's, <code>create</code>, <code>apply</code> and <code>delete</code>, replacing <code>add</code> and <code>remove</code>. Rewritten again 2026-10-25 (order 20261025-1805): every noun takes create, apply, delete, get and list; raw data in Drive #pontos/raw/2026-10-25. Amended 2026-10-26 (order 20261026-1843): a Mandate's output line names its Reef, its Nereid and whether it is the default. Amended 2026-10-29 (owner, while designing the secrets Reef, #529, and porting the Keycloak login, #89; #522): <code>create</code> builds from flags and <code>apply</code> takes only files or folders, each Reef declares a default kind, output lines name the object by its full path as Azure's resource ids do, and every imperative command has <code>--dry-run</code>; installing a Reef or a Nereid by name stays open in #487. Amended 2026-11-03 (the owner's decisions of 2026-11-02 in #835, the delivery model of the internal-developer-platform profile; #843, the delivery Reef's ADR): no limit of shortcuts per Reef, the verbs <code>deploy</code>, <code>render</code>, <code>logs</code> and <code>publish</code>, and the <code>@</code> sugar. Amended 2026-11-15 (the owner's decisions refining #897 into spec 0011, decision 19; ADR 0027): the verb <code>can-i</code>; raw data in Drive <code>#pontos/raw/2026-11-15/</code>. Amended 2026-11-17 (the owner's go on #1700, the deck outline's JSON Schema): a read-only noun takes only <code>get</code> and <code>list</code>. Extended 2026-11-24 with the right <code>request</code> and the commands <code>approve</code> and <code>reject</code> (ADR 0031, #2118); raw data in <code>#pontos/raw/2026-11-24/</code>. Extended 2026-11-30 with the folder-aware verbs <code>build</code>, <code>test</code>, <code>release</code> and <code>deploy</code> at the top level, next to the Reefs of the same name (ADR 0034, #2501).</em></p>
+<p><em>Aligned in wording 2026-10-25 from voice session (Reef, Nereid, Mandate, <code>nereus</code>). Rewritten 2026-10-25 (order 20261025-1741): the verbs are kubectl's, <code>create</code>, <code>apply</code> and <code>delete</code>, replacing <code>add</code> and <code>remove</code>. Rewritten again 2026-10-25 (order 20261025-1805): every noun takes create, apply, delete, get and list; raw data in Drive #pontos/raw/2026-10-25. Amended 2026-10-26 (order 20261026-1843): a Mandate's output line names its Reef, its Nereid and whether it is the default. Amended 2026-10-29 (owner, while designing the secrets Reef, #529, and porting the Keycloak login, #89; #522): <code>create</code> builds from flags and <code>apply</code> takes only files or folders, each Reef declares a default kind, output lines name the object by its full path as Azure's resource ids do, and every imperative command has <code>--dry-run</code>; installing a Reef or a Nereid by name stays open in #487. Amended 2026-11-03 (the owner's decisions of 2026-11-02 in #835, the delivery model of the internal-developer-platform profile; #843, the delivery Reef's ADR): no limit of shortcuts per Reef, the verbs <code>deploy</code>, <code>render</code>, <code>logs</code> and <code>publish</code>, and the <code>@</code> sugar. Amended 2026-11-15 (the owner's decisions refining #897 into spec 0011, decision 19; ADR 0027): the verb <code>can-i</code>; raw data in Drive <code>#pontos/raw/2026-11-15/</code>. Amended 2026-11-17 (the owner's go on #1700, the deck outline's JSON Schema): a read-only noun takes only <code>get</code> and <code>list</code>. Extended 2026-11-24 with the right <code>request</code> and the commands <code>approve</code> and <code>reject</code> (ADR 0031, #2118); raw data in <code>#pontos/raw/2026-11-24/</code>. Extended 2026-11-30 with the folder-aware verbs <code>build</code>, <code>test</code>, <code>release</code> and <code>deploy</code> at the top level, next to the Reefs of the same name (ADR 0034, #2501). Amended 2026-12-05 by ADR 0039 (object identity, #2556): commands take a path of NAMEs or an id, and the verb <code>rename</code>.</em></p>
 
 
 

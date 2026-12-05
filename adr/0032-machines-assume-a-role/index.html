@@ -4764,6 +4764,8 @@
       
         
       
+        
+      
     
     
     
@@ -6063,6 +6065,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0039-object-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7050,6 +7080,8 @@
       
         
       
+        
+      
     
     
     
@@ -7473,6 +7505,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../agent/portal-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portal UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../agent/decks/" class="md-nav__link">
         
   
@@ -7864,9 +7924,9 @@
 <h1 id="0032-machines-assume-a-role-in-a-persons-name-a-key-pair-signs-in-the-nereus-api-hands-a-short-token-that-never-exceeds-the-person">0032. Machines assume a role in a person's name: a key pair signs in, the Nereus API hands a short token that never exceeds the person<a class="headerlink" href="#0032-machines-assume-a-role-in-a-persons-name-a-key-pair-signs-in-the-nereus-api-hands-a-short-token-that-never-exceeds-the-person" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>A <code>Machine</code> of core signs a short assertion with its own key and asks the Nereus API for a role bound to it; the API answers with a token of minutes that acts in the name of the machine's person and never grants more than that person holds. The first role is <code>usage-reporter</code>: the owner's status line reports the usage window with no login to expire. Status: Accepted (2026-11-28).</p>
+<p>A <code>Machine</code> of core signs a short assertion with its own key and asks the Nereus API for a role bound to it; the API answers with a token of minutes that acts in the name of the machine's person and never grants more than that person holds. The first role is <code>usage-reporter</code>: the owner's status line reports the usage window with no login to expire. Status: Accepted (2026-11-28), amended 2026-12-05.</p>
 </div>
-<p><strong>Status:</strong> Accepted (2026-11-28)</p>
+<p><strong>Status:</strong> Accepted (2026-11-28), amended 2026-12-05 by ADR 0039</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>ADR 0025 (the metrics intake) decided machine identities: a <code>Machine</code> of core with a key pair made on the machine, an assertion checked by the Nereus API against its public key, and a short token of the API's own, with no login Nereid involved (ADR 0006 points there as the one exception to OIDC). It was step 7 of #1565 and is not built.</p>
 <p>On 2026-11-28 the portal's Usage tab stayed at 66% for nine hours while the real share was 68%. The owner's status line runs <code>nereus usage report</code> detached, with the person's offline token. Two <code>nereus</code> processes refreshed that token 11 ms apart; Keycloak rotates refresh tokens with no reuse (<code>refreshTokenMaxReuse: 0</code>), so one of them lost the session, and every report after it failed silently. A separate change locks the refresh and makes the failure visible; this ADR removes the dependency itself: an unattended reporter should not ride on a person's interactive login.</p>
@@ -7955,7 +8015,7 @@
 <h2 id="the-builders-calls">The builder's calls<a class="headerlink" href="#the-builders-calls" title="Permanent link">&para;</a></h2>
 <p>Settled while writing, after a builder's read (2026-11-28); each can be changed in review:</p>
 <ul>
-<li><strong>Names are global</strong>, like other core objects: <code>owner-laptop</code> taken by one person is refused (409) to another, who picks another name. The subject is <code>machine:&lt;name&gt;</code>.</li>
+<li><strong>Names are unique per User</strong> (amended 2026-12-05 by ADR 0039, object identity): a Machine's parent is its User, so <code>ana/laptop</code> and <code>bruno/laptop</code> coexist; the Machine's <code>metadata.name</code> is a random id, and the subject is <code>machine:&lt;id&gt;</code>. Until that change is built, names are global, like other core objects: <code>owner-laptop</code> taken by one person is refused (409) to another.</li>
 <li><strong>A machine's role holds concrete rules only</strong> in this slice: no <code>*</code> in a rule bound to a machine, so the no-escalation check is one <code>/v1/check</code> question per rule, asked for the User at the binding's node.</li>
 <li><strong>The check path:</strong> <code>/v1/check</code> takes the subject as <code>machine:&lt;name&gt;</code> beside <code>user:&lt;name&gt;</code>; the <code>Binding</code> gains <code>spec.machine</code>, flat beside <code>spec.team</code> and <code>spec.user</code>, and the <code>openfga</code> Nereid writes its tuple as for the other subjects. A person's request asks exactly what it asks today; only a machine token asks twice (the machine, then the User).</li>
 <li><strong>The usage routes:</strong> they are <code>anyone</code> today (any token with a User), and stay so for people. For a machine token <code>anyone</code> is not enough: the machine's role must cover the route's reef, kind and verb. The window's PUT declares the verb <code>report</code>, the word of the CLI and of the role's rule; its node is the instance.</li>

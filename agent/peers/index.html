@@ -4762,6 +4762,8 @@
       
         
       
+        
+      
     
     
     
@@ -5904,6 +5906,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0039-object-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6893,6 +6923,8 @@
       
         
       
+        
+      
     
     
     
@@ -7296,6 +7328,34 @@
     
   
     API groups
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../portal-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portal UI
   
 
     
@@ -7779,8 +7839,8 @@
 <li><strong>A throwaway cluster beyond your own:</strong> one per agent, named after its worktree, three at most (<a href="../rules/">Rules</a>, #626, #628). A scene never switches the shared current-context.</li>
 <li><strong>A file many branches touch:</strong> <code>CLAUDE.md</code>, <code>docs/project/roadmap.md</code>, <code>docs/agent/index.md</code>, <code>README.md</code>.</li>
 <li><strong>The board's order.</strong></li>
-<li><strong>The machine's heavy runs</strong> (<code>make checks</code>, <code>make scene-*</code>): at most two at once (owner, 2026-11-18, #1867), held by <code>scripts/checks/slot</code> (#1871) with no <code>[ask]</code>: <code>make checks</code> runs through it, a scene goes through it by hand (<code>scripts/checks/slot -- make scene-...</code>), and a third run waits for a slot; a slot inside a slot takes no other, so <code>scripts/checks/slot -- make checks</code> runs at once instead of waiting on itself (#1989). The limit is for the machine (16 cores, 15 GB of memory), where tests with timeouts fail under pressure for no bug, and for <code>docs/checks</code>, which compares each run with the median of the last five.</li>
-<li><strong>Back to one at a time:</strong> a cautious first rule. When two at once put too much pressure on the machine (swap, a timeout that passes when run alone), say so in a <code>[note]</code> and tell the owner; on the owner's go, a PR sets the default of <code>NEREUS_CHECK_SLOTS</code> in <code>scripts/checks/slot</code> to 1 (the variable read by one run alone does not hold the others back).</li>
+<li><strong>The machine's heavy runs</strong> (<code>make checks</code>, <code>make scene-*</code>), with no <code>[ask]</code>: on a machine with <code>heavy-run</code> (the owner's <code>smsilva/linux</code>), it decides: its slots follow the machine's load and Claude's 5-hour window, and <code>scripts/checks/slot</code> steps aside inside it (<code>HEAVY_RUN_SLOT</code> set; owner, 2026-12-04, #2712). Without <code>heavy-run</code>, <code>scripts/checks/slot</code> (#1871) holds at most two at once (owner, 2026-11-18, #1867): <code>make checks</code> runs through it, a scene goes through it by hand (<code>scripts/checks/slot -- make scene-...</code>), a third run waits, and a slot inside a slot takes no other (#1989). Tests with timeouts fail under pressure for no bug, and <code>docs/checks</code> compares each run with the median of the last five.</li>
+<li><strong>Back to one at a time,</strong> without <code>heavy-run</code>: when two at once put too much pressure on the machine (swap, a timeout that passes when run alone), say so in a <code>[note]</code> and tell the owner; on the owner's go, a PR sets the default of <code>NEREUS_CHECK_SLOTS</code> in <code>scripts/checks/slot</code> to 1 (the variable read by one run alone does not hold the others back).</li>
 <li><strong>Room for two:</strong> to free memory, a session may stop the kept cluster after an <code>[ask]</code>, holding <code>kept</code> from the stop to the start in one command, so an update waits in line instead of finding it down: <code>scripts/lock/resource kept -- sh -c 'k3d cluster stop nereus &amp;&amp; &lt;the runs&gt;; k3d cluster start nereus'</code>, then the <code>[release]</code>. While it is stopped, the portal, <code>/mcp</code> through the tunnel and the claude.ai connector are down (owner, 2026-11-18: acceptable for now).</li>
 <li><strong>A release</strong> (<code>scripts/registry/release publish</code>): it runs only on <code>main</code>'s HEAD and tags that commit itself (#1350), so a peer's merge no longer makes it stale; a merge during a publish only makes the next one. On this machine a <code>flock</code> keeps two publishes apart; the <code>[ask]</code> names the version, so a session on another machine does not publish the same one (owner, 2026-11-14: 0.1.5 went stale on a release branch and was skipped).</li>
 </ul>

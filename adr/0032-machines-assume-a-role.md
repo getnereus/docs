@@ -1,9 +1,9 @@
 # 0032. Machines assume a role in a person's name: a key pair signs in, the Nereus API hands a short token that never exceeds the person
 
 !!! note "In short"
-    A `Machine` of core signs a short assertion with its own key and asks the Nereus API for a role bound to it; the API answers with a token of minutes that acts in the name of the machine's person and never grants more than that person holds. The first role is `usage-reporter`: the owner's status line reports the usage window with no login to expire. Status: Accepted (2026-11-28).
+    A `Machine` of core signs a short assertion with its own key and asks the Nereus API for a role bound to it; the API answers with a token of minutes that acts in the name of the machine's person and never grants more than that person holds. The first role is `usage-reporter`: the owner's status line reports the usage window with no login to expire. Status: Accepted (2026-11-28), amended 2026-12-05.
 
-**Status:** Accepted (2026-11-28)
+**Status:** Accepted (2026-11-28), amended 2026-12-05 by ADR 0039
 
 ## Context
 
@@ -87,7 +87,7 @@ Metrics (#1565 step 7 onwards) reuse the same `Machine` and exchange: `--machine
 
 Settled while writing, after a builder's read (2026-11-28); each can be changed in review:
 
-- **Names are global**, like other core objects: `owner-laptop` taken by one person is refused (409) to another, who picks another name. The subject is `machine:<name>`.
+- **Names are unique per User** (amended 2026-12-05 by ADR 0039, object identity): a Machine's parent is its User, so `ana/laptop` and `bruno/laptop` coexist; the Machine's `metadata.name` is a random id, and the subject is `machine:<id>`. Until that change is built, names are global, like other core objects: `owner-laptop` taken by one person is refused (409) to another.
 - **A machine's role holds concrete rules only** in this slice: no `*` in a rule bound to a machine, so the no-escalation check is one `/v1/check` question per rule, asked for the User at the binding's node.
 - **The check path:** `/v1/check` takes the subject as `machine:<name>` beside `user:<name>`; the `Binding` gains `spec.machine`, flat beside `spec.team` and `spec.user`, and the `openfga` Nereid writes its tuple as for the other subjects. A person's request asks exactly what it asks today; only a machine token asks twice (the machine, then the User).
 - **The usage routes:** they are `anyone` today (any token with a User), and stay so for people. For a machine token `anyone` is not enough: the machine's role must cover the route's reef, kind and verb. The window's PUT declares the verb `report`, the word of the CLI and of the role's rule; its node is the instance.

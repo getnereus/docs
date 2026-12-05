@@ -13,6 +13,7 @@ One page per topic, read on demand. `CLAUDE.md` stays small and points here, so 
 - [Raw data](raw-data.md): where the recordings and dumps of the sessions live.
 - [ADRs](adr.md): how to write a decision.
 - [API groups](api-groups.md): every new idea starts as an API group (proposed rule).
+- [Portal UI](portal-ui.md): a Reef's screen built from the portal's kit and its tokens, and the checks that hold it.
 - [Decks](decks.md): the rules for a deck or an HTML page, from the deck engine, and for screens used from a phone.
 - [Beach](beach.md): Glaucus, the messenger between the voice session and the local agent.
 - [Peers](peers.md): the other sessions on this repository, and the resources they share (the protocol and the `room` skill live in the owner's `linux` repository).

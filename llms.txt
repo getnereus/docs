@@ -130,9 +130,9 @@
 - [Reefs at runtime](https://docs.getnereus.dev/adr/0010-reefs-at-runtime.md): Status: Proposed (2026-10-17, rewritten 2026-10-25)
 - [Reefs, Nereids and Mandates](https://docs.getnereus.dev/adr/0011-reefs-nereids-and-mandates.md): Status: Proposed (2026-10-17, rewritten 2026-10-25)
 - [Error messages](https://docs.getnereus.dev/adr/0012-error-messages.md): Status: Proposed (2026-10-19)
-- [Command conventions](https://docs.getnereus.dev/adr/0013-command-conventions.md): Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03 and 2026-11-15)
+- [Command conventions](https://docs.getnereus.dev/adr/0013-command-conventions.md): Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15 and 2026-12-05)
 - [Profiles](https://docs.getnereus.dev/adr/0014-profiles.md): Status: Proposed (2026-10-26)
-- [Tenancy](https://docs.getnereus.dev/adr/0015-tenancy.md): Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29)
+- [Tenancy](https://docs.getnereus.dev/adr/0015-tenancy.md): Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15, 2026-11-29 and 2026-12-05)
 - [The catalog reef](https://docs.getnereus.dev/adr/0016-catalog-reef.md): Status: Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03)
 - [Resource reefs](https://docs.getnereus.dev/adr/0017-resource-reefs.md): Status: Accepted (2026-11-14, by the owner; proposed 2026-10-30, rewritten 2026-11-12)
 - [The Nereus API](https://docs.getnereus.dev/adr/0018-nereus-api.md): Status: Proposed (2026-10-30)
@@ -149,13 +149,14 @@
 - [MCP tools](https://docs.getnereus.dev/adr/0029-mcp-tools.md): Status: Accepted
 - [Triton, the rooms Nereid](https://docs.getnereus.dev/adr/0030-triton-rooms-nereid.md): Status: Accepted
 - [Gates and approvals](https://docs.getnereus.dev/adr/0031-gates-and-approvals.md): Status: Accepted (2026-11-24, by the owner)
-- [Machines assume a role](https://docs.getnereus.dev/adr/0032-machines-assume-a-role.md): Status: Accepted (2026-11-28)
+- [Machines assume a role](https://docs.getnereus.dev/adr/0032-machines-assume-a-role.md): Status: Accepted (2026-11-28), amended 2026-12-05 by ADR 0039
 - [The audit Reef](https://docs.getnereus.dev/adr/0033-audit-reef.md): Status: Accepted (2026-11-28)
 - [Folder-aware verbs](https://docs.getnereus.dev/adr/0034-folder-aware-verbs.md): Status: Accepted (2026-11-30)
 - [The event contract](https://docs.getnereus.dev/adr/0035-event-contract.md): Status: Accepted (2026-12-01)
 - [The audit notary](https://docs.getnereus.dev/adr/0036-audit-notary.md): Status: Accepted (2026-12-02)
 - [The declaration next to the code](https://docs.getnereus.dev/adr/0037-declaration-next-to-code.md): Status: Accepted (2026-12-03)
 - [The portal's bar and kit](https://docs.getnereus.dev/adr/0038-portal-bar-and-kit.md): Status: Proposed (2026-12-05)
+- [Object identity](https://docs.getnereus.dev/adr/0039-object-identity.md): Status: Accepted (2026-12-05)
 - [Specs](https://docs.getnereus.dev/project/specs.md): Find the spec that settles a slice or a design, with its status
 - [First slice](https://docs.getnereus.dev/specs/0001-first-slice.md): Status: Done (2026-10-17)
 - [Reef at runtime](https://docs.getnereus.dev/specs/0002-reef-at-runtime.md): Status: Done (2026-10-17)
@@ -196,6 +197,7 @@
 - [Raw data](https://docs.getnereus.dev/agent/raw-data.md): The raw material of the project (voice sessions, transcripts, mental dumps, the agents' session logs, work orders) lives
 - [ADRs](https://docs.getnereus.dev/agent/adr.md): ADR 0001 (record architecture decisions) is the rule; this page is the checklist.
 - [API groups](https://docs.getnereus.dev/agent/api-groups.md): Status: proposed, to be written as an ADR and reviewed with the owner.
+- [Portal UI](https://docs.getnereus.dev/agent/portal-ui.md): How to build a Reef's screen in the portal so every screen shares one look (#2703): compose the portal's kit, take every
 - [Decks](https://docs.getnereus.dev/agent/decks.md): The rules for an agent that makes a deck or an HTML page for Nereus.
 - [Beach](https://docs.getnereus.dev/agent/beach.md): Glaucus (Glauco in Portuguese) is the messenger between the owner's voice session and the local agent (Claude Code): in
 - [Peers](https://docs.getnereus.dev/agent/peers.md): Several Claude Code sessions often work on this repository on the same machine, one per tmux window, each on its own iss

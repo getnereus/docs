@@ -66,7 +66,7 @@
       "title": "Error messages"
     },
     "adr/0013-command-conventions/": {
-      "goal": "Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03 and 2026-11-15)",
+      "goal": "Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15 and 2026-12-05)",
       "md": "adr/0013-command-conventions.md",
       "title": "Command conventions"
     },
@@ -76,7 +76,7 @@
       "title": "Profiles"
     },
     "adr/0015-tenancy/": {
-      "goal": "Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29)",
+      "goal": "Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15, 2026-11-29 and 2026-12-05)",
       "md": "adr/0015-tenancy.md",
       "title": "Tenancy"
     },
@@ -161,7 +161,7 @@
       "title": "Gates and approvals"
     },
     "adr/0032-machines-assume-a-role/": {
-      "goal": "Status: Accepted (2026-11-28)",
+      "goal": "Status: Accepted (2026-11-28), amended 2026-12-05 by ADR 0039",
       "md": "adr/0032-machines-assume-a-role.md",
       "title": "Machines assume a role"
     },
@@ -194,6 +194,11 @@
       "goal": "Status: Proposed (2026-12-05)",
       "md": "adr/0038-portal-bar-and-kit.md",
       "title": "The portal's bar and kit"
+    },
+    "adr/0039-object-identity/": {
+      "goal": "Status: Accepted (2026-12-05)",
+      "md": "adr/0039-object-identity.md",
+      "title": "Object identity"
     },
     "agent/": {
       "goal": "One page per topic, read on demand.",
@@ -264,6 +269,11 @@
       "goal": "Several Claude Code sessions often work on this repository on the same machine, one per tmux window, each on its own iss",
       "md": "agent/peers.md",
       "title": "Peers"
+    },
+    "agent/portal-ui/": {
+      "goal": "How to build a Reef's screen in the portal so every screen shares one look (#2703): compose the portal's kit, take every",
+      "md": "agent/portal-ui.md",
+      "title": "Portal UI"
     },
     "agent/publish/": {
       "goal": "make promote (#850, #1271) copies the seed images and the charts to ghcr.io/getnereus/nereus by digest.",

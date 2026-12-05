@@ -4764,6 +4764,8 @@
       
         
       
+        
+      
     
     
     
@@ -6008,6 +6010,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0039-object-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6995,6 +7025,8 @@
       
         
       
+        
+      
     
     
     
@@ -7418,6 +7450,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../agent/portal-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portal UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../agent/decks/" class="md-nav__link">
         
   
@@ -7754,9 +7814,9 @@
 <h1 id="0015-tenancy-a-tenancy-reef-whose-kinds-come-from-each-instance-with-one-fixed-shape">0015. Tenancy: a tenancy Reef whose kinds come from each instance, with one fixed shape<a class="headerlink" href="#0015-tenancy-a-tenancy-reef-whose-kinds-come-from-each-instance-with-one-fixed-shape" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>Tenancy is a Reef whose kinds come from each instance, with one fixed shape: every kind is a tree node with an optional parent, and one kind is the boundary. Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29).</p>
+<p>Tenancy is a Reef whose kinds come from each instance, with one fixed shape: every kind is a tree node with an optional parent, and one kind is the boundary. Status: Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15, 2026-11-29 and 2026-12-05).</p>
 </div>
-<p><strong>Status:</strong> Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15 and 2026-11-29)</p>
+<p><strong>Status:</strong> Proposed (2026-10-30, rewritten 2026-11-12, amended 2026-11-15, 2026-11-29 and 2026-12-05)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>Nereus is born multi-tenant (#21, Organization and nested Projects): the tenancy model is part of the product, not something added later. On 2026-10-29 the owner settled its levels: an <strong>Organization</strong> is the top level of separation, the boundary of people, permissions and isolation; a <strong>Project</strong> always sits under an Organization, and a Project may sit under another Project. Nested Projects take the place of Backstage's Domain and subdomain, and a leaf Project plays the part of Backstage's System, so there is no <code>System</code> kind.</p>
 <p>The catalog Reef (#559, the catalog Reef: Workload, Package and their types) and the resource Reefs (#560, the resource Reefs and how a Mandate picks their Nereid) both need to say whose a thing is, and that question could not be answered until two others were: whether a Project is a Kubernetes namespace, and where the tenancy kinds live.</p>
@@ -7816,6 +7876,7 @@
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">owner</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">Squad</span><span class="p p-Indicator">,</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">payments</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<p><strong>A node is named by an id, and its NAME is unique under its parent</strong> (amended 2026-12-05 by ADR 0039, object identity): every node and every object that points to the tree gets a random id as its <code>metadata.name</code> (<code>prj-c4h8w1z6tn</code>), and its NAME lives in <code>spec.name</code>, unique under its direct parent, so <code>acme/nereus/web</code> and <code>acme/infra/web</code> coexist and two Organizations may each have a Project <code>web</code>. A stored object refers by id, <code>spec.parent: {kind, id}</code> and <code>owner: {kind, id}</code>; a file and the CLI refer by the path of NAMEs (<code>owner: project/acme/nereus/web</code>), which the server resolves. The examples below show the shape before that change; the namespace owner label holds the owner's id, and an OpenFGA node becomes <code>node:&lt;kind&gt;/&lt;id&gt;</code> (journey #2555, step 3).</p>
 <p><strong>The commands</strong> follow ADR 0013: <code>nereus tenancy &lt;kind&gt; &lt;verb&gt; &lt;name&gt;</code>, built from the Reef's schema, as the release Reef's are; the output names the object by its full path, parents before children; <code>nereus reef apply</code> lists the kinds the Reef created (owner, 2026-10-30).</p>
 <div class="language-text highlight"><pre><span></span><code># Apply the tenancy reef of this instance
 $ nereus reef apply tenancy --from-file reefs/tenancy/
@@ -7893,6 +7954,7 @@ $ nereus messaging reader create audit-feed --topic events-secrets --namespace a
 <li>Permissions are not free from Kubernetes RBAC: the API projects them into the namespaces where a Project runs, and the authorization Reef holds the relations.</li>
 <li>A namespace's owner is two labels the API alone writes (#2478): the API reads, lists and patches namespaces, an admission policy installed with it refuses those labels to everyone else, and a route that writes into a namespace (a messaging Reader's credential, #2453) asks at its owner. SecretBinding and a release Target adopt the same check later.</li>
 <li>The output of <code>nereus reef apply</code> grows a list of the kinds it created, for every Reef.</li>
+<li>References to the tree move from <code>{kind, name}</code> to <code>{kind, id}</code> in stored objects, and to the path of NAMEs in files (ADR 0039, journey #2555).</li>
 <li>The boundary kind's shape grows two optional fields, <code>domains</code> and <code>requireMandate</code>; #1314 (the API accepts several issuers) builds <code>requireMandate</code>, and #1315 (identifier-first login) builds <code>domains</code> and their verification, deciding the TXT record's name and the <code>status</code> fields.</li>
 </ul>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
@@ -7907,6 +7969,7 @@ $ nereus messaging reader create audit-feed --topic events-secrets --namespace a
 <p><em>Rewritten 2026-11-12 from the owner's decisions of 2026-11-10 (#1311: an Organization's <code>domains</code> and <code>requireMandate</code>, teams as a <code>match</code> on Projects) and of 2026-11-12 (a domain is verified by a DNS TXT record); raw data in Drive <code>#pontos/raw/2026-11-10/</code> and <code>#pontos/raw/2026-11-12/</code>.</em></p>
 <p><em>Amended 2026-11-15 from the owner's decisions refining #897 into spec 0011 (decision 11: one OpenFGA type, <code>node</code>, for every tenancy kind; ADR 0027); raw data in Drive <code>#pontos/raw/2026-11-15/</code>.</em></p>
 <p><em>Amended 2026-11-29 from the owner's decisions of 2026-11-28 (#2391, journey #2420): the core's Nereid, <code>core</code>, serves the tenancy Reef until a Nereid of its own comes; raw data in Drive <code>#pontos/raw/2026-11-28/</code>.</em></p>
+<p><em>Amended 2026-12-05 by ADR 0039 (object identity, #2556): a node's id is its <code>metadata.name</code>, its NAME is unique under its parent, and stored references use the id; raw data in Drive <code>#pontos/raw/2026-12-05/</code>.</em></p>
 
 
 
