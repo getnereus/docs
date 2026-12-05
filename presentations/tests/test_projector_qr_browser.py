@@ -168,6 +168,7 @@ def test_the_speaker_shows_the_follow_qr_on_the_projector_on_demand_from_the_dri
       test_drive_browser.opened(speaker, drive, "pt", 340)
       speaker.locator("[data-role=session]").first.click()
       speaker.locator("[data-role=share]").click()
+      speaker.locator("[data-role=share-tab-room]").click()
       toggle = speaker.locator("[data-role=share-projector]")
       assert toggle.get_attribute("aria-checked") == "false"
       test_drive_browser.fits(speaker, ".switch-row, .switch-label, .switch-help, .sheet-actions button")

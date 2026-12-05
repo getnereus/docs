@@ -94,6 +94,7 @@ def counts(speaker):
 def switch(speaker):
   """The Share sheet's Pace thermometer switch, pressed, then the sheet closed: its aria-checked after the press."""
   speaker.locator("[data-role=share]").click()
+  speaker.locator("[data-role=share-tab-room]").click()
   toggle = speaker.locator("[data-role=share-thermometer]")
   toggle.click()
   checked = toggle.get_attribute("aria-checked")

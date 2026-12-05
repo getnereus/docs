@@ -1,24 +1,29 @@
 """The Share bottom sheet (#1841), in headless Chromium on a phone: the Drive screen's QR action opens one modal sheet with
 Audience | Projector, the link's QR code, its full address (wrapped, never cut), a help line, the switch Show on the
-projector (#1859), Copy link and Done. The test
-switches the segment and sees the address, the QR code and the help change; copies through the Clipboard API (the
+projector (#1859), Copy link and Done, on three tabs (#2776): QR code (the segment, the QR code, the address, Copy link), In the
+room (the switches) and Pass the drive (who may receive it, as rows); the tab bar and Done stay put, and the sheet keeps its
+height whichever tab shows. The test switches the segment and sees the address, the QR code and the help change; copies through the Clipboard API (the
 permission granted) and sees the snackbar; copies again with no Clipboard API and finds the address selected; keeps the
 focus inside while tabbing; closes with Escape and with a click on the scrim. Every control of the sheet is measured in
 English and Portuguese at 340, 360, 390 and 412 px (docs/agent/decks.md, "Screens on a phone"), with no CSP violation.
-With DRIVE_SHOTS set to a folder, it saves the sheet at 390x844 in both themes. The stand is test_drive_browser.py's;
+With DRIVE_SHOTS set to a folder, it saves the sheet at 390x844 on each tab in both themes. The stand is test_drive_browser.py's;
 every name is invented. Skips with no browser."""
 import pytest
 from test_drive_browser import LANGS, WIDTHS, Stand, chromium, fits, opened, phone, pressable, shots
 from test_follow_browser import CODE
 
-SHEET = ".sheet-title, .segment, .qr, .share-url, .share-help, .switch-row, .switch-label, .switch-help, .snackbar, .sheet-actions button"
+SHEET = ".sheet-title, .nk-tab, .segment, .qr, .share-url, .share-help, .copy, .snackbar, .sheet-actions button"
+ROOM = ".switch-row, .switch-label, .switch-help"
+DRIVE = ".handover .switch-help, .handover .nk-setting, .handover .nk-button"
+TABS = ("qr", "room", "drive")
+RECEIVERS = {"user": None, "receivers": [{"user": "ana", "as": "speaker"}, {"user": "carla", "as": "staff stage-2-staff"}]}
 WORDS = {
   "en": {"title": "Share this Session", "follow": "Audience", "projector": "Projector", "copy": "Copy link", "done": "Done", "copied": "Link copied",
          "selected": "Link selected: copy it from here", "follow_help": "Scan to follow", "projector_help": "Open it on the room screen",
-         "show_qr": "Show on the projector"},
+         "show_qr": "Show on the projector", "tabs": ["QR code", "In the room", "Pass the drive"]},
   "pt": {"title": "Compartilhar esta Sessão", "follow": "Plateia", "projector": "Projetor", "copy": "Copiar link", "done": "Concluir", "copied": "Link copiado",
          "selected": "Link selecionado: copie daqui", "follow_help": "Escaneie para acompanhar", "projector_help": "Abra na tela da sala",
-         "show_qr": "Mostrar no projetor"},
+         "show_qr": "Mostrar no projetor", "tabs": ["QR code", "Na sala", "Passar a condução"]},
 }
 # Where the focus is: inside the sheet, on the page outside it, or nowhere on the page (the browser's own interface).
 FOCUS = """() => {
@@ -34,7 +39,7 @@ BOX = "() => { const box = document.querySelector('nereus-presentations-drive').
 
 
 def sheet_opened(page, lang, width, stand, scheme="dark"):
-  opened(page, stand, lang, width, scheme=scheme)
+  opened(page, stand, lang, width, scheme=scheme, kit=True)
   page.locator("[data-role=session]").first.click()
   page.locator("[data-role=share]").click()
   page.locator("[data-role=share-sheet]").wait_for(timeout=3000)
@@ -45,6 +50,7 @@ def test_the_share_sheet_switches_copies_keeps_the_focus_closes_and_fits_every_p
   pytest.importorskip("playwright")
   from playwright import sync_api
   stand = Stand(tmp_path)
+  stand.handover = RECEIVERS
   try:
     with sync_api.sync_playwright() as playwright:
       browser = chromium(playwright)
@@ -55,9 +61,11 @@ def test_the_share_sheet_switches_copies_keeps_the_focus_closes_and_fits_every_p
         for width in WIDTHS:
           sheet_opened(page, lang, width, stand)
           assert page.locator("[data-role=share-title]").inner_text() == words["title"]
+          tabs = [page.locator(f"[data-role=share-tab-{key}]") for key in TABS]
+          assert [tab.inner_text() for tab in tabs] == words["tabs"]
+          assert [tab.get_attribute("aria-selected") for tab in tabs] == ["true", "false", "false"]
           labels = [page.locator(f"[data-role={role}]").inner_text() for role in ("segment-follow", "segment-projector", "copy", "done")]
           assert labels == [words["follow"], words["projector"], words["copy"], words["done"]], labels
-          assert page.locator("[data-role=share-projector] .switch-label").inner_text() == words["show_qr"]
           url = page.locator("[data-role=share-url]")
           image = page.locator("[data-role=qr-image]")
           assert url.inner_text() == follow and url.get_attribute("href") == follow
@@ -70,6 +78,21 @@ def test_the_share_sheet_switches_copies_keeps_the_focus_closes_and_fits_every_p
           pressable(boxes)
           top, bottom, height = page.evaluate(BOX)
           assert top >= 0 and bottom <= height + 0.5, (top, bottom, height)
+          # In the room holds the switches, Pass the drive the receivers' rows; the sheet keeps its place on every tab, and
+          # the QR code shows only on its own.
+          page.locator("[data-role=share-tab-room]").click()
+          assert page.locator("[data-role=share-projector] .switch-label").inner_text() == words["show_qr"]
+          assert not image.is_visible()
+          pressable(fits(page, ROOM))
+          assert page.evaluate(BOX) == [top, bottom, height]
+          page.locator("[data-role=share-tab-drive]").click()
+          assert page.locator("[data-role=handover-row]").count() == 2
+          fits(page, DRIVE)
+          assert page.evaluate(BOX) == [top, bottom, height]
+          # The arrow keys go round the tabs.
+          page.locator("[data-role=share-tab-drive]").focus()
+          page.keyboard.press("ArrowRight")
+          assert tabs[0].get_attribute("aria-selected") == "true" and image.is_visible()
           # Projector switches the address, the QR code and the help line.
           page.locator("[data-role=segment-projector]").click()
           assert page.locator("[data-role=segment-projector]").get_attribute("aria-pressed") == "true"
@@ -91,7 +114,8 @@ def test_the_share_sheet_switches_copies_keeps_the_focus_closes_and_fits_every_p
             where = page.evaluate(FOCUS)
             assert not where.startswith("outside"), where
             visited.add(where)
-          assert {"segment-follow", "segment-projector", "share-url", "share-projector", "share-thermometer", "copy", "done"} <= visited, visited
+          assert visited >= {"share-tab-qr", "segment-follow", "segment-projector", "share-url", "copy", "done"}, visited
+          assert not visited & {"share-tab-room", "share-tab-drive", "share-projector", "share-thermometer"}, visited
           # Escape closes it, and the focus goes back to Share.
           page.keyboard.press("Escape")
           assert not page.evaluate(OPEN)
@@ -114,7 +138,9 @@ def test_the_share_sheet_switches_copies_keeps_the_focus_closes_and_fits_every_p
           page, _ = phone(playwright, browser, "en", permissions=["clipboard-read", "clipboard-write"])
           sheet_opened(page, "en", 390, stand, scheme=scheme)
           page.wait_for_timeout(300)
-          page.screenshot(path=str(shots() / f"share-390x844-{scheme}.png"))
+          for key in TABS:
+            page.locator(f"[data-role=share-tab-{key}]").click()
+            page.screenshot(path=str(shots() / f"share-390x844-{key}-{scheme}.png"))
           page.context.close()
       browser.close()
   finally:

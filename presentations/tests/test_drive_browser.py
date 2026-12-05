@@ -42,7 +42,10 @@ element.addEventListener("nereus-focus", (event) => {
   window.__focus.push(event.detail.focused);
   element.setAttribute("data-focused", String(event.detail.focused));
 });
-element.lang = new URLSearchParams(location.search).get("lang") || "en";
+const params = new URLSearchParams(location.search);
+element.lang = params.get("lang") || "en";
+// The portal's kit (#2705), as the portal gives it, for a test that asks for it (?kit=1, #2776).
+if (params.get("kit")) { element.kit = "/kit.css"; }
 element.api = api;
 document.body.append(element);
 """
@@ -70,13 +73,15 @@ class Stand:
     self.ended = None
     # The room's turns the speaker opened (#1876): {"questions_open": ..., "rating_open": ...}.
     self.turns: dict[str, str] = {}
+    # Who drives and who may receive the drive (#1925), answered on GET .../handover when a test sets it (#2776).
+    self.handover: dict | None = None
     self.lock = threading.Lock()
     stand = self
     subprocess.run([sys.executable, str(HERE / "render-outline"), str(DECK), "--split", "--output", str(directory / "deck.html")],
                    check=True, capture_output=True)
     deck = (directory / "deck.html").read_bytes()
     self.slides = [{"name": f"s{n}", "title": f"Slide {n + 1}", "message": ""} for n in range(ro.deck_steps(deck.decode()))] if engine else SLIDES
-    files = {f"/{name}": portal.STATIC / name for name in ("app.css", "present.html", "present.js", "follow.js", "follow.css", "deck.css", "deck.js")}
+    files = {f"/{name}": portal.STATIC / name for name in ("app.css", "kit.css", "present.html", "present.js", "follow.js", "follow.css", "deck.css", "deck.js")}
     files.update({f"/{path.name}": path for path in LEAGORE_UI.iterdir()})
     pages = {"/host.html": ("text/html; charset=utf-8", HOST_HTML), "/host.js": ("text/javascript; charset=utf-8", HOST_JS),
              "/host.css": ("text/css; charset=utf-8", HOST_CSS)}
@@ -118,6 +123,8 @@ class Stand:
     if path == BASE:
       return self.json({"object": {"metadata": {"name": SESSION}, "spec": {"presentation": "storytelling", "talk": "30m"}}, "state": self.state(),
                         "follow": f"/p/{CODE}", "followers": 3, "live": True, "slides": self.slides})
+    if path == f"{BASE}/handover" and self.handover is not None:
+      return self.json(self.handover)
     if path == f"{BASE}/deck" and self.engine:
       return 200, "text/html; charset=utf-8", self.deck, False
     return 404, "text/plain", b"not found\n", False
@@ -179,10 +186,10 @@ def pressable(boxes):
       assert box["height"] >= 48, box
 
 
-def opened(page, stand, lang, width, height=844, scheme="dark"):
+def opened(page, stand, lang, width, height=844, scheme="dark", kit=False):
   page.set_viewport_size({"width": width, "height": height})
   page.emulate_media(color_scheme=scheme)
-  page.goto(f"{stand.url}/host.html?lang={lang}", wait_until="load")
+  page.goto(f"{stand.url}/host.html?lang={lang}{'&kit=1' if kit else ''}", wait_until="load")
   page.locator("[data-role=session]").first.wait_for(timeout=5000)
 
 
