@@ -190,6 +190,11 @@
       "md": "adr/0037-declaration-next-to-code.md",
       "title": "The declaration next to the code"
     },
+    "adr/0038-portal-bar-and-kit/": {
+      "goal": "Status: Proposed (2026-12-05)",
+      "md": "adr/0038-portal-bar-and-kit.md",
+      "title": "The portal's bar and kit"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",

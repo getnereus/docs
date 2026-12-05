@@ -155,6 +155,7 @@
 - [The event contract](https://docs.getnereus.dev/adr/0035-event-contract.md): Status: Accepted (2026-12-01)
 - [The audit notary](https://docs.getnereus.dev/adr/0036-audit-notary.md): Status: Accepted (2026-12-02)
 - [The declaration next to the code](https://docs.getnereus.dev/adr/0037-declaration-next-to-code.md): Status: Accepted (2026-12-03)
+- [The portal's bar and kit](https://docs.getnereus.dev/adr/0038-portal-bar-and-kit.md): Status: Proposed (2026-12-05)
 - [Specs](https://docs.getnereus.dev/project/specs.md): Find the spec that settles a slice or a design, with its status
 - [First slice](https://docs.getnereus.dev/specs/0001-first-slice.md): Status: Done (2026-10-17)
 - [Reef at runtime](https://docs.getnereus.dev/specs/0002-reef-at-runtime.md): Status: Done (2026-10-17)

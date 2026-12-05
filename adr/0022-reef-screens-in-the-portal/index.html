@@ -4762,6 +4762,8 @@
       
         
       
+        
+      
     
     
     
@@ -5976,6 +5978,34 @@
     
   
     The declaration next to the code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0038-portal-bar-and-kit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The portal's bar and kit
   
 
     
@@ -7824,10 +7854,10 @@
 <ul>
 <li><code>api</code>: an object with <code>get(path)</code>, <code>post(path, body)</code> and <code>delete(path)</code>, each a <code>fetch</code> bound to <code>/v1</code> with the person's token; the token itself is never given. A path outside <code>/v1</code> is refused.</li>
 <li><code>lang</code>: <code>pt-BR</code> or <code>en</code>, set again when the person switches the language.</li>
-<li>The theme as CSS custom properties the portal defines on <code>:root</code> (<code>--nereus-bg</code>, <code>--nereus-fg</code>, <code>--nereus-muted</code>, <code>--nereus-accent</code>, <code>--nereus-border</code>, <code>--nereus-radius</code>, <code>--nereus-font</code>), which cross the shadow boundary; the palette follows the portal's theme. The attribute <code>theme</code> (<code>light</code> or <code>dark</code>) says which palette shows (amended 2026-11-27, #2357): the person chooses automatic, light or dark in the portal, a media query inside the element cannot see that choice, so a screen styles its own dark colours under <code>:host([theme="dark"])</code>, never <code>prefers-color-scheme</code>. The portal sets it on creation and again on every change (a choice, or the device's scheme while automatic).</li>
+<li>The theme as the Material 3 system tokens the portal defines on <code>:root</code> (<code>--md-sys-color-*</code>, <code>--md-sys-shape-*</code>, with the portal's type scale), which cross the shadow boundary, and the portal's kit of pieces built on them, whose URL the portal sets as <code>kit</code> (<code>/kit.css</code>, versioned with the portal) for the element to link first in its shadow root (rewritten 2026-12-05, <a href="../0038-portal-bar-and-kit/">ADR 0038</a>, the portal owns the bar and a kit of pieces): the contract is the tokens and the kit, replacing the seven <code>--nereus-*</code> properties of 2026-11-08. A colour in the element's own stylesheet is only the fallback of a <code>var(--md-sys-*, ...)</code>; the palette follows the portal's theme. The attribute <code>theme</code> (<code>light</code> or <code>dark</code>) says which palette shows (amended 2026-11-27, #2357): the person chooses automatic, light or dark in the portal, a media query inside the element cannot see that choice, so a screen styles its own dark colours under <code>:host([theme="dark"])</code>, never <code>prefers-color-scheme</code>. The portal sets it on creation and again on every change (a choice, or the device's scheme while automatic).</li>
 <li>The element owns its <strong>shadow DOM</strong> (mode <code>open</code>) and its styles; the portal's CSS does not reach it.</li>
 <li>The element reads and writes data <strong>only through <code>/v1</code></strong> (ADR 0018), never from the screen to the Nereid directly: <code>connect-src</code> has no other origin, so the browser enforces it.</li>
-<li>It dispatches <code>nereus-error</code> (a <code>CustomEvent</code> whose <code>detail</code> has the ADR 0012 fields <code>message</code>, <code>cause</code>, <code>check</code> and <code>fix</code>) when it cannot work, and the portal shows that line in the tab. It sets no title, route or history of its own.</li>
+<li>It dispatches <code>nereus-error</code> (a <code>CustomEvent</code> whose <code>detail</code> has the ADR 0012 fields <code>message</code>, <code>cause</code>, <code>check</code> and <code>fix</code>) when it cannot work, and the portal shows that line in the tab. It sets no route or history of its own, and draws no bar: the portal sets <code>appBar</code> to <code>true</code> when it owns the top app bar, and a screen that opens one item dispatches <code>nereus-heading</code> (a <code>CustomEvent</code> whose <code>detail</code> is <code>{title, back}</code>, <code>bubbles</code> and <code>composed</code>; a <code>title</code> of <code>null</code> gives the bar back), so the portal shows that title and a back arrow and calls the element's <code>back()</code> on the arrow (#2730, ADR 0038; additive: <code>contractVersion</code> stays).</li>
 <li>It may dispatch <code>nereus-focus</code> (a <code>CustomEvent</code> whose <code>detail.focused</code> is <code>true</code> or <code>false</code>) when it shows one item and when it goes back to its list (#1761): while focused, the portal hides its mark, its language switch and its tab bar, and the screen takes the whole view, as a phone app hides its tabs inside a detail.</li>
 <li>It may dispatch <code>nereus-signin</code> (a <code>CustomEvent</code> whose <code>detail.resume</code> is a small JSON value, at most 1 KB) when a call still answers 401 after the portal's renewal, the sign-in having ended (#1910): the portal signs in again by a full redirect and, back, opens that screen at once and sets its <code>resume</code> property to that value before <code>api</code>, so the screen reopens where it was.</li>
 <li>It may dispatch <code>nereus-subscribe</code> (a <code>CustomEvent</code> whose <code>detail</code> is an empty object, <code>bubbles</code> and <code>composed</code>) when the person asks, by a tap, to be notified, never on a page load (amended 2026-12-03, #2218, additive: <code>contractVersion</code> stays): the portal's listener runs the same subscribe as its notifications switch (#2149) and, synchronously, sets <code>event.detail.done</code> to a Promise that resolves to <code>granted</code>, <code>denied</code>, <code>default</code> (the prompt was closed with no answer), <code>unsupported</code> (the browser cannot push), <code>not-set-up</code> (the portal has no push key yet), <code>install-first</code> (iOS in the browser: add the portal to the home screen first) or <code>failed</code>. The screen shows what each result means in its own words; when <code>detail.done</code> is absent after the dispatch (an older portal), it hides the offer. The Approvals screen uses it for the line under My requests, "Notify me when it is decided" (ADR 0031).</li>
@@ -7864,6 +7894,7 @@
 <li>Whether a screen may offer a command to the CLI as well, as ADR 0004 does for commands.</li>
 <li>Isolating a Reef's screen from the portal's origin (a sandboxed iframe or an origin of its own, with a narrow API over <code>postMessage</code>), so its code cannot reach the person's token; until then the portal keeps the browser's own <code>fetch</code> before any Reef module loads, and its forward follows no redirect and sets each file's type from its extension (#1105).</li>
 </ul>
+<p><em>Rewritten 2026-12-05 from #2708 (ADR 0022's theme line follows ADR 0038, the portal owns the bar and a kit of pieces); raw data in <code>gdrive:#pontos/raw/</code>.</em></p>
 
 
 
