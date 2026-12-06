@@ -12,6 +12,7 @@ The first slice: a deck kept by the platform, and a Session a phone drives and a
 - [`nereus presentations session create platform-day`](../../specs/cli/reefs/presentations.html#session-create) A Session gives the link a room follows
 - [`nereus presentations session get platform-day`](../../specs/cli/reefs/presentations.html#session-get) A Session shows its step and its link
 - [`nereus presentations session list`](../../specs/cli/reefs/presentations.html#list-delete) Ending a Session frees its code
+- [`nereus presentations muted-word create Boring`](../../specs/cli/reefs/presentations.html#muted-word) A speaker keeps a private list of removed words
 
 ## Examples
 
@@ -136,4 +137,20 @@ nereus presentations session list
 ``` { .text .output title="output" }
 NAME          PRESENTATION  TALK  CODE  STEP  AGE
 platform-day  storytelling  30m   K7Q4  0/24  5m
+```
+
+### muted-word
+
+Mute a word: the room's word cloud leaves it out; it is kept in lowercase.
+
+```bash
+nereus presentations muted-word create Boring
+```
+
+``` { .text .output title="output" }
+✓ muted-word/boring created
+
+Next steps:
+
+  nereus presentations muted-word get boring
 ```

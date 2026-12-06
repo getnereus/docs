@@ -259,3 +259,64 @@ slides:
       accent: "libera o seu código"
       notes: |-
         **Uma Presentation que uma Session mostra não é apagada:** a recusa nomeia a Session e o comando para terminá-la antes.
+
+  - name: muted-word
+    act: show
+    topic: "presentations muted-word"
+    status: built
+    issue: 2787
+    message: "A speaker keeps a private list of removed words"
+    accent: "a private list"
+    terminal:
+      steps:
+        - comment: "Mute a word: the room's word cloud leaves it out; it is kept in lowercase"
+          run: "nereus presentations muted-word create Boring"
+          output: |-
+            ✓ muted-word/boring created
+
+            Next steps:
+
+              nereus presentations muted-word get boring
+        - comment: "Muting it again is refused, with the command that shows it"
+          run: "nereus presentations muted-word create boring"
+          output: |-
+            ✗ muted-word/boring already exists
+              nereus presentations muted-word get boring
+        - comment: "Only your own words, each with its id"
+          run: "nereus presentations muted-word list"
+          output: |-
+            NAME    ID              AGE
+            boring  mwd-k7q4m2x9ab  3s
+        - comment: "One word: its id and its owner"
+          run: "nereus presentations muted-word get boring"
+          output: |-
+            muted-word/boring
+            id: mwd-k7q4m2x9ab
+            owner: ana
+        - comment: "A folder of files, one MutedWord per document: a word already muted is left as it is"
+          run: "nereus presentations muted-word apply"
+          options: ["--from-file muted-words/"]
+          output: |-
+            muted-word/boring unchanged
+            ✓ muted-word/pricing created
+
+            Next steps:
+
+              nereus presentations muted-word list
+        - comment: "Let the word back in"
+          run: "nereus presentations muted-word delete boring"
+          output: |-
+            ✓ muted-word/boring deleted
+
+            Next steps:
+
+              nereus presentations muted-word list
+    dependsOn: [session-create]
+    notes: |-
+      **A MutedWord is one word, kept with the speaker and not with a talk** (#2787, part of #2731). Its name is a random id (`mwd-...`, ADR 0039) and `spec.name` the word, in Unicode NFC and lowercase, one word of 1 to 40 characters; the same word under two speakers makes two objects. **Only its owner reads or writes it**, as the person's token says, through the API: another person's word answers "does not exist", as a missing one does. `create`, `apply` and `delete` take `--dry-run` (ADR 0013).
+    pt:
+      topic: "presentations muted-word"
+      message: "Quem apresenta guarda uma lista privada de palavras removidas"
+      accent: "uma lista privada"
+      notes: |-
+        **Um MutedWord é uma palavra, guardada com quem apresenta e não com uma palestra** (#2787, parte da #2731). O nome é um id aleatório (`mwd-...`, ADR 0039) e `spec.name` a palavra, em Unicode NFC e minúscula, uma palavra de 1 a 40 caracteres; a mesma palavra de duas pessoas são dois objetos. **Só o dono lê ou escreve**, como o token da pessoa diz, pela API: a palavra de outra pessoa responde "não existe", como uma que falta. `create`, `apply` e `delete` aceitam `--dry-run` (ADR 0013).

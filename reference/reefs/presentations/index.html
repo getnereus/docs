@@ -3813,6 +3813,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#muted-word" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        muted-word
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7915,6 +7926,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#muted-word" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        muted-word
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7962,6 +7984,8 @@
   A Session shows its step and its link</li>
 <li><a href="../../../specs/cli/reefs/presentations.html#list-delete"><code>nereus presentations session list</code></a><br>
   Ending a Session frees its code</li>
+<li><a href="../../../specs/cli/reefs/presentations.html#muted-word"><code>nereus presentations muted-word create Boring</code></a><br>
+  A speaker keeps a private list of removed words</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="reef-apply">reef-apply<a class="headerlink" href="#reef-apply" title="Permanent link">&para;</a></h3>
@@ -8038,6 +8062,16 @@ platform-day  storytelling  0/24  0          https://nereus.example.com/p/K7Q4
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME          PRESENTATION  TALK  CODE  STEP  AGE
 platform-day  storytelling  30m   K7Q4  0/24  5m
+</code></pre></div>
+<h3 id="muted-word">muted-word<a class="headerlink" href="#muted-word" title="Permanent link">&para;</a></h3>
+<p>Mute a word: the room's word cloud leaves it out; it is kept in lowercase.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>presentations<span class="w"> </span>muted-word<span class="w"> </span>create<span class="w"> </span>Boring
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ muted-word/boring created
+
+Next steps:
+
+  nereus presentations muted-word get boring
 </code></pre></div>
 
 
