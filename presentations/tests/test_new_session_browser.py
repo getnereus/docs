@@ -204,3 +204,42 @@ def test_on_a_wide_screen_the_fab_heads_the_list_and_the_new_session_opens_besid
       browser.close()
   finally:
     stand.close()
+
+
+def test_a_deck_s_play_button_opens_the_sheet_on_the_sessions_tab_with_that_deck(tmp_path):
+  """#2777: in the real portal, the Decks row's play button opens #/presentations/sessions/new/<deck>; the portal shows the
+  Sessions tab, and drive.js opens its New session sheet with the deck selected. Create posts it and the address goes back
+  to the tab's own hash; a deck the API does not list opens the sheet on Choose a deck, with its error line."""
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  stand = Stand(tmp_path)
+  try:
+    with sync_api.sync_playwright() as playwright:
+      browser = chromium(playwright)
+      page, errors, outside = portal_page(playwright, browser, stand, "en", 390, 844)
+      page.locator("#reef-tabs [role=tab]").nth(1).click()
+      play = page.locator("nereus-presentations-decks [data-role=start]").nth(1)
+      play.wait_for(timeout=5000)
+      assert play.get_attribute("aria-label") == "Start a session of release"
+      play.click()
+      sheet = page.locator("[data-role=new-session-sheet]")
+      page.locator("[data-role=new-session-create]").wait_for(timeout=5000)
+      assert page.locator("[data-role=new-session-presentation]").input_value() == "release"
+      assert page.locator("[data-role=new-session-name]").input_value() == "release-1"
+      assert page.locator("nereus-presentations-drive").is_visible()
+      page.locator("[data-role=new-session-create]").click()
+      page.wait_for_function("() => location.hash === '#/presentations/sessions'", timeout=5000)
+      assert not sheet.is_visible()
+      assert stand.created[-1] == {"name": "release-1", "presentation": "release", "talk": "30m"}
+      page.evaluate("() => { location.hash = '#/presentations/sessions/new/gone'; }")
+      page.locator("[data-role=new-session-create]").wait_for(timeout=5000)
+      assert page.locator("[data-role=new-session-presentation]").input_value() == ""
+      assert "No deck named gone" in page.locator("[data-role=new-session-error-line]").inner_text()
+      assert page.locator("[data-role=new-session-create]").is_disabled()
+      page.keyboard.press("Escape")
+      page.wait_for_function("() => location.hash === '#/presentations/sessions'", timeout=5000)
+      assert page.evaluate("() => window.__csp") == [] and errors == [] and outside == []
+      page.context.close()
+      browser.close()
+  finally:
+    stand.close()

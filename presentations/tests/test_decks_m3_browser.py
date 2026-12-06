@@ -235,7 +235,7 @@ def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(de
   # Under its button, its right edge near the button's.
   assert menu.bounding_box()["y"] >= more.bounding_box()["y"] + more.bounding_box()["height"] - 9
   assert abs(menu.bounding_box()["x"] + menu.bounding_box()["width"] - more.bounding_box()["x"] - more.bounding_box()["width"]) <= 12
-  expect(page.locator("[data-role=download]")).to_be_focused()
+  expect(page.locator("[data-role=start-session]")).to_be_focused()
   page.keyboard.press("Escape")
   expect(menu).not_to_be_visible()
   expect(more).to_be_focused()
@@ -253,6 +253,29 @@ def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(de
   expect(page.locator("[data-role=deleted]")).to_have_text("storytelling deleted.")
   expect(page.locator("[data-role=deck-name]")).to_have_text(["nereus-overview"])
   assert stand.calls[-1] == ("DELETE", "/v1/presentations/presentations/storytelling", None)
+
+
+def test_a_deck_starts_a_new_session_from_its_play_button_and_its_menu(decks_page):
+  """#2777: the row leads with a 48 px play button, and Start a session is the menu's first item; both open the Sessions tab's
+  route #/presentations/sessions/new/<deck>, which the portal answers with the New session sheet."""
+  opened, expect = decks_page
+  stand, page = opened()
+  play = page.locator("[data-role=start]").first
+  assert play.get_attribute("aria-label") == "Start a session of storytelling"
+  box = play.bounding_box()
+  assert box["width"] >= 48 and box["height"] >= 48
+  row = page.locator("li.deck").first.bounding_box()
+  assert box["x"] >= row["x"] and box["y"] >= row["y"] - 1 and box["y"] + box["height"] <= row["y"] + row["height"] + 1
+  play.click()
+  assert page.evaluate("location.hash") == "#/presentations/sessions/new/storytelling"
+  page.evaluate("history.replaceState(null, '', '#/presentations/decks')")
+  page.locator("[data-role=more]").first.click()
+  items = page.locator("[data-role=menu] [role=menuitem]")
+  expect(items).to_have_text(["Start a session", "Download", "Delete"])
+  shot(page, "decks-menu-390x844-dark")
+  page.locator("[data-role=start-session]").click()
+  expect(page.locator("[data-role=menu]")).not_to_be_visible()
+  assert page.evaluate("location.hash") == "#/presentations/sessions/new/storytelling"
 
 
 @pytest.mark.parametrize("width", [340, 360, 390, 412])
