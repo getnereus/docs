@@ -2050,3 +2050,193 @@ def test_the_wall_with_one_environment_and_no_workloads_only_says_there_are_none
   expect(tile).not_to_contain_text("nereus ")
   expect(tile.locator("code")).to_have_count(0)
   expect(tile.locator(".wall-tile-none")).to_have_text("No Workloads yet")
+
+
+# #2814: from 1280 px the Environments list is a desktop screen: one toolbar, the health card and the four counts on one
+# row, and a table (Environment, State, Workloads ready, Nodes, CPU, Memory, Version). Below 1280 px it is the phone's list.
+DESK_HEADS = {
+  "en-US": ["Environment", "State", "Workloads ready", "Nodes", "CPU", "Memory", "Version"],
+  "pt-BR": ["Ambiente", "Estado", "Workloads prontos", "Nodes", "CPU", "Memória", "Versão"],
+}
+
+
+def desktop_api(base=None):
+  """The Environments (with the one the Nereid of which is unknown) and, for shop-dev and staging, their signals: nodes,
+  CPU, memory and the Kubernetes version, with an upgrade for shop-dev."""
+  found = base or deleting_too()
+  items = [{**each, "status": {**each["status"], "nereid": ""}} if each["metadata"]["name"] == "billing-dev" else each
+           for each in found["/v1/environment/environments"][1]["items"]]
+
+  def health(nodes, cpu, memory):
+    return {"state": "healthy", "reason": None, "nodes": {"ready": nodes[0], "total": nodes[1]}, "pending": 0,
+            "cpu": {"requested": 1, "capacity": 4, "ratio": cpu, "source": "nodes"}, "memory": {"requested": 1, "capacity": 4, "ratio": memory, "source": "nodes"}}
+
+  signals = {
+    "/v1/environment/environments/shop-dev/signals": (200, {"workloads": {}, "health": health((2, 3), 0.88, 0.41), "kubernetes": {"version": "1.36.2", "upgrade": "1.37.1", "supportedUntil": None}}),
+    "/v1/environment/environments/staging/signals": (200, {"workloads": {}, "health": health((1, 1), 0.2, 0.9), "kubernetes": {"version": "1.37.1", "upgrade": None, "supportedUntil": None}}),
+  }
+  return {**found, "/v1/environment/environments": (200, {"items": items}), **signals}
+
+
+def desk(opened, size=(1920, 1080), locale="en-US", api=None):
+  page = environments(home(opened([], width=size[0], height=size[1], locale=locale, api=api or desktop_api())))
+  page.locator("#env-table tbody tr:not(.group)").first.wait_for()
+  return page
+
+
+def box(page, selector):
+  return page.locator(selector).first.bounding_box()
+
+
+@pytest.mark.parametrize("locale", ["en-US", "pt-BR"])
+@pytest.mark.parametrize("size", [(1920, 1080), (1280, 720)])
+def test_the_desktop_list_is_a_table_with_seven_columns_and_nothing_is_cut(portal_page, locale, size):
+  opened, expect = portal_page
+  page = desk(opened, size, locale)
+  expect(page.locator("#env-table")).to_be_visible()
+  expect(page.locator("#env-table thead th")).to_have_text(DESK_HEADS[locale])
+  assert page.locator("#env-table thead th").count() == 7
+  expect(page.locator("#env-attention")).to_be_hidden()
+  cut = page.evaluate("""() => [...document.querySelectorAll('#env-table th, #env-table td, #env-table .env-cell-text, #env-table .env-name, #env-counts .env-count, #env-counts span, #env-mode button, #env-updated, #env-wall-open')]
+    .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ':' + e.textContent)""")
+  assert cut == []
+  assert page.evaluate("[document.documentElement.scrollWidth > innerWidth, document.getElementById('env-table').scrollWidth > document.getElementById('env-table').clientWidth]") == [False, False]
+  frame = box(page, "#env-list")
+  assert frame["width"] <= 1440.5
+  if size[0] == 1920:
+    parent = box(page, "#environments")
+    assert abs((frame["x"] + frame["width"] / 2) - (parent["x"] + parent["width"] / 2)) < 20
+  shot(page, f"environments-desktop-{size[0]}-{locale}")
+
+
+def test_the_desktop_table_says_each_environment_in_numbers(portal_page):
+  opened, expect = portal_page
+  page = desk(opened)
+  expect(page.locator("#env-table tbody tr:not(.group) .env-name")).to_have_text(["shop-dev", "pr-2291", "old-pr", "staging", "billing-dev"])
+  expect(page.locator("#env-table tr.group th")).to_have_text(["Needs attention · 1", "Going up · 1", "Deleting · 1", "Ready · 2"])
+  for head in page.locator("#env-table tr.group th").all():
+    assert head.get_attribute("colspan") == "7" and head.get_attribute("scope") == "rowgroup"
+  shop = page.locator("#env-table tbody tr", has_text="shop-dev")
+  cells = shop.locator("td")
+  expect(cells.nth(0).locator(".env-cell-line")).to_have_text("vcluster · project/shop")
+  expect(cells.nth(1)).to_have_text("Ready")
+  expect(cells.nth(2)).to_have_text("3/4 · 1 failing")
+  expect(cells.nth(3)).to_have_text("2/3")
+  expect(cells.nth(4)).to_contain_text("88%")
+  expect(cells.nth(4).locator(".meter")).to_have_attribute("data-level", "error")
+  expect(cells.nth(5)).to_contain_text("41%")
+  expect(cells.nth(5).locator(".meter")).to_have_attribute("data-level", "ok")
+  expect(cells.nth(6)).to_have_text("1.36.2 ↑ 1.37")
+  staging = page.locator("#env-table tbody tr", has_text="staging").locator("td")
+  expect(staging.nth(5).locator(".meter")).to_have_attribute("data-level", "error")
+  expect(staging.nth(6)).to_have_text("1.37.1")
+  # A missing Nereid, health or version is a dash, never a zero.
+  billing = page.locator("#env-table tbody tr", has_text="billing-dev").locator("td")
+  expect(billing.nth(0).locator(".env-cell-line")).to_have_text("— · organization/acme")
+  expect(billing.nth(3)).to_have_text("—")
+  expect(billing.nth(4)).to_have_text("—")
+  expect(billing.nth(5)).to_have_text("—")
+  expect(billing.nth(6)).to_have_text("—")
+  expect(page.locator("#env-table tbody .env-actions, #env-table tbody button")).to_have_count(0)
+
+
+def test_the_desktop_toolbar_is_one_row_with_the_search_always_open(portal_page):
+  opened, expect = portal_page
+  page = desk(opened)
+  wanted = ["#env-mode", "#env-updated", "#env-rows .search", "#env-wall-open"]
+  boxes = [box(page, each) for each in wanted]
+  middles = [each["y"] + each["height"] / 2 for each in boxes]
+  assert max(middles) - min(middles) < 4, middles
+  assert [each["x"] for each in boxes] == sorted(each["x"] for each in boxes)
+  assert boxes[2]["width"] >= 240
+  expect(page.locator("#env-rows .search-text")).to_be_visible()
+  page.locator("#env-rows .search-text").fill("DEV")
+  expect(page.locator("#env-table tbody tr:not(.group) .env-name")).to_have_text(["shop-dev", "billing-dev"])
+  expect(page.locator("#env-rows .search-count")).to_have_text("2 of 5 Environments · “DEV”")
+  page.locator("#env-mode [data-mode='manual']").click()
+  expect(page.locator("#env-pending")).to_be_visible()
+  boxes = [box(page, each) for each in ["#env-mode", "#env-pending", "#env-rows .search", "#env-wall-open"]]
+  middles = [each["y"] + each["height"] / 2 for each in boxes]
+  assert max(middles) - min(middles) < 4, middles
+
+
+def test_the_desktop_health_card_and_the_four_counts_share_one_row(portal_page):
+  opened, expect = portal_page
+  page = desk(opened)
+  card = box(page, "#env-summary-title")
+  counts = [each.bounding_box() for each in page.locator("#env-counts .env-count").all()]
+  assert len(counts) == 4
+  assert all(each["x"] > card["x"] + card["width"] for each in counts)
+  assert max(each["y"] for each in counts) - min(each["y"] for each in counts) < 2
+  assert abs((counts[0]["y"] + counts[0]["height"] / 2) - (card["y"] + card["height"] / 2)) < 40
+  frame = box(page, "#env-summary")
+  assert counts[0]["x"] >= frame["x"] + 320 and counts[3]["x"] + counts[3]["width"] <= frame["x"] + frame["width"] + 1
+  expect(page.locator("#env-counts .env-count b")).to_have_text(["5", "1", "1", "1"])
+
+
+def test_a_count_filters_the_desktop_table_and_a_row_opens_its_environment(portal_page):
+  opened, expect = portal_page
+  page = desk(opened)
+  names = page.locator("#env-table tbody tr:not(.group) .env-name")
+  counts = page.locator("#env-counts .env-count")
+  counts.nth(3).click()
+  expect(counts.nth(3)).to_have_attribute("aria-pressed", "true")
+  expect(names).to_have_text(["shop-dev"])
+  expect(page.locator("#env-table tr.group th")).to_have_text(["Needs attention · 1"])
+  counts.nth(3).click()
+  expect(names).to_have_count(5)
+  counts.nth(2).click()
+  expect(names).to_have_text(["old-pr"])
+  counts.nth(0).click()
+  expect(names).to_have_count(5)
+  link = page.locator("#env-table tbody tr", has_text="staging").locator("a.env-name")
+  assert link.get_attribute("href") == "#/environments/staging"
+  # The whole row is the target, not only the name.
+  cell = page.locator("#env-table tbody tr", has_text="staging").locator("td").nth(4).bounding_box()
+  page.mouse.click(cell["x"] + cell["width"] - 10, cell["y"] + cell["height"] / 2)
+  expect(page).to_have_url(re.compile(r"#/environments/staging$"))
+  expect(page.locator("#env-name")).to_have_text("staging")
+
+
+def test_the_desktop_table_folds_the_expired_ones_under_it_and_dims_them(portal_page):
+  opened, expect = portal_page
+  page = desk(opened, api=desktop_api(expired_and_rejected()))
+  names = page.locator("#env-table tbody tr:not(.group) .env-name")
+  expect(names).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
+  expect(page.locator("#env-fold")).to_have_text("Show 2 expired")
+  assert box(page, "#env-fold")["y"] > page.locator("#env-table").bounding_box()["y"] + page.locator("#env-table").bounding_box()["height"] - 1
+  page.locator("#env-fold").click()
+  expect(page.locator("#env-fold")).to_have_text("Hide 2 expired")
+  expect(names).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev", "demo", "trial-ana"])
+  expired = page.locator("#env-table tbody tr[data-dim]")
+  expect(expired).to_have_count(2)
+  expect(expired.first.locator("td").nth(1)).to_have_text("Expired")
+  expect(page.locator("#env-expired")).to_be_hidden()
+  page.locator("#env-fold").click()
+  expect(names).to_have_count(4)
+
+
+@pytest.mark.parametrize("width", [340, 360, 390, 412])
+def test_a_phone_has_no_table_and_keeps_its_list(portal_page, width):
+  opened, expect = portal_page
+  page = environments(home(opened([], width=width, api=desktop_api())))
+  expect(page.locator("#env-table")).to_be_hidden()
+  expect(page.locator("#env-attention .nk-row-title")).to_have_text(["shop-dev"])
+  expect(page.locator("#env-rows .search-text")).to_be_hidden()
+  expect(page.locator("#env-wall-open")).to_be_hidden()
+
+
+def test_crossing_1280_swaps_the_list_and_the_table(portal_page):
+  opened, expect = portal_page
+  page = desk(opened, (1280, 720))
+  expect(page.locator("#env-table")).to_be_visible()
+  expect(page.locator("#env-attention")).to_be_hidden()
+  page.set_viewport_size({"width": 1279, "height": 720})
+  expect(page.locator("#env-table")).to_be_hidden()
+  expect(page.locator("#env-attention")).to_be_visible()
+  expect(page.locator("#env-rows .search-text")).to_be_hidden()
+  page.set_viewport_size({"width": 1280, "height": 720})
+  expect(page.locator("#env-table")).to_be_visible()
+  expect(page.locator("#env-attention")).to_be_hidden()
+  expect(page.locator("#env-rows .search-text")).to_be_visible()
+  assert page.evaluate("document.querySelector('#env-rows .search-text').tabIndex") == 0
