@@ -8005,16 +8005,16 @@ Next steps:
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/mandates/messaging-nats created (reef: messaging, nereid: nats, match: engine=nats)
 </code></pre></div>
 <h3 id="3-create-a-topic">3. Create a topic<a class="headerlink" href="#3-create-a-topic" title="Permanent link">&para;</a></h3>
-<p><a href="../../../specs/cli/reefs/messaging.html#topic-create"><code>nereus messaging topic create</code></a> names the owner and the engine. An owner missing from the tree is refused before anything is written.</p>
+<p><a href="../../../specs/cli/reefs/messaging.html#topic-create"><code>nereus messaging topic create</code></a> names the owner and the engine. An owner missing from the tree is refused before anything is written. The topic gets an id, which names it in the cluster and never changes; <code>orders</code> is its NAME, unique under its owner, so another owner may have its own <code>orders</code> (ADR 0039).</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>create<span class="w"> </span>orders<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--owner<span class="w"> </span>project/triton<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--engine<span class="w"> </span>nats
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/topics/orders created (mandate: messaging-nats, nereid: nats)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/topics/orders created (id tpc-7k3m9q2x4p, owner project/triton, mandate messaging-nats, nereid nats)
 
 Next steps:
 
-  nereus messaging topic get orders
+  nereus messaging topic get tpc-7k3m9q2x4p
 </code></pre></div>
 <h3 id="4-create-a-queue">4. Create a queue<a class="headerlink" href="#4-create-a-queue" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/messaging.html#queue-create"><code>nereus messaging queue create</code></a> takes the same flags.</p>
@@ -8069,7 +8069,7 @@ Next steps:
 </code></pre></div>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>delete<span class="w"> </span>orders
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/topics/orders deleted (deletionPolicy: retain, its messages are kept)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/topics/orders (id tpc-7k3m9q2x4p) deleted (deletionPolicy: retain, its messages are kept)
 
 Next steps:
 

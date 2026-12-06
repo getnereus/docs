@@ -1673,13 +1673,17 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   page = environments(home(opened([], width=360, scheme=scheme, api=ENVIRONMENTS)))
   expect(page.locator("#app-title")).to_have_text("Environments")
   expect(page.locator("#env-summary-title")).to_have_text("2 need attention")
-  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^4 environments, 6 workloads\. Checked at "))
-  expect(page.locator("#env-attention .nk-row-title")).to_have_text(["shop-dev", "pr-2291"])
-  expect(page.locator("#env-attention .nk-row-line")).to_have_text(["shop, 4 workloads, 1 needs attention", "shop, 1 workload, 1 needs attention"])
-  expect(page.locator("#env-attention .nk-row-time")).to_have_text(["expires in 2d"])
+  expect(page.locator("#env-summary-line")).to_have_text("4 environments, 6 workloads.")
+  expect(page.locator("#env-updated")).to_have_text(re.compile(r"^Updated at "))
+  expect(page.locator("#env-attention .nk-row-title")).to_have_text(["shop-dev"])
+  expect(page.locator("#env-attention .nk-row-line")).to_have_text(["shop, 4 workloads, 1 needs attention"])
+  expect(page.locator("#env-up .nk-row-title")).to_have_text(["pr-2291"])
+  expect(page.locator("#env-up .nk-row-line")).to_have_text(["shop, 1 workload, 1 needs attention"])
+  expect(page.locator("#env-up .nk-row-time")).to_have_text(["expires in 2d"])
+  expect(page.locator("#env-deleting-title")).to_be_hidden()
   expect(page.locator("#env-good .nk-row-title")).to_have_text(["staging", "billing-dev"])
   expect(page.locator("#env-good .nk-row-line")).to_have_text(["shop, 1 workload", "acme, 0 workloads"])
-  expect(page.locator("#env-chips")).to_be_hidden()
+  expect(page.locator("#env-rows .nk-chips")).to_have_count(0)
   expect(page.locator("#env-fold")).to_be_hidden()
   expect(page.locator("#env-rows .view-toggle")).to_have_count(0)
   shot(page, f"environments-list-{scheme}")
@@ -1726,7 +1730,7 @@ def test_one_environment_shows_its_workloads_in_a_list_or_a_grid_kept_apart_from
 def test_an_environment_in_progress_says_why_and_when_it_expires_and_one_unknown_says_so(portal_page):
   opened, expect = portal_page
   page = environments(home(opened([], api=ENVIRONMENTS)))
-  page.locator("#env-attention a.nk-row", has_text="pr-2291").click()
+  page.locator("#env-up a.nk-row", has_text="pr-2291").click()
   expect(page.locator("#env-reason")).to_have_text("the vcluster starts")
   expect(page.locator("#env-expiry")).to_have_text("Expires in 2d, with its workloads")
   page.evaluate("location.hash = '#/environments/nobody'")
@@ -1765,7 +1769,7 @@ def test_expired_environments_fold_at_the_end_and_a_rejected_one_is_no_row(porta
   expires in 0m; the rejected one never shows; "Check again" is in the top app bar."""
   opened, expect = portal_page
   page = environments(home(opened([], api=expired_and_rejected())))
-  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^4 environments, 6 workloads\. Checked at "))
+  expect(page.locator("#env-summary-line")).to_have_text("4 environments, 6 workloads.")
   expect(page.locator("#app-bar #env-refresh")).to_be_visible()
   expect(page.locator("#env-rows .nk-row-title")).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
   expect(page.locator("#env-fold")).to_have_text("Show 2 expired")
@@ -1781,9 +1785,61 @@ def test_expired_environments_fold_at_the_end_and_a_rejected_one_is_no_row(porta
   expect(page.locator("#env-expired")).to_be_hidden()
 
 
-def test_the_chips_show_only_when_there_are_more_than_six_environments(portal_page):
+def deleting_too():
+  """The ENVIRONMENTS plus one its Nereid is deleting: the object stays, with its deletionTimestamp, until the cluster is
+  gone (#2737)."""
+  going = environment("old-pr")
+  going["metadata"]["deletionTimestamp"] = "2026-12-05T20:00:00Z"
+  items = ENVIRONMENTS["/v1/environment/environments"][1]["items"] + [going]
+  return {**ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items})}
+
+
+def test_the_counts_filter_the_list_and_the_same_count_shows_all_again(portal_page):
+  """#2737: four counts (now, going up, deleting, failing) are buttons; a tap leaves only those rows, in their group; the
+  same count again, or now, shows all."""
   opened, expect = portal_page
-  page = environments(home(opened([], api=expired_and_rejected(count=3))))
-  expect(page.locator("#env-chips")).to_be_visible()
-  page.locator("#env-chips [data-filter='ready']").click()
-  expect(page.locator("#env-attention-title")).to_be_hidden()
+  page = environments(home(opened([], width=360, api=deleting_too())))
+  counts = page.locator("#env-counts .env-count")
+  expect(page.locator("#env-counts .env-count b")).to_have_text(["5", "1", "1", "1"])
+  expect(page.locator("#env-counts .env-count span")).to_have_text(["now", "going up", "deleting", "failing"])
+  expect(counts.nth(0)).to_have_attribute("aria-pressed", "true")
+  expect(page.locator("#env-rows .nk-row-title")).to_have_text(["shop-dev", "pr-2291", "old-pr", "staging", "billing-dev"])
+  expect(page.locator("#env-deleting .nk-state")).to_have_text(["Deleting"])
+  counts.nth(3).click()
+  expect(counts.nth(3)).to_have_attribute("aria-pressed", "true")
+  expect(counts.nth(0)).to_have_attribute("aria-pressed", "false")
+  expect(page.locator("#env-rows .nk-row-title")).to_have_text(["shop-dev"])
+  expect(page.locator("#env-up-title")).to_be_hidden()
+  counts.nth(3).click()
+  expect(page.locator("#env-rows .nk-row-title")).to_have_count(5)
+  counts.nth(2).click()
+  expect(page.locator("#env-rows .nk-row-title")).to_have_text(["old-pr"])
+  expect(page.locator("#env-deleting-title")).to_have_text("Deleting · 1")
+  counts.nth(0).click()
+  expect(page.locator("#env-rows .nk-row-title")).to_have_count(5)
+  shot(page, "environments-counts")
+
+
+def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
+  """#2737: Manual keeps what is on screen; a reload counts the rows added, removed or with another state, and the tap
+  applies them; the choice is kept on the device."""
+  opened, expect = portal_page
+  page = environments(home(opened([], width=360, api=deleting_too())))
+  expect(page.locator("#env-mode [data-mode='live']")).to_have_attribute("aria-pressed", "true")
+  expect(page.locator("#env-pending")).to_be_hidden()
+  page.locator("#env-mode [data-mode='manual']").click()
+  expect(page.locator("#env-mode [data-mode='manual']")).to_have_attribute("aria-pressed", "true")
+  expect(page.locator("#env-updated")).to_be_hidden()
+  # old-pr is gone and a new one is going up: two changes, the screen still shows the old list.
+  items = [each for each in deleting_too()["/v1/environment/environments"][1]["items"] if each["metadata"]["name"] != "old-pr"]
+  page.stand.api["/v1/environment/environments"] = (200, {"items": [*items, environment("pr-2300", "Pending")]})
+  page.locator("#env-refresh").click()
+  expect(page.locator("#env-pending")).to_have_text("2 changes")
+  expect(page.locator("#env-rows .nk-row-title")).to_have_text(["shop-dev", "pr-2291", "old-pr", "staging", "billing-dev"])
+  page.locator("#env-pending").click()
+  expect(page.locator("#env-rows .nk-row-title")).to_have_text(["shop-dev", "pr-2291", "pr-2300", "staging", "billing-dev"])
+  expect(page.locator("#env-pending")).to_have_text("Refresh")
+  page.reload()
+  environments(page)
+  expect(page.locator("#env-mode [data-mode='manual']")).to_have_attribute("aria-pressed", "true")
+  shot(page, "environments-manual")

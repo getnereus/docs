@@ -62,7 +62,7 @@ nereus mandate create messaging-nats \
 
 ### 3. Create a topic
 
-[`nereus messaging topic create`](../../specs/cli/reefs/messaging.html#topic-create) names the owner and the engine. An owner missing from the tree is refused before anything is written.
+[`nereus messaging topic create`](../../specs/cli/reefs/messaging.html#topic-create) names the owner and the engine. An owner missing from the tree is refused before anything is written. The topic gets an id, which names it in the cluster and never changes; `orders` is its NAME, unique under its owner, so another owner may have its own `orders` (ADR 0039).
 
 ```bash
 nereus messaging topic create orders \
@@ -71,11 +71,11 @@ nereus messaging topic create orders \
 ```
 
 ``` { .text .output title="output" }
-✓ messaging/topics/orders created (mandate: messaging-nats, nereid: nats)
+✓ messaging/topics/orders created (id tpc-7k3m9q2x4p, owner project/triton, mandate messaging-nats, nereid nats)
 
 Next steps:
 
-  nereus messaging topic get orders
+  nereus messaging topic get tpc-7k3m9q2x4p
 ```
 
 ### 4. Create a queue
@@ -161,7 +161,7 @@ nereus messaging topic delete orders
 ```
 
 ``` { .text .output title="output" }
-✓ messaging/topics/orders deleted (deletionPolicy: retain, its messages are kept)
+✓ messaging/topics/orders (id tpc-7k3m9q2x4p) deleted (deletionPolicy: retain, its messages are kept)
 
 Next steps:
 

@@ -144,29 +144,31 @@ slides:
           run: "nereus messaging topic create orders"
           options: ["--project triton", "--engine nats"]
           output: |-
-            ✓ messaging/topics/orders created (mandate: messaging-nats, nereid: nats)
+            ✓ messaging/topics/orders created (id tpc-7k3m9q2x4p, owner project/triton, mandate messaging-nats, nereid nats)
 
             Next steps:
 
-              nereus messaging topic get orders
+              nereus messaging topic get tpc-7k3m9q2x4p
         - comment: "A topic only its owner's user writes to, keeping its messages for 30 days, up to 16M"
           run: "nereus messaging topic create team-ops"
           options: ["--project triton", "--engine nats", "--access owner", "--max-age 30d", "--max-bytes 16M"]
           output: |-
-            ✓ messaging/topics/team-ops created (mandate: nats, nereid: nats)
+            ✓ messaging/topics/team-ops created (id tpc-q2x4p7k3m9, owner project/triton, mandate nats, nereid nats)
 
             Next steps:
 
-              nereus messaging topic get team-ops
+              nereus messaging topic get tpc-q2x4p7k3m9
         - comment: "The topics of the Reef"
           run: "nereus messaging topic list"
           output: |-
-            TOPIC     ORGANIZATION  PROJECT        ENGINE  MANDATE  MAX AGE  MAX BYTES  READY
-            orders    getnereus     nereus/triton  nats    nats     -        -          True
-            team-ops  getnereus     nereus/triton  nats    nats     30d      16M        True
+            TOPIC     ID              ORGANIZATION  PROJECT        ENGINE  MANDATE  MAX AGE  MAX BYTES  READY
+            orders    tpc-7k3m9q2x4p  getnereus     nereus/triton  nats    nats     -        -          True
+            team-ops  tpc-q2x4p7k3m9  getnereus     nereus/triton  nats    nats     30d      16M        True
     dependsOn: [apply-nats]
     notes: |-
-      **A topic is the subject `topics.<name>`:** whoever is not listening when a message is sent misses it, unless the Mandate says `jetstream=true`, and then the stream `topic-<name>` keeps it. The owner is a node of the tenancy tree; the Mandate is the one whose match holds, the most specific (ADR 0017, #1598), else the Reef's default, unless `--mandate` names one, and it is pinned in `spec.mandate`: a later Mandate never moves the topic.
+      **A topic has an id and a NAME** (ADR 0039, #2557): the id, `tpc-<10 base32>`, is generated at create, never changes and names it in the cluster; the NAME (`orders`) is yours, unique under its owner, so two owners each have their `events`. The same NAME again under one owner is refused, naming the id it has. `get` and `delete` take the id, the path of NAMEs (`getnereus/triton/orders`) or the NAME alone when only one owner has it; `list --owner` shows one owner's.
+
+      **A topic is the subject `topics.<id>`:** whoever is not listening when a message is sent misses it, unless the Mandate says `jetstream=true`, and then the stream `topic-<id>` keeps it. The owner is a node of the tenancy tree; the Mandate is the one whose match holds, the most specific (ADR 0017, #1598), else the Reef's default, unless `--mandate` names one, and it is pinned in `spec.mandate`: a later Mandate never moves the topic.
 
       **`--max-age` and `--max-bytes` set what its stream keeps** (#2070): `spec.maxAge` is a duration (`30d`, `12h`, `90m`, `45s`) and `spec.maxBytes` a decimal size as NATS says it (`512K`, `16M`, `1G`); both are optional, absent means no limit, and changing either updates the stream. Either needs `jetstream=true` in the Mandate: without it the topic fails, and its condition names the command that turns it on. **What a topic with a stream guarantees:** its messages are kept in order, each has a sequence, and a reader may start after a sequence.
 
@@ -178,7 +180,9 @@ slides:
       message: "Um tópico leva cada mensagem a todos que escutam"
       accent: "todos"
       notes: |-
-        **Um tópico é o subject `topics.<name>`:** quem não está escutando quando uma mensagem é enviada a perde, a não ser que o Mandate diga `jetstream=true`, e então o stream `topic-<name>` a guarda. O dono é um nó da árvore de tenancy; o Mandate é aquele cujo match vale, o mais específico (ADR 0017, #1598), senão o padrão do Reef, a não ser que `--mandate` nomeie outro, e ele fica fixado em `spec.mandate`: um Mandate posterior nunca move o tópico.
+        **Um tópico tem um id e um NAME** (ADR 0039, #2557): o id, `tpc-<10 base32>`, é gerado no create, nunca muda e o nomeia no cluster; o NAME (`orders`) é seu, único sob o dono, então dois donos têm cada um o seu `events`. O mesmo NAME de novo sob um dono é recusado, nomeando o id que ele tem. `get` e `delete` aceitam o id, o path de NAMEs (`getnereus/triton/orders`) ou só o NAME quando um único dono o tem; `list --owner` mostra os de um dono.
+
+        **Um tópico é o subject `topics.<id>`:** quem não está escutando quando uma mensagem é enviada a perde, a não ser que o Mandate diga `jetstream=true`, e então o stream `topic-<id>` a guarda. O dono é um nó da árvore de tenancy; o Mandate é aquele cujo match vale, o mais específico (ADR 0017, #1598), senão o padrão do Reef, a não ser que `--mandate` nomeie outro, e ele fica fixado em `spec.mandate`: um Mandate posterior nunca move o tópico.
 
         **`--max-age` e `--max-bytes` definem o que o stream guarda** (#2070): `spec.maxAge` é uma duração (`30d`, `12h`, `90m`, `45s`) e `spec.maxBytes` um tamanho decimal como o NATS o escreve (`512K`, `16M`, `1G`); ambos são opcionais, ausente significa sem limite, e mudar um deles atualiza o stream. Qualquer um exige `jetstream=true` no Mandate: sem ele o tópico falha, e a condição nomeia o comando que o liga. **O que um tópico com stream garante:** as mensagens são guardadas em ordem, cada uma tem uma sequência, e um leitor pode começar depois de uma sequência.
 
@@ -198,6 +202,7 @@ slides:
           run: "nereus messaging topic get orders"
           output: |-
             Name:             orders
+            Id:               tpc-7k3m9q2x4p
             Organization:     getnereus
             Project:          nereus/triton
             Engine:           nats
@@ -208,11 +213,11 @@ slides:
             Max bytes:        unlimited
             Access:           shared
             Ready:            True
-            Connection:       secret nereus-system/orders-topic (host, port, uri, subject)
+            Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
         - comment: "Remove it"
           run: "nereus messaging topic delete orders"
           output: |-
-            ✓ messaging/topics/orders deleted (deletionPolicy: retain, its messages are kept)
+            ✓ messaging/topics/orders (id tpc-7k3m9q2x4p) deleted (deletionPolicy: retain, its messages are kept)
 
             Next steps:
 
@@ -252,7 +257,7 @@ slides:
           run: "nereus messaging topic apply"
           options: ["--from-file events.yaml"]
           output: |-
-            ✓ messaging/topics/events created
+            ✓ messaging/topics/events created (id tpc-c4h8w1z6tn)
 
             Next steps:
 

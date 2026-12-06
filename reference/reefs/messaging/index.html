@@ -8136,17 +8136,18 @@ Next steps:
 <span class="w">  </span>--project<span class="w"> </span>triton<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--engine<span class="w"> </span>nats
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/topics/orders created (mandate: messaging-nats, nereid: nats)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/topics/orders created (id tpc-7k3m9q2x4p, owner project/triton, mandate messaging-nats, nereid nats)
 
 Next steps:
 
-  nereus messaging topic get orders
+  nereus messaging topic get tpc-7k3m9q2x4p
 </code></pre></div>
 <h3 id="topic-get">topic-get<a class="headerlink" href="#topic-get" title="Permanent link">&para;</a></h3>
 <p>Every detail of one topic.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>get<span class="w"> </span>orders
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Name:             orders
+Id:               tpc-7k3m9q2x4p
 Organization:     getnereus
 Project:          nereus/triton
 Engine:           nats
@@ -8157,7 +8158,7 @@ Max age:          unlimited
 Max bytes:        unlimited
 Access:           shared
 Ready:            True
-Connection:       secret nereus-system/orders-topic (host, port, uri, subject)
+Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
 </code></pre></div>
 <h3 id="topic-apply">topic-apply<a class="headerlink" href="#topic-apply" title="Permanent link">&para;</a></h3>
 <p>The YAML of a topic, written by a dry run.</p>

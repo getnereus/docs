@@ -66,11 +66,11 @@ nereus messaging topic create orders \
 ```
 
 ``` { .text .output title="output" }
-✓ messaging/topics/orders created (mandate: messaging-nats, nereid: nats)
+✓ messaging/topics/orders created (id tpc-7k3m9q2x4p, owner project/triton, mandate messaging-nats, nereid nats)
 
 Next steps:
 
-  nereus messaging topic get orders
+  nereus messaging topic get tpc-7k3m9q2x4p
 ```
 
 ### topic-get
@@ -83,6 +83,7 @@ nereus messaging topic get orders
 
 ``` { .text .output title="output" }
 Name:             orders
+Id:               tpc-7k3m9q2x4p
 Organization:     getnereus
 Project:          nereus/triton
 Engine:           nats
@@ -93,7 +94,7 @@ Max age:          unlimited
 Max bytes:        unlimited
 Access:           shared
 Ready:            True
-Connection:       secret nereus-system/orders-topic (host, port, uri, subject)
+Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
 ```
 
 ### topic-apply
