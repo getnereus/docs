@@ -3824,6 +3824,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#session-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        session-cloud
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7937,6 +7948,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#session-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        session-cloud
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7986,6 +8008,8 @@
   Ending a Session frees its code</li>
 <li><a href="../../../specs/cli/reefs/presentations.html#muted-word"><code>nereus presentations muted-word create Boring</code></a><br>
   A speaker keeps a private list of removed words</li>
+<li><a href="../../../specs/cli/reefs/presentations.html#session-cloud"><code>nereus presentations session cloud golden-paths-2</code></a><br>
+  The room's words, curated and published by the speaker</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="reef-apply">reef-apply<a class="headerlink" href="#reef-apply" title="Permanent link">&para;</a></h3>
@@ -8072,6 +8096,14 @@ platform-day  storytelling  30m   K7Q4  0/24  5m
 Next steps:
 
   nereus presentations muted-word get boring
+</code></pre></div>
+<h3 id="session-cloud">session-cloud<a class="headerlink" href="#session-cloud" title="Permanent link">&para;</a></h3>
+<p>The words of the room's comments and questions, most said first; the ones only the questions said are marked; a word any speaker of the Session muted comes struck through, so its speakers share one curation.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>presentations<span class="w"> </span>session<span class="w"> </span>cloud<span class="w"> </span>golden-paths-2
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>templates 12  golden 9  clear 7  slides 6 (questions)  monorepo 4 (questions)
+removed: boring (muted), pricing
+published: no
 </code></pre></div>
 
 

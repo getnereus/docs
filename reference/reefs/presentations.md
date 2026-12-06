@@ -13,6 +13,7 @@ The first slice: a deck kept by the platform, and a Session a phone drives and a
 - [`nereus presentations session get platform-day`](../../specs/cli/reefs/presentations.html#session-get) A Session shows its step and its link
 - [`nereus presentations session list`](../../specs/cli/reefs/presentations.html#list-delete) Ending a Session frees its code
 - [`nereus presentations muted-word create Boring`](../../specs/cli/reefs/presentations.html#muted-word) A speaker keeps a private list of removed words
+- [`nereus presentations session cloud golden-paths-2`](../../specs/cli/reefs/presentations.html#session-cloud) The room's words, curated and published by the speaker
 
 ## Examples
 
@@ -153,4 +154,18 @@ nereus presentations muted-word create Boring
 Next steps:
 
   nereus presentations muted-word get boring
+```
+
+### session-cloud
+
+The words of the room's comments and questions, most said first; the ones only the questions said are marked; a word any speaker of the Session muted comes struck through, so its speakers share one curation.
+
+```bash
+nereus presentations session cloud golden-paths-2
+```
+
+``` { .text .output title="output" }
+templates 12  golden 9  clear 7  slides 6 (questions)  monorepo 4 (questions)
+removed: boring (muted), pricing
+published: no
 ```

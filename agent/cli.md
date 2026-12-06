@@ -176,13 +176,14 @@ nereus config set check_interval 24h
 | `-O` | `--orange`, `--organization` |
 | `-p` | `--param`, `--profile` |
 | `-P` | `--ingress-port`, `--path`, `--publish` |
-| `-r` | `--red`, `--reef`, `--refresh`, `--repository` |
-| `-R` | `--ready`, `--ref` |
+| `-r` | `--red`, `--reef`, `--refresh`, `--remove`, `--repository` |
+| `-R` | `--ready`, `--ref`, `--restore` |
 | `-q` | `--queue` |
 | `-s` | `--check-slo`, `--scope`, `--session`, `--skip`, `--sort-by`, `--subject` |
 | `-S` | `--set` |
 | `-t` | `--timeout`, `--title`, `--tolerance`, `--topic` |
 | `-T` | `--target`, `--to`, `--type` |
+| `-U` | `--unpublish` |
 | `-u` | `--public-url`, `--url`, `--user` |
 | `-v` | `--show-requests` |
 | `-w` | `--owner`, `--wait`, `--waiting` |

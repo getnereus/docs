@@ -320,3 +320,55 @@ slides:
       accent: "uma lista privada"
       notes: |-
         **Um MutedWord é uma palavra, guardada com quem apresenta e não com uma palestra** (#2787, parte da #2731). O nome é um id aleatório (`mwd-...`, ADR 0039) e `spec.name` a palavra, em Unicode NFC e minúscula, uma palavra de 1 a 40 caracteres; a mesma palavra de duas pessoas são dois objetos. **Só o dono lê ou escreve**, como o token da pessoa diz, pela API: a palavra de outra pessoa responde "não existe", como uma que falta. `create`, `apply` e `delete` aceitam `--dry-run` (ADR 0013).
+
+  - name: session-cloud
+    act: show
+    topic: "presentations session cloud"
+    status: built
+    issue: 2788
+    message: "The room's words, curated and published by the speaker"
+    accent: "curated and published"
+    terminal:
+      steps:
+        - comment: "The words of the room's comments and questions, most said first; the ones only the questions said are marked; a word any speaker of the Session muted comes struck through, so its speakers share one curation"
+          run: "nereus presentations session cloud golden-paths-2"
+          output: |-
+            templates 12  golden 9  clear 7  slides 6 (questions)  monorepo 4 (questions)
+            removed: boring (muted), pricing
+            published: no
+        - comment: "Only the words of the questions"
+          run: "nereus presentations session cloud golden-paths-2"
+          options: ["--source questions"]
+          output: |-
+            slides 6  monorepo 4  templates 3
+            removed: boring (muted), pricing
+            published: no
+        - comment: "Remove a word: it joins your muted words, so your next clouds start without it"
+          run: "nereus presentations session cloud golden-paths-2"
+          options: ["--remove pricing"]
+          output: |-
+            removed: pricing
+        - comment: "Bring it back, a muted one too: it leaves your muted words"
+          run: "nereus presentations session cloud golden-paths-2"
+          options: ["--restore pricing"]
+          output: |-
+            restored: pricing
+        - comment: "Show it to the room, on the follow page and the projector"
+          run: "nereus presentations session cloud golden-paths-2"
+          options: ["--publish"]
+          output: |-
+            published: yes, on the follow page and the projector
+        - comment: "Take it down"
+          run: "nereus presentations session cloud golden-paths-2"
+          options: ["--unpublish"]
+          output: |-
+            published: no
+    dependsOn: [muted-word, session-create]
+    notes: |-
+      **The cloud is the Session's, and only the speaker curates it** (#2788, part of #2731). leagore splits the room's comments and questions into words (Unicode letters and digits, two letters at least, lowercase, the stop words of pt-BR and English left out, a word counted once per comment or question) and keeps what the speaker removed and whether it is published beside `sharing` and `thermometer`. **The room reads nothing until `--publish`:** then its state carries the curated words and how many were removed, never which ones, and a word removed afterwards leaves the next state at once. The words of the MutedWord lists of the Session's speakers (#2787) arrive removed and stay on the `removed:` line, marked `(muted)`. Behind the feature `presentations-cloud` of the API, off until switched on. `--remove`, `--restore`, `--publish` and `--unpublish` take `--dry-run` (ADR 0013).
+    pt:
+      topic: "presentations session cloud"
+      message: "As palavras da sala, curadas e publicadas por quem apresenta"
+      accent: "curadas e publicadas"
+      notes: |-
+        **A nuvem é da Session, e só quem apresenta a cura** (#2788, parte da #2731). O leagore separa os comentários e as perguntas da sala em palavras (letras e dígitos Unicode, ao menos duas letras, minúsculas, sem as stop words do pt-BR e do inglês, uma palavra contada uma vez por comentário ou pergunta) e guarda o que foi removido e se está publicada, ao lado de `sharing` e `thermometer`. **A sala não lê nada até o `--publish`:** então o estado leva as palavras curadas e quantas foram removidas, nunca quais, e uma palavra removida depois sai do estado seguinte na hora. As palavras das listas de MutedWord de quem apresenta a Session (#2787) chegam removidas e ficam na linha `removed:`, marcadas `(muted)`. Atrás da feature `presentations-cloud` da API, desligada até ser ligada. `--remove`, `--restore`, `--publish` e `--unpublish` aceitam `--dry-run` (ADR 0013).
