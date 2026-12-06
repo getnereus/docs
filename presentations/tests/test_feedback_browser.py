@@ -9,7 +9,7 @@ is invented. Skips with no browser."""
 import json
 
 import pytest
-from test_drive_browser import BASE, LANGS, WIDTHS, chromium, fits, opened
+from test_drive_browser import BASE, LANGS, WIDTHS, chromium, fits, opened, shots
 from test_follow_browser import CODE, LISTENER, frame
 from test_questions_browser import FOLLOW, Asking, follower
 
@@ -285,3 +285,60 @@ def test_the_rating_folds_when_the_speaker_moves_back_and_its_line_opens_it_agai
       browser.close()
   finally:
     stand.close()
+
+
+AFTER = ".after-line, .after .nk-section, .after .see-all, .after-summary, .after-last"
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_an_ended_session_shows_feedback_and_questions_as_sections_above_the_deck(tmp_path, lang):
+  """#2778: an ended Session opens with its state line, Feedback (the average and the count) and Questions (the count and
+  the last one) as sections, then Read-only, on the buttons' screen and above the deck on the engine's, which keeps a whole
+  view's height and is reached by scrolling. Every part inside the screen and uncut at 340 to 412 px; See all opens the
+  audience sheet, Feedback first. DRIVE_SHOTS keeps the engine's screen at 390x844, dark and light."""
+  sync_api = pytest.importorskip("playwright.sync_api")
+  (tmp_path / "buttons").mkdir()
+  (tmp_path / "engine").mkdir()
+  stand = Rating(tmp_path / "buttons")
+  staged = Rating(tmp_path / "engine", engine=True)
+  for each in (stand, staged):
+    each.rated["3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f"] = {"rating": 4, "comment": "Clear and short. The example helped."}
+    each.rated["8d7c6b5a-4f3e-4d2c-8b1a-0f9e8d7c6b5a"] = {"rating": 5, "comment": None}
+  summary = "4.5 of 5 · 2 answers" if lang == "en" else "4,5 de 5 · 2 respostas"
+  try:
+    with sync_api.sync_playwright() as playwright:
+      browser = chromium(playwright)
+      for width in WIDTHS:
+        for screen in (stand, staged):
+          page = browser.new_context(viewport={"width": width, "height": 844}).new_page()
+          page.add_init_script(LISTENER)
+          opened(page, screen, lang, width, kit=True)
+          page.locator("[data-role=session]").first.click()
+          rated = page.locator("[data-role=after-feedback-summary]")
+          rated.wait_for(state="visible", timeout=7000)
+          page.wait_for_function(f"() => document.querySelector('nereus-presentations-drive').shadowRoot.querySelector('[data-role=after-feedback-summary]').textContent === {json.dumps(summary)}", timeout=7000)
+          assert page.locator("[data-role=after-line]").inner_text().startswith("Ended" if lang == "en" else "Encerrada")
+          assert page.locator("[data-role=after-readonly]").is_visible()
+          fits(page, AFTER)
+          if screen is staged:
+            after = page.locator("[data-role=after]").bounding_box()
+            deck = page.locator("[data-role=deck]")
+            deck.scroll_into_view_if_needed()
+            box = deck.bounding_box()
+            assert box["height"] >= 24 * 16 - 1, box
+            assert box["y"] >= page.locator("[data-role=after]").bounding_box()["y"] + after["height"] - 1, (after, box)
+            if lang == "en" and width == 390 and shots():
+              for scheme in ("dark", "light"):
+                page.emulate_media(color_scheme=scheme)
+                page.evaluate("() => window.scrollTo(0, 0)")
+                page.locator("[data-role=after]").scroll_into_view_if_needed()
+                page.wait_for_timeout(300)
+                page.screenshot(path=str(shots() / f"ended-session-390x844-{scheme}.png"))
+          page.locator("[data-role=after-feedback-all]").click()
+          page.locator("[data-role=feedback-summary]").wait_for(state="visible", timeout=5000)
+          assert page.evaluate("window.__csp") == []
+          page.context.close()
+      browser.close()
+  finally:
+    stand.close()
+    staged.close()
