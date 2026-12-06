@@ -1878,8 +1878,8 @@ def test_the_wall_opens_from_a_wide_list_with_six_numbers_and_the_tiles_in_order
     ["environments now", "going up", "ready", "deleting", "Workloads failing", "avg time to Ready · 24h"])
   expect(page.locator("#wall-tiles .wall-tile-name")).to_have_text(["shop-dev", "pr-2291", "old-pr", "staging", "billing-dev"])
   expect(page.locator("#wall-tiles .wall-tile").first).to_have_attribute("data-state", "failing")
-  expect(page.locator("#wall-tiles .wall-tile-big").first).to_contain_text("3/4")
-  expect(page.locator("#wall-tiles .wall-tile-big").first).to_contain_text("1 failing")
+  expect(page.locator("#wall-tiles .wall-stats").first).to_contain_text("3/4")
+  expect(page.locator("#wall-tiles .wall-stats").first).to_contain_text("1 failing")
   expect(page.locator("#wall-more")).to_be_hidden()
   assert page.locator("#env-wall").bounding_box() == {"x": 0, "y": 0, "width": 1920, "height": 1080}
   shot(page, "environments-wall-1080")
@@ -1937,6 +1937,116 @@ def test_nothing_on_the_wall_is_cut(portal_page, locale, size):
   page.goto(page.stand.url + "/#/wall/environments")
   wall(page)
   fits(page)
-  shown = "#env-wall .wall-number span, #env-wall .wall-number b, #env-wall .wall-tile-line, #env-wall .wall-tile-big, #env-wall .wall-head b, #env-wall [role=tab]"
+  shown = "#env-wall .wall-number span, #env-wall .wall-number b, #env-wall .wall-tile-line, #env-wall .wall-stats, #env-wall .wall-head b, #env-wall [role=tab]"
   cut = page.evaluate("(shown) => [...document.querySelectorAll(shown)].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)", shown)
   assert cut == []
+
+
+# #2815: the wall fills the screen. The tiles' grid follows how many Environments there are, and a bigger tile shows more.
+WALL_GRIDS = {1: (1, 1, "xl", 1), 2: (2, 1, "l", 2), 4: (2, 2, "m", 4), 6: (3, 2, "m", 6), 9: (4, 2, "s", 8)}
+# Per tile: how many numbers (Workloads ready, nodes, CPU, memory) it shows as stats, and whether it has the one-line meter.
+WALL_STATS = {"xl": (4, False), "l": (4, False), "m": (2, False), "s": (1, True)}
+
+
+def wall_api(count, workloads=True):
+  """`count` live Environments, the first with a failing Workload, each with its health (nodes, CPU, memory) from signals."""
+  names = [f"env-{n}" for n in range(count)]
+  items = [environment(name) for name in names]
+  found = [workload(name, "web") for name in names] + ([workload(names[0], "api", "Failed", "CrashLoopBackOff")] if names else [])
+  health = {"state": "healthy", "reason": None, "nodes": {"ready": 1, "total": 1}, "pending": 0,
+            "cpu": {"requested": 1.64, "capacity": 4, "ratio": 0.41, "source": "nodes"}, "memory": {"requested": 3.7e9, "capacity": 1e10, "ratio": 0.37, "source": "nodes"}}
+  signals = {f"/v1/environment/environments/{name}/signals": (200, {"workloads": {}, "health": health, "kubernetes": None}) for name in names}
+  return {"/v1/environment/environments": (200, {"items": items}), "/v1/environment/workloads": (200, {"items": found if workloads else []}), **signals}
+
+
+def wall_at(opened, count, size=(1920, 1080), locale="en-US", workloads=True):
+  page = opened([], width=size[0], height=size[1], locale=locale, api=wall_api(count, workloads))
+  page.locator("#status-rows:not([hidden]), #status-empty:not([hidden]), #status-error:not([hidden])").wait_for()
+  page.goto(page.stand.url + "/#/wall/environments")
+  page.locator("#env-wall:not([hidden]) .wall-tile").first.wait_for()
+  # The health comes after the rows (a failure leaves them without): wait until each Environment's signals were asked.
+  for _ in range(100):
+    if sum(1 for path in page.stand.asked if path.endswith("/signals")) >= min(count, 40):
+      break
+    page.wait_for_timeout(50)
+  page.wait_for_timeout(300)
+  return page
+
+
+def boxes(page):
+  """The canvas, the numbers, the tiles' list and the tiles, in canvas units (the scaling undone)."""
+  return page.evaluate("""() => {
+    const canvas = document.getElementById("wall-canvas").getBoundingClientRect();
+    const scale = canvas.width / 1600;
+    const of = (e) => { const b = e.getBoundingClientRect(); return { x: (b.x - canvas.x) / scale, y: (b.y - canvas.y) / scale, w: b.width / scale, h: b.height / scale }; };
+    const more = document.getElementById("wall-more");
+    return { numbers: of(document.getElementById("wall-numbers")), list: of(document.getElementById("wall-tiles")),
+             tiles: [...document.querySelectorAll("#wall-tiles .wall-tile")].map(of), more: more.hidden ? null : of(more) };
+  }""")
+
+
+@pytest.mark.parametrize("locale", ["en-US", "pt-BR"])
+@pytest.mark.parametrize("size", [(1920, 1080), (1280, 720)])
+@pytest.mark.parametrize("count", sorted(WALL_GRIDS))
+def test_the_wall_s_grid_follows_how_many_environments_and_the_tiles_fill_the_area(portal_page, count, size, locale):
+  """#2815: 1 is 1x1, 2 is 2x1, 3-4 is 2x2, 5-6 is 3x2, 7+ is 4x2 and "+ N more"; the tiles fill the area under the numbers
+  down to the canvas's bottom, nothing is cut, and there is no empty slot."""
+  opened, expect = portal_page
+  cols, rows, tile_size, shown = WALL_GRIDS[count]
+  page = wall_at(opened, count, size, locale)
+  fits(page)
+  grid = page.locator("#wall-tiles")
+  expect(grid).to_have_attribute("data-cols", str(cols))
+  expect(grid).to_have_attribute("data-rows", str(rows))
+  expect(grid).to_have_attribute("data-size", tile_size)
+  expect(page.locator("#wall-tiles > li")).to_have_count(shown)
+  expect(page.locator("#wall-tiles .wall-tile")).to_have_count(shown)
+  found = boxes(page)
+  assert len(found["tiles"]) == shown
+  assert found["list"]["y"] >= found["numbers"]["y"] + found["numbers"]["h"]
+  assert found["list"]["y"] - (found["numbers"]["y"] + found["numbers"]["h"]) < 20
+  assert found["list"]["y"] + found["list"]["h"] > 900 - 40
+  assert found["list"]["x"] < 40 and found["list"]["x"] + found["list"]["w"] > 1600 - 40
+  # The tiles cover the list: its first tile at its top left, its last row at its bottom, in `cols` columns and `rows` rows.
+  assert len({round(each["x"]) for each in found["tiles"]}) == min(cols, shown)
+  assert len({round(each["y"]) for each in found["tiles"]}) == min(rows, -(-shown // cols))
+  assert max(each["y"] + each["h"] for each in found["tiles"]) <= found["list"]["y"] + found["list"]["h"] + 1
+  if shown == cols * rows:
+    assert abs(max(each["y"] + each["h"] for each in found["tiles"]) - (found["list"]["y"] + found["list"]["h"])) < 2
+  if count > 8:
+    expect(page.locator("#wall-more")).to_have_text("+ 1 more" if locale == "en-US" else "+ 1 outros")
+    assert found["more"]["y"] >= found["list"]["y"] + found["list"]["h"] - 1 and found["more"]["y"] + found["more"]["h"] <= 900
+  else:
+    expect(page.locator("#wall-more")).to_be_hidden()
+  cut = page.evaluate("""() => [...document.querySelectorAll("#wall-tiles .wall-tile, #wall-tiles .wall-tile *")]
+    .filter((e) => e.scrollWidth > e.clientWidth + 1 || (e.classList.contains("wall-tile") && e.scrollHeight > e.clientHeight + 1)).map((e) => e.className + ": " + e.textContent)""")
+  assert cut == []
+  # Every tile says its failing Workloads, at every size; the stats a size shows.
+  first = page.locator("#wall-tiles .wall-tile").first
+  expect(first).to_contain_text("1 failing" if locale == "en-US" else "1 falhando")
+  stats, meter = WALL_STATS[tile_size]
+  expect(first.locator(".wall-stat")).to_have_count(stats)
+  expect(first.locator(".wall-tile-meter")).to_have_count(1 if meter else 0)
+  expect(first).to_contain_text("1/2")
+  if stats >= 2:
+    expect(first).to_contain_text("1/1")
+  if stats == 4:
+    expect(first).to_contain_text("41%")
+    expect(first).to_contain_text("37%")
+  if meter:
+    expect(first.locator(".wall-tile-meter")).to_have_text("nodes 1/1 · cpu 41% · mem 37%")
+  expect(page.locator("#wall-tiles .wall-tile-empty, #wall-tiles [data-empty]")).to_have_count(0)
+  if (count, size, locale) in [(1, (1920, 1080), "en-US"), (4, (1920, 1080), "en-US"), (9, (1920, 1080), "en-US")]:
+    shot(page, f"environments-wall-fills-{count}")
+
+
+def test_the_wall_with_one_environment_and_no_workloads_only_says_there_are_none(portal_page):
+  """#2815: no command, only "No Workloads yet", in the tile's middle."""
+  opened, expect = portal_page
+  page = wall_at(opened, 1, workloads=False)
+  tile = page.locator("#wall-tiles .wall-tile")
+  expect(tile).to_have_count(1)
+  expect(tile).to_contain_text("No Workloads yet")
+  expect(tile).not_to_contain_text("nereus ")
+  expect(tile.locator("code")).to_have_count(0)
+  expect(tile.locator(".wall-tile-none")).to_have_text("No Workloads yet")
