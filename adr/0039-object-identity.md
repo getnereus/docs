@@ -155,6 +155,8 @@ The NATS subject comes from the id because no person types it: the apps read it 
 
 **Reef, Nereid, Mandate and User stay instance-wide** (owner, 2026-12-02), and keep `metadata.name` as their NAME, with no id, no claim and no rename: they are the platform's mechanism, a User's name is in its tokens and in OpenFGA, and ADR 0011 already makes Nereid names global. **Machine is unique per User:** its parent is its User, so `ana/laptop` and `bruno/laptop` coexist (amending ADR 0032).
 
+**The platform's own tree keeps its names** (owner, 2026-12-06, #2803): the Organization `getnereus` and every node under it (`nereus`, `nereids`, `audit`, `platform`...), the tree `init` applies from `tenancy/`, keep their NAME as `metadata.name`, with `spec.name`, the label `getnereus.dev/platform` and a `NameClaim` like any node, so no tenant takes their NAMEs. The platform's code and its Nereids' RBAC name them (`owner: {kind: Project, name: nereids}`, `resourceNames: [nereids]`); giving them ids would make every Nereid resolve them on each pass and read the whole tree. A tenant's node named like one of them gets an id: only the platform's tree is exempt.
+
 Kinds whose name the server makes today (a Delivery's `<workload>-<environment>`, a Notification's `n-<date>-<n>`, a Subscription's random name, a usage window's hash, a Member's `<team>.<member>`) take the id when their reef is ported, each in its own step-5 sub-issue.
 
 ### What stays redundant for now

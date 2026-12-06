@@ -61,7 +61,7 @@ nereus tenancy organization create example
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/organizations/example created
+✓ tenancy/organizations/example created (id org-4p7k3m9q2x)
 
 Next steps:
 
@@ -79,7 +79,7 @@ nereus tenancy project create shop \
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/organizations/example/projects/shop created
+✓ tenancy/organizations/example/projects/shop created (id prj-c4h8w1z6tn)
 
 Next steps:
 
@@ -96,7 +96,7 @@ nereus tenancy project create checkout \
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/organizations/example/projects/shop/projects/checkout created
+✓ tenancy/organizations/example/projects/shop/projects/checkout created (id prj-q2x4p7k3m9)
 
 Next steps:
 
@@ -112,14 +112,14 @@ nereus tenancy project list
 ```
 
 ``` { .text .output title="output" }
-ORGANIZATION  PROJECT         REPOSITORY
-example       shop            https://github.com/example/shop
-example       shop/checkout   -
-getnereus     nereus          https://github.com/getnereus/nereus
-getnereus     nereus/core     -
-getnereus     nereus/docs     -
-getnereus     nereus/nereids  -
-getnereus     nereus/triton   -
+ORGANIZATION  PROJECT         ID              REPOSITORY
+example       shop            prj-c4h8w1z6tn  https://github.com/example/shop
+example       shop/checkout   prj-q2x4p7k3m9  -
+getnereus     nereus          prj-7k3m9q2x4p  https://github.com/getnereus/nereus
+getnereus     nereus/core     prj-m9q2x4p7k3  -
+getnereus     nereus/docs     prj-x4p7k3m9q2  -
+getnereus     nereus/nereids  prj-3m9q2x4p7k  -
+getnereus     nereus/triton   prj-9q2x4p7k3m  -
 ```
 
 ### project-get
@@ -132,9 +132,10 @@ nereus tenancy project get checkout
 
 ``` { .text .output title="output" }
 Name:        checkout
+ID:          prj-q2x4p7k3m9
 Kind:        Project
 Path:        tenancy/organizations/example/projects/shop/projects/checkout
-Parent:      project/shop
+Parent:      project/example/shop
 Boundary:    organization/example
 Repository:  -
 ```

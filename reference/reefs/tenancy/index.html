@@ -8131,7 +8131,7 @@ tenancy  core        0.1.0    Ready   2m
 <p>The kind with the boundary annotation takes no parent.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>organization<span class="w"> </span>create<span class="w"> </span>example
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example created
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example created (id org-4p7k3m9q2x)
 
 Next steps:
 
@@ -8143,7 +8143,7 @@ Next steps:
 <span class="w">  </span>--parent<span class="w"> </span>organization/example<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--repository<span class="w"> </span>https://github.com/example/shop
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop created
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop created (id prj-c4h8w1z6tn)
 
 Next steps:
 
@@ -8154,7 +8154,7 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>create<span class="w"> </span>checkout<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--parent<span class="w"> </span>project/shop
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop/projects/checkout created
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop/projects/checkout created (id prj-q2x4p7k3m9)
 
 Next steps:
 
@@ -8164,23 +8164,24 @@ Next steps:
 <p>One row per Project, in the tree's order.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ORGANIZATION  PROJECT         REPOSITORY
-example       shop            https://github.com/example/shop
-example       shop/checkout   -
-getnereus     nereus          https://github.com/getnereus/nereus
-getnereus     nereus/core     -
-getnereus     nereus/docs     -
-getnereus     nereus/nereids  -
-getnereus     nereus/triton   -
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ORGANIZATION  PROJECT         ID              REPOSITORY
+example       shop            prj-c4h8w1z6tn  https://github.com/example/shop
+example       shop/checkout   prj-q2x4p7k3m9  -
+getnereus     nereus          prj-7k3m9q2x4p  https://github.com/getnereus/nereus
+getnereus     nereus/core     prj-m9q2x4p7k3  -
+getnereus     nereus/docs     prj-x4p7k3m9q2  -
+getnereus     nereus/nereids  prj-3m9q2x4p7k  -
+getnereus     nereus/triton   prj-9q2x4p7k3m  -
 </code></pre></div>
 <h3 id="project-get">project-get<a class="headerlink" href="#project-get" title="Permanent link">&para;</a></h3>
 <p>The path climbs spec.parent to the root.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>get<span class="w"> </span>checkout
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Name:        checkout
+ID:          prj-q2x4p7k3m9
 Kind:        Project
 Path:        tenancy/organizations/example/projects/shop/projects/checkout
-Parent:      project/shop
+Parent:      project/example/shop
 Boundary:    organization/example
 Repository:  -
 </code></pre></div>

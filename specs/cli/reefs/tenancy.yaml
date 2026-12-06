@@ -137,7 +137,7 @@ slides:
         - comment: "The kind with the boundary annotation takes no parent"
           run: "nereus tenancy organization create example"
           output: |-
-            ✓ tenancy/organizations/example created
+            ✓ tenancy/organizations/example created (id org-4p7k3m9q2x)
 
             Next steps:
 
@@ -168,7 +168,7 @@ slides:
           run: "nereus tenancy project create shop"
           options: ["--parent organization/example", "--repository https://github.com/example/shop"]
           output: |-
-            ✓ tenancy/organizations/example/projects/shop created
+            ✓ tenancy/organizations/example/projects/shop created (id prj-c4h8w1z6tn)
 
             Next steps:
 
@@ -199,7 +199,7 @@ slides:
           run: "nereus tenancy project create checkout"
           options: ["--parent project/shop"]
           output: |-
-            ✓ tenancy/organizations/example/projects/shop/projects/checkout created
+            ✓ tenancy/organizations/example/projects/shop/projects/checkout created (id prj-q2x4p7k3m9)
 
             Next steps:
 
@@ -236,14 +236,14 @@ slides:
         - comment: "One row per Project, in the tree's order"
           run: "nereus tenancy project list"
           output: |-
-            ORGANIZATION  PROJECT         REPOSITORY
-            example       shop            https://github.com/example/shop
-            example       shop/checkout   -
-            getnereus     nereus          https://github.com/getnereus/nereus
-            getnereus     nereus/core     -
-            getnereus     nereus/docs     -
-            getnereus     nereus/nereids  -
-            getnereus     nereus/triton   -
+            ORGANIZATION  PROJECT         ID              REPOSITORY
+            example       shop            prj-c4h8w1z6tn  https://github.com/example/shop
+            example       shop/checkout   prj-q2x4p7k3m9  -
+            getnereus     nereus          prj-7k3m9q2x4p  https://github.com/getnereus/nereus
+            getnereus     nereus/core     prj-m9q2x4p7k3  -
+            getnereus     nereus/docs     prj-x4p7k3m9q2  -
+            getnereus     nereus/nereids  prj-3m9q2x4p7k  -
+            getnereus     nereus/triton   prj-9q2x4p7k3m  -
     dependsOn: [project-nested]
     notes: |-
       **The columns are the Project, its parent as `Kind/name` and the kind's string fields** (#569's recommendation), here its repository: a full path would make the table as wide as the tree is deep. The rows go in the tree's order, parents before children and siblings by name.
@@ -266,9 +266,10 @@ slides:
           run: "nereus tenancy project get checkout"
           output: |-
             Name:        checkout
+            ID:          prj-q2x4p7k3m9
             Kind:        Project
             Path:        tenancy/organizations/example/projects/shop/projects/checkout
-            Parent:      project/shop
+            Parent:      project/example/shop
             Boundary:    organization/example
             Repository:  -
     dependsOn: [project-nested]

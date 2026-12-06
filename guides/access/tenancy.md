@@ -18,7 +18,7 @@ nereus tenancy organization create example
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/organizations/example created
+✓ tenancy/organizations/example created (id org-4p7k3m9q2x)
 
 Next steps:
 
@@ -36,7 +36,7 @@ nereus tenancy project create shop \
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/organizations/example/projects/shop created
+✓ tenancy/organizations/example/projects/shop created (id prj-c4h8w1z6tn)
 
 Next steps:
 
@@ -52,7 +52,7 @@ nereus tenancy project create checkout --parent project/shop
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/organizations/example/projects/shop/projects/checkout created
+✓ tenancy/organizations/example/projects/shop/projects/checkout created (id prj-q2x4p7k3m9)
 
 Next steps:
 

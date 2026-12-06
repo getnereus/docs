@@ -7954,7 +7954,7 @@
 <p><a href="../../../specs/cli/reefs/tenancy.html#organization-create"><code>nereus tenancy organization create</code></a> makes the top of a tree, its boundary.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>organization<span class="w"> </span>create<span class="w"> </span>example
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example created
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example created (id org-4p7k3m9q2x)
 
 Next steps:
 
@@ -7966,7 +7966,7 @@ Next steps:
 <span class="w">  </span>--parent<span class="w"> </span>organization/example<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--repository<span class="w"> </span>https://github.com/example/shop
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop created
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop created (id prj-c4h8w1z6tn)
 
 Next steps:
 
@@ -7976,7 +7976,7 @@ Next steps:
 <p>A Project can sit under another <a href="../../../specs/cli/reefs/tenancy.html#project-nested">Project</a>. A parent that does not exist is refused, and nothing is written.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>create<span class="w"> </span>checkout<span class="w"> </span>--parent<span class="w"> </span>project/shop
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop/projects/checkout created
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop/projects/checkout created (id prj-q2x4p7k3m9)
 
 Next steps:
 
