@@ -1843,3 +1843,100 @@ def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
   environments(page)
   expect(page.locator("#env-mode [data-mode='manual']")).to_have_attribute("aria-pressed", "true")
   shot(page, "environments-manual")
+
+
+# The Environments wall (#2738, spec 0014's glass wall): a full-screen view for a TV at #/wall/environments, a fixed
+# 1600 x 900 canvas scaled to the window, with its tabs, the Overview's six numbers and up to eight tiles.
+def wall(page):
+  page.locator("#env-wall:not([hidden]) .wall-tile").first.wait_for()
+  return page
+
+
+def fits(page):
+  """The canvas inside the window, as large as the window lets it be."""
+  box = page.locator("#wall-canvas").bounding_box()
+  width, height = page.viewport_size["width"], page.viewport_size["height"]
+  scale = min(width / 1600, height / 900)
+  assert box["x"] >= 0 and box["y"] >= 0 and box["x"] + box["width"] <= width + 1 and box["y"] + box["height"] <= height + 1
+  assert abs(box["width"] - 1600 * scale) < 2 and abs(box["height"] - 900 * scale) < 2
+
+
+def test_the_wall_opens_from_a_wide_list_with_six_numbers_and_the_tiles_in_order(portal_page):
+  """#2738: the list on a wide window has a button to the wall; the wall opens on Overview: environments now, going up,
+  Ready, deleting, Workloads failing and a dash for the average time to Ready; the tiles failing first, then going up,
+  deleting and Ready, each with its Workloads ready over all; a tap on a tile opens that Environment."""
+  opened, expect = portal_page
+  page = environments(home(opened([], width=1920, height=1080, api=deleting_too())))
+  page.locator("#env-wall-open").click()
+  wall(page)
+  assert at_hash(page) == "#/wall/environments"
+  fits(page)
+  expect(page.locator("#wall-tabs [role=tab]")).to_have_text(["Live", "Overview", "History"])
+  expect(page.locator("#wall-tabs [role=tab]").nth(1)).to_have_attribute("aria-selected", "true")
+  expect(page.locator("#wall-numbers .wall-number b")).to_have_text(["5", "1", "2", "1", "1", "—"])
+  expect(page.locator("#wall-numbers .wall-number span")).to_have_text(
+    ["environments now", "going up", "ready", "deleting", "Workloads failing", "avg time to Ready · 24h"])
+  expect(page.locator("#wall-tiles .wall-tile-name")).to_have_text(["shop-dev", "pr-2291", "old-pr", "staging", "billing-dev"])
+  expect(page.locator("#wall-tiles .wall-tile").first).to_have_attribute("data-state", "failing")
+  expect(page.locator("#wall-tiles .wall-tile-big").first).to_contain_text("3/4")
+  expect(page.locator("#wall-tiles .wall-tile-big").first).to_contain_text("1 failing")
+  expect(page.locator("#wall-more")).to_be_hidden()
+  assert page.locator("#env-wall").bounding_box() == {"x": 0, "y": 0, "width": 1920, "height": 1080}
+  shot(page, "environments-wall-1080")
+  page.locator("#wall-tiles .wall-tile").first.click()
+  expect(page.locator("#env-wall")).to_be_hidden()
+  assert at_hash(page) == "#/environments/shop-dev"
+
+
+def test_the_wall_s_live_and_history_say_they_are_coming_and_more_than_eight_say_how_many(portal_page):
+  """#2738: until #2739 and #2743, Live and History say in one line that they are coming; past eight Environments the
+  wall shows the first eight and "+ N more"."""
+  opened, expect = portal_page
+  page = home(opened([], width=1280, height=720, api=expired_and_rejected(count=7)))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  fits(page)
+  expect(page.locator("#wall-tiles .wall-tile")).to_have_count(8)
+  expect(page.locator("#wall-more")).to_have_text("+ 3 more")
+  tabs = page.locator("#wall-tabs [role=tab]")
+  tabs.nth(0).click()
+  expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
+  expect(page.locator("#wall-soon")).to_contain_text("#2739")
+  expect(page.locator("#wall-overview")).to_be_hidden()
+  tabs.nth(2).click()
+  expect(page.locator("#wall-soon")).to_contain_text("#2743")
+  tabs.nth(1).click()
+  expect(page.locator("#wall-overview")).to_be_visible()
+  shot(page, "environments-wall-720")
+
+
+def test_the_wall_goes_full_screen_and_back_and_a_phone_has_no_button_to_it(portal_page):
+  """#2738: the full-screen button puts the wall's frame in full screen and says how to leave; a phone's list has no
+  button to the wall."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, api=ENVIRONMENTS))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  button = page.locator("#wall-full")
+  expect(button).to_have_attribute("aria-pressed", "false")
+  button.click()
+  expect(button).to_have_attribute("aria-pressed", "true")
+  assert page.evaluate("document.fullscreenElement && document.fullscreenElement.id") == "env-wall"
+  button.click()
+  expect(button).to_have_attribute("aria-pressed", "false")
+  phone = environments(home(opened([], width=390, api=ENVIRONMENTS)))
+  expect(phone.locator("#env-wall-open")).to_be_hidden()
+
+
+@pytest.mark.parametrize("locale", ["en-US", "pt-BR"])
+@pytest.mark.parametrize("size", [(1920, 1080), (1280, 720)])
+def test_nothing_on_the_wall_is_cut(portal_page, locale, size):
+  """#2738: every label of the numbers and the tiles fits its box, in both languages, at both sizes."""
+  opened, expect = portal_page
+  page = home(opened([], width=size[0], height=size[1], locale=locale, api=deleting_too()))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  fits(page)
+  shown = "#env-wall .wall-number span, #env-wall .wall-number b, #env-wall .wall-tile-line, #env-wall .wall-tile-big, #env-wall .wall-head b, #env-wall [role=tab]"
+  cut = page.evaluate("(shown) => [...document.querySelectorAll(shown)].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)", shown)
+  assert cut == []
