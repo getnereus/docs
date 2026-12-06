@@ -3293,6 +3293,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#hold-create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hold-create
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#hold-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3330,6 +3341,17 @@
     <span class="md-ellipsis">
       
         hold-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#export-create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export-create
       
     </span>
   </a>
@@ -7872,6 +7894,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#hold-create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hold-create
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#hold-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7909,6 +7942,17 @@
     <span class="md-ellipsis">
       
         hold-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#export-create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export-create
       
     </span>
   </a>
@@ -7994,6 +8038,8 @@
   list shows who keeps the trail and how far it goes</li>
 <li><a href="../../../specs/cli/reefs/audit.html#trail-get"><code>nereus audit trail get default</code></a><br>
   get shows one Trail in the same columns</li>
+<li><a href="../../../specs/cli/reefs/audit.html#hold-create"><code>nereus audit hold create case-0001</code></a><br>
+  create asks for a period to be kept, with no file to write</li>
 <li><a href="../../../specs/cli/reefs/audit.html#hold-apply"><code>nereus audit hold apply</code></a><br>
   apply asks for a period to be kept beyond the retention</li>
 <li><a href="../../../specs/cli/reefs/audit.html#hold-list"><code>nereus audit hold list</code></a><br>
@@ -8002,6 +8048,8 @@
   get shows one Hold, why it is kept and what its Nereid says</li>
 <li><a href="../../../specs/cli/reefs/audit.html#hold-delete"><code>nereus audit hold delete case-0001</code></a><br>
   delete ends the Hold, never a line of the trail</li>
+<li><a href="../../../specs/cli/reefs/audit.html#export-create"><code>nereus audit export create q1-2026</code></a><br>
+  create asks for a period packaged for an auditor, with no file to write</li>
 <li><a href="../../../specs/cli/reefs/audit.html#export-apply"><code>nereus audit export apply</code></a><br>
   apply asks for a period packaged for an auditor</li>
 <li><a href="../../../specs/cli/reefs/audit.html#export-list"><code>nereus audit export list</code></a><br>
@@ -8025,6 +8073,14 @@ default  reference-audit  True   0         -     -            -
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
 default  reference-audit  True   0         -     -            -
+</code></pre></div>
+<h3 id="hold-create">hold-create<a class="headerlink" href="#hold-create" title="Permanent link">&para;</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>hold<span class="w"> </span>create<span class="w"> </span>case-0001<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from<span class="w"> </span><span class="m">2026</span>-01-01<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--to<span class="w"> </span><span class="m">2026</span>-03-31<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reason<span class="w"> </span><span class="s2">"case 0001, kept until it closes"</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ audit/holds/case-0001 created: from 2026-01-01 to 2026-03-31
 </code></pre></div>
 <h3 id="hold-apply">hold-apply<a class="headerlink" href="#hold-apply" title="Permanent link">&para;</a></h3>
 <p>hold.yaml: a Hold of audit.getnereus.dev/v1alpha1, case-0001, from 2026-01-01 to 2026-03-31, with its reason.</p>
@@ -8058,8 +8114,16 @@ Message:  nemertes keeps nothing: its Mandate's params name no destination; name
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ audit/holds/case-0001 deleted
 </code></pre></div>
+<h3 id="export-create">export-create<a class="headerlink" href="#export-create" title="Permanent link">&para;</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span><span class="nb">export</span><span class="w"> </span>create<span class="w"> </span>q1-2026<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from<span class="w"> </span><span class="m">2026</span>-01-01<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--to<span class="w"> </span><span class="m">2026</span>-03-31<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reason<span class="w"> </span><span class="s2">"external audit of 2026 Q1"</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ audit/exports/q1-2026 created: from 2026-01-01 to 2026-03-31
+</code></pre></div>
 <h3 id="export-apply">export-apply<a class="headerlink" href="#export-apply" title="Permanent link">&para;</a></h3>
-<p>export.yaml: an Export of audit.getnereus.dev/v1alpha1, q1-2026, from 2026-01-01 to 2026-03-31.</p>
+<p>export.yaml: an Export of audit.getnereus.dev/v1alpha1, q1-2026, from 2026-01-01 to 2026-03-31, with its reason.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span><span class="nb">export</span><span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-file<span class="w"> </span>export.yaml
 </code></pre></div>

@@ -5050,10 +5050,12 @@ Every command that reads where the installation's audit trail is kept, and asks 
 
 - [`nereus audit trail list`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#trail-list) list shows who keeps the trail and how far it goes
 - [`nereus audit trail get default`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#trail-get) get shows one Trail in the same columns
+- [`nereus audit hold create case-0001`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-create) create asks for a period to be kept, with no file to write
 - [`nereus audit hold apply`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-apply) apply asks for a period to be kept beyond the retention
 - [`nereus audit hold list`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-list) list shows each period and whether its Nereid keeps it
 - [`nereus audit hold get case-0001`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-get) get shows one Hold, why it is kept and what its Nereid says
 - [`nereus audit hold delete case-0001`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-delete) delete ends the Hold, never a line of the trail
+- [`nereus audit export create q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-create) create asks for a period packaged for an auditor, with no file to write
 - [`nereus audit export apply`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-apply) apply asks for a period packaged for an auditor
 - [`nereus audit export list`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-list) list shows each period and whether its package exists
 - [`nereus audit export get q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-get) get shows one Export and its package
@@ -5085,6 +5087,19 @@ nereus audit trail get default
 ``` { .text .output title="output" }
 NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
 default  reference-audit  True   0         -     -            -
+```
+
+### hold-create
+
+```bash
+nereus audit hold create case-0001 \
+  --from 2026-01-01 \
+  --to 2026-03-31 \
+  --reason "case 0001, kept until it closes"
+```
+
+``` { .text .output title="output" }
+✓ audit/holds/case-0001 created: from 2026-01-01 to 2026-03-31
 ```
 
 ### hold-apply
@@ -5143,9 +5158,22 @@ nereus audit hold delete case-0001
 ✓ audit/holds/case-0001 deleted
 ```
 
+### export-create
+
+```bash
+nereus audit export create q1-2026 \
+  --from 2026-01-01 \
+  --to 2026-03-31 \
+  --reason "external audit of 2026 Q1"
+```
+
+``` { .text .output title="output" }
+✓ audit/exports/q1-2026 created: from 2026-01-01 to 2026-03-31
+```
+
 ### export-apply
 
-export.yaml: an Export of audit.getnereus.dev/v1alpha1, q1-2026, from 2026-01-01 to 2026-03-31.
+export.yaml: an Export of audit.getnereus.dev/v1alpha1, q1-2026, from 2026-01-01 to 2026-03-31, with its reason.
 
 ```bash
 nereus audit export apply \

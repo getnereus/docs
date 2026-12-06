@@ -43,7 +43,7 @@ slides:
       - "**`Trail`:** `spec` has the `retention` (optional, such as `7y`); `status` has the Nereid, the last `sequence`, the last hash (`head`) and the hand-over's watermark (`handedOver`)"
       - "**One per installation, named `default`:** made with the Reef, never created or deleted by a person"
       - "**`Hold`:** a period kept beyond the retention, for a case; `spec` has `from`, `to` and `reason`"
-      - "**`Export`:** a period packaged with the proof of its chain, for an auditor; `spec` has `from` and `to`, `status` the package's `address` and `digest`"
+      - "**`Export`:** a period packaged with the proof of its chain, for an auditor; `spec` has `from`, `to` and `reason`, `status` the package's `address` and `digest`"
     notes: |-
       **The Nereid decides where the trail is kept and how strictly, never whether it exists** (ADR 0033). The CLI writes the local journal from `nereus init` on; the Reef's Nereid takes it over through the Nereus API and writes every later entry. How the Nereid reaches its destination is in its Mandate's params, never in the Trail. One writer per field (ADR 0005): a person writes `spec`, the Nereid writes `status`.
     pt:
@@ -54,7 +54,7 @@ slides:
         - "**`Trail`:** o `spec` tem a `retention` (opcional, como `7y`); o `status` tem o Nereid, a última `sequence`, o último hash (`head`) e a marca d'água da passagem (`handedOver`)"
         - "**Uma por instalação, chamada `default`:** feita com o Reef, nunca criada nem apagada por uma pessoa"
         - "**`Hold`:** um período retido além da retenção, para um caso; o `spec` tem `from`, `to` e `reason`"
-        - "**`Export`:** um período empacotado com a prova da sua cadeia, para um auditor; o `spec` tem `from` e `to`, o `status` o `address` e o `digest` do pacote"
+        - "**`Export`:** um período empacotado com a prova da sua cadeia, para um auditor; o `spec` tem `from`, `to` e `reason`, o `status` o `address` e o `digest` do pacote"
       notes: |-
         **O Nereid decide onde a trilha é guardada e com que rigor, nunca se ela existe** (ADR 0033). A CLI escreve o journal local desde o `nereus init`; o Nereid do Reef o assume pela Nereus API e escreve cada entrada seguinte. Como o Nereid chega ao destino está nos params do seu Mandate, nunca na Trail. Um escritor por campo (ADR 0005): uma pessoa escreve o `spec`, o Nereid escreve o `status`.
 
@@ -113,6 +113,28 @@ slides:
         **Sem create e sem delete:** a Trail é feita com o Reef e nunca apagada por uma pessoa: o cluster recusa o delete, também o do kubectl (#2405). O `apply`, para a retenção, vem com o Nereid do próprio Reef (#2386); `--output yaml` imprime o objeto inteiro. Com o `apseudes`, o Nereid permissivo do Reef (#2405), a linha mostra `default  apseudes  False  0  -  -  -` até a passagem (motivo `AwaitingHandOver`); quando ele guarda a trilha, `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)  kept`.
 
         **Enquanto o store do nemertes não responde** (#2621), a Queue transborda para o volume dele, motivo `Spilling`: SEQUENCE e HEAD seguem as do store, que o notary assina, e nenhum digest é assinado nesse meio tempo. Quando o store volta, STORE mostra `answers again: 2000 spilled entries left to write (6 MiB of 1 GiB)`, depois `kept: the 4120 spilled entries written as 3 segments`; um volume cheio mostra `the volume is full (1 GiB of 1 GiB), the Queue holds the rest`. `--output json` mostra `status.spill` e `status.lastSpill`.
+
+  - name: hold-create
+    act: hold
+    topic: "audit hold create"
+    status: built
+    issue: 2829
+    message: "create asks for a period to be kept, with no file to write"
+    accent: "with no file to write"
+    terminal:
+      steps:
+        - run: "nereus audit hold create case-0001"
+          options: ["--from 2026-01-01", "--to 2026-03-31", "--reason \"case 0001, kept until it closes\""]
+          output: |-
+            ✓ audit/holds/case-0001 created: from 2026-01-01 to 2026-03-31
+    notes: |-
+      **The first Hold needs no YAML** (#2829): `--from`, `--to` and `--reason` are the spec's three fields, all required. A name that exists is refused (`already exists`), and `apply` changes it; `--dry-run` prints the Hold that would be written. Through the Nereus API only, the same PUT as `apply` with `mustNotExist`; an agent does the same with the task tool `audit_hold_apply`.
+    pt:
+      topic: "audit hold create"
+      message: "O create pede que um período seja retido, sem arquivo para escrever"
+      accent: "sem arquivo para escrever"
+      notes: |-
+        **O primeiro Hold não precisa de YAML** (#2829): `--from`, `--to` e `--reason` são os três campos do spec, todos obrigatórios. Um nome que já existe é recusado (`already exists`), e o `apply` o muda; `--dry-run` imprime o Hold que seria escrito. Só pela Nereus API, o mesmo PUT do `apply` com `mustNotExist`; um agente faz o mesmo com a task tool `audit_hold_apply`.
 
   - name: hold-apply
     act: hold
@@ -213,6 +235,28 @@ slides:
       notes: |-
         **O período volta à retenção da trilha:** nada da trilha é apagado com o Hold. `--dry-run` diz o que seria apagado. Registrar na trilha quem criou e removeu um Hold vem com a passagem (#2406).
 
+  - name: export-create
+    act: export
+    topic: "audit export create"
+    status: built
+    issue: 2829
+    message: "create asks for a period packaged for an auditor, with no file to write"
+    accent: "with no file to write"
+    terminal:
+      steps:
+        - run: "nereus audit export create q1-2026"
+          options: ["--from 2026-01-01", "--to 2026-03-31", "--reason \"external audit of 2026 Q1\""]
+          output: |-
+            ✓ audit/exports/q1-2026 created: from 2026-01-01 to 2026-03-31
+    notes: |-
+      **The first Export needs no YAML** (#2829): `--from`, `--to` and `--reason` (why the period is exported, and for whom) are the spec's three fields, all required. A name that exists is refused (`already exists`), and `apply` changes it; `--dry-run` prints the Export that would be written. Through the Nereus API only, the same PUT as `apply` with `mustNotExist`; an agent does the same with the task tool `audit_export_apply`.
+    pt:
+      topic: "audit export create"
+      message: "O create pede um período empacotado para um auditor, sem arquivo para escrever"
+      accent: "sem arquivo para escrever"
+      notes: |-
+        **O primeiro Export não precisa de YAML** (#2829): `--from`, `--to` e `--reason` (por que o período é exportado, e para quem) são os três campos do spec, todos obrigatórios. Um nome que já existe é recusado (`already exists`), e o `apply` o muda; `--dry-run` imprime o Export que seria escrito. Só pela Nereus API, o mesmo PUT do `apply` com `mustNotExist`; um agente faz o mesmo com a task tool `audit_export_apply`.
+
   - name: export-apply
     act: export
     topic: "audit export apply"
@@ -222,7 +266,7 @@ slides:
     accent: "for an auditor"
     terminal:
       steps:
-        - comment: "export.yaml: an Export of audit.getnereus.dev/v1alpha1, q1-2026, from 2026-01-01 to 2026-03-31"
+        - comment: "export.yaml: an Export of audit.getnereus.dev/v1alpha1, q1-2026, from 2026-01-01 to 2026-03-31, with its reason"
           run: "nereus audit export apply"
           options: ["--from-file export.yaml"]
           output: |-
