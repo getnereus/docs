@@ -726,6 +726,8 @@ slides:
       **`assist` is the staff's verb** (#1727): the Session names its staff once, a team of the teams Reef (`session create --staff stage-2-staff`), and the team's members follow its pace, thermometer and questions from the phone. They never drive through being staff.
 
       **Whoever may drive may assist,** asked in the Nereus API and never in the model's condition, so it reaches no other Reef. A team that does not exist is refused at create; one deleted later gives nobody the right.
+
+      **A Session's node also holds the kinds that sit on it** (#2807): `can-i create presentations/handovers --session platform-day` asks about that node, and the answer names the speaker or the staff team as above; a create the Session's Gate holds answers `no, but may ask`. `--session` takes only the presentations Reef, never with `--owner` or one object.
     pt:
       topic: "can-i assist"
       message: "O staff acompanha uma Session, e nunca a conduz"
@@ -734,6 +736,8 @@ slides:
         **`assist` é o verbo do staff** (#1727): a Session nomeia o seu staff uma vez, um time do Reef teams (`session create --staff stage-2-staff`), e os membros do time acompanham o ritmo, o termômetro e as perguntas pelo celular. Ser staff nunca dá o direito de conduzir.
 
         **Quem pode conduzir pode acompanhar,** o que é perguntado na Nereus API e nunca na condição do modelo, então não chega a nenhum outro Reef. Um time que não existe é recusado no create; um apagado depois não dá o direito a ninguém.
+
+        **O nó de uma Session também guarda os kinds que ficam nele** (#2807): `can-i create presentations/handovers --session platform-day` pergunta sobre esse nó, e a resposta cita o speaker ou o time do staff como acima; um create que o Gate da Session segura responde `no, but may ask`. `--session` aceita só o Reef presentations, nunca com `--owner` nem um objeto.
 
   - name: enforce-denied
     act: enforcement
