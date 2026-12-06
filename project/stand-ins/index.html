@@ -7989,6 +7989,10 @@
 <td>Path B of the audit runs on a throwaway k3d cluster: <code>nereus init</code> turns the API server's audit log on with the policy of every Reef the CLI knows (<code>nereus.audit_policy</code>, <a href="https://github.com/getnereus/nereus/issues/2614">#2614</a>), and <code>test/scene-path-b</code> installs Vector's chart, which ships the API server's log file to the write-once store's bucket <code>path-b</code> (<a href="https://github.com/getnereus/nereus/issues/2569">#2569</a>)</td>
 <td>A Nereid of the audit Reef that installs the shipper with the policy of the installed Reefs, reading AKS <code>kube-audit-admin</code> or EKS control plane logging in the clouds</td>
 </tr>
+<tr>
+<td><code>make scene-security</code> runs ZAP's baseline and Nuclei by hand on a throwaway k3d cluster, report only, its accepted findings in <code>test/scene-security.accepted</code> (<a href="https://github.com/getnereus/nereus/issues/923">#923</a>)</td>
+<td>The security Reef's Nereids scanning an Environment (<a href="https://github.com/getnereus/nereus/issues/920">#920</a>, <a href="https://github.com/getnereus/nereus/issues/921">#921</a>)</td>
+</tr>
 </tbody>
 </table>
 
