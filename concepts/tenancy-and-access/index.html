@@ -7844,7 +7844,7 @@
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Tenancy is a Reef, <code>tenancy.getnereus.dev</code>, whose kinds come from each instance: every kind is a node with an optional <code>spec.parent</code>, and one kind, the boundary, isolates people and billing (here <code>Organization</code>).</li>
-<li>Whatever belongs somewhere names <code>owner: {kind, name}</code> in the tree: a Workload, an Environment, a team.</li>
+<li>Whatever belongs somewhere names <code>owner: {kind, id}</code> in the tree, the id the node's <code>metadata.name</code> (ADR 0039): a Workload, an Environment, a team. A person writes the NAME, the path from the root or the id; one stored before holds <code>{kind, name}</code>, read the same.</li>
 <li>The <code>authorization</code> Reef holds access: a <code>Role</code> is a list of rules, <code>&lt;reef&gt;:&lt;kinds&gt;:&lt;verbs&gt;</code>, and a <code>Binding</code> gives it to a team, a position in a team or, as the exception, one User, on one node; access flows down the tree.</li>
 <li>The <code>teams</code> Reef keeps one list of members: joining a team grants its access, leaving removes it. A person is one core <code>User</code> whatever the login, and a login with no User has no permission.</li>
 <li>The Nereus API asks before it acts; <a href="../../specs/cli/reefs/authorization.html#can-i-yes"><code>nereus can-i</code></a> asks the same question and names the binding that grants it.</li>

@@ -565,7 +565,7 @@ spec:
 ## How it works
 
 - Tenancy is a Reef, `tenancy.getnereus.dev`, whose kinds come from each instance: every kind is a node with an optional `spec.parent`, and one kind, the boundary, isolates people and billing (here `Organization`).
-- Whatever belongs somewhere names `owner: {kind, name}` in the tree: a Workload, an Environment, a team.
+- Whatever belongs somewhere names `owner: {kind, id}` in the tree, the id the node's `metadata.name` (ADR 0039): a Workload, an Environment, a team. A person writes the NAME, the path from the root or the id; one stored before holds `{kind, name}`, read the same.
 - The `authorization` Reef holds access: a `Role` is a list of rules, `<reef>:<kinds>:<verbs>`, and a `Binding` gives it to a team, a position in a team or, as the exception, one User, on one node; access flows down the tree.
 - The `teams` Reef keeps one list of members: joining a team grants its access, leaving removes it. A person is one core `User` whatever the login, and a login with no User has no permission.
 - The Nereus API asks before it acts; [`nereus can-i`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#can-i-yes) asks the same question and names the binding that grants it.

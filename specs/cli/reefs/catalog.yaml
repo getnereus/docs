@@ -65,7 +65,7 @@ slides:
     notes: |-
       **There is no `Component`, no `System` and no `API` kind** (ADR 0016): a leaf Project of the tenancy tree plays the part of the system, and an API is a Workload with an audience. A thing that runs and is published is two entries.
 
-      **`owner` is `{kind, name}` in the tenancy tree** (ADR 0015), and `--organization <name>` or `--project <name>` is optional once [the current owner](tenancy.html#config-owner) is set.
+      **`owner` is `{kind, id}` in the tenancy tree** (ADR 0015, ADR 0039: a person writes the NAME, the path or the id), and `--organization <name>` or `--project <name>` is optional once [the current owner](tenancy.html#config-owner) is set.
     pt:
       topic: "os kinds"
       message: "Workload roda, Package é publicado"
@@ -78,7 +78,7 @@ slides:
       notes: |-
         **Não há `Component`, `System` nem kind `API`** (ADR 0016): um Project folha da árvore tenancy faz o papel do sistema, e uma API é um Workload com audience. Uma coisa que roda e é publicada são duas entradas.
 
-        **`owner` é `{kind, name}` na árvore tenancy** (ADR 0015), e `--organization <name>` ou `--project <name>` é opcional quando [o owner atual](tenancy.html#config-owner) está definido.
+        **`owner` é `{kind, id}` na árvore tenancy** (ADR 0015, ADR 0039: a pessoa escreve o NAME, o caminho ou o id), e `--organization <name>` ou `--project <name>` é opcional quando [o owner atual](tenancy.html#config-owner) está definido.
 
   - name: workload-apply
     act: workload

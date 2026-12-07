@@ -47,7 +47,7 @@ slides:
     message: "The kinds come from each instance, the shape is fixed"
     accent: "the shape is fixed"
     screen:
-      - "**A node:** every kind of `tenancy.getnereus.dev/v1alpha1` has an optional `spec.parent: {kind, name}`; one with no parent is a root"
+      - "**A node:** every kind of `tenancy.getnereus.dev/v1alpha1` has an optional `spec.parent: {kind, id}`, the parent's id (ADR 0039); one with no parent is a root"
       - "**The boundary:** one kind carries `tenancy.getnereus.dev/boundary: \"true\"`; here, `Organization`"
     notes: |-
       **This instance applies `Organization` and `Project`; another instance may apply its own kinds** (departments and squads, say) from its own `reefs/tenancy/`, and its catalog still works, because the contract is the shape of every kind of the group, not the kind names (ADR 0015).
@@ -58,7 +58,7 @@ slides:
       message: "Os kinds vêm de cada instância, a forma é fixa"
       accent: "a forma é fixa"
       screen:
-        - "**Um nó:** todo kind de `tenancy.getnereus.dev/v1alpha1` tem um `spec.parent: {kind, name}` opcional; um sem parent é uma raiz"
+        - "**Um nó:** todo kind de `tenancy.getnereus.dev/v1alpha1` tem um `spec.parent: {kind, id}` opcional, o id do parent (ADR 0039); um sem parent é uma raiz"
         - "**A fronteira:** um kind leva `tenancy.getnereus.dev/boundary: \"true\"`; aqui, `Organization`"
       notes: |-
         **Esta instância aplica `Organization` e `Project`; outra instância pode aplicar os seus próprios kinds** (departamentos e squads, por exemplo) a partir do seu próprio `reefs/tenancy/`, e o seu catálogo continua funcionando, porque o contrato é a forma de todo kind do grupo, não os nomes dos kinds (ADR 0015).
@@ -386,7 +386,7 @@ slides:
     message: "Whatever points to the tree names its owner by kind and name"
     accent: "by kind and name"
     screen:
-      - "**The field:** `owner: {kind, name}`, a kind of the tenancy group, never an apiVersion and never a namespace"
+      - "**The field:** `owner: {kind, id}`, a kind of the tenancy group and the node's id (ADR 0039), never an apiVersion and never a namespace; one stored before holds `{kind, name}`, read the same"
       - "**Who names it:** the catalog's Workloads and Packages, an Environment, a resource Instance, a Mandate's `match`"
     notes: |-
       **One reference for every Reef** (ADR 0015): it replaces the `spec.project` of the first proposal, and a new Reef that needs to say whose a thing is reuses it without learning a kind name. On the command line it is `--organization <name>` or `--project <name>` (the ORGANIZATION and PROJECT columns of every list; `--owner <kind>/<name>` still works, hidden), as `nereus environment create a --project nereus` already takes ([the environment Reef](environment.html#create)).
@@ -395,7 +395,7 @@ slides:
       message: "Tudo o que aponta para a árvore nomeia o seu owner por kind e nome"
       accent: "por kind e nome"
       screen:
-        - "**O campo:** `owner: {kind, name}`, um kind do grupo tenancy, nunca uma apiVersion e nunca um namespace"
+        - "**O campo:** `owner: {kind, id}`, um kind do grupo tenancy e o id do nó (ADR 0039), nunca uma apiVersion e nunca um namespace; um gravado antes guarda `{kind, name}`, lido do mesmo jeito"
         - "**Quem o nomeia:** os Workloads e Packages do catálogo, um Environment, uma Instance de recurso, o `match` de um Mandate"
       notes: |-
         **Uma referência para todo Reef** (ADR 0015): ela substitui o `spec.project` da primeira proposta, e um Reef novo que precisa dizer de quem é uma coisa a reusa sem aprender um nome de kind. Na linha de comando ela é `--organization <name>` ou `--project <name>` (as colunas ORGANIZATION e PROJECT de toda lista; `--owner <kind>/<name>` ainda funciona, oculto), como o `nereus environment create a --project nereus` já aceita ([o Reef environment](environment.html#create)).
