@@ -806,3 +806,71 @@ def test_a_poll_slide_with_no_message_has_its_question_as_its_title_and_no_steps
   assert "<h2>Pick the next part</h2>" in poll_of(page, "next")
   assert all(f"<section class='slide' id='{name}' data-units='0'>" in page for name in ("level", "next", "word"))
   assert " style=" not in page.split("<body", 1)[1] and " on" + "click=" not in page
+
+
+# ── What a person or an agent writes arrives as text (#2846) ─
+
+PAYLOAD = "<img src=x onerror=alert(1)>"
+
+
+def test_markup_in_a_text_of_the_deck_arrives_as_text():
+  changed = outline()
+  changed["deck"]["title"] = changed["deck"]["pt"]["title"] = PAYLOAD
+  changed["slides"][1].update(message=PAYLOAD, heading=PAYLOAD, notes=PAYLOAD)
+  changed["slides"][1]["screen"][2] = PAYLOAD
+  changed["references"][0]["title"] = PAYLOAD
+  changed["deck"]["pt"]["title"] = "</script>" + PAYLOAD
+  page = ro.render_html(changed, HERE)
+  # The engine's words are JSON data in their own script, read with JSON.parse: a title there can never close it.
+  words = re.search(r"<script type=\"application/json\" id=\"words\">(.*?)</script>", page, re.S).group(1)
+  assert "<\\/script>" + PAYLOAD in words
+  page = page.replace(words, "")
+  assert "<img" not in page and "&lt;img src=x onerror=alert(1)&gt;" in page
+
+
+@pytest.mark.parametrize("href", ["javascript:alert%281%29", "JavaScript:alert%281%29", "\x01javascript:alert%281%29",
+                                  "data:text/html,x", "vbscript:x"])
+def test_a_link_to_a_scheme_that_runs_arrives_as_text(href):
+  assert ro.inline(f"[x]({href})") == f"[x]({href})"
+
+
+@pytest.mark.parametrize("href", ["https://example.com/a", "mailto:team@example.com", "#act-model", "edge.html#run", "a/b.html"])
+def test_a_link_to_a_page_a_slide_or_a_file_stays_a_link(href):
+  assert ro.inline(f"[x]({href})") == f"<a href='{href}'>x</a>"
+
+
+PART = '<g data-part="plane"><rect/></g>'
+
+
+@pytest.mark.parametrize("svg, reason", [
+  (f'<svg>{PART}<img src="x" onerror="alert(1)"/></svg>', "element 'img'"),
+  (f'<svg>{PART}<script>alert(1)</script></svg>', "element 'script'"),
+  (f'<svg>{PART}<foreignObject><p>x</p></foreignObject></svg>', "element 'foreignObject'"),
+  (f'<svg onload="alert(1)">{PART}</svg>', "attribute 'onload'"),
+  (f'<svg>{PART}<a href="javascript:alert(1)"><text>x</text></a></svg>', "href 'javascript:alert(1)'"),
+  # The HTML parser lowercases an attribute's name: HREF and Href are an href, ONLOAD an onload.
+  (f'<svg>{PART}<a HREF="javascript:alert(1)"><text>x</text></a></svg>', "href 'javascript:alert(1)'"),
+  (f'<svg>{PART}<a Href="javascript:alert(1)"><text>x</text></a></svg>', "href 'javascript:alert(1)'"),
+  (f'<svg ONLOAD="alert(1)">{PART}</svg>', "attribute 'ONLOAD'"),
+  (f'<svg><!--><img src=x onerror=alert(1)>-->{PART}</svg>', "a comment, a declaration or a processing instruction"),
+  (f'<svg><?x ><img src=x onerror=alert(1)>?>{PART}</svg>', "a comment, a declaration or a processing instruction"),
+  (f'<svg>{PART}<title><img src="x"/></title></svg>', "element 'img'"),
+  (f'<svg>{PART}{PAYLOAD}</svg>', "not well-formed XML"),
+])
+def test_a_diagram_with_markup_that_runs_is_refused(tmp_path, svg, reason):
+  (tmp_path / "d.svg").write_text(svg)
+  changed = outline()
+  changed["slides"][1].update(diagram="d.svg", show=["plane"])
+  assert any(error.startswith("kinds: d.svg: ") and reason in error for error in ro.validate(changed, tmp_path))
+  with pytest.raises(ValueError, match="d.svg"):
+    ro.render_html(changed, tmp_path)
+
+
+def test_a_diagram_that_only_draws_is_drawn(tmp_path):
+  svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>t</title><defs><marker id="m"><path d="M0 0"/></marker>'
+         f'</defs>{PART}<a href="https://example.com/a"><text x="1">a &amp; b</text></a><use href="#m"/></svg>')
+  (tmp_path / "d.svg").write_text(svg)
+  changed = outline()
+  changed["slides"][1].update(diagram="d.svg", show=["plane"])
+  assert ro.validate(changed, tmp_path) == []
+  assert '<text x="1">a &amp; b</text>' in ro.render_html(changed, tmp_path)

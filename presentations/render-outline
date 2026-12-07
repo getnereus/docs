@@ -14,6 +14,7 @@ import os
 import pathlib
 import re
 import sys
+import xml.etree.ElementTree as ElementTree
 
 import yaml
 
@@ -1208,7 +1209,9 @@ def slide_errors(slide, acts, base):
   for diagram in (slide.get("diagram"), pt.get("diagram")):
     if base is None or not diagram:
       continue
-    groups = set(re.findall(r'<g data-part="([\w.-]+)"', (base / diagram).read_text()))
+    source = (base / diagram).read_text()
+    errors += [f"{name}: {diagram}: {error}" for error in svg_errors(source)]
+    groups = set(re.findall(r'<g data-part="([\w.-]+)"', source))
     # A part the slide never names stays hidden: with none named, the slide shows an empty frame (#1706).
     if groups and not parts:
       errors.append(f"{name}: {diagram} shows none of its parts: name them in show, dim or reveal")
@@ -1465,13 +1468,18 @@ TOPIC = re.compile(r"references/[\w.-]+\.md")
 TOPICS_URL = None
 
 
+# A link's href (#2846): a page on the web, an e-mail, a slide, or a file of the deck (no scheme before its first / ? #).
+# Any other scheme (javascript:, data:) stays text: html.escape keeps a link in its attribute, never a URL from running.
+SAFE_HREF = re.compile(r"https?://|mailto:|#|[^:/?#]*(?:[/?#]|$)")
+
+
 def inline(text, accent=None):
   """Inline markup on a slide: **bold**, _emphasis_, `code`, {reef:name} in its concept's colour; `accent` in amber."""
   if accent and accent in text:
     before, _, after = text.partition(accent)
     return f"{inline(before)}<em>{inline(accent)}</em>{inline(after)}"
   out = html.escape(text, quote=False)
-  out = LINK.sub(lambda m: f"<a href='{m.group(2)}'>{m.group(1)}</a>", out)
+  out = LINK.sub(lambda m: f"<a href='{m.group(2)}'>{m.group(1)}</a>" if SAFE_HREF.match(m.group(2)) else m.group(0), out)
   out = CONCEPT.sub(lambda m: f"<span class='cx-{m.group(1)}'>{m.group(2)}</span>", out)
   out = re.sub(r"`(.+?)`", r"<code class='mono'>\1</code>", out)
   out = re.sub(r"(?<![\w])_(.+?)_(?![\w])", r"<em>\1</em>", out)
@@ -1678,6 +1686,42 @@ def render_code(code, base):
   return f"<div class='code'>{term_bar(pathlib.Path(code['file']).name)}<pre>{''.join(numbered(n) for n in shown)}</pre></div>"
 
 
+# A diagram goes in the page as it is (#2846): only SVG that draws, as XML with no comment, declaration or processing
+# instruction (the HTML parser reads `<!-->` and `<?x >` differently from XML), no element outside these, no on*
+# attribute, and a link only to a part of the SVG or a page on the web.
+SVG_ELEMENTS = frozenset({
+  "svg", "g", "defs", "symbol", "use", "marker", "title", "desc", "text", "tspan", "textPath", "a", "rect", "circle",
+  "ellipse", "line", "polyline", "polygon", "path", "linearGradient", "radialGradient", "stop", "pattern", "clipPath",
+  "mask"})
+SVG_HREF = re.compile(r"#|https?://")
+
+
+def svg_errors(source):
+  """Why an SVG may not go in the page as it is, if it may not: what runs, or what leaves the SVG."""
+  text = re.sub(r"<\?xml[^>]*\?>\s*", "", source)
+  if "<!" in text or "<?" in text:
+    return ["it has a comment, a declaration or a processing instruction"]
+  try:
+    root = ElementTree.fromstring(text)
+  except ElementTree.ParseError as error:
+    return [f"not well-formed XML ({error})"]
+  local = lambda name: name.rpartition("}")[2]
+  errors = [] if local(root.tag) == "svg" else [f"the root element is '{local(root.tag)}', not 'svg'"]
+  for element in root.iter():
+    tag = local(element.tag)
+    if tag not in SVG_ELEMENTS:
+      errors.append(f"element '{tag}' is not drawing")
+    if tag in ("title", "desc") and len(element):
+      errors.append(f"element '{local(element[0].tag)}' in '{tag}': a {tag} is text only")
+    # The HTML parser lowercases an attribute's name: HREF is an href, ONLOAD an onload.
+    for name, value in element.attrib.items():
+      if local(name).lower().startswith("on"):
+        errors.append(f"attribute '{local(name)}' runs a script")
+      elif local(name).lower() == "href" and not SVG_HREF.match(value):
+        errors.append(f"href '{value}' is neither a part of the SVG (#) nor a page on the web (http(s))")
+  return errors
+
+
 def render_diagram(slide, base):
   """An SVG of the repository with `<g data-part>` groups: `show` at full colour, `dim` faded, `reveal` one per step."""
   shown, dimmed, revealed = set(slide.get("show", [])), set(slide.get("dim", [])), slide.get("reveal", [])
@@ -1688,7 +1732,10 @@ def render_diagram(slide, base):
       return match.group(0)
     css = "part-dim" if named(part, dimmed) else "part-hidden"
     return f'<g data-part="{part}" class="{css}">'
-  svg = re.sub(r'<g data-part="([\w.-]+)">', group, (base / slide["diagram"]).read_text())
+  source = (base / slide["diagram"]).read_text()
+  if errors := svg_errors(source):
+    raise ValueError(f"{slide['diagram']}: {'; '.join(errors)}")
+  svg = re.sub(r'<g data-part="([\w.-]+)">', group, source)
   svg = re.sub(r"<\?xml[^>]*\?>\s*", "", svg)
   accumulate = " data-accumulate='1'" if slide.get("accumulate") else ""
   return f"<div class='diagram' data-reveal='{html.escape(json.dumps(revealed))}'{accumulate}>{svg}{part_details(slide)}</div>"
