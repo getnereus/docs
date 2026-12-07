@@ -7982,6 +7982,15 @@
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authorization/approvals/planning-create-aaed approved; rooms/rooms/planning released
 </code></pre></div>
 <p><a href="../../../specs/cli/reefs/authorization.html#approval-reject"><code>nereus authorization approval reject</code></a> takes the same arguments and leaves the object <code>Rejected</code>. A request no one decides expires after the Gate's <code>--expires</code> (7 days by default).</p>
+<p>To approve all of one person's waiting requests, give <code>--requested-by</code> instead of a name; each one is still its own decision, and <code>--yes</code> skips the prompt.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>approve<span class="w"> </span>--requested-by<span class="w"> </span>dave<span class="w"> </span>--project<span class="w"> </span>triton
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>2 waiting from dave in project/triton:
+  Room         project/triton  planning
+  Environment  project/triton  env-planning
+Approve all 2? [y/N]: y
+✓ 2 approved
+</code></pre></div>
 <h3 id="5-decide-on-the-phone">5. Decide on the phone<a class="headerlink" href="#5-decide-on-the-phone" title="Permanent link">&para;</a></h3>
 <p>In the portal installed as an app, turn on <strong>Receive notifications</strong>. A request then reaches the approver's phone as <strong>Approval needed</strong>, with <strong>Approve</strong> and <strong>Reject</strong> buttons that open it in <strong>Approvals</strong>, the screen that lists what waits for you.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>

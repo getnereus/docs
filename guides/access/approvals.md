@@ -68,6 +68,20 @@ nereus authorization approval approve planning-create-<id> \
 
 [`nereus authorization approval reject`](../../specs/cli/reefs/authorization.html#approval-reject) takes the same arguments and leaves the object `Rejected`. A request no one decides expires after the Gate's `--expires` (7 days by default).
 
+To approve all of one person's waiting requests, give `--requested-by` instead of a name; each one is still its own decision, and `--yes` skips the prompt.
+
+```bash
+nereus authorization approval approve --requested-by dave --project triton
+```
+
+``` { .text .output title="output" }
+2 waiting from dave in project/triton:
+  Room         project/triton  planning
+  Environment  project/triton  env-planning
+Approve all 2? [y/N]: y
+✓ 2 approved
+```
+
 ### 5. Decide on the phone
 
 In the portal installed as an app, turn on **Receive notifications**. A request then reaches the approver's phone as **Approval needed**, with **Approve** and **Reject** buttons that open it in **Approvals**, the screen that lists what waits for you.

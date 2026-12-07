@@ -68,6 +68,9 @@ class Stand:
   def __init__(self):
     files = portal.files()
     self.decisions = []
+    # The names whose decision the API refuses (#2817), and every decision asked, refused or not.
+    self.refuse = set()
+    self.asked = []
     self.decide = decide_items()
     self.history = list(HISTORY)
     stand = self
@@ -94,6 +97,10 @@ class Stand:
         body = json.loads(self.rfile.read(size) or b"{}")
         parts = path.split("/")
         if len(parts) == 6 and parts[:4] == ["", "v1", "authorization", "approvals"] and parts[5] in ("approve", "reject"):
+          stand.asked.append(parts[4])
+          if parts[4] in stand.refuse:
+            self.json(403, {"error": {"code": "Forbidden", "message": f"{parts[4]}: the gate refused this decision"}})
+            return
           stand.decisions.append((parts[4], parts[5], body))
           moved = [each for each in stand.decide if each["metadata"]["name"] == parts[4]]
           stand.decide = [each for each in stand.decide if each not in moved]
@@ -331,3 +338,65 @@ def test_the_desktop_matches_its_baseline(opened, view, size, scheme):
   show(page, expect, view)
   expect(screen(page).locator("table.desk-table tbody tr").first).to_be_visible()
   baseline.matches(page, f"approvals-{view}-desktop-{size[0]}x{size[1]}-{scheme}")
+
+
+def test_approve_all_lists_the_requesters_requests_and_approves_each_ticked_one_alone(opened):
+  """#2817: with To decide filtered to ana, Approve all 2… opens a dialog with both ticked; Cancel sends nothing; an unticked
+  one is left alone; each ticked one is its own decision with the reason, and a refused one stays in the dialog with why."""
+  page, stand, expect = opened(1920, 1080)
+  nk = screen(page)
+  expect(nk.locator(".bulk-open")).to_have_count(0)
+  nk.locator("[data-field=requester]").select_option("ana")
+  button = nk.locator(".bulk-open")
+  expect(button).to_have_text("Approve all 2…")
+  button.click()
+  dialog = nk.locator(".bulk-dialog")
+  expect(dialog).to_be_visible()
+  expect(dialog.locator(".bulk-row")).to_have_count(2)
+  expect(dialog.locator("input[data-field=bulk-pick]:checked")).to_have_count(2)
+  expect(dialog.locator(".kind-badge")).to_have_count(2)
+  expect(dialog).to_contain_text("delivery-shop-1.4")
+  assert page.evaluate(CUT) == []
+  dialog.locator("[data-action=bulk-cancel]").click()
+  expect(dialog).to_have_count(0)
+  assert stand.asked == []
+  button.click()
+  stand.refuse = {"delivery-shop-14"}
+  dialog.locator("[data-field=bulk-reason]").fill("sprint demo")
+  expect(dialog.locator(".bulk-go")).to_have_text("Approve 2")
+  dialog.locator(".bulk-go").click()
+  expect(dialog.locator(".bulk-row[data-name=env-pr-2799]")).to_have_count(0)
+  expect(dialog.locator(".bulk-row[data-name=delivery-shop-14]")).to_contain_text("the gate refused this decision")
+  assert stand.asked == ["env-pr-2799", "delivery-shop-14"]
+  assert [(name, action, body.get("reason")) for name, action, body in stand.decisions] == [("env-pr-2799", "approve", "sprint demo")]
+  expect(nk.locator("tr[data-name=env-pr-2799]")).to_have_count(0)
+  expect(nk.locator("#count")).to_have_text("3")
+  # Unticked, the one left is not sent; Cancel then closes the dialog.
+  dialog.locator("input[data-field=bulk-pick]").uncheck()
+  expect(dialog.locator(".bulk-go")).to_have_text("Approve 0")
+  expect(dialog.locator(".bulk-go")).to_be_disabled()
+  dialog.locator("[data-action=bulk-cancel]").click()
+  expect(dialog).to_have_count(0)
+  assert stand.asked == ["env-pr-2799", "delivery-shop-14"]
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_the_approve_all_dialog_has_nothing_cut_at_1280(opened, locale):
+  page, _, expect = opened(1280, 720, locale)
+  nk = screen(page)
+  nk.locator("[data-field=requester]").select_option("ana")
+  nk.locator(".bulk-open").click()
+  expect(nk.locator(".bulk-dialog")).to_be_visible()
+  expect(nk.locator(".bulk-dialog .bulk-go")).to_have_text("Aprovar 2" if locale == "pt-BR" else "Approve 2")
+  assert page.evaluate(CUT) == []
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_the_approve_all_dialog_matches_its_baseline(opened, scheme):
+  """The dialog against the PNG in baselines/ (#2706, #2817): NEREUS_UPDATE_BASELINES=1 writes it again."""
+  page, _, expect = opened(1280, 720, "en-US", scheme)
+  nk = screen(page)
+  nk.locator("[data-field=requester]").select_option("ana")
+  nk.locator(".bulk-open").click()
+  expect(nk.locator(".bulk-dialog")).to_be_visible()
+  baseline.matches(page, f"approvals-approve-all-desktop-1280x720-{scheme}")

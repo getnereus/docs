@@ -162,7 +162,7 @@ nereus config set check_interval 24h
 | --- | --- |
 | `-a` | `--agent`, `--alias`, `--all`, `--audience`, `--initial-admin` |
 | `-A` | `--approve-access` |
-| `-b` | `--background`, `--build` |
+| `-b` | `--background`, `--build`, `--requested-by` |
 | `-c` | `--check`, `--checkpoint`, `--cloud`, `--create-cluster` |
 | `-d` | `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--decided`, `--default` |
