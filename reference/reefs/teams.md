@@ -107,14 +107,14 @@ nereus teams get payments
 ```
 
 ``` { .text .output title="output" }
-payments: 2 members, owner project/payments
+payments: 2 members, owner project/example/payments
 MEMBER  POSITION   USER
 ana     tech-lead  core/users/ana
 bruno   -          core/users/bruno
 
 Next steps:
 
-  nereus authorization binding create <name> --role <role> --team payments --project payments
+  nereus authorization binding create <name> --role <role> --team payments --owner project/example/payments
 ```
 
 ### team-list

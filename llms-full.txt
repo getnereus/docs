@@ -9581,14 +9581,14 @@ nereus teams get payments
 ```
 
 ``` { .text .output title="output" }
-payments: 2 members, owner project/payments
+payments: 2 members, owner project/example/payments
 MEMBER  POSITION   USER
 ana     tech-lead  core/users/ana
 bruno   -          core/users/bruno
 
 Next steps:
 
-  nereus authorization binding create <name> --role <role> --team payments --project payments
+  nereus authorization binding create <name> --role <role> --team payments --owner project/example/payments
 ```
 
 ### team-list
@@ -9859,7 +9859,7 @@ nereus tenancy namespace apply apps \
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/namespaces/apps configured: owned by project/payments
+✓ tenancy/namespaces/apps configured: owned by project/example/payments
 
 Next steps:
 
@@ -9876,7 +9876,7 @@ nereus tenancy namespace list
 
 ``` { .text .output title="output" }
 NAME  OWNER
-apps  project/payments
+apps  project/example/payments
 ```
 
 ### namespace-delete
@@ -9888,7 +9888,7 @@ nereus tenancy namespace delete apps
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/namespaces/apps deleted: it was owned by project/payments; the namespace stays
+✓ tenancy/namespaces/apps deleted: it was owned by project/example/payments; the namespace stays
 
 Next steps:
 

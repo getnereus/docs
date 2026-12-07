@@ -413,7 +413,7 @@ slides:
           run: "nereus tenancy namespace apply apps"
           options: ["--owner project/payments"]
           output: |-
-            ✓ tenancy/namespaces/apps configured: owned by project/payments
+            ✓ tenancy/namespaces/apps configured: owned by project/example/payments
 
             Next steps:
 
@@ -450,7 +450,7 @@ slides:
           run: "nereus tenancy namespace list"
           output: |-
             NAME  OWNER
-            apps  project/payments
+            apps  project/example/payments
     dependsOn: [namespace-apply]
     notes: |-
       **A namespace with no owner is not listed, and is checked on the instance** (owner, 2026-11-29). `nereus tenancy namespace get apps` shows one, owner or not.
@@ -473,7 +473,7 @@ slides:
         - comment: "Whoever may delete namespaces at project/payments"
           run: "nereus tenancy namespace delete apps"
           output: |-
-            ✓ tenancy/namespaces/apps deleted: it was owned by project/payments; the namespace stays
+            ✓ tenancy/namespaces/apps deleted: it was owned by project/example/payments; the namespace stays
 
             Next steps:
 

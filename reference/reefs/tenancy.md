@@ -201,7 +201,7 @@ nereus tenancy namespace apply apps \
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/namespaces/apps configured: owned by project/payments
+✓ tenancy/namespaces/apps configured: owned by project/example/payments
 
 Next steps:
 
@@ -218,7 +218,7 @@ nereus tenancy namespace list
 
 ``` { .text .output title="output" }
 NAME  OWNER
-apps  project/payments
+apps  project/example/payments
 ```
 
 ### namespace-delete
@@ -230,7 +230,7 @@ nereus tenancy namespace delete apps
 ```
 
 ``` { .text .output title="output" }
-✓ tenancy/namespaces/apps deleted: it was owned by project/payments; the namespace stays
+✓ tenancy/namespaces/apps deleted: it was owned by project/example/payments; the namespace stays
 
 Next steps:
 

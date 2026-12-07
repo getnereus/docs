@@ -8223,7 +8223,7 @@ tenancy/organizations/example/projects/shop deleted (dry run)
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>namespace<span class="w"> </span>apply<span class="w"> </span>apps<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--owner<span class="w"> </span>project/payments
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/namespaces/apps configured: owned by project/payments
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/namespaces/apps configured: owned by project/example/payments
 
 Next steps:
 
@@ -8234,13 +8234,13 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>namespace<span class="w"> </span>list
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME  OWNER
-apps  project/payments
+apps  project/example/payments
 </code></pre></div>
 <h3 id="namespace-delete">namespace-delete<a class="headerlink" href="#namespace-delete" title="Permanent link">&para;</a></h3>
 <p>Whoever may delete namespaces at project/payments.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>namespace<span class="w"> </span>delete<span class="w"> </span>apps
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/namespaces/apps deleted: it was owned by project/payments; the namespace stays
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/namespaces/apps deleted: it was owned by project/example/payments; the namespace stays
 
 Next steps:
 
