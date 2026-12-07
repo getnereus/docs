@@ -1954,7 +1954,7 @@ def fits(page):
 def test_the_wall_opens_from_a_wide_list_with_six_numbers_and_the_tiles_in_order(portal_page):
   """#2738: the list on a wide window has a button to the wall; the wall opens on Overview: environments now, going up,
   Ready, deleting, Workloads failing and a dash for the average time to Ready; the tiles failing first, then going up,
-  deleting and Ready, each with its Workloads ready over all; a tap on a tile opens that Environment."""
+  deleting and Ready, each with its Workloads ready over all; a tap on a tile puts that Environment on Live's main shot (#2740)."""
   opened, expect = portal_page
   page = environments(home(opened([], width=1920, height=1080, api=deleting_too())))
   expect(page.locator("#app-bar #env-wall-open")).to_be_visible()
@@ -1975,8 +1975,9 @@ def test_the_wall_opens_from_a_wide_list_with_six_numbers_and_the_tiles_in_order
   assert page.locator("#env-wall").bounding_box() == {"x": 0, "y": 0, "width": 1920, "height": 1080}
   shot(page, "environments-wall-1080")
   page.locator("#wall-tiles .wall-tile").first.click()
-  expect(page.locator("#env-wall")).to_be_hidden()
-  assert at_hash(page) == "#/environments/shop-dev"
+  expect(page.locator("#wall-tabs [role=tab]").nth(0)).to_have_attribute("aria-selected", "true")
+  expect(page.locator("#wall-shot-name")).to_have_text("shop-dev")
+  assert at_hash(page) == "#/wall/environments"
 
 
 def test_the_wall_s_live_shows_the_main_shot_history_says_it_is_coming_and_more_than_eight_say_how_many(portal_page):
@@ -2090,6 +2091,97 @@ def test_the_wall_s_live_cuts_to_a_new_environment_and_a_failure_cuts_in_on_the_
   assert overflow(page) == []
   fits(page)
   shot(page, "environments-wall-live-1080")
+
+
+def column_names(page):
+  return page.locator("#wall-column .wall-card").evaluate_all("cards => cards.map((card) => card.dataset.subject)")
+
+
+def test_the_wall_s_live_column_takes_the_shot_that_leaves_and_has_pins_and_bring_to_main(portal_page):
+  """#2740: a cut puts the shot that leaves on top of the right column, as the same card node the column keeps; the pins and
+  bring-to-main show only on hover or focus and work by keyboard; a pinned item stays first; bring-to-main swaps the main
+  shot with the item, the replaced shot on top."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, clock=True, api=live_api([])))
+  feed, failing = live_cuts(page, expect, ("NEW", "FAILING"))
+  expect(page.locator("#wall-column")).to_be_visible()
+  expect(page.locator("#wall-column .wall-card")).to_have_count(3)
+  assert "env-preview-ana" not in column_names(page)
+  failed = "env-billing-with-a-rather-long-name-for-a-wall"
+  page.stand.api["/v1/environment/events"] = (200, {"items": [feed_event(failed, "failed", 1, reason="ReleaseFailed"), *feed]})
+  page.clock.fast_forward(5000)
+  expect(page.locator("#wall-shot-name")).to_have_text(failed)
+  expect(page.locator("#wall-column .wall-card").first).to_have_attribute("data-subject", "env-preview-ana")
+  expect(page.locator("#wall-column .wall-card").first.locator(".wall-card-tag")).to_contain_text("NEW")
+  # A wall nobody touches shows no control.
+  page.mouse.move(5, 5)
+  pin = page.locator("#wall-column .wall-card").nth(1).locator("[data-pin]")
+  assert pin.evaluate("node => getComputedStyle(node).opacity") == "0"
+  assert page.locator("#wall-shot [data-pin-main]").evaluate("node => getComputedStyle(node).opacity") == "0"
+  pinned = column_names(page)[1]
+  page.evaluate("document.querySelector('#wall-column .wall-card[data-subject=\"%s\"]').dataset.mark = 'kept'" % pinned)
+  pin.focus()
+  assert pin.evaluate("node => getComputedStyle(node).opacity") == "1"
+  page.keyboard.press("Enter")
+  expect(page.locator("#wall-column .wall-card").first).to_have_attribute("data-subject", pinned)
+  expect(page.locator("#wall-column .wall-card").first).to_have_attribute("data-mark", "kept")
+  expect(page.locator("#wall-column .wall-card").first.locator("[data-pin]")).to_have_attribute("aria-pressed", "true")
+  # Bring to main: the item takes the shot, the failed one goes to the top of the unpinned items.
+  page.locator("#wall-column .wall-card[data-subject=env-preview-ana] [data-bring]").focus()
+  page.keyboard.press("Enter")
+  expect(page.locator("#wall-shot-name")).to_have_text("env-preview-ana")
+  expect(page.locator("#wall-column .wall-card")).to_have_count(3)
+  names = column_names(page)
+  assert names[0] == pinned and names[1] == failed and "env-preview-ana" not in names
+  # The pins and the width survive a reload, per device.
+  stored = page.evaluate("JSON.parse(localStorage.getItem('nereus.wall.column'))")
+  assert stored["pins"] == [pinned]
+  page.wait_for_timeout(900)
+  shot(page, "environments-wall-live-column-1080")
+
+
+def column_overflow(page):
+  """What of a column card crosses its box: a child whose bottom passes the card's inner bottom (the absolutely placed
+  controls left out), or text wider than its element."""
+  return page.evaluate("""() => {
+    const out = [];
+    for (const card of document.querySelectorAll("#wall-column .wall-card")) {
+      const box = card.getBoundingClientRect();
+      const bottom = box.bottom - parseFloat(getComputedStyle(card).paddingBottom) * (box.height / card.offsetHeight) + 1;
+      for (const child of card.children) {
+        if (getComputedStyle(child).position === "absolute" || getComputedStyle(child).display === "none") continue;
+        if (child.getBoundingClientRect().bottom > bottom) out.push(card.dataset.subject + ": " + child.className + " crosses the bottom");
+      }
+      for (const text of card.querySelectorAll(".wall-card-name, .wall-card-who, .wall-card-hl, .wall-card-tag span")) {
+        if (getComputedStyle(text).display !== "none" && text.scrollWidth > text.clientWidth + 1) out.push(card.dataset.subject + ": " + text.className + " is cut");
+      }
+    }
+    return out;
+  }""")
+
+
+@pytest.mark.parametrize("width", [200, 380, 820])
+def test_the_wall_s_live_column_cards_fit_at_any_width(portal_page, width):
+  """#2740: six items at the narrowest, a middle and the widest column: each card drops details one at a time until it fits,
+  nothing crosses its bottom edge and no text is cut in half; the width sets the level of detail."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, clock=True, api=live_api([])))
+  page.evaluate("width => localStorage.setItem('nereus.wall.column', JSON.stringify({ width, count: 6, pins: [] }))", width)
+  feed = [feed_event(name, verb, ago) for name, verb, ago in (("env-preview-ana", "requested", 3), ("env-billing-with-a-rather-long-name-for-a-wall", "failed", 6))]
+  page.stand.api["/v1/environment/events"] = (200, {"items": feed})
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.locator("#wall-tabs [role=tab]").nth(0).click()
+  expect(page.locator("#wall-column .wall-card").first).to_be_visible()
+  page.wait_for_timeout(900)
+  box = page.locator("#wall-column").bounding_box()
+  scale = 1920 / 1600
+  assert abs(box["width"] / scale - width) < 2
+  level = 3 if width >= 460 else 2 if width >= 320 else 1
+  expect(page.locator("#wall-column")).to_have_attribute("data-level", str(level))
+  shot(page, f"environments-wall-live-column-{width}")
+  assert column_overflow(page) == []
+  assert overflow(page) == []
 
 
 def test_the_wall_s_live_reloads_the_environments_on_a_new_event_so_the_shot_follows_it(portal_page):
