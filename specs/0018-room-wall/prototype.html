@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Room wall · mockup v5</title>
+<style>
+  :root {
+    --page:#000; --line:#262626; --text:#f5f5f5; --muted:#a3a3a3; --outline:#444;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --info:#7cc4ff; --sec:#4a4458; --on-sec:#e8def8; --you:#c084fc;
+    --mono: ui-monospace, "Roboto Mono", Menlo, monospace;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#111; color:var(--text); font-family:var(--mono); overflow:hidden; }
+  #stage { position:absolute; left:50%; top:50%; width:1600px; height:900px; transform-origin:center; background:var(--page);
+    display:grid; grid-template-rows:60px 1fr 40px; overflow:hidden; }
+  header { display:flex; align-items:center; gap:24px; padding:0 24px; border-bottom:1px solid var(--line); }
+  header .room { font-size:22px; font-weight:700; white-space:nowrap; }
+  header .room small { color:var(--muted); font-weight:400; font-size:14px; margin-left:8px; }
+  .tabs { display:flex; gap:4px; }
+  .tabs span { padding:6px 12px; border-radius:16px; color:var(--muted); font-size:14px; cursor:pointer; }
+  .tabs span.on { background:var(--sec); color:var(--on-sec); }
+  .meters { margin-left:auto; display:flex; gap:20px; }
+  .meter { width:230px; font-size:12px; color:var(--muted); white-space:nowrap; }
+  .meter .bar { height:8px; background:#1d1d1d; border-radius:4px; margin-top:4px; position:relative; overflow:hidden; }
+  .meter .bar i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
+  .meter .bar b { position:absolute; top:0; bottom:0; width:2px; background:#fff8; }
+  .meter.hot { color:var(--bad); }
+  .live { color:var(--bad); font-weight:700; font-size:14px; }
+  .live::before { content:"● "; }
+
+  main { position:relative; display:grid; grid-template-columns:1fr var(--colw, 440px); min-height:0; }
+  main.nocol { grid-template-columns:1fr 0; }
+  #shot { position:relative; border-right:1px solid var(--line); min-height:0; }
+
+  /* the main shot fills its whole area */
+  .lp.big { position:absolute; inset:0; padding:26px 32px 92px; background:var(--page); overflow:hidden;
+    display:grid; grid-template-rows:auto auto 1fr auto; gap:20px; }
+  .who { display:flex; align-items:center; gap:18px; }
+  .who h1 { margin:0; font-size:64px; letter-spacing:-1px; line-height:1; }
+  .who .meta { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:16px; }
+  .who .right { margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+  .state { display:inline-block; padding:4px 12px; border-radius:14px; font-size:15px; font-weight:700; white-space:nowrap; }
+  .s-waiting { background:var(--you); color:#1a0b2e; } .s-busy { background:#14532d; color:var(--ok); }
+  .s-blocked { background:#4a3a0a; color:var(--warn); } .s-failing { background:#4c1414; color:var(--bad); } .s-idle { background:#222; color:var(--muted); }
+  .nowrow { display:grid; grid-template-columns:1fr 420px; gap:32px; align-items:end; }
+  .now { font-size:34px; line-height:1.25; }
+  .lbl { display:block; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; font-weight:400; }
+  .ctx { font-size:14px; color:var(--muted); }
+  .ctx .bar { height:14px; background:#1d1d1d; border-radius:7px; margin-top:8px; position:relative; overflow:hidden; }
+  .ctx .bar i { position:absolute; left:0; top:0; bottom:0; }
+  .body { display:grid; grid-template-columns:1.4fr 1fr; gap:32px; min-height:0; }
+  .panel { min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+  .sub { display:grid; grid-template-columns:14px 1fr 90px 60px; grid-template-rows:auto auto; column-gap:12px; padding:14px 0; border-top:1px solid var(--line); }
+  .sub .dot { width:10px; height:10px; border-radius:50%; background:var(--ok); margin-top:8px; grid-row:span 2; }
+  .sub .dot.done { background:var(--outline); }
+  .sub .n { font-size:20px; } .sub .sid { color:var(--muted); font-size:14px; align-self:center; } .sub .t { color:var(--muted); text-align:right; font-size:14px; align-self:center; }
+  .sub .act { grid-column:2 / 5; color:var(--muted); font-size:16px; margin-top:4px; }
+  .evl { padding:10px 0; border-top:1px solid var(--line); font-size:15px; display:grid; grid-template-columns:70px 1fr; gap:10px; }
+  .evl .s { color:var(--muted); font-size:13px; }
+  .evl .k { font-weight:700; font-size:12px; margin-right:6px; }
+  .askbox { border:2px solid var(--you); border-radius:12px; padding:16px 20px; font-size:20px; display:flex; gap:20px; align-items:center; }
+  .askbox .lbl { color:var(--you); margin-bottom:4px; }
+  .askbox div { flex:1; }
+
+  #lt { position:absolute; left:32px; bottom:18px; display:flex; align-items:stretch; font-size:20px; box-shadow:0 8px 30px #000c; z-index:3;
+    transform:translateX(-120%); transition:transform .5s cubic-bezier(.2,.8,.2,1); }
+  #lt.in { transform:none; }
+  #lt span { padding:12px 16px; } #lt .tag { font-weight:800; color:#000; } #lt .name { background:#fff; color:#000; font-weight:800; }
+  #lt .msg { background:#161616; } #lt .extra { background:#0c0c0c; color:var(--muted); }
+
+  /* the column: its cards share the whole height */
+  aside { display:flex; flex-direction:column; min-height:0; overflow:hidden; position:relative; }
+  #grip { position:absolute; top:0; bottom:0; width:12px; margin-left:-6px; cursor:col-resize; z-index:4; left:calc(100% - var(--colw, 440px)); }
+  #grip::after { content:""; position:absolute; left:5px; top:0; bottom:0; width:2px; background:var(--you); opacity:0; transition:opacity .2s; }
+  #grip:hover::after, #grip.drag::after { opacity:1; }
+  main.nocol #grip { display:none; }
+  #col { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .card { flex:1 1 0; min-height:0; overflow:hidden; padding:16px 18px; border-bottom:1px solid var(--line); cursor:pointer; background:var(--page); position:relative;
+    display:flex; flex-direction:column; gap:6px; }
+  .card:hover { background:#0d0d0d; }
+  .card .top { display:flex; align-items:center; gap:10px; }
+  .card .nm { font-size:24px; font-weight:700; }
+  .card .ct { margin-left:auto; font-size:13px; color:var(--muted); }
+  .card .act { font-size:16px; }
+  .card .cbar { height:4px; background:#1d1d1d; border-radius:2px; position:relative; overflow:hidden; }
+  .card .cbar i { position:absolute; left:0; top:0; bottom:0; }
+  .card .ev { font-size:14px; }
+  .card .ms { font-size:14px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .card .ms span::before { content:"↳ "; color:var(--outline); }
+  .card .state { font-size:12px; padding:2px 8px; }
+  .card .hide { display:none; }
+
+  footer { border-top:1px solid var(--line); display:flex; align-items:center; gap:28px; padding:0 20px; font-size:14px; color:var(--muted); white-space:nowrap; overflow:hidden; }
+  footer .k { font-weight:700; margin-right:6px; }
+
+  /* settings */
+  #settings { position:absolute; inset:60px 0 40px 0; background:var(--page); z-index:6; display:none; padding:32px 40px; overflow:auto; }
+  #settings.open { display:grid; grid-template-columns:1fr 1fr; gap:24px 64px; align-content:start; }
+  .set h3 { margin:0 0 6px; font-size:18px; } .set p { margin:0 0 12px; color:var(--muted); font-size:14px; }
+  .seg { display:inline-flex; border:1px solid var(--outline); border-radius:20px; overflow:hidden; }
+  .seg button { background:none; border:0; color:var(--text); padding:8px 16px; font:15px var(--mono); cursor:pointer; border-radius:0; }
+  .seg button.on { background:var(--sec); color:var(--on-sec); }
+  .ladder { grid-column:1 / 3; } .ladder ol { margin:0; padding-left:24px; columns:2; font-size:15px; line-height:1.9; }
+  .ladder li span { color:var(--muted); }
+
+  #drawer { position:absolute; right:0; top:60px; bottom:40px; width:560px; background:#0b0b0b; border-left:2px solid var(--you); padding:24px;
+    transform:translateX(105%); transition:transform .35s; display:flex; flex-direction:column; gap:14px; z-index:7; }
+  #drawer.open { transform:none; }
+  #drawer h2 { margin:0; font-size:24px; }
+  #drawer .q { border-left:3px solid var(--you); padding:8px 12px; color:var(--on-sec); font-size:15px; background:#150d1f; }
+  #drawer textarea { flex:1; background:#000; color:var(--text); border:1px solid var(--outline); border-radius:8px; padding:12px; font:16px var(--mono); resize:none; }
+  .modes { display:flex; gap:8px; }
+  .modes label { flex:1; border:1px solid var(--outline); border-radius:8px; padding:10px; font-size:13px; cursor:pointer; color:var(--muted); }
+  .modes label:has(input:checked) { border-color:var(--you); color:var(--text); }
+  button { font:600 15px var(--mono); padding:10px 16px; border-radius:8px; border:0; background:var(--you); color:#1a0b2e; cursor:pointer; white-space:nowrap; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--outline); }
+  .row { display:flex; gap:10px; justify-content:flex-end; }
+  .note { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div class="room">room nereus <small>5 agents · <span id="nsub">7</span> subagents</small></div>
+    <div class="tabs"><span class="on" data-tab="live">Live</span><span>Overview</span><span>Room</span><span>History</span><span data-tab="settings">Settings</span></div>
+    <div class="meters">
+      <div class="meter" id="m5">5-hour · 62% · forecast 88%<div class="bar"><i style="width:62%;background:var(--info)"></i><b style="left:88%"></b></div></div>
+      <div class="meter" id="mw">weekly · 41% · forecast 79%<div class="bar"><i style="width:41%;background:var(--info)"></i><b style="left:79%"></b></div></div>
+    </div>
+    <div class="live">LIVE</div>
+  </header>
+
+  <main id="main">
+    <section id="shot"></section>
+    <aside><div id="col"></div></aside>
+    <div id="grip" title="Drag to resize the column"></div>
+  </main>
+
+  <footer id="feed"></footer>
+
+  <div id="settings"></div>
+
+  <div id="drawer">
+    <h2 id="dTitle">Prompt to iansa</h2>
+    <div class="note" id="dSub"></div>
+    <div class="q" id="dQ"></div>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="answer" checked> Answer its question</label>
+      <label><input type="radio" name="mode" value="add"> Add to its instructions</label>
+    </div>
+    <textarea id="dText"></textarea>
+    <div class="note">Delivered into the session as if you had typed it (local: tmux send-keys). A subagent's prompt goes to its parent session. Private: only you, never the room.</div>
+    <div class="row"><button class="ghost" onclick="closeDrawer()">Cancel</button><button id="dSend" onclick="send()">Send</button></div>
+  </div>
+</div>
+
+<script>
+const S = { colCount:4, ref:300000, hold:12, slotMin:5 };
+const agents = {
+  iansa:  { id:"7c41e0a2", issue:"#2748 room wall", tmux:"nereus:3", state:"busy", ctx:142000,
+            now:"Brainstorming the room wall: reading the glass wall's director and Triton's room events",
+            subs:[ {n:"Explore", id:"a91f3c", act:"sweeping controllers/triton for room events", t:"1m", on:true} ] },
+  eudora: { id:"b2d9f114", issue:"#2871 wall shot stale", tmux:"nereus:5", state:"busy", ctx:221000,
+            now:"Running make checks through heavy-run",
+            subs:[ {n:"general-purpose", id:"c07e21", act:"fixing test_director timing", t:"4m", on:true},
+                   {n:"Explore", id:"d4410b", act:"listed the events' consumers", t:"done", on:false} ] },
+  ploto:  { id:"e5a03c77", issue:"#2855 profiles install Gates", tmux:"nereus:2", state:"idle", ctx:88000, now:"Idle after a PR review", subs:[] },
+  speo:   { id:"19ffa0d3", issue:"#2830 samples per kind", tmux:"nereus:4", state:"busy", ctx:276000, now:"Writing the sample for kind Gate",
+            subs:[ {n:"fan-out 1/3", id:"f1c2aa", act:"sample for Room", t:"2m", on:true},
+                   {n:"fan-out 2/3", id:"f1c2ab", act:"sample for Topic", t:"2m", on:true},
+                   {n:"fan-out 3/3", id:"f1c2ac", act:"sample for Peer", t:"1m", on:true} ] },
+  doto:   { id:"8a7be001", issue:"#2820 security scan", tmux:"nereus:6", state:"busy", ctx:61000, now:"Scanning the CLI's dependencies",
+            subs:[ {n:"fable", id:"9e0d55", act:"second opinion on the finding's severity", t:"30s", on:true} ] },
+};
+Object.values(agents).forEach(a=>a.log=[]);
+const TAG = {
+  YOU:["WAITING FOR YOU","var(--you)",100,"An agent waits for your answer, approval or /land"],
+  FAIL:["FAILED","var(--bad)",90,"A check or test failed"],
+  USAGE:["USAGE","var(--bad)",80,"The 5-hour or weekly forecast passes 100%"],
+  CTX:["CONTEXT","var(--warn)",70,"An agent's context passes the reference"],
+  SLOT:["HEAVY-RUN","var(--warn)",60,"An agent waits for a heavy-run slot too long"],
+  ASK:["ASK","var(--info)",50,"An [ask] is open, or decided wait"],
+  MERGED:["MERGED","var(--ok)",40,"A PR merged"],
+  NEW:["NEW","var(--on-sec)",30,"A claim, or a subagent started"],
+  STEP:["STEP","#888",20,"Any other step"],
+};
+const onShot = { YOU:true, FAIL:true, USAGE:true, CTX:true, SLOT:true, ASK:false, MERGED:false, NEW:false, STEP:false };
+let onAir="iansa", history=["eudora","speo","doto","ploto"], feed=[], last={}, ask={}, clock=0;
+const ts = ()=>{ const d=new Date(Date.UTC(2026,11,7,19,2,clock)); return d.toISOString().slice(11,19); };
+
+const cls = s=>({busy:"s-busy",waiting:"s-waiting",blocked:"s-blocked",failing:"s-failing",idle:"s-idle"}[s]);
+const txt = s=>({busy:"working",waiting:"waiting for you",blocked:"blocked",failing:"failing",idle:"idle"}[s]);
+const ctxColor = c=>c>=S.ref?"var(--bad)":c>=S.ref*.8?"var(--warn)":"var(--ok)";
+const ctxPct = c=>Math.min(c/S.ref*100,100);
+
+function renderShot(){
+  const n=onAir, a=agents[n];
+  const subs = a.subs.length ? a.subs.map(s=>`<div class="sub"><span class="dot ${s.on?"":"done"}"></span><span class="n">${s.n}</span><span class="sid">${s.id}</span><span class="t">${s.t}</span><span class="act">${s.act}</span></div>`).join("")
+             : `<div class="sub"><span></span><span class="n" style="color:var(--muted)">no subagents</span></div>`;
+  const log = a.log.slice(0,12).map(e=>`<div class="evl"><span class="s">${e.at}</span><span><span class="k" style="color:${TAG[e.k][1]}">${TAG[e.k][0]}</span>${e.msg}</span></div>`).join("") || `<div class="evl"><span></span><span style="color:var(--muted)">nothing yet</span></div>`;
+  const q = ask[n] ? `<div class="askbox"><div><span class="lbl">${n} asks you</span>${ask[n]}</div><button onclick="openDrawer('${n}')">Answer ${n}</button></div>` : `<div></div>`;
+  document.getElementById("shot").innerHTML = `<div class="lp big" data-agent="${n}">
+    <div class="who"><h1>${n}</h1>
+      <div class="meta"><span><span class="state ${cls(a.state)}">${txt(a.state)}</span></span><span>session ${a.id} · ${a.issue} · tmux ${a.tmux}</span></div>
+      <div class="right"><button class="ghost" onclick="openDrawer('${n}')">Prompt ${n}</button></div></div>
+    <div class="nowrow"><div class="now"><span class="lbl">Now</span>${a.now}</div>
+      <div class="ctx">context ${Math.round(a.ctx/1000)}k of ${S.ref/1000}k reference<div class="bar"><i style="width:${ctxPct(a.ctx)}%;background:${ctxColor(a.ctx)}"></i></div></div></div>
+    <div class="body">
+      <div class="panel"><span class="lbl">Subagents · ${a.subs.filter(s=>s.on).length} running</span>${subs}</div>
+      <div class="panel"><span class="lbl">Recent · ${n}</span>${log}</div>
+    </div>
+    ${q}
+    <div id="lt"><span class="tag"></span><span class="name"></span><span class="msg"></span><span class="extra"></span></div></div>`;
+}
+function renderCol(){
+  const list = history.filter(n=>n!==onAir).slice(0,S.colCount);
+  document.getElementById("main").classList.toggle("nocol", S.colCount===0);
+  document.getElementById("col").innerHTML = list.map(n=>{ const a=agents[n], e=last[n];
+    return `<div class="card lp" data-agent="${n}" onclick="cut('${n}')">
+      <div class="top"><span class="nm">${n}</span><span class="state ${cls(a.state)}">${txt(a.state)}</span><span class="ct">${Math.round(a.ctx/1000)}k ctx</span></div>
+      <div class="cbar"><i style="width:${ctxPct(a.ctx)}%;background:${ctxColor(a.ctx)}"></i></div>
+      ${e?`<div class="ev" style="color:${TAG[e.k][1]}">${TAG[e.k][0]} · ${e.msg}</div>`:""}
+      <div class="act">${a.now}</div>
+      <div class="ms">${a.subs.filter(s=>s.on).map(s=>`<span>${s.n} ${s.id} · ${s.act}</span>`).join("")}</div>
+      <div class="ms" style="color:var(--outline)">session ${a.id} · ${a.issue}</div></div>`; }).join("");
+  // a card drops details from the bottom until it fits; nothing is cut in half
+  document.querySelectorAll("#col .card").forEach(c=>{ const parts=[...c.children].reverse(); let i=0;
+    while(c.scrollHeight>c.clientHeight+1 && i<parts.length-2){ parts[i++].classList.add("hide"); } });
+}
+function renderFeed(){ document.getElementById("feed").innerHTML = feed.slice(0,6).map(e=>`<span><span class="k" style="color:${TAG[e.k][1]}">${e.who}</span>${e.msg}</span>`).join(""); }
+
+// FLIP, as the Environments wall
+let K=1;
+function measure(){ const b={}; document.querySelectorAll("main .lp[data-agent]").forEach(n=>{ b[n.dataset.agent]={r:n.getBoundingClientRect(),node:n}; }); return b; }
+function flip(el, before, k){
+  const after=new Set(), base=el.getBoundingClientRect();
+  el.querySelectorAll(".lp[data-agent]").forEach(n=>{
+    after.add(n.dataset.agent); const b=before[n.dataset.agent];
+    if(!b){ n.animate([{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:600,easing:"ease-out"}); return; }
+    const a=n.getBoundingClientRect(), dx=(b.r.left-a.left)/k, dy=(b.r.top-a.top)/k, sx=b.r.width/a.width, sy=b.r.height/a.height;
+    if(Math.abs(dx)<1&&Math.abs(dy)<1&&Math.abs(sx-1)<.01&&Math.abs(sy-1)<.01) return;
+    n.style.zIndex=n.classList.contains("big")?1:2;
+    n.animate([{transformOrigin:"0 0",transform:`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`},{transformOrigin:"0 0",transform:"none"}],{duration:800,easing:"cubic-bezier(.2,.8,.2,1)"});
+  });
+  Object.entries(before).forEach(([n,b])=>{
+    if(after.has(n)) return;
+    const c=b.node.cloneNode(true);
+    Object.assign(c.style,{position:"absolute",left:(b.r.left-base.left)/k+"px",top:(b.r.top-base.top)/k+"px",width:b.r.width/k+"px",height:b.r.height/k+"px",zIndex:0,pointerEvents:"none"});
+    el.appendChild(c);
+    c.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(160px)"}],{duration:800,easing:"ease-in",fill:"forwards"}).onfinish=()=>c.remove();
+  });
+}
+function renderAll(){ const before=measure(); renderShot(); renderCol(); flip(document.getElementById("main"), before, K); }
+
+function lower(k,name,msg,extra){
+  const lt=document.getElementById("lt"); if(!lt) return; const [t,c]=TAG[k];
+  lt.querySelector(".tag").textContent=t; lt.querySelector(".tag").style.background=c;
+  lt.querySelector(".name").textContent=name; lt.querySelector(".msg").textContent=msg;
+  lt.querySelector(".extra").textContent=extra||""; lt.querySelector(".extra").style.display=extra?"":"none";
+  lt.classList.remove("in"); void lt.offsetWidth; lt.classList.add("in");
+  clearTimeout(lower.t); lower.t=setTimeout(()=>{ const l=document.getElementById("lt"); l&&l.classList.remove("in"); },8000);
+}
+let shotScore=0, shotSince=Date.now();
+function cut(n){ if(n===onAir) return; history=[onAir,...history.filter(x=>x!==n&&x!==onAir)]; onAir=n; shotSince=Date.now(); shotScore=0; renderAll(); }
+function event(e){
+  clock+=37; e.at=ts(); last[e.who]=e; agents[e.who].log.unshift(e); feed.unshift(e); renderFeed();
+  const score=TAG[e.k][2], free=Date.now()-shotSince>S.hold*1000;
+  if(e.who===onAir){ renderAll(); lower(e.k,e.who,e.msg,e.extra); shotScore=Math.max(shotScore,score); }
+  else if(onShot[e.k] && (score>shotScore || free)){ cut(e.who); shotScore=score; lower(e.k,e.who,e.msg,e.extra); }
+  else { history=[e.who,...history.filter(x=>x!==e.who)]; renderAll(); }
+}
+
+const script = [
+  ()=>{ agents.speo.subs[0].on=false; agents.speo.subs[0].t="done"; event({k:"STEP",who:"speo",msg:"fan-out 1/3 finished: sample for Room"}); },
+  ()=>{ agents.eudora.state="blocked"; agents.eudora.now="Waiting for a heavy-run slot for make checks"; event({k:"SLOT",who:"eudora",msg:"waiting 7 min for a heavy-run slot",extra:"2 slots, both taken: ploto-scene, doto"}); },
+  ()=>{ agents.speo.ctx=304000; event({k:"CTX",who:"speo",msg:"context 304k, above the 300k reference",extra:"/next save then /clear?"}); },
+  ()=>{ agents.doto.subs.push({n:"Explore",id:"2b7d90",act:"finding where the CLI pins urllib3",t:"0s",on:true}); event({k:"NEW",who:"doto",msg:"subagent Explore 2b7d90 started"}); },
+  ()=>{ agents.iansa.state="waiting"; agents.iansa.now="Asked you which facts take the main shot";
+        ask.iansa="Which facts should take the main shot? I propose: waiting for you, a failed check, usage, context, heavy-run wait, ask, merge, claim, step.";
+        event({k:"YOU",who:"iansa",msg:"asks which facts take the main shot",extra:"waiting 0:40"}); },
+  ()=>{ event({k:"ASK",who:"doto",msg:"[ask] k3d-nereus for about 10 minutes?"}); },
+  ()=>{ const m=document.getElementById("m5"); m.classList.add("hot"); m.innerHTML='5-hour · 81% · forecast 112%<div class="bar"><i style="width:81%;background:var(--bad)"></i><b style="left:100%"></b></div>';
+        event({k:"USAGE",who:onAir,msg:"5-hour window forecast 112% at 19:00",extra:"hold back subagents"}); },
+  ()=>{ agents.ploto.now="Merged #2855, worktree removed"; event({k:"MERGED",who:"ploto",msg:"#2855 profiles install Gates merged"}); },
+  ()=>{ agents.eudora.state="failing"; agents.eudora.now="make checks: test_director.py failed (timing)"; event({k:"FAIL",who:"eudora",msg:"make checks failed: lint ok, test 1 failed",extra:"2nd failure: delegate to Fable"}); },
+];
+// seed a little history so the panels are not empty
+[["iansa","NEW","[claim] #2748 in ../nereus-2748-room-wall"],["iansa","STEP","subagent Explore a91f3c started"],["eudora","STEP","make checks started"],
+ ["speo","NEW","fan-out of 3 subagents started"],["doto","NEW","subagent fable 9e0d55 started"],["ploto","STEP","reviewed PR #2830"]].forEach(([w,k,m])=>{
+  clock+=41; const e={who:w,k,msg:m,at:ts()}; agents[w].log.unshift(e); last[w]=e; feed.unshift(e); });
+renderShot(); renderCol(); renderFeed();
+let i=0; setInterval(()=>{ if(i<script.length) script[i++](); }, 6000);
+
+// settings
+function seg(key, vals, fmt=v=>v){ return `<span class="seg">${vals.map(v=>`<button class="${S[key]===v?"on":""}" onclick="setS('${key}',${v})">${fmt(v)}</button>`).join("")}</span>`; }
+function renderSettings(){
+  document.getElementById("settings").innerHTML = `
+    <div class="set"><h3>Agents in the side column</h3><p>How many earlier shots the column shows at once; they share its whole height.</p>${seg("colCount",[0,1,2,3,4,5,6])}</div>
+    <div class="set"><h3>Context reference</h3><p>An agent's context bar fills against this; passing it is a CONTEXT fact.</p>${seg("ref",[200000,300000,400000,500000],v=>v/1000+"k")}</div>
+    <div class="set"><h3>A shot stays at least</h3><p>Only a stronger fact interrupts it before that.</p>${seg("hold",[12,20,30,60],v=>v+"s")}</div>
+    <div class="set"><h3>Heavy-run wait that counts</h3><p>An agent waiting for a slot longer than this is a HEAVY-RUN fact.</p>${seg("slotMin",[2,5,10,15],v=>v+" min")}</div>
+    <div class="set ladder"><h3>What takes the main shot</h3><p>From the strongest; a switched-off kind only moves its agent to the top of the column.</p>
+      <ol>${Object.entries(TAG).map(([k,t])=>`<li><label><input type="checkbox" ${onShot[k]?"checked":""} onchange="onShot['${k}']=this.checked"> <b style="color:${t[1]}">${t[0]}</b> <span>${t[3]}</span></label></li>`).join("")}</ol></div>`;
+}
+function setS(k,v){ S[k]=v; renderSettings(); renderAll(); }
+document.querySelectorAll(".tabs span[data-tab]").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tabs span").forEach(x=>x.classList.remove("on")); t.classList.add("on");
+  const open=t.dataset.tab==="settings"; if(open) renderSettings(); document.getElementById("settings").classList.toggle("open",open); });
+
+// the private prompt
+function openDrawer(n){ const a=agents[n];
+  document.getElementById("dTitle").textContent="Prompt to "+n; document.getElementById("drawer").dataset.agent=n;
+  document.getElementById("dSub").textContent=`session ${a.id} · tmux ${a.tmux}`;
+  const q=document.getElementById("dQ"); q.style.display=ask[n]?"":"none"; q.textContent=ask[n]||"";
+  document.querySelector('input[value="'+(ask[n]?"answer":"add")+'"]').checked=true;
+  document.getElementById("dText").placeholder=`What ${n} should read as your own words…`;
+  document.getElementById("dSend").textContent="Send to "+n;
+  document.getElementById("drawer").classList.add("open"); }
+function closeDrawer(){ document.getElementById("drawer").classList.remove("open"); }
+function send(){ const n=document.getElementById("drawer").dataset.agent; closeDrawer();
+  if(ask[n]){ delete ask[n]; agents[n].state="busy"; agents[n].now="Read your answer, going on"; }
+  event({k:"STEP",who:n,msg:"you sent a prompt (private)"}); document.getElementById("dText").value=""; }
+
+// drag the column's edge: 200 to 820 px, as the Environments wall
+(()=>{ const g=document.getElementById("grip"), m=document.getElementById("main"); let on=false;
+  g.addEventListener("pointerdown",e=>{ on=true; g.classList.add("drag"); g.setPointerCapture(e.pointerId); });
+  g.addEventListener("pointermove",e=>{ if(!on) return; const r=m.getBoundingClientRect(); const w=Math.max(200,Math.min(820,(r.right-e.clientX)/K));
+    m.style.setProperty("--colw",w+"px"); renderCol(); });
+  g.addEventListener("pointerup",()=>{ on=false; g.classList.remove("drag"); });
+})();
+function fit(){ const s=Math.min(innerWidth/1600, innerHeight/900); K=s; document.getElementById("stage").style.transform=`translate(-50%,-50%) scale(${s})`; }
+addEventListener("resize",fit); fit();
+</script>
+</body>
+</html>
