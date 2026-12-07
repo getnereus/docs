@@ -210,6 +210,32 @@ slides:
       notes: |-
         **EXPIRES é o tempo que resta, como o kubectl mostra uma idade**, a partir do `status.expiresAt`; o `spec.expires` até a sua Nereid escrevê-lo, `-` depois que expirou.
 
+  - name: events
+    act: environment
+    topic: "events"
+    status: built
+    issue: 2739
+    message: "What happened to the environments in the last minutes, one line each"
+    accent: "one line each"
+    terminal:
+      steps:
+        - run: "nereus environment events"
+          options: ["--since 10m"]
+          output: |-
+            TIME      ENVIRONMENT        EVENT      DETAIL
+            10:03:08  scene-idp-ploto    requested  by project/ploto
+            10:05:46  scene-idp-ploto    ready      in 2m38s
+            10:06:10  scene-helm-oxossi  deleting   after 8m40s
+    dependsOn: [create]
+    notes: |-
+      **The feed the portal's Live tab reads** (#2739), named after `kubectl events`: `--since` is `30s`, `10m` or `2h` (at most `2h`, default `10m`), `--output json` prints the events in ADR 0035's shape, newest first. The events are derived from the Environments the cluster holds: `requested` from the creation time, `ready` and `failed` from the Ready condition (a failure shows its reason code, never the condition's message), `deleting` from the deletion time. Through the Nereus API (`GET /v1/environment/events`) a `deleted` also shows, remembered for two hours by the API; on the kubeconfig there is no memory, so none.
+    pt:
+      topic: "events"
+      message: "O que aconteceu com os ambientes nos últimos minutos, uma linha cada"
+      accent: "uma linha cada"
+      notes: |-
+        **O feed que a aba Live do portal lê** (#2739), com o nome do `kubectl events`: `--since` é `30s`, `10m` ou `2h` (no máximo `2h`, padrão `10m`), `--output json` imprime os eventos no formato do ADR 0035, os mais novos primeiro. Os eventos vêm dos Environments que o cluster guarda: `requested` da hora de criação, `ready` e `failed` da condição Ready (uma falha mostra o código do motivo, nunca a mensagem da condição), `deleting` da hora da exclusão. Pela Nereus API (`GET /v1/environment/events`) aparece também `deleted`, lembrado por duas horas pela API; no kubeconfig não há memória, então não aparece.
+
   - name: kubeconfig
     act: environment
     topic: "kubeconfig"

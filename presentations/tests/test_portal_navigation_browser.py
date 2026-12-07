@@ -1888,9 +1888,10 @@ def test_the_wall_opens_from_a_wide_list_with_six_numbers_and_the_tiles_in_order
   assert at_hash(page) == "#/environments/shop-dev"
 
 
-def test_the_wall_s_live_and_history_say_they_are_coming_and_more_than_eight_say_how_many(portal_page):
-  """#2738: until #2739 and #2743, Live and History say in one line that they are coming; past eight Environments the
-  wall shows the first eight and "+ N more"."""
+def test_the_wall_s_live_shows_the_main_shot_history_says_it_is_coming_and_more_than_eight_say_how_many(portal_page):
+  """#2738, #2739: Live shows the main shot (the feed answers none here, so the director picks an Environment and says
+  nothing) and History says in one line that it is coming (#2743); past eight Environments the wall shows the first eight
+  and "+ N more"."""
   opened, expect = portal_page
   page = home(opened([], width=1280, height=720, api=expired_and_rejected(count=7)))
   page.goto(page.stand.url + "/#/wall/environments")
@@ -1901,13 +1902,140 @@ def test_the_wall_s_live_and_history_say_they_are_coming_and_more_than_eight_say
   tabs = page.locator("#wall-tabs [role=tab]")
   tabs.nth(0).click()
   expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
-  expect(page.locator("#wall-soon")).to_contain_text("#2739")
+  expect(page.locator("#wall-shot")).to_be_visible()
+  expect(page.locator("#wall-soon")).to_be_hidden()
   expect(page.locator("#wall-overview")).to_be_hidden()
   tabs.nth(2).click()
   expect(page.locator("#wall-soon")).to_contain_text("#2743")
+  expect(page.locator("#wall-shot")).to_be_hidden()
   tabs.nth(1).click()
   expect(page.locator("#wall-overview")).to_be_visible()
   shot(page, "environments-wall-720")
+
+
+def feed_event(subject, verb, seconds_ago, **data):
+  """One event of the feed (ADR 0035's attributes), `seconds_ago` before now, as GET /v1/environment/events answers."""
+  when = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=seconds_ago)
+  return {"specversion": "1.0", "id": f"{subject}-{verb}-{seconds_ago}", "time": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
+          "type": f"dev.getnereus.environment.environment.{verb}.v1", "source": f"//environment.getnereus.dev/environments/{subject}",
+          "subject": subject, "sequence": 1, "data": data}
+
+
+def live_api(feed):
+  """The ENVIRONMENTS plus a new one coming up and one failing, and the events feed (newest first)."""
+  items = ENVIRONMENTS["/v1/environment/environments"][1]["items"] + [
+    environment("env-preview-ana", "Progressing"), environment("env-billing-with-a-rather-long-name-for-a-wall", "Failed")]
+  return {**ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items}), "/v1/environment/events": (200, {"items": feed})}
+
+
+def overflow(page):
+  """What of the main shot and the lower third crosses its box: text wider than its element, the lower third out of the shot."""
+  return page.evaluate("""() => {
+    const out = [];
+    for (const e of document.querySelectorAll("#wall-shot-name, #wall-shot-who, #wall-shot-hl, #wall-shot .wall-l3, #wall-shot .wall-l3-msg, #wall-shot .wall-shot-event span")) {
+      if (e.scrollWidth > e.clientWidth + 1) out.push("text: " + e.className + e.id + ": " + e.textContent);
+    }
+    const box = document.getElementById("wall-shot").getBoundingClientRect();
+    for (const e of document.querySelectorAll("#wall-shot .wall-l3, #wall-shot .wall-shot-stats, #wall-shot .wall-shot-events")) {
+      const b = e.getBoundingClientRect();
+      if (b.left < box.left - 1 || b.right > box.right + 1 || b.bottom > box.bottom + 1 || b.top < box.top - 1) out.push("outside: " + e.className);
+    }
+    const shotEl = document.getElementById("wall-shot");
+    if (shotEl.scrollHeight > shotEl.clientHeight + 1) out.push("the shot scrolls");
+    const l3 = document.querySelector("#wall-shot .wall-l3"), events = document.querySelector("#wall-shot .wall-shot-events");
+    if (l3 && events && l3.getBoundingClientRect().top < document.querySelector("#wall-shot .wall-shot-stats").getBoundingClientRect().bottom) out.push("the lower third covers the stats");
+    return out;
+  }""")
+
+
+def live_cuts(page, expect, tags):
+  """Opens the wall on Live: a requested Environment takes the main shot with the NEW tag, then a failure of another one
+  arriving on the next poll cuts in with FAILING."""
+  new, failing = tags
+  feed = [feed_event("env-preview-ana", "requested", 3, by="project/nereus")]
+  page.stand.api["/v1/environment/events"] = (200, {"items": feed})
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.locator("#wall-tabs [role=tab]").nth(0).click()
+  expect(page.locator("#wall-shot-name")).to_have_text("env-preview-ana")
+  expect(page.locator("#wall-shot .wall-l3-tag")).to_have_text(new)
+  expect(page.locator("#wall-shot .wall-l3")).to_have_attribute("data-tone", "info")
+  expect(page.locator("#wall-shot")).to_have_attribute("data-state", "up")
+  expect(page.locator("#wall-shot-events .wall-shot-event")).to_have_count(1)
+  page.wait_for_timeout(800)
+  return feed, failing
+
+
+def test_the_wall_s_live_cuts_to_a_new_environment_and_a_failure_cuts_in_on_the_next_poll(portal_page):
+  """#2739: the director's rules on a real wall: a requested Environment takes the main shot (NEW, its name, who, headline and
+  numbers), a failed one cuts in (FAILING) on the next poll even though the first is followed until Ready; the lower third
+  slides in once (the same element while it only updates)."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, clock=True, api=live_api([])))
+  feed, failing = live_cuts(page, expect, ("NEW", "FAILING"))
+  expect(page.locator("#wall-shot .wall-l3-msg")).to_contain_text("requested by project/nereus")
+  expect(page.locator("#wall-shot-chip")).to_have_text("Provisioning")
+  expect(page.locator("#wall-shot-hl")).to_contain_text("Provisioning")
+  expect(page.locator("#wall-shot [data-shot-stat]")).to_have_count(5)
+  assert overflow(page) == []
+  fits(page)
+  shot(page, "environments-wall-live-new")
+  # The element that slid in stays the same through a poll that brings nothing new.
+  page.evaluate("document.querySelector('#wall-shot .wall-l3').dataset.mark = 'first'")
+  page.clock.fast_forward(5000)
+  page.wait_for_timeout(300)
+  expect(page.locator("#wall-shot .wall-l3")).to_have_attribute("data-mark", "first")
+  # A failure of another Environment arrives with the next poll.
+  page.stand.api["/v1/environment/events"] = (200, {"items": [feed_event("env-billing-with-a-rather-long-name-for-a-wall", "failed", 1, reason="ReleaseFailed"), *feed]})
+  page.clock.fast_forward(5000)
+  expect(page.locator("#wall-shot-name")).to_have_text("env-billing-with-a-rather-long-name-for-a-wall")
+  expect(page.locator("#wall-shot .wall-l3-tag")).to_have_text(failing)
+  expect(page.locator("#wall-shot .wall-l3")).to_have_attribute("data-tone", "error")
+  expect(page.locator("#wall-shot .wall-l3-msg")).to_contain_text("failed · ReleaseFailed")
+  expect(page.locator("#wall-shot")).to_have_attribute("data-state", "failing")
+  expect(page.locator("#wall-shot-chip")).to_have_text("Failing")
+  expect(page.locator("#wall-shot-events .wall-shot-event").first).to_have_attribute("data-tone", "error")
+  page.wait_for_timeout(800)
+  assert overflow(page) == []
+  fits(page)
+  shot(page, "environments-wall-live-1080")
+
+
+def test_the_wall_s_live_fits_a_small_tv_and_leaving_stops_the_poll(portal_page):
+  """#2739: at 1280x720 the failing shot and its lower third stay inside their boxes; leaving Live stops the poll."""
+  opened, expect = portal_page
+  failed = feed_event("env-billing-with-a-rather-long-name-for-a-wall", "failed", 1, reason="ReleaseFailed")
+  page = home(opened([], width=1280, height=720, api=live_api([failed])))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.locator("#wall-tabs [role=tab]").nth(0).click()
+  expect(page.locator("#wall-shot .wall-l3-tag")).to_have_text("FAILING")
+  page.wait_for_timeout(800)
+  assert overflow(page) == []
+  fits(page)
+  shot(page, "environments-wall-live-720")
+  page.locator("#wall-tabs [role=tab]").nth(1).click()
+  expect(page.locator("#wall-shot")).to_be_hidden()
+  before = page.stand.served.count("/v1/environment/events")
+  page.wait_for_timeout(5600)
+  assert page.stand.served.count("/v1/environment/events") == before
+
+
+def test_the_wall_s_live_speaks_portuguese(portal_page):
+  """#2739: in pt-BR the tags are NOVO and FALHA and the lines are written in Portuguese from the structured data."""
+  opened, expect = portal_page
+  page = home(opened([], width=1280, height=720, locale="pt-BR", clock=True, api=live_api([])))
+  feed, failing = live_cuts(page, expect, ("NOVO", "FALHA"))
+  expect(page.locator("#wall-shot .wall-l3-msg")).to_contain_text("pedido por project/nereus")
+  expect(page.locator("#wall-shot-chip")).to_have_text("Provisionando")
+  expect(page.locator("#wall-shot [data-shot-stat] small").first).to_have_text("Workloads prontos")
+  page.stand.api["/v1/environment/events"] = (200, {"items": [feed_event("env-billing-with-a-rather-long-name-for-a-wall", "failed", 1, reason="ReleaseFailed"), *feed]})
+  page.clock.fast_forward(5000)
+  expect(page.locator("#wall-shot .wall-l3-tag")).to_have_text(failing)
+  expect(page.locator("#wall-shot .wall-l3-msg")).to_contain_text("falhou · ReleaseFailed")
+  page.wait_for_timeout(800)
+  assert overflow(page) == []
+  fits(page)
 
 
 def test_the_wall_goes_full_screen_and_back_and_a_phone_has_no_button_to_it(portal_page):

@@ -8,6 +8,7 @@ Every command of the environment Reef: an environment per agent, made by a Nerei
 - [`nereus environment create a`](../../specs/cli/reefs/environment.html#create) An environment of its own, for an hour
 - [`nereus mandate create heavy`](../../specs/cli/reefs/environment.html#size) A bigger environment, for Nereus itself
 - [`nereus environment list`](../../specs/cli/reefs/environment.html#list) Two agents, two environments, and the time each one has left
+- [`nereus environment events`](../../specs/cli/reefs/environment.html#events) What happened to the environments in the last minutes, one line each
 - [`nereus environment kubeconfig a > a.kubeconfig`](../../specs/cli/reefs/environment.html#kubeconfig) Its kubeconfig, read with your own credentials
 - [`nereus environment delete a`](../../specs/cli/reefs/environment.html#delete) Deleting it removes the vcluster, then its namespace
 - [`nereus environment create c`](../../specs/cli/reefs/environment.html#expires) At its expiry, its Nereid removes it by itself
@@ -82,6 +83,20 @@ nereus environment list
 ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS  SIZE   EXPIRES
 a            getnereus     nereus   vcluster  Ready   small  58m
 b            getnereus     nereus   vcluster  Ready   small  58m
+```
+
+### events
+
+```bash
+nereus environment events \
+  --since 10m
+```
+
+``` { .text .output title="output" }
+TIME      ENVIRONMENT        EVENT      DETAIL
+10:03:08  scene-idp-ploto    requested  by project/ploto
+10:05:46  scene-idp-ploto    ready      in 2m38s
+10:06:10  scene-helm-oxossi  deleting   after 8m40s
 ```
 
 ### kubeconfig

@@ -3595,6 +3595,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#kubeconfig" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7872,6 +7883,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#kubeconfig" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7954,6 +7976,8 @@
   A bigger environment, for Nereus itself</li>
 <li><a href="../../../specs/cli/reefs/environment.html#list"><code>nereus environment list</code></a><br>
   Two agents, two environments, and the time each one has left</li>
+<li><a href="../../../specs/cli/reefs/environment.html#events"><code>nereus environment events</code></a><br>
+  What happened to the environments in the last minutes, one line each</li>
 <li><a href="../../../specs/cli/reefs/environment.html#kubeconfig"><code>nereus environment kubeconfig a &gt; a.kubeconfig</code></a><br>
   Its kubeconfig, read with your own credentials</li>
 <li><a href="../../../specs/cli/reefs/environment.html#delete"><code>nereus environment delete a</code></a><br>
@@ -8008,6 +8032,15 @@ Next steps:
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS  SIZE   EXPIRES
 a            getnereus     nereus   vcluster  Ready   small  58m
 b            getnereus     nereus   vcluster  Ready   small  58m
+</code></pre></div>
+<h3 id="events">events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>environment<span class="w"> </span>events<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--since<span class="w"> </span>10m
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>TIME      ENVIRONMENT        EVENT      DETAIL
+10:03:08  scene-idp-ploto    requested  by project/ploto
+10:05:46  scene-idp-ploto    ready      in 2m38s
+10:06:10  scene-helm-oxossi  deleting   after 8m40s
 </code></pre></div>
 <h3 id="kubeconfig">kubeconfig<a class="headerlink" href="#kubeconfig" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>namespaces<span class="w"> </span><span class="se">\</span>
