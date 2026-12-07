@@ -2033,6 +2033,28 @@ def test_the_wall_s_live_reloads_the_environments_on_a_new_event_so_the_shot_fol
   expect(page.locator("#wall-shot-chip")).to_have_text("Ready")
 
 
+def test_the_wall_s_live_reloads_the_environments_when_it_starts_on_events_newer_than_the_rows(portal_page):
+  """#2871, seen live on 2026-12-07: the rows were read while the Environment came up, it turned Ready, and Live started
+  (the Live tab, inside the rows' 30 s) on a feed that already had its ready: the lower third said READY over a chip and a
+  headline still Provisioning, until the rows' next reload. The first answer of the feed reloads the rows too."""
+  opened, expect = portal_page
+  api = live_api([])
+  items = api["/v1/environment/environments"][1]["items"]
+  api["/v1/environment/environments"] = (200, {"items": [*items, environment("env-new", "Provisioning")]})
+  page = home(opened([], width=1920, height=1080, clock=True, api=api))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  expect(page.locator("#wall-tiles .wall-tile").first).to_be_visible()
+  page.stand.api["/v1/environment/environments"] = (200, {"items": [*items, environment("env-new", "Ready")]})
+  page.stand.api["/v1/environment/events"] = (200, {"items": [feed_event("env-new", "ready", 2, seconds=43), feed_event("env-new", "requested", 45, by="project/nereus")]})
+  page.locator("#wall-tabs [role=tab]").nth(0).click()
+  expect(page.locator("#wall-shot-name")).to_have_text("env-new")
+  expect(page.locator("#wall-shot .wall-l3-tag")).to_have_text("READY")
+  expect(page.locator("#wall-shot")).to_have_attribute("data-state", "ready")
+  expect(page.locator("#wall-shot-chip")).to_have_text("Ready")
+  expect(page.locator("#wall-shot-hl")).to_contain_text("Ready")
+
+
 def test_the_wall_s_live_fits_a_small_tv_and_leaving_stops_the_poll(portal_page):
   """#2739: at 1280x720 the failing shot and its lower third stay inside their boxes; leaving Live stops the poll."""
   opened, expect = portal_page
