@@ -1,0 +1,135 @@
+"""Screenshot baselines of the portal's own list screens (#2874, #2706): the Nereids home, a Nereid's screen and the
+Environments list, in the real portal (index.html, app.js, kit.css, app.css) on a stand-in API with fixed data, at 390 x 844
+and on a desktop at 1280 x 720 and 1920 x 1080, in light and in dark, with the clock frozen, motion reduced and the caret
+hidden. #2874 moves both screens onto the kit's pieces: the Nereids images were written before the move and must not change;
+the Environments images were written from the new screen. NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md,
+Screenshot baselines). Skips when there is no browser."""
+import pathlib
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  import importlib.machinery
+  import importlib.util
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+baseline = load("approvals_baseline", HERE / "test_approvals_baseline_browser.py")
+navigation = baseline.navigation
+# At 1920 px one glyph's edge comes out a shade apart now and then (one pixel, the same one): this file's own copy of the
+# comparison lets a few pixels pass, the Approvals baselines keep zero.
+baseline.PIXELS = 4
+# The frozen clock: a minute after the Nereid's screen was read (navigation.DETAIL's "at").
+NOW = "2026-11-24T20:30:00Z"
+SIZES = [(390, 844), (1280, 720), (1920, 1080)]
+
+
+def name_of(screen, size, scheme):
+  width, height = size
+  form = f"{width}x{height}" if width < 600 else f"desktop-{width}x{height}"
+  return f"{screen}-{form}-{scheme}"
+
+
+@pytest.fixture
+def lists_page():
+  """Opens the portal at a size and a scheme on navigation.Stand, the clock frozen at NOW and motion reduced; any request to
+  another origin is aborted. At the end: no page error, no CSP violation, nothing outside."""
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  stands, checks = [], []
+  with sync_api.sync_playwright() as playwright:
+    browser = navigation.chromium(playwright)
+
+    def opened(size, scheme, status=None, detail=None, api=None, start=""):
+      stand = navigation.Stand([], status, None, detail, (), api)
+      stands.append(stand)
+      context = browser.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=1, color_scheme=scheme,
+                                    locale="en-US", timezone_id="UTC", reduced_motion="reduce")
+      outside = []
+
+      def route(request_route):
+        outside.append(request_route.request.url)
+        request_route.abort()
+
+      context.route(lambda url: not url.startswith((stand.url, "blob:", "data:")), route)
+      page = context.new_page()
+      page.clock.set_fixed_time(NOW)
+      errors = []
+      page.add_init_script(navigation.LISTENER)
+      page.on("pageerror", lambda error: errors.append(str(error)))
+      page.goto(stand.url + "/" + start)
+      checks.append((page, errors, outside))
+      return page
+
+    yield opened, sync_api.expect
+    for page, errors, outside in checks:
+      assert page.evaluate("window.__csp") == []
+      assert errors == [] and outside == []
+    browser.close()
+  for stand in stands:
+    stand.close()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", SIZES)
+def test_the_nereids_home_matches_its_baseline(lists_page, size, scheme):
+  opened, expect = lists_page
+  page = navigation.home(opened(size, scheme, status=(200, navigation.SIGNALLED), detail=navigation.FLUX))
+  expect(page.locator("#status-list")).to_be_visible()
+  expect(page.locator("#attention-title")).to_be_visible()
+  if size[0] >= 600:
+    # From 600 px the first row's Nereid opens beside the list: its numbers, before the picture.
+    expect(page.locator("#detail-body")).to_be_visible()
+  if size[0] >= 1280:
+    # The desktop's charts are drawn by a library that loads after the numbers: the picture waits for all six canvases.
+    expect(page.locator(".detail-card .detail-echart canvas")).to_have_count(6)
+  baseline.matches(page, name_of("nereids-home", size, scheme))
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", SIZES)
+def test_a_nereid_s_screen_matches_its_baseline(lists_page, size, scheme):
+  opened, expect = lists_page
+  page = navigation.detail(opened(size, scheme, status=(200, navigation.SIGNALLED), detail=navigation.FLUX, start=navigation.ROUTE))
+  expect(page.locator("#detail-body")).to_be_visible()
+  expect(page.locator("#detail-live")).to_be_visible()
+  if size[0] >= 1280:
+    expect(page.locator(".detail-card .detail-echart canvas")).to_have_count(6)
+  baseline.matches(page, name_of("nereids-detail", size, scheme))
+
+
+# The Environments' data in this file's frozen time: the times are written against NOW, never the wall clock, so the picture
+# does not move with the day it is taken. pr-2291 expires two days and a half after NOW.
+EXPIRES = "2026-11-27T08:30:00Z"
+
+
+def environments_api():
+  items = [
+    navigation.environment("shop-dev"),
+    navigation.environment("pr-2291", "Progressing", expiresAt=EXPIRES, message="the vcluster starts"),
+    navigation.environment("staging"),
+    navigation.environment("billing-dev", owner=("Organization", "acme")),
+  ]
+  return navigation.desktop_api({**navigation.ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items})})
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", SIZES)
+def test_the_environments_list_matches_its_baseline(lists_page, size, scheme):
+  opened, expect = lists_page
+  page = navigation.environments(navigation.home(opened(size, scheme, api=environments_api())))
+  expect(page.locator("#env-attention-title")).to_have_text("Attention · 2")
+  # The health and the version come after the rows: wait for the numbers on the first row of each group.
+  expect(page.locator("#env-attention .nk-mono-line").first).to_be_visible()
+  expect(page.locator("#env-good .nk-mono-line").first).to_be_visible()
+  if size[0] >= 1280:
+    # The first row's Environment opens beside the list, with its Kubernetes version in the header.
+    expect(page.locator("#env-version")).to_have_text("Kubernetes 1.36.2")
+    expect(page.locator("#wl-title")).to_be_visible()
+  baseline.matches(page, name_of("environments-list", size, scheme))

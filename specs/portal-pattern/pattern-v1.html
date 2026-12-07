@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The portal's pattern: Environments on the Nereids skeleton</title>
+<style>
+  :root {
+    --p: #4CDADA; --on-p: #003737; --sc: #324B4B; --on-sc: #CCE8E7; --err: #FFB4AB; --warn: #F2C35B; --ok: #6FD6A0;
+    --s: #0E1514; --on-s: #DDE4E3; --on-sv: #BEC9C8; --c0: #090F0F; --c1: #161D1C; --c2: #1A2121; --c3: #252B2B; --c4: #2F3636;
+    --o: #889392; --ov: #3F4948;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #050808; color: var(--on-s); font: 15px/1.4 Roboto, "Segoe UI", system-ui, sans-serif; padding: 24px; }
+  h1 { font-size: 20px; font-weight: 500; margin: 0 0 4px; }
+  .lead { color: var(--on-sv); margin: 0 0 20px; max-width: 1100px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .cap { color: var(--on-sv); font-size: 13px; margin: 0 0 8px; letter-spacing: .02em; }
+  .frame { background: #000; border: 1px solid var(--ov); border-radius: 14px; overflow: hidden; }
+  .desk { width: 1180px; height: 720px; display: flex; flex-direction: column; }
+  .phone { width: 380px; height: 760px; display: flex; flex-direction: column; border-radius: 28px; }
+  /* the portal's top app bar: menu, title over subtitle, actions, avatar, one line */
+  .bar { display: flex; align-items: center; gap: 16px; padding: 14px 20px; }
+  .bar .menu { width: 24px; height: 16px; border-top: 2px solid var(--on-s); border-bottom: 2px solid var(--on-s); position: relative; }
+  .bar .menu::after { content: ""; position: absolute; left: 0; right: 0; top: 5px; border-top: 2px solid var(--on-s); }
+  .bar .t { flex: 1; min-width: 0; }
+  .bar .t b { display: block; font-size: 22px; font-weight: 400; }
+  .bar .t small { color: var(--on-sv); font-size: 14px; }
+  .icon { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--ov); display: grid; place-items: center; color: var(--on-s); flex: none; font-size: 18px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--c4); display: grid; place-items: center; font-size: 13px; font-weight: 600; flex: none; }
+  .body { flex: 1; display: flex; min-height: 0; padding: 0 20px 16px; gap: 20px; }
+  .pane { width: 400px; flex: none; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .phone .pane { width: auto; flex: 1; }
+  /* the summary card: icon, verdict, a count chip, when it was checked, refresh */
+  .summary { background: var(--c2); border-radius: 18px; padding: 16px 18px; display: grid; grid-template-columns: 40px 1fr 40px; gap: 4px 14px; align-items: center; }
+  .summary .ok { width: 34px; height: 34px; border-radius: 50%; background: var(--ok); color: #00210f; display: grid; place-items: center; font-weight: 700; grid-row: span 3; align-self: start; }
+  .summary b { font-size: 24px; font-weight: 400; }
+  .summary .chip { justify-self: start; }
+  .summary small { color: var(--on-sv); grid-column: 2; }
+  .summary .refresh { grid-column: 3; grid-row: 1; color: var(--on-sv); font-size: 20px; text-align: center; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ok); color: var(--ok); border-radius: 8px; padding: 3px 10px; font-size: 13px; }
+  .chip.up { border-color: var(--p); color: var(--p); }
+  .chip.bad { border-color: var(--err); color: var(--err); }
+  /* the filter line: chips with their counts, then search and the view actions */
+  .filters { display: flex; align-items: center; gap: 8px; }
+  .fc { border: 1px solid var(--ov); border-radius: 8px; padding: 6px 12px; font-size: 14px; color: var(--on-s); white-space: nowrap; }
+  .fc.on { background: var(--sc); border-color: var(--sc); color: var(--on-sc); }
+  .fc em { font-style: normal; color: var(--on-sv); margin-left: 4px; }
+  .fc.on em { color: var(--on-sc); }
+  .filters .gap { flex: 1; }
+  .group { color: var(--on-sv); font-size: 14px; margin: 4px 0 -4px; }
+  .list { display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  /* the list row: icon tile, name, subtitle, a mono line, the state chip, a sparkline */
+  .item { border-radius: 16px; padding: 12px 14px; display: grid; grid-template-columns: 48px 1fr auto; gap: 2px 12px; }
+  .item.sel { background: var(--c3); }
+  .tile { width: 48px; height: 48px; border-radius: 12px; background: var(--c4); display: grid; place-items: center; grid-row: span 3; align-self: start; font-size: 20px; }
+  .item b { font-weight: 400; font-size: 18px; }
+  .item .sub { color: var(--on-sv); font-size: 14px; grid-column: 2; }
+  .item .mono { font-family: ui-monospace, "Roboto Mono", monospace; font-size: 13px; color: var(--on-sv); grid-column: 2 / 4; }
+  .item .chip { grid-column: 3; grid-row: 1; align-self: start; }
+  .spark { grid-column: 2 / 4; height: 18px; border-bottom: 2px solid var(--ok); background: linear-gradient(to top, rgba(111, 214, 160, .18), transparent); border-radius: 2px; margin-top: 4px; }
+  .spark.up { border-color: var(--p); background: linear-gradient(to top, rgba(76, 218, 218, .18), transparent); }
+  /* the detail pane: header card, the range tabs, the metric cards, the live footer */
+  .detail { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; border-left: 1px solid var(--c3); padding-left: 20px; }
+  .dhead { display: flex; align-items: center; gap: 14px; }
+  .dhead .tile { grid-row: auto; }
+  .dhead .t { flex: 1; }
+  .dhead .t b { display: block; font-size: 26px; font-weight: 400; }
+  .dhead .t small { color: var(--on-sv); }
+  .seg { display: flex; border: 1px solid var(--ov); border-radius: 22px; overflow: hidden; }
+  .seg span { flex: 1; text-align: center; padding: 8px; font-size: 14px; }
+  .seg .on { background: var(--c4); border-radius: 22px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card { background: var(--c2); border-radius: 16px; padding: 14px 16px; }
+  .card small { color: var(--on-sv); font-size: 13px; display: flex; justify-content: space-between; }
+  .card b { display: block; font-size: 26px; font-weight: 400; margin: 4px 0 8px; }
+  .card .spark { height: 46px; margin: 0; }
+  .wl { background: var(--c2); border-radius: 16px; padding: 10px 16px; }
+  .wl div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--c3); font-size: 14px; }
+  .wl div:last-child { border: 0; }
+  .live { margin-top: auto; background: var(--c2); border-radius: 14px; padding: 10px 16px; display: flex; justify-content: space-between; font-size: 14px; }
+  .live b { font-weight: 500; }
+  .live b::before { content: "●"; color: var(--ok); margin-right: 8px; }
+  .live span { color: var(--on-sv); }
+  .notes { margin-top: 24px; max-width: 1180px; }
+  .notes h2 { font-size: 16px; font-weight: 500; margin: 0 0 8px; }
+  .notes ol { margin: 0; padding-left: 20px; color: var(--on-sv); }
+  .notes li { margin: 4px 0; }
+  .notes li b { color: var(--on-s); font-weight: 500; }
+</style>
+</head>
+<body>
+<h1>The portal's pattern: every list screen on the Nereids skeleton</h1>
+<p class="lead">Environments redrawn on the skeleton of the Nereids screen (the owner's choice, 2026-12-07). The same eight pieces, in the same places, become the portal's kit: a reef screen only fills them.</p>
+
+<div class="row">
+  <div>
+    <p class="cap">DESKTOP · list and detail side by side</p>
+    <div class="frame desk">
+      <div class="bar"><span class="menu"></span><div class="t"><b>Environments</b><small>nereus · portal.getnereus.dev</small></div><span class="icon" title="Wall">▭</span><span class="avatar">SS</span></div>
+      <div class="body">
+        <div class="pane">
+          <div class="summary"><span class="ok">✓</span><b>All good</b><span class="refresh">↻</span><span class="chip">3 ready</span><small>checked at 08:24 AM</small></div>
+          <div class="filters"><span class="fc on">All<em>4</em></span><span class="fc">Attention<em>1</em></span><span class="fc">Ready<em>3</em></span><span class="gap"></span><span class="icon">⌕</span><span class="icon">▦</span></div>
+          <div class="group">Attention · 1</div>
+          <div class="list">
+            <div class="item"><span class="tile">⁂</span><b>live-test-exu</b><span class="chip up">Going up</span><span class="sub">vcluster · project/nereus · expires 59m</span><span class="mono">Provisioning · 34s so far</span><span class="spark up"></span></div>
+          </div>
+          <div class="group">Ready · 3</div>
+          <div class="list">
+            <div class="item sel"><span class="tile">⁂</span><b>nereus</b><span class="chip">Ready</span><span class="sub">k3d · project/nereus</span><span class="mono">1/1 nodes  cpu 2%  mem 3%  1.35.5</span><span class="spark"></span></div>
+            <div class="item"><span class="tile">⁂</span><b>demo</b><span class="chip">Ready</span><span class="sub">vcluster · project/nereus</span><span class="mono">1/1 nodes  cpu 1%  mem 2%  1.36.6</span><span class="spark"></span></div>
+          </div>
+        </div>
+        <div class="detail">
+          <div class="dhead"><span class="tile">⁂</span><div class="t"><b>nereus</b><small>k3d · project/nereus · Kubernetes 1.35.5 ↑ 1.37</small></div><span class="chip">Ready</span></div>
+          <div class="seg"><span>5m</span><span class="on">1h</span><span>24h</span><span>7d</span></div>
+          <div class="cards">
+            <div class="card"><small><span>CPU</span><span>of nodes</span></small><b>2%</b><div class="spark"></div></div>
+            <div class="card"><small><span>Memory</span><span>of nodes</span></small><b>3%</b><div class="spark"></div></div>
+            <div class="card"><small><span>Nodes</span><span>ready</span></small><b>1/1</b><div class="spark"></div></div>
+          </div>
+          <div class="wl"><div><span>Workloads</span><span>0/0 ready</span></div><div><span>No Workloads yet</span><span></span></div></div>
+          <div class="live"><b>Live</b><span>updated 08:24 AM</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="cap">PHONE · the list alone; a tap opens the detail</p>
+    <div class="frame phone">
+      <div class="bar"><span class="menu"></span><div class="t"><b>Environments</b><small>nereus</small></div><span class="avatar">SS</span></div>
+      <div class="body">
+        <div class="pane">
+          <div class="summary"><span class="ok">✓</span><b>All good</b><span class="refresh">↻</span><span class="chip">3 ready</span><small>checked at 08:24 AM</small></div>
+          <div class="filters"><span class="fc on">All<em>4</em></span><span class="fc">Attention<em>1</em></span><span class="fc">Ready<em>3</em></span><span class="gap"></span><span class="icon">⌕</span></div>
+          <div class="group">Attention · 1</div>
+          <div class="list"><div class="item"><span class="tile">⁂</span><b>live-test-exu</b><span class="chip up">Going up</span><span class="sub">vcluster · project/nereus</span><span class="mono">34s so far</span><span class="spark up"></span></div></div>
+          <div class="group">Ready · 3</div>
+          <div class="list">
+            <div class="item"><span class="tile">⁂</span><b>nereus</b><span class="chip">Ready</span><span class="sub">k3d · project/nereus</span><span class="mono">cpu 2%  mem 3%</span><span class="spark"></span></div>
+            <div class="item"><span class="tile">⁂</span><b>demo</b><span class="chip">Ready</span><span class="sub">vcluster · project/nereus</span><span class="mono">cpu 1%  mem 2%</span><span class="spark"></span></div>
+          </div>
+          <div class="live"><b>Live</b><span>updated 08:24 AM</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>The kit's eight pieces, the same on every list screen</h2>
+  <ol>
+    <li><b>Top app bar</b>: menu, the screen's title over the instance's subtitle, the screen's actions (the Wall), the avatar.</li>
+    <li><b>Summary card</b>: the verdict icon, "All good" or what needs attention, a count chip, when it was checked, refresh inside it.</li>
+    <li><b>Filter chips with counts</b>: All · Attention · Ready on every screen. Going up, deleting and failing are Attention, grouped in the list; the four number tiles go away.</li>
+    <li><b>Search and view as round icon buttons</b> at the end of the filter line; search opens as a field when tapped.</li>
+    <li><b>Groups</b>: "Attention · n" above "Ready · n".</li>
+    <li><b>List row</b>: icon tile, name, subtitle, one mono line of numbers, the state chip on the right, a sparkline.</li>
+    <li><b>Detail pane</b>: header with the tile, name and chip; the range tabs; metric cards; then the screen's own sections (here the Workloads).</li>
+    <li><b>Live footer</b>: "● Live · updated hh:mm" at the bottom, replacing the Live / Manual switch on top. Manual stays in the screen's menu.</li>
+  </ol>
+</div>
+</body>
+</html>
