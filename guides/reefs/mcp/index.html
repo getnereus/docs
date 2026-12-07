@@ -8004,6 +8004,7 @@ Next steps:
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>After the login, the Claude Code session lists the same tools as <code>nereus mcp tool list</code>. <code>/mcp</code> is stateless: a Reef installed or uninstalled shows on the client's next connection. <code>nereus mcp client list</code> shows the coding agents that have it, one row per server.</p>
+<p>A client reads the Nereus version from the <code>initialize</code> answer itself, in <code>serverInfo.version</code>, without calling a tool.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mcp<span class="w"> </span>client<span class="w"> </span>list
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>CLIENT       SERVER               REEFS          URL                                                SCOPE

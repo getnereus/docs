@@ -104,6 +104,8 @@ curl --silent https://nereus.example.com/.well-known/oauth-protected-resource/mc
 
 After the login, the Claude Code session lists the same tools as `nereus mcp tool list`. `/mcp` is stateless: a Reef installed or uninstalled shows on the client's next connection. `nereus mcp client list` shows the coding agents that have it, one row per server.
 
+A client reads the Nereus version from the `initialize` answer itself, in `serverInfo.version`, without calling a tool.
+
 ```bash
 nereus mcp client list
 ```
