@@ -809,6 +809,49 @@ slides:
       notes: |-
         **O `apply` é o que um script ou um pipeline roda:** a mesma pasta toda vez, `created` na primeira, `unchanged` depois. O `nereus release apply` recebe todo kind do Reef e escreve Repositories, depois Sources, Targets e Releases; o `nereus release source apply` recebe só Sources. Uma referência que ainda não existe fica para a Nereid reportar, no status. Ele espera a Nereid responder Ready à nova geração e falha quando ela responde Failed ou depois do `--timeout`; `--wait=false` volta assim que escreve.
 
+  - name: sample
+    act: release
+    topic: "sample"
+    status: built
+    issue: 2830
+    message: "Each apply has a sample next to it: the file it takes"
+    accent: "the file it takes"
+    terminal:
+      steps:
+        - comment: "Write the file of each kind, ready to edit"
+          run: "nereus release repository sample"
+          options: ["--output yaml > release/repository.yaml"]
+          output: ""
+        - run: "nereus release source sample"
+          options: ["--output yaml > release/source.yaml"]
+          output: ""
+        - run: "nereus release target sample"
+          options: ["--output yaml > release/target.yaml"]
+          output: ""
+        - run: "nereus release release sample"
+          options: ["--output yaml > release/release.yaml"]
+          output: ""
+        - comment: "The Reef's own sample: the default kind, a Release, or the kind it names (nereus release sample source)"
+          run: "nereus release sample"
+          output: |-
+            apiVersion: release.getnereus.dev/v1alpha1
+            kind: Release
+            metadata:
+              name: conformance
+            spec:
+              sourceRef:
+                name: conformance
+              targetRef:
+                name: conformance
+    notes: |-
+      **Every `apply --from-file` has a `sample` next to it** (#2830): it prints the kind's object from the sample the Reef's contract ships, with the real group, so its output is a file `apply` takes as is; `-e` of the `apply` shows the same file under its examples, and `--output json` prints it as JSON. Read only: it calls nothing.
+    pt:
+      topic: "sample"
+      message: "Cada apply tem um sample ao lado: o arquivo que ele recebe"
+      accent: "o arquivo que ele recebe"
+      notes: |-
+        **Todo `apply --from-file` tem um `sample` ao lado** (#2830): ele imprime o objeto do kind a partir do sample que o contrato do reef traz, com o grupo real, então a sua saída é um arquivo que o `apply` aceita como está; o `-e` do `apply` mostra o mesmo arquivo abaixo dos exemplos, e `--output json` o imprime como JSON. Só leitura: não chama nada.
+
   - name: release-list
     act: release
     topic: "list"

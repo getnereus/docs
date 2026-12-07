@@ -4049,6 +4049,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sample
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#release-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8367,6 +8378,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sample
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#release-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8564,6 +8586,8 @@
   A release asks for its secrets by name, and its values never pass through Nereus</li>
 <li><a href="../../../specs/cli/reefs/release.html#release-apply"><code>nereus release create keycloak-reference</code></a><br>
   One folder holds the whole release, and the second apply changes nothing</li>
+<li><a href="../../../specs/cli/reefs/release.html#sample"><code>nereus release repository sample</code></a><br>
+  Each apply has a sample next to it: the file it takes</li>
 <li><a href="../../../specs/cli/reefs/release.html#release-list"><code>nereus release list</code></a><br>
   The list shows every release, its version and the Nereid behind it</li>
 <li><a href="../../../specs/cli/reefs/release.html#release-get"><code>nereus release get keycloak-reference</code></a><br>
@@ -8840,6 +8864,20 @@ keycloak-reference  keycloak  dev-identity  7.0.1    reference-release  Ready
 Next steps:
 
   nereus release list
+</code></pre></div>
+<h3 id="sample">sample<a class="headerlink" href="#sample" title="Permanent link">&para;</a></h3>
+<p>The Reef's own sample: the default kind, a Release, or the kind it names (nereus release sample source).</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>release<span class="w"> </span>sample
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>apiVersion: release.getnereus.dev/v1alpha1
+kind: Release
+metadata:
+  name: conformance
+spec:
+  sourceRef:
+    name: conformance
+  targetRef:
+    name: conformance
 </code></pre></div>
 <h3 id="release-list">release-list<a class="headerlink" href="#release-list" title="Permanent link">&para;</a></h3>
 <p>Every release.</p>

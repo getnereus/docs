@@ -27,6 +27,7 @@ Every command of the release Reef: where a chart comes from, what it is, where i
 - [`nereus release create keycloak`](../../specs/cli/reefs/release.html#release-create-values) Values and a Mandate of your choice, with Flux installing the chart
 - [`nereus release create keycloak`](../../specs/cli/reefs/release.html#release-create-secrets) A release asks for its secrets by name, and its values never pass through Nereus
 - [`nereus release create keycloak-reference`](../../specs/cli/reefs/release.html#release-apply) One folder holds the whole release, and the second apply changes nothing
+- [`nereus release repository sample`](../../specs/cli/reefs/release.html#sample) Each apply has a sample next to it: the file it takes
 - [`nereus release list`](../../specs/cli/reefs/release.html#release-list) The list shows every release, its version and the Nereid behind it
 - [`nereus release get keycloak-reference`](../../specs/cli/reefs/release.html#release-get) One release, by its name
 - [`nereus release delete keycloak-reference`](../../specs/cli/reefs/release.html#release-delete) Deleting a release uninstalls its chart
@@ -430,6 +431,26 @@ keycloak-reference  keycloak  dev-identity  7.0.1    reference-release  Ready
 Next steps:
 
   nereus release list
+```
+
+### sample
+
+The Reef's own sample: the default kind, a Release, or the kind it names (nereus release sample source).
+
+```bash
+nereus release sample
+```
+
+``` { .text .output title="output" }
+apiVersion: release.getnereus.dev/v1alpha1
+kind: Release
+metadata:
+  name: conformance
+spec:
+  sourceRef:
+    name: conformance
+  targetRef:
+    name: conformance
 ```
 
 ### release-list

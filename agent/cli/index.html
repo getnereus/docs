@@ -7968,6 +7968,8 @@ nereus mandate create &lt;mandate&gt; --reef &lt;reef&gt; --nereid &lt;nereid&gt
 # The reefs' own commands: nereus &lt;reef&gt; &lt;kind&gt; &lt;verb&gt; &lt;name&gt;; `nereus &lt;reef&gt; &lt;verb&gt;` is the
 # reef's default kind (ADR 0013), so `nereus secrets create` is `nereus secrets secret create`.
 # create builds from flags, apply takes files or folders of .yaml
+# every apply has a sample next to it, the file it takes from the reef's samples/&lt;singular&gt;.yaml,
+# also shown by the apply's -e (#2830): nereus audit export sample &gt; export.yaml
 nereus secrets create &lt;secret&gt; --from-env &lt;variable&gt; [--from-env &lt;variable&gt; ...]
 nereus secrets create &lt;secret&gt; --from-env &lt;variable&gt; --dry-run --output yaml &gt; &lt;file&gt;
 nereus secrets apply --from-file &lt;file or folder&gt;

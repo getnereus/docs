@@ -280,6 +280,35 @@ slides:
       notes: |-
         **Um Export são as linhas do período com a prova da sua cadeia,** para que um auditor o verifique sem confiar na Nereus. O seu Nereid escreve o endereço e o digest do pacote no `status` quando ele existe. O mesmo arquivo de novo imprime `unchanged`; um agente faz o mesmo com a task tool `audit_export_apply`.
 
+  - name: export-sample
+    act: export
+    topic: "audit export sample"
+    status: built
+    issue: 2830
+    message: "sample writes the file apply takes"
+    accent: "the file apply takes"
+    terminal:
+      steps:
+        - comment: "the Reef's sample, with the real group, ready to edit"
+          run: "nereus audit export sample"
+          output: |-
+            apiVersion: audit.getnereus.dev/v1alpha1
+            kind: Export
+            metadata:
+              name: q1-2026
+            spec:
+              from: '2026-01-01'
+              to: '2026-03-31'
+              reason: external audit of 2026 Q1
+    notes: |-
+      **Every `apply --from-file` of a Reef has a `sample` next to it** (#2830): it prints the kind's object from the sample the Reef's contract ships, so `nereus audit export sample > export.yaml` writes a file `apply` takes as is, and `-e` of the `apply` shows the same file under its examples. `--output json` prints it as JSON. Read only: it calls nothing.
+    pt:
+      topic: "audit export sample"
+      message: "O sample escreve o arquivo que o apply recebe"
+      accent: "o arquivo que o apply recebe"
+      notes: |-
+        **Todo `apply --from-file` de um reef tem um `sample` ao lado** (#2830): ele imprime o objeto do kind a partir do sample que o contrato do reef traz, então `nereus audit export sample > export.yaml` escreve um arquivo que o `apply` aceita como está, e o `-e` do `apply` mostra o mesmo arquivo abaixo dos exemplos. `--output json` o imprime como JSON. Só leitura: não chama nada.
+
   - name: export-list
     act: export
     topic: "audit export list"

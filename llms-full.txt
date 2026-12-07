@@ -5057,6 +5057,7 @@ Every command that reads where the installation's audit trail is kept, and asks 
 - [`nereus audit hold delete case-0001`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#hold-delete) delete ends the Hold, never a line of the trail
 - [`nereus audit export create q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-create) create asks for a period packaged for an auditor, with no file to write
 - [`nereus audit export apply`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-apply) apply asks for a period packaged for an auditor
+- [`nereus audit export sample`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-sample) sample writes the file apply takes
 - [`nereus audit export list`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-list) list shows each period and whether its package exists
 - [`nereus audit export get q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-get) get shows one Export and its package
 - [`nereus audit export delete q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-delete) delete ends the request, never a line of the trail
@@ -5182,6 +5183,25 @@ nereus audit export apply \
 
 ``` { .text .output title="output" }
 ✓ audit/exports/q1-2026 created
+```
+
+### export-sample
+
+the Reef's sample, with the real group, ready to edit.
+
+```bash
+nereus audit export sample
+```
+
+``` { .text .output title="output" }
+apiVersion: audit.getnereus.dev/v1alpha1
+kind: Export
+metadata:
+  name: q1-2026
+spec:
+  from: '2026-01-01'
+  to: '2026-03-31'
+  reason: external audit of 2026 Q1
 ```
 
 ### export-list
@@ -8003,6 +8023,7 @@ Every command of the release Reef: where a chart comes from, what it is, where i
 - [`nereus release create keycloak`](https://docs.getnereus.dev/specs/cli/reefs/release.html#release-create-values) Values and a Mandate of your choice, with Flux installing the chart
 - [`nereus release create keycloak`](https://docs.getnereus.dev/specs/cli/reefs/release.html#release-create-secrets) A release asks for its secrets by name, and its values never pass through Nereus
 - [`nereus release create keycloak-reference`](https://docs.getnereus.dev/specs/cli/reefs/release.html#release-apply) One folder holds the whole release, and the second apply changes nothing
+- [`nereus release repository sample`](https://docs.getnereus.dev/specs/cli/reefs/release.html#sample) Each apply has a sample next to it: the file it takes
 - [`nereus release list`](https://docs.getnereus.dev/specs/cli/reefs/release.html#release-list) The list shows every release, its version and the Nereid behind it
 - [`nereus release get keycloak-reference`](https://docs.getnereus.dev/specs/cli/reefs/release.html#release-get) One release, by its name
 - [`nereus release delete keycloak-reference`](https://docs.getnereus.dev/specs/cli/reefs/release.html#release-delete) Deleting a release uninstalls its chart
@@ -8406,6 +8427,26 @@ keycloak-reference  keycloak  dev-identity  7.0.1    reference-release  Ready
 Next steps:
 
   nereus release list
+```
+
+### sample
+
+The Reef's own sample: the default kind, a Release, or the kind it names (nereus release sample source).
+
+```bash
+nereus release sample
+```
+
+``` { .text .output title="output" }
+apiVersion: release.getnereus.dev/v1alpha1
+kind: Release
+metadata:
+  name: conformance
+spec:
+  sourceRef:
+    name: conformance
+  targetRef:
+    name: conformance
 ```
 
 ### release-list

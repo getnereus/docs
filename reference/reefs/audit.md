@@ -13,6 +13,7 @@ Every command that reads where the installation's audit trail is kept, and asks 
 - [`nereus audit hold delete case-0001`](../../specs/cli/reefs/audit.html#hold-delete) delete ends the Hold, never a line of the trail
 - [`nereus audit export create q1-2026`](../../specs/cli/reefs/audit.html#export-create) create asks for a period packaged for an auditor, with no file to write
 - [`nereus audit export apply`](../../specs/cli/reefs/audit.html#export-apply) apply asks for a period packaged for an auditor
+- [`nereus audit export sample`](../../specs/cli/reefs/audit.html#export-sample) sample writes the file apply takes
 - [`nereus audit export list`](../../specs/cli/reefs/audit.html#export-list) list shows each period and whether its package exists
 - [`nereus audit export get q1-2026`](../../specs/cli/reefs/audit.html#export-get) get shows one Export and its package
 - [`nereus audit export delete q1-2026`](../../specs/cli/reefs/audit.html#export-delete) delete ends the request, never a line of the trail
@@ -138,6 +139,25 @@ nereus audit export apply \
 
 ``` { .text .output title="output" }
 ✓ audit/exports/q1-2026 created
+```
+
+### export-sample
+
+the Reef's sample, with the real group, ready to edit.
+
+```bash
+nereus audit export sample
+```
+
+``` { .text .output title="output" }
+apiVersion: audit.getnereus.dev/v1alpha1
+kind: Export
+metadata:
+  name: q1-2026
+spec:
+  from: '2026-01-01'
+  to: '2026-03-31'
+  reason: external audit of 2026 Q1
 ```
 
 ### export-list
