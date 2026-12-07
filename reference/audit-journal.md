@@ -149,6 +149,12 @@ The API server keeps that header as the audit Event's `auditID`, at every level 
 
 The audit id is never the correlation id: a client chooses that one and can send it on two writes, which would make their `auditID`s collide.
 
+An event's `subject` and `data.name` are the object's `metadata.name`. For a kind with ids, such as an Organization or a Project, that is its id, which stays the same across a rename ([ADR 0039](../adr/0039-object-identity.md), [#2803](https://github.com/getnereus/nereus/issues/2803)).
+
+The outcome of a write on such an object adds `data.named`, its NAME and its path at the time of the event: `{"name": "web", "path": "acme/web"}`. Without a path from the tenancy tree, it keeps the NAME alone.
+
+A delete takes the NAME from the object as the API read it just before deleting it. The `requested` event of a create by NAME still names the NAME, because the id is drawn only after it.
+
 The Nereid that applies the object then emits `applied`, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored ([#2509](https://github.com/getnereus/nereus/issues/2509)).
 
 It is switched by the toggle `nereid-applied-events`, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.
