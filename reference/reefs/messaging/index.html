@@ -3774,6 +3774,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sample
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8047,6 +8058,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sample
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8106,6 +8128,8 @@
   One writer shows where its credential is, and delete takes it back</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#writer-apply"><code>nereus messaging writer create billing</code></a><br>
   A writer from a file: the dry run writes it, apply takes it</li>
+<li><a href="../../../specs/cli/reefs/messaging.html#sample"><code>nereus messaging topic sample</code></a><br>
+  Each apply has a sample next to it: the file it takes</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="apply-reef">apply-reef<a class="headerlink" href="#apply-reef" title="Permanent link">&para;</a></h3>
@@ -8309,6 +8333,18 @@ metadata:
 spec:
   queue: audit
   subject: billing
+</code></pre></div>
+<h3 id="sample">sample<a class="headerlink" href="#sample" title="Permanent link">&para;</a></h3>
+<p>The file, with the real group.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>writer<span class="w"> </span>sample
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>apiVersion: messaging.getnereus.dev/v1alpha1
+kind: Writer
+metadata:
+  name: checkout
+spec:
+  queue: invoices
+  subject: created
 </code></pre></div>
 
 

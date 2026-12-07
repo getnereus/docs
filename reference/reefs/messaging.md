@@ -18,6 +18,7 @@ Every command of the messaging Reef: topics, queues, readers and writers, the en
 - [`nereus messaging writer create orders`](../../specs/cli/reefs/messaging.html#writer-create) A writer publishes on one subject of a queue, and never reads it
 - [`nereus messaging writer get messaging`](../../specs/cli/reefs/messaging.html#writer-get) One writer shows where its credential is, and delete takes it back
 - [`nereus messaging writer create billing`](../../specs/cli/reefs/messaging.html#writer-apply) A writer from a file: the dry run writes it, apply takes it
+- [`nereus messaging topic sample`](../../specs/cli/reefs/messaging.html#sample) Each apply has a sample next to it: the file it takes
 
 ## Examples
 
@@ -305,4 +306,22 @@ metadata:
 spec:
   queue: audit
   subject: billing
+```
+
+### sample
+
+The file, with the real group.
+
+```bash
+nereus messaging writer sample
+```
+
+``` { .text .output title="output" }
+apiVersion: messaging.getnereus.dev/v1alpha1
+kind: Writer
+metadata:
+  name: checkout
+spec:
+  queue: invoices
+  subject: created
 ```

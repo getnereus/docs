@@ -258,6 +258,36 @@ slides:
       notes: |-
         **O YAML do dry run é o que o `apply` recebe** (ADR 0013, as convenções de comandos): o arquivo vai para o git, e aplicá-lo de novo diz `unchanged`. `create` de uma sala que existe falha e nomeia este `apply`; uma sala nova além do `maxRooms` falha aqui também. As saídas são o contrato dos comandos.
 
+  - name: sample
+    act: room
+    topic: "sample"
+    status: built
+    issue: 2830
+    message: "Each apply has a sample next to it: the file it takes"
+    accent: "the file it takes"
+    terminal:
+      steps:
+        - comment: "The file of a Room, with the real group, ready to edit"
+          run: "nereus rooms sample"
+          output: |-
+            apiVersion: rooms.getnereus.dev/v1alpha1
+            kind: Room
+            metadata:
+              name: payments
+            spec:
+              owner:
+                kind: Project
+                name: core
+              description: the agents working on payments
+    notes: |-
+      **Every `apply --from-file` has a `sample` next to it** (#2830): it prints the kind's object from the sample the Reef's contract ships, with the real group, so its output is a file `apply` takes as is; `-e` of the `apply` shows the same file under its examples, and `--output json` prints it as JSON. Read only: it calls nothing.
+    pt:
+      topic: "sample"
+      message: "Cada apply tem um sample ao lado: o arquivo que ele recebe"
+      accent: "o arquivo que ele recebe"
+      notes: |-
+        **Todo `apply --from-file` tem um `sample` ao lado** (#2830): ele imprime o objeto do kind a partir do sample que o contrato do Reef traz, com o grupo real, então a sua saída é um arquivo que o `apply` aceita como está; o `-e` do `apply` mostra o mesmo arquivo abaixo dos exemplos, e `--output json` o imprime como JSON. Só leitura: não chama nada.
+
   - name: room-delete
     act: room
     topic: "delete"

@@ -3886,6 +3886,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sample
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#room-delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7971,6 +7982,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sample
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#room-delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8132,6 +8154,8 @@
   One room shows whose it is and the peers in it</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#room-apply"><code>nereus rooms create platform</code></a><br>
   A room from a file: the dry run writes it, apply takes it</li>
+<li><a href="../../../specs/cli/reefs/rooms.html#sample"><code>nereus rooms sample</code></a><br>
+  Each apply has a sample next to it: the file it takes</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#room-delete"><code>nereus rooms delete platform</code></a><br>
   Deleting a room keeps its messages, unless it says otherwise</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#peer-list"><code>nereus rooms peer list</code></a><br>
@@ -8215,6 +8239,20 @@ spec:
     kind: Project
     name: payments
   description: Platform peers
+</code></pre></div>
+<h3 id="sample">sample<a class="headerlink" href="#sample" title="Permanent link">&para;</a></h3>
+<p>The file of a Room, with the real group, ready to edit.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>sample
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>apiVersion: rooms.getnereus.dev/v1alpha1
+kind: Room
+metadata:
+  name: payments
+spec:
+  owner:
+    kind: Project
+    name: core
+  description: the agents working on payments
 </code></pre></div>
 <h3 id="room-delete">room-delete<a class="headerlink" href="#room-delete" title="Permanent link">&para;</a></h3>
 <p>Remove the room: its Topic goes with it.</p>

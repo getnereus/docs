@@ -610,3 +610,41 @@ slides:
       accent: "o apply o recebe"
       notes: |-
         **O YAML do dry run é o que o `apply` recebe** (ADR 0013), com o namespace em `metadata.namespace`; aplicá-lo de novo diz `unchanged`, e um arquivo que nomeia outra fila ou outro subject é recusado: nenhum dos dois muda.
+
+  - name: sample
+    act: writer
+    topic: "sample"
+    status: built
+    issue: 2830
+    message: "Each apply has a sample next to it: the file it takes"
+    accent: "the file it takes"
+    terminal:
+      steps:
+        - comment: "Write the file of each kind, ready to edit"
+          run: "nereus messaging topic sample"
+          options: ["--output yaml > topic.yaml"]
+          output: ""
+        - run: "nereus messaging queue sample"
+          options: ["--output yaml > queue.yaml"]
+          output: ""
+        - run: "nereus messaging reader sample"
+          options: ["--output yaml > reader.yaml"]
+          output: ""
+        - comment: "The file, with the real group"
+          run: "nereus messaging writer sample"
+          output: |-
+            apiVersion: messaging.getnereus.dev/v1alpha1
+            kind: Writer
+            metadata:
+              name: checkout
+            spec:
+              queue: invoices
+              subject: created
+    notes: |-
+      **Every `apply --from-file` has a `sample` next to it** (#2830): it prints the kind's object from the sample the Reef's contract ships, with the real group, so its output is a file `apply` takes as is; `-e` of the `apply` shows the same file under its examples, and `--output json` prints it as JSON. Read only: it calls nothing.
+    pt:
+      topic: "sample"
+      message: "Cada apply tem um sample ao lado: o arquivo que ele recebe"
+      accent: "o arquivo que ele recebe"
+      notes: |-
+        **Todo `apply --from-file` tem um `sample` ao lado** (#2830): ele imprime o objeto do kind a partir do sample que o contrato do Reef traz, com o grupo real, então a sua saída é um arquivo que o `apply` aceita como está; o `-e` do `apply` mostra o mesmo arquivo abaixo dos exemplos, e `--output json` o imprime como JSON. Só leitura: não chama nada.

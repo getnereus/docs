@@ -9,6 +9,7 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms create ops`](../../specs/cli/reefs/rooms.html#room-create) A room is created by name, and its Topic comes with it
 - [`nereus rooms list`](../../specs/cli/reefs/rooms.html#room-list) One room shows whose it is and the peers in it
 - [`nereus rooms create platform`](../../specs/cli/reefs/rooms.html#room-apply) A room from a file: the dry run writes it, apply takes it
+- [`nereus rooms sample`](../../specs/cli/reefs/rooms.html#sample) Each apply has a sample next to it: the file it takes
 - [`nereus rooms delete platform`](../../specs/cli/reefs/rooms.html#room-delete) Deleting a room keeps its messages, unless it says otherwise
 - [`nereus rooms peer list`](../../specs/cli/reefs/rooms.html#peer-list) Every agent's session in the rooms is a Peer
 - [`nereus rooms peer get ana.doto`](../../specs/cli/reefs/rooms.html#peer-get) One Peer says whose agent it is, and which rooms it is in
@@ -111,6 +112,26 @@ spec:
     kind: Project
     name: payments
   description: Platform peers
+```
+
+### sample
+
+The file of a Room, with the real group, ready to edit.
+
+```bash
+nereus rooms sample
+```
+
+``` { .text .output title="output" }
+apiVersion: rooms.getnereus.dev/v1alpha1
+kind: Room
+metadata:
+  name: payments
+spec:
+  owner:
+    kind: Project
+    name: core
+  description: the agents working on payments
 ```
 
 ### room-delete
