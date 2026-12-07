@@ -62,6 +62,9 @@ nereus mandate create <mandate> --reef <reef> --nereid <nereid> [--param <key>=<
 # create builds from flags, apply takes files or folders of .yaml
 # every apply has a sample next to it, the file it takes from the reef's samples/<singular>.yaml,
 # also shown by the apply's -e (#2830): nereus audit export sample > export.yaml
+# a new samples/ folder turns on the reef's conformance check in scene-core when the reef has a reference
+# Nereid; test_reference wants a slide for every command of the ported decks (a new sample included), and
+# test_crds lists every file of the interfaces/ folders that are not links
 nereus secrets create <secret> --from-env <variable> [--from-env <variable> ...]
 nereus secrets create <secret> --from-env <variable> --dry-run --output yaml > <file>
 nereus secrets apply --from-file <file or folder>
