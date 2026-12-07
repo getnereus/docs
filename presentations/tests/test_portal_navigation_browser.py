@@ -14,6 +14,7 @@ import os
 import pathlib
 import re
 import threading
+import time
 
 import pytest
 
@@ -1999,6 +2000,37 @@ def test_the_wall_s_live_cuts_to_a_new_environment_and_a_failure_cuts_in_on_the_
   assert overflow(page) == []
   fits(page)
   shot(page, "environments-wall-live-1080")
+
+
+def test_the_wall_s_live_reloads_the_environments_on_a_new_event_so_the_shot_follows_it(portal_page):
+  """#2871: the rows reload every 30 s, the events every 5 s. A requested event of an Environment the rows do not have yet
+  reloads them at once: it takes the shot as NEW and Provisioning (never Failing); its ready on the next poll turns the chip
+  and the headline Ready with the lower third, not 30 s later."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, clock=True, api=live_api([])))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.locator("#wall-tabs [role=tab]").nth(0).click()
+  page.wait_for_timeout(500)
+  # The shot on air has held its 20 s when the new Environment's event arrives.
+  page.clock.fast_forward(20000)
+  items = page.stand.api["/v1/environment/environments"][1]["items"]
+  page.stand.api["/v1/environment/environments"] = (200, {"items": [*items, environment("env-new", "Provisioning")]})
+  # The page's clock is ahead of the real one by the fast-forward: the events carry the page's time.
+  ahead = round(page.evaluate("Date.now()") / 1000 - time.time())
+  requested = feed_event("env-new", "requested", 1 - ahead, by="project/nereus")
+  page.stand.api["/v1/environment/events"] = (200, {"items": [requested]})
+  page.clock.fast_forward(5000)
+  expect(page.locator("#wall-shot-name")).to_have_text("env-new")
+  expect(page.locator("#wall-shot .wall-l3-tag")).to_have_text("NEW")
+  expect(page.locator("#wall-shot")).to_have_attribute("data-state", "up")
+  expect(page.locator("#wall-shot-chip")).to_have_text("Provisioning")
+  page.stand.api["/v1/environment/environments"] = (200, {"items": [*items, environment("env-new", "Ready")]})
+  page.stand.api["/v1/environment/events"] = (200, {"items": [feed_event("env-new", "ready", -5 - ahead, seconds=51), requested]})
+  page.clock.fast_forward(5000)
+  expect(page.locator("#wall-shot .wall-l3-tag")).to_have_text("READY")
+  expect(page.locator("#wall-shot")).to_have_attribute("data-state", "ready")
+  expect(page.locator("#wall-shot-chip")).to_have_text("Ready")
 
 
 def test_the_wall_s_live_fits_a_small_tv_and_leaving_stops_the_poll(portal_page):
