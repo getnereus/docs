@@ -425,7 +425,7 @@ slides:
             ✗ tenancy/namespaces/kube-system: namespace kube-system is the platform's own (kube-*, nereus-*, and the namespaces Nereus runs in), and has no owner in the tree. Nothing was changed.
     dependsOn: [project-create]
     notes: |-
-      **Two labels on the Namespace, `tenancy.getnereus.dev/owner-kind` and `owner-name`** (#2478, ADR 0015): a label value cannot hold `/`; beside them, the owner node's uid in the annotation `owner-uid`, so a node deleted and made again under the same name owns none of its predecessor's namespaces. Any tree kind may own a namespace. Only the Nereus API sets them: an admission policy installed with it refuses them to everyone else, so the command never uses a kubeconfig.
+      **Two labels on the Namespace, `tenancy.getnereus.dev/owner-kind` and `owner-id`** (#2478, ADR 0015; the node's id, #2803, where `owner-name` held its name before, read until the API writes the owner again): a label value cannot hold `/`; beside them, the owner node's uid in the annotation `owner-uid`, so a node deleted and made again under the same name owns none of its predecessor's namespaces. Any tree kind may own a namespace. Only the Nereus API sets them: an admission policy installed with it refuses them to everyone else, so the command never uses a kubeconfig.
 
       **Who may set it:** a right on the new owner, on the old one too when it moves, and on the instance to claim a namespace no one owns; `create` only claims, `apply` also moves. A route that writes into a namespace (a messaging Reader's credential, #2453) asks its own verb at that owner, beside its own node.
     pt:
@@ -433,7 +433,7 @@ slides:
       message: "Um namespace tem um owner na árvore, definido só pela API"
       accent: "um owner na árvore"
       notes: |-
-        **Dois labels no Namespace, `tenancy.getnereus.dev/owner-kind` e `owner-name`** (#2478, ADR 0015): um valor de label não aceita `/`; ao lado deles, o uid do nó owner na annotation `owner-uid`, então um nó apagado e criado de novo com o mesmo nome não herda nenhum namespace do anterior. Qualquer kind da árvore pode ser dono de um namespace. Só a Nereus API os define: uma admission policy instalada com ela os recusa a qualquer outro, então o comando nunca usa um kubeconfig.
+        **Dois labels no Namespace, `tenancy.getnereus.dev/owner-kind` e `owner-id`** (#2478, ADR 0015; o id do nó, #2803, onde antes `owner-name` guardava o nome, lido até a API gravar o owner de novo): um valor de label não aceita `/`; ao lado deles, o uid do nó owner na annotation `owner-uid`, então um nó apagado e criado de novo com o mesmo nome não herda nenhum namespace do anterior. Qualquer kind da árvore pode ser dono de um namespace. Só a Nereus API os define: uma admission policy instalada com ela os recusa a qualquer outro, então o comando nunca usa um kubeconfig.
 
         **Quem pode defini-lo:** um direito no owner novo, no antigo também quando ele muda, e na instância para reivindicar um namespace sem dono; o `create` só reivindica, o `apply` também move. Uma rota que escreve num namespace (a credencial de um Reader do messaging, #2453) pergunta o seu próprio verbo nesse owner, ao lado do seu próprio nó.
 
