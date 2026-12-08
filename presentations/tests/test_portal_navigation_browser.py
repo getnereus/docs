@@ -1684,7 +1684,7 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   expect(page.locator("#app-subtitle")).to_be_hidden()
   expect(page.locator("#env-summary")).to_have_class(re.compile(r"\bnk-pane-summary\b"))
   expect(page.locator("#env-summary-title")).to_have_text("2 need attention")
-  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^2 ready · checked at \d\d:\d\d"))
+  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^2 ready · checked \d\d:\d\d"))
   expect(page.locator("#env-summary #env-refresh.nk-icon-action")).to_be_visible()
   expect(page.locator("#app-bar #env-refresh")).to_have_count(0)
   # The four number tiles and the Live / Manual switch on top are gone; so are the summary's card and its count chips.
@@ -1744,7 +1744,7 @@ def test_with_every_environment_ready_the_summary_says_all_good_and_has_no_atten
   items = [each for each in ENVIRONMENTS["/v1/environment/environments"][1]["items"] if each["metadata"]["name"] in ("staging", "billing-dev")]
   page = environments(home(opened([], width=360, api={**ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items})})))
   expect(page.locator("#env-summary-title")).to_have_text("All good")
-  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^2 ready · checked at"))
+  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^2 ready · checked \d\d:\d\d"))
   expect(page.locator("#env-chips [data-filter] .nk-chip-count")).to_have_text(["2", "0", "2", "0"])
   expect(page.locator("#env-attention-title")).to_be_hidden()
   expect(page.locator("#env-good-title")).to_have_text("Ready · 2")

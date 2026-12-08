@@ -4097,6 +4097,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#loading-and-the-arrival" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loading and the arrival
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7914,6 +7925,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#loading-and-the-arrival" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loading and the arrival
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8121,6 +8143,59 @@
 <li><strong>One pane</strong> (under 748 px): the whole-width button is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.</li>
 </ul>
 <p>The portal's own screens import <code>split.js</code>. How a Reef's screen receives it is part of #2948 (a screen declares its tabs, action and live state).</p>
+<h2 id="loading-and-the-arrival">Loading and the arrival<a class="headerlink" href="#loading-and-the-arrival" title="Permanent link">&para;</a></h2>
+<p>One attribute on a frame, <code>data-loading</code>, turns the skeleton on, and removing it plays the arrival (#2946). A frame is a <code>.nk-split</code>, one of its panes or a card.</p>
+<div class="language-js highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">loading</span><span class="p">,</span><span class="w"> </span><span class="nx">settle</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"/split.js"</span><span class="p">;</span>
+
+<span class="nx">loading</span><span class="p">(</span><span class="nx">frame</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span><span class="w">   </span><span class="c1">// before the first data: data-loading and aria-busy="true"</span>
+<span class="nx">drawPlaceholders</span><span class="p">();</span><span class="w">     </span><span class="c1">// every piece, with words of a typical length, aria-hidden and inert</span>
+<span class="c1">// ... the answer arrives ...</span>
+<span class="nx">drawData</span><span class="p">();</span><span class="w">             </span><span class="c1">// under the skeleton</span>
+<span class="nx">loading</span><span class="p">(</span><span class="nx">frame</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span><span class="w">  </span><span class="c1">// the arrival plays</span>
+<span class="nx">settle</span><span class="p">(</span><span class="nx">pane</span><span class="p">);</span><span class="w">           </span><span class="c1">// a row was chosen: the pane fades in</span>
+</code></pre></div>
+<ul>
+<li><strong>The skeleton needs the boxes.</strong> The screen draws its rows, its header, its facts and its cards before the data, so each box is at its final size and nothing jumps. Environments draws them from <code>placeholder()</code> of <code>environments.js</code>, through the same code that draws the data.</li>
+<li><strong>Never on a refresh.</strong> A frame that already shows data keeps it while it reads again.</li>
+<li><strong>Draw the data first, then take the attribute away.</strong> <code>loading(frame, false)</code> reads the styles once before it removes the attribute, so pieces drawn under the skeleton arrive from it.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>While <code>data-loading</code> is set</th>
+<th>On arrival</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every word of the frame is hidden; the Split's text pieces, a <code>.nk-button</code> and any <code>.nk-skeleton</code> box shimmer (1.3 s)</td>
+<td>The words fade in (0.3 s)</td>
+</tr>
+<tr>
+<td><code>.nk-dot</code>, a state's dot, <code>.nk-spark</code> and <code>.nk-chip-count</code> are hidden</td>
+<td>They fade in</td>
+</tr>
+<tr>
+<td><code>.nk-meter-fill</code> is empty</td>
+<td>It fills (0.7 s)</td>
+</tr>
+<tr>
+<td><code>.nk-grow</code> (a bar, a chart's area) is at its base</td>
+<td>It grows (0.6 s), each sibling 60 ms after the one before</td>
+</tr>
+<tr>
+<td><code>.nk-draw</code> (a line with <code>pathLength="1"</code>) is not drawn</td>
+<td>It draws itself (0.9 s)</td>
+</tr>
+<tr>
+<td><code>[data-count-up]</code> shows its number</td>
+<td><code>loading(frame, false)</code> counts it up from zero (0.7 s)</td>
+</tr>
+</tbody>
+</table>
+<p><code>.nk-skeleton</code> is the box of a piece the kit does not know, a chart drawn by a library for one: it shimmers until the frame arrives.</p>
+<p>A choice answers at once: <code>settle(pane)</code> sets <code>data-settle</code>, and the pane's pieces fade in with a 6 px rise (0.22 s); <code>.nk-pane-row</code>, <code>.nk-chip</code> and <code>.nk-tab</code> change colour smoothly.</p>
+<p>With <code>prefers-reduced-motion: reduce</code> the placeholder is flat and nothing moves: no shimmer, no growth, no count.</p>
 
 
 

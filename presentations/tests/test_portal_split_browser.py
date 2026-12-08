@@ -30,6 +30,11 @@ def split(opened, width, height=900, locale="en-US", api=None):
   """The Environments at a window's width, once the rows are there."""
   page = navigation.environments(navigation.home(opened([], width=width, height=height, locale=locale, api=api or navigation.desktop_api(navigation.ENVIRONMENTS))))
   page.locator("#env-attention .nk-pane-row").first.wait_for()
+  # The item settles as it is chosen (#2946, a short fade and a 6 px rise): a test measures it once it is still.
+  for _ in range(40):
+    if page.locator("#env-one").evaluate("pane => pane.getAnimations({ subtree: true }).filter((each) => each.animationName === 'nk-settle').length") == 0:
+      break
+    page.wait_for_timeout(50)
   return page
 
 

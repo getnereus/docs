@@ -89,3 +89,37 @@ frame.two();
 - **One pane** (under 748 px): the whole-width button is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.
 
 The portal's own screens import `split.js`. How a Reef's screen receives it is part of #2948 (a screen declares its tabs, action and live state).
+
+## Loading and the arrival
+
+One attribute on a frame, `data-loading`, turns the skeleton on, and removing it plays the arrival (#2946). A frame is a `.nk-split`, one of its panes or a card.
+
+```js
+import { loading, settle } from "/split.js";
+
+loading(frame, true);   // before the first data: data-loading and aria-busy="true"
+drawPlaceholders();     // every piece, with words of a typical length, aria-hidden and inert
+// ... the answer arrives ...
+drawData();             // under the skeleton
+loading(frame, false);  // the arrival plays
+settle(pane);           // a row was chosen: the pane fades in
+```
+
+- **The skeleton needs the boxes.** The screen draws its rows, its header, its facts and its cards before the data, so each box is at its final size and nothing jumps. Environments draws them from `placeholder()` of `environments.js`, through the same code that draws the data.
+- **Never on a refresh.** A frame that already shows data keeps it while it reads again.
+- **Draw the data first, then take the attribute away.** `loading(frame, false)` reads the styles once before it removes the attribute, so pieces drawn under the skeleton arrive from it.
+
+| While `data-loading` is set | On arrival |
+| --- | --- |
+| Every word of the frame is hidden; the Split's text pieces, a `.nk-button` and any `.nk-skeleton` box shimmer (1.3 s) | The words fade in (0.3 s) |
+| `.nk-dot`, a state's dot, `.nk-spark` and `.nk-chip-count` are hidden | They fade in |
+| `.nk-meter-fill` is empty | It fills (0.7 s) |
+| `.nk-grow` (a bar, a chart's area) is at its base | It grows (0.6 s), each sibling 60 ms after the one before |
+| `.nk-draw` (a line with `pathLength="1"`) is not drawn | It draws itself (0.9 s) |
+| `[data-count-up]` shows its number | `loading(frame, false)` counts it up from zero (0.7 s) |
+
+`.nk-skeleton` is the box of a piece the kit does not know, a chart drawn by a library for one: it shimmers until the frame arrives.
+
+A choice answers at once: `settle(pane)` sets `data-settle`, and the pane's pieces fade in with a 6 px rise (0.22 s); `.nk-pane-row`, `.nk-chip` and `.nk-tab` change colour smoothly.
+
+With `prefers-reduced-motion: reduce` the placeholder is flat and nothing moves: no shimmer, no growth, no count.
