@@ -2160,6 +2160,54 @@ def column_overflow(page):
   }""")
 
 
+def pressed_signals(reason):
+  """The signals route's answer of an Environment under pressure (api/environment_health.py), with its reason."""
+  return (200, {"workloads": {}, "kubernetes": None, "health": {
+    "state": "pressure", "reason": reason, "nodes": {"ready": 1, "total": 1}, "pending": 2,
+    "cpu": {"requested": 3.44, "capacity": 4, "ratio": 0.86, "source": "nodes"}, "memory": {"requested": 3.7e9, "capacity": 1e10, "ratio": 0.37, "source": "nodes"}}})
+
+
+def test_the_wall_tells_a_pressure_from_a_failure_and_a_change_without_an_event_reaches_the_main_shot(portal_page):
+  """#2940: an Environment whose health turns pressure, with no event, shows Under pressure and the reason on its card at
+  the first reading without taking the main shot, and takes it at the second (a one-reading blip is no news), in the warn tone, never red; a
+  phase turned Failed with no event takes the main shot at the next reading, red."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, clock=True, api=live_api([])))
+  page.stand.api["/v1/environment/events"] = (200, {"items": [feed_event("billing-dev", "ready", 3, seconds=40)]})
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.locator("#wall-tabs [role=tab]").nth(0).click()
+  expect(page.locator("#wall-shot-name")).to_have_text("billing-dev")
+  # The first reading of the pressure: the card says so, the main shot does not move.
+  page.stand.api["/v1/environment/environments/staging/signals"] = pressed_signals("2 pods pending")
+  page.clock.fast_forward(30000)
+  card = page.locator("#wall-column .wall-card[data-subject=staging]")
+  expect(card.locator(".wall-card-hl")).to_have_text("Under pressure")
+  expect(card.locator(".wall-card-small")).to_contain_text("2 pods pending")
+  expect(page.locator("#wall-shot-name")).not_to_have_text("staging")
+  # The second reading in a row: news, which takes the main shot once the shot on air held the hold (rule 6 may have
+  # just moved it, as the readings and the rotation both come every 30 s).
+  page.clock.fast_forward(30000)
+  page.clock.fast_forward(20000)
+  expect(page.locator("#wall-shot-name")).to_have_text("staging")
+  expect(page.locator("#wall-shot")).to_have_attribute("data-state", "pressure")
+  expect(page.locator("#wall-shot-chip")).to_have_text("Under pressure")
+  expect(page.locator("#wall-shot-hl")).to_have_text("Under pressure")
+  expect(page.locator("#wall-shot-small")).to_contain_text("2 pods pending")
+  # The lower third lasts 8 s: the shot's own event line keeps the tone.
+  expect(page.locator("#wall-shot-events .wall-shot-event").first).to_have_attribute("data-tone", "warn")
+  page.wait_for_timeout(800)
+  shot(page, "environments-wall-live-pressure-1080")
+  # A phase turned Failed with no event: at the next reading, at once, during the hold.
+  items = page.stand.api["/v1/environment/environments"][1]["items"]
+  page.stand.api["/v1/environment/environments"] = (200, {"items": [environment("pr-2291", "Failed") if item["metadata"]["name"] == "pr-2291" else item for item in items]})
+  page.clock.fast_forward(30000)
+  expect(page.locator("#wall-shot-name")).to_have_text("pr-2291")
+  expect(page.locator("#wall-shot")).to_have_attribute("data-state", "failing")
+  expect(page.locator("#wall-shot-chip")).to_have_text("Failing")
+  expect(page.locator("#wall-shot-events .wall-shot-event").first).to_have_attribute("data-tone", "error")
+
+
 @pytest.mark.parametrize("width", [200, 380, 820])
 def test_the_wall_s_live_column_cards_fit_at_any_width(portal_page, width):
   """#2740: six items at the narrowest, a middle and the widest column: each card drops details one at a time until it fits,
