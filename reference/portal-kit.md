@@ -24,3 +24,68 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Settings row | `.nk-setting`: a label and a line, with a control at the end |
 
 A piece joins the kit when two screens use it. Approvals (`controllers/openfga/ui/`) is the first screen on it.
+
+## The Split frame
+
+Everything that lists items is a Split: a list at the left and the chosen item at the right (#2945, the portal's redesign #2942). Environments, drawn by the portal itself, is the first screen on it.
+
+```html
+<div class="nk-split" data-pane="list">
+  <section class="nk-pane-list">
+    <div class="nk-pane-head">summary, filter field, chips</div>
+    <div class="nk-pane-rows">groups of rows</div>
+  </section>
+  <section class="nk-pane-item">
+    <div class="nk-nothing" hidden>nothing chosen</div>
+    <header class="nk-item-head">name, state, actions, facts, notices</header>
+    <div class="nk-item-body">main column and side column</div>
+  </section>
+</div>
+```
+
+The frame is a query container, so it follows its own width, never the window's: a screen in a narrower slot still adapts.
+
+| Frame's width | A window of | What changes |
+| --- | --- | --- |
+| under 600 px | a phone | the item's header scrolls with its body, and the paddings narrow |
+| under 748 px | under 840 px | one pane at a time: the one `data-pane` names |
+| from 748 px | 840 px, with the 92 px rail | the list is a 340 px column beside the item |
+| from 1008 px | 1100 px | the tiles of a card sit four in a row, not two |
+| from 1256 px | 1500 px, with the menu pinned | the item's body gets its 320 px side column |
+
+| Piece | Markup |
+| --- | --- |
+| Frame | `.nk-split` with `data-pane` (`list` or `item`), `data-panes` (`one` or `two`) and `data-wide` |
+| List's pane | `.nk-pane-list`, with its own scroll: `.nk-pane-head`, `.nk-pane-rows` and an optional `.nk-pane-foot` |
+| List's head | `.nk-pane-summary` (a `.nk-dot` in the tone, a `b` title, `.nk-pane-summary-line` and a refresh `.nk-icon-action`), `.nk-find` (the filter field, always there) and `.nk-chips` with a `.nk-chip-count` in each chip |
+| Row | `.nk-pane-row`, a `button` or a link, `aria-current="true"` when chosen: `.nk-pane-row-tile`, `.nk-pane-row-name`, a `.nk-item-state` and `.nk-pane-row-meta`, one line; `.nk-group-title` over each group and `.nk-pane-none` when nothing matches |
+| State | `.nk-item-state[data-tone]` (`ok`, `warn`, `error`, `neutral`): a dot and a word |
+| Item's pane | `.nk-pane-item`, with its own scroll |
+| Item's header | `.nk-item-head`, which stays while the body scrolls: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`, `.nk-item-actions`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`) |
+| Item's actions | `.nk-item-actions` ends with two `.nk-icon-action` buttons: `.nk-item-widen` with `data-split-widen`, then the close button with `data-split-close` |
+| Item's body | `.nk-item-body`: `.nk-item-main` and `.nk-side` |
+| Card | `.nk-card` with a `.nk-card-title` |
+| Tiles | `.nk-tiles > .nk-tile`: `.nk-tile-label`, `.nk-tile-value`, an optional `.nk-tile-note` and `.nk-meter > .nk-meter-fill` (`data-level` `warning` or `error`) |
+| Table | `.nk-table` inside `.nk-table-scroll`, with `.nk-table-link` and `.nk-table-note`: a piece inside a card, never a frame |
+| Pairs | `dl.nk-pairs`: `dt` at the left, `dd` at the right |
+| Nothing chosen | `.nk-nothing`: `.nk-nothing-icon`, an `h2`, one sentence and up to three `.nk-tile` with the list's numbers |
+
+### Its behaviour
+
+`split.js`, served beside `kit.css`, wires a frame and writes its three attributes:
+
+```js
+const frame = splitFrame(element, {
+  words: () => ({ widen: "Use the whole width", narrow: "Show the list again" }),
+  onClose: () => { /* nothing chosen: the route becomes the list's */ },
+  onLayout: () => { /* one pane became two, or two one: draw again */ },
+});
+frame.set({ chosen: true });
+frame.two();
+```
+
+- **Side by side**, a list opens with its first item chosen. A click on the chosen row, or on the close button, leaves nothing chosen, and the item's pane says so (`.nk-nothing`).
+- **The item at the whole width:** the header's `data-split-widen` button folds the list away. The same button, or Escape, brings the list back with the item still chosen; the close button brings it back with nothing chosen. It is not kept between visits.
+- **One pane** (under 748 px): the whole-width button is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.
+
+The portal's own screens import `split.js`. How a Reef's screen receives it is part of #2948 (a screen declares its tabs, action and live state).

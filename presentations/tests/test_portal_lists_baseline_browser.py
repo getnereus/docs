@@ -2,7 +2,7 @@
 Environments list, in the real portal (index.html, app.js, kit.css, app.css) on a stand-in API with fixed data, at 390 x 844
 and on a desktop at 1280 x 720 and 1920 x 1080, in light and in dark, with the clock frozen, motion reduced and the caret
 hidden. #2874 moves both screens onto the kit's pieces: the Nereids images were written before the move and must not change;
-the Environments images were written from the new screen. NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md,
+the Environments images were written from the new screen, and again from the kit's Split frame (#2945). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md,
 Screenshot baselines). Skips when there is no browser."""
 import pathlib
 
@@ -127,10 +127,10 @@ def test_the_environments_list_matches_its_baseline(lists_page, size, scheme):
   page = navigation.environments(navigation.home(opened(size, scheme, api=environments_api())))
   expect(page.locator("#env-attention-title")).to_have_text("Attention · 2")
   # The health and the version come after the rows: wait for the numbers on the first row of each group.
-  expect(page.locator("#env-attention .nk-mono-line").first).to_be_visible()
-  expect(page.locator("#env-good .nk-mono-line").first).to_be_visible()
+  expect(page.locator("#env-attention .nk-pane-row-meta").first).to_contain_text("mem 41%")
+  expect(page.locator("#env-good .nk-pane-row-meta").first).to_contain_text("mem 90%")
   if size[0] >= 1280:
-    # The first row's Environment opens beside the list, with its Kubernetes version in the header.
-    expect(page.locator("#env-version")).to_have_text("Kubernetes 1.36.2")
+    # The Split (#2945): the first row's Environment opens beside the list, with its Kubernetes version among its facts.
+    expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
     expect(page.locator("#wl-title")).to_be_visible()
   baseline.matches(page, name_of("environments-list", size, scheme))
