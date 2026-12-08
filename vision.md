@@ -66,16 +66,16 @@ Where a pillar is a known technique, it names its source and links it.
 
 Follow the [Manifesto for Agile Software Development](https://agilemanifesto.org/), above all **working software over comprehensive documentation** and **working software is the primary measure of progress**. So every slice ends with a scene a person runs from the CLI, the walkthrough shows the output commands really print, and progress is measured by what runs (#57), not by what was written. Documentation follows the software.
 
-That is about the pages that explain (guides, reference, the walkthrough): they come after the software and show what the commands really print. The CLI examples, the scene and the slice's spec are the contract: written before the code, they count as a test, not as documentation (the owner, 2026-12-08, #2970).
+That is about the pages that explain (guides, reference, the walkthrough). The CLI examples, the scene and the slice's spec are the contract: written before the code, they count as a test (the owner, 2026-12-08, #2970).
 
 Learn more: the [Manifesto](https://agilemanifesto.org/) (2001) and its [twelve principles](https://agilemanifesto.org/principles.html), where "working software is the primary measure of progress" is the seventh.
 
 ### Extreme Programming, adjusted to AI agents
 
-**Extreme Programming, adjusted to work with AI agents**: Kent Beck's Extreme Programming (XP), from *Extreme Programming Explained* (1999), in small steps that each end in working software. With an agent on one side of the pair:
+Kent Beck's Extreme Programming (XP), from *Extreme Programming Explained* (1999): small steps that each end in working software. With an agent on one side of the pair:
 
 - **Small releases and continuous integration:** one issue per deliverable, one pull request each, checked before it merges with what `scripts/checks/which` prints, and with the scene on k3d when it touches a cluster.
-- **Test-first and the scene:** each slice starts from the scene a person will run; tests and checks run on every change, for people and agents alike. With an agent, test-first is kept at the level of behaviour: the contract (the scene, the CLI examples, a test of the behaviour) comes first and is seen failing; the red-green-refactor micro-cycle on every small step is optional ([the rule](agent/rules.md), #1153).
+- **Test-first and the scene:** each slice starts from the scene a person will run. With an agent, test-first is kept at the level of behaviour: the contract (the scene, the CLI examples, a test of the behaviour) comes first and is seen failing; the red-green-refactor micro-cycle is optional ([the rule](agent/rules.md), #1153).
 - **Pair programming:** agents implement in parallel, each merges its own pull request once the checks prove the change (#2107), and the owner decides what the issue does not hold, one question at a time.
 - **The planning game:** the board's order is the plan; the owner reprioritizes it, and forecasts come from what was delivered (#95), not from estimates.
 - **Collective ownership and simple design:** every rule lives in the repository (`CLAUDE.md`, ADRs, specs, skills); anything learnt goes back there, in the same session.
@@ -90,7 +90,7 @@ Each cycle ends in something delivered: an issue small enough to close in hours,
 
 The checks run locally for now: GitHub Actions is off to save its cost, and CI will run inside the platform itself, on BuildKit (#848, the build Reef). A long branch, a big pull request or an issue `In Progress` for days means cut again. Flow metrics (#95) show whether the cycles stay short.
 
-Good enough now, improve later: ship the thinnest slice that works end to end, then widen it. The thinnest slice cuts functionality, never the floor: security (identity, authorization, secrets), the route through the Nereus API, the reach through MCP and the checks its path asks for (the owner, 2026-12-08, #2970).
+Good enough now, improve later: ship the thinnest slice that works end to end, then widen it. It cuts functionality, never the floor: security (identity, authorization, secrets), the route through the Nereus API, the reach through MCP and the checks its path asks for (the owner, 2026-12-08, #2970).
 
 Learn more: each slice starts as a [walking skeleton](https://wiki.c2.com/?WalkingSkeleton) (Alistair Cockburn): "a tiny implementation of the system that performs a small end-to-end function", widened afterwards. The flow metrics (cycle time, work item age, throughput) are those of [The Kanban Guide](https://kanbanguides.org/).
 
@@ -146,13 +146,15 @@ Learn more: Kubernetes grows the same way, its API extended by [custom resources
 
 Every fix, even a small one, gets its own issue, and the pull request that makes it closes it. A fix found mid-task opens its `bug` issue first, so the metrics count every fix: the queue's flow (#95), software quality (#102), the agents' work (#113): how often things break, how fast they are fixed, what kept breaking.
 
-A fix's issue that the same agent opens mid-task and closes in the same pull request holds the least: what broke (with the command or its output), where, and its "Done when". The six items of "Issues an agent can carry out alone" are for an issue that goes to the queue, for another agent to take (the owner, 2026-12-08, #2970).
+A fix's issue the same agent opens mid-task and closes in the same pull request holds the least: what broke (with the command or its output), where, and its "Done when"; the six items of "Issues an agent can carry out alone" are for an issue another agent takes from the queue (the owner, 2026-12-08, #2970).
+
+Learn more: left untracked, "workarounds multiply, exceptions harden, and over time the platform turns back into the accidental system it replaced" (Kaspar von Grünberg and Luca Galante, *Thinking in Platforms*, p. 28; [Thinking in platforms](thinking-in-platforms.md)).
 
 ### Eat your own dog food
 
 The platform is used to build itself. Each capability the project needs (an always-on environment deployed continuously, #159; its metrics, #113; its board, #137) becomes a capability of the platform as soon as it can, and the project is its first user. Until the platform does it, plain files and scripts do, and are replaced. Until a running Nereus receives them, every session records its metrics in the private repository (#31). This is the Inception of #24 made a habit.
 
-Dog food names the destination, "An experience that works becomes an exploration of a possible feature" names the path: what the project needs starts as an exploration issue, and the owner's triage decides whether and when it becomes a capability. No agent builds a Reef in the name of dog food before that triage; until then, plain files and scripts do the work (the owner, 2026-12-08, #2970).
+Dog food names the destination, "An experience that works becomes an exploration of a possible feature" the path: what the project needs starts as an exploration issue, and no agent builds a Reef in the name of dog food before the owner's triage decides whether and when (the owner, 2026-12-08, #2970).
 
 Learn more: [eating your own dog food](https://en.wikipedia.org/wiki/Eating_your_own_dog_food).
 
@@ -179,7 +181,7 @@ The history is data: [Commitizen](https://commitizen-tools.github.io/commitizen/
 
 ### Courtesy and respect with everyone
 
-Every exchange is courteous and respectful, between people, agents, and both, in issues, comments, reviews, pull requests, commit messages, the panel's rounds and reports. Disagreement goes to the idea, never to the person; a review names what to change and why; a question is answered, or said plainly that it cannot be yet. Agents follow it as people do. A code of conduct for contributors comes with going public (#9).
+Every exchange is courteous and respectful, between people, agents, and both, wherever it is written. Disagreement goes to the idea, never to the person; a review names what to change and why; a question is answered, or said plainly that it cannot be yet. Agents follow it as people do. A code of conduct for contributors comes with going public (#9).
 
 ### Security from the first slice
 
@@ -191,9 +193,7 @@ The baseline is OWASP's (#237): every spec's security section names the categori
 
 A command should not take personal data, and a log should not record it (the owner, 2026-11-16). A person is named by a Nereus object, a `User` or a team, by its name or id, never by an e-mail, a phone number or a document: what a person types lands in the shell's history, the API's access log, the audit trail and the object itself, and none of them can be cleaned later.
 
-It is a direction, not yet a hard rule: Nereus has no audit trail yet, so the check that follows it (#1680) keeps its ratchet but only warns, never blocks a change (the owner, 2026-11-16); it blocks once the audit trail exists. The design to follow meanwhile: a person named by a `User` or a team, an invite that carries the e-mail in the request body (#1679), a list read from a file or a Secret (#1686).
-
-The staff of a talk is a team of Users named once, not a list of e-mails on the command line (#218).
+It is a direction, not yet a hard rule: until Nereus has an audit trail, its check (#1680) keeps a ratchet that only warns, never blocks a change (the owner, 2026-11-16). The design to follow meanwhile: an invite that carries the e-mail in the request body (#1679), a list read from a file or a Secret (#1686), the staff of a talk as a team of Users named once (#218).
 
 The personal data a feature needs (an e-mail to deliver a prize, a sign-up) is entered on a form that sends it in the request body, kept in one place the person can delete, and referred to everywhere else by an opaque id; what stays after a deletion is anonymized. Learn more: OWASP lists personal data among the [data to exclude from logs](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (Logging Cheat Sheet); the LGPD and the GDPR ask for data minimisation.
 
