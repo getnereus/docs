@@ -8236,7 +8236,7 @@ nereus config set check_interval 24h
 <li><strong>Help:</strong> every command and group takes <code>-h</code> as well as <code>--help</code>, with the same output and the same precedence over <code>--version</code> and <code>--examples</code> (#1733); the root sets both in its <code>context_settings</code>, and every command inherits them.</li>
 <li><strong>Examples:</strong> every command and group takes <code>--examples</code>, or <code>-e</code> (#674): each example after a <code># &lt;what it does&gt;</code> line, as tldr prints them; a group lists every command under it, each after a <code>## &lt;path&gt;</code> line, and <code>nereus --examples</code> lists the whole CLI. With <code>--output</code>, they come as data for agents: <code>command</code> and <code>description</code>, plus <code>path</code> on a group (#675). In code, <code>examples()</code> takes <code>(description, command)</code> pairs, and <code>cli/tests/test_help.py</code> requires a description for each.</li>
 <li><strong>Help:</strong> flat, Click's plain text, no Rich markup or colours (<code>TYPER_USE_RICH=0</code>, set in <code>cli/src/nereus/__init__.py</code>, #704). <code>nereus --help</code> lists its commands in sections <code>Platform</code>, <code>Session</code>, <code>Model</code> and <code>Reefs</code>, each sorted by name, one line per command; a new top-level command sets <code>short_help</code> (at most 60 characters) and <code>rich_help_panel</code> (one of those four), and <code>cli/tests/test_help.py</code> requires both.</li>
-<li><strong>Flags:</strong> <code>--param &lt;key&gt;=&lt;value&gt;</code> for every parameter (never <code>--set</code>); <code>--reef</code> and <code>--nereid</code> everywhere (never <code>--implements</code>), never prepositions (<code>--on-reef</code>, <code>--to-nereid</code>); examples use long-form options, one per line. <strong>Every long option also has a short one</strong> (owner, 2026-11-26, #2342): the docs and the examples show the long one, a person typing may use either. Each long option has one letter, the same in every command; two options share a letter only when no command has both. <code>-h</code> (<code>--help</code>), <code>-e</code> (<code>--examples</code>) and <code>-o</code> (<code>--output</code>) are fixed. The letters live in <code>cli/src/nereus/short_options.py</code>, added to the tree once built, and the table below must match it (<code>cli/tests/test_help.py</code>). <code>WITHOUT_SHORT</code> there lists the long options still without one, a list that only shrinks.</li>
+<li><strong>Flags:</strong> <code>--param &lt;key&gt;=&lt;value&gt;</code> for every parameter (never <code>--set</code>); <code>--reef</code> and <code>--nereid</code> everywhere (never <code>--implements</code>), never prepositions (<code>--on-reef</code>, <code>--to-nereid</code>); examples use long-form options, one per line. <strong>Every long option also has a short one</strong> (owner, 2026-11-26, #2342): the docs and the examples show the long one, a person typing may use either. Each long option has one letter, the same in every command; two options share a letter only when no command has both. <code>-h</code> (<code>--help</code>), <code>-e</code> (<code>--examples</code>) and <code>-o</code> (<code>--output</code>) are fixed. The letters live in <code>cli/src/nereus/short_options.py</code>, added to the tree once built, and the table below must match it (<code>cli/tests/test_help.py</code>). A new long option needs its letter in the table, or the test fails.</li>
 </ul>
 <table>
 <thead>
@@ -8248,7 +8248,7 @@ nereus config set check_interval 24h
 <tbody>
 <tr>
 <td><code>-a</code></td>
-<td><code>--agent</code>, <code>--alias</code>, <code>--all</code>, <code>--audience</code>, <code>--initial-admin</code></td>
+<td><code>--access</code>, <code>--agent</code>, <code>--alias</code>, <code>--all</code>, <code>--allow-http</code>, <code>--allow-namespace</code>, <code>--approvers</code>, <code>--at-registrar</code>, <code>--audience</code>, <code>--initial-admin</code></td>
 </tr>
 <tr>
 <td><code>-A</code></td>
@@ -8256,39 +8256,43 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-b</code></td>
-<td><code>--background</code>, <code>--build</code>, <code>--requested-by</code></td>
+<td><code>--back</code>, <code>--background</code>, <code>--build</code>, <code>--requested-by</code></td>
 </tr>
 <tr>
 <td><code>-c</code></td>
-<td><code>--check</code>, <code>--checkpoint</code>, <code>--cloud</code>, <code>--create-cluster</code></td>
+<td><code>--chart</code>, <code>--check</code>, <code>--checkpoint</code>, <code>--cloud</code>, <code>--commit</code>, <code>--create-cluster</code>, <code>--secret-value</code></td>
 </tr>
 <tr>
 <td><code>-d</code></td>
-<td><code>--dry-run</code>, <code>--from-folder</code>, <code>--use-device-code</code></td>
+<td><code>--decidable</code>, <code>--dry-run</code>, <code>--from-folder</code>, <code>--use-device-code</code></td>
 </tr>
 <tr>
 <td><code>-D</code></td>
-<td><code>--decided</code>, <code>--default</code></td>
+<td><code>--decided</code>, <code>--default</code>, <code>--description</code></td>
 </tr>
 <tr>
 <td><code>-E</code></td>
-<td><code>--environment</code></td>
+<td><code>--endpoint</code>, <code>--engine</code>, <code>--environment</code>, <code>--event</code>, <code>--expires</code></td>
 </tr>
 <tr>
 <td><code>-f</code></td>
-<td><code>--file</code>, <code>--follow</code>, <code>--from-file</code></td>
+<td><code>--file</code>, <code>--follow</code>, <code>--from</code>, <code>--from-file</code></td>
 </tr>
 <tr>
 <td><code>-F</code></td>
-<td><code>--force</code></td>
+<td><code>--force</code>, <code>--from-env</code></td>
 </tr>
 <tr>
 <td><code>-g</code></td>
-<td><code>--generate-file</code></td>
+<td><code>--generate-file</code>, <code>--registry</code></td>
+</tr>
+<tr>
+<td><code>-H</code></td>
+<td><code>--hostname</code>, <code>--thermometer</code></td>
 </tr>
 <tr>
 <td><code>-i</code></td>
-<td><code>--image</code>, <code>--installation</code></td>
+<td><code>--image</code>, <code>--installation</code>, <code>--interval</code></td>
 </tr>
 <tr>
 <td><code>-j</code></td>
@@ -8296,11 +8300,11 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-k</code></td>
-<td><code>--kind</code>, <code>--vkey</code></td>
+<td><code>--key</code>, <code>--kind</code>, <code>--kinds</code>, <code>--vkey</code></td>
 </tr>
 <tr>
 <td><code>-l</code></td>
-<td><code>--local</code></td>
+<td><code>--deletion-policy</code>, <code>--local</code></td>
 </tr>
 <tr>
 <td><code>-L</code></td>
@@ -8308,75 +8312,83 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-m</code></td>
-<td><code>--email</code>, <code>--machine</code>, <code>--match</code>, <code>--messaging-url</code></td>
+<td><code>--email</code>, <code>--machine</code>, <code>--match</code>, <code>--max-age</code>, <code>--messaging-url</code>, <code>--mine</code></td>
+</tr>
+<tr>
+<td><code>-M</code></td>
+<td><code>--mandate</code></td>
 </tr>
 <tr>
 <td><code>-n</code></td>
-<td><code>--name</code>, <code>--namespace</code>, <code>--naming-override</code>, <code>--nereid</code></td>
+<td><code>--name</code>, <code>--nameservers</code>, <code>--namespace</code>, <code>--naming-override</code>, <code>--nereid</code></td>
 </tr>
 <tr>
 <td><code>-N</code></td>
-<td><code>--display-name</code>, <code>--installation-name</code></td>
+<td><code>--display-name</code>, <code>--installation-name</code>, <code>--nameservers-from</code>, <code>--no-wake</code></td>
 </tr>
 <tr>
 <td><code>-O</code></td>
-<td><code>--orange</code>, <code>--organization</code></td>
+<td><code>--off</code>, <code>--once</code>, <code>--orange</code>, <code>--org</code>, <code>--organization</code></td>
 </tr>
 <tr>
 <td><code>-p</code></td>
-<td><code>--param</code>, <code>--profile</code></td>
+<td><code>--param</code>, <code>--permission</code>, <code>--permission-mode</code>, <code>--position</code>, <code>--presentation</code>, <code>--profile</code>, <code>--purge-unused</code></td>
 </tr>
 <tr>
 <td><code>-P</code></td>
 <td><code>--ingress-port</code>, <code>--path</code>, <code>--publish</code></td>
 </tr>
 <tr>
+<td><code>-q</code></td>
+<td><code>--questions</code>, <code>--queue</code></td>
+</tr>
+<tr>
 <td><code>-r</code></td>
-<td><code>--red</code>, <code>--reef</code>, <code>--refresh</code>, <code>--remove</code>, <code>--repository</code></td>
+<td><code>--reason</code>, <code>--red</code>, <code>--reef</code>, <code>--refresh</code>, <code>--region</code>, <code>--remove</code>, <code>--replace</code>, <code>--repository</code>, <code>--role</code>, <code>--room</code>, <code>--rule</code>, <code>--runs</code></td>
 </tr>
 <tr>
 <td><code>-R</code></td>
-<td><code>--ready</code>, <code>--ref</code>, <code>--restore</code></td>
-</tr>
-<tr>
-<td><code>-q</code></td>
-<td><code>--queue</code></td>
+<td><code>--re</code>, <code>--ready</code>, <code>--ref</code>, <code>--rehearsal</code>, <code>--resets-at</code>, <code>--restore</code></td>
 </tr>
 <tr>
 <td><code>-s</code></td>
-<td><code>--check-slo</code>, <code>--scope</code>, <code>--session</code>, <code>--skip</code>, <code>--sort-by</code>, <code>--subject</code></td>
+<td><code>--check-slo</code>, <code>--scope</code>, <code>--secret-name</code>, <code>--session</code>, <code>--skip</code>, <code>--sort-by</code>, <code>--source</code>, <code>--speaker</code>, <code>--subject</code></td>
 </tr>
 <tr>
 <td><code>-S</code></td>
-<td><code>--set</code></td>
+<td><code>--secret</code>, <code>--set</code>, <code>--since</code>, <code>--staff</code></td>
 </tr>
 <tr>
 <td><code>-t</code></td>
-<td><code>--timeout</code>, <code>--title</code>, <code>--tolerance</code>, <code>--topic</code></td>
+<td><code>--start</code>, <code>--team</code>, <code>--timeout</code>, <code>--title</code>, <code>--tmux</code>, <code>--tolerance</code>, <code>--topic</code>, <code>--trigger</code></td>
 </tr>
 <tr>
 <td><code>-T</code></td>
-<td><code>--target</code>, <code>--to</code>, <code>--type</code></td>
+<td><code>--talk</code>, <code>--target</code>, <code>--to</code>, <code>--type</code></td>
+</tr>
+<tr>
+<td><code>-u</code></td>
+<td><code>--public-url</code>, <code>--url</code>, <code>--used</code>, <code>--user</code></td>
 </tr>
 <tr>
 <td><code>-U</code></td>
 <td><code>--unpublish</code></td>
 </tr>
 <tr>
-<td><code>-u</code></td>
-<td><code>--public-url</code>, <code>--url</code>, <code>--user</code></td>
-</tr>
-<tr>
 <td><code>-v</code></td>
-<td><code>--show-requests</code></td>
+<td><code>--show-requests</code>, <code>--values-file</code>, <code>--vault</code>, <code>--venue</code>, <code>--verbs</code>, <code>--version</code></td>
 </tr>
 <tr>
 <td><code>-w</code></td>
-<td><code>--owner</code>, <code>--wait</code>, <code>--waiting</code></td>
+<td><code>--owner</code>, <code>--wait</code>, <code>--waiting</code>, <code>--watch</code>, <code>--worked</code>, <code>--workload</code></td>
 </tr>
 <tr>
 <td><code>-W</code></td>
 <td><code>--without</code></td>
+</tr>
+<tr>
+<td><code>-x</code></td>
+<td><code>--max-bytes</code>, <code>--text</code></td>
 </tr>
 <tr>
 <td><code>-y</code></td>

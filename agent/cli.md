@@ -156,43 +156,46 @@ nereus config set check_interval 24h
 - **Help:** every command and group takes `-h` as well as `--help`, with the same output and the same precedence over `--version` and `--examples` (#1733); the root sets both in its `context_settings`, and every command inherits them.
 - **Examples:** every command and group takes `--examples`, or `-e` (#674): each example after a `# <what it does>` line, as tldr prints them; a group lists every command under it, each after a `## <path>` line, and `nereus --examples` lists the whole CLI. With `--output`, they come as data for agents: `command` and `description`, plus `path` on a group (#675). In code, `examples()` takes `(description, command)` pairs, and `cli/tests/test_help.py` requires a description for each.
 - **Help:** flat, Click's plain text, no Rich markup or colours (`TYPER_USE_RICH=0`, set in `cli/src/nereus/__init__.py`, #704). `nereus --help` lists its commands in sections `Platform`, `Session`, `Model` and `Reefs`, each sorted by name, one line per command; a new top-level command sets `short_help` (at most 60 characters) and `rich_help_panel` (one of those four), and `cli/tests/test_help.py` requires both.
-- **Flags:** `--param <key>=<value>` for every parameter (never `--set`); `--reef` and `--nereid` everywhere (never `--implements`), never prepositions (`--on-reef`, `--to-nereid`); examples use long-form options, one per line. **Every long option also has a short one** (owner, 2026-11-26, #2342): the docs and the examples show the long one, a person typing may use either. Each long option has one letter, the same in every command; two options share a letter only when no command has both. `-h` (`--help`), `-e` (`--examples`) and `-o` (`--output`) are fixed. The letters live in `cli/src/nereus/short_options.py`, added to the tree once built, and the table below must match it (`cli/tests/test_help.py`). `WITHOUT_SHORT` there lists the long options still without one, a list that only shrinks.
+- **Flags:** `--param <key>=<value>` for every parameter (never `--set`); `--reef` and `--nereid` everywhere (never `--implements`), never prepositions (`--on-reef`, `--to-nereid`); examples use long-form options, one per line. **Every long option also has a short one** (owner, 2026-11-26, #2342): the docs and the examples show the long one, a person typing may use either. Each long option has one letter, the same in every command; two options share a letter only when no command has both. `-h` (`--help`), `-e` (`--examples`) and `-o` (`--output`) are fixed. The letters live in `cli/src/nereus/short_options.py`, added to the tree once built, and the table below must match it (`cli/tests/test_help.py`). A new long option needs its letter in the table, or the test fails.
 
 | Letter | Long options |
 | --- | --- |
-| `-a` | `--agent`, `--alias`, `--all`, `--audience`, `--initial-admin` |
+| `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
 | `-A` | `--approve-access` |
-| `-b` | `--background`, `--build`, `--requested-by` |
-| `-c` | `--check`, `--checkpoint`, `--cloud`, `--create-cluster` |
-| `-d` | `--dry-run`, `--from-folder`, `--use-device-code` |
-| `-D` | `--decided`, `--default` |
-| `-E` | `--environment` |
-| `-f` | `--file`, `--follow`, `--from-file` |
-| `-F` | `--force` |
-| `-g` | `--generate-file` |
-| `-i` | `--image`, `--installation` |
+| `-b` | `--back`, `--background`, `--build`, `--requested-by` |
+| `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--create-cluster`, `--secret-value` |
+| `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
+| `-D` | `--decided`, `--default`, `--description` |
+| `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
+| `-f` | `--file`, `--follow`, `--from`, `--from-file` |
+| `-F` | `--force`, `--from-env` |
+| `-g` | `--generate-file`, `--registry` |
+| `-H` | `--hostname`, `--thermometer` |
+| `-i` | `--image`, `--installation`, `--interval` |
 | `-j` | `--project` |
-| `-k` | `--kind`, `--vkey` |
-| `-l` | `--local` |
+| `-k` | `--key`, `--kind`, `--kinds`, `--vkey` |
+| `-l` | `--deletion-policy`, `--local` |
 | `-L` | `--audit-log` |
-| `-m` | `--email`, `--machine`, `--match`, `--messaging-url` |
-| `-n` | `--name`, `--namespace`, `--naming-override`, `--nereid` |
-| `-N` | `--display-name`, `--installation-name` |
-| `-O` | `--orange`, `--organization` |
-| `-p` | `--param`, `--profile` |
+| `-m` | `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |
+| `-M` | `--mandate` |
+| `-n` | `--name`, `--nameservers`, `--namespace`, `--naming-override`, `--nereid` |
+| `-N` | `--display-name`, `--installation-name`, `--nameservers-from`, `--no-wake` |
+| `-O` | `--off`, `--once`, `--orange`, `--org`, `--organization` |
+| `-p` | `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--profile`, `--purge-unused` |
 | `-P` | `--ingress-port`, `--path`, `--publish` |
-| `-r` | `--red`, `--reef`, `--refresh`, `--remove`, `--repository` |
-| `-R` | `--ready`, `--ref`, `--restore` |
-| `-q` | `--queue` |
-| `-s` | `--check-slo`, `--scope`, `--session`, `--skip`, `--sort-by`, `--subject` |
-| `-S` | `--set` |
-| `-t` | `--timeout`, `--title`, `--tolerance`, `--topic` |
-| `-T` | `--target`, `--to`, `--type` |
+| `-q` | `--questions`, `--queue` |
+| `-r` | `--reason`, `--red`, `--reef`, `--refresh`, `--region`, `--remove`, `--replace`, `--repository`, `--role`, `--room`, `--rule`, `--runs` |
+| `-R` | `--re`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore` |
+| `-s` | `--check-slo`, `--scope`, `--secret-name`, `--session`, `--skip`, `--sort-by`, `--source`, `--speaker`, `--subject` |
+| `-S` | `--secret`, `--set`, `--since`, `--staff` |
+| `-t` | `--start`, `--team`, `--timeout`, `--title`, `--tmux`, `--tolerance`, `--topic`, `--trigger` |
+| `-T` | `--talk`, `--target`, `--to`, `--type` |
+| `-u` | `--public-url`, `--url`, `--used`, `--user` |
 | `-U` | `--unpublish` |
-| `-u` | `--public-url`, `--url`, `--user` |
-| `-v` | `--show-requests` |
-| `-w` | `--owner`, `--wait`, `--waiting` |
+| `-v` | `--show-requests`, `--values-file`, `--vault`, `--venue`, `--verbs`, `--version` |
+| `-w` | `--owner`, `--wait`, `--waiting`, `--watch`, `--worked`, `--workload` |
 | `-W` | `--without` |
+| `-x` | `--max-bytes`, `--text` |
 | `-y` | `--yellow`, `--yes` |
 
 - **Verbs:** kubectl's, ADR 0013 (command conventions): `create` builds from flags and fails when the thing exists, `apply` creates or updates from files or folders of `.yaml` only (every former `add`), `delete` deletes, plus `get` and `list`; every noun takes all five, and every command that changes something takes `--dry-run`. `add` and `remove` are not verbs. Installing a Reef or a Nereid by name (`nereus nereid apply <nereid>`) keeps today's form until #487 (the verb that installs a Reef or a Nereid by name) decides it.
