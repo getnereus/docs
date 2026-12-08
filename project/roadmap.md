@@ -34,6 +34,7 @@ Open issues only; each carries its context, dependencies and "Done when".
 | A certificate Reef with cert-manager | [#1101](https://github.com/getnereus/nereus/issues/1101) | [planned #1101] |
 | Tide as the ideas Reef's portal screen | [#1108](https://github.com/getnereus/nereus/issues/1108) | [planned #1108] |
 | Presentations journey: a talk driven from the phone | [#1687](https://github.com/getnereus/nereus/issues/1687) | [planned #1687] |
+| The portal's redesign: one shell, one list frame and loading in place | [#2942](https://github.com/getnereus/nereus/issues/2942) | [planned #2942] |
 | The phone shows how the instance is doing | [#738](https://github.com/getnereus/nereus/issues/738) | [planned #738] |
 | A war room for agents in Triton | [#618](https://github.com/getnereus/nereus/issues/618) | [planned #618] |
 | Flow metrics for the queue, with a forecast | [#95](https://github.com/getnereus/nereus/issues/95) | [planned #95] |
