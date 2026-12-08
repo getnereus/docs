@@ -70,6 +70,9 @@ class Stand:
     self.decisions = []
     # The names whose decision the API refuses (#2817), and every decision asked, refused or not.
     self.refuse = set()
+    # The status a refusal answers (#2931: a 403 is about the request), and whether the list To decide reads fails.
+    self.refuse_status = 403
+    self.fail_decide = False
     self.asked = []
     self.decide = decide_items()
     self.history = list(HISTORY)
@@ -99,7 +102,7 @@ class Stand:
         if len(parts) == 6 and parts[:4] == ["", "v1", "authorization", "approvals"] and parts[5] in ("approve", "reject"):
           stand.asked.append(parts[4])
           if parts[4] in stand.refuse:
-            self.json(403, {"error": {"code": "Forbidden", "message": f"{parts[4]}: the gate refused this decision"}})
+            self.json(stand.refuse_status, {"error": {"code": "Forbidden", "message": f"{parts[4]}: the gate refused this decision"}})
             return
           stand.decisions.append((parts[4], parts[5], body))
           moved = [each for each in stand.decide if each["metadata"]["name"] == parts[4]]
@@ -128,6 +131,8 @@ class Stand:
         elif path.startswith("/reefs/authorization/ui/") and (UI / path.rsplit("/", 1)[1]).is_file():
           name = path.rsplit("/", 1)[1]
           self.secure(200, js if name.endswith(".js") else "text/css; charset=utf-8", (UI / name).read_bytes())
+        elif path == "/v1/authorization/approvals" and query == "decidable=true" and stand.fail_decide:
+          self.json(500, {"error": {"code": "Internal", "message": "the approvals could not be listed"}})
         elif path == "/v1/authorization/approvals" and query in lists:
           self.json(200, {"items": lists[query]})
         elif path == "/sw.js":
@@ -155,9 +160,11 @@ def opened():
   with sync_api.sync_playwright() as playwright:
     browser = navigation.chromium(playwright)
 
-    def open_page(width, height, locale="en-US", scheme="light"):
+    def open_page(width, height, locale="en-US", scheme="light", setup=None):
       stand = Stand()
       stands.append(stand)
+      if setup:
+        setup(stand)
       context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=1, color_scheme=scheme,
                                     locale=locale, timezone_id="UTC", reduced_motion="reduce")
       outside = []
@@ -400,3 +407,72 @@ def test_the_approve_all_dialog_matches_its_baseline(opened, scheme):
   nk.locator(".bulk-open").click()
   expect(nk.locator(".bulk-dialog")).to_be_visible()
   baseline.matches(page, f"approvals-approve-all-desktop-1280x720-{scheme}")
+
+
+# A single decision the API refuses (#2931): a 4xx other than 401 is told on its request and the screen stays; the portal's
+# problem (dl.problem, which replaces the panel) is kept for what is not about one request, such as a list that cannot be read.
+def refuse_all(stand):
+  stand.refuse = {each["metadata"]["name"] for each in stand.decide}
+
+
+def test_a_refused_approve_stays_on_its_request_on_the_desktop(opened):
+  page, stand, expect = opened(1920, 1080, setup=refuse_all)
+  nk = screen(page)
+  expect(nk.locator("tr[aria-selected=true]")).to_have_attribute("data-name", "env-pr-2799")
+  page.keyboard.press("a")
+  nk.locator(".confirm-dialog [data-action=confirm-go]").click()
+  expect(nk.locator(".desk-detail[data-name=env-pr-2799] .line.error")).to_contain_text("env-pr-2799: the gate refused this decision")
+  assert stand.asked == ["env-pr-2799"] and stand.decisions == []
+  expect(page.locator("dl.problem")).to_have_count(0)
+  expect(nk.locator("table.desk-table tbody tr")).to_have_count(4)
+  expect(nk.locator("tr[aria-selected=true]")).to_have_attribute("data-name", "env-pr-2799")
+  # Another request can be selected, and nothing else on the screen changed.
+  nk.locator("tr[data-name=secret-pay-db] td").last.click()
+  expect(nk.locator("tr[aria-selected=true]")).to_have_attribute("data-name", "secret-pay-db")
+
+
+def test_a_refused_approve_stays_on_its_request_on_the_phone(opened):
+  page, stand, expect = opened(390, 844, setup=refuse_all)
+  nk = screen(page)
+  nk.locator("li.row[data-name=env-pr-2799] .row-head").click()
+  nk.locator(".detail-view [data-action=approve]").click()
+  # The Undo's five seconds pass, then the API refuses it.
+  expect(nk.locator(".detail-view .line.error")).to_contain_text("env-pr-2799: the gate refused this decision", timeout=10000)
+  expect(page.locator("dl.problem")).to_have_count(0)
+  nk.locator(".detail-back").click()
+  expect(nk.locator("li.row")).to_have_count(4)
+  expect(nk.locator("li.row[data-name=env-pr-2799] .line.error")).to_contain_text("the gate refused this decision")
+  assert stand.asked == ["env-pr-2799"] and stand.decisions == []
+  assert page.evaluate(CUT) == []
+
+
+def test_a_list_that_cannot_be_read_still_shows_the_panels_error(opened):
+  def failing(stand):
+    stand.fail_decide = True
+
+  page, _, expect = opened(1920, 1080, setup=failing)
+  expect(page.locator("dl.problem")).to_be_visible()
+  expect(page.locator("dl.problem")).to_contain_text("the approvals could not be listed")
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [(1280, 720), (390, 844)])
+def test_a_refused_request_matches_its_baseline(opened, size, scheme):
+  """The refused request (#2931), in the desktop's side panel and in the phone's row, against the PNG in baselines/:
+  NEREUS_UPDATE_BASELINES=1 writes it again."""
+  page, _, expect = opened(*size, "en-US", scheme, setup=refuse_all)
+  nk = screen(page)
+  if size[0] >= 1280:
+    expect(nk.locator("tr[aria-selected=true]")).to_have_attribute("data-name", "env-pr-2799")
+    page.keyboard.press("a")
+    nk.locator(".confirm-dialog [data-action=confirm-go]").click()
+    expect(nk.locator(".desk-detail .line.error")).to_be_visible()
+    name = f"approvals-refused-desktop-{size[0]}x{size[1]}-{scheme}"
+  else:
+    nk.locator("li.row[data-name=env-pr-2799] .row-head").click()
+    nk.locator(".detail-view [data-action=approve]").click()
+    expect(nk.locator(".detail-view .line.error")).to_be_visible(timeout=10000)
+    nk.locator(".detail-back").click()
+    expect(nk.locator("li.row[data-name=env-pr-2799] .line.error")).to_be_visible()
+    name = f"approvals-refused-phone-{size[0]}x{size[1]}-{scheme}"
+  baseline.matches(page, name)
