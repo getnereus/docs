@@ -43,7 +43,7 @@ nereus teams create payments \
 ```
 
 ``` { .text .output title="output" }
-✓ teams/teams/payments created
+✓ teams/teams/payments created (id tea-8h2c5d7f9g)
 
 Next steps:
 
@@ -107,7 +107,7 @@ nereus teams get payments
 ```
 
 ``` { .text .output title="output" }
-payments: 2 members, owner project/example/payments
+payments (id tea-8h2c5d7f9g): 2 members, owner project/example/payments
 MEMBER  POSITION   USER
 ana     tech-lead  core/users/ana
 bruno   -          core/users/bruno
