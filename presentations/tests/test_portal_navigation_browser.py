@@ -2330,6 +2330,86 @@ def test_the_wall_s_live_speaks_portuguese(portal_page):
   fits(page)
 
 
+def with_tenancy():
+  """The ENVIRONMENTS (shop's three and billing-dev, owned by the Organization acme itself) plus gates-dev of the Project
+  gates, and the tenancy as its list routes answer it: shop under acme, gates under globex (ids in metadata.name)."""
+  items = ENVIRONMENTS["/v1/environment/environments"][1]["items"] + [environment("gates-dev", owner=("Project", "gates"))]
+  organizations = [{"kind": "Organization", "metadata": {"name": name}, "spec": {"name": name}} for name in ("acme", "globex")]
+  projects = [{"kind": "Project", "metadata": {"name": name}, "spec": {"name": name, "parent": {"kind": "Organization", "id": org}}}
+              for name, org in (("shop", "acme"), ("gates", "globex"))]
+  return {**ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items}),
+          "/v1/tenancy/organizations": (200, {"items": organizations}), "/v1/tenancy/projects": (200, {"items": projects})}
+
+
+def test_the_wall_s_settings_filter_by_project_reorder_the_ladder_by_keyboard_and_are_kept(portal_page):
+  """#2741: Settings opens a side sheet beside the full-screen button; a Project leaves only its Environments and shows
+  the chip; the ladder's order changes by keyboard, is kept on this device and comes back with reset; the sheet collapses
+  to a rail and Escape closes it, giving the focus back to its button."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, api=with_tenancy()))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  expect(page.locator("#wall-filter-chip")).to_be_hidden()
+  page.locator("#wall-settings").click()
+  expect(page.locator("#wall-sheet")).to_be_visible()
+  expect(page.locator("#wall-settings")).to_have_attribute("aria-expanded", "true")
+  expect(page.locator("#wall-sheet h3")).to_have_text(["Live: the right column", "What the wall shows", "Tabs", "Live: the main shot"])
+  page.locator("#wall-filter-organization").select_option("acme")
+  expect(page.locator("#wall-tiles .wall-tile-name")).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
+  page.locator("#wall-filter-project").select_option("shop")
+  expect(page.locator("#wall-tiles .wall-tile-name")).to_have_text(["shop-dev", "pr-2291", "staging"])
+  expect(page.locator("#wall-filter-chip")).to_have_text("acme · shop")
+  shot(page, "environments-wall-settings")
+  ladder = page.locator("#wall-ladder [data-kind]")
+  expect(ladder).to_have_count(9)
+  assert ladder.evaluate_all("(items) => items.map((each) => each.dataset.kind)")[:3] == ["failed", "pressure", "ready"]
+  page.locator('#wall-ladder [data-kind="ready"] [data-move="-1"]').focus()
+  page.keyboard.press("Enter")
+  assert ladder.evaluate_all("(items) => items.map((each) => each.dataset.kind)")[:3] == ["failed", "ready", "pressure"]
+  expect(page.locator('#wall-ladder [data-kind="deployment"] [role=switch]')).to_have_attribute("aria-checked", "false")
+  page.locator('#wall-ladder [data-kind="deployment"] [role=switch]').click()
+  page.reload()
+  wall(page)
+  expect(page.locator("#wall-filter-chip")).to_have_text("acme · shop")
+  page.locator("#wall-settings").click()
+  assert ladder.evaluate_all("(items) => items.map((each) => each.dataset.kind)")[:3] == ["failed", "ready", "pressure"]
+  expect(page.locator('#wall-ladder [data-kind="deployment"] [role=switch]')).to_have_attribute("aria-checked", "true")
+  page.locator("#wall-ladder-reset").click()
+  assert ladder.evaluate_all("(items) => items.map((each) => each.dataset.kind)")[:3] == ["failed", "pressure", "ready"]
+  expect(page.locator('#wall-ladder [data-kind="deployment"] [role=switch]')).to_have_attribute("aria-checked", "false")
+  page.locator("#wall-sheet-collapse").click()
+  expect(page.locator("#wall-sheet")).to_have_attribute("data-rail", "true")
+  shot(page, "environments-wall-settings-rail")
+  page.locator("#wall-sheet-collapse").click()
+  expect(page.locator("#wall-sheet")).to_have_attribute("data-rail", "false")
+  page.locator("#wall-filter-organization").select_option("")
+  expect(page.locator("#wall-filter-chip")).to_be_hidden()
+  page.keyboard.press("Escape")
+  expect(page.locator("#wall-sheet")).to_be_hidden()
+  expect(page.locator("#wall-settings")).to_be_focused()
+  fits(page)
+
+
+def test_the_wall_s_tabs_rotate_when_the_settings_say_so(portal_page):
+  """#2741: with "Rotate between tabs" on and 10 s a tab, the wall goes Overview, History, Live, a thin line under the
+  active tab showing the time left."""
+  opened, expect = portal_page
+  page = home(opened([], width=1280, height=720, clock=True, api=live_api([])))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.locator("#wall-settings").click()
+  page.locator("#wall-rotate-tabs").click()
+  page.locator('#wall-tab-for [data-value="10000"]').click()
+  page.keyboard.press("Escape")
+  tabs = page.locator("#wall-tabs [role=tab]")
+  expect(tabs.nth(1)).to_have_attribute("aria-selected", "true")
+  expect(page.locator("#wall-tab-progress")).to_be_visible()
+  page.clock.fast_forward(10500)
+  expect(tabs.nth(2)).to_have_attribute("aria-selected", "true")
+  page.clock.fast_forward(10500)
+  expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
+
+
 def test_the_wall_goes_full_screen_and_back_and_a_phone_has_no_button_to_it(portal_page):
   """#2738: the full-screen button puts the wall's frame in full screen and says how to leave; a phone's list has no
   button to the wall."""
