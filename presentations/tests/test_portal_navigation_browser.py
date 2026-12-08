@@ -101,7 +101,7 @@ BRUNO = {"sub": "u2", "name": "Bruno Example", "email": "bruno@example.com", "gr
 
 
 class Stand:
-  def __init__(self, items, status=None, person=None, detail=None, missing=(), api=None):
+  def __init__(self, items, status=None, person=None, detail=None, missing=(), api=None, slow=0):
     files = portal.files()
     stand = self
     # Every path asked for, and the portal's files answered 404 as if they failed to load (#1815).
@@ -161,6 +161,8 @@ class Stand:
           code, body = stand.api[path]
           self.secure(code, "application/json", json.dumps(body).encode())
         elif path == "/v1/screens":
+          # A slow API (#2943): what the page shows while it waits is what a person sees on load.
+          time.sleep(slow)
           self.secure(200, "application/json", json.dumps({"items": items}).encode())
         elif path in by_module:
           item = by_module[path]
@@ -201,8 +203,8 @@ def portal_page():
     browser = chromium(playwright)
 
     def opened(items, width=390, height=844, scheme="dark", locale="en-US", status=None, touch=False, clock=False, person=None, script=None,
-               detail=None, start="", missing=(), api=None):
-      stand = Stand(items, status, person, detail, missing, api)
+               detail=None, start="", missing=(), api=None, slow=0):
+      stand = Stand(items, status, person, detail, missing, api, slow)
       stands.append(stand)
       context = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme, locale=locale, has_touch=touch)
       page = context.new_page()
@@ -331,7 +333,7 @@ def test_a_wide_screen_has_a_rail_at_the_side(portal_page, scheme):
 def test_more_than_five_destinations_go_to_a_modal_drawer(portal_page):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE, *MORE])
-  assert page.evaluate("document.body.dataset.nav") == "drawer"
+  assert page.evaluate("document.documentElement.dataset.nav") == "drawer"
   assert len(labels(page)) == 7
   expect(page.locator("#menu")).to_be_visible()
   # The drawer slides out once the page knows it has more than five destinations: wait for the slide's end, never read
