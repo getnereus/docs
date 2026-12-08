@@ -223,7 +223,7 @@ slides:
           options: ["--since 10m"]
           output: |-
             TIME      ENVIRONMENT        EVENT      DETAIL
-            10:03:08  scene-idp-ploto    requested  by project/ploto
+            10:03:08  scene-idp-ploto    requested  by project/example/ploto
             10:05:46  scene-idp-ploto    ready      in 2m38s
             10:06:10  scene-helm-oxossi  deleting   after 8m40s
     dependsOn: [create]
