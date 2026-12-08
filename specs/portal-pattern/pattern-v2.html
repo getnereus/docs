@@ -85,6 +85,10 @@ kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-
 .body { grid-area: body; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .frame { flex: 1; min-height: 0; min-width: 0; }
 .split { display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+/* The item at the whole width: its header's button folds the list away, and brings it back. */
+.app[data-wide="on"] .split { grid-template-columns: minmax(0, 1fr); }
+.app[data-wide="on"] .split .list { display: none; }
+.widen[aria-pressed="true"] { background: var(--highest); color: var(--on); }
 .list { display: flex; flex-direction: column; min-height: 0; background: var(--low); border-right: 1px solid var(--line); position: relative; }
 .list-head { padding: 12px 14px 10px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
 .summary { display: flex; align-items: center; gap: 8px; color: var(--on-var); font-size: 13px; }
@@ -183,6 +187,7 @@ tr:last-child td { border-bottom: 0; }
 /* Medium: the rail stays, one pane at a time. */
 @container (max-width: 839px) {
   .split { grid-template-columns: minmax(0, 1fr); }
+  .widen { display: none; }
   .app[data-pane="list"] .detail, .app[data-pane="detail"] .list { display: none; }
   .app[data-pane="detail"] .crumbs .back { display: grid; }
   .app[data-pane="detail"] .crumbs .parent, .app[data-pane="detail"] .crumbs .sep { display: none; }
@@ -356,6 +361,8 @@ svg.pace { width: 100%; height: auto; display: block; stroke-width: 1.5; }
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+  <symbol id="i-widen" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-narrow" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
 </svg>
@@ -504,6 +511,7 @@ svg.pace { width: 100%; height: auto; display: block; stroke-width: 1.5; }
     <li><b>List.</b> The summary is one line, the filter field is always visible, and every filter is a chip. The list scrolls on its own.</li>
     <li><b>Item header.</b> Name, state, the facts that identify it and its actions (Approve, Reject) in one block that stays while the rest scrolls.</li>
     <li><b>Nothing chosen.</b> A Split with no item chosen says so in the item's place and shows the list's numbers; Decks opens this way here. A click on the chosen row, or the close button, comes back to it.</li>
+    <li><b>The item at the whole width.</b> From 840 px, where the list and the item sit side by side, a button in the item's header, beside the close button, folds the list away so the item takes its place too; the same button, or Escape, brings the list back with the item still chosen, and the close button brings it back with nothing chosen. The path in the top bar still says where the item is. Under 840 px there is one pane at a time, so the button is not there.</li>
     <li><b>Item body.</b> Cards in a main column and, on a very wide window, a side column for details and numbers.</li>
     <li><b>Status bar.</b> One line across the window: Live and the last update at the left, the instance, language and theme at the right.</li>
   </ol>
@@ -791,6 +799,9 @@ svg.pace { width: 100%; height: auto; display: block; stroke-width: 1.5; }
   let spec = null;
   let filter = "all";
   let chosen = null;
+  // The item at the whole width (the list folded away): asked by the item's header, or by the hash's "wide".
+  let wide = false;
+  const widen = (on) => { wide = on; app.dataset.wide = on ? "on" : "off"; };
   let draft = false;
 
   function rows() {
@@ -835,8 +846,13 @@ svg.pace { width: 100%; height: auto; display: block; stroke-width: 1.5; }
     $("d-path").textContent = item.path;
     const close = h("button", "icon-btn", null, icon("close"));
     close.setAttribute("aria-label", "Close this item");
-    close.addEventListener("click", () => { chosen = null; app.dataset.pane = "list"; rows(); detail(); });
-    $("d-actions").replaceChildren(...item.actions.map(([label, variant]) => h("button", `btn ${variant}`, label)), h("button", "icon-btn", null, icon("more")), close);
+    close.addEventListener("click", () => { chosen = null; app.dataset.pane = "list"; widen(false); rows(); detail(); });
+    const whole = h("button", "icon-btn widen", null, icon(wide ? "narrow" : "widen"));
+    whole.setAttribute("aria-label", wide ? "Show the list again" : "Use the whole width");
+    whole.setAttribute("title", wide ? "Show the list again" : "Use the whole width");
+    whole.setAttribute("aria-pressed", String(wide));
+    whole.addEventListener("click", () => { widen(!wide); detail(); });
+    $("d-actions").replaceChildren(...item.actions.map(([label, variant]) => h("button", `btn ${variant}`, label)), h("button", "icon-btn", null, icon("more")), whole, close);
     $("d-facts").replaceChildren(...item.facts.map(([k, v]) => h("div", "", null, h("dt", "", k), h("dd", "", v))));
     if (item.extra) $("d-facts").append(h("div", "facts-end", null, item.extra()));
     $("d-notice").hidden = !item.notice;
@@ -885,6 +901,7 @@ svg.pace { width: 100%; height: auto; display: block; stroke-width: 1.5; }
       $("find").value = "";
       $("find").placeholder = `Filter ${spec.noun}`;
       chosen = spec.none || location.hash.includes("none") ? null : (spec.items.find((item) => item.id === "nereus") || spec.items[0]).id;
+      widen(Boolean(chosen) && location.hash.includes("wide"));
       $("sum-dot").className = `dot ${TONE[spec.summary[0]]}`;
       $("sum-title").textContent = spec.summary[1];
       $("sum-line").textContent = spec.summary[2];
@@ -973,7 +990,8 @@ svg.pace { width: 100%; height: auto; display: block; stroke-width: 1.5; }
   $("top-action").addEventListener("click", () => { if (screen === "usage") daysOff(true); });
   $("find").addEventListener("input", rows);
   $("back").addEventListener("click", () => { app.dataset.pane = "list"; });
-  // The opening window follows the real one; the hash forces a window, a screen, a tab and the menu: #desktop,approvals,History,rail
+  // The opening window follows the real one; the hash forces a window, a screen, a tab, the menu and the item at the whole width: #desktop,approvals,History,rail,wide
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && wide) { widen(false); detail(); } });
   const asked = decodeURIComponent(location.hash.slice(1)).split(",");
   const size = asked.find((word) => ["phone", "tablet", "desktop"].includes(word));
   set("size", size || (window.innerWidth < 700 ? "phone" : window.innerWidth < 1320 ? "tablet" : "desktop"));
