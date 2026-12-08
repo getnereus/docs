@@ -300,6 +300,11 @@
       "md": "agent/raw-data.md",
       "title": "Raw data"
     },
+    "agent/read-budget/": {
+      "goal": "What every session reads is held by make docs-lint (#2979): how it works is in Saving tokens.",
+      "md": "agent/read-budget.md",
+      "title": "Read budget"
+    },
     "agent/rules/": {
       "goal": "",
       "md": "agent/rules.md",

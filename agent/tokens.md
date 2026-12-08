@@ -11,6 +11,14 @@ The owner's pillar (2026-11-02, #809): the same quality for fewer tokens. Before
 
 Both hooks are `scripts/metrics/tokens`, set in `.claude/settings.json`. They warn and never block, and whatever goes wrong in them, the session carries on.
 
+## What every session reads
+
+`CLAUDE.md`, `docs/agent/owner.md` and `docs/agent/rules.md` are read by every session, so they are held by `make docs-lint` (#2979):
+
+- **A ceiling per file,** in characters, in [Read budget](read-budget.md). A file above its ceiling fails. A ceiling more than 300 characters above its file fails until it is lowered in the same change, and a ceiling higher than on `origin/main` fails: it only goes down. The target is about 16k characters in all (#2978).
+- **A manifest of the rules' titles,** in the same page: the bold text that opens a bullet. Every title is in `CLAUDE.md` or a page of `docs/agent/`, as a bullet or a heading, so a rule that moves to its topic's page keeps its title and none is lost. A new rule adds its title; a deleted one removes it, where the pull request shows it.
+- **A long rule keeps one short line** in `docs/agent/rules.md`, with its "never", its issue number and what triggers the read of its page; the detail and the date live in the page.
+
 ## When the context warning fires
 
 | Situation | Do |

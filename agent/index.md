@@ -19,6 +19,7 @@ One page per topic, read on demand. `CLAUDE.md` stays small and points here, so 
 - [Decks](decks.md): the rules for a deck or an HTML page, from the deck engine, and for screens used from a phone.
 - [Beach](beach.md): Glaucus, the messenger between the voice session and the local agent.
 - [Peers](peers.md): the other sessions on this repository, and the resources they share (the protocol and the `room` skill live in the owner's `linux` repository).
+- [Read budget](read-budget.md): the ceilings of the files every session reads and the list of the rules' titles, held by `make docs-lint`.
 - [Saving tokens](tokens.md): the token practices, their hooks and how to tell whether they worked.
 - [AI and teams](ai-and-teams.md): the AI accelerates, people set the direction and decide (Paulo Caroli).
 - [The session prompt](session-prompt.md): rewritten with `/next save` before every `/clear`, loaded after it, STALE when not rewritten.

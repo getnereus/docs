@@ -187,6 +187,7 @@
 - [The CLI design](https://docs.getnereus.dev/agent/cli.md): The target CLI, from the owner's voice session of 2026-10-25 (raw data in Drive #pontos/raw/2026-10-25, files 38 to 47;
 - [The docs](https://docs.getnereus.dev/agent/docs.md): The style guide of the docs site (make docs), from the docs restructure (#1985): one information architecture, one forma
 - [Saving tokens](https://docs.getnereus.dev/agent/tokens.md): The owner's pillar (2026-11-02, #809): the same quality for fewer tokens.
+- [Read budget](https://docs.getnereus.dev/agent/read-budget.md): What every session reads is held by make docs-lint (#2979): how it works is in Saving tokens.
 - [How the owner works](https://docs.getnereus.dev/agent/owner.md)
 - [Rules](https://docs.getnereus.dev/agent/rules.md)
 - [Clusters](https://docs.getnereus.dev/agent/clusters.md): Read this before creating, deleting or naming a k3d cluster, and before writing a scene phase that creates one.

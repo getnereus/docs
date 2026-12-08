@@ -16,7 +16,7 @@
         <link rel="prev" href="../docs/">
       
       
-        <link rel="next" href="../owner/">
+        <link rel="next" href="../read-budget/">
       
       
         
@@ -6929,6 +6929,8 @@
       
         
       
+        
+      
     
     
     
@@ -7115,6 +7117,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-every-session-reads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What every session reads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-the-context-warning-fires" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7140,6 +7153,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../read-budget/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Read budget
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7786,6 +7827,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-every-session-reads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What every session reads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-the-context-warning-fires" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7837,6 +7889,13 @@
 <li><strong>Shorter answers:</strong> the outcome and the next decision, with no recap of what the owner has already seen.</li>
 </ol>
 <p>Both hooks are <code>scripts/metrics/tokens</code>, set in <code>.claude/settings.json</code>. They warn and never block, and whatever goes wrong in them, the session carries on.</p>
+<h2 id="what-every-session-reads">What every session reads<a class="headerlink" href="#what-every-session-reads" title="Permanent link">&para;</a></h2>
+<p><code>CLAUDE.md</code>, <code>docs/agent/owner.md</code> and <code>docs/agent/rules.md</code> are read by every session, so they are held by <code>make docs-lint</code> (#2979):</p>
+<ul>
+<li><strong>A ceiling per file,</strong> in characters, in <a href="../read-budget/">Read budget</a>. A file above its ceiling fails. A ceiling more than 300 characters above its file fails until it is lowered in the same change, and a ceiling higher than on <code>origin/main</code> fails: it only goes down. The target is about 16k characters in all (#2978).</li>
+<li><strong>A manifest of the rules' titles,</strong> in the same page: the bold text that opens a bullet. Every title is in <code>CLAUDE.md</code> or a page of <code>docs/agent/</code>, as a bullet or a heading, so a rule that moves to its topic's page keeps its title and none is lost. A new rule adds its title; a deleted one removes it, where the pull request shows it.</li>
+<li><strong>A long rule keeps one short line</strong> in <code>docs/agent/rules.md</code>, with its "never", its issue number and what triggers the read of its page; the detail and the date live in the page.</li>
+</ul>
 <h2 id="when-the-context-warning-fires">When the context warning fires<a class="headerlink" href="#when-the-context-warning-fires" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7968,13 +8027,13 @@ scripts/metrics/tokens<span class="w"> </span>report<span class="w"> </span>--fi
         
         
           
-          <a href="../owner/" class="md-footer__link md-footer__link--next" aria-label="Next: How the owner works">
+          <a href="../read-budget/" class="md-footer__link md-footer__link--next" aria-label="Next: Read budget">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                How the owner works
+                Read budget
               </div>
             </div>
             <div class="md-footer__button md-icon">
