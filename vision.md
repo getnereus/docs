@@ -37,13 +37,13 @@ Twenty-six pillars, in the owner's words:
 - Extreme Programming, adjusted to AI agents
 - short cycles and frequent deliveries
 - continuous learning and improvement
-- costs as a lever
 - open source first
 - deterministic first, AI only where it is good
 - transparency
 - metrics and real users decide
+- costs as a lever
 - every interaction tells the story
-- a platform progressively extensible in its capabilities
+- progressively extensible (the platform, in its capabilities)
 - every fix gets an issue
 - eat your own dog food
 - issues an agent can carry out alone
@@ -51,20 +51,22 @@ Twenty-six pillars, in the owner's words:
 - courtesy and respect with everyone
 - security from the first slice
 - no personal data in a command or a log (a direction until there is an audit trail)
-- credit what we use
 - the Nereus API is the one door, and it cannot lie
 - the same quality for fewer tokens
 - a person's attention is one of the most important resources
 - simple on the surface, consistent underneath
 - whatever the CLI reaches, MCP reaches
-- no single control point
 - an experience that works becomes an exploration of a possible feature
+- no single control point
+- credit what we use
 
 Where a pillar is a known technique, it names its source and links it.
 
 ### The Agile Manifesto
 
 Follow the [Manifesto for Agile Software Development](https://agilemanifesto.org/), above all **working software over comprehensive documentation** and **working software is the primary measure of progress**. So every slice ends with a scene a person runs from the CLI, the walkthrough shows the output commands really print, and progress is measured by what runs (#57), not by what was written. Documentation follows the software.
+
+That is about the pages that explain (guides, reference, the walkthrough): they come after the software and show what the commands really print. The CLI examples, the scene and the slice's spec are the contract: written before the code, they count as a test, not as documentation (the owner, 2026-12-08, #2970).
 
 Learn more: the [Manifesto](https://agilemanifesto.org/) (2001) and its [twelve principles](https://agilemanifesto.org/principles.html), where "working software is the primary measure of progress" is the seventh.
 
@@ -86,13 +88,17 @@ Learn more: Martin Fowler's [summary of Extreme Programming](https://martinfowle
 
 Each cycle ends in something delivered: an issue small enough to close in hours, a pull request merged once the checks prove the change (#2107), `main` always working.
 
-The checks run locally for now: GitHub Actions is off to save its cost, and CI will run inside the platform itself, on BuildKit (#848, the build Reef). A long branch, a big pull request or an issue `In Progress` for days means cut again. Flow metrics (#95) show whether the cycles stay short. Good enough now, improve later: ship the thinnest slice that works end to end, then widen it.
+The checks run locally for now: GitHub Actions is off to save its cost, and CI will run inside the platform itself, on BuildKit (#848, the build Reef). A long branch, a big pull request or an issue `In Progress` for days means cut again. Flow metrics (#95) show whether the cycles stay short.
+
+Good enough now, improve later: ship the thinnest slice that works end to end, then widen it. The thinnest slice cuts functionality, never the floor: security (identity, authorization, secrets), the route through the Nereus API, the reach through MCP and the checks its path asks for (the owner, 2026-12-08, #2970).
 
 Learn more: each slice starts as a [walking skeleton](https://wiki.c2.com/?WalkingSkeleton) (Alistair Cockburn): "a tiny implementation of the system that performs a small end-to-end function", widened afterwards. The flow metrics (cycle time, work item age, throughput) are those of [The Kanban Guide](https://kanbanguides.org/).
 
 ### Continuous learning and improvement
 
 Every attempt, even a dropped idea, leaves what it taught: an issue (improvement, feature, bug), a rule or decision in the repository (`CLAUDE.md`, an ADR, a spec, a skill, the glossary), or a measurement: agent runs (#113), forecasts against delivery (#95), software quality (#102). A discarded idea closes with its lesson on its issue. What is learnt then changes how the work happens: the way of working is itself reviewed and reorganized, as this list of pillars was (#871).
+
+Where each thing goes: the lesson on its issue, the rule or decision in the repository, the story in the log of #113 ("Every interaction tells the story").
 
 Learn more: "A platform that doesn't evolve is not a platform, it's an imposed process", and "the objective isn't to perfect the plan, but to tighten the learning loop" (Kaspar von Grünberg and Luca Galante, *Thinking in Platforms*, p. 59 and p. 31; [Thinking in platforms](thinking-in-platforms.md)).
 
@@ -116,6 +122,8 @@ Decisions, designs and the way the work happens are written in the repository: t
 
 A feature lives or dies by what it measures and by its users, not by opinion.
 
+Metrics and real users inform; the owner, today the only user, decides. "Not by opinion" is about opinion with no evidence: an agent brings the measurement or says it is its own observation, and never contests the owner's decision for want of a metric. When there are other users, their use weighs more than any one person's preference (the owner, 2026-12-08, #2970).
+
 Learn more: a platform is "operated and observed, then refined based on user feedback", with "close interaction with users to set abstractions correctly" (*Thinking in Platforms*, p. 26 and p. 57; [Thinking in platforms](thinking-in-platforms.md)).
 
 ### Costs as a lever
@@ -138,9 +146,13 @@ Learn more: Kubernetes grows the same way, its API extended by [custom resources
 
 Every fix, even a small one, gets its own issue, and the pull request that makes it closes it. A fix found mid-task opens its `bug` issue first, so the metrics count every fix: the queue's flow (#95), software quality (#102), the agents' work (#113): how often things break, how fast they are fixed, what kept breaking.
 
+A fix's issue that the same agent opens mid-task and closes in the same pull request holds the least: what broke (with the command or its output), where, and its "Done when". The six items of "Issues an agent can carry out alone" are for an issue that goes to the queue, for another agent to take (the owner, 2026-12-08, #2970).
+
 ### Eat your own dog food
 
 The platform is used to build itself. Each capability the project needs (an always-on environment deployed continuously, #159; its metrics, #113; its board, #137) becomes a capability of the platform as soon as it can, and the project is its first user. Until the platform does it, plain files and scripts do, and are replaced. Until a running Nereus receives them, every session records its metrics in the private repository (#31). This is the Inception of #24 made a habit.
+
+Dog food names the destination, "An experience that works becomes an exploration of a possible feature" names the path: what the project needs starts as an exploration issue, and the owner's triage decides whether and when it becomes a capability. No agent builds a Reef in the name of dog food before that triage; until then, plain files and scripts do the work (the owner, 2026-12-08, #2970).
 
 Learn more: [eating your own dog food](https://en.wikipedia.org/wiki/Eating_your_own_dog_food).
 

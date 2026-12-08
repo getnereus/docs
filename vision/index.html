@@ -8356,13 +8356,13 @@
 <li>Extreme Programming, adjusted to AI agents</li>
 <li>short cycles and frequent deliveries</li>
 <li>continuous learning and improvement</li>
-<li>costs as a lever</li>
 <li>open source first</li>
 <li>deterministic first, AI only where it is good</li>
 <li>transparency</li>
 <li>metrics and real users decide</li>
+<li>costs as a lever</li>
 <li>every interaction tells the story</li>
-<li>a platform progressively extensible in its capabilities</li>
+<li>progressively extensible (the platform, in its capabilities)</li>
 <li>every fix gets an issue</li>
 <li>eat your own dog food</li>
 <li>issues an agent can carry out alone</li>
@@ -8370,18 +8370,19 @@
 <li>courtesy and respect with everyone</li>
 <li>security from the first slice</li>
 <li>no personal data in a command or a log (a direction until there is an audit trail)</li>
-<li>credit what we use</li>
 <li>the Nereus API is the one door, and it cannot lie</li>
 <li>the same quality for fewer tokens</li>
 <li>a person's attention is one of the most important resources</li>
 <li>simple on the surface, consistent underneath</li>
 <li>whatever the CLI reaches, MCP reaches</li>
-<li>no single control point</li>
 <li>an experience that works becomes an exploration of a possible feature</li>
+<li>no single control point</li>
+<li>credit what we use</li>
 </ul>
 <p>Where a pillar is a known technique, it names its source and links it.</p>
 <h3 id="the-agile-manifesto">The Agile Manifesto<a class="headerlink" href="#the-agile-manifesto" title="Permanent link">&para;</a></h3>
 <p>Follow the <a href="https://agilemanifesto.org/">Manifesto for Agile Software Development</a>, above all <strong>working software over comprehensive documentation</strong> and <strong>working software is the primary measure of progress</strong>. So every slice ends with a scene a person runs from the CLI, the walkthrough shows the output commands really print, and progress is measured by what runs (#57), not by what was written. Documentation follows the software.</p>
+<p>That is about the pages that explain (guides, reference, the walkthrough): they come after the software and show what the commands really print. The CLI examples, the scene and the slice's spec are the contract: written before the code, they count as a test, not as documentation (the owner, 2026-12-08, #2970).</p>
 <p>Learn more: the <a href="https://agilemanifesto.org/">Manifesto</a> (2001) and its <a href="https://agilemanifesto.org/principles.html">twelve principles</a>, where "working software is the primary measure of progress" is the seventh.</p>
 <h3 id="extreme-programming-adjusted-to-ai-agents">Extreme Programming, adjusted to AI agents<a class="headerlink" href="#extreme-programming-adjusted-to-ai-agents" title="Permanent link">&para;</a></h3>
 <p><strong>Extreme Programming, adjusted to work with AI agents</strong>: Kent Beck's Extreme Programming (XP), from <em>Extreme Programming Explained</em> (1999), in small steps that each end in working software. With an agent on one side of the pair:</p>
@@ -8396,10 +8397,12 @@
 <p>Learn more: Martin Fowler's <a href="https://martinfowler.com/bliki/ExtremeProgramming.html">summary of Extreme Programming</a>; Don Wells's <a href="http://www.extremeprogramming.org/">extremeprogramming.org</a>, with its rules on <a href="http://www.extremeprogramming.org/rules/releaseoften.html">small releases</a>, <a href="http://www.extremeprogramming.org/rules/pair.html">pair programming</a> and <a href="http://www.extremeprogramming.org/rules/planninggame.html">the planning game</a>; Martin Fowler's <a href="https://martinfowler.com/articles/continuousIntegration.html">Continuous Integration</a>. How well the practices work with an agent as one side of the pair is the project's own observation, measured in #113.</p>
 <h3 id="short-cycles-frequent-deliveries">Short cycles, frequent deliveries<a class="headerlink" href="#short-cycles-frequent-deliveries" title="Permanent link">&para;</a></h3>
 <p>Each cycle ends in something delivered: an issue small enough to close in hours, a pull request merged once the checks prove the change (#2107), <code>main</code> always working.</p>
-<p>The checks run locally for now: GitHub Actions is off to save its cost, and CI will run inside the platform itself, on BuildKit (#848, the build Reef). A long branch, a big pull request or an issue <code>In Progress</code> for days means cut again. Flow metrics (#95) show whether the cycles stay short. Good enough now, improve later: ship the thinnest slice that works end to end, then widen it.</p>
+<p>The checks run locally for now: GitHub Actions is off to save its cost, and CI will run inside the platform itself, on BuildKit (#848, the build Reef). A long branch, a big pull request or an issue <code>In Progress</code> for days means cut again. Flow metrics (#95) show whether the cycles stay short.</p>
+<p>Good enough now, improve later: ship the thinnest slice that works end to end, then widen it. The thinnest slice cuts functionality, never the floor: security (identity, authorization, secrets), the route through the Nereus API, the reach through MCP and the checks its path asks for (the owner, 2026-12-08, #2970).</p>
 <p>Learn more: each slice starts as a <a href="https://wiki.c2.com/?WalkingSkeleton">walking skeleton</a> (Alistair Cockburn): "a tiny implementation of the system that performs a small end-to-end function", widened afterwards. The flow metrics (cycle time, work item age, throughput) are those of <a href="https://kanbanguides.org/">The Kanban Guide</a>.</p>
 <h3 id="continuous-learning-and-improvement">Continuous learning and improvement<a class="headerlink" href="#continuous-learning-and-improvement" title="Permanent link">&para;</a></h3>
 <p>Every attempt, even a dropped idea, leaves what it taught: an issue (improvement, feature, bug), a rule or decision in the repository (<code>CLAUDE.md</code>, an ADR, a spec, a skill, the glossary), or a measurement: agent runs (#113), forecasts against delivery (#95), software quality (#102). A discarded idea closes with its lesson on its issue. What is learnt then changes how the work happens: the way of working is itself reviewed and reorganized, as this list of pillars was (#871).</p>
+<p>Where each thing goes: the lesson on its issue, the rule or decision in the repository, the story in the log of #113 ("Every interaction tells the story").</p>
 <p>Learn more: "A platform that doesn't evolve is not a platform, it's an imposed process", and "the objective isn't to perfect the plan, but to tighten the learning loop" (Kaspar von Grünberg and Luca Galante, <em>Thinking in Platforms</em>, p. 59 and p. 31; <a href="../thinking-in-platforms/">Thinking in platforms</a>).</p>
 <h3 id="open-source-first">Open source first<a class="headerlink" href="#open-source-first" title="Permanent link">&para;</a></h3>
 <p>Before building, look for an open source tool or a native resource that already does it, and integrate it with the model of Reefs and Nereids. Build only when none fits, and the issue says which ones were evaluated and why each falls short. Time, tokens and money are not spent rebuilding what a tool already does.</p>
@@ -8411,6 +8414,7 @@
 <p>Decisions, designs and the way the work happens are written in the repository: the ADRs (Architecture Decision Records), the specs, the agent guides and the issues.</p>
 <h3 id="metrics-and-real-users-decide">Metrics and real users decide<a class="headerlink" href="#metrics-and-real-users-decide" title="Permanent link">&para;</a></h3>
 <p>A feature lives or dies by what it measures and by its users, not by opinion.</p>
+<p>Metrics and real users inform; the owner, today the only user, decides. "Not by opinion" is about opinion with no evidence: an agent brings the measurement or says it is its own observation, and never contests the owner's decision for want of a metric. When there are other users, their use weighs more than any one person's preference (the owner, 2026-12-08, #2970).</p>
 <p>Learn more: a platform is "operated and observed, then refined based on user feedback", with "close interaction with users to set abstractions correctly" (<em>Thinking in Platforms</em>, p. 26 and p. 57; <a href="../thinking-in-platforms/">Thinking in platforms</a>).</p>
 <h3 id="costs-as-a-lever">Costs as a lever<a class="headerlink" href="#costs-as-a-lever" title="Permanent link">&para;</a></h3>
 <p>Every cost is measured (#56, #57, #113), but not everything must be solved at no cost. When a measured bottleneck costs more in time or quality than the money that removes it (a higher AI plan when usage limits stall the work, a paid service when a free one blocks a decision), the spend is made and recorded with what triggered it. The figures live in the private repository (#31); this one keeps only the method.</p>
@@ -8422,8 +8426,10 @@
 <p>Learn more: Kubernetes grows the same way, its API extended by <a href="https://kubernetes.io/docs/concepts/extend-kubernetes/operator/">custom resources and the operator pattern</a>; the split of a contract from what fulfils it follows <a href="https://gateway-api.sigs.k8s.io/reference/api-types/gatewayclass/">Gateway API's <code>GatewayClass</code></a> and <a href="https://docs.crossplane.io/latest/composition/composite-resource-definitions/">Crossplane's composite resource definitions</a> (ADR 0010, Reefs are objects added at runtime). Once primitives "are stable, reusable, and connected through clear rules, variation no longer has to be rebuilt from scratch each time" (<em>Thinking in Platforms</em>, p. 63; <a href="../thinking-in-platforms/">Thinking in platforms</a>).</p>
 <h3 id="every-fix-gets-an-issue">Every fix gets an issue<a class="headerlink" href="#every-fix-gets-an-issue" title="Permanent link">&para;</a></h3>
 <p>Every fix, even a small one, gets its own issue, and the pull request that makes it closes it. A fix found mid-task opens its <code>bug</code> issue first, so the metrics count every fix: the queue's flow (#95), software quality (#102), the agents' work (#113): how often things break, how fast they are fixed, what kept breaking.</p>
+<p>A fix's issue that the same agent opens mid-task and closes in the same pull request holds the least: what broke (with the command or its output), where, and its "Done when". The six items of "Issues an agent can carry out alone" are for an issue that goes to the queue, for another agent to take (the owner, 2026-12-08, #2970).</p>
 <h3 id="eat-your-own-dog-food">Eat your own dog food<a class="headerlink" href="#eat-your-own-dog-food" title="Permanent link">&para;</a></h3>
 <p>The platform is used to build itself. Each capability the project needs (an always-on environment deployed continuously, #159; its metrics, #113; its board, #137) becomes a capability of the platform as soon as it can, and the project is its first user. Until the platform does it, plain files and scripts do, and are replaced. Until a running Nereus receives them, every session records its metrics in the private repository (#31). This is the Inception of #24 made a habit.</p>
+<p>Dog food names the destination, "An experience that works becomes an exploration of a possible feature" names the path: what the project needs starts as an exploration issue, and the owner's triage decides whether and when it becomes a capability. No agent builds a Reef in the name of dog food before that triage; until then, plain files and scripts do the work (the owner, 2026-12-08, #2970).</p>
 <p>Learn more: <a href="https://en.wikipedia.org/wiki/Eating_your_own_dog_food">eating your own dog food</a>.</p>
 <h3 id="issues-an-agent-can-carry-out-alone">Issues an agent can carry out alone<a class="headerlink" href="#issues-an-agent-can-carry-out-alone" title="Permanent link">&para;</a></h3>
 <p>Every issue lets an agent take it from the board and deliver it without more confirmation. It holds:</p>
