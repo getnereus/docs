@@ -2239,6 +2239,8 @@ nereus authorization approval approve planning-create-<id> \
 
 To approve all of one person's waiting requests, give `--requested-by` instead of a name; each one is still its own decision, and `--yes` skips the prompt.
 
+A request the API refuses on its own (already decided, say) fails alone and the others go on; when the API itself fails (the sign-in expired, no answer, a 5xx) the command stops there and names the requests it did not try.
+
 ```bash
 nereus authorization approval approve --requested-by dave --project triton
 ```

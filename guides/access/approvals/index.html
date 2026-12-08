@@ -7983,6 +7983,7 @@
 </code></pre></div>
 <p><a href="../../../specs/cli/reefs/authorization.html#approval-reject"><code>nereus authorization approval reject</code></a> takes the same arguments and leaves the object <code>Rejected</code>. A request no one decides expires after the Gate's <code>--expires</code> (7 days by default).</p>
 <p>To approve all of one person's waiting requests, give <code>--requested-by</code> instead of a name; each one is still its own decision, and <code>--yes</code> skips the prompt.</p>
+<p>A request the API refuses on its own (already decided, say) fails alone and the others go on; when the API itself fails (the sign-in expired, no answer, a 5xx) the command stops there and names the requests it did not try.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>approve<span class="w"> </span>--requested-by<span class="w"> </span>dave<span class="w"> </span>--project<span class="w"> </span>triton
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>2 waiting from dave in project/triton:
