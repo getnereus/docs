@@ -1,7 +1,9 @@
-"""The portal's menu never jumps on load (#2943), in headless Chromium on the navigation tests' stand with a slow
+"""The portal's menu never jumps on load (#2943, #2944), in headless Chromium on the navigation tests' stand with a slow
 GET /v1/screens: a recorder samples the menu at every animation frame from the page's start, so each test reads what a
-person saw while the API had not answered. The mode of the last visit (the bar, the rail or the drawer) holds from the
-first paint, and the menu shows only once its destinations and groups are laid out. Skips when there is no browser."""
+person saw while the API had not answered. The window's width alone gives the menu's place: from 600 px it is at the side
+from the first frame, pinned or folded as the person left it, for any count of destinations; under 600 px the mode of the
+last visit (the bar or the drawer) holds from the first paint. The menu shows only once its destinations and groups are
+laid out. Skips when there is no browser."""
 import pathlib
 
 import pytest
@@ -22,28 +24,32 @@ navigation = load("portal_navigation_stand", HERE / "test_portal_navigation_brow
 portal_page = navigation.portal_page
 
 # One sample per animation frame: whether the menu is there (not [hidden]) and can be seen (not visibility: hidden), the
-# mode on <html>, the menu's box, its destinations and group headings, and the room the body leaves for it.
+# mode and the menu's choice on <html>, the menu's box, its destinations and group headings, and the room the shell
+# leaves for it (where the content starts and ends).
 RECORDER = """
 window.__menu = [];
 (function tick() {
   const tabs = document.getElementById("tabs");
-  if (tabs && document.body) {
+  const main = document.querySelector("main");
+  if (tabs && main) {
     const box = tabs.getBoundingClientRect();
-    const body = getComputedStyle(document.body);
+    const content = main.getBoundingClientRect();
     window.__menu.push({
       there: !tabs.hidden,
       seen: !tabs.hidden && getComputedStyle(tabs).visibility !== "hidden",
       nav: document.documentElement.dataset.nav || null,
-      y: box.y, width: box.width, height: box.height,
+      menu: document.documentElement.dataset.menu || null,
+      x: box.x, y: box.y, width: box.width, height: box.height,
       tabs: tabs.querySelectorAll("[data-tab]").length,
       groups: tabs.querySelectorAll(".drawer-group").length,
-      room: body.paddingLeft + " " + body.paddingBottom,
+      room: content.x + " " + content.bottom,
     });
   }
   requestAnimationFrame(tick);
 })();
 """
 REMEMBER = "try { window.localStorage.setItem('nereus.nav', '%s'); } catch (error) {}\n"
+REMEMBER_MENU = "try { window.localStorage.setItem('nereus.menu', '%s'); } catch (error) {}\n"
 SIX_REEFS = [*navigation.PRESENTATIONS, navigation.TIDE, navigation.USAGE, *navigation.MORE]
 FEW_REEFS = [*navigation.PRESENTATIONS, navigation.TIDE, navigation.USAGE]
 
@@ -56,32 +62,27 @@ def frames(page):
   return found, there, [frame for frame in found if frame["seen"]]
 
 
-def test_on_a_computer_the_remembered_drawer_is_at_the_left_with_its_groups_from_the_first_frame_it_shows(portal_page):
+@pytest.mark.parametrize("items,count", [(FEW_REEFS, 4), (SIX_REEFS, 7)], ids=["four", "seven"])
+@pytest.mark.parametrize("remembered", ["bar", "drawer"])
+@pytest.mark.parametrize("width,height,menu,wide", [(1440, 900, None, 244), (1440, 900, "pinned", 244), (1440, 900, "rail", 92), (900, 800, None, 92), (900, 800, "pinned", 92)])
+def test_from_600_px_the_menu_is_at_the_side_from_the_first_frame_and_never_changes_place(portal_page, items, count, remembered, width, height, menu, wide):
+  """#2944: the window's width alone gives the menu's place. Whatever the count of destinations and the mode the last visit
+  kept for a phone, the menu is at the side from the first frame (pinned or the rail at 1440 px, as the person left it;
+  the rail at 900 px), its room never changes, and it shows only with every destination and group."""
   opened, expect = portal_page
-  page = opened(SIX_REEFS, width=1440, height=900, script=RECORDER + REMEMBER % "drawer", slow=1)
+  script = RECORDER + REMEMBER % remembered + (REMEMBER_MENU % menu if menu else "")
+  page = opened(items, width=width, height=height, script=script, slow=1)
   found, there, seen = frames(page)
-  # The mode never waits for the API: the drawer from the first frame, and the page's room for it never changes.
-  assert {frame["nav"] for frame in found} == {"drawer"}
-  assert {frame["room"] for frame in there} == {"16px 16px"}
-  # Never at the bottom, never the rail: whenever it can be seen it is the drawer, whole, with every destination and group.
-  assert seen and all(frame["y"] == 0 and frame["height"] == 900 and frame["width"] == 320 for frame in there)
-  assert {(frame["tabs"], frame["groups"] > 0) for frame in seen} == {(7, True)}
-  page.locator("#menu").click()
-  navigation.settled(page, lambda box: box["x"] == 0)
-  expect(page.locator("#tabs .drawer-group").first).to_be_visible()
-
-
-def test_on_a_computer_the_rail_keeps_its_place_and_shows_only_with_every_destination(portal_page):
-  opened, expect = portal_page
-  page = opened(FEW_REEFS, width=1440, height=900, script=RECORDER, slow=1)
-  found, there, seen = frames(page)
-  assert {frame["nav"] for frame in found} == {"bar"}
-  # At the side from the first frame, never at the bottom; its room is kept while it waits, so nothing moves when it shows.
-  assert {frame["room"] for frame in there} == {"112px 16px"}
-  assert all(frame["y"] == 0 and frame["height"] == 900 and frame["width"] == 96 for frame in there)
-  assert len(seen) < len(there)
-  assert {frame["tabs"] for frame in seen} == {4}
+  # The choice never waits for the API: on <html> from the first frame.
+  assert {frame["menu"] for frame in found} == {menu or "pinned"}
+  # At the side, the whole height above the status bar, never at the bottom, never the drawer; the content never moves.
+  assert {(frame["x"], frame["y"], frame["width"], frame["height"]) for frame in there} == {(0, 0, wide, height - 30)}
+  assert {frame["room"] for frame in there} == {f"{wide} {height - 30}"}
+  # It waits unseen, in its place, and shows whole: every destination, and its groups laid out.
+  assert seen and len(seen) < len(there)
+  assert {(frame["tabs"], frame["groups"] > 0) for frame in seen} == {(count, True)}
   expect(page.locator("#tabs")).to_be_visible()
+  expect(page.locator("#menu")).to_be_hidden()
 
 
 def test_on_a_phone_the_remembered_mode_holds_from_the_first_paint(portal_page):
@@ -89,7 +90,8 @@ def test_on_a_phone_the_remembered_mode_holds_from_the_first_paint(portal_page):
   page = opened(SIX_REEFS, script=RECORDER + REMEMBER % "drawer", slow=1)
   found, there, seen = frames(page)
   assert {frame["nav"] for frame in found} == {"drawer"}
-  assert len({frame["room"] for frame in there}) == 1
+  # The drawer is over the page, off screen: the content keeps the window down to the status line, and never moves.
+  assert {frame["room"] for frame in there} == {"0 818"}
   assert all(frame["height"] == 844 for frame in there)
   assert {(frame["tabs"], frame["groups"] > 0) for frame in seen} == {(7, True)}
 
@@ -99,8 +101,9 @@ def test_on_a_phone_the_bar_shows_only_with_every_destination_and_keeps_its_plac
   page = opened(FEW_REEFS, script=RECORDER, slow=1)
   found, there, seen = frames(page)
   assert {frame["nav"] for frame in found} == {"bar"}
-  # The bar's room is kept while it waits, so nothing moves when it shows.
-  assert len({frame["room"] for frame in there}) == 1
+  # The bar's room is kept while it waits, so nothing moves when it shows: 64 px at the bottom, under the status line.
+  assert {frame["room"] for frame in there} == {"0 754"}
+  assert {(frame["y"], frame["height"]) for frame in there} == {(780, 64)}
   assert len(seen) < len(there)
   assert {frame["tabs"] for frame in seen} == {4}
   expect(page.locator("#tabs")).to_be_visible()
@@ -114,6 +117,10 @@ def test_the_mode_the_count_chose_is_kept_for_the_next_visit(portal_page):
   page = opened(FEW_REEFS, script=REMEMBER % "drawer")
   expect(page.locator("#tabs")).to_be_visible()
   assert page.evaluate("window.localStorage.getItem('nereus.nav')") == "bar"
+  # The count chooses a phone's mode on a computer too, where it changes nothing on the screen: ready for the next phone visit.
+  page = opened(SIX_REEFS, width=1440, height=900)
+  expect(page.locator("#tabs")).to_be_visible()
+  assert page.evaluate("window.localStorage.getItem('nereus.nav')") == "drawer"
 
 
 def test_the_menu_still_shows_when_the_screens_do_not_load(portal_page):

@@ -23,7 +23,7 @@ def load(name, path):
 baseline = load("approvals_baseline", HERE / "test_approvals_baseline_browser.py")
 navigation = baseline.navigation
 # At 1920 px one glyph's edge comes out a shade apart now and then (one pixel, the same one): this file's own copy of the
-# comparison lets a few pixels pass, the Approvals baselines keep zero.
+# comparison lets a few pixels pass, as the Approvals baselines do since the shell (#2944).
 baseline.PIXELS = 4
 # The frozen clock: a minute after the Nereid's screen was read (navigation.DETAIL's "at").
 NOW = "2026-11-24T20:30:00Z"
@@ -98,7 +98,8 @@ def test_a_nereid_s_screen_matches_its_baseline(lists_page, size, scheme):
   opened, expect = lists_page
   page = navigation.detail(opened(size, scheme, status=(200, navigation.SIGNALLED), detail=navigation.FLUX, start=navigation.ROUTE))
   expect(page.locator("#detail-body")).to_be_visible()
-  expect(page.locator("#detail-live")).to_be_visible()
+  # Live and the time: the screen's own footer alone on a phone, the shell's status bar beside the list (#2944).
+  expect(page.locator("#detail-live" if size[0] < 1280 else "#shell-live")).to_be_visible()
   if size[0] >= 1280:
     expect(page.locator(".detail-card .detail-echart canvas")).to_have_count(6)
   baseline.matches(page, name_of("nereids-detail", size, scheme))

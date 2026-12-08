@@ -34,8 +34,11 @@ ITEMS = [{"reef": "authorization", "tab": "Approvals", "element": "nereus-approv
 # The frozen clock: ten minutes after the newest request below.
 NOW = "2026-11-24T14:10:00Z"
 # A pixel counts as changed when one of its channels moves more than CHANNEL out of 255; the image fails past PIXELS of them.
+# In the shell (#2944) the content is its own scrolling area, and one load in five or so Chromium leaves one faint pixel of
+# the home, shown first, just left of the screen opened after it (the same pixel; any repaint clears it): a few pixels pass,
+# as in the portal's lists.
 CHANNEL = 8
-PIXELS = 0
+PIXELS = 4
 
 
 def approval(name, created, target, by, phase, decisions=None):
