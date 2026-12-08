@@ -37,3 +37,18 @@ Every run through `scripts/checks/checks record` (each check of `make checks`, e
 Relay both lines as printed; never compute or estimate a comparison yourself. A run outside `record` (a contract) reports only its time.
 
 The history lives outside git, one `<name>.jsonl` per check under `~/.local/state/nereus/checks/`: `scripts/checks/checks history <name> --last 5` shows it, `scripts/checks/checks import` seeds it from the records git holds.
+
+## Ratchets, reference Nereids and fakes
+
+- **A check's exceptions live in a ratchet** (owner, 2026-11-16, [vision](../vision.md)): when a new check finds what exists today, its exceptions go to an allowlist that only shrinks (the check fails on a new line or a higher count, compared with `origin/main`), and the change that fixes one lowers it in the same PR. Never add an exception to get a change through; fix it or ask the owner. The personal-data check (#1680) is the exception: its ratchet only warns until there is an audit trail (owner, 2026-11-16). Credit: [Ratchets in software development](https://qntm.org/ratchet) (qntm, 2021).
+- **Reference and fake are different words** (owner, 2026-11-13, #486, #1422): a **reference Nereid** (`reference-release`, `reference-secrets`, `controllers/reference/`) stands in for a Reef with no tool and is the everyday check of the CLI, the API and their contracts; a **fake** stands in only for an external tool's API (`test/fake-github`, `controllers/openbao/contract/fakebao.py`), in a test of a real Nereid that runs on demand (`make contract`), never in `make test` or `make checks`. Never call a Nereid a fake.
+- **Test runs never touch the person's own config:** own `XDG_CONFIG_HOME` and cache, and the CLI of the checkout (as `test/scene` does).
+
+## Test-first, adjusted to agents
+
+The rule and its first steps (the contract first, red proven, a changed expectation is a finding) are in [Rules](rules.md). The rest:
+
+- **The test frozen during the implementation:** once committed, the agent that implements does not change it without saying why in the PR. Better, one subagent writes the test from the issue and another implements without having written it, so the test does not mirror the code.
+- **The micro-cycle is optional:** once the behaviour's test exists and has failed, the unit may be written straight away.
+- **Out of the rule:** exploratory spikes, documentation only, configuration only.
+- Learn more: Kent Beck, *Test-Driven Development: By Example* (2002); Anthropic, [*Best practices for Claude Code*](https://code.claude.com/docs/en/best-practices). Freezing the test is the project's own choice.

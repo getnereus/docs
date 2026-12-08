@@ -5,6 +5,8 @@ One page per topic, read on demand. `CLAUDE.md` stays small and points here, so 
 - [The CLI design](cli.md): Reef, Nereid, Mandate, the commands, legacy commands mapped.
 - [How the owner works](owner.md): voice, pt-BR, spoken summaries, the visual companion, the terminal format.
 - [Rules](rules.md): the durable rules and the pillars.
+- [Private data](private-data.md): read before a command, a log or a doc that could carry personal data, a secret's path or a scan's finding.
+- [The API](api.md): read before a new route, a command that reaches the cluster, a scene's step or an MCP tool.
 - [Clusters](clusters.md): read before creating, deleting or naming a k3d cluster: the kept cluster, the throwaway clusters and their names.
 - [Checks](checks.md): read before a PR that needs more than `make docs-build`, and when reporting a test run: the test levels, what runs before a PR, the comparison lines.
 - [The queue](queue.md): the board and how issues are registered.

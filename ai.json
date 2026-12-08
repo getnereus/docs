@@ -220,6 +220,11 @@
       "md": "agent/api-groups.md",
       "title": "API groups"
     },
+    "agent/api/": {
+      "goal": "Read this before adding a route, a command that reaches the cluster, a step of a scene or an MCP tool.",
+      "md": "agent/api.md",
+      "title": "The API"
+    },
     "agent/beach/": {
       "goal": "Glaucus (Glauco in Portuguese) is the messenger between the owner's voice session and the local agent (Claude Code): in",
       "md": "agent/beach.md",
@@ -284,6 +289,11 @@
       "goal": "How to build a Reef's screen in the portal so every screen shares one look (#2703): compose the portal's kit, take every",
       "md": "agent/portal-ui.md",
       "title": "Portal UI"
+    },
+    "agent/private-data/": {
+      "goal": "Read this before a command, a log line, an event or an error message that could name a person, before a doc that mention",
+      "md": "agent/private-data.md",
+      "title": "Private data"
     },
     "agent/publish/": {
       "goal": "make promote (#850, #1271) copies the seed images and the charts to ghcr.io/getnereus/nereus by digest.",

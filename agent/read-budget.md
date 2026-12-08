@@ -8,9 +8,9 @@ Each file every session reads, and its ceiling in characters. A ceiling only goe
 
 | File | Characters |
 |---|---:|
-| `CLAUDE.md` | 7148 |
-| `docs/agent/owner.md` | 4972 |
-| `docs/agent/rules.md` | 21456 |
+| `CLAUDE.md` | 5574 |
+| `docs/agent/owner.md` | 3310 |
+| `docs/agent/rules.md` | 16391 |
 
 ## The rules' titles
 
@@ -31,7 +31,6 @@ The bold text that opens each rule. Every title is in `CLAUDE.md` or a page of `
 - Every issue or PR number carries its short title
 - A background run can be followed
 - The owner is the only user for now, and for a good while
-- Only the main session speaks aloud
 - End of session as buttons
 - Flag a long side quest, once
 - The visual companion's content stays out of the terminal

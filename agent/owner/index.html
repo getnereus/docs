@@ -6931,6 +6931,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -7148,6 +7152,62 @@
     
   
     Rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../private-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Private data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The API
   
 
     
@@ -7750,17 +7810,16 @@
 <ul>
 <li><strong>By voice, from the terminal, the web and the phone:</strong> requests are often dictated in Portuguese; read them through transcription slips. Answer in pt-BR; everything committed (code, docs, issues, PRs) stays in English. A cloud session has no local files: whatever a session needs lives in this file or on GitHub, never only in <code>CLAUDE.local.md</code>.</li>
 <li><strong>Nereus is masculine in pt-BR</strong> (owner, 2026-11-27): "o Nereus", "do Nereus", "no Nereus", never "a Nereus", after the old man of the sea of the myth; the Nereids stay "as Nereidas".</li>
-<li><strong>Spoken summaries are off by default</strong> (owner, 2026-11-20): run <code>speak "&lt;text&gt;"</code> after each answer only once the owner asks for it in the current session, and stop when asked. When on: one to three sentences in pt-BR, ending with the turn's question, if any; numbers and issue references as words ("issue oitenta e um"), no code, paths or tables. Without <code>speak</code> (web, phone), skip it.</li>
+<li><strong>Spoken summaries are off by default</strong> (<code>CLAUDE.md</code>). When the owner turns them on: one to three sentences in pt-BR, ending with the turn's question, if any; numbers and issue references as words ("issue oitenta e um"), no code, paths or tables. Subagents never call <code>speak</code>, and every prompt given to one says so.</li>
 <li><strong>Every issue or PR number carries its short title,</strong> every time, in chat, spoken summaries, issues, comments and PR descriptions: <code>#254 (events contract for Controllers)</code>; a title seen only in a tool result does not count as shown.</li>
-<li><strong>A background run can be followed:</strong> when running <code>make scene</code>, any <code>test/scene*</code> or anything else long in the background, show in the reply, before waiting, the complete <code>tail --follow /absolute/path/of/the.log</code> in a code block of its own, with no variable or shortened path, so the owner can paste it into another tmux pane of the same window (owner, 2026-10-31, 2026-11-03).</li>
+<li><strong>A background run can be followed:</strong> before waiting on anything long in the background (<code>make scene</code>, any <code>test/scene*</code>), show the complete <code>tail --follow /absolute/path/of/the.log</code> in a code block of its own, with no variable or shortened path, so the owner can paste it into another tmux pane.</li>
 <li><strong>The owner is the only user for now, and for a good while</strong> (2026-11-03): a change of behaviour needs no migration or compatibility step, only a line in the PR.</li>
-<li><strong>Only the main session speaks aloud:</strong> subagents and background agents never call <code>speak</code>, and every prompt given to one says so.</li>
-<li><strong>End of session as buttons</strong> (owner, 2026-11-14): when proposing how a session ends (<code>/next save</code>, <code>/wrap-up</code>, <code>/clear</code>) or other next steps the agent can run itself, offer them as clickable options (<code>AskUserQuestion</code>), the recommended one first; on a click, run it (a skill through the <code>Skill</code> tool). <code>/clear</code> and other built-in commands only the owner types: say so in the option. The agent cannot write into the prompt box.</li>
+<li><strong>End of session as buttons:</strong> offer how a session ends (<code>/next save</code>, <code>/wrap-up</code>, <code>/clear</code>) and the other next steps the agent can run itself as clickable options (<code>AskUserQuestion</code>), the recommended one first, and run the one clicked. <code>/clear</code> and other built-in commands only the owner types: say so in the option.</li>
 <li><strong>Flag a long side quest, once:</strong> when about an hour goes into one topic that does not move the MVP (issues labelled <code>mvp</code>), say so in one line ("we have spent about an hour on X, which is not on the MVP"); never push to leave it, the owner decides.</li>
 <li><strong>The visual companion's content stays out of the terminal:</strong> when a browser screen carries a diagram, names or options, the reply only says the screen is up and stops, with no question (the click answers it); never repeat the screen's content.</li>
 <li><strong>Decisions and spec reviews go through the visual companion:</strong> open questions, triage and spec reviews are one screen per question, with its context, the options and the recommendation first; the terminal only points to it. It is the default for refinements, whenever it fits.</li>
-<li><strong>Companion screens:</strong> buttons in one compact row fixed at the bottom left (no scrolling), each with a coloured icon, always a "back to the previous" one and never a "change" one (changes are asked in the terminal); a click moves on with no terminal message. Diagrams: boxes and arrows, a readable monospaced font, a comment line before each command and a blank line between commands; a diagram worth keeping goes to the docs, in English. One type scale per screen (body and diagram text the same size, only the title larger), and diagrams as HTML boxes rather than a scaled SVG, so the text keeps its size on a split screen.</li>
-<li><strong>CLI commands are shown as a terminal</strong> on every rendered surface (companion screens, decks, HTML pages), in the format of the wasp-idp deck (<code>docs/presentations/diagrams/journey/build.py</code> there, <code>command_line</code>): a dark window (<code>#070b14</code>, title bar <code>#111827</code> with the three dots and the working directory), a monospaced font; <code>$</code> in bold blue <code>#4a9ef4</code>; <code>nereus</code> (formerly <code>platform</code>) dim <code>#9fb3c8</code>, the command group in violet <code>#c3a6ff</code>, the verb in bold white, the names it acts on and option values in amber <code>#e5c07b</code>, options (<code>--name</code>) in light blue <code>#7cc4ff</code>; output in <code>#9fb3c8</code>, success lines (<code>✓ ...</code>) in green <code>#7ee787</code>; a comment line before each command and a blank line between commands; the <code>Next steps:</code> block of each output stays in it, with a blank line before and after its label. Long options only, one per line, indented 2 spaces from where <code>nereus</code> starts (4 with <code>$</code>). Each terminal has a toolbar folded behind <code>⋯</code> (copy the whole terminal, A−/A+, narrow/widen), one setting for every terminal of the deck (#2361, <code>docs/agent/decks.md</code>). A Reef, Nereid, Mandate or secret takes its concept colour in the terminal too (Reef <code>#1D9E75</code>, Nereid <code>#7F77DD</code>, Mandate <code>#D85A30</code>, secret <code>#BA7517</code>; <code>docs/agent/decks.md</code>). Markdown keeps fenced code blocks.</li>
+<li><strong>Companion screens:</strong> buttons fixed at the bottom left, always a "back to the previous" one and never a "change" one (changes are asked in the terminal); a click moves on with no terminal message. Their layout and diagrams: <code>docs/agent/decks.md</code>, "The visual companion's screens".</li>
+<li><strong>CLI commands are shown as a terminal</strong> on every rendered surface (companion screens, decks, HTML pages), never as plain text: long options only, one per line, a comment line before each command, the <code>Next steps:</code> block of each output kept. The palette and the toolbar: <code>docs/agent/decks.md</code>, "Commands on screen". Markdown keeps fenced code blocks.</li>
 </ul>
 
 

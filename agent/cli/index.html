@@ -6931,6 +6931,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -7065,6 +7069,17 @@
     <span class="md-ellipsis">
       
         The commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rules-of-the-clis-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules of the CLI's code
       
     </span>
   </a>
@@ -7262,6 +7277,62 @@
     
   
     Rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../private-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Private data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The API
   
 
     
@@ -7871,6 +7942,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rules-of-the-clis-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules of the CLI's code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#kinds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8327,6 +8409,16 @@ Next steps:
   nereus nereid apply --help
 </code></pre></div>
 </li>
+</ul>
+<h2 id="rules-of-the-clis-code">Rules of the CLI's code<a class="headerlink" href="#rules-of-the-clis-code" title="Permanent link">&para;</a></h2>
+<p>Read before editing <code>cli/</code> or designing a command. The rules every change follows are in <a href="../rules/">Rules</a>.</p>
+<ul>
+<li><strong>Names are validated with <code>re.fullmatch</code></strong>, never <code>re.match</code> with <code>$</code> (it accepts a trailing <code>\n</code>).</li>
+<li><strong>The CLI's code never imports <code>click</code>:</strong> Typer vendors its own copy (<code>typer._click</code>), so <code>isinstance(command, click.Group)</code> is false for every command of the CLI. Test <code>TyperGroup</code> and <code>TyperCommand</code> (<code>typer.core</code>) and build a context with <code>typer.Context</code> (#674).</li>
+<li><strong>Simple on the surface, consistent underneath</strong> (owner's pillar, 2026-11-03, first said 2026-10-25, spec 0007): when designing a command, give a person the familiar, welcoming form first, and let it reach the same verbs, output and errors as every other noun (ADR 0013).</li>
+<li><strong>The verbs in full</strong> (ADR 0013): <code>create</code> builds from flags, fails when the thing exists and lists the commands to run; <code>apply</code> creates or updates (every former <code>add</code>) from files or folders of <code>.yaml</code> only (<code>--from-file</code>, <code>--path</code>; installing by name waits for #487); <code>nereus &lt;reef&gt; &lt;verb&gt;</code> is the Reef's default kind; an output line reads <code>&lt;reef&gt;/&lt;kinds&gt;/&lt;name&gt;[/&lt;kinds&gt;/&lt;name&gt;...] created|configured|unchanged|deleted</code> (<code>secrets/vaults/default/secrets/google-oauth created</code>, <code>core/reefs/secrets created</code>); <code>--dry-run</code> has no exception.</li>
+<li><strong>The names in full:</strong> the MCP tools agents use to reach the platform (#137, #214) are served by the Nereus API at <code>/mcp</code>, its tokens for the audience <code>nereus-mcp</code> (formerly <code>platform-mcp</code>; ADR 0029). Each name is kept in one place (<code>cli/src/nereus/names.py</code>, one build setting), so renaming is cheap. A Nereid listed in the Nereid registry reads <code>status.source: registry</code> (spec 0003).</li>
+<li><strong>The words in full</strong> (<a href="#the-words">the table</a>): Reef (the capability, an API group <code>&lt;reef&gt;.getnereus.dev/v1alpha1</code>; formerly Interface), Nereid (a controller installed, top-level, global name, may serve many Reefs; formerly Implementation), Mandate (binds one Reef to one Nereid; formerly Class). In prose they are capitalized terms in every doc, deck and comment of a step (owner, 2026-11-26).</li>
 </ul>
 <h2 id="kinds">Kinds<a class="headerlink" href="#kinds" title="Permanent link">&para;</a></h2>
 <p>The platform's own kinds are <code>Reef</code>, <code>Nereid</code> and <code>Mandate</code>, in <code>core.getnereus.dev/v1alpha1</code>, owned by the <code>core</code> Reef (ADR 0002, ADR 0009); a Reef's own kinds live in <code>&lt;reef&gt;.getnereus.dev/v1alpha1</code>. Today's code applies these kinds in these groups (#20, #402): the <code>cloud</code> Reef ships only its <code>Cloud</code> kind, and its Nereid's binding is a <code>Mandate</code>.</p>

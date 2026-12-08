@@ -219,6 +219,17 @@ nereus config set check_interval 24h
       nereus nereid apply --help
     ```
 
+## Rules of the CLI's code
+
+Read before editing `cli/` or designing a command. The rules every change follows are in [Rules](rules.md).
+
+- **Names are validated with `re.fullmatch`**, never `re.match` with `$` (it accepts a trailing `\n`).
+- **The CLI's code never imports `click`:** Typer vendors its own copy (`typer._click`), so `isinstance(command, click.Group)` is false for every command of the CLI. Test `TyperGroup` and `TyperCommand` (`typer.core`) and build a context with `typer.Context` (#674).
+- **Simple on the surface, consistent underneath** (owner's pillar, 2026-11-03, first said 2026-10-25, spec 0007): when designing a command, give a person the familiar, welcoming form first, and let it reach the same verbs, output and errors as every other noun (ADR 0013).
+- **The verbs in full** (ADR 0013): `create` builds from flags, fails when the thing exists and lists the commands to run; `apply` creates or updates (every former `add`) from files or folders of `.yaml` only (`--from-file`, `--path`; installing by name waits for #487); `nereus <reef> <verb>` is the Reef's default kind; an output line reads `<reef>/<kinds>/<name>[/<kinds>/<name>...] created|configured|unchanged|deleted` (`secrets/vaults/default/secrets/google-oauth created`, `core/reefs/secrets created`); `--dry-run` has no exception.
+- **The names in full:** the MCP tools agents use to reach the platform (#137, #214) are served by the Nereus API at `/mcp`, its tokens for the audience `nereus-mcp` (formerly `platform-mcp`; ADR 0029). Each name is kept in one place (`cli/src/nereus/names.py`, one build setting), so renaming is cheap. A Nereid listed in the Nereid registry reads `status.source: registry` (spec 0003).
+- **The words in full** ([the table](#the-words)): Reef (the capability, an API group `<reef>.getnereus.dev/v1alpha1`; formerly Interface), Nereid (a controller installed, top-level, global name, may serve many Reefs; formerly Implementation), Mandate (binds one Reef to one Nereid; formerly Class). In prose they are capitalized terms in every doc, deck and comment of a step (owner, 2026-11-26).
+
 ## Kinds
 
 The platform's own kinds are `Reef`, `Nereid` and `Mandate`, in `core.getnereus.dev/v1alpha1`, owned by the `core` Reef (ADR 0002, ADR 0009); a Reef's own kinds live in `<reef>.getnereus.dev/v1alpha1`. Today's code applies these kinds in these groups (#20, #402): the `cloud` Reef ships only its `Cloud` kind, and its Nereid's binding is a `Mandate`.

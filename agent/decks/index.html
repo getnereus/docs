@@ -6931,6 +6931,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -7138,6 +7142,62 @@
     
   
     Rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../private-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Private data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The API
   
 
     
@@ -7570,6 +7630,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-visual-companions-screens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The visual companion's screens
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#language-and-neutrality" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7915,6 +7986,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-visual-companions-screens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The visual companion's screens
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#language-and-neutrality" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8022,7 +8104,7 @@
 </ol>
 <h2 id="commands-on-screen">Commands on screen<a class="headerlink" href="#commands-on-screen" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Always as a terminal</strong> with the fixed palette (<code>docs/agent/owner.md</code>), a comment line before each command and a blank line between commands; a Reef, Nereid or Mandate takes its concept colour there too.</li>
+<li><strong>Always as a terminal</strong> on every rendered surface (companion screens, decks, HTML pages), with the fixed palette, in the format of the wasp-idp deck (<code>docs/presentations/diagrams/journey/build.py</code> there, <code>command_line</code>): a dark window (<code>#070b14</code>, title bar <code>#111827</code> with the three dots and the working directory), a monospaced font; <code>$</code> in bold blue <code>#4a9ef4</code>; <code>nereus</code> (formerly <code>platform</code>) dim <code>#9fb3c8</code>, the command group in violet <code>#c3a6ff</code>, the verb in bold white, the names it acts on and option values in amber <code>#e5c07b</code>, options (<code>--name</code>) in light blue <code>#7cc4ff</code>; output in <code>#9fb3c8</code>, success lines (<code>✓ ...</code>) in green <code>#7ee787</code>. A comment line before each command and a blank line between commands. A Reef, Nereid, Mandate or secret takes its concept colour there too (Reef <code>#1D9E75</code>, Nereid <code>#7F77DD</code>, Mandate <code>#D85A30</code>, secret <code>#BA7517</code>). Markdown keeps fenced code blocks.</li>
 <li><strong>A toolbar folded behind <code>⋯</code></strong> in the terminal's title bar (#2361): a tap shows copy (the whole terminal as shown, its comments, prompts and output), A−/A+ and narrow/widen, as small icons; they fold back on a tap outside, Esc, a slide change or 4 s with no tap. The font and the width are one setting for every terminal of the deck, kept on the device per deck (owner, 2026-11-27); an open toolbar on a narrow terminal hides the window title, then the dots, so it never needs the phone turned sideways.</li>
 <li><strong>The commands of the CLI design</strong> (<code>docs/agent/cli.md</code>, ADR 0013, command conventions): <code>nereus &lt;group&gt; &lt;verb&gt; &lt;name&gt;</code>, with the verbs <code>create</code>, <code>apply</code>, <code>delete</code>, <code>get</code> and <code>list</code>; never <code>add</code>. Full names only.</li>
 <li><strong>Long options only, one per line:</strong> the command stays on the first line ending in <code>\</code>, each option with its value on its own line, indented 2 spaces from where <code>nereus</code> starts (4 with <code>$</code>). A terminal never scrolls sideways: long output lines wrap.</li>
@@ -8030,6 +8112,13 @@
 <li><strong>Examples use today's model:</strong> the Reef <code>environment</code>, its <code>vcluster</code> Nereid and its Mandate, on the local k3d. A command that does not exist yet is shown as its contract, and the notes say so.</li>
 <li><strong>Messages are polite and actionable:</strong> what happened, who decided and what to do next; never a generic error (ADR 0012, error messages).</li>
 </ol>
+<h2 id="the-visual-companions-screens">The visual companion's screens<a class="headerlink" href="#the-visual-companions-screens" title="Permanent link">&para;</a></h2>
+<p>The rule in one line: <code>docs/agent/owner.md</code>.</p>
+<ul>
+<li><strong>Buttons</strong> in one compact row fixed at the bottom left (no scrolling), each with a coloured icon, always a "back to the previous" one and never a "change" one (changes are asked in the terminal); a click moves on with no terminal message.</li>
+<li><strong>Diagrams:</strong> boxes and arrows, a readable monospaced font, a comment line before each command and a blank line between commands; a diagram worth keeping goes to the docs, in English.</li>
+<li><strong>One type scale per screen</strong> (body and diagram text the same size, only the title larger), and diagrams as HTML boxes rather than a scaled SVG, so the text keeps its size on a split screen.</li>
+</ul>
 <h2 id="language-and-neutrality">Language and neutrality<a class="headerlink" href="#language-and-neutrality" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Decks are bilingual,</strong> English first and Portuguese second, every slide in both (<code>pt:</code> in the outline; <code>render-outline</code> refuses a slide without it). A terminal, a code frame or a diagram whose text changes with the language has its Portuguese version in <code>pt:</code> too (<code>pt.terminal</code>, <code>pt.code</code>, <code>pt.diagram</code>, with the same parts), checked like the English one; without it, both languages share one (#1457). A page is in English unless asked otherwise.</li>
