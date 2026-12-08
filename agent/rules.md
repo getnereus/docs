@@ -38,7 +38,7 @@
     - **The micro-cycle is optional:** once the behaviour's test exists and has failed, the unit may be written straight away; no red-green-refactor on every function, no triangulation, no "fake it till you make it".
     - **Out of the rule:** exploratory spikes, documentation only, configuration only.
     - Learn more: Kent Beck, *Test-Driven Development: By Example* (2002); Anthropic, [*Best practices for Claude Code*](https://code.claude.com/docs/en/best-practices), which asks the agent to "write a failing test that reproduces it, then fix it" and to know what done looks like through "a failing test it has to turn green". Freezing the test is the project's own choice.
-  - **Small:** issues that close in hours, PRs merged as soon as the local checks and review pass; a long branch is a signal to cut again.
+  - **Small:** issues that close in hours, PRs merged as soon as the local checks prove the change (#2107); a long branch is a signal to cut again.
   - **Every fix gets an issue**, even a small one found mid-task: its own `bug` issue, closed by its PR. Left untracked, "workarounds multiply, exceptions harden, and over time the platform turns back into the accidental system it replaced" (Kaspar von Grünberg and Luca Galante, *Thinking in Platforms*, p. 28; [Thinking in platforms](../thinking-in-platforms.md)).
   - **Eat your own dog food:** what the project needs for itself is built as a capability of the platform as soon as it can be.
   - **An experience that works becomes an exploration of a possible feature** (owner, 2026-11-04, #957): when something done by hand works, open an issue asking whether it could be a Nereus feature, with what happened and what it taught; the owner's triage decides whether it goes on (#956 is the first).

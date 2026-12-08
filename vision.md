@@ -72,9 +72,9 @@ Learn more: the [Manifesto](https://agilemanifesto.org/) (2001) and its [twelve 
 
 **Extreme Programming, adjusted to work with AI agents**: Kent Beck's Extreme Programming (XP), from *Extreme Programming Explained* (1999), in small steps that each end in working software. With an agent on one side of the pair:
 
-- **Small releases and continuous integration:** one issue per deliverable, one pull request each, checked with the scene on k3d before it merges.
+- **Small releases and continuous integration:** one issue per deliverable, one pull request each, checked before it merges with what `scripts/checks/which` prints, and with the scene on k3d when it touches a cluster.
 - **Test-first and the scene:** each slice starts from the scene a person will run; tests and checks run on every change, for people and agents alike. With an agent, test-first is kept at the level of behaviour: the contract (the scene, the CLI examples, a test of the behaviour) comes first and is seen failing; the red-green-refactor micro-cycle on every small step is optional ([the rule](agent/rules.md), #1153).
-- **Pair programming:** agents implement in parallel, a coordinating agent reviews and merges, and the owner decides what the issue does not hold, one question at a time.
+- **Pair programming:** agents implement in parallel, each merges its own pull request once the checks prove the change (#2107), and the owner decides what the issue does not hold, one question at a time.
 - **The planning game:** the board's order is the plan; the owner reprioritizes it, and forecasts come from what was delivered (#95), not from estimates.
 - **Collective ownership and simple design:** every rule lives in the repository (`CLAUDE.md`, ADRs, specs, skills); anything learnt goes back there, in the same session.
 
@@ -84,7 +84,7 @@ Learn more: Martin Fowler's [summary of Extreme Programming](https://martinfowle
 
 ### Short cycles, frequent deliveries
 
-Each cycle ends in something delivered: an issue small enough to close in hours, a pull request merged once the checks and the review pass, `main` always working.
+Each cycle ends in something delivered: an issue small enough to close in hours, a pull request merged once the checks prove the change (#2107), `main` always working.
 
 The checks run locally for now: GitHub Actions is off to save its cost, and CI will run inside the platform itself, on BuildKit (#848, the build Reef). A long branch, a big pull request or an issue `In Progress` for days means cut again. Flow metrics (#95) show whether the cycles stay short. Good enough now, improve later: ship the thinnest slice that works end to end, then widen it.
 
@@ -124,7 +124,7 @@ Every cost is measured (#56, #57, #113), but not everything must be solved at no
 
 ### Every interaction tells the story
 
-Every exchange, person and agent, agent and agent, is a chance to tell how the project evolves: the question that changed a design, the failure CI caught, the limit that stopped an agent. The story is kept as it happens: decisions on their issues, moments and figures in the log of #113 (figures in the private repository), the panel's rounds, the board's metrics.
+Every exchange, person and agent, agent and agent, is a chance to tell how the project evolves: the question that changed a design, the failure a check caught, the limit that stopped an agent. The story is kept as it happens: decisions on their issues, moments and figures in the log of #113 (figures in the private repository), the panel's rounds, the board's metrics.
 
 It feeds the talks, the deck and the courses (#33), and the platform's Inception (#24): the platform will record and tell its own construction.
 
@@ -163,7 +163,7 @@ Every commit follows [Conventional Commits](https://www.conventionalcommits.org/
 
 The history is data: [Commitizen](https://commitizen-tools.github.io/commitizen/) (`cz.yaml`) derives the versions from it, starting at 0.1.0 (#55), and the metrics read it: fixes against features (#102), what each agent run delivered (#113), whether every fix had its issue.
 
-`.githooks/commit-msg` refuses a message outside the format (`make hooks`), and CI checks every commit of a pull request with `scripts/check-commit-message`, both through `cz check`.
+`.githooks/commit-msg` refuses a message outside the format (`make hooks`), through `scripts/check-commit-message` and `cz check`. The CI workflow checks every commit of a pull request the same way, and is off with the rest of CI for now.
 
 ### Courtesy and respect with everyone
 
@@ -200,6 +200,8 @@ Before an activity, an agent weighs whether the way it plans to do it could reac
 ### A person's attention is one of the most important resources
 
 In the age of AI agents, one of the most important resources is people's attention (the owner, 2026-12-08, #2967). Until a person or a team can delegate whole long pieces of work to one or more agents, each moment of interaction with an agent, whether refining, answering or reviewing, is objective and clear: the person's attention stays concentrated, and the person has enough information to decide at that moment.
+
+The pillar goes on holding after that day: the more is delegated, the rarer each interaction and the more rests on it (#2970).
 
 "The same quality for fewer tokens" spares the machine's resource, this pillar the person's, and the person's comes first: a shorter answer that makes the person ask back is no saving. "Issues an agent can carry out alone" lowers the number of interactions; this one is about the quality of those that remain.
 
