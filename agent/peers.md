@@ -45,7 +45,7 @@ Commands on the kept cluster always name `--context k3d-nereus` ([Kept cluster](
 
 Each needs an `[ask]` first (wait up to 2 minutes; silence counts as `[ok]`):
 
-- **A throwaway cluster beyond your own:** one per agent, named after its worktree, three at most ([Rules](rules.md), #626, #628). A scene never switches the shared current-context.
+- **A throwaway cluster beyond your own:** one per agent, named after its worktree, three at most ([Clusters](clusters.md), #626, #628). A scene never switches the shared current-context.
 - **A file many branches touch:** `CLAUDE.md`, `docs/project/roadmap.md`, `docs/agent/index.md`, `README.md`.
 - **The board's order.**
 - **The machine's heavy runs** (`make checks`, `make scene-*`), with no `[ask]`: on a machine with `heavy-run` (the owner's `smsilva/linux`), it decides: its slots follow the machine's load and Claude's 5-hour window, and `scripts/checks/slot` steps aside inside it (`HEAVY_RUN_SLOT` set; owner, 2026-12-04, #2712). Without `heavy-run`, `scripts/checks/slot` (#1871) holds at most two at once (owner, 2026-11-18, #1867): `make checks` runs through it, a scene goes through it by hand (`scripts/checks/slot -- make scene-...`), a third run waits, and a slot inside a slot takes no other (#1989). Tests with timeouts fail under pressure for no bug, and `docs/checks` compares each run with the median of the last five.

@@ -6925,6 +6925,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -7104,6 +7108,62 @@
     
   
     Rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../clusters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clusters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checks
   
 
     
@@ -7836,7 +7896,7 @@
 <h2 id="the-shared-resources">The shared resources<a class="headerlink" href="#the-shared-resources" title="Permanent link">&para;</a></h2>
 <p>Each needs an <code>[ask]</code> first (wait up to 2 minutes; silence counts as <code>[ok]</code>):</p>
 <ul>
-<li><strong>A throwaway cluster beyond your own:</strong> one per agent, named after its worktree, three at most (<a href="../rules/">Rules</a>, #626, #628). A scene never switches the shared current-context.</li>
+<li><strong>A throwaway cluster beyond your own:</strong> one per agent, named after its worktree, three at most (<a href="../clusters/">Clusters</a>, #626, #628). A scene never switches the shared current-context.</li>
 <li><strong>A file many branches touch:</strong> <code>CLAUDE.md</code>, <code>docs/project/roadmap.md</code>, <code>docs/agent/index.md</code>, <code>README.md</code>.</li>
 <li><strong>The board's order.</strong></li>
 <li><strong>The machine's heavy runs</strong> (<code>make checks</code>, <code>make scene-*</code>), with no <code>[ask]</code>: on a machine with <code>heavy-run</code> (the owner's <code>smsilva/linux</code>), it decides: its slots follow the machine's load and Claude's 5-hour window, and <code>scripts/checks/slot</code> steps aside inside it (<code>HEAVY_RUN_SLOT</code> set; owner, 2026-12-04, #2712). Without <code>heavy-run</code>, <code>scripts/checks/slot</code> (#1871) holds at most two at once (owner, 2026-11-18, #1867): <code>make checks</code> runs through it, a scene goes through it by hand (<code>scripts/checks/slot -- make scene-...</code>), a third run waits, and a slot inside a slot takes no other (#1989). Tests with timeouts fail under pressure for no bug, and <code>docs/checks</code> compares each run with the median of the last five.</li>

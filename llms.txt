@@ -189,6 +189,8 @@
 - [Saving tokens](https://docs.getnereus.dev/agent/tokens.md): The owner's pillar (2026-11-02, #809): the same quality for fewer tokens.
 - [How the owner works](https://docs.getnereus.dev/agent/owner.md)
 - [Rules](https://docs.getnereus.dev/agent/rules.md)
+- [Clusters](https://docs.getnereus.dev/agent/clusters.md): Read this before creating, deleting or naming a k3d cluster, and before writing a scene phase that creates one.
+- [Checks](https://docs.getnereus.dev/agent/checks.md): Read this before a pull request when scripts/checks/which prints more than make docs-build, when adding a folder, a chec
 - [The queue](https://docs.getnereus.dev/agent/queue.md)
 - [Layout](https://docs.getnereus.dev/agent/layout.md)
 - [Worktrees](https://docs.getnereus.dev/agent/worktrees.md): Every change on getnereus/nereus is made in its own git worktree (the owner, 2026-10-26, #447).

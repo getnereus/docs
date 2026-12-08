@@ -225,10 +225,20 @@
       "md": "agent/beach.md",
       "title": "Beach"
     },
+    "agent/checks/": {
+      "goal": "Read this before a pull request when scripts/checks/which prints more than make docs-build, when adding a folder, a chec",
+      "md": "agent/checks.md",
+      "title": "Checks"
+    },
     "agent/cli/": {
       "goal": "The target CLI, from the owner's voice session of 2026-10-25 (raw data in Drive #pontos/raw/2026-10-25, files 38 to 47;",
       "md": "agent/cli.md",
       "title": "The CLI design"
+    },
+    "agent/clusters/": {
+      "goal": "Read this before creating, deleting or naming a k3d cluster, and before writing a scene phase that creates one.",
+      "md": "agent/clusters.md",
+      "title": "Clusters"
     },
     "agent/decks/": {
       "goal": "The rules for an agent that makes a deck or an HTML page for Nereus.",

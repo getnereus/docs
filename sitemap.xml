@@ -193,7 +193,15 @@
          <lastmod>2026-12-08</lastmod>
     </url>
     <url>
+         <loc>https://docs.getnereus.dev/agent/checks/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
          <loc>https://docs.getnereus.dev/agent/cli/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.getnereus.dev/agent/clusters/</loc>
          <lastmod>2026-12-08</lastmod>
     </url>
     <url>

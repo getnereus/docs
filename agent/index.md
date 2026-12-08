@@ -5,6 +5,8 @@ One page per topic, read on demand. `CLAUDE.md` stays small and points here, so 
 - [The CLI design](cli.md): Reef, Nereid, Mandate, the commands, legacy commands mapped.
 - [How the owner works](owner.md): voice, pt-BR, spoken summaries, the visual companion, the terminal format.
 - [Rules](rules.md): the durable rules and the pillars.
+- [Clusters](clusters.md): read before creating, deleting or naming a k3d cluster: the kept cluster, the throwaway clusters and their names.
+- [Checks](checks.md): read before a PR that needs more than `make docs-build`, and when reporting a test run: the test levels, what runs before a PR, the comparison lines.
 - [The queue](queue.md): the board and how issues are registered.
 - [Layout](layout.md): where things live in the repository.
 - [Worktrees](worktrees.md): one git worktree per agent run, its name and its cleanup.
