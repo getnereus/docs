@@ -36,11 +36,11 @@ The columns:
 | [Kubernetes and cloud native](#kubernetes-and-cloud-native) | 86 | 9 | 24 | 2 |
 | [DevOps and SRE](#devops-and-sre) | 120 | 26 | 17 | 9 |
 | [Security](#security) | 158 | 27 | 21 | 1 |
-| [AI and agents](#ai-and-agents) | 143 | 44 | 24 | 27 |
-| [Communication and presentation](#communication-and-presentation) | 56 | 22 | 7 | 4 |
+| [AI and agents](#ai-and-agents) | 145 | 44 | 26 | 29 |
+| [Communication and presentation](#communication-and-presentation) | 57 | 22 | 8 | 5 |
 | [Writing and documentation](#writing-and-documentation) | 29 | 7 | 1 | 0 |
 | [Other](#other) | 35 | 5 | 4 | 4 |
-| **Total** | **1174** | **352** | **208** | **137** |
+| **Total** | **1177** | **352** | **211** | **140** |
 
 ## Conflicting attributions
 
@@ -1232,6 +1232,8 @@ The references that appear in three or more of the six sources: the ideas that t
 | The agent's opinion on every idea | practice |  |  | Silvio | not checked | `early-platform-api:docs/team-practices/ideas.md:30` |
 | The edge is the combination (exploration, collaboration, direction, criteria) | principle | Paulo Caroli |  | Silvio | linked in the source, not opened ([link](https://caroli.org/livro/times-importam-mais-do-que-nunca/)) | `nereus:docs/agent/ai-and-teams.md:16` |
 | Writing effective tools for agents | article | Anthropic engineering | 2025 | unknown | linked in the source, not opened ([link](https://www.anthropic.com/engineering/writing-tools-for-agents)) | `wasp-idp:docs/presentations/references/agent-evals.md:8` |
+| Attention as the scarce resource of an information-rich world ("a wealth of information creates a poverty of attention") | quote | Herbert A. Simon | 1971 | Claude (Anthropic) | yes, on Wikipedia, the original not opened ([source](https://en.wikipedia.org/wiki/Attention_economy)) | `nereus:issue #2972` (the attention pillar, 2026-12-08) |
+| Ironies of Automation (automating most of the work leaves the person the rare but crucial interventions) | paper | Lisanne Bainbridge, *Automatica* | 1983 | Claude (Anthropic) | yes, on Wikipedia, the paper not opened ([source](https://en.wikipedia.org/wiki/Ironies_of_Automation)) | `nereus:issue #2972` (the attention pillar, 2026-12-08) |
 
 ## Communication and presentation
 
@@ -1293,6 +1295,7 @@ The references that appear in three or more of the six sources: the ideas that t
 | Three keyboards moment (gamer WASD, giant Enter, space bar) | other |  |  | Silvio | not checked | `nereus:issue #232` |
 | vis-timeline, D3 d3-zoom, d3-cloud, MiniSearch, Fuse.js | tool |  |  | Claude (Anthropic) | not checked | `drive:#pontos/raw/2026-10-25/0000-voice-97-raw-ocean-metaphor-and-new-visualization.md:22` |
 | Visual Information-Seeking Mantra: overview first, zoom and filter, then details-on-demand | quote | Ben Shneiderman | 1996 | Claude (Anthropic) | known, page not opened ([source](https://en.wikipedia.org/wiki/Ben_Shneiderman)) | `drive:#pontos/raw/2026-10-25/0000-voice-160-raw-progressive-disclosure-and-qualitative-coding.md:10` |
+| BLUF, bottom line up front (a message begins with its key information) | practice | United States Army, Army Regulation 25-50 |  | Claude (Anthropic) | yes, on Wikipedia, the regulation not opened ([source](https://en.wikipedia.org/wiki/BLUF_(communication))) | `nereus:issue #2972` (the attention pillar, 2026-12-08) |
 
 ## Writing and documentation
 

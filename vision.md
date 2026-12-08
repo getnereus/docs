@@ -219,6 +219,8 @@ The pillar goes on holding after that day: the more is delegated, the rarer each
 
 The practices that serve it: how an agent addresses the owner ([The owner](agent/owner.md)), the decision envelope of a journey ([Journeys](agent/journeys.md)) and people deciding while the AI accelerates ([AI and teams](agent/ai-and-teams.md)).
 
+Learn more: Herbert A. Simon wrote in 1971 that "a wealth of information creates a poverty of attention" ([Attention economy](https://en.wikipedia.org/wiki/Attention_economy)). Lisanne Bainbridge's "[Ironies of Automation](https://en.wikipedia.org/wiki/Ironies_of_Automation)" (1983) argues that automating most of the work leaves the person the rare but crucial interventions. [BLUF](https://en.wikipedia.org/wiki/BLUF_(communication)), bottom line up front, begins a message with its key information. Each was read on Wikipedia, not in the original.
+
 ### Simple on the surface, consistent underneath
 
 What a person types first is the familiar, welcoming form; what it reaches underneath behaves like everything else in the platform. The root form `nereus invitation create` is the familiar one, and underneath the invitation is a kind of the `authentication` Reef, with the same verbs, output and errors as every other noun (spec 0007, ADR 0013).
