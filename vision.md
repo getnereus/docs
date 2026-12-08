@@ -31,7 +31,7 @@ The project calls these pillars so that it orients itself by them, and so that i
 
 This page holds the one full list; other pages point to it or highlight part of it.
 
-Twenty-five pillars, in the owner's words:
+Twenty-six pillars, in the owner's words:
 
 - the Agile Manifesto
 - Extreme Programming, adjusted to AI agents
@@ -54,6 +54,7 @@ Twenty-five pillars, in the owner's words:
 - credit what we use
 - the Nereus API is the one door, and it cannot lie
 - the same quality for fewer tokens
+- a person's attention is one of the most important resources
 - simple on the surface, consistent underneath
 - whatever the CLI reaches, MCP reaches
 - no single control point
@@ -195,6 +196,14 @@ Learn more: without a platform, "work crosses the boundary through ad hoc negoti
 ### The same quality for fewer tokens
 
 Before an activity, an agent weighs whether the way it plans to do it could reach the same quality for less: a smaller answer, fewer subagents or a narrower brief, a lighter model for mechanical work, a script instead of an agent. It does the cheaper way, or suggests it when the choice is the owner's. Quality comes first: a saving that brings rework is no saving. `scripts/metrics/order` (#803) measures it per order and agent.
+
+### A person's attention is one of the most important resources
+
+In the age of AI agents, one of the most important resources is people's attention (the owner, 2026-12-08, #2967). Until a person or a team can delegate whole long pieces of work to one or more agents, each moment of interaction with an agent, whether refining, answering or reviewing, is objective and clear: the person's attention stays concentrated, and the person has enough information to decide at that moment.
+
+"The same quality for fewer tokens" spares the machine's resource, this pillar the person's, and the person's comes first: a shorter answer that makes the person ask back is no saving. "Issues an agent can carry out alone" lowers the number of interactions; this one is about the quality of those that remain.
+
+The practices that serve it: how an agent addresses the owner ([The owner](agent/owner.md)), the decision envelope of a journey ([Journeys](agent/journeys.md)) and people deciding while the AI accelerates ([AI and teams](agent/ai-and-teams.md)).
 
 ### Simple on the surface, consistent underneath
 
