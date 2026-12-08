@@ -78,6 +78,10 @@ When an idea moves, its row changes ring and date in the same pull request.
 | Triton remembers: JetStream survives a restart | 2026-10-29 | no issue yet |
 | Triton bridges agents, every word on record | 2026-10-29 | no issue yet |
 | Amphitrite: an `Agent` Reef that wraps kagent | 2026-10-28 | [#467](https://github.com/getnereus/nereus/pull/467) |
+| An access report per object: who can do what on it, from Control Plane | 2026-12-08 | [#2980](https://github.com/getnereus/nereus/issues/2980) |
+| Roles grant-only, with implied permissions, from Control Plane | 2026-12-08 | [#2981](https://github.com/getnereus/nereus/issues/2981) |
+| A per-Environment override of a Workload's delivery, from Control Plane | 2026-12-08 | [#2982](https://github.com/getnereus/nereus/issues/2982) |
+| `nereus catalog convert`: Kubernetes manifests and docker-compose into Workloads, from Control Plane | 2026-12-08 | [#2983](https://github.com/getnereus/nereus/issues/2983) |
 
 ### Parked
 
@@ -126,6 +130,10 @@ Each ends in a spec or an ADR, not in code. Open issues only.
 | Resources outside Nereus, listed and adopted | [#2043](https://github.com/getnereus/nereus/issues/2043) | [idea] |
 | Change classes: gates alone or a person | [#2044](https://github.com/getnereus/nereus/issues/2044) | [idea] |
 | A data Reef: data contracts, a catalog and access requests between teams | [#2668](https://github.com/getnereus/nereus/issues/2668) | [idea] |
+| An access report per object: who can do what on it, from Control Plane | [#2980](https://github.com/getnereus/nereus/issues/2980) | [idea] |
+| Roles grant-only, with implied permissions, from Control Plane | [#2981](https://github.com/getnereus/nereus/issues/2981) | [idea] |
+| A per-Environment override of a Workload's delivery, from Control Plane | [#2982](https://github.com/getnereus/nereus/issues/2982) | [idea] |
+| `nereus catalog convert`: Kubernetes manifests and docker-compose into Workloads, from Control Plane | [#2983](https://github.com/getnereus/nereus/issues/2983) | [idea] |
 
 ## Next
 
