@@ -10341,6 +10341,29 @@ A field left out keeps what was declared; `null` clears it. The screen owns its 
 
 A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.
 
+### What a screen offers to the search
+
+The top bar's field (Ctrl K) searches what the page holds: the destinations, the tabs a loaded screen declared, the Nereids and the Environments read, and the settings. It calls no API.
+
+A screen may add its own items with an optional method, which the shell calls on mounted screens only, a moment after the last key:
+
+```js
+search(text) {
+  return this.decks.filter((deck) => deck.title.includes(text)).slice(0, 5)
+    .map((deck) => ({ title: deck.title, line: "Deck in Presentations", route: `#/presentations/decks/${deck.id}` }));
+}
+```
+
+| Field | What it is |
+| --- | --- |
+| `title` | the item's name, which the text is compared with |
+| `line` | where it is, under the name |
+| `route` | the hash that opens it, one of the same Reef's screens (`#/<reef>/<tab>/...`) |
+
+It answers a list or a promise of one. The shell keeps five items at most and drops an item with no title or with another Reef's route.
+
+A name that starts with the text comes before one that only holds it.
+
 ## Settings: a tab, never a destination
 
 Settings (#2951) is the core's screen on the Split, at `#/settings/<tab>/<setting>`. Its tabs are General and About, and one per Reef's screen placed there. A Reef that needs settings adds a tab, never a new destination.

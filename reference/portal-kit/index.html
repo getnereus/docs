@@ -4117,6 +4117,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What a screen declares to the shell">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-screen-offers-to-the-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a screen offers to the search
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8008,6 +8025,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What a screen declares to the shell">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-screen-offers-to-the-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a screen offers to the search
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8358,6 +8392,38 @@
 </table>
 <p>A field left out keeps what was declared; <code>null</code> clears it. The screen owns its state: after <code>tab(id)</code> it sends the event again with the new <code>tab</code>.</p>
 <p>A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.</p>
+<h3 id="what-a-screen-offers-to-the-search">What a screen offers to the search<a class="headerlink" href="#what-a-screen-offers-to-the-search" title="Permanent link">&para;</a></h3>
+<p>The top bar's field (Ctrl K) searches what the page holds: the destinations, the tabs a loaded screen declared, the Nereids and the Environments read, and the settings. It calls no API.</p>
+<p>A screen may add its own items with an optional method, which the shell calls on mounted screens only, a moment after the last key:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="nx">search</span><span class="p">(</span><span class="nx">text</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">decks</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">deck</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">deck</span><span class="p">.</span><span class="nx">title</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="nx">text</span><span class="p">)).</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">5</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">deck</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="nx">deck</span><span class="p">.</span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">line</span><span class="o">:</span><span class="w"> </span><span class="s2">"Deck in Presentations"</span><span class="p">,</span><span class="w"> </span><span class="nx">route</span><span class="o">:</span><span class="w"> </span><span class="sb">`#/presentations/decks/</span><span class="si">${</span><span class="nx">deck</span><span class="p">.</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">}));</span>
+<span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>title</code></td>
+<td>the item's name, which the text is compared with</td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td>where it is, under the name</td>
+</tr>
+<tr>
+<td><code>route</code></td>
+<td>the hash that opens it, one of the same Reef's screens (<code>#/&lt;reef&gt;/&lt;tab&gt;/...</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>It answers a list or a promise of one. The shell keeps five items at most and drops an item with no title or with another Reef's route.</p>
+<p>A name that starts with the text comes before one that only holds it.</p>
 <h2 id="settings-a-tab-never-a-destination">Settings: a tab, never a destination<a class="headerlink" href="#settings-a-tab-never-a-destination" title="Permanent link">&para;</a></h2>
 <p>Settings (#2951) is the core's screen on the Split, at <code>#/settings/&lt;tab&gt;/&lt;setting&gt;</code>. Its tabs are General and About, and one per Reef's screen placed there. A Reef that needs settings adds a tab, never a new destination.</p>
 <p>A Reef places a screen in Settings with <code>place</code> in its contract's screen, next to <code>tab</code>; <code>GET /v1/screens</code> passes it on. With no <code>place</code>, the screen is a destination of the menu, as before:</p>
