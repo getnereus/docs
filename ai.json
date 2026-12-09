@@ -335,6 +335,11 @@
       "md": "agent/tokens.md",
       "title": "Saving tokens"
     },
+    "agent/triggers/": {
+      "goal": "The map of .claude/hooks/guide-on-trigger (#3012): on a session's first touch of an area, the hook names the guide page",
+      "md": "agent/triggers.md",
+      "title": "Triggers"
+    },
     "agent/worktrees/": {
       "goal": "Every change on getnereus/nereus is made in its own git worktree (the owner, 2026-10-26, #447).",
       "md": "agent/worktrees.md",

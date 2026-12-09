@@ -6935,6 +6935,8 @@
       
         
       
+        
+      
     
     
     
@@ -7121,6 +7123,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-a-session-reads-on-a-trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a session reads on a trigger
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-every-session-reads" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7177,6 +7190,34 @@
     
   
     Read budget
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../triggers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triggers
   
 
     
@@ -7887,6 +7928,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-a-session-reads-on-a-trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a session reads on a trigger
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-every-session-reads" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7949,6 +8001,15 @@
 <li><strong>Shorter answers:</strong> the outcome and the next decision, with no recap of what the owner has already seen.</li>
 </ol>
 <p>Both hooks are <code>scripts/metrics/tokens</code>, set in <code>.claude/settings.json</code>. They warn and never block, and whatever goes wrong in them, the session carries on.</p>
+<h2 id="what-a-session-reads-on-a-trigger">What a session reads on a trigger<a class="headerlink" href="#what-a-session-reads-on-a-trigger" title="Permanent link">&para;</a></h2>
+<p>The other pages of <code>docs/agent/</code> are read when their topic comes up, and a session does not open one by itself: on 2026-12-08 the sessions that edited <code>cli/</code> and <code>api/</code> opened neither page (#2978). So a hook says it at that moment (#3012):</p>
+<div class="language-text highlight"><pre><span></span><code>guide-on-trigger: first edit under cli/ in this session: read docs/agent/cli.md before going on
+</code></pre></div>
+<ul>
+<li><code>.claude/hooks/guide-on-trigger</code>, a <code>PreToolUse</code> hook on <code>Edit</code>, <code>Write</code>, <code>Bash</code> and <code>Read</code>, adds the line once per page and per session; a subagent counts on its own.</li>
+<li>A page the session already read gets no line. The hook never blocks.</li>
+<li>The map from a path or a command to its page is the table of <a href="../triggers/">Triggers</a>: a new row there needs no change in the hook.</li>
+</ul>
 <h2 id="what-every-session-reads">What every session reads<a class="headerlink" href="#what-every-session-reads" title="Permanent link">&para;</a></h2>
 <p><code>CLAUDE.md</code>, <code>docs/agent/owner.md</code> and <code>docs/agent/rules.md</code> are read by every session, so they are held by <code>make docs-lint</code> (#2979):</p>
 <ul>

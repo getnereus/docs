@@ -11,6 +11,18 @@ The owner's pillar (2026-11-02, #809): the same quality for fewer tokens. Before
 
 Both hooks are `scripts/metrics/tokens`, set in `.claude/settings.json`. They warn and never block, and whatever goes wrong in them, the session carries on.
 
+## What a session reads on a trigger
+
+The other pages of `docs/agent/` are read when their topic comes up, and a session does not open one by itself: on 2026-12-08 the sessions that edited `cli/` and `api/` opened neither page (#2978). So a hook says it at that moment (#3012):
+
+```
+guide-on-trigger: first edit under cli/ in this session: read docs/agent/cli.md before going on
+```
+
+- `.claude/hooks/guide-on-trigger`, a `PreToolUse` hook on `Edit`, `Write`, `Bash` and `Read`, adds the line once per page and per session; a subagent counts on its own.
+- A page the session already read gets no line. The hook never blocks.
+- The map from a path or a command to its page is the table of [Triggers](triggers.md): a new row there needs no change in the hook.
+
 ## What every session reads
 
 `CLAUDE.md`, `docs/agent/owner.md` and `docs/agent/rules.md` are read by every session, so they are held by `make docs-lint` (#2979):

@@ -188,6 +188,7 @@
 - [The docs](https://docs.getnereus.dev/agent/docs.md): The style guide of the docs site (make docs), from the docs restructure (#1985): one information architecture, one forma
 - [Saving tokens](https://docs.getnereus.dev/agent/tokens.md): The owner's pillar (2026-11-02, #809): the same quality for fewer tokens.
 - [Read budget](https://docs.getnereus.dev/agent/read-budget.md): What every session reads is held by make docs-lint (#2979): how it works is in Saving tokens.
+- [Triggers](https://docs.getnereus.dev/agent/triggers.md): The map of .claude/hooks/guide-on-trigger (#3012): on a session's first touch of an area, the hook names the guide page
 - [How the owner works](https://docs.getnereus.dev/agent/owner.md)
 - [Rules](https://docs.getnereus.dev/agent/rules.md)
 - [Private data](https://docs.getnereus.dev/agent/private-data.md): Read this before a command, a log line, an event or an error message that could name a person, before a doc that mention
