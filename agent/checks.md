@@ -22,6 +22,16 @@ Run what `scripts/checks/which` prints (#1378), all locally:
 - **Markdown files only:** `make docs-build` alone (owner, 2026-11-23: no test reads them).
 - **Anything else:** `make checks`: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet, css-floor and mcp-coverage. It runs `make docs-lint` first and stops there when it fails, so a lint of seconds never costs a whole run (#3038).
 - **The scenes:** those the table `scripts/checks/paths` names for the changed paths (`make scene-core`, `make catalog-check`, `make scene-presentations`, the owner's standing word for the portal's and leagore's screens, 2026-11-18), with `make scene-core` for a path no row covers. A new folder gets its row in the same PR.
+- **More than one scene:** `scripts/checks/scenes` runs the everyday scenes `which` names, `make scene-core` and `make scene-presentations`, each through `heavy-run` with its own log `/tmp/<agent>-<worktree>-<scene>.log`: all at once when `heavy-run --status` shows two free slots or more, one after the other when it shows one (#3041; the fallback for #3004, a timeout that fires more on a busy machine). Any other target `which` names is not started and gets a `skipped:` line: an integration scene waits for the owner's word, `make catalog-check` runs on its own since it needs a cluster. The runner prints each start time with the `tail -f` of its log and each result with its duration, and exits 1 when a scene fails. Start it with `run_in_background: true`; heavy-run's settle time may hold the second scene for up to 90 s. An interrupt stops the scenes and waits for them to delete their clusters. Each scene records its own `docs/checks/<name>.json`, so `scripts/checks/checks pr` lists them as before.
+
+  ```
+  $ scripts/checks/scenes
+  scene-core           started 10:02  tail -f /tmp/<agent>-nereus-3041-scenes-parallel-scene-core.log
+  scene-presentations  started 10:02  tail -f /tmp/<agent>-nereus-3041-scenes-parallel-scene-presentations.log
+  scene-presentations  pass in 13m12s
+  scene-core           pass in 27m40s
+  ```
+
 - **A feature toggle:** beside each scene, `which` says whether a toggle may stand in for it (`toggle: yes`, an API behaviour that merges with its feature off and runs the scene after) or names the path that keeps it (`toggle: no (<path>)`, #2539). Every design says whether its change uses a toggle.
 - **The records:** each check and scene writes `docs/checks/<name>.json`, which git ignores so branches never conflict on it (#2539). Paste `scripts/checks/checks pr` into the PR's description, which carries the times (#1093).
 

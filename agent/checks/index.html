@@ -8060,6 +8060,15 @@
 <li><strong>Markdown files only:</strong> <code>make docs-build</code> alone (owner, 2026-11-23: no test reads them).</li>
 <li><strong>Anything else:</strong> <code>make checks</code>: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet, css-floor and mcp-coverage. It runs <code>make docs-lint</code> first and stops there when it fails, so a lint of seconds never costs a whole run (#3038).</li>
 <li><strong>The scenes:</strong> those the table <code>scripts/checks/paths</code> names for the changed paths (<code>make scene-core</code>, <code>make catalog-check</code>, <code>make scene-presentations</code>, the owner's standing word for the portal's and leagore's screens, 2026-11-18), with <code>make scene-core</code> for a path no row covers. A new folder gets its row in the same PR.</li>
+<li><strong>More than one scene:</strong> <code>scripts/checks/scenes</code> runs the everyday scenes <code>which</code> names, <code>make scene-core</code> and <code>make scene-presentations</code>, each through <code>heavy-run</code> with its own log <code>/tmp/&lt;agent&gt;-&lt;worktree&gt;-&lt;scene&gt;.log</code>: all at once when <code>heavy-run --status</code> shows two free slots or more, one after the other when it shows one (#3041; the fallback for #3004, a timeout that fires more on a busy machine). Any other target <code>which</code> names is not started and gets a <code>skipped:</code> line: an integration scene waits for the owner's word, <code>make catalog-check</code> runs on its own since it needs a cluster. The runner prints each start time with the <code>tail -f</code> of its log and each result with its duration, and exits 1 when a scene fails. Start it with <code>run_in_background: true</code>; heavy-run's settle time may hold the second scene for up to 90 s. An interrupt stops the scenes and waits for them to delete their clusters. Each scene records its own <code>docs/checks/&lt;name&gt;.json</code>, so <code>scripts/checks/checks pr</code> lists them as before.</li>
+</ul>
+<div class="language-text highlight"><pre><span></span><code>$ scripts/checks/scenes
+scene-core           started 10:02  tail -f /tmp/&lt;agent&gt;-nereus-3041-scenes-parallel-scene-core.log
+scene-presentations  started 10:02  tail -f /tmp/&lt;agent&gt;-nereus-3041-scenes-parallel-scene-presentations.log
+scene-presentations  pass in 13m12s
+scene-core           pass in 27m40s
+</code></pre></div>
+<ul>
 <li><strong>A feature toggle:</strong> beside each scene, <code>which</code> says whether a toggle may stand in for it (<code>toggle: yes</code>, an API behaviour that merges with its feature off and runs the scene after) or names the path that keeps it (<code>toggle: no (&lt;path&gt;)</code>, #2539). Every design says whether its change uses a toggle.</li>
 <li><strong>The records:</strong> each check and scene writes <code>docs/checks/&lt;name&gt;.json</code>, which git ignores so branches never conflict on it (#2539). Paste <code>scripts/checks/checks pr</code> into the PR's description, which carries the times (#1093).</li>
 </ul>
