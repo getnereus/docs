@@ -20,7 +20,7 @@ A Reef a tool serves joins the core once it has a reference Nereid (#1502); unti
 Run what `scripts/checks/which` prints (#1378), all locally:
 
 - **Markdown files only:** `make docs-build` alone (owner, 2026-11-23: no test reads them).
-- **Anything else:** `make checks`: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet and mcp-coverage.
+- **Anything else:** `make checks`: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet and mcp-coverage. It runs `make docs-lint` first and stops there when it fails, so a lint of seconds never costs a whole run (#3038).
 - **The scenes:** those the table `scripts/checks/paths` names for the changed paths (`make scene-core`, `make catalog-check`, `make scene-presentations`, the owner's standing word for the portal's and leagore's screens, 2026-11-18), with `make scene-core` for a path no row covers. A new folder gets its row in the same PR.
 - **A feature toggle:** beside each scene, `which` says whether a toggle may stand in for it (`toggle: yes`, an API behaviour that merges with its feature off and runs the scene after) or names the path that keeps it (`toggle: no (<path>)`, #2539). Every design says whether its change uses a toggle.
 - **The records:** each check and scene writes `docs/checks/<name>.json`, which git ignores so branches never conflict on it (#2539). Paste `scripts/checks/checks pr` into the PR's description, which carries the times (#1093).

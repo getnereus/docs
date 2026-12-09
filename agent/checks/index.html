@@ -8058,7 +8058,7 @@
 <p>Run what <code>scripts/checks/which</code> prints (#1378), all locally:</p>
 <ul>
 <li><strong>Markdown files only:</strong> <code>make docs-build</code> alone (owner, 2026-11-23: no test reads them).</li>
-<li><strong>Anything else:</strong> <code>make checks</code>: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet and mcp-coverage.</li>
+<li><strong>Anything else:</strong> <code>make checks</code>: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet and mcp-coverage. It runs <code>make docs-lint</code> first and stops there when it fails, so a lint of seconds never costs a whole run (#3038).</li>
 <li><strong>The scenes:</strong> those the table <code>scripts/checks/paths</code> names for the changed paths (<code>make scene-core</code>, <code>make catalog-check</code>, <code>make scene-presentations</code>, the owner's standing word for the portal's and leagore's screens, 2026-11-18), with <code>make scene-core</code> for a path no row covers. A new folder gets its row in the same PR.</li>
 <li><strong>A feature toggle:</strong> beside each scene, <code>which</code> says whether a toggle may stand in for it (<code>toggle: yes</code>, an API behaviour that merges with its feature off and runs the scene after) or names the path that keeps it (<code>toggle: no (&lt;path&gt;)</code>, #2539). Every design says whether its change uses a toggle.</li>
 <li><strong>The records:</strong> each check and scene writes <code>docs/checks/&lt;name&gt;.json</code>, which git ignores so branches never conflict on it (#2539). Paste <code>scripts/checks/checks pr</code> into the PR's description, which carries the times (#1093).</li>
