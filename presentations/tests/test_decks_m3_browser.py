@@ -1,8 +1,9 @@
 """The Decks screen of Material 3 (#1839) inside the real portal, in headless Chromium under the portal's exact policy:
-the portal's index.html, app.js and app.css, leagore's real decks.js and decks.css, signed in through the stand-in of
-oidc-client-ts, on a stand-in API of Presentations. A two-line item per deck with its menu (download, delete after a
-confirmation), and an extended FAB that opens the import's modal bottom sheet (File | Folder, the picked file's row, the
-Name field, Check's banner, Cancel and Create), closed by Escape and the scrim. Every control is measured inside the
+the portal's index.html, app.js, app.css, kit.css and split.js, leagore's real decks.js, decks.css and frame.js, signed in
+through the stand-in of oidc-client-ts, on a stand-in API of Presentations. On the kit's Split frame (#2949) a row per deck;
+a deck chosen shows Present and its menu (download, delete after a confirmation) in its header, and the shell's main
+action, Import deck, opens the import's modal bottom sheet (File | Folder, the picked file's row, the Name field, Check's
+banner, Cancel and Create), closed by Escape and the scrim. Every control is measured inside the
 screen at 340, 360, 390 and 412 px in English and in Portuguese (docs/agent/decks.md, Screens on a phone). Set
 NEREUS_SHOTS to a folder to keep the screenshots (the PR's). Skips when there is no browser."""
 import http.server
@@ -79,7 +80,7 @@ class Stand:
           self.json(200, {"items": ITEMS})
         elif path == "/reefs/presentations/ui/drive.js":
           self.secure(200, js, (navigation.MODULE % ("nereus-presentations-drive", "Sessions")).encode())
-        elif path in ("/reefs/presentations/ui/decks.js", "/reefs/presentations/ui/decks.css"):
+        elif path in ("/reefs/presentations/ui/decks.js", "/reefs/presentations/ui/decks.css", "/reefs/presentations/ui/frame.js"):
           name = path.rsplit("/", 1)[1]
           self.secure(200, js if name.endswith(".js") else "text/css; charset=utf-8", (UI / name).read_bytes())
         elif path == "/v1/presentations/presentations":
@@ -137,7 +138,7 @@ def decks_page():
       page.goto(stand.url + "/")
       page.locator("#tabs [data-tab]").nth(1).click()
       page.locator("#reef-tabs [role=tab]").nth(1).click()
-      page.locator("[data-role=deck-name]").first.wait_for()
+      page.locator("[data-role=deck]").first.wait_for()
       checks.append((page, errors, outside))
       return stand, page
 
@@ -169,22 +170,19 @@ def inside(page, selector, width):
 
 
 @pytest.mark.parametrize("scheme", ["dark", "light"])
-def test_each_deck_is_a_two_line_item_and_the_fab_opens_the_import_sheet(decks_page, scheme):
+def test_each_deck_is_a_row_of_the_split_and_import_deck_opens_the_import_sheet(decks_page, scheme):
   opened, expect = decks_page
   stand, page = opened(scheme=scheme)
-  expect(page.locator("[data-role=deck-name]")).to_have_text(["storytelling", "nereus-overview"])
-  rows = page.locator("li.deck")
-  assert all(row.bounding_box()["height"] >= 56 for row in rows.all())
-  more = page.locator("[data-role=more]").first
-  assert more.get_attribute("aria-label") == "More options for storytelling"
-  assert more.bounding_box()["width"] >= 48 and more.bounding_box()["height"] >= 48
-  fab = page.locator("[data-role=import]")
-  expect(fab).to_have_text("Import deck")
-  # The FAB sits over the navigation bar, never on it.
-  assert fab.bounding_box()["y"] + fab.bounding_box()["height"] <= page.locator("#tabs").bounding_box()["y"]
+  expect(page.locator("[data-role=deck] .nk-pane-row-name")).to_have_text(["storytelling", "nereus-overview"])
+  rows = page.locator("[data-role=deck]")
+  assert all(row.bounding_box()["height"] >= 48 for row in rows.all())
+  # Import deck is the screen's main action, in the shell's top bar (#2949), never a FAB over the list.
+  action = page.locator("#shell-action")
+  expect(action).to_have_text("Import deck")
+  expect(page.locator("nereus-presentations-decks .nk-fab")).to_have_count(0)
   shot(page, f"decks-390x844-{scheme}")
 
-  fab.click()
+  action.click()
   sheet = page.locator("[data-role=sheet]")
   expect(sheet).to_be_visible()
   expect(page.locator("[data-role=segment-file]")).to_have_attribute("aria-pressed", "true")
@@ -204,7 +202,7 @@ def test_each_deck_is_a_two_line_item_and_the_fab_opens_the_import_sheet(decks_p
 def test_the_sheet_closes_on_escape_and_on_the_scrim_and_keeps_the_focus_inside(decks_page):
   opened, expect = decks_page
   _, page = opened()
-  page.locator("[data-role=import]").click()
+  page.locator("#shell-action").click()
   sheet = page.locator("[data-role=sheet]")
   expect(sheet).to_be_visible()
   for _ in range(8):
@@ -218,7 +216,7 @@ def test_the_sheet_closes_on_escape_and_on_the_scrim_and_keeps_the_focus_inside(
     }""")
   page.keyboard.press("Escape")
   expect(sheet).not_to_be_visible()
-  page.locator("[data-role=import]").click()
+  page.locator("#shell-action").click()
   expect(sheet).to_be_visible()
   page.mouse.click(195, 20)
   expect(sheet).not_to_be_visible()
@@ -227,7 +225,10 @@ def test_the_sheet_closes_on_escape_and_on_the_scrim_and_keeps_the_focus_inside(
 def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(decks_page):
   opened, expect = decks_page
   stand, page = opened()
-  more = page.locator("[data-role=more]").first
+  # A deck chosen on a phone takes the screen, its menu in its header (#2949).
+  page.locator("[data-role=deck]").first.click()
+  more = page.locator("[data-role=more]")
+  assert more.get_attribute("aria-label") == "More options for storytelling"
   more.click()
   menu = page.locator("[data-role=menu]")
   expect(menu).to_be_visible()
@@ -246,30 +247,30 @@ def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(de
   with page.expect_download() as download:
     page.locator("[data-role=download]").click()
   assert download.value.suggested_filename == "storytelling.html"
-  page.locator("[data-role=more]").first.click()
+  page.locator("[data-role=more]").click()
   page.locator("[data-role=delete]").click()
   expect(page.locator("[data-role=confirm-title]")).to_have_text("Delete storytelling?")
   page.locator("[data-role=confirm-delete]").click()
   expect(page.locator("[data-role=deleted]")).to_have_text("storytelling deleted.")
-  expect(page.locator("[data-role=deck-name]")).to_have_text(["nereus-overview"])
+  expect(page.locator("[data-role=deck] .nk-pane-row-name")).to_have_text(["nereus-overview"])
   assert stand.calls[-1] == ("DELETE", "/v1/presentations/presentations/storytelling", None)
 
 
-def test_a_deck_starts_a_new_session_from_its_play_button_and_its_menu(decks_page):
-  """#2777: the row leads with a 48 px play button, and Start a session is the menu's first item; both open the Sessions tab's
-  route #/presentations/sessions/new/<deck>, which the portal answers with the New session sheet."""
+def test_a_deck_starts_a_new_session_from_present_and_its_menu(decks_page):
+  """#2777: a deck chosen has Present in its header (#2949, the play button of its row before), and Start a session is the
+  menu's first item; both open the Sessions tab's route #/presentations/sessions/new/<deck>, which the portal answers with
+  the New session sheet."""
   opened, expect = decks_page
   stand, page = opened()
-  play = page.locator("[data-role=start]").first
-  assert play.get_attribute("aria-label") == "Start a session of storytelling"
-  box = play.bounding_box()
-  assert box["width"] >= 48 and box["height"] >= 48
-  row = page.locator("li.deck").first.bounding_box()
-  assert box["x"] >= row["x"] and box["y"] >= row["y"] - 1 and box["y"] + box["height"] <= row["y"] + row["height"] + 1
-  play.click()
-  assert page.evaluate("location.hash") == "#/presentations/sessions/new/storytelling"
+  page.locator("[data-role=deck]").first.click()
+  present = page.locator("[data-role=start]")
+  expect(present).to_have_text("Present")
+  present.click()
+  page.wait_for_function("() => location.hash === '#/presentations/sessions/new/storytelling'")
   page.evaluate("history.replaceState(null, '', '#/presentations/decks')")
-  page.locator("[data-role=more]").first.click()
+  # Back on Decks the deck is still chosen.
+  page.locator("#reef-tabs [role=tab]").nth(1).click()
+  page.locator("[data-role=more]").click()
   items = page.locator("[data-role=menu] [role=menuitem]")
   expect(items).to_have_text(["Start a session", "Download", "Delete"])
   shot(page, "decks-menu-390x844-dark")
@@ -283,10 +284,10 @@ def test_a_deck_starts_a_new_session_from_its_play_button_and_its_menu(decks_pag
 def test_no_control_runs_past_the_screen_in_either_language(decks_page, width, locale):
   opened, expect = decks_page
   _, page = opened(width=width, locale=locale)
-  inside(page, "[data-role=import]", width)
-  inside(page, "li.deck", width)
-  inside(page, "li.deck .nk-row-text > span", width)
-  page.locator("[data-role=import]").click()
+  inside(page, "#shell-action", width)
+  inside(page, "[data-role=deck]", width)
+  inside(page, "[data-role=deck] .nk-pane-row-name", width)
+  page.locator("#shell-action").click()
   page.locator("[data-role=file]").set_input_files(files=[{"name": "storytelling.yaml", "mimeType": "application/yaml", "buffer": DECK.encode()}])
   page.locator("[data-role=check]").click()
   expect(page.locator("[data-role=create]")).to_be_enabled()

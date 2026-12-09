@@ -30,6 +30,8 @@ A piece joins the kit when two screens use it. Approvals (`controllers/openfga/u
 
 Everything that lists items is a Split: a list at the left and the chosen item at the right (#2945, the portal's redesign #2942). Environments and Status (#2947), drawn by the portal itself, are on it.
 
+Reef screens on it: Approvals (#2948) and the presentations Reef's Sessions, Decks and Staff (#2949), whose three screens stay the tabs row and share its `ui/frame.js`.
+
 ```html
 <div class="nk-split" data-pane="list">
   <section class="nk-pane-list">

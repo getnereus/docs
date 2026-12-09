@@ -77,7 +77,7 @@ class Stand:
   def __init__(self):  # noqa: C901 - the handler's routes, one stand
     self.created = {}
     self.posts = []
-    files = {"/decks.js": UI / "decks.js", "/decks.css": UI / "decks.css"}
+    files = {"/decks.js": UI / "decks.js", "/decks.css": UI / "decks.css", "/frame.js": UI / "frame.js"}
     stand = self
 
     class Handler(http.server.BaseHTTPRequestHandler):

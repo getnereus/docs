@@ -1,13 +1,12 @@
-"""From 840 px the Sessions screen is a Material 3 list-detail layout (#1842), in headless Chromium inside the real portal
-(index.html, app.js, app.css, its navigation rail, under the portal's exact policy), signed in through the stand-in of
-oidc-client-ts, with leagore's real drive.js and drive.css on the Sessions of test_drive_browser.py. At 1280x800 the list
-stays on the left beside the rail, a Session chosen there opens in the detail on the right (its row in secondary
-container, the detail in surface container low with radius 24), and Next and End are pressed in the detail; a resize to
-390 px shows the open Session alone, as on a phone, the portal's rail and bar aside, and back at 1280 the same Session
-is still open and selected. The deck engine's Session opens in the detail too, the engine taking the space left. Every
-control is measured inside the window and uncut in English and Portuguese at 1280x800 and 1024x768. Set DRIVE_SHOTS to a
-folder to keep the screenshots (1280x800 and 1024x768, dark and light). Every name is invented. Skips with no browser."""
-import re
+"""From 840 px the Sessions screen is a list beside the open Session (#1842), on the kit's Split frame since #2949, in headless
+Chromium inside the real portal (index.html, app.js, app.css, kit.css, split.js, its menu, under the portal's exact policy),
+signed in through the stand-in of oidc-client-ts, with leagore's real drive.js, drive.css and frame.js on the Sessions of
+test_drive_browser.py. At 1280x800 the list stays on the left beside the menu, its first Session opens in the item's pane on
+the right (its row chosen), and Next and End are pressed there; a resize to 390 px shows the open Session alone, as on a
+phone, the portal's menu and bar aside, and back at 1280 the same Session is still open and chosen. The deck engine's
+Session opens in the item's pane too, the engine taking the space left. Every control is measured inside the window and
+uncut in English and Portuguese at 1280x800 and 1024x768. Set DRIVE_SHOTS to a folder to keep the screenshots (1280x800
+and 1024x768, dark and light). Every name is invented. Skips with no browser."""
 
 import pytest
 from test_drive_browser import LANGS, MEASURE, SESSION, Stand, chromium, shots
@@ -19,31 +18,19 @@ SCREENS = [
   {"reef": "presentations", "tab": "Decks", "element": "nereus-presentations-decks", "module": "decks.js", "icon": "folder"},
 ]
 SIZES = ((1280, 800), (1024, 768))
-WIDE = ".session, .nk-state, .stage-name, .subtitle, .share, .full, .bar .end, .stage-ended, .controls button, .pace, .part, .remaining, .upcoming, .progress, .pick, .elapsed, .total"
+WIDE = ".nk-pane-row, .nk-item-state, .nk-item-title, .nk-item-line, .share, .full, .bar .end, .stage-ended, .controls button, .pace, .part, .remaining, .upcoming, .progress, .nk-nothing h2, .elapsed, .total"
 # The two panes' boxes, the selected row and the colors the detail and the row take from the portal's roles.
 PANES = """() => {
   const root = document.querySelector('nereus-presentations-drive').shadowRoot;
   const box = (node) => (node && node.getClientRects().length ? node.getBoundingClientRect().toJSON() : null);
-  const detail = root.querySelector('.detail');
-  const selected = root.querySelector('.session[aria-current="true"]');
+  const detail = root.querySelector('.nk-pane-item');
+  const selected = root.querySelector('[data-role=session][aria-current="true"]');
   return {
-    list: box(root.querySelector('.list-pane')), detail: box(detail), rail: box(document.getElementById('tabs')),
-    selected: selected ? selected.querySelector('.nk-row-title').textContent : null,
-    selectedBg: selected ? getComputedStyle(selected).backgroundColor : null,
-    detailBg: getComputedStyle(detail).backgroundColor, radius: getComputedStyle(detail).borderTopLeftRadius,
+    list: box(root.querySelector('.nk-pane-list')), detail: box(detail), rail: box(document.getElementById('tabs')),
+    selected: selected ? selected.querySelector('.nk-pane-row-name').textContent : null,
     back: box(root.querySelector('[data-role=back]')),
   };
 }"""
-# A role of the portal, as the page computes it (a hex color).
-ROLE = "(name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()"
-
-
-def rgb(value):
-  """A #rrggbb as the browser writes a computed color."""
-  assert re.fullmatch(r"#[0-9a-fA-F]{6}", value), value
-  return "rgb({}, {}, {})".format(*(int(value[n:n + 2], 16) for n in (1, 3, 5)))
-
-
 class Portal(Stand):
   """test_drive_browser.py's stand of the Sessions, served inside the real portal: its pages, the sign-in stand-in, the
   screens' list and leagore's files under /reefs/presentations/ui/."""
@@ -91,7 +78,8 @@ def measured(page, width):
   for box in found["boxes"]:
     assert box["left"] >= 0 and box["right"] <= width + 0.5, (width, box)
     assert not box["cut"], (width, box)
-    if box["role"] in ("session", "share", "full", "prev", "next", "end"):
+    # The item's header holds Share and Presentation at the kit's size beside its close button (#2949).
+    if box["role"] in ("session", "prev", "next", "end"):
       assert box["height"] >= 48, box
   return found["boxes"]
 
@@ -107,18 +95,12 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
         for width, height in SIZES:
           stand.step, stand.ended, stand.posts = 0, None, []
           page, errors, outside = portal_page(playwright, browser, stand, lang, width, height)
-          # Nothing chosen yet: the list beside the rail, the detail saying what to do, no back.
+          # The list beside the menu, its first Session open beside it (#2949), no back.
+          page.locator("[data-role=controls]").wait_for(timeout=5000)
           panes = page.evaluate(PANES)
           assert panes["rail"] and panes["list"] and panes["detail"], panes
           assert panes["rail"]["right"] <= panes["list"]["left"] < panes["list"]["right"] <= panes["detail"]["left"], panes
-          assert panes["selected"] is None and page.locator("[data-role=pick]").is_visible()
-          measured(page, width)
-          page.locator("[data-role=session]").first.click()
-          page.locator("[data-role=controls]").wait_for(timeout=5000)
-          panes = page.evaluate(PANES)
           assert panes["selected"] == SESSION and panes["back"] is None, panes
-          assert panes["selectedBg"] == rgb(page.evaluate(ROLE, "--nereus-secondary-container")), panes
-          assert panes["detailBg"] == rgb(page.evaluate(ROLE, "--nereus-surface-container-low")) and panes["radius"] == "24px", panes
           assert panes["detail"]["bottom"] <= height + 0.5, panes
           # The portal keeps its rail and its app bar beside the list (nereus-focus says no whole view from 840 px).
           assert page.locator("#tabs").is_visible() and page.locator("#app-bar").is_visible()
@@ -128,7 +110,7 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
           # A step from the detail: the slide moves, the post reaches the API, and the row's chip turns Live.
           page.locator("[data-role=next]").click()
           page.locator("[data-role=progress]").filter(has_text="2").wait_for(timeout=2000)
-          page.wait_for_function("() => document.querySelector('nereus-presentations-drive').shadowRoot.querySelector('.session[aria-current=\"true\"] .nk-state[data-tone=\"ok\"]')")
+          page.wait_for_function("() => document.querySelector('nereus-presentations-drive').shadowRoot.querySelector('[data-role=session][aria-current=\"true\"] .nk-item-state[data-tone=\"ok\"]')")
           assert stand.posts == [1], stand.posts
           if lang == "en" and shots():
             for scheme in ("dark", "light"):
@@ -140,11 +122,11 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
           page.set_viewport_size({"width": 390, "height": 844})
           page.locator("[data-role=back]").wait_for(timeout=2000)
           sync_api.expect(page.locator("#tabs")).to_be_hidden()
-          assert page.locator("[data-role=sessions]").is_hidden()
+          assert page.locator("[data-role=split-list-pane]").is_hidden()
           assert page.locator("[data-role=progress]").inner_text().startswith("Step 2" if lang == "en" else "Passo 2")
           # Back at the wide size: the same Session, still selected, on the same step.
           page.set_viewport_size({"width": width, "height": height})
-          page.locator("[data-role=sessions]").wait_for(timeout=2000)
+          page.locator("[data-role=split-list-pane]").wait_for(timeout=2000)
           sync_api.expect(page.locator("#tabs")).to_be_visible()
           assert page.evaluate(PANES)["selected"] == SESSION
           assert page.locator("[data-role=progress]").inner_text().startswith("Step 2" if lang == "en" else "Passo 2")
@@ -172,7 +154,7 @@ def test_a_wide_screen_hosts_the_deck_engine_in_the_detail(tmp_path):
       for lang in LANGS:
         for width, height in SIZES:
           page, errors, outside = portal_page(playwright, browser, stand, lang, width, height)
-          page.locator("[data-role=session]").first.click()
+          # The first Session opens beside the list (#2949).
           page.frame_locator("iframe").locator("#joy").wait_for(state="attached", timeout=5000)
           panes = page.evaluate(PANES)
           frame = page.evaluate("() => document.querySelector('nereus-presentations-drive').shadowRoot.querySelector('iframe').getBoundingClientRect().toJSON()")
@@ -190,70 +172,3 @@ def test_a_wide_screen_hosts_the_deck_engine_in_the_detail(tmp_path):
   finally:
     stand.close()
 
-
-
-# The list's left edges (#2769): the New session button, the group titles and the rows share one edge; the text, the leading
-# icon and the button's icon share another, 16 px in.
-EDGES = """() => {
-  const root = document.querySelector('nereus-presentations-drive').shadowRoot;
-  const left = (node) => node.getBoundingClientRect().left;
-  const first = (selector) => root.querySelector(selector);
-  const titles = [...root.querySelectorAll('.nk-section')];
-  return {
-    fab: left(first('.nk-fab')), titles: titles.map(left), rows: [...root.querySelectorAll('.session')].map(left),
-    fabIcon: left(first('.nk-fab .icon')), rowIcons: [...root.querySelectorAll('.nk-row-icon')].map(left),
-    titleText: titles.map((node) => left(node) + parseFloat(getComputedStyle(node).paddingLeft)),
-    groups: titles.map((node) => node.textContent),
-  };
-}"""
-# The chip at the top of an ended Session and the Presentation button beside it (the full-screen action).
-CHIP = """() => {
-  const root = document.querySelector('nereus-presentations-drive').shadowRoot;
-  const box = (selector) => root.querySelector(selector).getBoundingClientRect().toJSON();
-  return { chip: box('.stage-ended'), full: box('.full') };
-}"""
-
-
-def aligned(found, size):
-  """The list's three edges within 1 px of each other, and the icons and the group titles' text within 1 px of theirs. On a phone
-  the New session button floats at the screen's corner over the navigation bar (#1843), so only the titles and the rows line up."""
-  fab = size[0] > 840
-  assert len(found["titles"]) == 2 and len(found["rows"]) >= 2, found
-  edge = found["rows"][0]
-  for each in [*([found["fab"]] if fab else []), *found["titles"], *found["rows"]]:
-    assert abs(each - edge) <= 1, (size, "box edge", found)
-  inner = found["rowIcons"][0]
-  for each in [*([found["fabIcon"]] if fab else []), *found["rowIcons"], *found["titleText"]]:
-    assert abs(each - inner) <= 1, (size, "inner edge", found)
-
-
-def test_the_list_has_one_left_edge_and_the_ended_chip_lines_up_with_presentation(tmp_path):
-  pytest.importorskip("playwright")
-  from playwright import sync_api
-  stand = Portal(tmp_path, engine=True)
-  try:
-    with sync_api.sync_playwright() as playwright:
-      browser = chromium(playwright)
-      for lang in LANGS:
-        for width, height in ((2048, 1152), (412, 915)):
-          stand.step, stand.ended, stand.posts = 0, None, []
-          page, errors, outside = portal_page(playwright, browser, stand, lang, width, height)
-          aligned(page.evaluate(EDGES), (width, height))
-          if shots():
-            page.screenshot(path=str(shots() / f"2769-list-{width}x{height}-{lang}.png"))
-          if width > 840:
-            stand.ended = "2026-12-01T17:31:00Z"
-            page.locator("[data-role=session]").first.click()
-            page.frame_locator("iframe").locator("#joy").wait_for(state="attached", timeout=5000)
-            page.locator("[data-role=ended]").wait_for(timeout=2000)
-            found = page.evaluate(CHIP)
-            chip, full = found["chip"], found["full"]
-            assert abs((chip["top"] + chip["height"] / 2) - (full["top"] + full["height"] / 2)) <= 1, found
-            assert abs(chip["height"] - full["height"]) <= 1, found
-            if shots():
-              page.screenshot(path=str(shots() / f"2769-ended-{width}x{height}-{lang}.png"))
-          assert errors == [] and outside == []
-          page.context.close()
-      browser.close()
-  finally:
-    stand.close()

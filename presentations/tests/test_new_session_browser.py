@@ -1,7 +1,7 @@
-"""A New session FAB creates a Session from the portal (#1843), in headless Chromium inside the real portal (index.html,
+"""New session creates a Session from the portal (#1843), in headless Chromium inside the real portal (index.html,
 app.js, app.css, its navigation bar and rail, under the portal's exact policy), signed in through the stand-in of
-oidc-client-ts, with leagore's real drive.js and drive.css on the Sessions of test_drive_browser.py. The extended FAB sits
-over the navigation bar on a phone and at the head of the list from 840 px; it opens a modal bottom sheet (the
+oidc-client-ts, with leagore's real drive.js and drive.css on the Sessions of test_drive_browser.py. On the kit's Split
+frame (#2949) New session is the screen's main action, in the shell's top bar at every width; it opens a modal bottom sheet (the
 presentation from the Decks, the Session's name, the talk time, Rehearsal as a switch) whose Create posts what the CLI
 posts, and the new Session shows in the list (opened beside it, selected, at 1280x800). A refusal shows its line inside
 the sheet; Escape and the scrim close it, and the focus stays inside. Every control is measured inside the window and
@@ -16,18 +16,14 @@ from test_list_detail_browser import Portal, portal_page
 
 SESSIONS = "/v1/presentations/sessions"
 DECKS = ["storytelling", "release"]
-CONTROLS = ".nk-fab, .sheet-title, .input, .field-label, .field-help, .switch-row, .sheet-actions button, .sheet-error, .session, .nk-state"
-PRESSED = ("new-session", "new-session-presentation", "new-session-name", "new-session-talk", "new-session-rehearsal", "new-session-cancel", "new-session-create", "session")
+CONTROLS = ".sheet-title, .input, .field-label, .field-help, .switch-row, .sheet-actions button, .sheet-error, .nk-pane-row, .nk-item-state"
+PRESSED = ("new-session-presentation", "new-session-name", "new-session-talk", "new-session-rehearsal", "new-session-cancel", "new-session-create", "session")
 # The deepest focused element, through the shadow roots, is inside the sheet; or the body, the step where a modal dialog
 # lets the focus go to the browser's own controls, never to the page behind.
 FOCUS_INSIDE = """() => {
   let node = document.activeElement;
   while (node && node.shadowRoot && node.shadowRoot.activeElement) { node = node.shadowRoot.activeElement; }
   return node === document.body || Boolean(node && node.closest('dialog[data-role=new-session-sheet]'));
-}"""
-BOX = """(role) => {
-  const node = document.querySelector('nereus-presentations-drive').shadowRoot.querySelector(`[data-role=${role}]`);
-  return node && node.getClientRects().length ? node.getBoundingClientRect().toJSON() : null;
 }"""
 
 
@@ -80,11 +76,11 @@ def measured(page, width):
 
 
 def sheet_opened(page):
-  page.locator("[data-role=new-session]").click()
+  page.locator("#shell-action").click()
   page.locator("[data-role=new-session-create]").wait_for(timeout=5000)
 
 
-def test_the_fab_and_the_sheet_fit_every_phone_in_both_languages(tmp_path):
+def test_the_main_action_and_the_sheet_fit_every_phone_in_both_languages(tmp_path):
   pytest.importorskip("playwright")
   from playwright import sync_api
   stand = Stand(tmp_path)
@@ -94,11 +90,10 @@ def test_the_fab_and_the_sheet_fit_every_phone_in_both_languages(tmp_path):
       for lang in LANGS:
         for width in WIDTHS:
           page, errors, outside = portal_page(playwright, browser, stand, lang, width, 844)
-          fab = page.evaluate(BOX, "new-session")
-          bar = page.locator("#tabs").bounding_box()
-          # Over the navigation bar, never on it, at the right edge.
-          assert fab and fab["bottom"] <= bar["y"] and fab["height"] == 56 and width - fab["right"] == 16, (fab, bar)
-          assert page.locator("[data-role=new-session]").inner_text() == ("New session" if lang == "en" else "Nova sessão")
+          # The shell's main action, in its top bar, inside the window (#2949).
+          action = page.locator("#shell-action").bounding_box()
+          assert action["x"] >= 0 and action["x"] + action["width"] <= width + 0.5, action
+          assert page.locator("#shell-action").inner_text() == ("New session" if lang == "en" else "Nova sessão")
           measured(page, width)
           sheet_opened(page)
           boxes = measured(page, width)
@@ -108,8 +103,7 @@ def test_the_fab_and_the_sheet_fit_every_phone_in_both_languages(tmp_path):
             page.keyboard.press("Escape")
             for scheme in ("dark", "light"):
               page.emulate_media(color_scheme=scheme)
-              # Escape gives the focus back to the FAB, with its ring: the list's picture is taken without it.
-              page.evaluate("() => document.querySelector('nereus-presentations-drive').shadowRoot.activeElement?.blur()")
+              page.evaluate("() => document.activeElement?.blur()")
               page.wait_for_timeout(300)
               page.screenshot(path=str(shots() / f"new-session-list-390x844-{scheme}.png"))
               sheet_opened(page)
@@ -155,7 +149,7 @@ def test_a_session_created_from_the_sheet_shows_in_the_list_and_a_refusal_stays_
         sync_api.expect(switch).to_have_attribute("aria-checked", "true")
         page.locator("[data-role=new-session-create]").click()
         sync_api.expect(sheet).not_to_be_visible()
-        page.locator("[data-role=session-title]", has_text="release-1").wait_for(timeout=5000)
+        page.locator("[data-role=session]", has_text="release-1").wait_for(timeout=5000)
         assert stand.created == [{"name": "release-1", "presentation": "release", "talk": "1h30m", "rehearsal": True}], stand.created
         # A name already listed: the API's refusal and its reason inside the sheet, which stays open.
         sheet_opened(page)
@@ -167,7 +161,7 @@ def test_a_session_created_from_the_sheet_shows_in_the_list_and_a_refusal_stays_
         measured(page, 390)
         page.keyboard.press("Escape")
         # The screen stays: the list, not the portal's error view.
-        sync_api.expect(page.locator("[data-role=sessions]")).to_be_visible()
+        sync_api.expect(page.locator("[data-role=split-list-pane]")).to_be_visible()
         assert len(stand.created) == 1
         assert page.evaluate("() => window.__csp") == [] and errors == [] and outside == []
         page.context.close()
@@ -176,7 +170,7 @@ def test_a_session_created_from_the_sheet_shows_in_the_list_and_a_refusal_stays_
     stand.close()
 
 
-def test_on_a_wide_screen_the_fab_heads_the_list_and_the_new_session_opens_beside_it(tmp_path):
+def test_on_a_wide_screen_the_new_session_opens_beside_the_list(tmp_path):
   pytest.importorskip("playwright")
   from playwright import sync_api
   stand = Stand(tmp_path)
@@ -186,18 +180,15 @@ def test_on_a_wide_screen_the_fab_heads_the_list_and_the_new_session_opens_besid
       for lang in LANGS:
         stand.reset()
         page, errors, outside = portal_page(playwright, browser, stand, lang, 1280, 800)
-        fab, rows, detail = (page.evaluate(BOX, role) for role in ("new-session", "sessions", "detail"))
-        # At the head of the list, never over the detail.
-        assert fab["bottom"] <= rows["top"] + 0.5 and fab["right"] <= detail["left"], (fab, rows, detail)
         measured(page, 1280)
         sheet_opened(page)
         measured(page, 1280)
         page.locator("[data-role=new-session-create]").click()
         sync_api.expect(page.locator("[data-role=new-session-sheet]")).not_to_be_visible()
         page.locator("[data-role=controls]").wait_for(timeout=5000)
-        selected = page.locator("[data-role=session][aria-current=true] [data-role=session-title]")
+        selected = page.locator("[data-role=session][aria-current=true] .nk-pane-row-name")
         sync_api.expect(selected).to_have_text("storytelling-1")
-        sync_api.expect(page.locator("[data-role=session-name]")).to_have_text("storytelling-1")
+        sync_api.expect(page.locator("[data-role=split-item-name]")).to_have_text("storytelling-1")
         assert stand.created == [{"name": "storytelling-1", "presentation": "storytelling", "talk": "30m"}], stand.created
         assert page.evaluate("() => window.__csp") == [] and errors == [] and outside == []
         page.context.close()
@@ -206,8 +197,8 @@ def test_on_a_wide_screen_the_fab_heads_the_list_and_the_new_session_opens_besid
     stand.close()
 
 
-def test_a_deck_s_play_button_opens_the_sheet_on_the_sessions_tab_with_that_deck(tmp_path):
-  """#2777: in the real portal, the Decks row's play button opens #/presentations/sessions/new/<deck>; the portal shows the
+def test_a_deck_s_present_opens_the_sheet_on_the_sessions_tab_with_that_deck(tmp_path):
+  """#2777: in the real portal, a deck's Present (its row's play button before the Split, #2949) opens #/presentations/sessions/new/<deck>; the portal shows the
   Sessions tab, and drive.js opens its New session sheet with the deck selected. Create posts it and the address goes back
   to the tab's own hash; a deck the API does not list opens the sheet on Choose a deck, with its error line."""
   pytest.importorskip("playwright")
@@ -218,9 +209,9 @@ def test_a_deck_s_play_button_opens_the_sheet_on_the_sessions_tab_with_that_deck
       browser = chromium(playwright)
       page, errors, outside = portal_page(playwright, browser, stand, "en", 390, 844)
       page.locator("#reef-tabs [role=tab]").nth(1).click()
-      play = page.locator("nereus-presentations-decks [data-role=start]").nth(1)
+      page.locator("nereus-presentations-decks [data-role=deck]").nth(1).click()
+      play = page.locator("nereus-presentations-decks [data-role=start]")
       play.wait_for(timeout=5000)
-      assert play.get_attribute("aria-label") == "Start a session of release"
       play.click()
       sheet = page.locator("[data-role=new-session-sheet]")
       page.locator("[data-role=new-session-create]").wait_for(timeout=5000)

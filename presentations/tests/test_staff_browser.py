@@ -181,7 +181,7 @@ def one_line(page, selector):
 def test_a_staff_member_sees_the_pace_the_thermometer_and_the_queue(staff_page, scheme):
   opened, expect = staff_page
   stand, page = opened(scheme=scheme)
-  expect(page.locator("[data-role=name]")).to_have_text(["platform-day"])
+  expect(page.locator("[data-role=split-name]")).to_have_text(["platform-day"])
   page.locator("[data-role=open]").click()
   # The Session's name and the back arrow are the portal's top app bar's (#2730), not the screen's.
   expect(page.locator("#app-title")).to_have_text("platform-day")
@@ -195,7 +195,7 @@ def test_a_staff_member_sees_the_pace_the_thermometer_and_the_queue(staff_page, 
   assert not [call for call in stand.calls if isinstance(call, tuple)], "the staff screen never posts"
   # The bar's back arrow returns to the list and gives the bar back to the portal.
   page.locator("#app-back").click()
-  expect(page.locator("[data-role=name]")).to_have_text(["platform-day"])
+  expect(page.locator("[data-role=split-name]")).to_have_text(["platform-day"])
   expect(page.locator("#app-back")).to_be_hidden()
   expect(page.locator("#app-title")).not_to_have_text("platform-day")
 
