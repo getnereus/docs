@@ -5078,6 +5078,7 @@ Every command that reads where the installation's audit trail is kept, and asks 
 - [`nereus audit export sample`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-sample) sample writes the file apply takes
 - [`nereus audit export list`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-list) list shows each period and whether its package exists
 - [`nereus audit export get q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-get) get shows one Export and its package
+- [`nereus audit export download q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-download) download writes the package to a folder for the auditor
 - [`nereus audit export delete q1-2026`](https://docs.getnereus.dev/specs/cli/reefs/audit.html#export-delete) delete ends the request, never a line of the trail
 
 ## Examples
@@ -5252,6 +5253,25 @@ Ready:    False (NoDestination)
 Message:  nemertes keeps nothing: its Mandate's params name no destination; name one with 'nereus mandate apply <name> --reef audit --nereid nemertes --default --param destination=<scheme>://<where>'
 Address:  -
 Digest:   -
+```
+
+### export-download
+
+The Export q1-2026, packaged by apseudes.
+
+```bash
+nereus audit export download q1-2026
+```
+
+``` { .text .output title="output" }
+✓ audit/exports/q1-2026 written to ./q1-2026: 1639 entries from 2026-01-01 to 2026-03-31
+✓ The digest matches the Export's status: sha256:203e8994a1c0…
+✓ The chain holds from entry 412 to entry 2050
+
+Next steps:
+
+  nereus audit verify --from-folder ./q1-2026
+  less ./q1-2026/entries.csv
 ```
 
 ### export-delete

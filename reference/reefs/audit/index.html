@@ -3403,6 +3403,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#export-download" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export-download
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#export-delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8195,6 +8206,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#export-download" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export-download
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#export-delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8260,6 +8282,8 @@
   list shows each period and whether its package exists</li>
 <li><a href="../../../specs/cli/reefs/audit.html#export-get"><code>nereus audit export get q1-2026</code></a><br>
   get shows one Export and its package</li>
+<li><a href="../../../specs/cli/reefs/audit.html#export-download"><code>nereus audit export download q1-2026</code></a><br>
+  download writes the package to a folder for the auditor</li>
 <li><a href="../../../specs/cli/reefs/audit.html#export-delete"><code>nereus audit export delete q1-2026</code></a><br>
   delete ends the request, never a line of the trail</li>
 </ul>
@@ -8365,6 +8389,19 @@ Ready:    False (NoDestination)
 Message:  nemertes keeps nothing: its Mandate's params name no destination; name one with 'nereus mandate apply &lt;name&gt; --reef audit --nereid nemertes --default --param destination=&lt;scheme&gt;://&lt;where&gt;'
 Address:  -
 Digest:   -
+</code></pre></div>
+<h3 id="export-download">export-download<a class="headerlink" href="#export-download" title="Permanent link">&para;</a></h3>
+<p>The Export q1-2026, packaged by apseudes.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span><span class="nb">export</span><span class="w"> </span>download<span class="w"> </span>q1-2026
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ audit/exports/q1-2026 written to ./q1-2026: 1639 entries from 2026-01-01 to 2026-03-31
+✓ The digest matches the Export's status: sha256:203e8994a1c0…
+✓ The chain holds from entry 412 to entry 2050
+
+Next steps:
+
+  nereus audit verify --from-folder ./q1-2026
+  less ./q1-2026/entries.csv
 </code></pre></div>
 <h3 id="export-delete">export-delete<a class="headerlink" href="#export-delete" title="Permanent link">&para;</a></h3>
 <p>The auditor has it.</p>

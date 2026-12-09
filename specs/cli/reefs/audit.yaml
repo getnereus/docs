@@ -355,13 +355,50 @@ slides:
             Digest:   -
     dependsOn: [export-apply]
     notes: |-
-      **Address and Digest stay `-` until a package exists:** once a destination is built, they say where the package is and its `sha256:` digest. `--output yaml` prints the whole object.
+      **Address stays `-` while the Mandate names no destination:** apseudes, the permissive Nereid, packages the period and writes its `sha256:` digest, but keeps the package nowhere; `download` writes it to a folder. `--output yaml` prints the whole object.
     pt:
       topic: "audit export get"
       message: "O get mostra um Export e o seu pacote"
       accent: "o seu pacote"
       notes: |-
-        **Address e Digest ficam `-` até o pacote existir:** quando um destino estiver construído, dizem onde está o pacote e o seu digest `sha256:`. `--output yaml` imprime o objeto inteiro.
+        **Address fica `-` enquanto o Mandate não nomeia um destino:** o apseudes, o Nereid permissivo, empacota o período e grava o digest `sha256:`, mas não guarda o pacote em lugar nenhum; o `download` o grava numa pasta. `--output yaml` imprime o objeto inteiro.
+
+  - name: export-download
+    act: export
+    topic: "audit export download"
+    status: built
+    issue: 3055
+    message: "download writes the package to a folder for the auditor"
+    accent: "for the auditor"
+    terminal:
+      steps:
+        - comment: "The Export q1-2026, packaged by apseudes"
+          run: "nereus audit export download q1-2026"
+          output: |-
+            ✓ audit/exports/q1-2026 written to ./q1-2026: 1639 entries from 2026-01-01 to 2026-03-31
+            ✓ The digest matches the Export's status: sha256:203e8994a1c0…
+            ✓ The chain holds from entry 412 to entry 2050
+
+            Next steps:
+
+              nereus audit verify --from-folder ./q1-2026
+              less ./q1-2026/entries.csv
+        - comment: "The auditor, with no Nereus API"
+          run: "nereus audit verify"
+          options: ["--from-folder ./q1-2026"]
+          output: |-
+            ✓ entries.jsonl matches the digest in export.yaml: sha256:203e8994a1c0…
+            ✓ The chain holds: 1639 entries, 412 to 2050, anchored at sha256:9c1f02b7e4d3… (entry 411)
+            ! Without --vkey only the chain is checked, not signed digests: the digest and the anchor come from the folder itself, so compare sha256:203e8994a1c0… in full with the Export's digest from Nereus (nereus audit export get <name>), or check signed digests with --vkey
+    dependsOn: [export-get]
+    notes: |-
+      **The folder is what the auditor gets** (#3055): `entries.jsonl` (the period's lines byte for byte; its SHA-256 is the Export's digest), `entries.csv` (sequence, time, actor, type, subject, outcome, correlation), `export.yaml` and a `README.md` that says it holds personal data. The lines are checked against the digest and chained before anything is written; a period still open keeps the lines the Export counted. `--to-folder` picks the folder, `--force` writes over one with files, `--dry-run` writes nothing.
+    pt:
+      topic: "audit export download"
+      message: "O download grava o pacote numa pasta para o auditor"
+      accent: "para o auditor"
+      notes: |-
+        **A pasta é o que o auditor recebe** (#3055): `entries.jsonl` (as linhas do período byte a byte; o seu SHA-256 é o digest do Export), `entries.csv` (sequence, time, actor, type, subject, outcome, correlation), `export.yaml` e um `README.md` que avisa que há dados pessoais. As linhas são conferidas contra o digest e encadeadas antes de qualquer gravação; um período ainda aberto fica com as linhas que o Export contou. `--to-folder` escolhe a pasta, `--force` grava sobre uma com arquivos, `--dry-run` não grava nada.
 
   - name: export-delete
     act: export
