@@ -286,7 +286,7 @@
       "title": "Peers"
     },
     "agent/portal-ui/": {
-      "goal": "How to build a Reef's screen in the portal so every screen shares one look (#2703): compose the portal's kit, take every",
+      "goal": "How to build a Reef's screen in the portal so every screen shares one look (#2703) and uses the window the same way (the",
       "md": "agent/portal-ui.md",
       "title": "Portal UI"
     },

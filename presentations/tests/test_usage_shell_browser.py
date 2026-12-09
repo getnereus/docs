@@ -355,13 +355,19 @@ def test_week_at_1440_matches_its_baseline(usage_shell, scheme):
   baseline.matches(page, f"usage-week-desktop-1440x900-{scheme}")
 
 
-def test_days_off_at_1440_matches_its_baseline(usage_shell):
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [(1440, 900), (390, 844)])
+def test_days_off_matches_its_baseline(usage_shell, size, scheme):
+  """Usage's Split, at the two sizes and in the two schemes every screen on the Split has a baseline at (#2954): the list
+  beside its first day at 1440, the list alone on a phone."""
   opened, expect = usage_shell
-  page = opened()
+  page = opened(*size, scheme=scheme)
   page.locator("#reef-tabs [data-own=off]").click()
-  expect(page.locator("nereus-usage .nk-item-title > span:first-child")).to_have_text("Saturday")
+  expect(page.locator("nereus-usage .nk-pane-row-name").first).to_have_text("Saturday")
+  if size[0] >= 840:
+    expect(page.locator("nereus-usage .nk-item-title > span:first-child")).to_have_text("Saturday")
   settled(page)
-  baseline.matches(page, "usage-dayoffs-desktop-1440x900-light")
+  baseline.matches(page, baseline.split_name("usage-dayoffs", size, scheme))
 
 
 def test_week_at_390_matches_its_baseline(usage_shell):

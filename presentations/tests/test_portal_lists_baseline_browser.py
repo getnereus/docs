@@ -27,7 +27,8 @@ navigation = baseline.navigation
 baseline.PIXELS = 4
 # The frozen clock: a minute after the Nereid's screen was read (navigation.DETAIL's "at").
 NOW = "2026-11-24T20:30:00Z"
-SIZES = [(390, 844), (1280, 720), (1920, 1080)]
+# 1440 x 900 is the size every screen on the Split has a baseline at, beside the phone's (#2954, test_split_baselines.py).
+SIZES = [(390, 844), (1280, 720), (1440, 900), (1920, 1080)]
 
 
 def name_of(screen, size, scheme):

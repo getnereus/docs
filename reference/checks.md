@@ -30,6 +30,7 @@ The last run of each check and scene on the machine that built this page.
 | `shellcheck` | shellcheck on every bash script of the repository | `shellcheck.json` |
 | `kubeconfig-ban` | no kubeconfig access in the CLI outside `nereus init`, against an allowlist that only shrinks | `kubeconfig-ban.json` |
 | `color-ratchet` | a Reef's stylesheet's colors only as fallbacks of `--md-sys-*` tokens, against an allowlist that only shrinks (#2707) | `color-ratchet.json` |
+| `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954) | `frame-ratchet.json` |
 | `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
 
 ## Before a pull request

@@ -159,6 +159,69 @@ def approvals_page():
     stand.close()
 
 
+@pytest.fixture
+def still_page():
+  """For a baseline of any screen (#2954): opened(stand, size, scheme, now, start) opens the portal served by a stand (its
+  url, its close) at a size and a scheme, in English and UTC, the clock frozen at now and motion reduced; any request to
+  another origin is aborted. At the end: no page error, no CSP violation, nothing outside."""
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  stands, checks = [], []
+  with sync_api.sync_playwright() as playwright:
+    browser = navigation.chromium(playwright)
+
+    def opened(stand, size, scheme, now, start=""):
+      stands.append(stand)
+      context = browser.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=1, color_scheme=scheme, locale="en-US",
+                                    timezone_id="UTC", reduced_motion="reduce")
+      outside = []
+
+      def route(request_route):
+        outside.append(request_route.request.url)
+        request_route.abort()
+
+      context.route(lambda url: not url.startswith((stand.url, "blob:", "data:")), route)
+      page = context.new_page()
+      page.clock.set_fixed_time(now)
+      errors = []
+      page.add_init_script(navigation.LISTENER)
+      page.on("pageerror", lambda error: errors.append(str(error)))
+      page.goto(stand.url + "/" + start)
+      checks.append((page, errors, outside))
+      return page
+
+    yield opened, sync_api.expect
+    for page, errors, outside in checks:
+      assert page.evaluate("window.__csp") == []
+      assert errors == [] and outside == []
+    browser.close()
+  for stand in stands:
+    stand.close()
+
+
+# Resolves once every <link rel="stylesheet"> of the page and of its open shadow roots has loaded, or failed.
+SHEETS = """() => {
+  const links = [];
+  const walk = (root) => {
+    for (const element of root.querySelectorAll("*")) {
+      if (element.matches('link[rel="stylesheet"]')) links.push(element);
+      if (element.shadowRoot) walk(element.shadowRoot);
+    }
+  };
+  walk(document);
+  return Promise.all(links.filter((link) => !link.sheet).map((link) => new Promise((done) => {
+    link.addEventListener("load", done, { once: true });
+    link.addEventListener("error", done, { once: true });
+  }))).then(() => links.length);
+}"""
+
+
+def split_name(screen, size, scheme):
+  """A baseline's name: <screen>-390x844-<scheme> on a phone, <screen>-desktop-<width>x<height>-<scheme> from 600 px."""
+  width, height = size
+  return f"{screen}-{f'{width}x{height}' if width < 600 else f'desktop-{width}x{height}'}-{scheme}"
+
+
 def matches(page, name):
   """Compares the screen with baselines/<name>.png: the same size, and no pixel past CHANNEL on any channel (more than
   PIXELS of them fails). On a failure, <name>.actual.png and <name>.diff.png (the changed pixels in red over the baseline,
@@ -167,7 +230,9 @@ def matches(page, name):
 
   from PIL import Image, ImageChops
 
-  # Settle: the web fonts (none today, system-ui), then two frames so the last render is painted.
+  # Settle: every stylesheet a screen links in its shadow root (a picture taken before one loads shows the bare markup,
+  # #2954), the web fonts (none today, system-ui), then two frames so the last render is painted.
+  page.evaluate(SHEETS)
   page.evaluate("document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))")
   data = page.screenshot(animations="disabled", caret="hide", scale="css")
   baseline = BASELINES / f"{name}.png"

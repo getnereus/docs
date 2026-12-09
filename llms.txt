@@ -203,7 +203,7 @@
 - [Raw data](https://docs.getnereus.dev/agent/raw-data.md): The raw material of the project (voice sessions, transcripts, mental dumps, the agents' session logs, work orders) lives
 - [ADRs](https://docs.getnereus.dev/agent/adr.md): ADR 0001 (record architecture decisions) is the rule; this page is the checklist.
 - [API groups](https://docs.getnereus.dev/agent/api-groups.md): Status: proposed, to be written as an ADR and reviewed with the owner.
-- [Portal UI](https://docs.getnereus.dev/agent/portal-ui.md): How to build a Reef's screen in the portal so every screen shares one look (#2703): compose the portal's kit, take every
+- [Portal UI](https://docs.getnereus.dev/agent/portal-ui.md): How to build a Reef's screen in the portal so every screen shares one look (#2703) and uses the window the same way (the
 - [Decks](https://docs.getnereus.dev/agent/decks.md): The rules for an agent that makes a deck or an HTML page for Nereus.
 - [Beach](https://docs.getnereus.dev/agent/beach.md): Glaucus (Glauco in Portuguese) is the messenger between the owner's voice session and the local agent (Claude Code): in
 - [Peers](https://docs.getnereus.dev/agent/peers.md): Several Claude Code sessions often work on this repository on the same machine, one per tmux window, each on its own iss

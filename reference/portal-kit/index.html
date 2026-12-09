@@ -4070,6 +4070,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The shell
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-new-screen-fills-a-frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A new screen fills a frame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-split-frame" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7978,6 +8000,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The shell
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-new-screen-fills-a-frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A new screen fills a frame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-split-frame" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8144,6 +8188,114 @@
 </tbody>
 </table>
 <p>A piece joins the kit when two screens use it. Approvals (<code>controllers/openfga/ui/</code>) is the first screen on it.</p>
+<p>A small example of each, as a screen writes it inside a card or a pane:</p>
+<div class="language-html highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-tabs"</span> <span class="na">role</span><span class="o">=</span><span class="s">"tablist"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-tab"</span> <span class="na">role</span><span class="o">=</span><span class="s">"tab"</span> <span class="na">aria-selected</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;</span>To decide <span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-badge"</span><span class="p">&gt;</span>4<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-tab"</span> <span class="na">role</span><span class="o">=</span><span class="s">"tab"</span> <span class="na">aria-selected</span><span class="o">=</span><span class="s">"false"</span><span class="p">&gt;</span>History<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-chips"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-chip"</span> <span class="na">aria-pressed</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;</span>All<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-chip"</span> <span class="na">aria-pressed</span><span class="o">=</span><span class="s">"false"</span><span class="p">&gt;</span>Environments<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-summary"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-summary-icon"</span><span class="p">&gt;&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">b</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-summary-title"</span><span class="p">&gt;</span>2 requests wait for you<span class="p">&lt;/</span><span class="nt">b</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-summary-line"</span><span class="p">&gt;</span>the oldest for ten minutes<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">h2</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-section"</span><span class="p">&gt;</span>Today<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">ul</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-list"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-row"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-row-icon"</span><span class="p">&gt;&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-row-text"</span><span class="p">&gt;&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-row-title"</span><span class="p">&gt;</span>staging<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-row-line"</span><span class="p">&gt;</span>create, asked by bruno<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-row-end"</span><span class="p">&gt;&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-row-time"</span><span class="p">&gt;</span>10 min<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-state"</span> <span class="na">data-tone</span><span class="o">=</span><span class="s">"warn"</span><span class="p">&gt;</span>Pending<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-fold"</span><span class="p">&gt;</span>Show 2 expired<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-empty"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-empty-icon"</span><span class="p">&gt;&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">b</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-empty-title"</span><span class="p">&gt;</span>Nothing to decide<span class="p">&lt;/</span><span class="nt">b</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">p</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-empty-text"</span><span class="p">&gt;</span>A new request shows here.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-button"</span> <span class="na">data-variant</span><span class="o">=</span><span class="s">"filled"</span><span class="p">&gt;</span>New request<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-setting"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-setting-text"</span><span class="p">&gt;&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-setting-label"</span><span class="p">&gt;</span>Live updates<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-setting-line"</span><span class="p">&gt;</span>Lists refresh while the screen is visible<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-switch"</span> <span class="na">role</span><span class="o">=</span><span class="s">"switch"</span> <span class="na">aria-checked</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+<h2 id="the-shell">The shell<a class="headerlink" href="#the-shell" title="Permanent link">&para;</a></h2>
+<p>The portal draws the shell around every screen (#2944, ADR 0038's amendment: the portal owns the shell, the Split and loading). A screen draws none of it and declares what it needs, as the last section but one says.</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Size</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Menu</td>
+<td>a bar at the bottom on a phone, a 92 px rail from 600 px, 244 px when pinned open from 1200 px</td>
+<td>the destinations by group, Settings and the account at its foot</td>
+</tr>
+<tr>
+<td>Top bar</td>
+<td>52 px</td>
+<td>the path (the place and the item's name), the back arrow and the screen's main action</td>
+</tr>
+<tr>
+<td>Tabs row</td>
+<td>42 px</td>
+<td>the screen's declared tabs, or a Reef's screens</td>
+</tr>
+<tr>
+<td>Status bar</td>
+<td>30 px, 26 px on a phone</td>
+<td>whether the screen is live and when it last read, the instance, the language and the theme</td>
+</tr>
+</tbody>
+</table>
+<p>A piece a screen floats at the bottom adds <code>var(--nereus-shell-bottom, &lt;fallback&gt;)</code> to its <code>bottom</code>, so it stays above the status bar and the phone's menu.</p>
+<h2 id="a-new-screen-fills-a-frame">A new screen fills a frame<a class="headerlink" href="#a-new-screen-fills-a-frame" title="Permanent link">&para;</a></h2>
+<p>A screen's root is a frame of the kit: today the Split below. The frame takes the whole content area of the shell, and its panes scroll (#2942, the mockup <code>docs/specs/portal-pattern/pattern-v2.html</code>).</p>
+<p><code>make frame-ratchet</code>, one of <code>make checks</code>, holds the rule (#2954). It reads each Reef module that defines a custom element, each section of the portal's <code>index.html</code> and its other pages, and fails with the file named.</p>
+<p>A screen passes when its code, or a module it imports from its folder, writes the frame's class. A screen with a layout of its own is a line of <code>scripts/checks/frame-allowlist</code>, with its reason; the list only shrinks.</p>
+<table>
+<thead>
+<tr>
+<th>Named exception</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The wall (<code>#env-wall</code>, inside Environments)</td>
+<td>a board for a shared screen, spec 0018</td>
+</tr>
+<tr>
+<td>The presenter's, the follow and the shared deck pages</td>
+<td>a whole window for a slide, outside the shell</td>
+</tr>
+<tr>
+<td>Usage's Week and Days</td>
+<td>a board only Usage uses, beside its Days off on the Split (#2950)</td>
+</tr>
+<tr>
+<td>Your profile's cards (the Profile tab)</td>
+<td>cards only the profile uses, beside its Devices tab on the Split (#2952)</td>
+</tr>
+<tr>
+<td>Tide</td>
+<td>until its own step of the redesign</td>
+</tr>
+</tbody>
+</table>
+<p>Every screen on the Split also has a screenshot baseline at 1440 x 900 and 390 x 844, in light and in dark, compared in <code>make deck-test</code>.</p>
 <h2 id="the-split-frame">The Split frame<a class="headerlink" href="#the-split-frame" title="Permanent link">&para;</a></h2>
 <p>Everything that lists items is a Split: a list at the left and the chosen item at the right (#2945, the portal's redesign #2942). Environments and Status (#2947), drawn by the portal itself, are on it.</p>
 <p>Reef screens on it: Approvals (#2948) and the presentations Reef's Sessions, Decks and Staff (#2949), whose three screens stay the tabs row and share its <code>ui/frame.js</code>.</p>

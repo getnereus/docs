@@ -10201,6 +10201,79 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 
 A piece joins the kit when two screens use it. Approvals (`controllers/openfga/ui/`) is the first screen on it.
 
+A small example of each, as a screen writes it inside a card or a pane:
+
+```html
+<div class="nk-tabs" role="tablist">
+  <button class="nk-tab" role="tab" aria-selected="true">To decide <span class="nk-badge">4</span></button>
+  <button class="nk-tab" role="tab" aria-selected="false">History</button>
+</div>
+
+<div class="nk-chips">
+  <button class="nk-chip" aria-pressed="true">All</button>
+  <button class="nk-chip" aria-pressed="false">Environments</button>
+</div>
+
+<div class="nk-summary">
+  <span class="nk-summary-icon"></span>
+  <b class="nk-summary-title">2 requests wait for you</b>
+  <span class="nk-summary-line">the oldest for ten minutes</span>
+</div>
+
+<h2 class="nk-section">Today</h2>
+<ul class="nk-list">
+  <li><button class="nk-row">
+    <span class="nk-row-icon"></span>
+    <span class="nk-row-text"><span class="nk-row-title">staging</span><span class="nk-row-line">create, asked by bruno</span></span>
+    <span class="nk-row-end"><span class="nk-row-time">10 min</span><span class="nk-state" data-tone="warn">Pending</span></span>
+  </button></li>
+</ul>
+<button class="nk-fold">Show 2 expired</button>
+
+<div class="nk-empty">
+  <span class="nk-empty-icon"></span>
+  <b class="nk-empty-title">Nothing to decide</b>
+  <p class="nk-empty-text">A new request shows here.</p>
+  <button class="nk-button" data-variant="filled">New request</button>
+</div>
+
+<div class="nk-setting">
+  <div class="nk-setting-text"><span class="nk-setting-label">Live updates</span><span class="nk-setting-line">Lists refresh while the screen is visible</span></div>
+  <button class="nk-switch" role="switch" aria-checked="true"></button>
+</div>
+```
+
+## The shell
+
+The portal draws the shell around every screen (#2944, ADR 0038's amendment: the portal owns the shell, the Split and loading). A screen draws none of it and declares what it needs, as the last section but one says.
+
+| Piece | Size | What it holds |
+| --- | --- | --- |
+| Menu | a bar at the bottom on a phone, a 92 px rail from 600 px, 244 px when pinned open from 1200 px | the destinations by group, Settings and the account at its foot |
+| Top bar | 52 px | the path (the place and the item's name), the back arrow and the screen's main action |
+| Tabs row | 42 px | the screen's declared tabs, or a Reef's screens |
+| Status bar | 30 px, 26 px on a phone | whether the screen is live and when it last read, the instance, the language and the theme |
+
+A piece a screen floats at the bottom adds `var(--nereus-shell-bottom, <fallback>)` to its `bottom`, so it stays above the status bar and the phone's menu.
+
+## A new screen fills a frame
+
+A screen's root is a frame of the kit: today the Split below. The frame takes the whole content area of the shell, and its panes scroll (#2942, the mockup `docs/specs/portal-pattern/pattern-v2.html`).
+
+`make frame-ratchet`, one of `make checks`, holds the rule (#2954). It reads each Reef module that defines a custom element, each section of the portal's `index.html` and its other pages, and fails with the file named.
+
+A screen passes when its code, or a module it imports from its folder, writes the frame's class. A screen with a layout of its own is a line of `scripts/checks/frame-allowlist`, with its reason; the list only shrinks.
+
+| Named exception | Why |
+| --- | --- |
+| The wall (`#env-wall`, inside Environments) | a board for a shared screen, spec 0018 |
+| The presenter's, the follow and the shared deck pages | a whole window for a slide, outside the shell |
+| Usage's Week and Days | a board only Usage uses, beside its Days off on the Split (#2950) |
+| Your profile's cards (the Profile tab) | cards only the profile uses, beside its Devices tab on the Split (#2952) |
+| Tide | until its own step of the redesign |
+
+Every screen on the Split also has a screenshot baseline at 1440 x 900 and 390 x 844, in light and in dark, compared in `make deck-test`.
+
 ## The Split frame
 
 Everything that lists items is a Split: a list at the left and the chosen item at the right (#2945, the portal's redesign #2942). Environments and Status (#2947), drawn by the portal itself, are on it.
@@ -11570,6 +11643,7 @@ The last run of each check and scene on the machine that built this page.
 | `shellcheck` | shellcheck on every bash script of the repository | `shellcheck.json` |
 | `kubeconfig-ban` | no kubeconfig access in the CLI outside `nereus init`, against an allowlist that only shrinks | `kubeconfig-ban.json` |
 | `color-ratchet` | a Reef's stylesheet's colors only as fallbacks of `--md-sys-*` tokens, against an allowlist that only shrinks (#2707) | `color-ratchet.json` |
+| `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954) | `frame-ratchet.json` |
 | `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
 
 ## Before a pull request

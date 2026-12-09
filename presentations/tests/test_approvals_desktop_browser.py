@@ -473,11 +473,11 @@ def test_a_swipe_on_a_phone_s_row_approves_through_the_undo_and_undo_sends_nothi
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
-@pytest.mark.parametrize("size", [(900, 800), (1280, 720), (1920, 1080)])
+@pytest.mark.parametrize("size", [(900, 800), (1280, 720), (1440, 900), (1920, 1080)])
 @pytest.mark.parametrize("view", ["decide", "history"])
 def test_the_split_matches_its_baseline(opened, view, size, scheme):
   """The screen side by side against the PNG in baselines/ (#2706, #2948): a tablet under the rail (To decide only), a
-  desktop and a wide desktop with its side column. NEREUS_UPDATE_BASELINES=1 writes it again."""
+  desktop, the 1440 x 900 every screen on the Split has a baseline at (#2954) and a wide desktop with its side column. NEREUS_UPDATE_BASELINES=1 writes it again."""
   if size[0] == 900 and view == "history":
     pytest.skip("the tablet's baseline is To decide")
   page, _, expect = opened(*size, "en-US", scheme)
