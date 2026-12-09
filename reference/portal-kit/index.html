@@ -8311,7 +8311,8 @@
   <span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>The frame is a query container, so it follows its own width, never the window's: a screen in a narrower slot still adapts.</p>
+<p>The frame follows its own width, never the window's: a screen in a narrower slot still adapts. <code>split.js</code> writes the widths reached in <code>data-width</code> (<code>600 748 1008 1256</code>), and the rules read it, never a container query (#3046).</p>
+<p>Another element with widths of its own, such as Usage's board, gets them from <code>measure(element, steps)</code>, which <code>split.js</code> exports: <code>measure(board, [1000])</code> writes <code>data-width="1000"</code> from 1000 px, and an empty one under it.</p>
 <table>
 <thead>
 <tr>
@@ -8358,7 +8359,7 @@
 <tbody>
 <tr>
 <td>Frame</td>
-<td><code>.nk-split</code> with <code>data-pane</code> (<code>list</code> or <code>item</code>), <code>data-panes</code> (<code>one</code> or <code>two</code>), <code>data-wide</code> and <code>data-density</code> (<code>comfortable</code> or <code>compact</code>)</td>
+<td><code>.nk-split</code> with <code>data-pane</code> (<code>list</code> or <code>item</code>), <code>data-panes</code> (<code>one</code> or <code>two</code>), <code>data-wide</code>, <code>data-width</code> (the widths reached) and <code>data-density</code> (<code>comfortable</code> or <code>compact</code>)</td>
 </tr>
 <tr>
 <td>List's pane</td>

@@ -216,7 +216,7 @@ def portal_page():
     browser = chromium(playwright)
 
     def opened(items, width=390, height=844, scheme="dark", locale="en-US", status=None, touch=False, clock=False, person=None, script=None,
-               detail=None, start="", missing=(), api=None, slow=0):
+               detail=None, start="", missing=(), api=None, slow=0, before=None):
       stand = Stand(items, status, person, detail, missing, api, slow)
       stands.append(stand)
       context = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme, locale=locale, has_touch=touch)
@@ -230,6 +230,9 @@ def portal_page():
         page.add_init_script(script)
       page.on("pageerror", lambda error: errors.append(str(error)))
       page.on("request", lambda request: None if request.url.startswith(stand.url) else outside.append(request.url))
+      # A test's own preparation before the page loads, such as a route that rewrites a stylesheet (#3046).
+      if before:
+        before(page)
       page.goto(stand.url + "/" + start)
       if start:
         page.locator("#nereid:not([hidden])").wait_for()

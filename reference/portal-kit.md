@@ -119,7 +119,9 @@ Reef screens on it: Approvals (#2948) and the presentations Reef's Sessions, Dec
 </div>
 ```
 
-The frame is a query container, so it follows its own width, never the window's: a screen in a narrower slot still adapts.
+The frame follows its own width, never the window's: a screen in a narrower slot still adapts. `split.js` writes the widths reached in `data-width` (`600 748 1008 1256`), and the rules read it, never a container query (#3046).
+
+Another element with widths of its own, such as Usage's board, gets them from `measure(element, steps)`, which `split.js` exports: `measure(board, [1000])` writes `data-width="1000"` from 1000 px, and an empty one under it.
 
 | Frame's width | A window of | What changes |
 | --- | --- | --- |
@@ -131,7 +133,7 @@ The frame is a query container, so it follows its own width, never the window's:
 
 | Piece | Markup |
 | --- | --- |
-| Frame | `.nk-split` with `data-pane` (`list` or `item`), `data-panes` (`one` or `two`), `data-wide` and `data-density` (`comfortable` or `compact`) |
+| Frame | `.nk-split` with `data-pane` (`list` or `item`), `data-panes` (`one` or `two`), `data-wide`, `data-width` (the widths reached) and `data-density` (`comfortable` or `compact`) |
 | List's pane | `.nk-pane-list`, with its own scroll: `.nk-pane-head`, `.nk-pane-rows` and an optional `.nk-pane-foot` |
 | List's head | `.nk-pane-summary` (a `.nk-dot` in the tone, a `b` title, `.nk-pane-summary-line` and a refresh `.nk-icon-action`), `.nk-find` (the filter field, always there) and `.nk-chips` with a `.nk-chip-count` in each chip |
 | Row | `.nk-pane-row`, a `button` or a link, `aria-current="true"` when chosen: `.nk-pane-row-tile`, `.nk-pane-row-name`, a `.nk-item-state` and `.nk-pane-row-meta`, one line; `.nk-group-title` over each group and `.nk-pane-none` when nothing matches |

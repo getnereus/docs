@@ -153,7 +153,7 @@ def usage_shell():
   with sync_api.sync_playwright() as playwright:
     browser = navigation.chromium(playwright)
 
-    def opened(width=1440, height=900, scheme="light", locale="en-US", hold=False, motion="reduce", prefs=None):
+    def opened(width=1440, height=900, scheme="light", locale="en-US", hold=False, motion="reduce", prefs=None, before=None):
       stand = Stand(hold)
       stands.append(stand)
       context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=1, color_scheme=scheme, locale=locale,
@@ -173,6 +173,9 @@ def usage_shell():
       if prefs:
         page.add_init_script("".join(f"localStorage.setItem({json.dumps(key)}, {json.dumps(value)});" for key, value in prefs.items()))
       page.on("pageerror", lambda error: errors.append(str(error)))
+      # A test's own preparation before the page loads, such as a route that rewrites a stylesheet (#3046).
+      if before:
+        before(page)
       page.goto(stand.url + "/")
       page.locator("#tabs [data-tab]").nth(1).click()
       if not hold:

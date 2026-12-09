@@ -162,7 +162,7 @@ html[data-lang="en"] .poll [lang="pt"], html[data-lang="pt"] .poll [lang="en"] {
 /* The toolbar (#2361): a discreet ⋯ in the bar; a tap shows copy, A−/A+ and narrow/widen, which fold back on their own.
    The font and the width are one setting for every terminal of the deck (--term-scale, --term-extra on :root). */
 :root { --term-scale: 1; --term-extra: 0px; }
-.term { position: relative; left: 50%; transform: translateX(-50%); width: clamp(min(260px, calc(100vw - 32px)), calc(100% + var(--term-extra)), calc(100vw - 32px)); font-size: calc(.82em * var(--term-scale)); container-type: inline-size; }
+.term { position: relative; left: 50%; transform: translateX(-50%); width: clamp(min(260px, calc(100vw - 32px)), calc(100% + var(--term-extra)), calc(100vw - 32px)); font-size: calc(.82em * var(--term-scale)); }
 .term .bar { min-height: 34px; padding-top: 2px; padding-bottom: 2px; }
 .term .tt { margin-left: auto; display: flex; align-items: center; gap: 4px; font: 12px/1 system-ui, sans-serif; }
 .term .tt > :not(.more) { display: none; }
@@ -179,9 +179,11 @@ html[data-lang="en"] .poll [lang="pt"], html[data-lang="pt"] .poll [lang="en"] {
 .term .tt svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .term .tt.open > button:not(.more) { animation: tt-in .15s ease-out; }
 @keyframes tt-in { from { opacity: 0; transform: translateX(6px); } }
-/* An open toolbar keeps whole on a narrow terminal: the window title goes first, then the dots. */
-@container (max-width: 560px) { .term .bar:has(.tt.open) .cwd { display: none; } }
-@container (max-width: 300px) { .term .bar:has(.tt.open) .dots { display: none; } .term .tt.open { margin: 0 auto; } }
+/* An open toolbar keeps whole on a narrow terminal: the window title goes first, then the dots.
+   Each terminal's data-width lists the widths it passes (300, 560), never a container query, absent from iPadOS 15 (#3046). */
+.term:where([data-width]:not([data-width~="560"])) .bar:has(.tt.open) .cwd { display: none; }
+.term:where([data-width]:not([data-width~="300"])) .bar:has(.tt.open) .dots { display: none; }
+.term:where([data-width]:not([data-width~="300"])) .tt.open { margin: 0 auto; }
 .ln.fresh { animation: rowin .3s ease-out both; }
 .caret { color: #9fb3c8; animation: blink 1s steps(1) infinite; }
 .key { display: inline-grid; place-items: center; margin-left: 10px; min-width: 30px; height: 22px; padding: 0 6px; font: 600 14px/1 var(--mono); color: #e6e6e6; background: #1c2433; border: 1px solid #4a5a72; border-bottom-width: 3px; border-radius: 6px; cursor: pointer; vertical-align: middle; animation: popin .25s ease-out both; }
@@ -1030,6 +1032,11 @@ published: no'><svg viewBox='0 0 24 24' aria-hidden='true'><rect x='9' y='9' wid
   }).observe(root, { attributes: true, subtree: true, attributeFilter: ['class', 'data-lang'] });
   addEventListener('resize', termApply);
   termApply();
+  // Each terminal's own width, which the open toolbar's rules read (#3046): the widths it passes, "300 560" for a wide one.
+  if (window.ResizeObserver) {
+    const termWidths = new ResizeObserver(es => es.forEach(e => { e.target.dataset.width = [300, 560].filter(w => e.target.clientWidth > w).join(' '); }));
+    $$('.term').forEach(t => termWidths.observe(t));
+  }
 
   // A−/A+: the whole slide, terminals included (12 to 26 px), kept on this device (#1760: each follower has its own).
   const kept = Number(store.get('deck.fs'));
