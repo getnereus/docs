@@ -37,7 +37,7 @@ What listings show; free text, at most 63 characters, no control characters. It 
 
 `spec.url` is the address the API is published at: the chart's `ingress.address`, rewritten on every release, so it is not a setting. An instance with none (no Gateway, only port-forward) has no `url`.
 
-`nereus status --output json` and `GET /v1/status` answer it as `installation.url`, `null` when absent. The portal's account sheet shows it with the `nereus login <url>` line.
+`nereus status --output json` and `GET /v1/status` answer it as `installation.url`, `null` when absent. The portal's profile page (#2952) shows it with the `nereus login <url>` line, drawn as a terminal.
 
 ## Naming overrides
 

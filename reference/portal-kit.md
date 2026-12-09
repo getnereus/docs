@@ -20,7 +20,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Summary | `.nk-summary` with `.nk-summary-icon`, `.nk-summary-title` and `.nk-summary-line` |
 | Empty state | `.nk-empty` with `.nk-empty-icon`, `.nk-empty-title`, `.nk-empty-text` and a `.nk-button` |
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
-| Buttons | `.nk-button` (outlined), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab` |
+| Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab` |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 
@@ -177,6 +177,18 @@ A Reef places a screen in Settings with `place` in its contract's screen, next t
 ```
 
 The screen keeps the element contract: it gets `kit`, `split` and `appBar`, sets `data-frame="split"`, and declares its title and live state. Settings declares the tabs row; the webpush Reef's Notifications (`controllers/webpush/ui/notifications.js`) is the example.
+
+## Your profile: a page in place of the account sheet
+
+Your profile (#2952), at `#/profile/<tab>`, opens from the account at the menu's foot or the avatar on a phone. Profile is cards in as many columns as fit, its own layout; its More card opens Settings on a phone.
+
+A Reef adds a tab to the profile with `"place": "profile"`, mounted as a Settings tab is. The webpush Reef's Devices (`controllers/webpush/ui/device-list.js`) lists every device on the Split:
+
+```json
+{"tab": "Devices", "element": "nereus-device-list", "module": "device-list.js", "icon": "devices", "place": "profile"}
+```
+
+The tab signs the person out of this device with `nereus-device`, action `sign-out`, as it asks for this device's state.
 
 General's Density and Open the first item reach every Split through `split.js`: `prefs.js` keeps them on `<html>`, and a frame `splitFrame` wires gets `data-density`, and `frame.first()` says whether to open the first item.
 

@@ -175,6 +175,18 @@ class Stand:
         else:
           self.secure(404, "application/json", b"{}")
 
+      # A write the stand answers (#2952: the profile's Devices tab removes a device and sends it a test), by "<METHOD> <path>".
+      def written(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        path = self.path.split("?")[0]
+        key = f"{self.command} {path}"
+        stand.asked.append(key)
+        code, body = stand.api.get(key, (404, {}))
+        self.secure(code, "application/json", json.dumps(body).encode())
+
+      do_POST = written
+      do_DELETE = written
+
     self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     self.url = f"http://127.0.0.1:{self.server.server_port}"
     threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -262,19 +274,14 @@ def account_opener(page):
   return page.locator("#avatar" if page.viewport_size["width"] < 600 else "#menu-account")
 
 
-def open_sheet(page):
-  """Opens the account sheet and waits for its entrance to end, so its box is where it stays."""
+def open_profile(page):
+  """Opens the profile page (#2952) from the account control of this width and waits for its cards."""
   account_opener(page).click()
-  page.locator("#account").wait_for()
-  for _ in range(60):
-    if page.evaluate("document.getElementById('account').getAnimations().every((a) => a.playState === 'finished')"):
-      return
-    page.wait_for_timeout(50)
-  raise AssertionError("the sheet's entrance never ended")
+  page.locator("#profile-you").wait_for()
 
 
 def choose_language(page, wanted):
-  """Signed in, the language is a setting of Settings (#2951; the account sheet's until then, #2024), which leaves the screen
+  """Signed in, the language is a setting of Settings (#2951; the account sheet's before it, #2024), which leaves the screen
   shown: the corner's switch, hidden while signed in, takes the same click, so the screen under test stays where it is.
   Settings' own control is tested in test_portal_settings_browser.py."""
   page.locator(f'nav.lang [data-language="{wanted}"]').dispatch_event("click")
@@ -575,9 +582,10 @@ def test_nothing_on_the_home_screen_passes_the_phone_s_edge(portal_page, width, 
   assert found == {"scroll": False, "out": []}
 
 
-# The account sheet (#2024, Material 3): the avatar opens it; a bottom sheet on a phone, a side sheet from 600 px.
+# Your profile (#2952), the page in place of the account sheet: the avatar opens it on a phone, the account at the menu's foot from
+# 600 px. Cards in as many columns as fit: You, This session (with the CLI's sign-in command as a terminal), More.
 @pytest.mark.parametrize("scheme", ["dark", "light"])
-def test_on_a_phone_the_avatar_opens_a_bottom_sheet_with_the_account(portal_page, scheme):
+def test_on_a_phone_the_avatar_opens_the_profile_with_the_account(portal_page, scheme):
   opened, expect = portal_page
   page = home(opened([*PRESENTATIONS], scheme=scheme))
   expect(page.locator(".lang")).to_be_hidden()
@@ -585,158 +593,132 @@ def test_on_a_phone_the_avatar_opens_a_bottom_sheet_with_the_account(portal_page
   face = page.locator("#avatar-face").bounding_box()
   target = page.locator("#avatar").bounding_box()
   assert face["width"] == pytest.approx(32, abs=1) and target["width"] >= 48 and target["height"] >= 48
-  open_sheet(page)
-  sheet = page.locator("#account")
-  expect(sheet).to_be_visible()
-  expect(page.locator("#sheet-scrim")).to_be_visible()
-  expect(page.locator("#avatar")).to_have_attribute("aria-expanded", "true")
-  box = sheet.bounding_box()
-  assert box["x"] == 0 and box["width"] == pytest.approx(390, abs=1) and box["y"] + box["height"] == pytest.approx(844, abs=1)
-  expect(page.locator(".sheet-handle")).to_be_visible()
-  expect(page.locator("#sheet-close")).to_be_hidden()
-  expect(page.locator("#account-name")).to_have_text("Ana Example")
-  expect(page.locator("#account-email")).to_have_text("ana@example.com")
-  expect(page.locator("#role-chip")).to_have_text("Platform administrator")
-  expect(page.locator("#account-groups .nk-chip")).to_have_text(["nereus-admins", "nereus-users"])
-  # #2709: sentence-case headings, the sign-in and the instance as rows, no all-caps label and no second notifications switch.
-  expect(page.locator("#account .nk-section")).to_have_text(["This session", "On this device"])
-  assert page.evaluate("[...document.querySelectorAll('#account .nk-section, #account .nk-row-line')].every((n) => getComputedStyle(n).textTransform === 'none')")
-  expect(page.locator("#push-row")).to_be_visible()
-  expect(page.locator("#push-row .nk-row-title")).to_have_text("Notifications")
-  expect(page.locator('#account [role="switch"]')).to_have_count(0)
-  expect(page.locator("#via-provider")).to_have_text("Signed in with Google")
-  expect(page.locator("#via-host")).to_have_text("auth.example.com")
-  expect(page.locator("#instance-name")).to_have_text("Instance nereus-local")
-  # #2045: the API's host, not the portal's, and the line that signs the CLI in.
-  expect(page.locator("#instance-host")).to_have_text("nereus.example.com")
-  expect(page.locator("#instance-terminal .sheet-hint")).to_have_text("Sign the CLI in to this instance from your terminal.")
-  expect(page.locator("#instance-terminal code")).to_have_text("nereus login https://nereus.example.com")
-  expect(page.locator('#account [data-action="signout"]')).to_be_visible()
-  # The status screen stays where it was, behind the scrim.
-  expect(page.locator("#status")).to_be_visible()
-  shot(page, f"account-phone-{scheme}")
-  page.keyboard.press("Escape")
-  expect(sheet).to_be_hidden()
-  expect(page.locator("#sheet-scrim")).to_be_hidden()
-  expect(page.locator("#avatar")).to_be_focused()
-  page.locator("#avatar").click()
-  page.locator("#sheet-scrim").click(position={"x": 195, "y": 20})
-  expect(sheet).to_be_hidden()
+  expect(page.locator("#avatar")).to_have_attribute("aria-label", "Your profile")
+  open_profile(page)
+  assert at_hash(page) == "#/profile"
+  expect(page.locator("#profile")).to_be_visible()
+  expect(page.locator("#status")).to_be_hidden()
+  expect(page.locator("#app-title")).to_have_text("Your profile")
+  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Profile"])
+  expect(page.locator("#profile-cards .nk-card-title")).to_have_text(["You", "This session", "More"])
+  expect(page.locator("#profile-you .profile-name")).to_have_text("Ana Example")
+  expect(page.locator("#profile-you .profile-email")).to_have_text("ana@example.com")
+  expect(page.locator("#profile-chips .nk-chip")).to_have_text(["Admin", "nereus-admins", "nereus-users"])
+  expect(page.locator("#profile-via .nk-setting-label")).to_have_text("Signed in with Google")
+  expect(page.locator("#profile-via .nk-setting-line")).to_have_text("auth.example.com")
+  # #2045: the instance, the API's host, not the portal's, and the line that signs the CLI in, drawn as a terminal.
+  expect(page.locator("#profile-instance .nk-setting-label")).to_have_text("nereus-local")
+  expect(page.locator("#profile-instance .nk-setting-line")).to_have_text("nereus.example.com")
+  assert page.locator("#profile-command").inner_text() == "# sign the CLI in to this instance\n$ nereus login \\\n    https://nereus.example.com"
+  expect(page.locator('#profile-signout [data-action="signout"]')).to_be_visible()
+  # A phone's menu has no foot: its way to Settings is the More card.
+  expect(page.locator("#profile-settings")).to_be_visible()
+  expect(page.locator('#profile [role="switch"]')).to_have_count(0)
+  shot(page, f"profile-phone-{scheme}")
 
 
-
-def test_the_sheet_s_copy_button_copies_the_nereus_login_line(portal_page):
-  """#2045: a person signed in on the portal signs the CLI in with the line the sheet copies."""
+def test_the_profile_s_copy_button_copies_the_nereus_login_line(portal_page):
+  """#2045: a person signed in on the portal signs the CLI in with the line the profile copies, on one line."""
   opened, expect = portal_page
   page = home(opened([]))
   page.context.grant_permissions(["clipboard-read", "clipboard-write"])
-  open_sheet(page)
-  expect(page.locator("#copy-login")).to_have_attribute("aria-label", "Copy the login command")
-  page.locator("#copy-login").click()
-  expect(page.locator("#copy-login")).to_have_attribute("aria-label", "Copied")
+  open_profile(page)
+  expect(page.locator("#profile-copy")).to_have_attribute("aria-label", "Copy the login command")
+  page.locator("#profile-copy").click()
+  expect(page.locator("#profile-copy")).to_have_attribute("aria-label", "Copied")
   assert page.evaluate("navigator.clipboard.readText()") == "nereus login https://nereus.example.com"
 
 
-def test_an_instance_with_no_address_hides_its_host_and_the_terminal_block(portal_page):
-  """#2045: no Gateway, only port-forward: the Installation has no url, so the sheet names the instance only."""
+def test_an_instance_with_no_address_hides_its_host_and_the_terminal(portal_page):
+  """#2045: no Gateway, only port-forward: the Installation has no url, so the profile names the instance only."""
   opened, expect = portal_page
   bare = {**STATUS, "installation": {"name": "nereus", "alias": "nereus-local", "url": None}}
   page = home(opened([], locale="pt-BR", status=(200, bare)))
-  open_sheet(page)
-  expect(page.locator("#instance-name")).to_have_text("Instância nereus-local")
-  expect(page.locator("#instance-host")).to_be_hidden()
-  expect(page.locator("#instance-terminal")).to_be_hidden()
+  open_profile(page)
+  expect(page.locator("#profile-instance .nk-setting-label")).to_have_text("nereus-local")
+  expect(page.locator("#profile-instance .nk-setting-line")).to_have_count(0)
+  expect(page.locator("#profile-term")).to_have_count(0)
 
 
-def test_the_terminal_block_speaks_portuguese(portal_page):
+def test_the_profile_speaks_portuguese(portal_page):
   opened, expect = portal_page
   page = home(opened([], locale="pt-BR"))
-  open_sheet(page)
-  expect(page.locator("#instance-terminal .sheet-hint")).to_have_text("Entre com a CLI nesta instância a partir do terminal.")
-  expect(page.locator("#copy-login")).to_have_attribute("aria-label", "Copiar o comando de login")
+  open_profile(page)
+  expect(page.locator("#app-title")).to_have_text("Seu perfil")
+  expect(page.locator("#profile-cards .nk-card-title")).to_have_text(["Você", "Esta sessão", "Mais"])
+  expect(page.locator("#profile-command .term-c")).to_have_text("# entre com a CLI nesta instância")
+  expect(page.locator("#profile-copy")).to_have_attribute("aria-label", "Copiar o comando de login")
+  expect(page.locator('#profile [data-action="signout"]')).to_have_text("Sair")
+
 
 @pytest.mark.parametrize("width", [700, 1280])
 @pytest.mark.parametrize("scheme", ["dark", "light"])
-def test_from_600_px_the_account_at_the_menu_s_foot_opens_a_440_px_side_sheet_with_a_close_button(portal_page, width, scheme):
+def test_from_600_px_the_account_at_the_menu_s_foot_opens_the_profile_in_columns(portal_page, width, scheme):
   opened, expect = portal_page
   page = home(opened([*PRESENTATIONS], width=width, height=800, scheme=scheme))
-  open_sheet(page)
-  box = page.locator("#account").bounding_box()
-  assert box["width"] == pytest.approx(440, abs=1) and box["x"] + box["width"] == pytest.approx(width, abs=1)
-  assert box["y"] == 0 and box["height"] == pytest.approx(800, abs=1)
-  expect(page.locator(".sheet-handle")).to_be_hidden()
-  expect(page.locator("#sheet-close")).to_be_focused()
-  expect(page.locator("#sheet-close")).to_have_attribute("aria-label", "Close")
-  shot(page, f"account-wide-{width}-{scheme}")
-  page.locator("#sheet-close").click()
-  expect(page.locator("#account")).to_be_hidden()
+  open_profile(page)
+  expect(page.locator("#menu-account")).to_have_attribute("aria-current", "page")
+  expect(page.locator("#menu-settings")).not_to_have_attribute("aria-current", "page")
+  # The gear at the menu's foot opens Settings: the More card, with no Devices tab, is not shown.
+  expect(page.locator("#profile-settings")).to_be_hidden()
+  expect(page.locator("#profile-more")).to_be_hidden()
+  you, session = rect(page, "#profile-you"), rect(page, "#profile-session")
+  if width >= 1280:
+    assert you["y"] == pytest.approx(session["y"], abs=1) and you["x"] + you["width"] < session["x"]
+  else:
+    assert session["y"] > you["y"] + you["height"]
+  assert you["width"] >= 340
+  shot(page, f"profile-wide-{width}-{scheme}")
+  page.locator('#tabs [data-tab="status"]').click()
+  expect(page.locator("#profile")).to_be_hidden()
+  expect(page.locator("#menu-account")).not_to_have_attribute("aria-current", "page")
+  assert not at_hash(page).startswith("#/profile")
 
 
 def test_without_nereus_admins_there_is_no_role_and_the_login_names_the_instance_s_issuer(portal_page):
   opened, expect = portal_page
   page = home(opened([], person=BRUNO))
-  page.locator("#avatar").click()
-  expect(page.locator("#role-chip")).to_be_hidden()
-  expect(page.locator("#account-groups .nk-chip")).to_have_text(["nereus-users"])
-  expect(page.locator("#via-provider")).to_have_text("The instance's login")
+  open_profile(page)
+  expect(page.locator("#profile-role")).to_have_count(0)
+  expect(page.locator("#profile-chips .nk-chip")).to_have_text(["nereus-users"])
+  expect(page.locator("#profile-via .nk-setting-label")).to_have_text("The instance's login")
 
 
-def test_the_language_switch_lives_in_settings(portal_page):
-  """#2951: the language left the account sheet for Settings; the sheet's words follow it."""
+def test_the_language_switch_lives_in_settings_and_the_profile_follows_it(portal_page):
+  """#2951: the language left the account sheet for Settings; the profile's words follow it (#2952)."""
   opened, expect = portal_page
   page = home(opened([*PRESENTATIONS], locale="pt-BR"))
-  page.locator("#avatar").click()
-  expect(page.locator("#account [data-language]")).to_have_count(0)
-  expect(page.locator("#role-chip")).to_have_text("Administrador da plataforma")
-  expect(page.locator('#account [data-action="signout"]')).to_have_text("Sair")
-  page.keyboard.press("Escape")
+  open_profile(page)
+  expect(page.locator("#profile [data-language]")).to_have_count(0)
+  expect(page.locator('#profile [data-action="signout"]')).to_have_text("Sair")
   page.evaluate("location.hash = '#/settings/general/language'")
   expect(page.locator('#set-control [data-value="pt-BR"]')).to_have_attribute("aria-pressed", "true")
   page.locator('#set-control [data-value="en"]').click()
   expect(page.locator("#set-name")).to_have_text("Language")
-  expect(page.locator("#role-chip")).to_have_text("Platform administrator")
-  expect(page.locator('#account [data-action="signout"]')).to_have_text("Sign out")
+  page.evaluate("location.hash = '#/profile'")
+  expect(page.locator('#profile [data-action="signout"]')).to_have_text("Sign out")
   page.locator('#tabs [data-tab="status"]').click()
   expect(page.locator("#summary-title")).to_have_text("1 needs attention")
 
 
-def test_the_focus_stays_in_the_sheet_while_it_is_open(portal_page):
+def test_a_phone_reaches_settings_from_the_profile(portal_page):
+  """A phone's menu has no foot: the profile's More card opens Settings (the account sheet's row did until #2952)."""
   opened, expect = portal_page
-  page = home(opened([], width=1280, height=800))
-  page.locator("#menu-account").click()
-  expect(page.locator("#sheet-close")).to_be_focused()
-  for _ in range(6):
-    page.keyboard.press("Tab")
-    assert page.evaluate("document.getElementById('account').contains(document.activeElement)")
-  page.keyboard.press("Shift+Tab")
-  assert page.evaluate("document.getElementById('account').contains(document.activeElement)")
-
-
-def test_a_drag_down_closes_the_bottom_sheet_and_a_short_one_puts_it_back(portal_page):
-  opened, expect = portal_page
-  page = home(opened([], touch=True))
-  open_sheet(page)
-  cdp = page.context.new_cdp_session(page)
-
-  def drag(to):
-    top = page.locator("#account").bounding_box()["y"]
-    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 195, "y": top + 10}]})
-    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 195, "y": top + to}]})
-    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-
-  drag(40)
-  expect(page.locator("#account")).to_be_visible()
-  drag(200)
-  expect(page.locator("#account")).to_be_hidden()
+  page = home(opened([*PRESENTATIONS]))
+  open_profile(page)
+  page.locator('#profile-settings [data-open="settings"]').click()
+  expect(page.locator("#settings")).to_be_visible()
+  expect(page.locator("#profile")).to_be_hidden()
+  assert at_hash(page) == "#/settings/general"
 
 
 @pytest.mark.parametrize("width", [340, 390])
 @pytest.mark.parametrize("locale", ["pt-BR", "en-US"])
-def test_nothing_in_the_bottom_sheet_passes_the_phone_s_edge(portal_page, width, locale):
+def test_nothing_in_the_profile_passes_the_phone_s_edge(portal_page, width, locale):
   opened, expect = portal_page
   page = home(opened([], width=width, locale=locale))
-  open_sheet(page)
-  found = page.evaluate("""() => [...document.querySelectorAll('#account *')]
+  open_profile(page)
+  found = page.evaluate("""() => [...document.querySelectorAll('#profile *')]
     .filter((e) => e.offsetParent !== null && e.getBoundingClientRect().right > innerWidth + 0.5)
     .map((e) => e.id || e.className || e.tagName)""")
   assert found == []
@@ -2763,17 +2745,15 @@ def test_the_top_bar_is_52_px_and_says_the_path_and_the_account_is_at_the_menu_s
   assert account["y"] + account["height"] == pytest.approx(menu["y"] + menu["height"], abs=1)
   expect(page.locator("#menu-settings .label")).to_have_text("Settings")
   expect(page.locator("#menu-avatar-face")).to_have_text("AE")
-  # Settings opens Settings (#2951); until the profile's page exists, the account opens the account sheet of today, and
-  # closing gives the focus back.
+  # Settings opens Settings (#2951); the account opens the profile (#2952).
   page.locator("#menu-settings").click()
   expect(page.locator("#settings")).to_be_visible()
   expect(page.locator("#menu-settings")).to_have_attribute("aria-current", "page")
   page.locator("#menu-account").click()
-  expect(page.locator("#account")).to_be_visible()
-  expect(page.locator("#menu-account")).to_have_attribute("aria-expanded", "true")
-  page.keyboard.press("Escape")
-  expect(page.locator("#account")).to_be_hidden()
-  assert page.evaluate("document.activeElement.id") == "menu-account"
+  expect(page.locator("#profile")).to_be_visible()
+  expect(page.locator("#menu-account")).to_have_attribute("aria-current", "page")
+  expect(page.locator("#menu-settings")).not_to_have_attribute("aria-current", "page")
+  expect(page.locator("#app-title")).to_have_text("Your profile")
 
 
 def test_a_reef_s_tabs_sit_in_one_42_px_row_under_the_top_bar_at_the_left(portal_page):
@@ -2805,7 +2785,7 @@ def test_one_status_bar_across_the_window_says_live_the_instance_the_language_an
   expect(page.locator("#shell-live")).to_have_text("Live" if locale == "en-US" else "Ao vivo")
   expect(page.locator("#shell-updated")).to_have_text(re.compile(r"^(updated|atualizado às) \d\d:\d\d( [AP]M)?$"))
   assert rect(page, "#shell-live")["x"] < 40
-  # The instance, the language and the theme at the right: the instance opens the account sheet, the language and the
+  # The instance, the language and the theme at the right: the instance opens the profile (#2952), the language and the
   # theme their setting in Settings (#2951).
   expect(page.locator("#shell-instance")).to_have_text("nereus-local")
   expect(page.locator("#shell-language")).to_have_text(language)
@@ -2813,9 +2793,8 @@ def test_one_status_bar_across_the_window_says_live_the_instance_the_language_an
   end = rect(page, "#shell-theme")
   assert end["x"] + end["width"] <= 1440 and end["x"] + end["width"] >= 1440 - 24
   page.locator("#shell-instance").click()
-  expect(page.locator("#account")).to_be_visible()
-  page.keyboard.press("Escape")
-  expect(page.locator("#account")).to_be_hidden()
+  expect(page.locator("#profile")).to_be_visible()
+  assert at_hash(page) == "#/profile"
   for opener, setting in (("#shell-language", "language"), ("#shell-theme", "theme")):
     page.locator(opener).click()
     expect(page.locator("#settings")).to_be_visible()

@@ -169,15 +169,15 @@ def test_the_status_bar_s_language_and_theme_open_their_setting(portal_page):
   expect(page.locator("#set-name")).to_have_text("Theme")
   page.locator("#shell-language").click()
   expect(page.locator("#set-name")).to_have_text("Language")
-  expect(page.locator("#account")).to_be_hidden()
+  expect(page.locator("#profile")).to_be_hidden()
 
 
-def test_the_account_sheet_keeps_no_theme_and_no_language(portal_page):
+def test_the_profile_keeps_no_theme_and_no_language(portal_page):
   opened, expect = portal_page
   page = opened([NOTIFICATIONS, APPROVALS], width=1440, height=900)
-  navigation.open_sheet(page)
-  expect(page.locator("#account [data-theme-choice]")).to_have_count(0)
-  expect(page.locator("#account [data-language]")).to_have_count(0)
+  navigation.open_profile(page)
+  expect(page.locator("#profile [data-theme-choice]")).to_have_count(0)
+  expect(page.locator("#profile [data-language]")).to_have_count(0)
 
 
 def test_a_phone_shows_one_pane_a_tap_opens_the_setting_and_the_back_arrow_returns(portal_page):
@@ -234,15 +234,3 @@ def test_the_notifications_tab_is_the_webpush_screen_on_the_split(portal_page, m
   screen.locator("#find").fill("decided")
   expect(rows).to_have_text(["My request is decided"])
   expect(page.locator('#tabs [data-tab="webpush"]')).to_have_count(0)
-
-
-def test_a_phone_reaches_settings_from_the_account_sheet(portal_page):
-  """A phone's menu has no foot: until the profile's step (#2952), the account sheet has a row that opens Settings."""
-  opened, expect = portal_page
-  page = opened([NOTIFICATIONS, APPROVALS], width=390, height=844)
-  navigation.open_sheet(page)
-  page.locator("#settings-row").click()
-  expect(page.locator("#account")).to_be_hidden()
-  expect(page.locator("#settings")).to_be_visible()
-  expect(page.locator("#set-rows .nk-pane-row")).to_have_count(7)
-  assert navigation.at_hash(page) == "#/settings/general"

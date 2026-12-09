@@ -4130,6 +4130,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#your-profile-a-page-in-place-of-the-account-sheet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your profile: a page in place of the account sheet
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8010,6 +8021,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#your-profile-a-page-in-place-of-the-account-sheet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your profile: a page in place of the account sheet
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8075,7 +8097,7 @@
 </tr>
 <tr>
 <td>Buttons</td>
-<td><code>.nk-button</code> (outlined), <code>.nk-button[data-variant="text"]</code>, <code>.nk-button[data-variant="filled"]</code>, <code>.nk-fab</code></td>
+<td><code>.nk-button</code> (outlined), <code>.nk-button[data-tone="error"]</code> (outlined, an action that ends something: Sign out, #2952), <code>.nk-button[data-variant="text"]</code>, <code>.nk-button[data-variant="filled"]</code>, <code>.nk-fab</code></td>
 </tr>
 <tr>
 <td>Settings row</td>
@@ -8342,6 +8364,12 @@
 <div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"tab"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Notifications"</span><span class="p">,</span><span class="w"> </span><span class="nt">"element"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nereus-devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"module"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devices.js"</span><span class="p">,</span><span class="w"> </span><span class="nt">"icon"</span><span class="p">:</span><span class="w"> </span><span class="s2">"notifications"</span><span class="p">,</span><span class="w"> </span><span class="nt">"place"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings"</span><span class="p">}</span>
 </code></pre></div>
 <p>The screen keeps the element contract: it gets <code>kit</code>, <code>split</code> and <code>appBar</code>, sets <code>data-frame="split"</code>, and declares its title and live state. Settings declares the tabs row; the webpush Reef's Notifications (<code>controllers/webpush/ui/notifications.js</code>) is the example.</p>
+<h2 id="your-profile-a-page-in-place-of-the-account-sheet">Your profile: a page in place of the account sheet<a class="headerlink" href="#your-profile-a-page-in-place-of-the-account-sheet" title="Permanent link">&para;</a></h2>
+<p>Your profile (#2952), at <code>#/profile/&lt;tab&gt;</code>, opens from the account at the menu's foot or the avatar on a phone. Profile is cards in as many columns as fit, its own layout; its More card opens Settings on a phone.</p>
+<p>A Reef adds a tab to the profile with <code>"place": "profile"</code>, mounted as a Settings tab is. The webpush Reef's Devices (<code>controllers/webpush/ui/device-list.js</code>) lists every device on the Split:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"tab"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"element"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nereus-device-list"</span><span class="p">,</span><span class="w"> </span><span class="nt">"module"</span><span class="p">:</span><span class="w"> </span><span class="s2">"device-list.js"</span><span class="p">,</span><span class="w"> </span><span class="nt">"icon"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"place"</span><span class="p">:</span><span class="w"> </span><span class="s2">"profile"</span><span class="p">}</span>
+</code></pre></div>
+<p>The tab signs the person out of this device with <code>nereus-device</code>, action <code>sign-out</code>, as it asks for this device's state.</p>
 <p>General's Density and Open the first item reach every Split through <code>split.js</code>: <code>prefs.js</code> keeps them on <code>&lt;html&gt;</code>, and a frame <code>splitFrame</code> wires gets <code>data-density</code>, and <code>frame.first()</code> says whether to open the first item.</p>
 <div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">frame</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">splitFrame</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">words</span><span class="p">,</span><span class="w"> </span><span class="nx">onClose</span><span class="p">,</span><span class="w"> </span><span class="nx">onLayout</span><span class="w"> </span><span class="p">});</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">chosen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">route</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="nx">frame</span><span class="p">.</span><span class="nx">first</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">);</span>
