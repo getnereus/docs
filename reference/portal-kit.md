@@ -22,6 +22,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
 | Buttons | `.nk-button` (outlined), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab` |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end |
+| Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 
 A piece joins the kit when two screens use it. Approvals (`controllers/openfga/ui/`) is the first screen on it.
 
@@ -55,7 +56,7 @@ The frame is a query container, so it follows its own width, never the window's:
 
 | Piece | Markup |
 | --- | --- |
-| Frame | `.nk-split` with `data-pane` (`list` or `item`), `data-panes` (`one` or `two`) and `data-wide` |
+| Frame | `.nk-split` with `data-pane` (`list` or `item`), `data-panes` (`one` or `two`), `data-wide` and `data-density` (`comfortable` or `compact`) |
 | List's pane | `.nk-pane-list`, with its own scroll: `.nk-pane-head`, `.nk-pane-rows` and an optional `.nk-pane-foot` |
 | List's head | `.nk-pane-summary` (a `.nk-dot` in the tone, a `b` title, `.nk-pane-summary-line` and a refresh `.nk-icon-action`), `.nk-find` (the filter field, always there) and `.nk-chips` with a `.nk-chip-count` in each chip |
 | Row | `.nk-pane-row`, a `button` or a link, `aria-current="true"` when chosen: `.nk-pane-row-tile`, `.nk-pane-row-name`, a `.nk-item-state` and `.nk-pane-row-meta`, one line; `.nk-group-title` over each group and `.nk-pane-none` when nothing matches |
@@ -158,3 +159,22 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`.
 
 A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.
+
+## Settings: a tab, never a destination
+
+Settings (#2951) is the core's screen on the Split, at `#/settings/<tab>/<setting>`. Its tabs are General and About, and one per Reef's screen placed there. A Reef that needs settings adds a tab, never a new destination.
+
+A Reef places a screen in Settings with `place` in its contract's screen, next to `tab`; `GET /v1/screens` passes it on. With no `place`, the screen is a destination of the menu, as before:
+
+```json
+{"tab": "Notifications", "element": "nereus-devices", "module": "devices.js", "icon": "notifications", "place": "settings"}
+```
+
+The screen keeps the element contract: it gets `kit`, `split` and `appBar`, sets `data-frame="split"`, and declares its title and live state. Settings declares the tabs row; the webpush Reef's Notifications (`controllers/webpush/ui/notifications.js`) is the example.
+
+General's Density and Open the first item reach every Split through `split.js`: `prefs.js` keeps them on `<html>`, and a frame `splitFrame` wires gets `data-density`, and `frame.first()` says whether to open the first item.
+
+```js
+const frame = splitFrame(element, { words, onClose, onLayout });
+const chosen = route || (frame.first() ? rows[0] : null);
+```

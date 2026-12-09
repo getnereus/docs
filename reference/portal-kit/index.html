@@ -4119,6 +4119,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#settings-a-tab-never-a-destination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings: a tab, never a destination
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7988,6 +7999,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#settings-a-tab-never-a-destination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings: a tab, never a destination
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8059,6 +8081,10 @@
 <td>Settings row</td>
 <td><code>.nk-setting</code>: a label and a line, with a control at the end</td>
 </tr>
+<tr>
+<td>Switch</td>
+<td><code>.nk-switch</code>: a <code>button</code> with <code>role="switch"</code> and <code>aria-checked</code>, the control of an on-or-off setting (#2951)</td>
+</tr>
 </tbody>
 </table>
 <p>A piece joins the kit when two screens use it. Approvals (<code>controllers/openfga/ui/</code>) is the first screen on it.</p>
@@ -8123,7 +8149,7 @@
 <tbody>
 <tr>
 <td>Frame</td>
-<td><code>.nk-split</code> with <code>data-pane</code> (<code>list</code> or <code>item</code>), <code>data-panes</code> (<code>one</code> or <code>two</code>) and <code>data-wide</code></td>
+<td><code>.nk-split</code> with <code>data-pane</code> (<code>list</code> or <code>item</code>), <code>data-panes</code> (<code>one</code> or <code>two</code>), <code>data-wide</code> and <code>data-density</code> (<code>comfortable</code> or <code>compact</code>)</td>
 </tr>
 <tr>
 <td>List's pane</td>
@@ -8307,6 +8333,16 @@
 </table>
 <p>A field left out keeps what was declared; <code>null</code> clears it. The screen owns its state: after <code>tab(id)</code> it sends the event again with the new <code>tab</code>.</p>
 <p>A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.</p>
+<h2 id="settings-a-tab-never-a-destination">Settings: a tab, never a destination<a class="headerlink" href="#settings-a-tab-never-a-destination" title="Permanent link">&para;</a></h2>
+<p>Settings (#2951) is the core's screen on the Split, at <code>#/settings/&lt;tab&gt;/&lt;setting&gt;</code>. Its tabs are General and About, and one per Reef's screen placed there. A Reef that needs settings adds a tab, never a new destination.</p>
+<p>A Reef places a screen in Settings with <code>place</code> in its contract's screen, next to <code>tab</code>; <code>GET /v1/screens</code> passes it on. With no <code>place</code>, the screen is a destination of the menu, as before:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"tab"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Notifications"</span><span class="p">,</span><span class="w"> </span><span class="nt">"element"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nereus-devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"module"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devices.js"</span><span class="p">,</span><span class="w"> </span><span class="nt">"icon"</span><span class="p">:</span><span class="w"> </span><span class="s2">"notifications"</span><span class="p">,</span><span class="w"> </span><span class="nt">"place"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings"</span><span class="p">}</span>
+</code></pre></div>
+<p>The screen keeps the element contract: it gets <code>kit</code>, <code>split</code> and <code>appBar</code>, sets <code>data-frame="split"</code>, and declares its title and live state. Settings declares the tabs row; the webpush Reef's Notifications (<code>controllers/webpush/ui/notifications.js</code>) is the example.</p>
+<p>General's Density and Open the first item reach every Split through <code>split.js</code>: <code>prefs.js</code> keeps them on <code>&lt;html&gt;</code>, and a frame <code>splitFrame</code> wires gets <code>data-density</code>, and <code>frame.first()</code> says whether to open the first item.</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">frame</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">splitFrame</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">words</span><span class="p">,</span><span class="w"> </span><span class="nx">onClose</span><span class="p">,</span><span class="w"> </span><span class="nx">onLayout</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">chosen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">route</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="nx">frame</span><span class="p">.</span><span class="nx">first</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">);</span>
+</code></pre></div>
 
 
 

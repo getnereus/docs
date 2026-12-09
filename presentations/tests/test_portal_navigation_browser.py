@@ -274,10 +274,10 @@ def open_sheet(page):
 
 
 def choose_language(page, wanted):
-  """Signed in, the language switch is in the account sheet (#2024): open it, choose, close it."""
-  account_opener(page).click()
-  page.locator(f'#account [data-language="{wanted}"]').click()
-  page.keyboard.press("Escape")
+  """Signed in, the language is a setting of Settings (#2951; the account sheet's until then, #2024), which leaves the screen
+  shown: the corner's switch, hidden while signed in, takes the same click, so the screen under test stays where it is.
+  Settings' own control is tested in test_portal_settings_browser.py."""
+  page.locator(f'nav.lang [data-language="{wanted}"]').dispatch_event("click")
 
 
 def labels(page):
@@ -681,17 +681,22 @@ def test_without_nereus_admins_there_is_no_role_and_the_login_names_the_instance
   expect(page.locator("#via-provider")).to_have_text("The instance's login")
 
 
-def test_the_language_switch_lives_in_the_sheet(portal_page):
+def test_the_language_switch_lives_in_settings(portal_page):
+  """#2951: the language left the account sheet for Settings; the sheet's words follow it."""
   opened, expect = portal_page
   page = home(opened([*PRESENTATIONS], locale="pt-BR"))
   page.locator("#avatar").click()
-  expect(page.locator('#account [data-language="pt-BR"]')).to_have_attribute("aria-pressed", "true")
+  expect(page.locator("#account [data-language]")).to_have_count(0)
   expect(page.locator("#role-chip")).to_have_text("Administrador da plataforma")
   expect(page.locator('#account [data-action="signout"]')).to_have_text("Sair")
-  page.locator('#account [data-language="en"]').click()
-  expect(page.locator("#account")).to_be_visible()
+  page.keyboard.press("Escape")
+  page.evaluate("location.hash = '#/settings/general/language'")
+  expect(page.locator('#set-control [data-value="pt-BR"]')).to_have_attribute("aria-pressed", "true")
+  page.locator('#set-control [data-value="en"]').click()
+  expect(page.locator("#set-name")).to_have_text("Language")
   expect(page.locator("#role-chip")).to_have_text("Platform administrator")
   expect(page.locator('#account [data-action="signout"]')).to_have_text("Sign out")
+  page.locator('#tabs [data-tab="status"]').click()
   expect(page.locator("#summary-title")).to_have_text("1 needs attention")
 
 
@@ -2758,14 +2763,17 @@ def test_the_top_bar_is_52_px_and_says_the_path_and_the_account_is_at_the_menu_s
   assert account["y"] + account["height"] == pytest.approx(menu["y"] + menu["height"], abs=1)
   expect(page.locator("#menu-settings .label")).to_have_text("Settings")
   expect(page.locator("#menu-avatar-face")).to_have_text("AE")
-  # Until Settings and the profile's page exist, both open the account sheet of today, and closing gives the focus back.
-  for opener in ("#menu-settings", "#menu-account"):
-    page.locator(opener).click()
-    expect(page.locator("#account")).to_be_visible()
-    expect(page.locator(opener)).to_have_attribute("aria-expanded", "true")
-    page.keyboard.press("Escape")
-    expect(page.locator("#account")).to_be_hidden()
-    assert page.evaluate("document.activeElement.id") == opener[1:]
+  # Settings opens Settings (#2951); until the profile's page exists, the account opens the account sheet of today, and
+  # closing gives the focus back.
+  page.locator("#menu-settings").click()
+  expect(page.locator("#settings")).to_be_visible()
+  expect(page.locator("#menu-settings")).to_have_attribute("aria-current", "page")
+  page.locator("#menu-account").click()
+  expect(page.locator("#account")).to_be_visible()
+  expect(page.locator("#menu-account")).to_have_attribute("aria-expanded", "true")
+  page.keyboard.press("Escape")
+  expect(page.locator("#account")).to_be_hidden()
+  assert page.evaluate("document.activeElement.id") == "menu-account"
 
 
 def test_a_reef_s_tabs_sit_in_one_42_px_row_under_the_top_bar_at_the_left(portal_page):
@@ -2797,17 +2805,21 @@ def test_one_status_bar_across_the_window_says_live_the_instance_the_language_an
   expect(page.locator("#shell-live")).to_have_text("Live" if locale == "en-US" else "Ao vivo")
   expect(page.locator("#shell-updated")).to_have_text(re.compile(r"^(updated|atualizado às) \d\d:\d\d( [AP]M)?$"))
   assert rect(page, "#shell-live")["x"] < 40
-  # The instance, the language and the theme at the right, each opening Settings (today: the account sheet).
+  # The instance, the language and the theme at the right: the instance opens the account sheet, the language and the
+  # theme their setting in Settings (#2951).
   expect(page.locator("#shell-instance")).to_have_text("nereus-local")
   expect(page.locator("#shell-language")).to_have_text(language)
   expect(page.locator("#shell-theme")).to_have_text(theme)
   end = rect(page, "#shell-theme")
   assert end["x"] + end["width"] <= 1440 and end["x"] + end["width"] >= 1440 - 24
-  for opener in ("#shell-instance", "#shell-language", "#shell-theme"):
+  page.locator("#shell-instance").click()
+  expect(page.locator("#account")).to_be_visible()
+  page.keyboard.press("Escape")
+  expect(page.locator("#account")).to_be_hidden()
+  for opener, setting in (("#shell-language", "language"), ("#shell-theme", "theme")):
     page.locator(opener).click()
-    expect(page.locator("#account")).to_be_visible()
-    page.keyboard.press("Escape")
-    expect(page.locator("#account")).to_be_hidden()
+    expect(page.locator("#settings")).to_be_visible()
+    assert at_hash(page) == f"#/settings/general/{setting}"
   # A reef's screen that declares no live state (#2948) leaves the bar's left empty.
   page.locator('#tabs [data-tab="ideas"]').click()
   expect(page.locator("#shell-live")).to_be_hidden()
@@ -2941,13 +2953,13 @@ def test_the_status_bar_names_the_theme_shown_as_the_mockup_does(portal_page, lo
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE], width=1440, height=900, scheme=scheme, locale=locale)
   expect(page.locator("#shell-theme")).to_have_text(theme)
-  # A choice of the other theme in the account sheet changes it; automatic follows the device again.
+  # A choice of the other theme in Settings (#2951; the account sheet's until then) changes it; automatic follows the device again.
   other = "light" if scheme == "dark" else "dark"
   page.locator("#shell-theme").click()
-  page.locator(f'#account [data-theme-choice="{other}"]').click()
+  page.locator(f'#set-control [data-value="{other}"]').click()
   expect(page.locator("#shell-theme")).not_to_have_text(theme)
   expect(page.locator("#shell-theme")).to_have_text(re.compile("theme|Tema"))
-  page.locator('#account [data-theme-choice="auto"]').click()
+  page.locator('#set-control [data-value="auto"]').click()
   expect(page.locator("#shell-theme")).to_have_text(theme)
   page.emulate_media(color_scheme=other)
   expect(page.locator("#shell-theme")).not_to_have_text(theme)
