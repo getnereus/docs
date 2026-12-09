@@ -99,6 +99,8 @@ A screen keeps another body for a portal that sets no `element.split`.
 
 A screen that is a frame sets `data-frame="split"` on its host. The shell then gives it the whole content area, with no padding and no scroll of its own: the panes scroll.
 
+A screen whose tabs are not all lists sets it only while a Split tab shows: Usage's Days off is a Split, its Week and Days a board of its own, inside the area's padding (#2950).
+
 ## Loading and the arrival
 
 One attribute on a frame, `data-loading`, turns the skeleton on, and removing it plays the arrival (#2946). A frame is a `.nk-split`, one of its panes or a card.
@@ -128,6 +130,8 @@ settle(pane);           // a row was chosen: the pane fades in
 | `[data-count-up]` shows its number | `loading(frame, false)` counts it up from zero (0.7 s) |
 
 `.nk-skeleton` is the box of a piece the kit does not know, a chart drawn by a library for one: it shimmers until the frame arrives. Status's chart cards are the first user of `.nk-grow`, `.nk-draw` and `[data-count-up]`.
+
+Usage's board is the second (#2950): its bars grow, the week's line draws itself and the share used counts up.
 
 A choice answers at once: `settle(pane)` sets `data-settle`, and the pane's pieces fade in with a 6 px rise (0.22 s); `.nk-pane-row`, `.nk-chip` and `.nk-tab` change colour smoothly.
 

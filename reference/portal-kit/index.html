@@ -8225,6 +8225,7 @@
 </code></pre></div>
 <p>A screen keeps another body for a portal that sets no <code>element.split</code>.</p>
 <p>A screen that is a frame sets <code>data-frame="split"</code> on its host. The shell then gives it the whole content area, with no padding and no scroll of its own: the panes scroll.</p>
+<p>A screen whose tabs are not all lists sets it only while a Split tab shows: Usage's Days off is a Split, its Week and Days a board of its own, inside the area's padding (#2950).</p>
 <h2 id="loading-and-the-arrival">Loading and the arrival<a class="headerlink" href="#loading-and-the-arrival" title="Permanent link">&para;</a></h2>
 <p>One attribute on a frame, <code>data-loading</code>, turns the skeleton on, and removing it plays the arrival (#2946). A frame is a <code>.nk-split</code>, one of its panes or a card.</p>
 <div class="language-js highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">loading</span><span class="p">,</span><span class="w"> </span><span class="nx">settle</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"/split.js"</span><span class="p">;</span>
@@ -8276,6 +8277,7 @@
 </tbody>
 </table>
 <p><code>.nk-skeleton</code> is the box of a piece the kit does not know, a chart drawn by a library for one: it shimmers until the frame arrives. Status's chart cards are the first user of <code>.nk-grow</code>, <code>.nk-draw</code> and <code>[data-count-up]</code>.</p>
+<p>Usage's board is the second (#2950): its bars grow, the week's line draws itself and the share used counts up.</p>
 <p>A choice answers at once: <code>settle(pane)</code> sets <code>data-settle</code>, and the pane's pieces fade in with a 6 px rise (0.22 s); <code>.nk-pane-row</code>, <code>.nk-chip</code> and <code>.nk-tab</code> change colour smoothly.</p>
 <p>With <code>prefers-reduced-motion: reduce</code> the placeholder is flat and nothing moves: no shimmer, no growth, no count.</p>
 <h2 id="what-a-screen-declares-to-the-shell">What a screen declares to the shell<a class="headerlink" href="#what-a-screen-declares-to-the-shell" title="Permanent link">&para;</a></h2>
