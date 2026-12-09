@@ -120,7 +120,9 @@ def test_the_frame_s_boxes_are_at_the_same_place_and_size_before_and_after_the_d
     expect(page.locator(part)).to_have_attribute("inert", "")
   expect(page.locator("#env-summary-title")).to_have_text("Loading…")
   expect(page.locator("#app-title")).to_have_text("Environments")
-  expect(page.locator("#shell-live")).to_be_hidden()
+  # The status bar says the mode at once (#2948), with no time of a read yet.
+  expect(page.locator("#shell-live-text")).to_have_text("Live")
+  expect(page.locator("#shell-updated")).to_be_hidden()
   # Every piece is drawn: four rows in two groups, the item's header with its five facts, the health's four tiles, the
   # Workloads' table and the details.
   expect(page.locator("#env-rows .nk-pane-row")).to_have_count(4)
@@ -294,3 +296,35 @@ def test_under_reduced_motion_the_number_is_there_at_once(portal_page):
   page.evaluate("window.piecesArrive()")
   assert page.locator("#count").text_content() == "1,250 units"
   assert running(page) == 0
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_while_the_first_answer_is_on_its_way_the_menu_has_the_destination_and_the_status_bar_says_live(portal_page, width):
+  """#2948, the mockup's Hold: opened on the Environments' route, the menu is complete and the status bar's left says the
+  live state before any data; the time of the last read joins it once there is one."""
+  opened, expect = portal_page
+  page, held = waiting(opened, width)
+  destination = page.locator("#tabs [data-tab=environments]")
+  expect(destination).to_be_visible()
+  expect(destination).to_have_attribute("aria-current", "page")
+  expect(destination.locator(".label")).to_have_text("Environments")
+  expect(page.locator("#shell-live")).to_be_visible()
+  expect(page.locator("#shell-live-text")).to_have_text("Live")
+  # No read has ended yet: there is no time to show.
+  expect(page.locator("#shell-updated")).to_be_hidden()
+  held.release("list")
+  held.release("signals")
+  page.locator("#env-split:not([data-loading])").wait_for()
+  expect(destination).to_have_count(1)
+  expect(destination).to_have_attribute("aria-current", "page")
+  expect(page.locator("#shell-updated")).to_contain_text("updated ")
+
+
+def test_an_api_that_serves_no_environments_takes_the_destination_away_again(portal_page):
+  opened, expect = portal_page
+  page = opened([], width=1440, height=900, scheme="light", locale="en-US", api=API)
+  page.route(re.compile(r"/v1/environment/"), lambda route: route.fulfill(status=404, content_type="application/json", body="{}"))
+  page.goto(f"{page.stand.url}/#/environments")
+  page.reload()
+  expect(page.locator("#tabs [data-tab=status]")).to_be_visible()
+  expect(page.locator("#tabs [data-tab=environments]")).to_have_count(0)

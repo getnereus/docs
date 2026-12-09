@@ -209,8 +209,9 @@ def test_to_decide_matches_its_baseline(approvals_page, scheme):
   opened, expect = approvals_page
   page = opened(scheme)
   screen = page.locator("nereus-approvals")
-  expect(screen.locator("li[data-name=qa-create-91c2]")).to_be_visible()
-  expect(screen.locator("#count")).to_have_text("2")
+  # The Split frame (#2948): one pane on a phone, the list; the tabs and To decide's count are the shell's.
+  expect(screen.locator(".row[data-name=qa-create-91c2]")).to_be_visible()
+  expect(page.locator("#reef-tabs [data-own=decide] .tab-count")).to_have_text("2")
   matches(page, f"approvals-decide-390x844-{scheme}")
 
 
@@ -219,8 +220,8 @@ def test_history_matches_its_baseline(approvals_page, scheme):
   opened, expect = approvals_page
   page = opened(scheme)
   screen = page.locator("nereus-approvals")
-  screen.locator("[data-view=history]").click()
-  expect(screen.locator("[data-view=history]")).to_have_attribute("aria-selected", "true")
-  expect(screen.locator("li[data-name=load-create-0003]")).to_be_visible()
-  expect(screen.locator(".nk-chip .count")).to_have_count(4)
+  page.locator("#reef-tabs [data-own=history]").click()
+  expect(page.locator("#reef-tabs [data-own=history]")).to_have_attribute("aria-selected", "true")
+  expect(screen.locator(".row[data-name=load-create-0003]")).to_be_visible()
+  expect(screen.locator(".nk-chip .nk-chip-count")).to_have_count(4)
   matches(page, f"approvals-history-390x844-{scheme}")

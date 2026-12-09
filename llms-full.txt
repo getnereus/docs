@@ -10263,7 +10263,15 @@ frame.two();
 - **The item at the whole width:** the header's `data-split-widen` button folds the list away. The same button, or Escape, brings the list back with the item still chosen; the close button brings it back with nothing chosen. It is not kept between visits.
 - **One pane** (under 748 px): the whole-width button is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.
 
-The portal's own screens import `split.js`. How a Reef's screen receives it is part of #2948 (a screen declares its tabs, action and live state).
+The portal's own screens import `split.js`. A Reef's screen receives its URL as `element.split`, set beside `element.kit`, and imports it:
+
+```js
+const { splitFrame } = await import(this.split);
+```
+
+A screen keeps another body for a portal that sets no `element.split`.
+
+A screen that is a frame sets `data-frame="split"` on its host. The shell then gives it the whole content area, with no padding and no scroll of its own: the panes scroll.
 
 ## Loading and the arrival
 
@@ -10298,6 +10306,33 @@ settle(pane);           // a row was chosen: the pane fades in
 A choice answers at once: `settle(pane)` sets `data-settle`, and the pane's pieces fade in with a 6 px rise (0.22 s); `.nk-pane-row`, `.nk-chip` and `.nk-tab` change colour smoothly.
 
 With `prefers-reduced-motion: reduce` the placeholder is flat and nothing moves: no shimmer, no growth, no count.
+
+## What a screen declares to the shell
+
+A screen draws no bar, no tabs and no "updated" line of its own. When `element.appBar` is `true` it sends a `nereus-heading` event (bubbling, composed), and the shell draws what it says while that screen is shown (ADR 0038's amendment):
+
+```js
+this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: true, detail: {
+  title: "env-pr-2799",
+  back: false,
+  tabs: [{ id: "decide", label: "To decide", count: 4 }, { id: "history", label: "History" }],
+  tab: "decide",
+  action: { id: "new", label: "New request" },
+  live: { on: true, updated: "2026-12-08T14:10:00Z" },
+} }));
+```
+
+| Field | What it is | The shell draws | The shell calls |
+| --- | --- | --- | --- |
+| `title` | the item's name, or nothing for the screen's own name | the path row | |
+| `back` | the word for where the arrow returns; `false` for a title with no arrow (the item beside its list) | the back arrow | `element.back()` |
+| `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
+| `action` | `{id, label}`, the screen's one main action | a button at the end of the path row | `element.act(id)` |
+| `live` | `{on, updated}`: whether the screen reads on its own, and when it last read | the status bar | |
+
+A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`.
+
+A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.
 
 # The installation
 

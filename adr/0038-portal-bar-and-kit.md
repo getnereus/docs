@@ -51,6 +51,51 @@ These are the sources of the second opinion behind #2703:
 
 - How far the kit's version is pinned: today a screen links whatever kit its portal serves; whether a screen may ask for a kit version, and what a breaking change of a piece means, is undecided.
 - Whether the kit's pieces become custom elements of their own one day, instead of classes in a stylesheet.
-- How a screen declares its actions for the bar: what is delivered so far is the title and the back arrow (`nereus-heading`); the form of the actions (a field of the same event or an event of their own) is still open.
+- ~~How a screen declares its actions for the bar.~~ Settled by the amendment of 2026-12-08 below: a field of the same `nereus-heading` event.
 
 *Origin: the owner's decisions of 2026-12-04 in #2703, after a second opinion on the Fable model, and the slices delivered on 2026-12-04 and 2026-12-05 (#2704, #2705, #2709, #2730); raw data in `gdrive:#pontos/raw/`.*
+
+## Amendment (2026-12-08): the shell, the Split, and a screen that declares its tabs, its main action and its live state
+
+The portal's redesign (#2942, the mockup `docs/specs/portal-pattern/pattern-v2.html`) widens what the portal owns and what a screen declares. The decision above stands; this adds to it. The status stays Proposed.
+
+**What the portal owns now.**
+
+- **The shell** (#2944): the menu (a drawer, a rail, or the tab bar of a phone), a path row with the place and the item's name, a tabs row, and a status bar that says whether what is on screen is live and when it was last read.
+- **The Split** (#2945): the kit's frame for a screen that lists items, `.nk-split`, a list beside the chosen item, one pane under a frame of 748 px, with its behaviour in `split.js`.
+- **Loading** (#2946): the skeleton and the arrival live in the kit, turned on by one attribute on a frame, `data-loading`.
+
+**What a screen declares** (#2948). The `nereus-heading` event carries three more fields, and the portal draws them only while that screen is shown:
+
+| Field | Shape | Drawn by the shell as | The shell calls |
+| --- | --- | --- | --- |
+| `tabs`, `tab` | up to six `{id, label, count}`, and the id of the selected one | the tabs row, a count as a badge | `element.tab(id)` |
+| `action` | `{id, label}` or `null` | one button at the end of the path row | `element.act(id)` |
+| `live` | `{on, updated}` or `null` (`updated` an ISO 8601 time) | the status bar: "Live" or "Manual", and "updated" with the time | nothing |
+
+- A field left out keeps what was declared; `null` (or an empty list of tabs) clears it. The screen stays the owner of its state: a pick in the shell only calls the method, and the screen answers with a new event saying what is selected.
+- `back: false` declares a title with no back arrow: the item beside its list, which is closed in the frame, not by going back.
+- The fields are additive, as `appBar` and `kit` were: a screen that declares none shows as before, and a screen under an older portal draws its own tabs when `element.appBar` is not `true`.
+- A Reef with several screens keeps them as the tabs of the row; a screen's own tabs are then not drawn.
+
+**How a Reef's screen gets the Split.** The portal sets `element.split`, the URL of `split.js`, beside `element.kit`; the screen imports it (`const { splitFrame } = await import(this.split)`) and keeps another body for a portal that gives none. A screen that is a frame sets `data-frame="split"` on its host, and the shell gives it the whole content area, with no padding and no scroll of the area: the panes scroll.
+
+**Approvals** is the first Reef's screen on the contract and on the Split (#2948).
+
+**Alternatives set aside.**
+
+- *An event per field* (`nereus-tabs`, `nereus-action`): three listeners and three orders of arrival for what is one statement about one screen.
+- *The shell's tabs as links to routes of the screen:* a screen's tabs are its state, not places; a route per tab would put every screen's views in the portal's router.
+- *Passing the `splitFrame` function as a property:* a URL is what `kit` already is, a screen can tell "no Split here" before it draws, and the module is cached with the shell.
+- *A custom element for the Split* (`<nereus-split>`): the open question on the kit's pieces as elements stays open; one piece should not answer it alone.
+- *A copy of `split.js` in each Reef:* the behaviour would drift from the kit's CSS, which is the portal's.
+- *The whole content area for every screen:* a screen that is a page of sections needs the area's padding and scroll; the frame is what asks for the whole area.
+
+**Open questions:**
+
+- Whether a screen may declare more than one action, or an action with a menu: today it is one button.
+- Whether a Reef with several screens may also show a screen's own tabs (a second row), or must fold them into its screens.
+- Whether the shell should refuse the contract by version (`contractVersion`) once a breaking change is needed: today every field is additive.
+- Whether the portal's own screens (Status, Environments) move to the event whole: today they send `live` through it, and their title and back arrow are still read by the shell directly.
+
+*Origin: the owner's mockup approved on 2026-12-08 (#2942) and its slices (#2944, #2945, #2946, #2948); raw data in `gdrive:#pontos/raw/`.*

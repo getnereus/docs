@@ -163,10 +163,11 @@ class Stand:
         elif path == "/v1/screens":
           # A slow API (#2943): what the page shows while it waits is what a person sees on load.
           time.sleep(slow)
-          self.secure(200, "application/json", json.dumps({"items": items}).encode())
+          # An item's "source" is the stand's own: the module it serves for that screen, never part of the API's answer.
+          self.secure(200, "application/json", json.dumps({"items": [{key: value for key, value in item.items() if key != "source"} for item in items]}).encode())
         elif path in by_module:
           item = by_module[path]
-          self.secure(200, js, (MODULE % (item["element"], item["tab"])).encode())
+          self.secure(200, js, (item.get("source") or MODULE % (item["element"], item["tab"])).encode())
         elif path == "/sw.js":
           self.secure(404, "text/plain", b"no worker on the stand\n")
         elif path in files and path not in missing:
@@ -2980,7 +2981,7 @@ def test_one_status_bar_across_the_window_says_live_the_instance_the_language_an
     expect(page.locator("#account")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator("#account")).to_be_hidden()
-  # A reef's screen reports its own live state in a later step (#2948): until then the bar says nothing of it.
+  # A reef's screen that declares no live state (#2948) leaves the bar's left empty.
   page.locator('#tabs [data-tab="ideas"]').click()
   expect(page.locator("#shell-live")).to_be_hidden()
   expect(page.locator("#shell-updated")).to_be_hidden()

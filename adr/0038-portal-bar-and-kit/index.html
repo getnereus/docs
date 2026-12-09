@@ -7960,9 +7960,73 @@
 <ul>
 <li>How far the kit's version is pinned: today a screen links whatever kit its portal serves; whether a screen may ask for a kit version, and what a breaking change of a piece means, is undecided.</li>
 <li>Whether the kit's pieces become custom elements of their own one day, instead of classes in a stylesheet.</li>
-<li>How a screen declares its actions for the bar: what is delivered so far is the title and the back arrow (<code>nereus-heading</code>); the form of the actions (a field of the same event or an event of their own) is still open.</li>
+<li>~~How a screen declares its actions for the bar.~~ Settled by the amendment of 2026-12-08 below: a field of the same <code>nereus-heading</code> event.</li>
 </ul>
 <p><em>Origin: the owner's decisions of 2026-12-04 in #2703, after a second opinion on the Fable model, and the slices delivered on 2026-12-04 and 2026-12-05 (#2704, #2705, #2709, #2730); raw data in <code>gdrive:#pontos/raw/</code>.</em></p>
+<h2 id="amendment-2026-12-08-the-shell-the-split-and-a-screen-that-declares-its-tabs-its-main-action-and-its-live-state">Amendment (2026-12-08): the shell, the Split, and a screen that declares its tabs, its main action and its live state<a class="headerlink" href="#amendment-2026-12-08-the-shell-the-split-and-a-screen-that-declares-its-tabs-its-main-action-and-its-live-state" title="Permanent link">&para;</a></h2>
+<p>The portal's redesign (#2942, the mockup <code>docs/specs/portal-pattern/pattern-v2.html</code>) widens what the portal owns and what a screen declares. The decision above stands; this adds to it. The status stays Proposed.</p>
+<p><strong>What the portal owns now.</strong></p>
+<ul>
+<li><strong>The shell</strong> (#2944): the menu (a drawer, a rail, or the tab bar of a phone), a path row with the place and the item's name, a tabs row, and a status bar that says whether what is on screen is live and when it was last read.</li>
+<li><strong>The Split</strong> (#2945): the kit's frame for a screen that lists items, <code>.nk-split</code>, a list beside the chosen item, one pane under a frame of 748 px, with its behaviour in <code>split.js</code>.</li>
+<li><strong>Loading</strong> (#2946): the skeleton and the arrival live in the kit, turned on by one attribute on a frame, <code>data-loading</code>.</li>
+</ul>
+<p><strong>What a screen declares</strong> (#2948). The <code>nereus-heading</code> event carries three more fields, and the portal draws them only while that screen is shown:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Shape</th>
+<th>Drawn by the shell as</th>
+<th>The shell calls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tabs</code>, <code>tab</code></td>
+<td>up to six <code>{id, label, count}</code>, and the id of the selected one</td>
+<td>the tabs row, a count as a badge</td>
+<td><code>element.tab(id)</code></td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td><code>{id, label}</code> or <code>null</code></td>
+<td>one button at the end of the path row</td>
+<td><code>element.act(id)</code></td>
+</tr>
+<tr>
+<td><code>live</code></td>
+<td><code>{on, updated}</code> or <code>null</code> (<code>updated</code> an ISO 8601 time)</td>
+<td>the status bar: "Live" or "Manual", and "updated" with the time</td>
+<td>nothing</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A field left out keeps what was declared; <code>null</code> (or an empty list of tabs) clears it. The screen stays the owner of its state: a pick in the shell only calls the method, and the screen answers with a new event saying what is selected.</li>
+<li><code>back: false</code> declares a title with no back arrow: the item beside its list, which is closed in the frame, not by going back.</li>
+<li>The fields are additive, as <code>appBar</code> and <code>kit</code> were: a screen that declares none shows as before, and a screen under an older portal draws its own tabs when <code>element.appBar</code> is not <code>true</code>.</li>
+<li>A Reef with several screens keeps them as the tabs of the row; a screen's own tabs are then not drawn.</li>
+</ul>
+<p><strong>How a Reef's screen gets the Split.</strong> The portal sets <code>element.split</code>, the URL of <code>split.js</code>, beside <code>element.kit</code>; the screen imports it (<code>const { splitFrame } = await import(this.split)</code>) and keeps another body for a portal that gives none. A screen that is a frame sets <code>data-frame="split"</code> on its host, and the shell gives it the whole content area, with no padding and no scroll of the area: the panes scroll.</p>
+<p><strong>Approvals</strong> is the first Reef's screen on the contract and on the Split (#2948).</p>
+<p><strong>Alternatives set aside.</strong></p>
+<ul>
+<li><em>An event per field</em> (<code>nereus-tabs</code>, <code>nereus-action</code>): three listeners and three orders of arrival for what is one statement about one screen.</li>
+<li><em>The shell's tabs as links to routes of the screen:</em> a screen's tabs are its state, not places; a route per tab would put every screen's views in the portal's router.</li>
+<li><em>Passing the <code>splitFrame</code> function as a property:</em> a URL is what <code>kit</code> already is, a screen can tell "no Split here" before it draws, and the module is cached with the shell.</li>
+<li><em>A custom element for the Split</em> (<code>&lt;nereus-split&gt;</code>): the open question on the kit's pieces as elements stays open; one piece should not answer it alone.</li>
+<li><em>A copy of <code>split.js</code> in each Reef:</em> the behaviour would drift from the kit's CSS, which is the portal's.</li>
+<li><em>The whole content area for every screen:</em> a screen that is a page of sections needs the area's padding and scroll; the frame is what asks for the whole area.</li>
+</ul>
+<p><strong>Open questions:</strong></p>
+<ul>
+<li>Whether a screen may declare more than one action, or an action with a menu: today it is one button.</li>
+<li>Whether a Reef with several screens may also show a screen's own tabs (a second row), or must fold them into its screens.</li>
+<li>Whether the shell should refuse the contract by version (<code>contractVersion</code>) once a breaking change is needed: today every field is additive.</li>
+<li>Whether the portal's own screens (Status, Environments) move to the event whole: today they send <code>live</code> through it, and their title and back arrow are still read by the shell directly.</li>
+</ul>
+<p><em>Origin: the owner's mockup approved on 2026-12-08 (#2942) and its slices (#2944, #2945, #2946, #2948); raw data in <code>gdrive:#pontos/raw/</code>.</em></p>
 
 
 

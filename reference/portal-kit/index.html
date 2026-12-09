@@ -4108,6 +4108,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#what-a-screen-declares-to-the-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a screen declares to the shell
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7966,6 +7977,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#what-a-screen-declares-to-the-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a screen declares to the shell
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8172,7 +8194,11 @@
 <li><strong>The item at the whole width:</strong> the header's <code>data-split-widen</code> button folds the list away. The same button, or Escape, brings the list back with the item still chosen; the close button brings it back with nothing chosen. It is not kept between visits.</li>
 <li><strong>One pane</strong> (under 748 px): the whole-width button is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.</li>
 </ul>
-<p>The portal's own screens import <code>split.js</code>. How a Reef's screen receives it is part of #2948 (a screen declares its tabs, action and live state).</p>
+<p>The portal's own screens import <code>split.js</code>. A Reef's screen receives its URL as <code>element.split</code>, set beside <code>element.kit</code>, and imports it:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">splitFrame</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">split</span><span class="p">);</span>
+</code></pre></div>
+<p>A screen keeps another body for a portal that sets no <code>element.split</code>.</p>
+<p>A screen that is a frame sets <code>data-frame="split"</code> on its host. The shell then gives it the whole content area, with no padding and no scroll of its own: the panes scroll.</p>
 <h2 id="loading-and-the-arrival">Loading and the arrival<a class="headerlink" href="#loading-and-the-arrival" title="Permanent link">&para;</a></h2>
 <p>One attribute on a frame, <code>data-loading</code>, turns the skeleton on, and removing it plays the arrival (#2946). A frame is a <code>.nk-split</code>, one of its panes or a card.</p>
 <div class="language-js highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">loading</span><span class="p">,</span><span class="w"> </span><span class="nx">settle</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"/split.js"</span><span class="p">;</span>
@@ -8226,6 +8252,61 @@
 <p><code>.nk-skeleton</code> is the box of a piece the kit does not know, a chart drawn by a library for one: it shimmers until the frame arrives.</p>
 <p>A choice answers at once: <code>settle(pane)</code> sets <code>data-settle</code>, and the pane's pieces fade in with a 6 px rise (0.22 s); <code>.nk-pane-row</code>, <code>.nk-chip</code> and <code>.nk-tab</code> change colour smoothly.</p>
 <p>With <code>prefers-reduced-motion: reduce</code> the placeholder is flat and nothing moves: no shimmer, no growth, no count.</p>
+<h2 id="what-a-screen-declares-to-the-shell">What a screen declares to the shell<a class="headerlink" href="#what-a-screen-declares-to-the-shell" title="Permanent link">&para;</a></h2>
+<p>A screen draws no bar, no tabs and no "updated" line of its own. When <code>element.appBar</code> is <code>true</code> it sends a <code>nereus-heading</code> event (bubbling, composed), and the shell draws what it says while that screen is shown (ADR 0038's amendment):</p>
+<div class="language-js highlight"><pre><span></span><code><span class="k">this</span><span class="p">.</span><span class="nx">dispatchEvent</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">CustomEvent</span><span class="p">(</span><span class="s2">"nereus-heading"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">bubbles</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">composed</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">detail</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"env-pr-2799"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">back</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">tabs</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"decide"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"To decide"</span><span class="p">,</span><span class="w"> </span><span class="nx">count</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"history"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"History"</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="nx">tab</span><span class="o">:</span><span class="w"> </span><span class="s2">"decide"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"new"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"New request"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">live</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">on</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">updated</span><span class="o">:</span><span class="w"> </span><span class="s2">"2026-12-08T14:10:00Z"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">}</span><span class="w"> </span><span class="p">}));</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it is</th>
+<th>The shell draws</th>
+<th>The shell calls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>title</code></td>
+<td>the item's name, or nothing for the screen's own name</td>
+<td>the path row</td>
+<td></td>
+</tr>
+<tr>
+<td><code>back</code></td>
+<td>the word for where the arrow returns; <code>false</code> for a title with no arrow (the item beside its list)</td>
+<td>the back arrow</td>
+<td><code>element.back()</code></td>
+</tr>
+<tr>
+<td><code>tabs</code>, <code>tab</code></td>
+<td>up to six <code>{id, label, count}</code> and the selected id</td>
+<td>the tabs row, a count as a badge</td>
+<td><code>element.tab(id)</code></td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td><code>{id, label}</code>, the screen's one main action</td>
+<td>a button at the end of the path row</td>
+<td><code>element.act(id)</code></td>
+</tr>
+<tr>
+<td><code>live</code></td>
+<td><code>{on, updated}</code>: whether the screen reads on its own, and when it last read</td>
+<td>the status bar</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>A field left out keeps what was declared; <code>null</code> clears it. The screen owns its state: after <code>tab(id)</code> it sends the event again with the new <code>tab</code>.</p>
+<p>A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.</p>
 
 
 
