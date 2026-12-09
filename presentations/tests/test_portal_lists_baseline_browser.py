@@ -83,9 +83,10 @@ def test_the_nereids_home_matches_its_baseline(lists_page, size, scheme):
   page = navigation.home(opened(size, scheme, status=(200, navigation.SIGNALLED), detail=navigation.FLUX))
   expect(page.locator("#status-list")).to_be_visible()
   expect(page.locator("#attention-title")).to_be_visible()
-  if size[0] >= 600:
-    # From 600 px the first row's Nereid opens beside the list: its numbers, before the picture.
+  if size[0] >= 840:
+    # Side by side (#2947) the first Nereid needing attention is chosen: its numbers, before the picture.
     expect(page.locator("#detail-body")).to_be_visible()
+    expect(page.locator("#nereid")).not_to_have_attribute("data-loading", "")
   if size[0] >= 1280:
     # The desktop's charts are drawn by a library that loads after the numbers: the picture waits for all six canvases.
     expect(page.locator(".detail-card .detail-echart canvas")).to_have_count(6)
@@ -98,8 +99,9 @@ def test_a_nereid_s_screen_matches_its_baseline(lists_page, size, scheme):
   opened, expect = lists_page
   page = navigation.detail(opened(size, scheme, status=(200, navigation.SIGNALLED), detail=navigation.FLUX, start=navigation.ROUTE))
   expect(page.locator("#detail-body")).to_be_visible()
-  # Live and the time: the screen's own footer alone on a phone, the shell's status bar beside the list (#2944).
-  expect(page.locator("#detail-live" if size[0] < 1280 else "#shell-live")).to_be_visible()
+  # Live and the time: the shell's status bar (#2944), on a phone too (#2947).
+  expect(page.locator("#shell-live")).to_be_visible()
+  expect(page.locator("#nereid")).not_to_have_attribute("data-loading", "")
   if size[0] >= 1280:
     expect(page.locator(".detail-card .detail-echart canvas")).to_have_count(6)
   baseline.matches(page, name_of("nereids-detail", size, scheme))

@@ -27,7 +27,7 @@ A piece joins the kit when two screens use it. Approvals (`controllers/openfga/u
 
 ## The Split frame
 
-Everything that lists items is a Split: a list at the left and the chosen item at the right (#2945, the portal's redesign #2942). Environments, drawn by the portal itself, is the first screen on it.
+Everything that lists items is a Split: a list at the left and the chosen item at the right (#2945, the portal's redesign #2942). Environments and Status (#2947), drawn by the portal itself, are on it.
 
 ```html
 <div class="nk-split" data-pane="list">
@@ -113,7 +113,7 @@ loading(frame, false);  // the arrival plays
 settle(pane);           // a row was chosen: the pane fades in
 ```
 
-- **The skeleton needs the boxes.** The screen draws its rows, its header, its facts and its cards before the data, so each box is at its final size and nothing jumps. Environments draws them from `placeholder()` of `environments.js`, through the same code that draws the data.
+- **The skeleton needs the boxes.** The screen draws its rows, its header, its facts and its cards before the data, so each box is at its final size and nothing jumps. Environments draws them from `placeholder()` of `environments.js`, Status from `placeholder()` and `detailPlaceholder()` of `status.js`, through the same code that draws the data.
 - **Never on a refresh.** A frame that already shows data keeps it while it reads again.
 - **Draw the data first, then take the attribute away.** `loading(frame, false)` reads the styles once before it removes the attribute, so pieces drawn under the skeleton arrive from it.
 
@@ -126,7 +126,7 @@ settle(pane);           // a row was chosen: the pane fades in
 | `.nk-draw` (a line with `pathLength="1"`) is not drawn | It draws itself (0.9 s) |
 | `[data-count-up]` shows its number | `loading(frame, false)` counts it up from zero (0.7 s) |
 
-`.nk-skeleton` is the box of a piece the kit does not know, a chart drawn by a library for one: it shimmers until the frame arrives.
+`.nk-skeleton` is the box of a piece the kit does not know, a chart drawn by a library for one: it shimmers until the frame arrives. Status's chart cards are the first user of `.nk-grow`, `.nk-draw` and `[data-count-up]`.
 
 A choice answers at once: `settle(pane)` sets `data-settle`, and the pane's pieces fade in with a 6 px rise (0.22 s); `.nk-pane-row`, `.nk-chip` and `.nk-tab` change colour smoothly.
 

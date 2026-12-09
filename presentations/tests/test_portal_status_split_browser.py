@@ -1,0 +1,262 @@
+"""Status on the kit's Split frame (#2947, the journey #2942), in the real portal (index.html, app.js, split.js, kit.css) on
+a stand-in API: the Nereids as the list, under the summary line, the filter field and the chips; one Nereid's charts as the
+item, its header with the Reef, the version and the RED numbers as facts and the range at the right of them, the six
+charts as cards (three in a row, two under a 1300 px window, one on a phone) and Details in the side column. On a computer
+the list opens with the first Nereid needing attention chosen; close or a click on the chosen row leaves nothing chosen.
+On a phone a tap opens the Nereid and the shell's back arrow returns. Skips when there is no browser."""
+import pathlib
+import re
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  import importlib.machinery
+  import importlib.util
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+navigation = load("portal_navigation", HERE / "test_portal_navigation_browser.py")
+portal_page = navigation.portal_page
+DETAILS = {
+  **navigation.FLUX,
+  "secrets/openbao": (200, {**navigation.DETAIL, "reef": "secrets", "nereid": "openbao"}),
+}
+
+
+def status(opened, width, height=900, locale="en-US", api=None, start=""):
+  """The Status screen at a window's width, once its rows are there."""
+  page = navigation.home(opened([], width=width, height=height, locale=locale, status=(200, navigation.SIGNALLED), detail=DETAILS, api=api, start=start))
+  page.locator("#attention .nk-pane-row").first.wait_for()
+  return page
+
+
+def still(page):
+  """Waits until the item's pane is still: it settles as it is chosen (#2946, a short fade and a 6 px rise)."""
+  for _ in range(40):
+    if page.locator("#nereid").evaluate("pane => pane.getAnimations({ subtree: true }).filter((each) => each.animationName === 'nk-settle').length") == 0:
+      break
+    page.wait_for_timeout(50)
+  return page
+
+
+def row(page, nereid):
+  return page.locator(f'#status-rows a.nk-pane-row[href^="#/nereids/"][href*="/{nereid}/"]')
+
+
+def chosen(page):
+  return page.locator('#status-rows a.nk-pane-row[aria-current="true"]')
+
+
+def width_of(locator):
+  return locator.bounding_box()["width"]
+
+
+def columns(page, selector):
+  """How many columns a grid's children sit in: the distinct left edges of its visible children."""
+  return page.locator(selector).evaluate("grid => new Set([...grid.children].filter((each) => each.offsetParent).map((each) => Math.round(each.getBoundingClientRect().left))).size")
+
+
+def test_a_computer_opens_the_list_with_the_first_nereid_needing_attention_and_close_leaves_nothing_chosen(portal_page):
+  opened, expect = portal_page
+  page = still(status(opened, 1440))
+  frame = page.locator("#status-split")
+  expect(frame).to_have_class(re.compile(r"\bnk-split\b"))
+  expect(frame).to_have_attribute("data-panes", "two")
+  assert round(width_of(page.locator("#status-list"))) == 340
+  # The list's head: the summary line with its refresh, the filter field and the chips with their counts.
+  expect(page.locator("#summary-title")).to_have_text("1 needs attention")
+  expect(page.locator("#summary-line")).to_have_text(re.compile(r"^4 ready · checked \d\d?:\d\d"))
+  expect(page.locator("#refresh")).to_be_visible()
+  expect(page.locator("#search-text")).to_have_attribute("placeholder", "Filter Nereids")
+  expect(page.locator("#status-chips [data-filter]")).to_have_text(["All6", "Attention2", "Ready4"])
+  # Each row: the Nereid, its state, and one line of its reefs and RED numbers; a reef waiting for one opens nothing.
+  flux = row(page, "flux")
+  expect(flux.locator(".nk-pane-row-name")).to_have_text("flux")
+  expect(flux.locator(".nk-item-state")).to_have_text("NotReady")
+  expect(flux.locator(".nk-pane-row-meta")).to_have_text("release · the HelmRelease podinfo failed: install retries exhausted · 0.31/s · 12% err · p95 840ms")
+  expect(page.locator("#unserved div.nk-pane-row .nk-pane-row-name")).to_have_text("tenancy")
+  # The first Nereid needing attention is chosen; the route stays the home's.
+  expect(chosen(page)).to_have_count(1)
+  expect(chosen(page).locator(".nk-pane-row-name")).to_have_text("flux")
+  expect(page.locator("#detail-name")).to_have_text("flux")
+  expect(page.locator("#detail-nereid")).to_have_text("release · Nereid flux")
+  expect(page.locator("#app-title")).to_have_text("flux")
+  expect(page.locator("#app-subtitle")).to_have_text("Status")
+  assert navigation.at_hash(page) == ""
+  # Another row chooses it, and the route names it.
+  row(page, "openbao").click()
+  expect(page.locator("#detail-name")).to_have_text("openbao")
+  assert navigation.at_hash(page) == "#/nereids/secrets/openbao/1h"
+  # Close: nothing chosen, the pane says so with the list's numbers.
+  page.locator("#detail-close").click()
+  expect(page.locator("#status-nothing")).to_be_visible()
+  expect(page.locator("#status-nothing h2")).to_have_text("No Nereid chosen")
+  expect(page.locator("#status-nothing .nk-tile-value")).to_have_text(["6", "2", "4"])
+  expect(page.locator("#nereid")).to_be_hidden()
+  expect(chosen(page)).to_have_count(0)
+  assert navigation.at_hash(page) == ""
+  expect(page.locator("#app-title")).to_have_text("Status")
+  # A row chooses again; a click on the chosen row leaves nothing chosen.
+  row(page, "openbao").click()
+  expect(page.locator("#detail-name")).to_have_text("openbao")
+  row(page, "openbao").click()
+  expect(page.locator("#status-nothing")).to_be_visible()
+  expect(chosen(page)).to_have_count(0)
+
+
+def test_the_item_s_header_has_the_facts_and_the_range_at_their_right(portal_page):
+  opened, expect = portal_page
+  page = navigation.detail(still(status(opened, 1440)))
+  facts = page.locator("#detail-facts")
+  expect(facts.locator("dt")).to_have_text(["Reef", "Version", "Rate", "Errors", "p95"])
+  expect(facts.locator("dd")).to_have_text(["release", "1.0.0", "0.31/s", "12%", "840ms"])
+  ranges = facts.locator(".nk-facts-end [data-range]")
+  expect(ranges).to_have_text(["5m", "1h", "24h", "7d"])
+  expect(ranges.nth(1)).to_have_attribute("aria-pressed", "true")
+  # The range sits at the right of the facts line.
+  assert ranges.nth(3).bounding_box()["x"] + ranges.nth(3).bounding_box()["width"] > facts.bounding_box()["x"] + facts.bounding_box()["width"] - 4
+  ranges.nth(2).click()
+  expect(ranges.nth(2)).to_have_attribute("aria-pressed", "true")
+  assert navigation.at_hash(page) == "#/nereids/release/flux/24h"
+  assert navigation.ranges_asked(page)[-1] == "24h"
+
+
+@pytest.mark.parametrize(("width", "wanted"), [(1440, 3), (1100, 2)])
+def test_the_six_charts_are_cards_three_in_a_row_two_under_1300_px_and_details_beside_or_under(portal_page, width, wanted):
+  opened, expect = portal_page
+  page = navigation.detail(still(status(opened, width)))
+  cards = page.locator("#detail-plots > .detail-card")
+  expect(cards.locator(".detail-label")).to_have_text(["Rate", "Errors", "Duration", "Saturation", "CPU", "Memory"])
+  assert columns(page, "#detail-plots") == wanted
+  # CPU and memory keep their request and limit notes in their cards.
+  expect(cards.nth(4).locator(".detail-note")).to_have_text(["request 100m", "recommended 25m", "limit 500m"])
+  # Details: the Reef, the Nereid, the version and the requests.
+  details = page.locator("#detail-details")
+  expect(details.locator("dt")).to_have_text(["Reef", "Nereid", "Version", "CPU request", "Memory request", "Recommended"])
+  expect(details.locator("dd").nth(1)).to_have_text("flux")
+
+
+def test_a_wide_window_gives_details_its_side_column(portal_page):
+  opened, expect = portal_page
+  page = navigation.detail(still(status(opened, 1920, 1080)))
+  side = page.locator("#nereid .nk-side")
+  assert round(width_of(side)) == 320
+  assert side.bounding_box()["x"] > page.locator("#detail-plots").bounding_box()["x"] + width_of(page.locator("#detail-plots"))
+
+
+@pytest.mark.parametrize("width", [1440, 900])
+def test_the_nereid_takes_the_whole_width_and_escape_brings_the_list_back(portal_page, width):
+  opened, expect = portal_page
+  page = still(status(opened, width))
+  frame = page.locator("#status-split")
+  widen = page.locator("#detail-widen")
+  expect(widen).to_be_visible()
+  widen.click()
+  expect(frame).to_have_attribute("data-wide", "")
+  expect(page.locator("#status-list")).to_be_hidden()
+  assert round(width_of(page.locator("#nereid"))) == round(width_of(frame))
+  expect(page.locator("#detail-name")).to_have_text("flux")
+  page.keyboard.press("Escape")
+  expect(page.locator("#status-list")).to_be_visible()
+  expect(widen).to_have_attribute("aria-pressed", "false")
+
+
+def test_a_phone_shows_the_list_and_a_tap_opens_the_nereid_with_the_shell_s_back_arrow(portal_page):
+  opened, expect = portal_page
+  page = status(opened, 390, 844)
+  frame = page.locator("#status-split")
+  expect(frame).to_have_attribute("data-panes", "one")
+  expect(page.locator("#status-list")).to_be_visible()
+  expect(page.locator("#nereid")).to_be_hidden()
+  expect(page.locator("#status-nothing")).to_be_hidden()
+  row(page, "flux").click()
+  navigation.detail(page)
+  expect(page.locator("#nereid")).to_be_visible()
+  expect(page.locator("#status-list")).to_be_hidden()
+  # Inside the shell: its top bar names the Nereid, its back arrow returns to the list.
+  expect(page.locator("#app-bar")).to_be_visible()
+  expect(page.locator("#app-title")).to_have_text("flux")
+  expect(page.locator("#detail-widen")).to_be_hidden()
+  assert columns(page, "#detail-plots") == 1
+  page.locator("#app-back").click()
+  expect(page.locator("#status-list")).to_be_visible()
+  expect(page.locator("#nereid")).to_be_hidden()
+  assert navigation.at_hash(page) == ""
+
+
+def test_a_shared_link_opens_the_nereid_beside_the_list(portal_page):
+  opened, expect = portal_page
+  page = navigation.detail(status(opened, 1440, start=navigation.ROUTE))
+  expect(page.locator("#status-list")).to_be_visible()
+  expect(page.locator("#detail-name")).to_have_text("flux")
+  expect(chosen(page).locator(".nk-pane-row-name")).to_have_text("flux")
+
+
+def test_the_charts_arrive_the_bars_grow_the_lines_draw_and_the_numbers_count_up(portal_page):
+  opened, expect = portal_page
+  # Under 1280 px the charts are the portal's own SVG: their area grows and their line draws itself.
+  page = navigation.detail(still(status(opened, 1100)))
+  card = page.locator("#detail-plots > .detail-card").first
+  expect(card.locator(".detail-value")).to_have_attribute("data-count-up", "")
+  expect(card.locator("svg .chart-area")).to_have_class(re.compile(r"\bnk-grow\b"))
+  expect(card.locator("svg .chart-line")).to_have_class(re.compile(r"\bnk-draw\b"))
+  expect(card.locator("svg .chart-line")).to_have_attribute("pathLength", "1")
+  expect(page.locator("#nereid")).not_to_have_attribute("data-loading", "")
+
+
+def test_the_top_bar_has_the_wall_beside_the_menu_when_the_environments_are_served(portal_page):
+  opened, expect = portal_page
+  page = status(opened, 1440, api=navigation.ENVIRONMENTS)
+  page.locator('#tabs [data-tab="environments"]').wait_for()
+  expect(page.locator("#env-wall-open")).to_be_visible()
+  expect(page.locator("#env-wall-open")).to_have_attribute("href", "#/wall/environments")
+  expect(page.locator("#env-menu-open")).to_be_hidden()
+
+
+class Held:
+  """GET /v1/status and a Nereid's answers, held until the test lets them go."""
+
+  def __init__(self, page):
+    self.waiting = {"list": [], "detail": []}
+    self.open = {"list": False, "detail": False}
+    page.route(re.compile(r"/v1/status"), self.hold)
+
+  def hold(self, route):
+    kind = "detail" if "/v1/status/" in route.request.url else "list"
+    if self.open[kind]:
+      route.continue_()
+    else:
+      self.waiting[kind].append(route)
+
+  def release(self, kind):
+    self.open[kind] = True
+    for route in self.waiting[kind]:
+      route.continue_()
+    self.waiting[kind] = []
+
+
+def test_the_skeleton_holds_the_split_until_the_answers_arrive(portal_page):
+  opened, expect = portal_page
+  page = opened([], width=1440, height=900, scheme="light", status=(200, navigation.SIGNALLED), detail=DETAILS)
+  held = Held(page)
+  page.reload()
+  page.locator("#status-split[data-loading]").wait_for()
+  # Every box at its final size: the list's rows and, side by side, the item's header and its six cards.
+  expect(page.locator("#status-rows .nk-pane-row")).to_have_count(4)
+  expect(page.locator("#detail-plots > .detail-card")).to_have_count(6)
+  expect(page.locator("#status-rows")).to_have_attribute("aria-hidden", "true")
+  held.release("list")
+  expect(page.locator("#status-split")).not_to_have_attribute("data-loading", "")
+  expect(chosen(page).locator(".nk-pane-row-name")).to_have_text("flux")
+  # The list is there, the Nereid's numbers are not: its pane alone waits on the skeleton.
+  expect(page.locator("#nereid")).to_have_attribute("data-loading", "")
+  expect(page.locator("#detail-plots > .detail-card")).to_have_count(6)
+  held.release("detail")
+  expect(page.locator("#nereid")).not_to_have_attribute("data-loading", "")
+  expect(page.locator("#detail-plots .detail-value").first).to_have_text("0.26/s")
