@@ -7182,6 +7182,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#readmemd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        README.md
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8059,6 +8070,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#readmemd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        README.md
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8219,6 +8241,10 @@
 <h2 id="writers-of-the-restructure">Writers of the restructure<a class="headerlink" href="#writers-of-the-restructure" title="Permanent link">&para;</a></h2>
 <p>Each package of #1985 writes and deletes only its file list, in its own worktree (<code>git worktree add ../nereus-&lt;issue&gt;-&lt;pkg&gt; -b docs/&lt;issue&gt;-&lt;pkg&gt; &lt;base&gt;</code>; <code>scripts/worktree/new</code> takes only <code>origin/main</code>), one commit per page (<code>docs(&lt;section&gt;): &lt;goal&gt;</code>), checks with <code>make docs-build</code> only.</p>
 <p>A writer never edits <code>mkdocs.yml</code>, the CSS, the JS, <code>scripts/</code> or a page of another package: it says what it needs in its report. Deleting an old page and fixing the links to it is the orchestrator's, at integration, with <code>scripts/docs/relink</code> and the map <code>scripts/docs/moves.yaml</code>.</p>
+<h2 id="readmemd"><code>README.md</code><a class="headerlink" href="#readmemd" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><code>README.md</code> follows the behaviour:</strong> a PR that changes what Nereus does (a command, a profile, a Nereid, a Reef, how we work) updates <code>README.md</code> in the same PR; a new Nereid gets its row. No status badges while the repository is private (#438): they come back when it is public or a paid plan makes them render.</li>
+</ul>
 
 
 

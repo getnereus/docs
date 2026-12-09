@@ -7397,6 +7397,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How we work
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -7413,6 +7431,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#durable-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Durable decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#by-voice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        By voice
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -7818,6 +7877,36 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#durable-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Durable decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#by-voice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        By voice
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -7842,6 +7931,15 @@
 <li><strong>Open source first:</strong> before building, look for an open source tool that already does it (see "Open source first, native first, build last" in <a href="../rules/">Rules</a>).</li>
 <li><strong>Languages:</strong> conversation with the owner in Portuguese (pt-BR); everything versioned (files, code, comments, commits, issues, PRs) in English.</li>
 <li><strong>Small context:</strong> durable rules live in these guides and in the ADRs; <code>CLAUDE.md</code> only references them.</li>
+</ul>
+<h2 id="durable-decisions">Durable decisions<a class="headerlink" href="#durable-decisions" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Durable decisions of the owner:</strong> the repository stays private until a first version of the product exists (#9); CLI first, the portal after; at the end of each MVP wave, the <code>panel</code> skill convenes a stakeholder panel that proposes improvements as <code>proposed-by-agent</code> issues.</li>
+</ul>
+<h2 id="by-voice">By voice<a class="headerlink" href="#by-voice" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>By voice, from the terminal, the web and the phone:</strong> requests are often dictated in Portuguese; read them through transcription slips. Answer in pt-BR; everything committed (code, docs, issues, PRs) stays in English. A cloud session has no local files: whatever a session needs lives in this file or on GitHub, never only in <code>CLAUDE.local.md</code>.</li>
+<li><strong>Spoken summaries are off by default</strong> (<code>CLAUDE.md</code>). When the owner turns them on: one to three sentences in pt-BR, ending with the turn's question, if any; numbers and issue references as words ("issue oitenta e um"), no code, paths or tables. Subagents never call <code>speak</code>, and every prompt given to one says so.</li>
 </ul>
 
 

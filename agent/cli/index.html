@@ -7143,6 +7143,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-rules-full-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules' full text
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8037,6 +8048,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-rules-full-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules' full text
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8640,6 +8662,11 @@ azure-key-vault  secrets  ghcr.io/getnereus/nereus/secrets-azure-key-vault-contr
 <li><code>nereus nereid apply keycloak --reef authentication</code> (then a legacy alias under <code>system</code>) added the authentication Reef's local Nereid, the authorization server of the claude.ai connector (#407).</li>
 <li><code>nereus reef create|apply|list|delete</code>, <code>nereus nereid apply|list|get|delete</code>, <code>nereus mandate create|apply|list</code> and <code>nereus status</code> came, with <code>nereus status --output json</code> as the contract of the first MCP tool, <code>status</code>, served today by the Nereus API's <code>/mcp</code> (#409, ADR 0029).</li>
 <li><code>nereus reef get</code>, <code>nereus nereid create</code>, <code>nereus mandate get</code> and <code>nereus mandate delete</code> completed the five verbs, and the legacy aliases of <code>nereus system</code> went (#410).</li>
+</ul>
+<h2 id="the-rules-full-text">The rules' full text<a class="headerlink" href="#the-rules-full-text" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Every command follows ADR 0013</strong> (command conventions): kubectl's verbs (<code>create</code>, <code>apply</code>, <code>delete</code>, <code>get</code>, <code>list</code>; never <code>add</code> or <code>remove</code>), <code>--dry-run</code> on every command that changes something and <code>--examples</code> on every command, output lines by the object's full path ending in <code>created|configured|unchanged|deleted</code>, <code>Next steps:</code> at the end, errors by ADR 0012, <code>--reef</code> and <code>--nereid</code> as the flags everywhere. Before designing a command or editing <code>cli/</code>, read <a href="./">The CLI design</a>.</li>
+<li><strong>The names:</strong> the project is <strong>Nereus</strong> (<code>getnereus/nereus</code>), the CLI binary <code>nereus</code> (formerly <code>platform</code>), the MCP audience <code>nereus-mcp</code> (ADR 0029). Do not spend time on naming: each lives in one place (<code>cli/src/nereus/names.py</code>). Two things are never both called "catalog" (#699): the <strong>catalog</strong> is the catalog Reef (<code>nereus catalog</code>, ADR 0016); the public site listing Nereids is the <strong>Nereid registry</strong> (#22).</li>
 </ul>
 
 

@@ -52,3 +52,7 @@ The rule and its first steps (the contract first, red proven, a changed expectat
 - **The micro-cycle is optional:** once the behaviour's test exists and has failed, the unit may be written straight away.
 - **Out of the rule:** exploratory spikes, documentation only, configuration only.
 - Learn more: Kent Beck, *Test-Driven Development: By Example* (2002); Anthropic, [*Best practices for Claude Code*](https://code.claude.com/docs/en/best-practices). Freezing the test is the project's own choice.
+
+## What a PR closes
+
+- **A PR names only what it closes as closing** (geshtinanna, 2026-11-25, #2242): `Closes #N` for each issue the PR finishes, and `Refs #N` for one it only advances, each on a line of its own. GitHub closed #2242 at the merge of PR #2246, whose description said `Closes #2241. Part of #2242.`, though only one of #2242's 24 files had moved.

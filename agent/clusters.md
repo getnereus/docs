@@ -22,3 +22,7 @@ Read this before creating, deleting or naming a k3d cluster, and before writing 
 ## The caches are not clusters
 
 The scenes' pull-through caches (`test/scene-cache`, #563) are k3d registries: three containers (`k3d-nereus-cache-docker`, `-quay`, `-ghcr`) on `127.0.0.1` that the scenes keep between runs, so a second run pulls nothing from the internet.
+
+## When production breaks
+
+- **Production may break; when it does, stop the line** (owner, 2026-11-04, #946): the owner is the only user of the kept cluster, so a deploy goes there on the owner's go even when it may break it. When it breaks, everything else stops until it is fixed and back; then what let it break becomes an issue, because the goal is a better deploy, with fewer and fewer incidents. The fix goes to the system, never to a person. This is about deploying: tests stay on the throwaway clusters (next rule). Learn more: [jidoka](https://global.toyota/en/company/vision-and-philosophy/production-system/) (Sakichi Toyoda, Toyota) and [andon](https://mag.toyota.co.uk/andon-toyota-production-system/), where any team member may stop the line; [If it hurts, do it more often](https://martinfowler.com/bliki/FrequencyReducesDifficulty.html) (Martin Fowler, 2011); [the error budget policy](https://sre.google/workbook/error-budget-policy/) (Steven Thurgood, Google), which halts changes until the service is back and is no punishment; [blameless postmortems](https://sre.google/sre-book/postmortem-culture/) (John Lunney and Sue Lueder, Google).

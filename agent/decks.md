@@ -106,3 +106,10 @@ A screen whose look must not drift has a screenshot baseline, compared in `make 
 5. **Files to send keep their original:** when you convert something (a GIF, a PDF), keep the source next to it.
 6. **One question per screen** when the page is used to decide: the recommended option first, its context, the options, and a "back" button; the chat only says the screen is up.
 7. **Before finishing,** show a few lines of what you are delivering, and say plainly what was checked and what was not.
+
+## The owner's rules for screens
+
+- **The visual companion's content stays out of the terminal:** when a browser screen carries a diagram, names or options, the reply only says the screen is up and stops, with no question (the click answers it); never repeat the screen's content.
+- **Decisions and spec reviews go through the visual companion:** open questions, triage and spec reviews are one screen per question, with its context, the options and the recommendation first; the terminal only points to it. It is the default for refinements, whenever it fits.
+- **Companion screens:** buttons fixed at the bottom left, always a "back to the previous" one and never a "change" one (changes are asked in the terminal); a click moves on with no terminal message. Their layout and diagrams: `docs/agent/decks.md`, "The visual companion's screens".
+- **CLI commands are shown as a terminal** on every rendered surface (companion screens, decks, HTML pages), never as plain text: long options only, one per line, a comment line before each command, the `Next steps:` block of each output kept. The palette and the toolbar: `docs/agent/decks.md`, "Commands on screen". Markdown keeps fenced code blocks.

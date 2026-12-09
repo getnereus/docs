@@ -323,3 +323,8 @@ Before any command of this design is built, the code's binary `platform` became 
 - `nereus nereid apply keycloak --reef authentication` (then a legacy alias under `system`) added the authentication Reef's local Nereid, the authorization server of the claude.ai connector (#407).
 - `nereus reef create|apply|list|delete`, `nereus nereid apply|list|get|delete`, `nereus mandate create|apply|list` and `nereus status` came, with `nereus status --output json` as the contract of the first MCP tool, `status`, served today by the Nereus API's `/mcp` (#409, ADR 0029).
 - `nereus reef get`, `nereus nereid create`, `nereus mandate get` and `nereus mandate delete` completed the five verbs, and the legacy aliases of `nereus system` went (#410).
+
+## The rules' full text
+
+- **Every command follows ADR 0013** (command conventions): kubectl's verbs (`create`, `apply`, `delete`, `get`, `list`; never `add` or `remove`), `--dry-run` on every command that changes something and `--examples` on every command, output lines by the object's full path ending in `created|configured|unchanged|deleted`, `Next steps:` at the end, errors by ADR 0012, `--reef` and `--nereid` as the flags everywhere. Before designing a command or editing `cli/`, read [The CLI design](cli.md).
+- **The names:** the project is **Nereus** (`getnereus/nereus`), the CLI binary `nereus` (formerly `platform`), the MCP audience `nereus-mcp` (ADR 0029). Do not spend time on naming: each lives in one place (`cli/src/nereus/names.py`). Two things are never both called "catalog" (#699): the **catalog** is the catalog Reef (`nereus catalog`, ADR 0016); the public site listing Nereids is the **Nereid registry** (#22).

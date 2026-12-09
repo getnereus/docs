@@ -86,3 +86,7 @@ A− and A+ at the end of the button row, and beside the exit button in reader m
 Each package of #1985 writes and deletes only its file list, in its own worktree (`git worktree add ../nereus-<issue>-<pkg> -b docs/<issue>-<pkg> <base>`; `scripts/worktree/new` takes only `origin/main`), one commit per page (`docs(<section>): <goal>`), checks with `make docs-build` only.
 
 A writer never edits `mkdocs.yml`, the CSS, the JS, `scripts/` or a page of another package: it says what it needs in its report. Deleting an old page and fixing the links to it is the orchestrator's, at integration, with `scripts/docs/relink` and the map `scripts/docs/moves.yaml`.
+
+## `README.md`
+
+- **`README.md` follows the behaviour:** a PR that changes what Nereus does (a command, a profile, a Nereid, a Reef, how we work) updates `README.md` in the same PR; a new Nereid gets its row. No status badges while the repository is private (#438): they come back when it is public or a paid plan makes them render.

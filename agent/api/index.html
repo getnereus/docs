@@ -7229,6 +7229,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The API
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -7245,6 +7263,36 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-kinds-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A kind's fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -7818,6 +7866,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-kinds-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A kind's fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -7842,6 +7909,10 @@
 <li><strong>The Nereus API is the one door, and it cannot lie</strong> (owner's pillar, 2026-11-02, ADR 0018): whatever is new reaches the cluster through an API route from its first slice, never through a kube context, and a check that did not run says so, never <code>pass</code>. Commands not yet moved keep the kubeconfig, a stand-in ADR 0018 names; <code>make kubeconfig-ban</code> (one of <code>make checks</code>, #1529) refuses kubeconfig access in the CLI outside <code>nereus init</code>, the bootstrap and the machine's own settings, and its allowlist (<code>scripts/checks/kubeconfig-allowlist</code>) only shrinks: a migration lowers its file's count in the same change, and a new feature never adds a line.</li>
 <li><strong>A person or an agent reaches the platform through the CLI, which calls the API; <code>kubectl</code> is the last resort</strong> (owner, 2026-11-03, #874): a new step, in a scene or by hand, uses <code>nereus</code>, or the CLI's own client when it has to skip a command on purpose; <code>kubectl</code> only when neither can do it. The <code>kubectl</code> lines scenes already have stay until they are rewritten. The <code>kubectl</code> lines scenes already have stay until they are rewritten (owner, 2026-11-03).</li>
 <li><strong>Whatever the CLI reaches, MCP reaches</strong> (owner's pillar, 2026-11-26, <a href="../../vision/">vision</a>): a new Reef or command leaves its capability reachable through the Nereus API's MCP server (<code>nereus mcp</code>, ADR 0029), never a tool per command nor a generic <code>apply</code> or <code>delete</code> tool: reads come through the core's generic tools (#2294); a write goes in a task tool the Reef declares for a goal, with the commands it covers (#2295), or in the check's CLI-only list with a reason (login, <code>nereus init</code>, the CLI's own settings). A command still on the kubeconfig gets its reach when it moves behind the API.</li>
+</ul>
+<h2 id="a-kinds-fields">A kind's fields<a class="headerlink" href="#a-kinds-fields" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A kind keeps a field while stored objects use it</strong> (owner, 2026-11-05, #1045): a chart upgrade replaces a kind's schema (Flux's <code>crds: CreateReplace</code>), and a field the new version drops no longer shows on a stored object, with no error. Add the new field, move the objects to it, then drop the old one. #1058 checks it in <code>make test</code>, #1059 in the cluster.</li>
 </ul>
 
 

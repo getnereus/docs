@@ -8,9 +8,9 @@ Each file every session reads, and its ceiling in characters. A ceiling only goe
 
 | File | Characters |
 |---|---:|
-| `CLAUDE.md` | 5574 |
-| `docs/agent/owner.md` | 3310 |
-| `docs/agent/rules.md` | 16391 |
+| `CLAUDE.md` | 5132 |
+| `docs/agent/owner.md` | 2432 |
+| `docs/agent/rules.md` | 9957 |
 
 ## The rules' titles
 

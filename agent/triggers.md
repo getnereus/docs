@@ -10,6 +10,8 @@ A `path` row matches an `Edit` or a `Write` of a file under that folder of the c
 |---|---|---|
 | path | `cli/` | `docs/agent/cli.md` |
 | path | `api/` | `docs/agent/api.md` |
+| path | `docs/specs/` | `docs/agent/pillars.md` |
+| path | `docs/adr/` | `docs/agent/adr.md` |
 | command | `k3d cluster` | `docs/agent/clusters.md` |
 | command | `gh pr create` | `docs/agent/checks.md` |
 
