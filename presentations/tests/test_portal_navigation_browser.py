@@ -353,6 +353,44 @@ def test_more_than_five_destinations_go_to_a_modal_drawer(portal_page):
   expect(page.locator("nereus-extra-1")).to_be_visible()
 
 
+@pytest.mark.parametrize("width", [390, 412])
+@pytest.mark.parametrize("locale,scheme", [("en-US", "light"), ("pt-BR", "dark")])
+def test_the_phone_s_drawer_has_settings_and_the_account_at_its_foot(portal_page, width, locale, scheme):
+  """#3040: as the menu's foot from 600 px (the mockup's .nav-foot), the drawer ends with Settings and the account, under
+  the last destination; each opens its page and closes the drawer."""
+  opened, expect = portal_page
+  page = opened([*PRESENTATIONS, TIDE, USAGE, *MORE], width=width, locale=locale, scheme=scheme)
+  assert page.evaluate("document.documentElement.dataset.nav") == "drawer"
+  settled(page, lambda box: box["x"] + box["width"] <= 0)
+  page.locator("#menu").click()
+  settled(page, lambda box: box["x"] == 0)
+  drawer = page.locator("#tabs").bounding_box()
+  last = page.locator("#tabs [data-tab]").last.bounding_box()
+  settings, account = page.locator("#menu-settings"), page.locator("#menu-account")
+  expect(settings).to_be_visible()
+  expect(settings.locator(".label")).to_have_text("Configurações" if locale == "pt-BR" else "Settings")
+  expect(account).to_be_visible()
+  expect(page.locator("#menu-name")).to_be_visible()
+  expect(page.locator("#menu-name")).not_to_be_empty()
+  foot = settings.bounding_box(), account.bounding_box()
+  assert last["y"] + last["height"] <= foot[0]["y"] <= foot[1]["y"]
+  for box in foot:
+    assert drawer["x"] <= box["x"] and box["x"] + box["width"] <= drawer["x"] + drawer["width"] + 0.5
+    assert box["y"] + box["height"] <= drawer["y"] + drawer["height"] + 0.5
+  shot(page, f"nav-phone-drawer-foot-{width}-{locale}-{scheme}")
+  settings.click()
+  expect(page.locator("#scrim")).to_be_hidden()
+  expect(page.locator("#settings")).to_be_visible()
+  assert at_hash(page) == "#/settings/general"
+  page.locator("#menu").click()
+  settled(page, lambda box: box["x"] == 0)
+  expect(settings).to_have_attribute("aria-current", "page")
+  account.click()
+  expect(page.locator("#scrim")).to_be_hidden()
+  page.locator("#profile-you").wait_for()
+  assert at_hash(page).startswith("#/profile")
+
+
 def test_the_reef_s_name_follows_the_language(portal_page):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE], locale="pt-BR")
@@ -702,7 +740,8 @@ def test_the_language_switch_lives_in_settings_and_the_profile_follows_it(portal
 
 
 def test_a_phone_reaches_settings_from_the_profile(portal_page):
-  """A phone's menu has no foot: the profile's More card opens Settings (the account sheet's row did until #2952)."""
+  """A phone with the bar at the bottom has no menu foot (the drawer has one, #3040): the profile's More card opens Settings
+  (the account sheet's row did until #2952)."""
   opened, expect = portal_page
   page = home(opened([*PRESENTATIONS]))
   open_profile(page)

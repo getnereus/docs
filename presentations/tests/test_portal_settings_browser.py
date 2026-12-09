@@ -6,6 +6,8 @@ a reload. Skips when there is no browser."""
 import pathlib
 import re
 
+import pytest
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 
@@ -234,3 +236,70 @@ def test_the_notifications_tab_is_the_webpush_screen_on_the_split(portal_page, m
   screen.locator("#find").fill("decided")
   expect(rows).to_have_text(["My request is decided"])
   expect(page.locator('#tabs [data-tab="webpush"]')).to_have_count(0)
+
+
+# Each visible settings row under a root: its text's box, its label's height and line height, and the boxes of the controls
+# after its text (#3040).
+ROWS = """(root) => [...document.querySelectorAll(root)].flatMap((each) => [each, ...each.querySelectorAll(".nk-setting")]).filter((row) => row.matches(".nk-setting")).filter((row) => row.getClientRects().length).map((row) => {
+  const text = row.querySelector(":scope > .nk-setting-text");
+  const box = (element) => { const r = element.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+  const label = text.querySelector(".nk-setting-label");
+  const controls = [];
+  for (let next = text.nextElementSibling; next; next = next.nextElementSibling) {
+    if (next.getClientRects().length) controls.push(box(next));
+  }
+  return { label: label.textContent, text: box(text), row: box(row), labelHeight: label.getBoundingClientRect().height,
+           lineHeight: parseFloat(getComputedStyle(label).lineHeight), controls };
+})"""
+
+
+def rows_fit(page, root):
+  """#3040: on a phone a row's control never squeezes its label: side by side the text keeps room for a few words, or the
+  control goes under it; the label stays on one line and nothing passes the row's edge."""
+  rows = page.evaluate(ROWS, root)
+  assert rows
+  for row in rows:
+    text = row["text"]
+    assert row["labelHeight"] <= row["lineHeight"] * 1.5, row
+    assert text["x"] + text["w"] <= row["row"]["x"] + row["row"]["w"] + 0.5, row
+    for control in row["controls"]:
+      assert control["x"] + control["w"] <= row["row"]["x"] + row["row"]["w"] + 0.5, row
+      if control["y"] < text["y"] + text["h"] - 0.5:
+        assert control["x"] >= text["x"] + text["w"] - 0.5 and text["w"] >= 150, row
+      else:
+        assert control["y"] >= text["y"] + text["h"] - 0.5, row
+  return rows
+
+
+@pytest.mark.parametrize("width", [390, 412])
+@pytest.mark.parametrize("locale,scheme", [("en-US", "light"), ("pt-BR", "dark")])
+def test_on_a_phone_a_setting_s_choice_goes_under_its_label(portal_page, width, locale, scheme):
+  opened, expect = portal_page
+  page = opened([NOTIFICATIONS, APPROVALS], width=width, height=844, locale=locale, scheme=scheme)
+  for setting in ("theme", "language", "menu", "density", "first", "clock", "live"):
+    page.evaluate(f"location.hash = '#/settings/general/{setting}'")
+    expect(page.locator("#set-one")).to_be_visible()
+    expect(page.locator("#set-control .nk-setting-label")).to_have_text(re.compile("."))
+    rows = rows_fit(page, "#set-control")
+    if setting == "theme":
+      choice = rows[0]["controls"][0]
+      assert choice["y"] >= rows[0]["text"]["y"] + rows[0]["text"]["h"] - 0.5
+      navigation.shot(page, f"settings-theme-{width}-{locale}-{scheme}")
+
+
+@pytest.mark.parametrize("width", [390, 412])
+@pytest.mark.parametrize("locale,scheme", [("en-US", "light"), ("pt-BR", "dark")])
+def test_on_a_phone_notifications_rows_keep_their_labels_whole(portal_page, monkeypatch, width, locale, scheme):
+  opened, expect = portal_page
+  page = opened([real_notifications(monkeypatch), APPROVALS], width=width, height=844, locale=locale, scheme=scheme, api=NOTIFICATIONS_API)
+  page.evaluate("location.hash = '#/settings/notifications'")
+  screen = page.locator("#settings nereus-devices")
+  screen.locator(".nk-pane-row").first.wait_for()
+  for pick in [element.get_attribute("data-pick") for element in screen.locator(".nk-pane-row[data-pick]").all()]:
+    screen.locator(f'.nk-pane-row[data-pick="{pick}"]').click()
+    expect(screen.locator("#name")).to_be_visible()
+    rows = page.evaluate(ROWS, "#settings nereus-devices")
+    if rows:
+      rows_fit(page, "#settings nereus-devices")
+    page.locator("#app-back").click()
+    expect(screen.locator(".nk-pane-row").first).to_be_visible()
