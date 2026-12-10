@@ -8004,7 +8004,8 @@ scripts/checks/checks<span class="w"> </span>pr
 <span class="c1"># The last runs of one check, from this machine's history</span>
 scripts/checks/checks<span class="w"> </span><span class="nb">history</span><span class="w"> </span><span class="nb">test</span><span class="w"> </span>--last<span class="w"> </span><span class="m">5</span>
 </code></pre></div>
-<p>Run one check alone with <code>make &lt;name&gt;</code>. Its record holds the result, the time, how many checks passed, the first failure and the commit.</p>
+<p>Run one check alone with <code>make &lt;name&gt;</code>. Its record holds the result, the time, how many checks passed, the first failure, the commit and, on a clean checkout, its tree.</p>
+<p><code>scripts/checks/checks pr</code> still prints a record after the branch is reorganized into commits of the same tree (<a href="https://github.com/getnereus/nereus/issues/2734">#2734</a>).</p>
 <h2 id="last-runs">Last runs<a class="headerlink" href="#last-runs" title="Permanent link">&para;</a></h2>
 <p>The last run of each check and scene on the machine that built this page.</p>
 <!-- checks:table -->
@@ -8041,72 +8042,72 @@ scripts/checks/checks<span class="w"> </span><span class="nb">history</span><spa
 <td>✅ pass</td>
 <td>0s</td>
 <td>7</td>
-<td><code>7178d2d4</code></td>
-<td>2026-12-09 23:18</td>
+<td><code>94bd868a</code></td>
+<td>2026-12-10 00:11</td>
 </tr>
 <tr>
 <td><code>make css-floor</code></td>
 <td>✅ pass</td>
 <td>0s</td>
 <td>7</td>
-<td><code>7178d2d4</code></td>
-<td>2026-12-09 23:18</td>
+<td><code>94bd868a</code></td>
+<td>2026-12-10 00:11</td>
 </tr>
 <tr>
 <td><code>make deck-test</code></td>
 <td>✅ pass</td>
-<td>16m44s</td>
+<td>15m41s</td>
 <td>951</td>
-<td><code>7178d2d4</code></td>
-<td>2026-12-09 23:00</td>
+<td><code>94bd868a</code></td>
+<td>2026-12-09 23:55</td>
 </tr>
 <tr>
 <td><code>make docs-build</code></td>
 <td>✅ pass</td>
-<td>7s</td>
+<td>6s</td>
 <td>0</td>
-<td><code>7178d2d4</code></td>
-<td>2026-12-09 23:17</td>
+<td><code>94bd868a</code></td>
+<td>2026-12-10 00:10</td>
 </tr>
 <tr>
 <td><code>make docs-lint</code></td>
 <td>✅ pass</td>
 <td>1s</td>
 <td>0</td>
-<td><code>4d53a4a4</code></td>
-<td>2026-12-09 23:18</td>
+<td><code>db85ff27</code></td>
+<td>2026-12-10 00:11</td>
 </tr>
 <tr>
 <td><code>make frame-ratchet</code></td>
 <td>✅ pass</td>
 <td>0s</td>
 <td>22</td>
-<td><code>7178d2d4</code></td>
-<td>2026-12-09 23:18</td>
+<td><code>94bd868a</code></td>
+<td>2026-12-10 00:11</td>
 </tr>
 <tr>
 <td><code>make kubeconfig-ban</code></td>
 <td>✅ pass</td>
 <td>1s</td>
 <td>19</td>
-<td><code>7178d2d4</code></td>
-<td>2026-12-09 23:18</td>
+<td><code>94bd868a</code></td>
+<td>2026-12-10 00:11</td>
 </tr>
 <tr>
 <td><code>make lint</code></td>
 <td>✅ pass</td>
-<td>2s</td>
+<td>1s</td>
 <td>0</td>
-<td><code>4d53a4a4</code></td>
-<td>2026-12-09 23:18</td>
+<td><code>db85ff27</code></td>
+<td>2026-12-10 00:11</td>
 </tr>
 <tr>
 <td><code>make mcp-coverage</code></td>
 <td>✅ pass</td>
 <td>4s</td>
 <td>0</td>
-<td><code>7178d2d4</code></td>
-<td>2026-12-09 23:18</td>
+<td><code>94bd868a</code></td>
+<td>2026-12-10 00:11</td>
 </tr>
 <tr>
 <td><code>make removed-selectors</code></td>
@@ -8151,10 +8152,10 @@ scripts/checks/checks<span class="w"> </span><span class="nb">history</span><spa
 <tr>
 <td><code>make scene-core</code></td>
 <td>✅ pass</td>
-<td>28m49s</td>
-<td>433</td>
-<td><code>774b005f</code></td>
-<td>2026-12-09 23:02</td>
+<td>28m34s</td>
+<td>432</td>
+<td><code>706de480</code></td>
+<td>2026-12-09 23:41</td>
 </tr>
 <tr>
 <td><code>make scene-delivery</code></td>
@@ -8271,18 +8272,18 @@ scripts/checks/checks<span class="w"> </span><span class="nb">history</span><spa
 <tr>
 <td><code>make shellcheck</code></td>
 <td>✅ pass</td>
-<td>31s</td>
+<td>30s</td>
 <td>0</td>
-<td><code>7178d2d4</code></td>
-<td>2026-12-09 23:17</td>
+<td><code>94bd868a</code></td>
+<td>2026-12-10 00:10</td>
 </tr>
 <tr>
 <td><code>make test</code></td>
 <td>✅ pass</td>
-<td>19m44s</td>
-<td>14765</td>
-<td><code>1b0f2509</code></td>
-<td>2026-12-09 23:04</td>
+<td>18m23s</td>
+<td>14737</td>
+<td><code>31702bec</code></td>
+<td>2026-12-09 23:43</td>
 </tr>
 </tbody>
 </table>

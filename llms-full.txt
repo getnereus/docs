@@ -11645,7 +11645,9 @@ scripts/checks/checks pr
 scripts/checks/checks history test --last 5
 ```
 
-Run one check alone with `make <name>`. Its record holds the result, the time, how many checks passed, the first failure and the commit.
+Run one check alone with `make <name>`. Its record holds the result, the time, how many checks passed, the first failure, the commit and, on a clean checkout, its tree.
+
+`scripts/checks/checks pr` still prints a record after the branch is reorganized into commits of the same tree ([#2734](https://github.com/getnereus/nereus/issues/2734)).
 
 ## Last runs
 

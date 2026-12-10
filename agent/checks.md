@@ -33,7 +33,7 @@ Run what `scripts/checks/which` prints (#1378), all locally:
   ```
 
 - **A feature toggle:** beside each scene, `which` says whether a toggle may stand in for it (`toggle: yes`, an API behaviour that merges with its feature off and runs the scene after) or names the path that keeps it (`toggle: no (<path>)`, #2539). Every design says whether its change uses a toggle.
-- **The records:** each check and scene writes `docs/checks/<name>.json`, which git ignores so branches never conflict on it (#2539). Paste `scripts/checks/checks pr` into the PR's description, which carries the times (#1093).
+- **The records:** each check and scene writes `docs/checks/<name>.json`, which git ignores so branches never conflict on it (#2539). Paste `scripts/checks/checks pr` into the PR's description, which carries the times (#1093). A record counts for the branch by its commit or, on a clean checkout with no untracked file git does not ignore, by its tree (its row says `(same tree)`): squashing or rebasing into commits of the same tree after the gate keeps the records, a change to the tree needs the checks again (#2734).
 
 **CI is off** (owner, 2026-10-29, for cost): every workflow in `.github/workflows/` (`ci.yaml`, `fake-controller.yaml`) is disabled on GitHub (re-enable one with `gh workflow enable <name>`), so a PR shows no checks and nobody waits for them; the PR's test plan says what ran locally.
 
