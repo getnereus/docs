@@ -212,3 +212,4 @@
 - [The status bar](https://docs.getnereus.dev/agent/status-bar.md): The bar under Claude Code's prompt shows, in one line, where the session is working, how full its context is and how muc
 - [Publishing on ghcr.io](https://docs.getnereus.dev/agent/publish.md): make promote (#850, #1271) copies the seed images and the charts to ghcr.io/getnereus/nereus by digest.
 - [Journeys](https://docs.getnereus.dev/agent/journeys.md): The owner's working agreement of 2026-11-14: to cut the owner's load of deciding across several anchored sessions, each
+- [Autonomous brief](https://docs.getnereus.dev/agent/journeys/autonomous-brief.md): The common brief a coordinating session gives each subagent of an autonomous run (Journeys), taken from the night run of

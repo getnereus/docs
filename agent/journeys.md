@@ -26,6 +26,21 @@ The count comes from `scripts/board/queue journey <n>` (the closed sub-issues ov
 
 A journey's log (what happened and when, outside git) is written only through `scripts/journey/log <n> "<text>"`, which stamps each line with the clock's time in America/Sao_Paulo, never a time the agent writes (#3044); `--file` adds a longer block, `--path` prints where the log lives.
 
+## Autonomous run
+
+A coordinating session may carry a journey unattended, through a night, within its envelope (owner, 2026-12-09, #3047): one subagent per step in phase "implement", then one gate at a time in phase "gate", the merge of what passes under #2107.
+
+Every subagent gets the same brief, filled from the template [Autonomous brief](journeys/autonomous-brief.md) and kept in the run's scratch folder; a line changed mid-run goes to the brief's own "Changed during the run" list. The rules the owner kept from the night of #2942 (the portal's redesign):
+
+- **Before the run, what the design hides:** when the journey follows a mockup, the coordinator lists each piece of the shell or of a screen the mockup does not draw in some window (desktop, tablet, phone) and sends the list to the owner as 🔴 before the night authority starts. In #2942 the phone's drawer had no foot, no Settings and no profile, because the mockup hid it (#3040).
+- **The devices:** the run's review covers the browsers the portal supports (the floor in [Portal UI](portal-ui.md), set by #3046), the owner's own devices among them, not only Chromium. In #2942 every gate ran Chromium, and the Split never showed an item on the owner's iPad mini 4 (Safari 15, #3046).
+- **An inventory from the code:** when a journey promises "every X" ("every screen today"), its first step generates the list of X from the code (for screens, `customElements.define` in `controllers/*/ui` and the portal's own sections) and checks that each has a step or a written exclusion. Tide (`controllers/doris/ui/tide.js`) was in no step of #2942 and was found at its last one (#3035).
+- **The gate:** what `scripts/checks/which` prints, each through `heavy-run`; the scenes side by side when the machine has the slots, through `scripts/checks/scenes` (#3041); the branch folded into one commit per topic before the gate, since a later squash voids the records until #2734 (a record counts for a commit with the same tree).
+- **The log:** the run's log takes lines only through `scripts/journey/log` (#3044), which stamps the clock's time; never a time written by hand. In #2942 the coordinator wrote a wrong time twice (#3044).
+- **A merge on a base a little behind:** a PR whose gate passed on a base that `main` has since moved past merges without a new gate when `git merge-tree` against the current `main` is clean and no file it changes was changed by the merges since its gate; otherwise it runs its gate again (owner, 2026-12-09, #3047).
+- **After the coordinator's `/clear`:** subagents survive it and keep writing. Before spawning one again, check whether the old one still writes (its files' modification times, its completion notices).
+- **The end of the run:** as the run ends, the coordinator asks the owner's go for `make kept-update` (🔴, a change to `k3d-nereus`), so a person sees the real thing on the cluster and the phone hours sooner. In #2942 seven green gates missed that the CRD pruned `place` (#3040), found only after the update.
+
 ## Measuring it
 
 Whether journeys cut the owner's decisions is measured by a script, never by an agent remembering: the 🔴 items asked and answered, the 🟠 items reported, how long a 🔴 waited, the steps closed, sent through `nereus metrics send journeys` (ADR 0025, #1566). The owner sees the open items and each journey's progress on the portal's decisions inbox (#1563).

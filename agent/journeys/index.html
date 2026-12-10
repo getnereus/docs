@@ -16,6 +16,8 @@
         <link rel="prev" href="../publish/">
       
       
+        <link rel="next" href="autonomous-brief/">
+      
       
         
       
@@ -6935,6 +6937,8 @@
       
         
       
+        
+      
     
     
     
@@ -7843,6 +7847,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#autonomous-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Autonomous run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#measuring-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7868,6 +7883,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="autonomous-brief/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autonomous brief
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7948,6 +7991,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#autonomous-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Autonomous run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#measuring-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8009,6 +8063,19 @@
 <p>When a session works on a journey, it opens with one line of the journey's progress, in pt-BR, e.g. "2/7 (28,6%) da jornada #1890 (os agentes de duas pessoas do time, em máquinas diferentes, se encontram numa sala do Triton)" (owner, 2026-11-18, #1916).</p>
 <p>The count comes from <code>scripts/board/queue journey &lt;n&gt;</code> (the closed sub-issues over all of them), never from the agent's own count; the agent writes only the description. The detail per issue comes only when the owner asks for it.</p>
 <p>A journey's log (what happened and when, outside git) is written only through <code>scripts/journey/log &lt;n&gt; "&lt;text&gt;"</code>, which stamps each line with the clock's time in America/Sao_Paulo, never a time the agent writes (#3044); <code>--file</code> adds a longer block, <code>--path</code> prints where the log lives.</p>
+<h2 id="autonomous-run">Autonomous run<a class="headerlink" href="#autonomous-run" title="Permanent link">&para;</a></h2>
+<p>A coordinating session may carry a journey unattended, through a night, within its envelope (owner, 2026-12-09, #3047): one subagent per step in phase "implement", then one gate at a time in phase "gate", the merge of what passes under #2107.</p>
+<p>Every subagent gets the same brief, filled from the template <a href="autonomous-brief/">Autonomous brief</a> and kept in the run's scratch folder; a line changed mid-run goes to the brief's own "Changed during the run" list. The rules the owner kept from the night of #2942 (the portal's redesign):</p>
+<ul>
+<li><strong>Before the run, what the design hides:</strong> when the journey follows a mockup, the coordinator lists each piece of the shell or of a screen the mockup does not draw in some window (desktop, tablet, phone) and sends the list to the owner as 🔴 before the night authority starts. In #2942 the phone's drawer had no foot, no Settings and no profile, because the mockup hid it (#3040).</li>
+<li><strong>The devices:</strong> the run's review covers the browsers the portal supports (the floor in <a href="../portal-ui/">Portal UI</a>, set by #3046), the owner's own devices among them, not only Chromium. In #2942 every gate ran Chromium, and the Split never showed an item on the owner's iPad mini 4 (Safari 15, #3046).</li>
+<li><strong>An inventory from the code:</strong> when a journey promises "every X" ("every screen today"), its first step generates the list of X from the code (for screens, <code>customElements.define</code> in <code>controllers/*/ui</code> and the portal's own sections) and checks that each has a step or a written exclusion. Tide (<code>controllers/doris/ui/tide.js</code>) was in no step of #2942 and was found at its last one (#3035).</li>
+<li><strong>The gate:</strong> what <code>scripts/checks/which</code> prints, each through <code>heavy-run</code>; the scenes side by side when the machine has the slots, through <code>scripts/checks/scenes</code> (#3041); the branch folded into one commit per topic before the gate, since a later squash voids the records until #2734 (a record counts for a commit with the same tree).</li>
+<li><strong>The log:</strong> the run's log takes lines only through <code>scripts/journey/log</code> (#3044), which stamps the clock's time; never a time written by hand. In #2942 the coordinator wrote a wrong time twice (#3044).</li>
+<li><strong>A merge on a base a little behind:</strong> a PR whose gate passed on a base that <code>main</code> has since moved past merges without a new gate when <code>git merge-tree</code> against the current <code>main</code> is clean and no file it changes was changed by the merges since its gate; otherwise it runs its gate again (owner, 2026-12-09, #3047).</li>
+<li><strong>After the coordinator's <code>/clear</code>:</strong> subagents survive it and keep writing. Before spawning one again, check whether the old one still writes (its files' modification times, its completion notices).</li>
+<li><strong>The end of the run:</strong> as the run ends, the coordinator asks the owner's go for <code>make kept-update</code> (🔴, a change to <code>k3d-nereus</code>), so a person sees the real thing on the cluster and the phone hours sooner. In #2942 seven green gates missed that the CRD pruned <code>place</code> (#3040), found only after the update.</li>
+</ul>
 <h2 id="measuring-it">Measuring it<a class="headerlink" href="#measuring-it" title="Permanent link">&para;</a></h2>
 <p>Whether journeys cut the owner's decisions is measured by a script, never by an agent remembering: the 🔴 items asked and answered, the 🟠 items reported, how long a 🔴 waited, the steps closed, sent through <code>nereus metrics send journeys</code> (ADR 0025, #1566). The owner sees the open items and each journey's progress on the portal's decisions inbox (#1563).</p>
 <h2 id="where-it-comes-from">Where it comes from<a class="headerlink" href="#where-it-comes-from" title="Permanent link">&para;</a></h2>
@@ -8063,6 +8130,22 @@
             </div>
           </a>
         
+        
+          
+          <a href="autonomous-brief/" class="md-footer__link md-footer__link--next" aria-label="Next: Autonomous brief">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Autonomous brief
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
         
       </nav>
     

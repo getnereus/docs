@@ -270,6 +270,11 @@
       "md": "agent/journeys.md",
       "title": "Journeys"
     },
+    "agent/journeys/autonomous-brief/": {
+      "goal": "The common brief a coordinating session gives each subagent of an autonomous run (Journeys), taken from the night run of",
+      "md": "agent/journeys/autonomous-brief.md",
+      "title": "Autonomous brief"
+    },
     "agent/layout/": {
       "goal": "",
       "md": "agent/layout.md",
