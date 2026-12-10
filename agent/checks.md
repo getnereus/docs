@@ -19,6 +19,8 @@ A Reef a tool serves joins the core once it has a reference Nereid (#1502); unti
 
 Run what `scripts/checks/which` prints (#1378), all locally:
 
+- **The order, scenes last** (owner, 2026-12-10, #2267): `make checks` first, then the reviews (the Fable review and the security review) and their fixes, and the scenes `which` names once, at the end, on the final head. A scene run before a review that asks for a fix is run again: on 2026-12-10 three PRs paid a whole gate twice that way. A fix after the scenes needs them again only when it changes a path their row in `scripts/checks/paths` names.
+
 - **Markdown files only:** `make docs-build` alone (owner, 2026-11-23: no test reads them).
 - **Anything else:** `make checks`: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet, css-floor, removed-selectors (a data-role, id or class the change removes from the UI while a scene or a browser test still uses it, #3039), mcp-coverage and denylist. It runs `make docs-lint` first and stops there when it fails, so a lint of seconds never costs a whole run (#3038).
 - **The scenes:** those the table `scripts/checks/paths` names for the changed paths (`make scene-core`, `make catalog-check`, `make scene-presentations`, the owner's standing word for the portal's and leagore's screens, 2026-11-18), with `make scene-core` for a path no row covers. A new folder gets its row in the same PR.
