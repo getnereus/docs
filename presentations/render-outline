@@ -2155,9 +2155,38 @@ def render_html(outline, base, split=False):
 
 
 
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def outlines(docs=HERE.parent):
+  """The repository's decks: the presentations, the idp decks, the CLI reference and the walkthroughs that link to it."""
+  return (sorted((docs / "presentations").glob("*.yaml")) + sorted((docs / "presentations" / "idp").glob("*.yaml"))
+          + sorted((docs / "specs" / "cli").rglob("*.yaml")) + sorted((docs / "walkthrough" / "decks").glob("*.yaml")))
+
+
+def render_all(sources, root):
+  """Render each outline next to itself, printing a check or a cross and its path from root; stops at the first failure (1)."""
+  for source in sources:
+    try:
+      outline = yaml.safe_load(source.read_text())
+      errors = validate(outline, source.parent)
+      if not errors:
+        source.with_suffix(".html").write_text(render_html(outline, source.parent))
+    except Exception as error:  # a broken YAML or a slide the engine cannot render still names its deck
+      errors = [f"{type(error).__name__}: {error}"]
+    if errors:
+      print("\n".join(errors), file=sys.stderr)
+      print(f"\u2717 {source.relative_to(root)}")
+      return 1
+    print(f"\u2713 {source.relative_to(root)}")
+  return 0
+
+
 def main():
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("outline", type=pathlib.Path, help="outline YAML file")
+  parser.add_argument("outline", type=pathlib.Path, nargs="?", help="outline YAML file")
+  parser.add_argument("--all", action="store_true",
+                      help="render every deck of the repository (the list the render test checks) and stop at the first failure")
   parser.add_argument("--output", type=pathlib.Path, help="HTML output (default: outline name with .html)")
   parser.add_argument("--topics-url", help="base URL for references/*.md links (default: relative path)")
   parser.add_argument("--split", action="store_true",
@@ -2167,6 +2196,12 @@ def main():
   args = parser.parse_args()
   global TOPICS_URL
   TOPICS_URL = args.topics_url
+  if args.all:
+    if args.outline or args.output or args.split or args.steps:
+      parser.error("--all renders every deck in place: give no outline, --output, --split or --steps")
+    sys.exit(render_all(outlines(), HERE.parent.parent))
+  if args.outline is None:
+    parser.error("give an outline, or --all")
 
   outline = yaml.safe_load(args.outline.read_text())
   errors = validate(outline, args.outline.parent)

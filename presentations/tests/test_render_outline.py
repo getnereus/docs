@@ -1,4 +1,5 @@
 import copy
+import subprocess
 import importlib.machinery
 import importlib.util
 import pathlib
@@ -14,9 +15,8 @@ ro = importlib.util.module_from_spec(importlib.util.spec_from_loader("render_out
 loader.exec_module(ro)
 
 # The decks of the repository: these, the CLI reference, one deck per reef, and the walkthroughs that link to it (#477).
-OUTLINES = (sorted(HERE.glob("*.yaml")) + sorted((HERE / "idp").glob("*.yaml"))
-            + sorted((HERE.parent / "specs" / "cli").rglob("*.yaml"))
-            + sorted((HERE.parent / "walkthrough" / "decks").glob("*.yaml")))
+# One list, render-outline's, for this test and for `make decks` (#3049).
+OUTLINES = ro.outlines()
 
 SVG = '<svg><g data-part="plane"><rect/></g><g data-part="p.1"><rect/></g><g data-part="p.2"><rect/></g></svg>'
 
@@ -578,6 +578,36 @@ def test_the_committed_deck_matches_a_fresh_render(source):
   outline = yaml.safe_load(source.read_text())
   assert ro.render_html(outline, source.parent) == source.with_suffix(".html").read_text(), (
     f"{source.with_suffix('.html').name} is stale: run render-outline {source.name} and check its code slides")
+
+
+def test_the_decks_the_tests_check_include_the_idp_decks():
+  folders = {path.parent.relative_to(HERE.parent).as_posix() for path in OUTLINES}
+  assert {"presentations", "presentations/idp", "walkthrough/decks"} <= folders
+  assert any(folder.startswith("specs/cli") for folder in folders)
+
+
+def test_make_decks_renders_the_list_the_tests_check():
+  # A change to render-outline, then `make decks`, leaves every committed deck fresh with no hand step (#3049).
+  recipe = subprocess.run(["make", "--no-print-directory", "-n", "decks"], cwd=HERE.parent.parent,
+                          capture_output=True, text=True, check=True).stdout
+  assert "render-outline\" --all" in recipe and "find " not in recipe
+
+
+def test_render_all_writes_every_outline_and_stops_at_the_first_failure(tmp_path, capsys):
+  good, bad, never = (tmp_path / f"{name}.yaml" for name in ("a", "b", "c"))
+  good.write_text(yaml.safe_dump(outline()))
+  bad.write_text(yaml.safe_dump({**outline(), "parts": []}))
+  never.write_text(yaml.safe_dump(outline()))
+  assert ro.render_all([good, bad, never], tmp_path) == 1
+  assert good.with_suffix(".html").exists() and not never.with_suffix(".html").exists()
+  assert capsys.readouterr().out.splitlines() == ["✓ a.yaml", "✗ b.yaml"]
+
+
+def test_render_all_names_a_deck_that_does_not_parse(tmp_path, capsys):
+  broken = tmp_path / "broken.yaml"
+  broken.write_text("deck: [\n")
+  assert ro.render_all([broken], tmp_path) == 1
+  assert capsys.readouterr().out.splitlines() == ["✗ broken.yaml"]
 
 
 # ── The slide index, opened from the counter (#1450) ────
