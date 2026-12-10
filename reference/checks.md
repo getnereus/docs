@@ -35,6 +35,7 @@ The last run of each check and scene on the machine that built this page.
 | `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954) | `frame-ratchet.json` |
 | `css-floor` | no CSS feature newer than the portal's browser floor (Safari 15.4) in the portal's and the Reefs' stylesheets, against an allowlist that only shrinks (#3046) | `css-floor.json` |
 | `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
+| `denylist` | no name from the denylist each person keeps outside the repository (`--denylist` or `NEREUS_DENYLIST`) in the tracked files; skipped with a warning when there is none (#3068) | `denylist.json` |
 
 ## Before a pull request
 

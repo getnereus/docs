@@ -4,7 +4,9 @@ Read this before a command, a log line, an event or an error message that could 
 
 ## Public by design
 
-Never commit e-mails, personal or company names, internal domains, tenant ids, account ids or tokens: the whole history becomes public. Examples use `example.com`, `maria@example.com`, `123456789012`.
+Never commit e-mails, personal or company names, internal domains, tenant ids, account ids or tokens: the whole history becomes public. Examples use `example.com`, `maria@example.com`, `123456789012`, and `tailwind` for a company.
+
+`scripts/checks/denylist` holds it (#3068): it reads a list of regexes kept **outside the repository**, since the list holds the names, from `--denylist` or `NEREUS_DENYLIST`, and refuses a match in the tracked files (`make denylist`, one of `make checks`), in a commit's added lines, author and committer (`.githooks/pre-commit`) and in its message (`.githooks/commit-msg`). It prints the path, the line and the rule's number, never the matched text. With no list it warns and passes.
 
 ## No personal data in a command or a log
 
