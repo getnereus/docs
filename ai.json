@@ -200,6 +200,11 @@
       "md": "adr/0039-object-identity.md",
       "title": "Object identity"
     },
+    "adr/0040-organization-creation-and-node-teams/": {
+      "goal": "Status: Accepted",
+      "md": "adr/0040-organization-creation-and-node-teams.md",
+      "title": "Organization creation and node teams"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",

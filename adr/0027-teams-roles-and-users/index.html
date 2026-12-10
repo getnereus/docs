@@ -4766,6 +4766,8 @@
       
         
       
+        
+      
     
     
     
@@ -6031,6 +6033,34 @@
     
   
     Object identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0040-organization-creation-and-node-teams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organization creation and node teams
   
 
     
@@ -8106,8 +8136,8 @@
 <span class="go">authorization/bindings/ana-admin created</span>
 </code></pre></div>
 <p><strong>Where a role and a binding hold</strong> (#1306's first question). Both take an optional <code>spec.owner: {kind, name}</code>: a role with none serves the whole instance, and one with an owner serves that node and the nodes under it, as Kubernetes' <code>ClusterRole</code> and <code>Role</code>; a binding with none holds on the whole instance. A binding refuses a role whose owner is neither its own node nor an ancestor of it, and a role, team or User that does not exist.</p>
-<p><strong>The roles</strong> (#1306's fourth and fifth questions). <code>administrator</code> is built in: every verb on every kind of every Reef, present and future (<code>*:*:*</code>, so a Reef installed later is covered), never changed or deleted, so nobody locks the instance out by narrowing it. It is applied with the <code>authorization</code> Reef, not by <code>nereus init</code> as #1306 first said: core checks nothing until that Reef is installed, so the role arrives with the Reef that reads it. <code>viewer</code> (<code>*:*:list,get</code>), <code>developer</code> and <code>team-lead</code> are editable examples a person applies from the Reef's samples.</p>
-<p><strong>Managing members is a rule like any other</strong> (<code>teams:members:create,delete</code>), carried by a role: who may create a role, a binding or a member is itself a rule (#1306). <strong>A position that a binding names is assigned only by who may create bindings at that binding's node</strong>, so whoever manages members cannot give themselves more access than they hold.</p>
+<p><strong>The roles</strong> (#1306's fourth and fifth questions). <code>administrator</code> is built in: every verb on every kind of every Reef, present and future (<code>*:*:*</code>, so a Reef installed later is covered), never changed or deleted, so nobody locks the instance out by narrowing it. It is applied with the <code>authorization</code> Reef, not by <code>nereus init</code> as #1306 first said: core checks nothing until that Reef is installed, so the role arrives with the Reef that reads it. <code>developer</code> and <code>team-lead</code> are built in too, but editable and recreated when missing, as <a href="../0040-organization-creation-and-node-teams/">Organization creation and node teams</a> decides with what each grants; <code>viewer</code> (<code>*:*:list,get</code>) stays an editable example a person applies from the Reef's samples.</p>
+<p><strong>Managing members is a rule like any other</strong> (<code>teams:members:create,delete</code>), carried by a role: who may create a role, a binding or a member is itself a rule (#1306). <strong>A position that a binding names is assigned only by who may create bindings at that binding's node</strong>, so whoever manages members cannot give themselves more access than they hold. On top of the rule, the API checks every write to a team's members or invitations, and every read of its invitations, against the team itself: the caller needs the built-in <code>administrator</code> at the team's node or above, or that team's <code>tech-lead</code> position, whatever role carries <code>teams:members:create</code>, so a custom role does not bypass it (<a href="../0040-organization-creation-and-node-teams/">Organization creation and node teams</a>).</p>
 <p><strong>The objects are the source of truth; the <code>openfga</code> Nereid writes the tuples.</strong> <code>Role</code>, <code>Binding</code>, <code>Team</code>, <code>Member</code>, <code>User</code> and the tenancy nodes are objects the Nereus API keeps, as it keeps tenancy; neither Reef has a Nereid for its objects, and neither <code>Role</code> nor <code>Binding</code> names OpenFGA (the API never names a Nereid). The <code>authorization</code> Reef's Nereid, <code>openfga</code>, reads the objects, computes the tuples and writes only the difference; deleting OpenFGA's store loses nothing, since one pass writes it again.</p>
 <p><strong>One fixed OpenFGA model, versioned with the Nereid and tested with <code>fga model test</code>.</strong> A new role becomes tuples, never a new model. <strong>One OpenFGA type, <code>node</code>, serves every tenancy kind:</strong> the kinds come from each instance (ADR 0015), and a fixed model cannot name them, so a node's id is its kind in lowercase, a slash and its name (<code>node:project/payments</code>), under one <code>instance:nereus</code>. A rule becomes a grant whose condition matches the request's Reef, kind and verb, so <code>*</code> covers what does not exist yet:</p>
 <div class="language-text highlight"><pre><span></span><code>type node
@@ -8185,6 +8215,7 @@
 <li><strong>Agents as subjects:</strong> <code>Member.spec.kind: agent</code>, a token by OAuth 2.0 Token Exchange (RFC 8693) with the <code>act</code> claim, and a permission that is the intersection of the person's and the agent's.</li>
 </ul>
 <p><em>Origin: the owner's decisions of 2026-11-10 on #1306 (three concepts, teams as the one list, registered roles, the built-in <code>administrator</code>, the instance's root) and of 2026-11-15 refining #897 into spec 0011 (decisions 1 to 19, the stand-ins of the first identity); raw data in Drive <code>#pontos/raw/2026-11-10/</code> and <code>#pontos/raw/2026-11-15/</code>.</em></p>
+<p><em>Rewritten 2026-12-10 from the decisions on Organization creation and node teams (#2881, journey #2879): developer and team-lead become built in and editable; raw data in Drive <code>#pontos/raw/2026-12-07/</code> and <code>#pontos/raw/2026-12-10/</code>.</em></p>
 
 
 
