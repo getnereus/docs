@@ -10,6 +10,7 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus login`](../../specs/cli/reefs/authentication.html#login-refresh) A new token without the browser, with the groups read again
 - [`nereus logout`](../../specs/cli/reefs/authentication.html#logout) Logging out ends the session at the identity provider too
 - [`nereus whoami`](../../specs/cli/reefs/authentication.html#whoami) The Nereus API says who you are
+- [`nereus whoami`](../../specs/cli/reefs/authentication.html#whoami-organizations) whoami lists your Organizations, or says you have none yet
 - [`nereus authentication app-register`](../../specs/cli/reefs/authentication.html#app-register) With no App yet, the Nereid creates it in the browser
 - [`nereus authentication token create catalog`](../../specs/cli/reefs/authentication.html#token-create) A Token lends one repository for an hour
 - [`nereus authentication token list`](../../specs/cli/reefs/authentication.html#token-list) list shows each Token, never its value
@@ -108,6 +109,56 @@ nereus whoami
 
 ``` { .text .output title="output" }
 ana-silva (nereus-admins, nereus-users)
+```
+
+### whoami-organizations
+
+A User in two teams of one Organization.
+
+```bash
+nereus whoami
+```
+
+``` { .text .output title="output" }
+ana-silva (nereus-users)
+User: core/users/ana
+Organizations: acme (teams administrators, web)
+```
+
+A User in no team yet, with no role that creates an Organization.
+
+```bash
+nereus whoami
+```
+
+``` { .text .output title="output" }
+bruno (nereus-users)
+User: core/users/bruno
+Organizations: none yet
+
+You belong to no Organization, and no role of yours creates one: pass your User name, bruno, to an administrator, who adds you to a team.
+
+Next steps:
+
+  nereus status
+```
+
+A binding gives the User create on tenancy/organizations.
+
+```bash
+nereus whoami
+```
+
+``` { .text .output title="output" }
+carla (nereus-users)
+User: core/users/carla
+Organizations: none yet
+
+You belong to no Organization, and you may create one.
+
+Next steps:
+
+  nereus org create <name>
 ```
 
 ### app-register

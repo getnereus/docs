@@ -380,6 +380,94 @@ slides:
 
         **O `--output json` (ou `yaml`) é o contrato estável** do `GET /v1/status` da API do Nereus e da ferramenta `status` do seu `/mcp`: `{"installation", "registry", "items": [{"reef", "nereid", "reefs", "version", "status", "reason", "createdAt", "icon"}]}` (`icon`: o ícone do Reef no portal, ou null, #1773; `reefs`: todo Reef que a Nereid da linha serve, para o portal desenhar um card por Nereid, #2416). Com login ligado, ele precisa do `nereus login`.
 
+  - name: status-organizations
+    act: status
+    topic: "status"
+    status: built
+    message: "A person in no Organization reads it under the table"
+    accent: "in no Organization"
+    terminal:
+      steps:
+        - comment: "A User in an Organization: the table alone"
+          run: "nereus status"
+          output: |-
+            REEF            NEREID      VERSION  STATUS  AGE
+            authentication  keycloak    0.1.0    Ready   2m
+            core            core        0.1.0    Ready   4m
+                            thetis      0.1.0    Ready   4m
+            release         flux        0.1.0    Ready   3m
+            secrets         openbao     0.1.0    Ready   4m
+            tenancy         -           -        Ready   4m
+
+            Registry  localhost:5111
+        - comment: "A User in no team yet, with no role that creates an Organization"
+          run: "nereus status"
+          output: |-
+            REEF            NEREID      VERSION  STATUS  AGE
+            authentication  keycloak    0.1.0    Ready   2m
+            core            core        0.1.0    Ready   4m
+                            thetis      0.1.0    Ready   4m
+            release         flux        0.1.0    Ready   3m
+            secrets         openbao     0.1.0    Ready   4m
+            tenancy         -           -        Ready   4m
+
+            Registry  localhost:5111
+
+            Organizations: none yet
+
+            You belong to no Organization, and no role of yours creates one: pass your User name, bruno, to an administrator, who adds you to a team.
+
+            Next steps:
+
+              nereus whoami
+    dependsOn: [status]
+    notes: |-
+      **`nereus status` asks `GET /v1/me` after its table** (#2886, spec 0017): a person whose User sits in no Organization reads `Organizations: none yet` and the next step their role allows, as [nereus whoami](reefs/authentication.html#whoami-organizations) says it; a binding that gives `create` on `tenancy/organizations` offers `nereus org create <name>`, and a can-i that does not answer says it could not check and points at `nereus doctor`. Anyone in an Organization, with no User, or an API that does not answer reads the table alone.
+
+      **The data forms never change:** `--output json` (or `yaml`) stays the contract of `GET /v1/status`, and asks nothing of `/v1/me`.
+    pt:
+      topic: "status"
+      message: "Quem não está em nenhuma Organization lê isso abaixo da tabela"
+      accent: "em nenhuma Organization"
+      terminal:
+        steps:
+          - comment: "Um User numa Organization: só a tabela"
+            run: "nereus status"
+            output: |-
+              REEF            NEREID      VERSION  STATUS  AGE
+              authentication  keycloak    0.1.0    Ready   2m
+              core            core        0.1.0    Ready   4m
+                              thetis      0.1.0    Ready   4m
+              release         flux        0.1.0    Ready   3m
+              secrets         openbao     0.1.0    Ready   4m
+              tenancy         -           -        Ready   4m
+
+              Registry  localhost:5111
+          - comment: "Um User ainda sem time, sem role que crie uma Organization"
+            run: "nereus status"
+            output: |-
+              REEF            NEREID      VERSION  STATUS  AGE
+              authentication  keycloak    0.1.0    Ready   2m
+              core            core        0.1.0    Ready   4m
+                              thetis      0.1.0    Ready   4m
+              release         flux        0.1.0    Ready   3m
+              secrets         openbao     0.1.0    Ready   4m
+              tenancy         -           -        Ready   4m
+
+              Registry  localhost:5111
+
+              Organizations: none yet
+
+              You belong to no Organization, and no role of yours creates one: pass your User name, bruno, to an administrator, who adds you to a team.
+
+              Next steps:
+
+                nereus whoami
+      notes: |-
+        **O `nereus status` pergunta ao `GET /v1/me` depois da tabela** (#2886, spec 0017): quem tem um User fora de qualquer Organization lê `Organizations: none yet` e o próximo passo que o seu role permite, como o [nereus whoami](reefs/authentication.html#whoami-organizations) o diz; um binding que dá `create` em `tenancy/organizations` oferece `nereus org create <name>`, e um can-i que não responde diz que não pôde conferir e aponta o `nereus doctor`. Quem está numa Organization, quem não tem User, ou uma API que não responde, lê só a tabela.
+
+        **As formas de dados nunca mudam:** o `--output json` (ou `yaml`) continua o contrato do `GET /v1/status`, e não pergunta nada ao `/v1/me`.
+
   - name: doctor
     act: doctor
     topic: "doctor"

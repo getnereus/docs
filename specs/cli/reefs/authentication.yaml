@@ -213,6 +213,92 @@ slides:
 
         **Um token expirado, ou de outro issuer, é recusado** com `Not logged in` e o comando para entrar de novo.
 
+  - name: whoami-organizations
+    act: session
+    topic: "whoami"
+    status: built
+    message: "whoami lists your Organizations, or says you have none yet"
+    accent: "none yet"
+    terminal:
+      steps:
+        - comment: "A User in two teams of one Organization"
+          run: "nereus whoami"
+          output: |-
+            ana-silva (nereus-users)
+            User: core/users/ana
+            Organizations: acme (teams administrators, web)
+        - comment: "A User in no team yet, with no role that creates an Organization"
+          run: "nereus whoami"
+          reference: true
+          output: |-
+            bruno (nereus-users)
+            User: core/users/bruno
+            Organizations: none yet
+
+            You belong to no Organization, and no role of yours creates one: pass your User name, bruno, to an administrator, who adds you to a team.
+
+            Next steps:
+
+              nereus status
+        - comment: "A binding gives the User create on tenancy/organizations"
+          run: "nereus whoami"
+          reference: true
+          output: |-
+            carla (nereus-users)
+            User: core/users/carla
+            Organizations: none yet
+
+            You belong to no Organization, and you may create one.
+
+            Next steps:
+
+              nereus org create <name>
+    dependsOn: [whoami]
+    notes: |-
+      **`GET /v1/me` lists the person's own Organizations** (#2886, spec 0017): each Organization one of their teams sits in, by its id and its NAME, with those teams; readable with no permission, nothing about anyone else. `--output json` prints it as `organizations: [{id, name, teams}]`.
+
+      **With none, the next step follows the person's role:** creating an Organization is a right a binding gives (owner, 2026-12-10), so whoami asks `can-i create tenancy/organizations` and offers `nereus org create`, or names the User to pass to an administrator, never the e-mail; a can-i that does not answer says it could not check. `nereus status` says the same after its table.
+    pt:
+      topic: "whoami"
+      message: "O whoami lista as suas Organizations, ou diz que ainda não há nenhuma"
+      accent: "ainda não há nenhuma"
+      terminal:
+        steps:
+          - comment: "Um User em dois times de uma Organization"
+            run: "nereus whoami"
+            output: |-
+              ana-silva (nereus-users)
+              User: core/users/ana
+              Organizations: acme (teams administrators, web)
+          - comment: "Um User ainda sem time, sem role que crie uma Organization"
+            run: "nereus whoami"
+            output: |-
+              bruno (nereus-users)
+              User: core/users/bruno
+              Organizations: none yet
+
+              You belong to no Organization, and no role of yours creates one: pass your User name, bruno, to an administrator, who adds you to a team.
+
+              Next steps:
+
+                nereus status
+          - comment: "Um binding dá ao User create em tenancy/organizations"
+            run: "nereus whoami"
+            output: |-
+              carla (nereus-users)
+              User: core/users/carla
+              Organizations: none yet
+
+              You belong to no Organization, and you may create one.
+
+              Next steps:
+
+                nereus org create <name>
+      notes: |-
+        **O `GET /v1/me` lista as Organizations da própria pessoa** (#2886, spec 0017): cada Organization onde um time dela está, pelo id e pelo NAME, com esses times; legível sem permissão, nada sobre outra pessoa. `--output json` o imprime como `organizations: [{id, name, teams}]`.
+
+        **Sem nenhuma, o próximo passo segue o role da pessoa:** criar uma Organization é um direito que um binding dá (dono, 2026-12-10), então o whoami pergunta `can-i create tenancy/organizations` e oferece `nereus org create`, ou nomeia o User para passar a um administrador, nunca o e-mail; um can-i que não responde diz que não pôde conferir. O `nereus status` diz o mesmo depois da tabela.
+
   - name: app-mandate
     act: platform
     topic: "mandate"

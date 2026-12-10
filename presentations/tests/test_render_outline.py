@@ -280,6 +280,15 @@ def test_stepwise_is_a_boolean_on_a_step_with_output():
   assert "run: terminal step 1: stepwise is true or false" in errors(changed)
 
 
+def test_reference_is_a_boolean():
+  """#2886: `reference: true` puts a step on the Reef's reference page (scripts/docs/reef-reference)."""
+  changed = outline()
+  changed["slides"][2]["terminal"]["steps"][0]["reference"] = "yes"
+  assert "run: terminal step 1: reference is true or false" in errors(changed)
+  changed["slides"][2]["terminal"]["steps"][0]["reference"] = True
+  assert not [error for error in errors(changed) if "reference" in error]
+
+
 def test_commands_are_typed_and_outputs_shown_with_a_blank_line_between():
   markup = ro.render_terminal(outline()["slides"][2]["terminal"])
   groups = re.findall(r"<span class='grp (cmd|out)'>", markup)

@@ -3372,6 +3372,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#whoami-organizations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        whoami-organizations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#app-register" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8145,6 +8156,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#whoami-organizations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        whoami-organizations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#app-register" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8220,6 +8242,8 @@
   Logging out ends the session at the identity provider too</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#whoami"><code>nereus whoami</code></a><br>
   The Nereus API says who you are</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#whoami-organizations"><code>nereus whoami</code></a><br>
+  whoami lists your Organizations, or says you have none yet</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#app-register"><code>nereus authentication app-register</code></a><br>
   With no App yet, the Nereid creates it in the browser</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#token-create"><code>nereus authentication token create catalog</code></a><br>
@@ -8285,6 +8309,40 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>whoami
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ana-silva (nereus-admins, nereus-users)
+</code></pre></div>
+<h3 id="whoami-organizations">whoami-organizations<a class="headerlink" href="#whoami-organizations" title="Permanent link">&para;</a></h3>
+<p>A User in two teams of one Organization.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>whoami
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ana-silva (nereus-users)
+User: core/users/ana
+Organizations: acme (teams administrators, web)
+</code></pre></div>
+<p>A User in no team yet, with no role that creates an Organization.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>whoami
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>bruno (nereus-users)
+User: core/users/bruno
+Organizations: none yet
+
+You belong to no Organization, and no role of yours creates one: pass your User name, bruno, to an administrator, who adds you to a team.
+
+Next steps:
+
+  nereus status
+</code></pre></div>
+<p>A binding gives the User create on tenancy/organizations.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>whoami
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>carla (nereus-users)
+User: core/users/carla
+Organizations: none yet
+
+You belong to no Organization, and you may create one.
+
+Next steps:
+
+  nereus org create &lt;name&gt;
 </code></pre></div>
 <h3 id="app-register">app-register<a class="headerlink" href="#app-register" title="Permanent link">&para;</a></h3>
 <p>An action the github Nereid publishes under the Reef.</p>

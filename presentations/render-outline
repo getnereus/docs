@@ -1426,6 +1426,8 @@ def terminal_errors(terminal):
     for option in step.get("options") or []:
       if not re.fullmatch(r"--[a-z][\w-]*( .+)?", str(option)):
         errors.append(f"terminal step {n}: '{option}' is not a long option")
+    if "reference" in step and not isinstance(step["reference"], bool):
+      errors.append(f"terminal step {n}: reference is true or false")
     if "stepwise" in step and not isinstance(step["stepwise"], bool):
       errors.append(f"terminal step {n}: stepwise is true or false")
     elif step.get("stepwise") and not step.get("output"):
