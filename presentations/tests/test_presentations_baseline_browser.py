@@ -81,3 +81,18 @@ def test_staff_matches_its_baseline(still_page, size, scheme):
     expect(page.locator(f"{element} .nk-item-head .nk-item-title")).to_contain_text("platform-day")
   page.wait_for_timeout(500)
   baseline.matches(page, baseline.split_name("presentations-staff", size, scheme))
+
+
+# A phone opens one item of each screen (#3037): every piece fits the window and its card, the tables included (#3036).
+ROWS = {"sessions": ("[data-role=session]", "platform-day"), "decks": ("[data-role=deck]", "storytelling"), "staff": ("[data-role=open]", "platform-day")}
+
+
+@pytest.mark.parametrize("screen", sorted(SCREENS))
+def test_a_phone_s_item_passes_neither_the_window_nor_its_cards(still_page, screen):
+  page, expect, element = shown(still_page, screen, (390, 844), "light")
+  row, name = ROWS[screen]
+  page.locator(f"{element} {row}").filter(has_text=name).first.click()
+  expect(page.locator(f"{element} .nk-pane-item")).to_be_visible()
+  expect(page.locator(f"{element} .nk-pane-list")).to_be_hidden()
+  expect(page.locator(f"{element} .nk-split")).not_to_have_attribute("data-loading", "")
+  baseline.assert_no_overflow(page)

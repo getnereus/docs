@@ -49,3 +49,17 @@ def test_devices_matches_its_baseline(still_page, monkeypatch, size, scheme):
   if size[0] >= 840:
     expect(screen.locator(".nk-item-head .nk-item-title")).to_be_visible()
   baseline.matches(page, baseline.split_name("profile-devices", size, scheme))
+
+
+def test_a_phone_s_device_passes_neither_the_window_nor_its_cards(still_page, monkeypatch):
+  """#3037: on a phone one device, opened from the profile's Devices, fits the window and its cards."""
+  opened, expect = still_page
+  item = profile.devices_tab(monkeypatch)
+  page = opened(profile.navigation.Stand([item, profile.APPROVALS], api=profile.API), (390, 844), "light", NOW)
+  page.locator("#tabs:not([hidden])").wait_for()
+  page.evaluate("location.hash = '#/profile/devices'")
+  screen = profile.screen(page)
+  screen.locator(".nk-pane-row").first.click()
+  expect(screen.locator(".nk-item-head .nk-item-title")).to_be_visible()
+  expect(screen.locator(".nk-pane-list")).to_be_hidden()
+  baseline.assert_no_overflow(page)

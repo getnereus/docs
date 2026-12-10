@@ -216,6 +216,118 @@ SHEETS = """() => {
 }"""
 
 
+# On a phone, every piece of the screen fits (#3037). OVERFLOW names each visible element, in the page and in its open
+# shadow roots, that passes the window's edges or its card's edges, unless a sideways box inside the window holds it, and
+# each sideways box inside a card that hides columns but stops inside the card's padding: a cut there reads as a clipped
+# table (#3036). A sideways box scrolls (overflow-x auto or scroll) and its height follows its content, as a table's
+# .nk-table-scroll or a row of chips does: computed styles cannot tell it from a pane that scrolls down (overflow-x: auto
+# makes overflow-y auto too), so the check asks the layout, growing a probe inside the box for a moment. A pane that scrolls
+# down holds nothing: a piece wider than the window makes it scroll sideways, the page's sideways scroll in all but name.
+# A box that clips (overflow hidden or clip) holds nothing either, but a line of text cut with an ellipsis.
+OVERFLOW = """() => {
+  const found = [];
+  const width = innerWidth;
+  const up = (element) => element.parentElement || (element.parentNode && element.parentNode.host) || null;
+  const name = (element) => {
+    const parts = [];
+    for (let at = element; at && parts.length < 4; at = up(at)) {
+      const classes = typeof at.className === "string" && at.className.trim() ? "." + at.className.trim().split(/\\s+/).join(".") : "";
+      parts.unshift(at.tagName.toLowerCase() + (at.id ? "#" + at.id : "") + classes);
+    }
+    return parts.join(" > ");
+  };
+  // Hidden: not drawn, inert, or inside a box of one pixel or less (the visually hidden text of a screen reader).
+  const shown = (element) => {
+    for (let at = element; at; at = up(at)) {
+      const style = getComputedStyle(at);
+      if (style.display === "none" || style.visibility === "hidden" || at.hasAttribute("inert")) return false;
+      const rect = at.getBoundingClientRect();
+      if (rect.width <= 1 && rect.height <= 1) return false;
+    }
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  };
+  const grows = new Map();
+  const sideways = (element) => {
+    if (!["auto", "scroll"].includes(getComputedStyle(element).overflowX)) return false;
+    if (!grows.has(element)) {
+      const before = element.clientHeight;
+      const probe = document.createElement("div");
+      probe.style.cssText = "display:block;height:64px;width:1px;margin:0;padding:0;border:0";
+      element.appendChild(probe);
+      const after = element.clientHeight;
+      probe.remove();
+      grows.set(element, after > before);
+    }
+    return grows.get(element);
+  };
+  const ellipsis = (element) => {
+    const style = getComputedStyle(element);
+    return ["hidden", "clip"].includes(style.overflowX) && style.textOverflow === "ellipsis";
+  };
+  const within = (element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.left >= -0.5 && rect.right <= width + 0.5;
+  };
+  // The nearest sideways box (or a line cut with an ellipsis) that holds the element; a fixed ancestor ends the search
+  // after it is tried, since nothing above it scrolls it.
+  const holder = (element) => {
+    for (let at = up(element); at; at = up(at)) {
+      if (sideways(at) || ellipsis(at)) return within(at) ? at : null;
+      if (getComputedStyle(at).position === "fixed") return null;
+    }
+    return null;
+  };
+  const cardOf = (element) => {
+    for (let at = up(element); at; at = up(at)) if (at.classList && at.classList.contains("nk-card")) return at;
+    return null;
+  };
+  const all = [];
+  const walk = (root) => {
+    for (const element of root.querySelectorAll("*")) {
+      all.push(element);
+      if (element.shadowRoot) walk(element.shadowRoot);
+    }
+  };
+  walk(document);
+  if (document.documentElement.scrollWidth > width) found.push(`the page scrolls sideways: ${document.documentElement.scrollWidth} px in a ${width} px window`);
+  for (const element of all) {
+    if (["SCRIPT", "STYLE", "LINK", "TEMPLATE", "HEAD", "META", "TITLE"].includes(element.tagName) || !shown(element)) continue;
+    const rect = element.getBoundingClientRect();
+    const held = holder(element);
+    if ((rect.right > width + 0.5 || rect.left < -0.5) && !held) {
+      found.push(`${name(element)} passes the window: ${Math.round(rect.left)} to ${Math.round(rect.right)} in ${width} px`);
+      continue;
+    }
+    const card = cardOf(element);
+    if (!card) continue;
+    const edge = card.getBoundingClientRect();
+    if ((rect.right > edge.right + 0.5 || rect.left < edge.left - 0.5) && !(held && card.contains(held))) {
+      found.push(`${name(element)} passes its card: ${Math.round(rect.left)} to ${Math.round(rect.right)} in ${Math.round(edge.left)} to ${Math.round(edge.right)}`);
+    }
+    if (sideways(element) && element.scrollWidth > element.clientWidth + 1) {
+      const style = getComputedStyle(card);
+      const left = edge.left + parseFloat(style.borderLeftWidth), right = edge.right - parseFloat(style.borderRightWidth);
+      if (Math.abs(rect.left - left) > 1 || Math.abs(rect.right - right) > 1) {
+        found.push(`${name(element)} cuts its columns inside its card's padding: ${Math.round(rect.left)} to ${Math.round(rect.right)}, the card's edges ${Math.round(left)} to ${Math.round(right)}`);
+      }
+    }
+  }
+  return found;
+}"""
+
+
+def overflow_offenders(page):
+  """Each piece of the screen that passes the window or its card, named (OVERFLOW)."""
+  return page.evaluate(OVERFLOW)
+
+
+def assert_no_overflow(page):
+  """Fails, naming each piece, when a piece of the screen passes the window or its card."""
+  found = overflow_offenders(page)
+  assert not found, "at {}x{} a piece does not fit:\n  ".format(page.viewport_size["width"], page.viewport_size["height"]) + "\n  ".join(found)
+
+
 def split_name(screen, size, scheme):
   """A baseline's name: <screen>-390x844-<scheme> on a phone, <screen>-desktop-<width>x<height>-<scheme> from 600 px."""
   width, height = size
@@ -234,6 +346,9 @@ def matches(page, name):
   # #2954), the web fonts (none today, system-ui), then two frames so the last render is painted.
   page.evaluate(SHEETS)
   page.evaluate("document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))")
+  # A phone's picture is also checked for a piece wider than the window or its card (#3037).
+  if page.viewport_size["width"] < 600:
+    assert_no_overflow(page)
   data = page.screenshot(animations="disabled", caret="hide", scale="css")
   baseline = BASELINES / f"{name}.png"
   actual_path, diff_path = BASELINES / f"{name}.actual.png", BASELINES / f"{name}.diff.png"
@@ -290,3 +405,14 @@ def test_history_matches_its_baseline(approvals_page, scheme):
   expect(screen.locator(".row[data-name=load-create-0003]")).to_be_visible()
   expect(screen.locator(".nk-chip .nk-chip-count")).to_have_count(4)
   matches(page, f"approvals-history-390x844-{scheme}")
+
+
+def test_a_phone_s_request_passes_neither_the_window_nor_its_cards(approvals_page):
+  """#3037: on a phone one request, opened from the list, fits the window and its cards."""
+  opened, expect = approvals_page
+  page = opened("light")
+  screen = page.locator("nereus-approvals")
+  screen.locator(".row[data-name=qa-create-91c2]").click()
+  expect(screen.locator(".nk-item-head")).to_be_visible()
+  expect(screen.locator(".nk-pane-list")).to_be_hidden()
+  assert_no_overflow(page)

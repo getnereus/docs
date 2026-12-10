@@ -391,3 +391,15 @@ def test_settings_open_the_first_item_off_and_live_updates_off_reach_days_off_an
   expect(screen.locator(".nk-split")).to_have_attribute("data-density", "compact")
   expect(screen.locator(".nk-pane-row[aria-current=true]")).to_have_count(0)
   expect(screen.locator("#nothing")).to_be_visible()
+
+
+def test_a_phone_s_day_off_passes_neither_the_window_nor_its_cards(usage_shell):
+  """#3037: on a phone one day off, opened from Days off, fits the window and its cards."""
+  opened, expect = usage_shell
+  page = opened(390, 844)
+  page.locator("#reef-tabs [data-own=off]").click()
+  page.locator("nereus-usage .nk-pane-row").filter(has_text="Saturday").click()
+  expect(page.locator("nereus-usage .nk-item-title > span:first-child")).to_have_text("Saturday")
+  expect(page.locator("nereus-usage .nk-pane-list")).to_be_hidden()
+  settled(page)
+  baseline.assert_no_overflow(page)

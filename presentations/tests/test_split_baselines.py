@@ -2,6 +2,7 @@
 (scripts/checks/frame-ratchet) finds in a frame of the kit is named here with its baseline, and each baseline has its four
 PNGs in baselines/: 1440 x 900 and 390 x 844, in light and in dark. A new screen on the Split fails here until it gets a
 baseline test of its own beside the others (docs/agent/decks.md, Screenshot baselines). No browser: it reads the files."""
+import ast
 import importlib.machinery
 import importlib.util
 import pathlib
@@ -47,3 +48,50 @@ def test_every_screen_on_the_split_is_named_with_its_baseline():
 def test_a_screen_s_baseline_has_both_sizes_in_both_schemes(name):
   missing = [f"{name}-{form}.png" for form in FORMS if not (BASELINES / f"{name}-{form}.png").is_file()]
   assert not missing, f"no baseline {missing} in {BASELINES}: its test writes them with NEREUS_UPDATE_BASELINES=1 (docs/agent/decks.md)"
+
+
+
+# Where each screen on the Split opens an item on a phone and checks that every piece fits (#3037), as <file>::<test>, or
+# why it has none. Keyed like SCREENS, so a new screen on the Split names its test here too.
+ITEMS_ON_A_PHONE = {
+  f"{PORTAL}#status": "test_portal_lists_baseline_browser.py::test_a_nereid_s_screen_matches_its_baseline",
+  f"{PORTAL}#environments": "test_portal_lists_baseline_browser.py::test_a_phone_s_environment_passes_neither_the_window_nor_its_cards",
+  f"{PORTAL}#settings": "test_settings_baseline_browser.py::test_a_phone_s_setting_passes_neither_the_window_nor_its_cards",
+  f"{PORTAL}#workload": "one workload of an Environment, a single pane with no list of its own and no baseline",
+  "controllers/openfga/ui/approvals.js": "test_approvals_baseline_browser.py::test_a_phone_s_request_passes_neither_the_window_nor_its_cards",
+  "controllers/leagore/ui/drive.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",
+  "controllers/leagore/ui/decks.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",
+  "controllers/leagore/ui/staff.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",
+  "controllers/reference/ui/usage.js": "test_usage_shell_browser.py::test_a_phone_s_day_off_passes_neither_the_window_nor_its_cards",
+  "controllers/webpush/ui/device-list.js": "test_profile_baseline_browser.py::test_a_phone_s_device_passes_neither_the_window_nor_its_cards",
+  "controllers/webpush/ui/devices.js": "Settings' Notifications tab: the deck tests have no stand-in for its preferences routes yet",
+}
+CHECKS = {"assert_no_overflow", "matches"}
+
+
+def called(function):
+  """The names a function calls, as name() or module.name()."""
+  return {node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
+          for node in ast.walk(function) if isinstance(node, ast.Call)}
+
+
+def function_of(test_file, name):
+  tree = ast.parse((HERE / test_file).read_text())
+  return next((node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name), None)
+
+
+def test_the_comparison_checks_on_a_phone_that_every_piece_fits():
+  """#3037: matches(), the comparison every baseline goes through, calls assert_no_overflow, which runs OVERFLOW."""
+  assert "assert_no_overflow" in called(function_of("test_approvals_baseline_browser.py", "matches"))
+  assert "overflow_offenders" in called(function_of("test_approvals_baseline_browser.py", "assert_no_overflow"))
+
+
+def test_every_screen_on_the_split_opens_an_item_on_a_phone_and_checks_it():
+  assert set(ITEMS_ON_A_PHONE) == set(SCREENS), "a screen on the Split names the test that opens its item on a phone, or why it has none"
+  for screen, test in ITEMS_ON_A_PHONE.items():
+    if "::" not in test:
+      continue
+    test_file, name = test.split("::")
+    function = function_of(test_file, name)
+    assert function is not None, f"{screen}: no {name} in {test_file}"
+    assert called(function) & CHECKS, f"{screen}: {name} checks nothing with assert_no_overflow"

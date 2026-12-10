@@ -137,3 +137,13 @@ def test_the_environments_list_matches_its_baseline(lists_page, size, scheme):
     expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
     expect(page.locator("#wl-title")).to_be_visible()
   baseline.matches(page, name_of("environments-list", size, scheme))
+
+
+def test_a_phone_s_environment_passes_neither_the_window_nor_its_cards(lists_page):
+  """#3037: on a phone the Environment's item, its Workloads' table included (#3036), fits the window and its cards."""
+  opened, expect = lists_page
+  page = navigation.environments(navigation.home(opened((390, 844), "light", api=environments_api())))
+  page.locator("#env-attention a.nk-pane-row", has_text="shop-dev").click()
+  expect(page.locator("#wl-table tbody tr")).to_have_count(4)
+  expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
+  baseline.assert_no_overflow(page)
