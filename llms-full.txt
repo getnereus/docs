@@ -10339,7 +10339,7 @@ Another element with widths of its own, such as Usage's board, gets them from `m
 | Item's body | `.nk-item-body`: `.nk-item-main` and `.nk-side` |
 | Card | `.nk-card` with a `.nk-card-title` |
 | Tiles | `.nk-tiles > .nk-tile`: `.nk-tile-label`, `.nk-tile-value`, an optional `.nk-tile-note` and `.nk-meter > .nk-meter-fill` (`data-level` `warning` or `error`) |
-| Table | `.nk-table` inside `.nk-table-scroll`, with `.nk-table-link` and `.nk-table-note`: a piece inside a card, never a frame |
+| Table | `.nk-table` inside `.nk-table-scroll`, with `.nk-table-link` and `.nk-table-note`: a piece inside a card, never a frame. In a card the box reaches the card's edges, scrolls sideways with a shade at a hidden edge, and is a named region with `tabindex="0"` (#3036) |
 | Pairs | `dl.nk-pairs`: `dt` at the left, `dd` at the right |
 | Nothing chosen | `.nk-nothing`: `.nk-nothing-icon`, an `h2`, one sentence and up to three `.nk-tile` with the list's numbers |
 
