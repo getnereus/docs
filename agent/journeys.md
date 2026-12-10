@@ -24,6 +24,8 @@ When a session works on a journey, it opens with one line of the journey's progr
 
 The count comes from `scripts/board/queue journey <n>` (the closed sub-issues over all of them), never from the agent's own count; the agent writes only the description. The detail per issue comes only when the owner asks for it.
 
+A journey's log (what happened and when, outside git) is written only through `scripts/journey/log <n> "<text>"`, which stamps each line with the clock's time in America/Sao_Paulo, never a time the agent writes (#3044); `--file` adds a longer block, `--path` prints where the log lives.
+
 ## Measuring it
 
 Whether journeys cut the owner's decisions is measured by a script, never by an agent remembering: the 🔴 items asked and answered, the 🟠 items reported, how long a 🔴 waited, the steps closed, sent through `nereus metrics send journeys` (ADR 0025, #1566). The owner sees the open items and each journey's progress on the portal's decisions inbox (#1563).
