@@ -16,7 +16,7 @@ The first dive of the first version, a recorded conversation where the owner let
 
 | The first version (2026-10-26) | Now (spec 0017, #2884) |
 |---|---|
-| `--to <email>`, an invitation for one e-mail | No e-mail, no `spec.to`: whoever opens the link and signs in accepts it. `--domain` narrows the verified e-mail that may. |
+| `--to <email>`, an invitation for one e-mail | No e-mail, no `spec.to`: whoever opens the link and signs in accepts it. `--domain` narrows the verified e-mail that may. Since #3122 an optional `--email` (`spec.email`) makes it one person's: only a sign-in of that e-mail accepts it, and `googleSignup=invite` lets that e-mail sign in with Google while it is pending; nothing is sent, and the e-mail is shown masked (spec 0017, "Sign-up follows the instance's setting"). |
 | The invitation lets a person into the instance | It lands in one team (`--team`, `--project`, `--organization`); the Organization and the Project follow from the team's owner. |
 | `--invitation-expires` defaults to `5m` | `7d`, at most `30d`: a teammate's link travels by chat. `5m` keeps the dive. |
 | `--access-expires` defaults to `24h`, written on the User (`spec.accessExpiresAt`) | Opt-in, none by default; it ends the `Member` (`spec.expiresAt`), never the User: an invitation into one team cannot cut a person's other teams. |
@@ -127,6 +127,7 @@ status:
 | `spec.owner` | the API | The team's owner: the node the invitation is asked on. |
 | `spec.position` | the API, from the CLI | The position on the `Member`; absent for most. |
 | `spec.domain` | the API, from the CLI | The domain the verified e-mail must be of; absent for an open invitation. |
+| `spec.email` | the API, from the CLI (`--email`, #3122) | The one e-mail that may accept, in lower case; absent for most invitations. Answered masked (`d***@example.com`), never whole. |
 | `spec.domains` | the API, from the Mandate | With no `spec.domain`: the authentication Mandate's `allowedDomains` at create, which the acceptance holds. |
 | `spec.expiresAt` | the API, from `--invitation-expires` | When the link stops working. |
 | `spec.accessExpires` | the API, from `--access-expires` | The membership's length, as given; absent, it lasts. |

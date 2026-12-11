@@ -13,6 +13,8 @@ Installing the real tools makes a check slow, so the everyday checks use none (o
 | Contract | a tool's Nereid against a fake of its tool's API, no cluster | `make contract NEREID=<name>` (`openbao` today, #1422) | only when the owner asks |
 | Integration | the real tools together: `make scene`, `make scene-idp`, `make scene-helm`, each Reef's scene (`make help` marks them) | `make scene-<name>` | only on the owner's word |
 
+A scene is an end-to-end test, with the real tools (or a reference Nereid in their place) on a throwaway k3d cluster, written as the sequence of commands a person types. The name comes from the section "The scene that ends the slice" of [spec 0001](../specs/0001-first-slice.md) (2026-10-17), and `make scene` took its name from it the same day.
+
 A Reef a tool serves joins the core once it has a reference Nereid (#1502); until then its scene stays whole as integration. A release branch runs `make scene-core FROM=ghcr` (#1464).
 
 ## Before a PR
@@ -20,6 +22,19 @@ A Reef a tool serves joins the core once it has a reference Nereid (#1502); unti
 Run what `scripts/checks/which` prints (#1378), all locally:
 
 - **The order, scenes last** (owner, 2026-12-10, #2267): `make checks` first, then the reviews (the Fable review and the security review) and their fixes, and the scenes `which` names once, at the end, on the final head. A scene run before a review that asks for a fix is run again: on 2026-12-10 three PRs paid a whole gate twice that way. A fix after the scenes needs them again only when it changes a path their row in `scripts/checks/paths` names.
+
+- **A batch, the scenes once for several branches** (owner, 2026-12-11, #2272): a step whose scenes go to a batch runs no `make checks` or scene of its own; it is pushed, and `scripts/merge/batch <branch>...` builds `origin/main` plus every branch in order (a generated file of `scripts/merge/generated`, a CLI deck or a Reef's reference page, rendered again, never merged; a branch that conflicts elsewhere leaves the batch), runs `make lint` and `make docs-build` first (seconds each, the steps that failed whole batches: a failure there is red at once, #3148), then `make checks` and the scenes `which` names for the whole batch at once, each through `heavy-run`, a failed scene once more, and on green merges each branch on the exact tree it tested, opening its PR when it has none. Red merges nothing, and each branch goes back to its own gate. `--dry-run` prints the plan only. A stopped batch forwards the stop to the targets running and waits for their cleanup (a scene deletes its clusters) before it removes its staging worktree (#3150). Every branch still gets the Fable review and the security review before it merges (owner, 2026-12-11): `--hold` runs the gate while the reviews run and merges nothing; on green it records the tested tree, each branch's sha and tree and the checks' report in the clone's git folder. When no review asked for a fix, `--tested <tree>` merges with no new gate only what that record holds: the same branches in the same order, on the same main, with the same shas (after a partial merge, the branches still to merge alone); anything else runs the gate again.
+
+  ```console
+  $ scripts/merge/batch --dry-run feat/3139-scene-paths fix/3081-can-i-node-id
+  staging: origin/main 653263f5 in /home/<user>/git/getnereus/nereus-batch-20261211-105754
+    + feat/3139-scene-paths: 1 commits
+    + fix/3081-can-i-node-id: 2 commits
+  which: make checks, make scene-core
+  dry run: nothing run, pushed or merged
+  ```
+
+- **The owner's standing word for the batch** (owner, 2026-12-11): `make scene` and `make scene-idp` run in a batch of `scripts/merge/batch` without asking; any other integration scene a batch needs waits for the owner, and the batch merges nothing (exit 3). Removing this line revokes the word.
 
 - **Markdown files only:** `make docs-build` alone (owner, 2026-11-23: no test reads them).
 - **Anything else:** `make checks`: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet, css-floor, removed-selectors (a data-role, id or class the change removes from the UI while a scene or a browser test still uses it, #3039), mcp-coverage and denylist. It runs `make docs-lint` first and stops there when it fails, so a lint of seconds never costs a whole run (#3038).

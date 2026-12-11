@@ -8113,12 +8113,28 @@
 </tr>
 </tbody>
 </table>
+<p>A scene is an end-to-end test, with the real tools (or a reference Nereid in their place) on a throwaway k3d cluster, written as the sequence of commands a person types. The name comes from the section "The scene that ends the slice" of <a href="../../specs/0001-first-slice/">spec 0001</a> (2026-10-17), and <code>make scene</code> took its name from it the same day.</p>
 <p>A Reef a tool serves joins the core once it has a reference Nereid (#1502); until then its scene stays whole as integration. A release branch runs <code>make scene-core FROM=ghcr</code> (#1464).</p>
 <h2 id="before-a-pr">Before a PR<a class="headerlink" href="#before-a-pr" title="Permanent link">&para;</a></h2>
 <p>Run what <code>scripts/checks/which</code> prints (#1378), all locally:</p>
 <ul>
 <li>
 <p><strong>The order, scenes last</strong> (owner, 2026-12-10, #2267): <code>make checks</code> first, then the reviews (the Fable review and the security review) and their fixes, and the scenes <code>which</code> names once, at the end, on the final head. A scene run before a review that asks for a fix is run again: on 2026-12-10 three PRs paid a whole gate twice that way. A fix after the scenes needs them again only when it changes a path their row in <code>scripts/checks/paths</code> names.</p>
+</li>
+<li>
+<p><strong>A batch, the scenes once for several branches</strong> (owner, 2026-12-11, #2272): a step whose scenes go to a batch runs no <code>make checks</code> or scene of its own; it is pushed, and <code>scripts/merge/batch &lt;branch&gt;...</code> builds <code>origin/main</code> plus every branch in order (a generated file of <code>scripts/merge/generated</code>, a CLI deck or a Reef's reference page, rendered again, never merged; a branch that conflicts elsewhere leaves the batch), runs <code>make lint</code> and <code>make docs-build</code> first (seconds each, the steps that failed whole batches: a failure there is red at once, #3148), then <code>make checks</code> and the scenes <code>which</code> names for the whole batch at once, each through <code>heavy-run</code>, a failed scene once more, and on green merges each branch on the exact tree it tested, opening its PR when it has none. Red merges nothing, and each branch goes back to its own gate. <code>--dry-run</code> prints the plan only. A stopped batch forwards the stop to the targets running and waits for their cleanup (a scene deletes its clusters) before it removes its staging worktree (#3150). Every branch still gets the Fable review and the security review before it merges (owner, 2026-12-11): <code>--hold</code> runs the gate while the reviews run and merges nothing; on green it records the tested tree, each branch's sha and tree and the checks' report in the clone's git folder. When no review asked for a fix, <code>--tested &lt;tree&gt;</code> merges with no new gate only what that record holds: the same branches in the same order, on the same main, with the same shas (after a partial merge, the branches still to merge alone); anything else runs the gate again.</p>
+</li>
+</ul>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>scripts/merge/batch<span class="w"> </span>--dry-run<span class="w"> </span>feat/3139-scene-paths<span class="w"> </span>fix/3081-can-i-node-id
+<span class="go">staging: origin/main 653263f5 in /home/&lt;user&gt;/git/getnereus/nereus-batch-20261211-105754</span>
+<span class="go">  + feat/3139-scene-paths: 1 commits</span>
+<span class="go">  + fix/3081-can-i-node-id: 2 commits</span>
+<span class="go">which: make checks, make scene-core</span>
+<span class="go">dry run: nothing run, pushed or merged</span>
+</code></pre></div>
+<ul>
+<li>
+<p><strong>The owner's standing word for the batch</strong> (owner, 2026-12-11): <code>make scene</code> and <code>make scene-idp</code> run in a batch of <code>scripts/merge/batch</code> without asking; any other integration scene a batch needs waits for the owner, and the batch merges nothing (exit 3). Removing this line revokes the word.</p>
 </li>
 <li>
 <p><strong>Markdown files only:</strong> <code>make docs-build</code> alone (owner, 2026-11-23: no test reads them).</p>

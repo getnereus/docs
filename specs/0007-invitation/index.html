@@ -8223,7 +8223,7 @@
 <tbody>
 <tr>
 <td><code>--to &lt;email&gt;</code>, an invitation for one e-mail</td>
-<td>No e-mail, no <code>spec.to</code>: whoever opens the link and signs in accepts it. <code>--domain</code> narrows the verified e-mail that may.</td>
+<td>No e-mail, no <code>spec.to</code>: whoever opens the link and signs in accepts it. <code>--domain</code> narrows the verified e-mail that may. Since #3122 an optional <code>--email</code> (<code>spec.email</code>) makes it one person's: only a sign-in of that e-mail accepts it, and <code>googleSignup=invite</code> lets that e-mail sign in with Google while it is pending; nothing is sent, and the e-mail is shown masked (spec 0017, "Sign-up follows the instance's setting").</td>
 </tr>
 <tr>
 <td>The invitation lets a person into the instance</td>
@@ -8415,6 +8415,11 @@ Next steps:
 <td><code>spec.domain</code></td>
 <td>the API, from the CLI</td>
 <td>The domain the verified e-mail must be of; absent for an open invitation.</td>
+</tr>
+<tr>
+<td><code>spec.email</code></td>
+<td>the API, from the CLI (<code>--email</code>, #3122)</td>
+<td>The one e-mail that may accept, in lower case; absent for most invitations. Answered masked (<code>d***@example.com</code>), never whole.</td>
 </tr>
 <tr>
 <td><code>spec.domains</code></td>

@@ -15,6 +15,7 @@ Every command of the first slice: teams on the tenancy tree, their members and p
 - [`nereus teams member delete bruno`](../../specs/cli/reefs/teams.html#member-delete) Bruno leaves the team
 - [`nereus teams leave payments`](../../specs/cli/reefs/teams.html#team-leave) Ana leaves the team herself
 - [`nereus teams leave administrators`](../../specs/cli/reefs/teams.html#last-administrator) The last administrator stays
+- [`nereus teams member apply`](../../specs/cli/reefs/teams.html#last-administrator-expiry) An expiresAt never takes the last administrator
 - [`nereus teams apply`](../../specs/cli/reefs/teams.html#team-apply) A file of teams and members, applied again with no change
 - [`nereus teams get payments`](../../specs/cli/reefs/teams.html#team-onboarded) A new Project's team comes with its tech lead
 - [`nereus teams create payments-oncall`](../../specs/cli/reefs/teams.html#team-second) A second team on the Project, such as its on-call
@@ -52,7 +53,9 @@ nereus teams create payments \
 
 Next steps:
 
-  nereus teams member create <user> --team payments
+  nereus authorization binding create payments --role <role> --team payments --project payments
+  nereus invitation create --team payments --project payments
+  nereus teams member create <user> --team payments --project payments
 ```
 
 ### team-missing-owner
@@ -196,6 +199,21 @@ nereus teams leave administrators
   Nothing was changed.
 ```
 
+### last-administrator-expiry
+
+ana.yaml gives ana, the only administrator with no expiresAt, one.
+
+```bash
+nereus teams member apply \
+  --from-file ana.yaml
+```
+
+``` { .text .output title="output" }
+✗ teams/teams/administrators/members/ana: ana is the last administrator of organization/acme with no expiresAt, and the access of the others ends on its own. An Organization keeps at least one administrator: add one with no expiresAt first, then give this one an expiresAt:
+  nereus teams member create <user> --team administrators --owner organization/acme
+  Nothing was changed.
+```
+
 ### team-apply
 
 Teams first, then their members.
@@ -231,7 +249,7 @@ ana     tech-lead  core/users/ana
 
 Next steps:
 
-  nereus authorization binding create <name> --role <role> --team payments --owner project/acme/payments
+  nereus authorization binding create payments --role <role> --team payments --project payments
 ```
 
 ### team-second
@@ -248,7 +266,9 @@ nereus teams create payments-oncall \
 
 Next steps:
 
-  nereus teams member create <user> --team payments-oncall
+  nereus authorization binding create payments-oncall --role <role> --team payments-oncall --project payments
+  nereus invitation create --team payments-oncall --project payments
+  nereus teams member create <user> --team payments-oncall --project payments
 ```
 
 ### team-ambiguous
@@ -263,4 +283,5 @@ nereus teams member create ana \
 ``` { .text .output title="output" }
 ✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
   nereus teams member create ana --team payments --project <project>
+  Nothing was changed.
 ```

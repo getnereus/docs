@@ -8006,6 +8006,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sign-up-follows-the-instances-setting-owner-2026-12-10-and-2026-12-11-3122" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sign-up follows the instance's setting (owner, 2026-12-10 and 2026-12-11; #3122)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#accepting-by-a-person-who-already-has-a-user" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8186,7 +8197,7 @@
 
 <h1 id="0017-user-onboarding-from-an-invitation-or-from-no-organization-to-a-working-team-the-same-on-the-cli-the-phone-and-the-desktop">0017. User onboarding: from an invitation, or from no Organization, to a working team, the same on the CLI, the phone and the desktop<a class="headerlink" href="#0017-user-onboarding-from-an-invitation-or-from-no-organization-to-a-working-team-the-same-on-the-cli-the-phone-and-the-desktop" title="Permanent link">&para;</a></h1>
 <p><strong>Status:</strong> Proposed (2026-12-07)</p>
-<p>From the owner's session of 2026-12-07 (the journey of user onboarding). It amends spec 0007 (invitation): the invitation now names where the person lands (an Organization, a Project, a team), carries no e-mail, and grants a lasting access by default.</p>
+<p>From the owner's session of 2026-12-07 (the journey of user onboarding). It amends spec 0007 (invitation): the invitation now names where the person lands (an Organization, a Project, a team), its link carries no e-mail, and it grants a lasting access by default. Amended on 2026-12-11 (owner, #3122): an invitation may name one e-mail, kept in its spec alone, so sign-up can follow the instance's setting ("Sign-up follows the instance's setting" below).</p>
 <h2 id="intent">Intent<a class="headerlink" href="#intent" title="Permanent link">&para;</a></h2>
 <p>A person goes from "I have a link" or "I just signed in and have nothing" to "I am in a team of a Project, with the access my team gives", without an administrator running three unrelated commands by hand. Today that takes an e-mail in the Keycloak Mandate's <code>googleUsers</code>, a <code>nereus user create --email</code>, a <code>nereus teams member create</code> and a <code>nereus authorization binding create</code>, all as <code>nereus-admins</code>, and nothing on the portal.</p>
 <p>The same journey runs on three surfaces with one API: the CLI, the portal installed as a PWA on a phone, and the same PWA installed on a desktop in its wide layout (<code>.nk-desk</code>, spec 0013). A native desktop app is out (ADR 0016 postpones an <code>App</code> kind).</p>
@@ -8205,7 +8216,7 @@
 </ul>
 <h2 id="anti-goals">Anti-goals<a class="headerlink" href="#anti-goals" title="Permanent link">&para;</a></h2>
 <ul>
-<li>An e-mail in a command, a path, a log line or an event (the personal-data pillar, #1679). A person is a <code>User</code> or a team.</li>
+<li>An e-mail in a command's output, a path, a log line or an event (the personal-data pillar, #1679). A person is a <code>User</code> or a team. The one exception is an invitation's optional <code>--email</code> (#3122): typed once, kept in the Invitation's spec alone, shown masked.</li>
 <li>A second list of members: no Keycloak group, no per-person binding as the way in.</li>
 <li>A portal screen with logic the CLI does not reach: every step is an API route, and MCP reaches it (ADR 0029).</li>
 </ul>
@@ -8261,7 +8272,7 @@
 <h3 id="built-in-roles">Built-in roles<a class="headerlink" href="#built-in-roles" title="Permanent link">&para;</a></h3>
 <p><code>developer</code> and <code>team-lead</code> join <code>administrator</code> as built in (ADR 0040): <code>administrator</code> stays locked, the other two are editable. Their rules are ADR 0040's table: <code>developer</code> creates, applies, lists, reads and deletes environments, builds, deliveries and releases, and reads the Project and its teams, nothing on authorization; <code>team-lead</code> is <code>developer</code> plus <code>teams:members:create,delete</code> and <code>authentication:invitations:*</code>. Until who ships them is decided (ADR 0040's open question), the API creates either one when it is missing at a node's creation, never applying over one that exists, so a person's edits survive. A Project's team gets two bindings: <code>developer</code> to the team and <code>team-lead</code> to its <code>tech-lead</code> position. <code>org create</code> or <code>proj create</code> with the <code>teams</code> or <code>authorization</code> Reef missing fails before writing anything, naming the profiles that install it.</p>
 <h3 id="the-invitation-lands-in-a-team">The invitation lands in a team<a class="headerlink" href="#the-invitation-lands-in-a-team" title="Permanent link">&para;</a></h3>
-<p>The invitation names one team (and optionally a position); the Organization and Project follow from the team's owner. <code>--project &lt;p&gt;</code> alone means the Project's own team; <code>--organization &lt;o&gt;</code> alone means the Organization's <code>administrators</code> team. It carries no e-mail: whoever opens the link and signs in accepts it. The guard is the short life of a one-use link, the inviter seeing who accepted, and <code>--domain</code> (optional) restricting the verified e-mail's domain.</p>
+<p>The invitation names one team (and optionally a position); the Organization and Project follow from the team's owner. <code>--project &lt;p&gt;</code> alone means the Project's own team; <code>--organization &lt;o&gt;</code> alone means the Organization's <code>administrators</code> team. By default it carries no e-mail: whoever opens the link and signs in accepts it. The guard is the short life of a one-use link, the inviter seeing who accepted, and <code>--domain</code> (optional) restricting the verified e-mail's domain. With <code>--email</code> (#3122) it is for one person: only a sign-in of that verified e-mail accepts it.</p>
 <table>
 <thead>
 <tr>
@@ -8284,7 +8295,12 @@
 <tr>
 <td><code>--domain &lt;d&gt;</code></td>
 <td>the authentication Mandate's allowed domains</td>
-<td>Only a verified e-mail of this domain may accept. With no allowed domains and no <code>--domain</code>, any verified e-mail may, except into an <code>administrators</code> team: there <code>--domain</code> or a <code>--access-expires</code> is required.</td>
+<td>Only a verified e-mail of this domain may accept. With no allowed domains and no <code>--domain</code>, any verified e-mail may, except into an <code>administrators</code> team: there <code>--domain</code>, <code>--email</code> or a <code>--access-expires</code> is required.</td>
+</tr>
+<tr>
+<td><code>--email &lt;e-mail&gt;</code></td>
+<td>none</td>
+<td>The one person it is for (#3122): only a sign-in of this verified e-mail accepts it, and with <code>googleSignup=invite</code> the keycloak Nereid lets it sign in with Google while the invitation is pending. Kept in <code>spec.email</code> alone, in lower case; the CLI and the API show it masked (<code>d***@example.com</code>), never whole; the link, the list, a refusal and the logs never carry it.</td>
 </tr>
 <tr>
 <td><code>--invitation-expires &lt;duration&gt;</code></td>
@@ -8303,7 +8319,41 @@
 </tr>
 </tbody>
 </table>
-<p><code>spec.to</code> (spec 0007's e-mail) is not added; spec 0007 is rewritten in the same PR as the invitation's first slice.</p>
+<p><code>spec.to</code> (spec 0007's e-mail) is not added; spec 0007 is rewritten in the same PR as the invitation's first slice. The optional <code>spec.email</code> of #3122 is narrower than spec 0007's <code>--to</code>: it sends nothing, and it lets one e-mail in, as the next section says.</p>
+<h3 id="sign-up-follows-the-instances-setting-owner-2026-12-10-and-2026-12-11-3122">Sign-up follows the instance's setting (owner, 2026-12-10 and 2026-12-11; #3122)<a class="headerlink" href="#sign-up-follows-the-instances-setting-owner-2026-12-10-and-2026-12-11-3122" title="Permanent link">&para;</a></h3>
+<p>Who may sign in with Google is a setting of the instance, the param <code>googleSignup</code> of the keycloak Mandate (<code>controllers/keycloak/README.md</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Who signs in</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>invite</code> (the default)</td>
+<td>the e-mails of the Mandate's lists, plus the e-mail of every pending Invitation (not accepted, not expired, not revoked)</td>
+<td>the current instance</td>
+</tr>
+<tr>
+<td><code>closed</code></td>
+<td>the lists alone (the behaviour before #3122)</td>
+<td>an instance that invites by hand</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td>any Google account; a login with no User has no permission (spec 0011)</td>
+<td>a free tier</td>
+</tr>
+<tr>
+<td><code>subscribed</code> (later, no code)</td>
+<td>whoever has subscribed</td>
+<td>paid plans</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>invite</code>, the keycloak Nereid reads the Invitations and the Users of Nereus each pass (read-only), makes ahead the Keycloak user of every pending Invitation's e-mail (marked <code>nereus-made=invite</code>, in no group and with no owner name), and Google's closed first-login flow links the person to it. A revoked or expired invitation disables that user again, unless a User of Nereus has the e-mail: the invitation was accepted. An invitation with no e-mail still needs <code>open</code> for a person in no list. A user disabled for leaving the lists is enabled again by anyone who may create an invitation with that e-mail: leaving the lists does not keep a person out while an Invitation names them, so their access ends in Nereus too (the Member and the User), not by the lists alone.</p>
 <h3 id="accepting-by-a-person-who-already-has-a-user">Accepting by a person who already has a User<a class="headerlink" href="#accepting-by-a-person-who-already-has-a-user" title="Permanent link">&para;</a></h3>
 <p>Spec 0007 refused it; now it adds a <code>Member</code> to the invitation's team for the existing User, and says so ("you are now in team payments of Project payments"). Accepting twice into the same team is unchanged and says so.</p>
 <p><code>--access-expires</code> ends the <code>Member</code> (<code>spec.expiresAt</code> on it), never the User: an invitation into one team cannot cut a person's other teams. Spec 0007's <code>User.spec.accessExpiresAt</code> is not added.</p>
@@ -8326,6 +8376,12 @@
   Nothing was changed.
 </code></pre></div>
 <p>Two administrators leaving at once never both pass: each removal marks its own Member as leaving before it counts the others, and a Member being removed does not count. Of two removals, the one that counts later sees the other's mark and is refused; when both marks land first, both are refused and the person runs it again. A mark older than five minutes (an API stopped midway) counts as no removal. Access ends with the membership: the openfga Nereid drops the Member's tuples, and <code>nereus can-i</code> answers no.</p>
+<p>An <code>expiresAt</code> never leaves an Organization with no administrator (#3137). Another administrator counts only when its access lasts as long as the one removed: it has no <code>expiresAt</code>, or one no sooner. An apply that cuts an administrator's access shorter (an <code>expiresAt</code> where there was none, or an earlier one) is guarded as a removal, so the only administrator with no <code>expiresAt</code> never gets one, and natural expiry never empties the team. A new Member, with or without an <code>expiresAt</code>, only adds access and is never refused by this rule:</p>
+<div class="language-text highlight"><pre><span></span><code>$ nereus teams member apply --from-file ana.yaml
+✗ teams/teams/administrators/members/ana: ana is the last administrator of organization/acme with no expiresAt, and the access of the others ends on its own. An Organization keeps at least one administrator: add one with no expiresAt first, then give this one an expiresAt:
+  nereus teams member create &lt;user&gt; --team administrators --owner organization/acme
+  Nothing was changed.
+</code></pre></div>
 <h2 id="the-cli">The CLI<a class="headerlink" href="#the-cli" title="Permanent link">&para;</a></h2>
 <p>Each block is a contract; the decks in <code>docs/specs/cli/reefs/</code> get them first (step 2).</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>whoami
@@ -8370,6 +8426,7 @@
 <span class="go">access:   lasting</span>
 
 <span class="go">Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.</span>
+<span class="go">Without --email, only people the instance already lets in can sign in to accept it.</span>
 
 <span class="go">Next steps:</span>
 
@@ -8447,7 +8504,7 @@
 <ul>
 <li><strong>A01 Broken Access Control.</strong> The API checks every condition, not the page: who may create an Organization (<code>tenancy:organizations:create</code> at the instance, granted by a binding), a Project (<code>tenancy:projects:create</code> at its parent), a NAME that exists (only its administrators' retry), every write to a team's members or invitations and every read of its invitations (the built-in <code>administrator</code> role bound at the team's node or above, or the team's <code>tech-lead</code> position, on top of the role's rules: the members' and the invitations' routes check it since #2887, and the list of invitations drops the teams the caller neither leads nor administers); single use by <code>resourceVersion</code>; the last administrator.</li>
 <li><strong>A04 Cryptographic Failures.</strong> Spec 0007's token: 256 random bits, only its SHA-256 stored, the token in the URL fragment.</li>
-<li><strong>A06 Insecure Design.</strong> An invitation with no e-mail is a bearer link: one use, an expiry with a maximum, the inviter sees who accepted and removes them at once, <code>--domain</code> narrows it.</li>
+<li><strong>A06 Insecure Design.</strong> An invitation with no e-mail is a bearer link: one use, an expiry with a maximum, the inviter sees who accepted and removes them at once, <code>--domain</code> narrows it. One with <code>--email</code> lets in that verified e-mail alone, and opens the Google sign-in to it only while it is pending (#3122).</li>
 <li><strong>A07 Authentication Failures.</strong> No identity linked by e-mail; Keycloak brokers any Google account, but a login with no User has no permission (spec 0011 decision 3).</li>
 <li><strong>A09 Logging.</strong> An Event per create, new link, acceptance, refusal and delete, with ids only.</li>
 </ul>

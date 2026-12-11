@@ -4057,6 +4057,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#last-administrator-expiry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        last-administrator-expiry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#team-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8266,6 +8277,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#last-administrator-expiry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        last-administrator-expiry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#team-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8362,6 +8384,8 @@
   Ana leaves the team herself</li>
 <li><a href="../../../specs/cli/reefs/teams.html#last-administrator"><code>nereus teams leave administrators</code></a><br>
   The last administrator stays</li>
+<li><a href="../../../specs/cli/reefs/teams.html#last-administrator-expiry"><code>nereus teams member apply</code></a><br>
+  An expiresAt never takes the last administrator</li>
 <li><a href="../../../specs/cli/reefs/teams.html#team-apply"><code>nereus teams apply</code></a><br>
   A file of teams and members, applied again with no change</li>
 <li><a href="../../../specs/cli/reefs/teams.html#team-onboarded"><code>nereus teams get payments</code></a><br>
@@ -8391,7 +8415,9 @@ Next steps:
 
 Next steps:
 
-  nereus teams member create &lt;user&gt; --team payments
+  nereus authorization binding create payments --role &lt;role&gt; --team payments --project payments
+  nereus invitation create --team payments --project payments
+  nereus teams member create &lt;user&gt; --team payments --project payments
 </code></pre></div>
 <h3 id="team-missing-owner">team-missing-owner<a class="headerlink" href="#team-missing-owner" title="Permanent link">&para;</a></h3>
 <p>No Project billing yet.</p>
@@ -8480,6 +8506,15 @@ Next steps:
   nereus teams member create &lt;user&gt; --team administrators --owner organization/acme
   Nothing was changed.
 </code></pre></div>
+<h3 id="last-administrator-expiry">last-administrator-expiry<a class="headerlink" href="#last-administrator-expiry" title="Permanent link">&para;</a></h3>
+<p>ana.yaml gives ana, the only administrator with no expiresAt, one.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>teams<span class="w"> </span>member<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>ana.yaml
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ teams/teams/administrators/members/ana: ana is the last administrator of organization/acme with no expiresAt, and the access of the others ends on its own. An Organization keeps at least one administrator: add one with no expiresAt first, then give this one an expiresAt:
+  nereus teams member create &lt;user&gt; --team administrators --owner organization/acme
+  Nothing was changed.
+</code></pre></div>
 <h3 id="team-apply">team-apply<a class="headerlink" href="#team-apply" title="Permanent link">&para;</a></h3>
 <p>Teams first, then their members.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>teams<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
@@ -8504,7 +8539,7 @@ ana     tech-lead  core/users/ana
 
 Next steps:
 
-  nereus authorization binding create &lt;name&gt; --role &lt;role&gt; --team payments --owner project/acme/payments
+  nereus authorization binding create payments --role &lt;role&gt; --team payments --project payments
 </code></pre></div>
 <h3 id="team-second">team-second<a class="headerlink" href="#team-second" title="Permanent link">&para;</a></h3>
 <p>The on-call rotation of the Project payments.</p>
@@ -8515,7 +8550,9 @@ Next steps:
 
 Next steps:
 
-  nereus teams member create &lt;user&gt; --team payments-oncall
+  nereus authorization binding create payments-oncall --role &lt;role&gt; --team payments-oncall --project payments
+  nereus invitation create --team payments-oncall --project payments
+  nereus teams member create &lt;user&gt; --team payments-oncall --project payments
 </code></pre></div>
 <h3 id="team-ambiguous">team-ambiguous<a class="headerlink" href="#team-ambiguous" title="Permanent link">&para;</a></h3>
 <p>The Projects web and shop each have a team named payments.</p>
@@ -8524,6 +8561,7 @@ Next steps:
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
   nereus teams member create ana --team payments --project &lt;project&gt;
+  Nothing was changed.
 </code></pre></div>
 
 

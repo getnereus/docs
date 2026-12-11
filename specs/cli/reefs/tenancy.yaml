@@ -619,6 +619,7 @@ slides:
             ✗ tenancy/organizations/acme already exists (id org-4p7k3m9q2x). To change it, write it as a file, then apply the file:
               nereus tenancy organization get org-4p7k3m9q2x --output yaml > acme.yaml
               nereus tenancy apply --from-file acme.yaml
+              Nothing was changed.
     dependsOn: [project-onboarding]
     notes: |-
       **Each write is an apply keyed by a deterministic name,** so a failure midway leaves objects a retry completes, each line `unchanged` for what exists; there is no rollback. A NAME that exists is the caller's retry only when the caller may already create bindings on that node, or created it while its onboarding is incomplete; anyone else gets `AlreadyExists`, with the node's id, and nothing is written (ADR 0040: no confused deputy). A retry never applies the request's spec over the node: changing it is `apply`'s.

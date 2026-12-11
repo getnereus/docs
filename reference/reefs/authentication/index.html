@@ -8609,6 +8609,7 @@ expires:  in 7d (2026-12-17 10:12)
 access:   lasting
 
 Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
+Without --email, only people the instance already lets in can sign in to accept it.
 
 Next steps:
 
@@ -8651,6 +8652,7 @@ Next steps:
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
   nereus invitation create --team payments --project &lt;project&gt;
+  Nothing was changed.
 </code></pre></div>
 <h3 id="invitation-accept-member">invitation-accept-member<a class="headerlink" href="#invitation-accept-member" title="Permanent link">&para;</a></h3>
 <p>ana, already in payments, accepts the link of the on-call team.</p>
@@ -8670,7 +8672,7 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>accept
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Paste the invitation link:
-✗ this invitation expired at 2026-12-10T10:17:00Z. Ask whoever invited you for a new invitation.
+✗ this invitation expired at 2026-12-10T10:17:00Z. Ask whoever invited you for a new invitation. Nothing was changed.
 </code></pre></div>
 <h3 id="invitation-life">invitation-life<a class="headerlink" href="#invitation-life" title="Permanent link">&para;</a></h3>
 <p>Every invitation into the teams of the Project payments, expired ones included.</p>

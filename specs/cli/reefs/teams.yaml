@@ -92,7 +92,9 @@ slides:
 
             Next steps:
 
-              nereus teams member create <user> --team payments
+              nereus authorization binding create payments --role <role> --team payments --project payments
+              nereus invitation create --team payments --project payments
+              nereus teams member create <user> --team payments --project payments
     dependsOn: [reef-apply]
     notes: |-
       **`Team` is the default kind of the `teams` Reef**, so `nereus teams create` acts on it (ADR 0013, command conventions).
@@ -239,6 +241,12 @@ slides:
           output: |-
             NAME      ORGANIZATION  PROJECT   MEMBERS  AGE
             payments  example       payments  2        5m
+        - comment: "Only the teams of one node, when two nodes each hold a team of the same name"
+          run: "nereus teams list"
+          options: ["--project payments"]
+          output: |-
+            NAME      ORGANIZATION  PROJECT   MEMBERS  AGE
+            payments  example       payments  2        5m
         - comment: "The members of one team"
           run: "nereus teams member list"
           options: ["--team payments"]
@@ -370,6 +378,32 @@ slides:
       notes: |-
         **A API recusa tirar o último administrador** de uma Organization, por `member delete`, por `leave`, por `user delete` ou por um apply que encerre o acesso do Member, então nenhuma Organization fica sem quem a administre. Dois saindo ao mesmo tempo nunca passam juntos.
 
+  - name: last-administrator-expiry
+    act: changes
+    topic: "teams member apply"
+    status: built
+    issue: 3137
+    message: "An expiresAt never takes the last administrator"
+    accent: "never"
+    terminal:
+      steps:
+        - comment: "ana.yaml gives ana, the only administrator with no expiresAt, one"
+          run: "nereus teams member apply"
+          options: ["--from-file ana.yaml"]
+          output: |-
+            ✗ teams/teams/administrators/members/ana: ana is the last administrator of organization/acme with no expiresAt, and the access of the others ends on its own. An Organization keeps at least one administrator: add one with no expiresAt first, then give this one an expiresAt:
+              nereus teams member create <user> --team administrators --owner organization/acme
+              Nothing was changed.
+    dependsOn: [last-administrator]
+    notes: |-
+      **An administrator who expires counts as another only when it lasts as long as the one removed**: no `expiresAt`, or one no sooner. The only administrator with no `expiresAt` never gets one, so natural expiry never empties an Organization's `administrators` team.
+    pt:
+      topic: "teams member apply"
+      message: "Um expiresAt nunca leva o último administrador"
+      accent: "nunca"
+      notes: |-
+        **Um administrador que expira conta como outro só quando dura tanto quanto o que sai**: sem `expiresAt`, ou com um que não vence antes. O único administrador sem `expiresAt` nunca ganha um, então a expiração sozinha nunca esvazia o time `administrators` de uma Organization.
+
   - name: team-apply
     act: changes
     topic: "teams apply"
@@ -430,7 +464,7 @@ slides:
 
             Next steps:
 
-              nereus authorization binding create <name> --role <role> --team payments --owner project/acme/payments
+              nereus authorization binding create payments --role <role> --team payments --project payments
     dependsOn: [reef-apply]
     notes: |-
       **The API made the team with its node** (spec 0017, ADR 0040: a team per node and the built-in roles): an Organization gets `administrators`, with the creator as `owner`; a Project gets a team of its own name, with the creator as `tech-lead`, and two bindings: the built-in `developer` role to the team, `team-lead` to its `tech-lead` position. The tenancy deck shows the command that writes them.
@@ -462,16 +496,18 @@ slides:
 
             Next steps:
 
-              nereus teams member create <user> --team payments-oncall
+              nereus authorization binding create payments-oncall --role <role> --team payments-oncall --project payments
+              nereus invitation create --team payments-oncall --project payments
+              nereus teams member create <user> --team payments-oncall --project payments
     dependsOn: [team-onboarded]
     notes: |-
-      **A team made by hand has no binding yet:** a binding gives it a role (`nereus authorization binding create payments-oncall --role <role> --team payments-oncall --project payments`), and an invitation brings people in (`nereus invitation create --team payments-oncall --project payments`, the authentication deck). Spec 0017 lists those two as this command's next steps; the command prints `member create` until #3132 (the onboarding commands' refusals end with `Nothing was changed.`, and their next steps follow spec 0017).
+      **A team made by hand has no binding yet:** a binding gives it a role (`nereus authorization binding create payments-oncall --role <role> --team payments-oncall --project payments`), and an invitation brings people in (`nereus invitation create --team payments-oncall --project payments`, the authentication deck). Spec 0017 lists those two as this command's next steps, and the command prints them, with `member create` as the third.
     pt:
       topic: "teams create"
       message: "Um segundo time no Project, como o seu plantão"
       accent: "o seu plantão"
       notes: |-
-        **Um time feito à mão ainda não tem binding:** um binding lhe dá um role (`nereus authorization binding create payments-oncall --role <role> --team payments-oncall --project payments`), e um convite traz pessoas (`nereus invitation create --team payments-oncall --project payments`, o deck de authentication). A spec 0017 lista esses dois como os próximos passos deste comando; o comando imprime `member create` até a #3132 (as recusas dos comandos do onboarding terminam com `Nothing was changed.`, e os seus próximos passos seguem a spec 0017).
+        **Um time feito à mão ainda não tem binding:** um binding lhe dá um role (`nereus authorization binding create payments-oncall --role <role> --team payments-oncall --project payments`), e um convite traz pessoas (`nereus invitation create --team payments-oncall --project payments`, o deck de authentication). A spec 0017 lista esses dois como os próximos passos deste comando, e o comando os imprime, com `member create` como o terceiro.
 
   - name: team-ambiguous
     act: onboarding
@@ -488,6 +524,7 @@ slides:
           output: |-
             ✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
               nereus teams member create ana --team payments --project <project>
+              Nothing was changed.
         - comment: "The owner named"
           run: "nereus teams member create ana"
           options: ["--team payments", "--project shop"]
@@ -496,7 +533,7 @@ slides:
 
             Next steps:
 
-              nereus teams get payments
+              nereus teams get payments --project shop
     dependsOn: [team-onboarded]
     notes: |-
       **`--team` resolves within the owner given** (spec 0017, ADR 0039): with no `--project` or `--organization`, a NAME held by two teams the person may read is refused, naming each owner by its path (ADR 0012, error messages), and nothing is written. A team's id (`tea-...`) is never ambiguous.

@@ -242,6 +242,7 @@ expires:  in 7d (2026-12-17 10:12)
 access:   lasting
 
 Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
+Without --email, only people the instance already lets in can sign in to accept it.
 
 Next steps:
 
@@ -302,6 +303,7 @@ nereus invitation create \
 ``` { .text .output title="output" }
 ✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
   nereus invitation create --team payments --project <project>
+  Nothing was changed.
 ```
 
 ### invitation-accept-member
@@ -333,7 +335,7 @@ nereus invitation accept
 
 ``` { .text .output title="output" }
 Paste the invitation link:
-✗ this invitation expired at 2026-12-10T10:17:00Z. Ask whoever invited you for a new invitation.
+✗ this invitation expired at 2026-12-10T10:17:00Z. Ask whoever invited you for a new invitation. Nothing was changed.
 ```
 
 ### invitation-life
