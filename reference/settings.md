@@ -56,6 +56,8 @@ Every key lives under `spec` of the `InitConfig` document.
 
 `undercloud.auditLog` turns on the API server's audit log on a cluster `init` creates: the body of every write to the platform's groups, never a Secret's ([#2614](https://github.com/getnereus/nereus/issues/2614)). A reused cluster keeps what it was made with.
 
+The log takes up to 5.0 GiB of the node's disk: [The node's disk](audit-compare.md#the-nodes-disk). A quiet cluster kept for long stays at about 3.2 GiB, 48 h of 69 MB an hour, since `audit-log-maxage=2` deletes first.
+
 ## Installation
 
 The second document names the installation, after the cluster unless `--installation-name` says otherwise ([spec 0006](../specs/0006-installation-identity.md)).

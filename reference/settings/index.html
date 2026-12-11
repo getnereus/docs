@@ -8107,6 +8107,7 @@ spec:
 <p><code>cloud</code> names the Nereid of the cloud Reef whose cloud the cluster bootstraps. It is absent for a local <code>k3d</code> cluster, and it cannot be <code>k3d</code>.</p>
 <p><code>undercloud.create</code> creates the cluster, or reuses it when it exists. <code>undercloud.name</code> is the name of the cluster to create.</p>
 <p><code>undercloud.auditLog</code> turns on the API server's audit log on a cluster <code>init</code> creates: the body of every write to the platform's groups, never a Secret's (<a href="https://github.com/getnereus/nereus/issues/2614">#2614</a>). A reused cluster keeps what it was made with.</p>
+<p>The log takes up to 5.0 GiB of the node's disk: <a href="../audit-compare/#the-nodes-disk">The node's disk</a>. A quiet cluster kept for long stays at about 3.2 GiB, 48 h of 69 MB an hour, since <code>audit-log-maxage=2</code> deletes first.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <p>The second document names the installation, after the cluster unless <code>--installation-name</code> says otherwise (<a href="../../specs/0006-installation-identity/">spec 0006</a>).</p>
 <table>

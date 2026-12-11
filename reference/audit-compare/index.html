@@ -4267,6 +4267,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-nodes-disk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The node's disk
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#learn-more" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8004,6 +8015,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-nodes-disk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The node's disk
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#learn-more" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8129,6 +8151,32 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w
 <p>The API's own writes made outside a request (thetis's built-ins, sweepers) carry no stamp, so they show as gaps: each source gets an issue that gives it an event.</p>
 <p>Every write made with the API's credential belongs in the trail. The core Nereid's status, which the API writes on a thread of its own, has its events as <code>nereid:core</code> and joins by its Audit-ID (<a href="https://github.com/getnereus/nereus/issues/2672">#2672</a>).</p>
 <p>The Notifications the audit Queue's alert webhook writes (<code>POST /v1/metrics/alerts</code>) have theirs as <code>nereid:victoriametrics</code>, the Nereid that points the VMAlertmanager at the API (<a href="https://github.com/getnereus/nereus/issues/2694">#2694</a>).</p>
+<h2 id="the-nodes-disk">The node's disk<a class="headerlink" href="#the-nodes-disk" title="Permanent link">&para;</a></h2>
+<p>Path B loses no line while the store is down for 24 hours: Vector fills its buffer, stops reading, and the lines wait in the API server's rotated files on the node (<a href="https://github.com/getnereus/nereus/issues/3099">#3099</a>). The node needs 5.7 GiB for it:</p>
+<table>
+<thead>
+<tr>
+<th>On the node</th>
+<th>Disk</th>
+<th>Sized by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/var/log/kubernetes/audit/</code></td>
+<td>5.0 GiB</td>
+<td><code>audit-log-maxsize=100</code>, <code>audit-log-maxbackup=50</code>: 24 h of the measured 69 MB an hour, three times over, in 51 files</td>
+</tr>
+<tr>
+<td><code>/var/lib/vector/</code></td>
+<td>768 MiB</td>
+<td>the buffer's <code>max_size</code> of 640 MiB, which holds 512 MiB, and one 128 MiB data file more</td>
+</tr>
+</tbody>
+</table>
+<p>Vector's folder peaks in the drain, when it refills the buffer while files already sent wait to be deleted: 714 MiB measured.</p>
+<p><code>audit-log-maxage=2</code> keeps a file for the day after a 24 h outage, while Vector drains. <code>nereus init</code> sets the three flags on a cluster it creates; a cluster made before keeps its own until it is created again.</p>
+<p>A cluster that writes over 208 MB of audit log an hour fills the 50 kept files in under 24 hours; the probe of <code>test/scene-audit-gameday --probe</code> measures it.</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../audit-journal/">The audit journal</a>: the events of path A and the <code>Audit-ID</code> that joins the paths.</li>

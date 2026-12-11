@@ -84,6 +84,21 @@ Every write made with the API's credential belongs in the trail. The core Nereid
 
 The Notifications the audit Queue's alert webhook writes (`POST /v1/metrics/alerts`) have theirs as `nereid:victoriametrics`, the Nereid that points the VMAlertmanager at the API ([#2694](https://github.com/getnereus/nereus/issues/2694)).
 
+## The node's disk
+
+Path B loses no line while the store is down for 24 hours: Vector fills its buffer, stops reading, and the lines wait in the API server's rotated files on the node ([#3099](https://github.com/getnereus/nereus/issues/3099)). The node needs 5.7 GiB for it:
+
+| On the node | Disk | Sized by |
+|---|---|---|
+| `/var/log/kubernetes/audit/` | 5.0 GiB | `audit-log-maxsize=100`, `audit-log-maxbackup=50`: 24 h of the measured 69 MB an hour, three times over, in 51 files |
+| `/var/lib/vector/` | 768 MiB | the buffer's `max_size` of 640 MiB, which holds 512 MiB, and one 128 MiB data file more |
+
+Vector's folder peaks in the drain, when it refills the buffer while files already sent wait to be deleted: 714 MiB measured.
+
+`audit-log-maxage=2` keeps a file for the day after a 24 h outage, while Vector drains. `nereus init` sets the three flags on a cluster it creates; a cluster made before keeps its own until it is created again.
+
+A cluster that writes over 208 MB of audit log an hour fills the 50 kept files in under 24 hours; the probe of `test/scene-audit-gameday --probe` measures it.
+
 ## Learn more
 
 - [The audit journal](audit-journal.md): the events of path A and the `Audit-ID` that joins the paths.
