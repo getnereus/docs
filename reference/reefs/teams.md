@@ -13,6 +13,8 @@ Every command of the first slice: teams on the tenancy tree, their members and p
 - [`nereus teams list`](../../specs/cli/reefs/teams.html#team-list) Every team, its owner and how many members
 - [`nereus teams delete payments`](../../specs/cli/reefs/teams.html#team-delete-refused) A team with members is not deleted
 - [`nereus teams member delete bruno`](../../specs/cli/reefs/teams.html#member-delete) Bruno leaves the team
+- [`nereus teams leave payments`](../../specs/cli/reefs/teams.html#team-leave) Ana leaves the team herself
+- [`nereus teams leave administrators`](../../specs/cli/reefs/teams.html#last-administrator) The last administrator stays
 - [`nereus teams apply`](../../specs/cli/reefs/teams.html#team-apply) A file of teams and members, applied again with no change
 - [`nereus teams get payments`](../../specs/cli/reefs/teams.html#team-onboarded) A new Project's team comes with its tech lead
 - [`nereus teams create payments-oncall`](../../specs/cli/reefs/teams.html#team-second) A second team on the Project, such as its on-call
@@ -162,6 +164,36 @@ nereus teams member delete bruno \
 Next steps:
 
   nereus teams get payments
+```
+
+### team-leave
+
+Your own membership, no right over the team needed.
+
+```bash
+nereus teams leave payments
+```
+
+``` { .text .output title="output" }
+✓ teams/teams/payments/members/ana deleted
+
+Next steps:
+
+  nereus teams list
+```
+
+### last-administrator
+
+An Organization keeps at least one administrator.
+
+```bash
+nereus teams leave administrators
+```
+
+``` { .text .output title="output" }
+✗ teams/teams/administrators/members/ana: ana is the last administrator of organization/acme, and an Organization keeps at least one. Add another administrator first, then remove this one:
+  nereus teams member create <user> --team administrators --owner organization/acme
+  Nothing was changed.
 ```
 
 ### team-apply

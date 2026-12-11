@@ -309,6 +309,67 @@ slides:
       notes: |-
         **Sair do time remove o acesso que ele dava**, já que toda concessão vem da lista de membros.
 
+  - name: team-leave
+    act: changes
+    topic: "teams leave"
+    status: built
+    issue: 2889
+    message: "Ana leaves the team herself"
+    accent: "herself"
+    terminal:
+      steps:
+        - comment: "Your own membership, no right over the team needed"
+          run: "nereus teams leave payments"
+          output: |-
+            ✓ teams/teams/payments/members/ana deleted
+
+            Next steps:
+
+              nereus teams list
+        - comment: "The access the team gave ends with the membership"
+          run: "nereus can-i get environment/environments"
+          options: ["--project payments"]
+          output: |-
+            no: no binding gives ana get on environment/environments at project/payments
+
+            Next steps:
+
+              nereus authorization binding list --project payments
+    dependsOn: [member-delete]
+    notes: |-
+      **Leaving is one's own**: `nereus teams leave` takes out only the caller's own Member, so it needs no team-lead right, and `nereus can-i` says no once it is gone.
+    pt:
+      topic: "teams leave"
+      message: "A Ana sai do time sozinha"
+      accent: "sozinha"
+      notes: |-
+        **Sair é decisão de cada um**: `nereus teams leave` tira só o Member de quem chama, então não precisa do direito de tech-lead, e `nereus can-i` responde não depois.
+
+  - name: last-administrator
+    act: changes
+    topic: "teams leave"
+    status: built
+    issue: 2889
+    message: "The last administrator stays"
+    accent: "stays"
+    terminal:
+      steps:
+        - comment: "An Organization keeps at least one administrator"
+          run: "nereus teams leave administrators"
+          output: |-
+            ✗ teams/teams/administrators/members/ana: ana is the last administrator of organization/acme, and an Organization keeps at least one. Add another administrator first, then remove this one:
+              nereus teams member create <user> --team administrators --owner organization/acme
+              Nothing was changed.
+    dependsOn: [team-leave]
+    notes: |-
+      **The API refuses to remove the last administrator** of an Organization, by `member delete`, by `leave`, by `user delete` or by an apply that ends the Member's access, so no Organization is left with no one to run it. Two leaving at once never both pass.
+    pt:
+      topic: "teams leave"
+      message: "O último administrador fica"
+      accent: "fica"
+      notes: |-
+        **A API recusa tirar o último administrador** de uma Organization, por `member delete`, por `leave`, por `user delete` ou por um apply que encerre o acesso do Member, então nenhuma Organization fica sem quem a administre. Dois saindo ao mesmo tempo nunca passam juntos.
+
   - name: team-apply
     act: changes
     topic: "teams apply"
