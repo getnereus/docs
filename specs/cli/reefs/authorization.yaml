@@ -357,32 +357,36 @@ slides:
     topic: "role list"
     status: built
     issue: 897
-    message: "One built-in role, four examples to edit"
-    accent: "four examples"
+    message: "Three built-in roles, two examples to edit"
+    accent: "two examples"
     terminal:
       steps:
         - comment: "The roles of this instance"
           run: "nereus authorization role list"
           output: |-
-            NAME           RULES                    BUILT IN
-            administrator  *:*:*                    yes
-            developer      *:*:list,get and 3 more  -
-            requester      *:*:list,get and 1 more  -
-            team-lead      *:*:list,get and 5 more  -
-            viewer         *:*:list,get             -
+            NAME           RULES                                                             BUILT IN
+            administrator  *:*:*                                                             yes
+            developer      environment:environments:list,get,create,apply,delete and 5 more  -
+            requester      *:*:list,get and 1 more                                           -
+            team-lead      environment:environments:list,get,create,apply,delete and 7 more  -
+            viewer         *:*:list,get                                                      -
     dependsOn: [nereid-apply]
     notes: |-
-      **`administrator` is the only built-in role**, applied with the Reef (`nereus reef apply authorization`), with every verb on every kind of every Reef, present and future (#1306, How teams, roles and Users relate).
+      **`administrator` is built in and locked**, applied with the Reef (`nereus reef apply authorization`), with every verb on every kind of every Reef, present and future (#1306, How teams, roles and Users relate).
 
-      **`viewer`, `developer`, `requester` and `team-lead` are examples in `reefs/authorization/samples/`,** applied with `nereus authorization role apply --path`, each a YAML file to edit or to copy: a viewer reads everything, a developer also writes builds, deliveries and releases, a team lead also creates environments and manages the team's members. A requester reads everything and only asks for environments (`request`), which a Gate holds.
+      **`developer` and `team-lead` are built in and editable** (ADR 0040, #2887): the API creates either one when it is missing as an Organization or a Project is created, and never applies over one that exists. A developer works with environments, builds, deliveries and releases and reads its Project and teams; a team lead also brings people into the team and takes them out. Who ships them for good is ADR 0040's open question, and `role list` does not mark them yet.
+
+      **`viewer` and `requester` are examples in `reefs/authorization/samples/`,** applied with `nereus authorization role apply --path`, each a YAML file to edit or to copy: a viewer reads everything; a requester reads everything and only asks for environments (`request`), which a Gate holds.
     pt:
       topic: "role list"
-      message: "Um papel embutido, quatro exemplos para editar"
-      accent: "quatro exemplos"
+      message: "Três papéis embutidos, dois exemplos para editar"
+      accent: "dois exemplos"
       notes: |-
-        **`administrator` é o único papel embutido**, aplicado com o Reef (`nereus reef apply authorization`), com todo verbo em todo kind de todo Reef, presente e futuro (#1306, How teams, roles and Users relate).
+        **`administrator` é embutido e travado**, aplicado com o Reef (`nereus reef apply authorization`), com todo verbo em todo kind de todo Reef, presente e futuro (#1306, How teams, roles and Users relate).
 
-        **`viewer`, `developer`, `requester` e `team-lead` são exemplos em `reefs/authorization/samples/`,** aplicados com `nereus authorization role apply --path`, cada um um arquivo YAML para editar ou copiar: um viewer lê tudo, um developer também escreve builds, deliveries e releases, um team lead também cria ambientes e gerencia os membros do time, um requester lê tudo e só pede ambientes (`request`), que um Gate segura.
+        **`developer` e `team-lead` são embutidos e editáveis** (ADR 0040, #2887): a API cria cada um quando falta, ao criar uma Organization ou um Project, e nunca aplica por cima de um que existe. Um developer trabalha com ambientes, builds, deliveries e releases e lê o seu Project e os seus times; um team lead também traz pessoas para o time e as tira. Quem os entrega de vez é uma questão aberta do ADR 0040, e o `role list` ainda não os marca.
+
+        **`viewer` e `requester` são exemplos em `reefs/authorization/samples/`,** aplicados com `nereus authorization role apply --path`, cada um um arquivo YAML para editar ou copiar: um viewer lê tudo; um requester lê tudo e só pede ambientes (`request`), que um Gate segura.
 
   - name: role-get
     act: roles
@@ -396,20 +400,22 @@ slides:
         - comment: "What a team lead may do"
           run: "nereus authorization role get team-lead"
           output: |-
-            team-lead: 6 rules
-            REEF         KINDS         VERBS
-            *            *             list,get
-            build        builds        create,apply,delete
-            delivery     deliveries    create,apply,delete
-            environment  environments  create,delete
-            release      releases      create,apply,delete
-            teams        members       create,delete
+            team-lead: 8 rules
+            REEF            KINDS          VERBS
+            environment     environments   list,get,create,apply,delete
+            build           builds         list,get,create,apply,delete
+            delivery        deliveries     list,get,create,apply,delete
+            release         releases       list,get,create,apply,delete
+            tenancy         projects       list,get
+            teams           teams,members  list,get
+            teams           members        create,delete
+            authentication  invitations    *
     dependsOn: [role-list]
     refs: [kubernetes-rbac]
     notes: |-
       **A rule reads `<reef>:<kinds>:<verbs>`**, in the words the CLI already uses (ADR 0013, command conventions), as a Kubernetes Role lists API groups, resources and verbs. A `*` covers every Reef, kind or verb, including the ones installed later.
 
-      **The last two rules are what sets the team lead apart from a developer:** creating and deleting environments, and managing the members of the team.
+      **The last two rules are what sets the team lead apart from a developer** (ADR 0040): managing the members of the team, and its invitations.
     pt:
       topic: "role get"
       message: "Um papel é uma lista de regras: Reef, kinds, verbos"
@@ -417,7 +423,7 @@ slides:
       notes: |-
         **Uma regra se lê `<reef>:<kinds>:<verbos>`**, nas palavras que o CLI já usa (ADR 0013, convenções de comando), como um Role do Kubernetes lista grupos de API, recursos e verbos. Um `*` cobre todo Reef, kind ou verbo, inclusive os instalados depois.
 
-        **As duas regras que separam o team lead de um developer:** criar e apagar ambientes, e gerenciar os membros do time.
+        **As duas regras que separam o team lead de um developer** (ADR 0040): gerenciar os membros do time e os seus convites.
 
   - name: role-create
     act: roles

@@ -7940,10 +7940,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#who-may-create-an-organization-owner-2026-12-07-its-adr-is-the-journeys-first" class="md-nav__link">
+  <a href="#who-may-create-an-organization-owner-2026-12-10-adr-0040" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Who may create an Organization (owner, 2026-12-07; its ADR is the journey's first 🔴)
+        Who may create an Organization (owner, 2026-12-10; ADR 0040)
       
     </span>
   </a>
@@ -8245,25 +8245,21 @@
 </tbody>
 </table>
 <h2 id="decisions">Decisions<a class="headerlink" href="#decisions" title="Permanent link">&para;</a></h2>
-<h3 id="who-may-create-an-organization-owner-2026-12-07-its-adr-is-the-journeys-first">Who may create an Organization (owner, 2026-12-07; its ADR is the journey's first 🔴)<a class="headerlink" href="#who-may-create-an-organization-owner-2026-12-07-its-adr-is-the-journeys-first" title="Permanent link">&para;</a></h3>
-<p>An instance setting, <code>organizationCreation</code>, with two values:</p>
-<ul>
-<li><code>invite-only</code> (the default): only <code>nereus-admins</code> and the <code>administrator</code> role create Organizations; a person with none waits for an invitation.</li>
-<li><code>open</code>: any person with a User creates an Organization and becomes its administrator.</li>
-</ul>
-<p>Where the setting lives (a core setting or the tenancy Reef's Mandate) is the ADR's to decide; the API never names a Nereid either way.</p>
+<h3 id="who-may-create-an-organization-owner-2026-12-10-adr-0040">Who may create an Organization (owner, 2026-12-10; ADR 0040)<a class="headerlink" href="#who-may-create-an-organization-owner-2026-12-10-adr-0040" title="Permanent link">&para;</a></h3>
+<p>No instance setting: the owner's <code>organizationCreation</code> of 2026-12-07 (<code>invite-only</code> or <code>open</code>) was replaced on 2026-12-10. Creating an Organization is a right of ADR 0027's model, the rule <code>tenancy:organizations:create</code> in a role bound at the instance, and by default a User holds it nowhere: only <code>administrator</code> at the instance and the <code>nereus-admins</code> emergency exit create one until a binding gives the right to a User or a team. Whoever creates an Organization joins its <code>administrators</code> team and acts only on the Organizations they created or where a binding gives them a role (ADR 0040).</p>
 <h3 id="every-node-gets-its-team">Every node gets its team<a class="headerlink" href="#every-node-gets-its-team" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Creating an Organization creates its team <code>administrators</code></strong> (owner <code>Organization/&lt;org&gt;</code>), bound to the <code>administrator</code> role on the Organization, with the creator as its first member, position <code>owner</code>.</li>
-<li><strong>Creating a Project creates a team of the Project's name</strong> (owner <code>Project/&lt;project&gt;</code>), bound to the <code>developer</code> role on the Project, with the creator as its first member, position <code>tech-lead</code>. More teams per Project come from <code>nereus teams create</code>.</li>
-<li>Who may create a Project: a member of the Organization's <code>administrators</code> team (the <code>administrator</code> role on the Organization).</li>
+<li><strong>Creating a Project creates a team of the Project's name</strong> (owner <code>Project/&lt;project&gt;</code>), bound to the <code>developer</code> role on the Project and, by its position <code>tech-lead</code>, to <code>team-lead</code>, with the creator as its first member, position <code>tech-lead</code>. More teams per Project come from <code>nereus teams create</code>.</li>
+<li><strong>The bindings are named after the node's id and the role</strong>, no person's name in them: <code>&lt;org id&gt;-administrator</code>, <code>&lt;project id&gt;-developer</code>, <code>&lt;project id&gt;-team-lead</code>.</li>
+<li>Who may create a Project: unchanged, whoever holds <code>tenancy:projects:create</code> at its parent, in practice a member of the Organization's <code>administrators</code> team.</li>
 </ul>
 <h3 id="teams-get-an-id-their-name-unique-per-owner-adr-0039">Teams get an id, their NAME unique per owner (ADR 0039)<a class="headerlink" href="#teams-get-an-id-their-name-unique-per-owner-adr-0039" title="Permanent link">&para;</a></h3>
 <p>A Team's <code>metadata.name</code> is unique on the whole instance today (<code>reefs/teams/teams.yaml</code>), so every Organization's <code>administrators</code> and two Organizations' <code>payments</code> would collide. A Team follows Organization and Project (#2803): an id <code>team-&lt;base32&gt;</code> in <code>metadata.name</code>, its NAME in <code>spec.name</code>, unique per owner node. <code>--team &lt;name&gt;</code> resolves within the current Organization (or <code>--project</code>/<code>--organization</code>), and an ambiguous name fails listing the candidates (ADR 0012). It is the journey's step 4, before the invitation.</p>
 <h3 id="the-api-writes-the-onboarding-objects-as-one-convergent-operation">The API writes the onboarding objects, as one convergent operation<a class="headerlink" href="#the-api-writes-the-onboarding-objects-as-one-convergent-operation" title="Permanent link">&para;</a></h3>
-<p><code>org create</code> and <code>proj create</code> call one API route each (<code>POST /v1/tenancy/organizations</code> with <code>firstProject</code>, <code>POST /v1/tenancy/projects</code>). The API checks the caller's right once (the setting for an Organization, the <code>administrator</code> role on the Organization for a Project) and then writes the node, its team, the creator's <code>Member</code> and the team's <code>Binding</code> as itself: in <code>open</code> mode the creator holds no role yet, so the writes cannot be the creator's. A partial failure leaves objects a retry completes: each write is an apply keyed by a deterministic name, so running the same command again converges and prints <code>unchanged</code> for what exists. No rollback.</p>
+<p><code>org create</code> and <code>proj create</code> call one API route, <code>POST /v1/tenancy/{plural}</code> with the node's <code>name</code> and <code>spec</code> (and <code>firstProject: {name, spec}</code> for an Organization). The API checks the caller's right once (<code>tenancy:organizations:create</code> at the instance for an Organization, <code>tenancy:projects:create</code> at its parent for a Project) and then writes the node, its team, the team's bindings and the creator's <code>Member</code> as itself: before the call the creator holds only the right to create, so the writes cannot be the creator's. A partial failure leaves objects a retry completes: each write is an apply keyed by a deterministic name, so running the same command again converges and prints <code>unchanged</code> for what exists. No rollback. A NAME that exists is the caller's retry only when the caller may already create bindings on that node, which the API is about to write there, or created it while its onboarding is incomplete (the node's label <code>tenancy.getnereus.dev/creator</code>, honoured only while the node's team or one of its bindings is absent, and cleared once the team, its bindings and the creator's <code>Member</code> are written, when a write by any other route touches the team, its bindings or its Members, and when a failure leaves nothing for the creator to resume; so a failure midway never strands the creator, and a creator taken out of the team later is checked like anyone); anyone else gets <code>AlreadyExists</code>, as before (ADR 0040: no confused deputy). A retry never applies the request's spec over the node that exists (changing it is <code>apply</code>'s), and a node missing at the check is created, never applied: two creates of one NAME at once leave the loser with <code>AlreadyExists</code> and nothing written. The team's and the bindings' names are checked before the first write, and a team, binding or <code>Member</code> already under one of those names is never written over: the same one is <code>unchanged</code>, another (another owner, team, role or position, or a team this node's onboarding did not create: the team it creates carries the label <code>tenancy.getnereus.dev/onboarding</code> with the node's id) is refused with <code>Conflict</code>. A caller with no User (a <code>nereus-admins</code> token alone) gets the node, its team and its bindings, and no <code>Member</code>. On the kubeconfig (no sign-in yet), <code>create</code> writes the node alone, as before.</p>
 <h3 id="built-in-roles">Built-in roles<a class="headerlink" href="#built-in-roles" title="Permanent link">&para;</a></h3>
-<p><code>nereus init</code> already seeds <code>administrator</code> (ADR 0027). It also seeds <code>developer</code> (create, apply, list, get, delete on every kind of the Project's Reefs, nothing on authorization) and <code>team-lead</code> (developer, plus <code>authentication:invitations:*</code> and <code>teams:members:*</code>). They are editable, as <code>administrator</code> is not, and <code>nereus init</code> recreates a missing one. A Project's team gets two bindings: <code>developer</code> to the team and <code>team-lead</code> to its <code>tech-lead</code> position. <code>org create</code> with the <code>teams</code> or <code>authorization</code> Reef missing fails before writing anything, naming the profile that installs it.</p>
+<p><code>developer</code> and <code>team-lead</code> join <code>administrator</code> as built in (ADR 0040): <code>administrator</code> stays locked, the other two are editable. Their rules are ADR 0040's table: <code>developer</code> creates, applies, lists, reads and deletes environments, builds, deliveries and releases, and reads the Project and its teams, nothing on authorization; <code>team-lead</code> is <code>developer</code> plus <code>teams:members:create,delete</code> and <code>authentication:invitations:*</code>. Until who ships them is decided (ADR 0040's open question), the API creates either one when it is missing at a node's creation, never applying over one that exists, so a person's edits survive. A Project's team gets two bindings: <code>developer</code> to the team and <code>team-lead</code> to its <code>tech-lead</code> position. <code>org create</code> or <code>proj create</code> with the <code>teams</code> or <code>authorization</code> Reef missing fails before writing anything, naming the profiles that install it.</p>
 <h3 id="the-invitation-lands-in-a-team">The invitation lands in a team<a class="headerlink" href="#the-invitation-lands-in-a-team" title="Permanent link">&para;</a></h3>
 <p>The invitation names one team (and optionally a position); the Organization and Project follow from the team's owner. <code>--project &lt;p&gt;</code> alone means the Project's own team; <code>--organization &lt;o&gt;</code> alone means the Organization's <code>administrators</code> team. It carries no e-mail: whoever opens the link and signs in accepts it. The guard is the short life of a one-use link, the inviter seeing who accepted, and <code>--domain</code> (optional) restricting the verified e-mail's domain.</p>
 <table>
@@ -8317,7 +8313,7 @@
 <h3 id="v1me-stays-open"><code>/v1/me</code> stays open<a class="headerlink" href="#v1me-stays-open" title="Permanent link">&para;</a></h3>
 <p><code>GET /v1/me</code> stays readable with no permission (ADR 0027) and lists only the caller's own Organizations and teams: nothing about anyone else.</p>
 <h3 id="no-organization-yet">No Organization yet<a class="headerlink" href="#no-organization-yet" title="Permanent link">&para;</a></h3>
-<p><code>GET /v1/me</code> gains <code>organizations: [{id, name, teams: [...]}]</code>. With none, <code>nereus whoami</code>, <code>nereus status</code> and the portal's home say so and offer the next step the instance's setting allows: <code>open</code>, create one; <code>invite-only</code>, ask for an invitation, showing the person's User name to pass on (never the e-mail).</p>
+<p><code>GET /v1/me</code> gains <code>organizations: [{id, name, teams: [...]}]</code>. With none, <code>nereus whoami</code>, <code>nereus status</code> and the portal's home say so and offer the next step the person's bindings allow: holding <code>tenancy:organizations:create</code> at the instance, create one; otherwise, ask for an invitation, showing the person's User name to pass on (never the e-mail).</p>
 <h3 id="several-organizations">Several Organizations<a class="headerlink" href="#several-organizations" title="Permanent link">&para;</a></h3>
 <p>The current one is <code>nereus config set owner organization/&lt;name&gt;</code> today; the switch follows #1942 (one context per instance, with its default Organization, Project and Environment). The portal's bar shows an Organization switcher when the person has more than one.</p>
 <h3 id="removing-and-leaving">Removing and leaving<a class="headerlink" href="#removing-and-leaving" title="Permanent link">&para;</a></h3>
@@ -8336,24 +8332,27 @@
 <span class="go">  nereus whoami</span>
 </code></pre></div>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>org<span class="w"> </span>create<span class="w"> </span>acme<span class="w"> </span>--project<span class="w"> </span>payments
-<span class="go">✓ tenancy/organizations/acme created</span>
+<span class="go">✓ tenancy/organizations/acme created (id org-4p7k3m9q2x)</span>
 <span class="go">✓ teams/teams/administrators created (owner organization/acme; you are its owner)</span>
-<span class="go">✓ tenancy/projects/payments created</span>
+<span class="go">✓ tenancy/organizations/acme/projects/payments created (id prj-c4h8w1z6tn)</span>
 <span class="go">✓ teams/teams/payments created (owner project/payments; you are its tech-lead)</span>
 
 <span class="go">Next steps:</span>
 
-<span class="go">  nereus invitation create --project payments</span>
-<span class="go">  nereus proj create &lt;name&gt; --organization acme</span>
+<span class="go">  nereus teams get payments --owner project/payments</span>
+<span class="go">  nereus tenancy project create &lt;name&gt; --organization acme</span>
+<span class="go">  nereus tenancy organization list</span>
 </code></pre></div>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>proj<span class="w"> </span>create<span class="w"> </span>checkout<span class="w"> </span>--organization<span class="w"> </span>acme
-<span class="go">✓ tenancy/projects/checkout created</span>
+<span class="go">✓ tenancy/organizations/acme/projects/checkout created (id prj-q2x4p7k3m9)</span>
 <span class="go">✓ teams/teams/checkout created (owner project/checkout; you are its tech-lead)</span>
 
 <span class="go">Next steps:</span>
 
-<span class="go">  nereus invitation create --project checkout</span>
+<span class="go">  nereus teams get checkout --owner project/checkout</span>
+<span class="go">  nereus tenancy project list</span>
 </code></pre></div>
+<p>Run again by an administrator of the node, each line says <code>unchanged</code>; by anyone else, the NAME is refused as taken (<code>AlreadyExists</code>, with the node's id).</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span>--project<span class="w"> </span>payments<span class="w"> </span>--position<span class="w"> </span>backend
 <span class="go">✓ authentication/invitations/inv-7qk2m4 created</span>
 <span class="go">team:     payments (project payments, organization acme)</span>
@@ -8407,7 +8406,7 @@
 </tr>
 <tr>
 <td>Home with no Organization</td>
-<td>The empty state with the next step the setting allows (create, or "ask for an invitation" with the User name and a copy button)</td>
+<td>The empty state with the next step the person's bindings allow (create, or "ask for an invitation" with the User name and a copy button)</td>
 <td>The same, beside the account sheet</td>
 </tr>
 <tr>
@@ -8438,19 +8437,19 @@
 <h2 id="security-and-quality-attributes">Security and quality attributes<a class="headerlink" href="#security-and-quality-attributes" title="Permanent link">&para;</a></h2>
 <p>OWASP Top 10:2025:</p>
 <ul>
-<li><strong>A01 Broken Access Control.</strong> The API checks every condition, not the page: who may create an Organization (the setting), a Project (the Organization's <code>administrator</code> role), an invitation (the <code>administrator</code> role on the team's node, or the team's <code>tech-lead</code> position); single use by <code>resourceVersion</code>; the last administrator.</li>
+<li><strong>A01 Broken Access Control.</strong> The API checks every condition, not the page: who may create an Organization (<code>tenancy:organizations:create</code> at the instance, granted by a binding), a Project (<code>tenancy:projects:create</code> at its parent), a NAME that exists (only its administrators' retry), every write to a team's members or invitations and every read of its invitations (the built-in <code>administrator</code> role bound at the team's node or above, or the team's <code>tech-lead</code> position, on top of the role's rules: the members' and the invitations' routes check it since #2887, and the list of invitations drops the teams the caller neither leads nor administers); single use by <code>resourceVersion</code>; the last administrator.</li>
 <li><strong>A04 Cryptographic Failures.</strong> Spec 0007's token: 256 random bits, only its SHA-256 stored, the token in the URL fragment.</li>
 <li><strong>A06 Insecure Design.</strong> An invitation with no e-mail is a bearer link: one use, an expiry with a maximum, the inviter sees who accepted and removes them at once, <code>--domain</code> narrows it.</li>
 <li><strong>A07 Authentication Failures.</strong> No identity linked by e-mail; Keycloak brokers any Google account, but a login with no User has no permission (spec 0011 decision 3).</li>
 <li><strong>A09 Logging.</strong> An Event per create, new link, acceptance, refusal and delete, with ids only.</li>
 </ul>
 <h2 id="rollout-and-checks">Rollout and checks<a class="headerlink" href="#rollout-and-checks" title="Permanent link">&para;</a></h2>
-<p>The API's new behaviour merges behind the setting: <code>invite-only</code> is today's behaviour for Organizations, so no toggle is needed for it. The invitation routes are new and touch the cluster: <code>make scene-core</code> before each PR that changes them, with a scene step that creates an invitation, accepts it with a test identity and sees <code>nereus can-i create environments --project payments</code> answer yes.</p>
+<p>No toggle: by default no User holds the right to create an Organization, which is today's behaviour. The invitation routes are new and touch the cluster: <code>make scene-core</code> before each PR that changes them, with a scene step that creates an invitation, accepts it with a test identity and sees <code>nereus can-i create environments --project payments</code> answer yes.</p>
 <h2 id="the-journeys-steps">The journey's steps<a class="headerlink" href="#the-journeys-steps" title="Permanent link">&para;</a></h2>
 <p>Each step is a sub-issue of the journey, in this order (a walking skeleton first, then widened):</p>
 <ol>
 <li>Validate today's CLI step by step on a throwaway cluster (user, org, proj, teams, member, binding, can-i) and record what breaks, as issues.</li>
-<li>The ADR: <code>organizationCreation</code>, a team per node and the built-in roles (🔴).</li>
+<li>The ADR (0040): who may create an Organization, a team per node and the built-in roles (🔴).</li>
 <li>The CLI decks of the six cases (<code>authentication</code>, <code>tenancy</code>, <code>teams</code>), <code>make deck-test</code>.</li>
 <li>Teams get an id, their NAME unique per owner (ADR 0039, with #2555).</li>
 <li><code>Invitation</code> with a team, no e-mail, its API and CLI, and a bare accept page; spec 0007 rewritten; #1679 closes here.</li>
@@ -8468,7 +8467,7 @@
 <li><code>nereus init</code> ends with the root inviting its personal administrator.</li>
 </ol>
 <h2 id="left-to-the-builder">Left to the builder<a class="headerlink" href="#left-to-the-builder" title="Permanent link">&para;</a></h2>
-<p>The invitation's generated name format, the screens' exact copy, the setting's storage (after the ADR), and which <code>--examples</code> each command shows.</p>
+<p>The invitation's generated name format, the screens' exact copy, and which <code>--examples</code> each command shows.</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Spec 0007 (invitation), spec 0011 (authorization's first slice), ADR 0027 (teams, roles and Users), ADR 0015 (tenancy), ADR 0039 (object identity).</li>

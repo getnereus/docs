@@ -5588,7 +5588,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus user list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#user-list) Every User, and how many identities each has
 - [`nereus machine create owner-laptop`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#machine-create) A machine is a key pair its person registers
 - [`nereus machine list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#machine-list) Every machine, and the User who answers for it
-- [`nereus authorization role list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#role-list) One built-in role, four examples to edit
+- [`nereus authorization role list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#role-list) Three built-in roles, two examples to edit
 - [`nereus authorization role get team-lead`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#role-get) A role is a list of rules: Reef, kinds, verbs
 - [`nereus authorization role create release-manager`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#role-create) A new role takes the words the CLI already uses
 - [`nereus authorization role delete administrator`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#role-delete) The administrator role cannot be deleted
@@ -5712,12 +5712,12 @@ nereus authorization role list
 ```
 
 ``` { .text .output title="output" }
-NAME           RULES                    BUILT IN
-administrator  *:*:*                    yes
-developer      *:*:list,get and 3 more  -
-requester      *:*:list,get and 1 more  -
-team-lead      *:*:list,get and 5 more  -
-viewer         *:*:list,get             -
+NAME           RULES                                                             BUILT IN
+administrator  *:*:*                                                             yes
+developer      environment:environments:list,get,create,apply,delete and 5 more  -
+requester      *:*:list,get and 1 more                                           -
+team-lead      environment:environments:list,get,create,apply,delete and 7 more  -
+viewer         *:*:list,get                                                      -
 ```
 
 ### role-get
@@ -5729,14 +5729,16 @@ nereus authorization role get team-lead
 ```
 
 ``` { .text .output title="output" }
-team-lead: 6 rules
-REEF         KINDS         VERBS
-*            *             list,get
-build        builds        create,apply,delete
-delivery     deliveries    create,apply,delete
-environment  environments  create,delete
-release      releases      create,apply,delete
-teams        members       create,delete
+team-lead: 8 rules
+REEF            KINDS          VERBS
+environment     environments   list,get,create,apply,delete
+build           builds         list,get,create,apply,delete
+delivery        deliveries     list,get,create,apply,delete
+release         releases       list,get,create,apply,delete
+tenancy         projects       list,get
+teams           teams,members  list,get
+teams           members        create,delete
+authentication  invitations    *
 ```
 
 ### role-create

@@ -8683,7 +8683,7 @@
 <li><a href="../../../specs/cli/reefs/authorization.html#machine-list"><code>nereus machine list</code></a><br>
   Every machine, and the User who answers for it</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#role-list"><code>nereus authorization role list</code></a><br>
-  One built-in role, four examples to edit</li>
+  Three built-in roles, two examples to edit</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#role-get"><code>nereus authorization role get team-lead</code></a><br>
   A role is a list of rules: Reef, kinds, verbs</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#role-create"><code>nereus authorization role create release-manager</code></a><br>
@@ -8788,25 +8788,27 @@ owner-laptop  ana   3f9a1c0b7d2e4a68  1m
 <p>The roles of this instance.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME           RULES                    BUILT IN
-administrator  *:*:*                    yes
-developer      *:*:list,get and 3 more  -
-requester      *:*:list,get and 1 more  -
-team-lead      *:*:list,get and 5 more  -
-viewer         *:*:list,get             -
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME           RULES                                                             BUILT IN
+administrator  *:*:*                                                             yes
+developer      environment:environments:list,get,create,apply,delete and 5 more  -
+requester      *:*:list,get and 1 more                                           -
+team-lead      environment:environments:list,get,create,apply,delete and 7 more  -
+viewer         *:*:list,get                                                      -
 </code></pre></div>
 <h3 id="role-get">role-get<a class="headerlink" href="#role-get" title="Permanent link">&para;</a></h3>
 <p>What a team lead may do.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>get<span class="w"> </span>team-lead
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>team-lead: 6 rules
-REEF         KINDS         VERBS
-*            *             list,get
-build        builds        create,apply,delete
-delivery     deliveries    create,apply,delete
-environment  environments  create,delete
-release      releases      create,apply,delete
-teams        members       create,delete
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>team-lead: 8 rules
+REEF            KINDS          VERBS
+environment     environments   list,get,create,apply,delete
+build           builds         list,get,create,apply,delete
+delivery        deliveries     list,get,create,apply,delete
+release         releases       list,get,create,apply,delete
+tenancy         projects       list,get
+teams           teams,members  list,get
+teams           members        create,delete
+authentication  invitations    *
 </code></pre></div>
 <h3 id="role-create">role-create<a class="headerlink" href="#role-create" title="Permanent link">&para;</a></h3>
 <p>A role of this instance's own.</p>
