@@ -5307,6 +5307,12 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus invitation create`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-create) An invitation is a link into one team, and names no one
 - [`nereus invitation accept`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-accept) Accepting makes the User, and puts it in the team
 - [`nereus invitation list`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-list) list and get show who accepted, never the link
+- [`nereus invitation create`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-ambiguous) A team name held twice asks for its owner
+- [`nereus invitation accept`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-accept-member) A person who has a User joins one more team
+- [`nereus invitation accept`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-accept-refused) An expired or revoked link lets no one in
+- [`nereus invitation list`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-life) [planned #2888] The list offers a new link or a revoke
+- [`nereus invitation apply inv-1ab2cd`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-apply) [planned #2888] apply gives an expired invitation a new link
+- [`nereus invitation delete inv-5rw8ne`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-delete) [planned #2888] delete revokes an invitation, and its link stops at once
 
 ## Examples
 
@@ -5572,6 +5578,112 @@ Next steps:
 
   nereus invitation get inv-3hx9pa
   nereus invitation create --project <project>
+```
+
+### invitation-ambiguous
+
+Two Projects each have a team named payments.
+
+```bash
+nereus invitation create \
+  --team payments
+```
+
+``` { .text .output title="output" }
+✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
+  nereus invitation create --team payments --project <project>
+```
+
+### invitation-accept-member
+
+ana, already in payments, accepts the link of the on-call team.
+
+```bash
+nereus invitation accept
+```
+
+``` { .text .output title="output" }
+Paste the invitation link:
+✓ you are now in team payments-oncall of project/acme/payments, as core/users/ana
+access:   until in 2h (2026-12-10 12:14)
+
+Next steps:
+
+  nereus whoami
+  nereus can-i create environment/environments --project acme/payments
+```
+
+### invitation-accept-refused
+
+Past its expiry.
+
+```bash
+nereus invitation accept
+```
+
+``` { .text .output title="output" }
+Paste the invitation link:
+✗ this invitation expired at 2026-12-10T10:17:00Z. Ask whoever invited you for a new invitation.
+```
+
+### invitation-life
+
+Every invitation into the teams of the Project payments, expired ones included.
+
+```bash
+nereus invitation list \
+  --project payments
+```
+
+``` { .text .output title="output" }
+NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
+inv-5rw8ne  payments                   pending   in 7d
+inv-3hx9pa  payments-oncall            accepted           ana
+inv-7qk2m4  payments         backend   accepted           carla
+inv-1ab2cd  payments                   expired   2d ago
+
+Next steps:
+
+  nereus invitation apply inv-1ab2cd    # a new link for the expired one
+  nereus invitation delete inv-5rw8ne   # revoke it
+```
+
+### invitation-apply
+
+The same team and position, a new token and a new expiry.
+
+```bash
+nereus invitation apply inv-1ab2cd
+```
+
+``` { .text .output title="output" }
+✓ authentication/invitations/inv-1ab2cd configured
+team:     payments (on project/acme/payments)
+link:     https://nereus.example.com/v1/authentication/invitations/accept#Hn4vR...
+expires:  in 7d (2026-12-17 10:20)
+access:   lasting
+
+The old link no longer works. Send this one to one person: it lets one person in, once.
+
+Next steps:
+
+  nereus invitation get inv-1ab2cd
+```
+
+### invitation-delete
+
+A pending invitation sent to the wrong chat.
+
+```bash
+nereus invitation delete inv-5rw8ne
+```
+
+``` { .text .output title="output" }
+✓ authentication/invitations/inv-5rw8ne deleted
+
+Next steps:
+
+  nereus invitation list --project acme/payments
 ```
 
 # authorization
@@ -9647,6 +9759,9 @@ Every command of the first slice: teams on the tenancy tree, their members and p
 - [`nereus teams delete payments`](https://docs.getnereus.dev/specs/cli/reefs/teams.html#team-delete-refused) A team with members is not deleted
 - [`nereus teams member delete bruno`](https://docs.getnereus.dev/specs/cli/reefs/teams.html#member-delete) Bruno leaves the team
 - [`nereus teams apply`](https://docs.getnereus.dev/specs/cli/reefs/teams.html#team-apply) A file of teams and members, applied again with no change
+- [`nereus teams get payments`](https://docs.getnereus.dev/specs/cli/reefs/teams.html#team-onboarded) A new Project's team comes with its tech lead
+- [`nereus teams create payments-oncall`](https://docs.getnereus.dev/specs/cli/reefs/teams.html#team-second) A second team on the Project, such as its on-call
+- [`nereus teams member create ana`](https://docs.getnereus.dev/specs/cli/reefs/teams.html#team-ambiguous) A team name held twice asks for its owner
 
 ## Examples
 
@@ -9813,6 +9928,56 @@ Next steps:
   nereus teams list
 ```
 
+### team-onboarded
+
+Right after nereus tenancy organization create acme --project payments.
+
+```bash
+nereus teams get payments \
+  --project payments
+```
+
+``` { .text .output title="output" }
+payments (id tea-8h2c5d7f9g): 1 member, owner project/acme/payments
+MEMBER  POSITION   USER
+ana     tech-lead  core/users/ana
+
+Next steps:
+
+  nereus authorization binding create <name> --role <role> --team payments --owner project/acme/payments
+```
+
+### team-second
+
+The on-call rotation of the Project payments.
+
+```bash
+nereus teams create payments-oncall \
+  --project payments
+```
+
+``` { .text .output title="output" }
+✓ teams/teams/payments-oncall created (id tea-3n6r9t2v5x)
+
+Next steps:
+
+  nereus teams member create <user> --team payments-oncall
+```
+
+### team-ambiguous
+
+The Projects web and shop each have a team named payments.
+
+```bash
+nereus teams member create ana \
+  --team payments
+```
+
+``` { .text .output title="output" }
+✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
+  nereus teams member create ana --team payments --project <project>
+```
+
 # tenancy
 
 Source: https://docs.getnereus.dev/reference/reefs/tenancy.md
@@ -9835,6 +10000,10 @@ Every command of the tenancy Reef: whose a thing is, as a tree of Organizations 
 - [`nereus tenancy namespace list`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#namespace-list) Every namespace that has an owner, and whose it is
 - [`nereus tenancy namespace delete apps`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#namespace-delete) Delete takes the owner away, the namespace stays
 - [`nereus config set owner project/triton`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#config-owner) The current owner in the CLI's config, so --owner is optional
+- [`nereus tenancy organization create acme`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#organization-onboarding) An Organization comes with its first Project and teams
+- [`nereus tenancy project create checkout`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#project-onboarding) Each new Project gets its own team
+- [`nereus tenancy project create checkout`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#onboarding-again) Running it again converges, and never takes over
+- [`nereus tenancy organization create acme`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#onboarding-reef-missing) With no teams Reef, nothing is written
 
 ## Examples
 
@@ -9871,7 +10040,7 @@ tenancy  core        0.1.0    Ready   2m
 
 ### organization-create
 
-The kind with the boundary annotation takes no parent.
+On the kubeconfig, before any sign-in: the node alone, with no parent.
 
 ```bash
 nereus tenancy organization create example
@@ -9882,6 +10051,7 @@ nereus tenancy organization create example
 
 Next steps:
 
+  nereus tenancy project create <name> --organization example
   nereus tenancy organization list
 ```
 
@@ -10064,6 +10234,79 @@ nereus config set owner project/triton
 
 ``` { .text .output title="output" }
 ✓ config: owner = project/triton
+```
+
+### organization-onboarding
+
+Signed in, holding create on tenancy/organizations: the creator lands in both teams.
+
+```bash
+nereus tenancy organization create acme \
+  --project payments
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/acme created (id org-4p7k3m9q2x)
+✓ teams/teams/administrators created (owner organization/acme; you are its owner)
+✓ tenancy/organizations/acme/projects/payments created (id prj-c4h8w1z6tn)
+✓ teams/teams/payments created (owner project/payments; you are its tech-lead)
+
+Next steps:
+
+  nereus teams get payments --owner project/payments
+  nereus tenancy project create <name> --organization acme
+  nereus tenancy organization list
+```
+
+### project-onboarding
+
+A second Project of acme, by its administrator.
+
+```bash
+nereus tenancy project create checkout \
+  --organization acme
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/acme/projects/checkout created (id prj-q2x4p7k3m9)
+✓ teams/teams/checkout created (owner project/checkout; you are its tech-lead)
+
+Next steps:
+
+  nereus teams get checkout --owner project/checkout
+  nereus tenancy project list
+```
+
+### onboarding-again
+
+The same command again, by the Project's administrator: nothing to write.
+
+```bash
+nereus tenancy project create checkout \
+  --organization acme
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/acme/projects/checkout unchanged (id prj-q2x4p7k3m9)
+✓ teams/teams/checkout unchanged (owner project/checkout; you are its tech-lead)
+
+Next steps:
+
+  nereus teams get checkout --owner project/checkout
+  nereus tenancy project list
+```
+
+### onboarding-reef-missing
+
+An instance whose profile has no teams Reef.
+
+```bash
+nereus tenancy organization create acme \
+  --project payments
+```
+
+``` { .text .output title="output" }
+✗ the teams reef is not installed, and a new node's team needs it (ADR 0040): install a profile with it (internal-developer-platform, talks), or run 'nereus reef apply teams'. Nothing was changed.
 ```
 
 # usage

@@ -8321,15 +8321,15 @@
 <h2 id="the-cli">The CLI<a class="headerlink" href="#the-cli" title="Permanent link">&para;</a></h2>
 <p>Each block is a contract; the decks in <code>docs/specs/cli/reefs/</code> get them first (step 2).</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>whoami
-<span class="go">User:          ana (u-2m8q4x)</span>
+<span class="go">bruno (nereus-users)</span>
+<span class="go">User: core/users/bruno</span>
 <span class="go">Organizations: none yet</span>
 
-<span class="go">You belong to no Organization. This Nereus creates them by invitation:</span>
-<span class="go">pass your User name, ana, to an administrator.</span>
+<span class="go">You belong to no Organization, and no role of yours creates one: pass your User name, bruno, to an administrator, who adds you to a team.</span>
 
 <span class="go">Next steps:</span>
 
-<span class="go">  nereus whoami</span>
+<span class="go">  nereus status</span>
 </code></pre></div>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>org<span class="w"> </span>create<span class="w"> </span>acme<span class="w"> </span>--project<span class="w"> </span>payments
 <span class="go">✓ tenancy/organizations/acme created (id org-4p7k3m9q2x)</span>
@@ -8355,20 +8355,20 @@
 <p>Run again by an administrator of the node, each line says <code>unchanged</code>; by anyone else, the NAME is refused as taken (<code>AlreadyExists</code>, with the node's id).</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span>--project<span class="w"> </span>payments<span class="w"> </span>--position<span class="w"> </span>backend
 <span class="go">✓ authentication/invitations/inv-7qk2m4 created</span>
-<span class="go">team:     payments (project payments, organization acme)</span>
+<span class="go">team:     payments (on project/acme/payments)</span>
 <span class="go">position: backend</span>
-<span class="go">link:     https://nereus.example.com/invitations/accept#k7Qp3...</span>
-<span class="go">expires:  in 7d (2026-12-14 10:12)</span>
+<span class="go">link:     https://nereus.example.com/v1/authentication/invitations/accept#k7Qp3...</span>
+<span class="go">expires:  in 7d (2026-12-17 10:12)</span>
 <span class="go">access:   lasting</span>
 
-<span class="go">[the QR code of the link]</span>
+<span class="go">Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.</span>
 
 <span class="go">Next steps:</span>
 
 <span class="go">  nereus invitation get inv-7qk2m4</span>
-<span class="go">  nereus invitation list --project payments</span>
+<span class="go">  nereus invitation list --project acme/payments</span>
 </code></pre></div>
-<p>The name is generated (<code>inv-&lt;6&gt;</code>) unless given: an invitation names no person.</p>
+<p>The name is generated (<code>inv-&lt;6&gt;</code>) unless given: an invitation names no person. The link opens the API's own page until the portal's accept screen comes (#2890), and the QR code of the link comes with #2888.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>invitation<span class="w"> </span>list<span class="w"> </span>--project<span class="w"> </span>payments
 <span class="go">NAME        TEAM      POSITION  STATE     EXPIRES     ACCEPTED BY</span>
 <span class="go">inv-7qk2m4  payments  backend   pending   in 7d</span>
@@ -8381,7 +8381,7 @@
 <span class="go">  nereus invitation delete inv-7qk2m4   # revoke it</span>
 </code></pre></div>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>teams<span class="w"> </span>create<span class="w"> </span>payments-oncall<span class="w"> </span>--project<span class="w"> </span>payments
-<span class="go">✓ teams/teams/payments-oncall created (owner project/payments)</span>
+<span class="go">✓ teams/teams/payments-oncall created (id tea-3n6r9t2v5x)</span>
 
 <span class="go">Next steps:</span>
 

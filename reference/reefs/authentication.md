@@ -17,6 +17,12 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus invitation create`](../../specs/cli/reefs/authentication.html#invitation-create) An invitation is a link into one team, and names no one
 - [`nereus invitation accept`](../../specs/cli/reefs/authentication.html#invitation-accept) Accepting makes the User, and puts it in the team
 - [`nereus invitation list`](../../specs/cli/reefs/authentication.html#invitation-list) list and get show who accepted, never the link
+- [`nereus invitation create`](../../specs/cli/reefs/authentication.html#invitation-ambiguous) A team name held twice asks for its owner
+- [`nereus invitation accept`](../../specs/cli/reefs/authentication.html#invitation-accept-member) A person who has a User joins one more team
+- [`nereus invitation accept`](../../specs/cli/reefs/authentication.html#invitation-accept-refused) An expired or revoked link lets no one in
+- [`nereus invitation list`](../../specs/cli/reefs/authentication.html#invitation-life) [planned #2888] The list offers a new link or a revoke
+- [`nereus invitation apply inv-1ab2cd`](../../specs/cli/reefs/authentication.html#invitation-apply) [planned #2888] apply gives an expired invitation a new link
+- [`nereus invitation delete inv-5rw8ne`](../../specs/cli/reefs/authentication.html#invitation-delete) [planned #2888] delete revokes an invitation, and its link stops at once
 
 ## Examples
 
@@ -282,4 +288,110 @@ Next steps:
 
   nereus invitation get inv-3hx9pa
   nereus invitation create --project <project>
+```
+
+### invitation-ambiguous
+
+Two Projects each have a team named payments.
+
+```bash
+nereus invitation create \
+  --team payments
+```
+
+``` { .text .output title="output" }
+✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
+  nereus invitation create --team payments --project <project>
+```
+
+### invitation-accept-member
+
+ana, already in payments, accepts the link of the on-call team.
+
+```bash
+nereus invitation accept
+```
+
+``` { .text .output title="output" }
+Paste the invitation link:
+✓ you are now in team payments-oncall of project/acme/payments, as core/users/ana
+access:   until in 2h (2026-12-10 12:14)
+
+Next steps:
+
+  nereus whoami
+  nereus can-i create environment/environments --project acme/payments
+```
+
+### invitation-accept-refused
+
+Past its expiry.
+
+```bash
+nereus invitation accept
+```
+
+``` { .text .output title="output" }
+Paste the invitation link:
+✗ this invitation expired at 2026-12-10T10:17:00Z. Ask whoever invited you for a new invitation.
+```
+
+### invitation-life
+
+Every invitation into the teams of the Project payments, expired ones included.
+
+```bash
+nereus invitation list \
+  --project payments
+```
+
+``` { .text .output title="output" }
+NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
+inv-5rw8ne  payments                   pending   in 7d
+inv-3hx9pa  payments-oncall            accepted           ana
+inv-7qk2m4  payments         backend   accepted           carla
+inv-1ab2cd  payments                   expired   2d ago
+
+Next steps:
+
+  nereus invitation apply inv-1ab2cd    # a new link for the expired one
+  nereus invitation delete inv-5rw8ne   # revoke it
+```
+
+### invitation-apply
+
+The same team and position, a new token and a new expiry.
+
+```bash
+nereus invitation apply inv-1ab2cd
+```
+
+``` { .text .output title="output" }
+✓ authentication/invitations/inv-1ab2cd configured
+team:     payments (on project/acme/payments)
+link:     https://nereus.example.com/v1/authentication/invitations/accept#Hn4vR...
+expires:  in 7d (2026-12-17 10:20)
+access:   lasting
+
+The old link no longer works. Send this one to one person: it lets one person in, once.
+
+Next steps:
+
+  nereus invitation get inv-1ab2cd
+```
+
+### invitation-delete
+
+A pending invitation sent to the wrong chat.
+
+```bash
+nereus invitation delete inv-5rw8ne
+```
+
+``` { .text .output title="output" }
+✓ authentication/invitations/inv-5rw8ne deleted
+
+Next steps:
+
+  nereus invitation list --project acme/payments
 ```

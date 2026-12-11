@@ -3448,6 +3448,72 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#invitation-ambiguous" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-ambiguous
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-accept-member" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-accept-member
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-accept-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-accept-refused
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-life" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-life
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-apply
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8265,6 +8331,72 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#invitation-ambiguous" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-ambiguous
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-accept-member" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-accept-member
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-accept-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-accept-refused
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-life" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-life
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-apply
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitation-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invitation-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8322,6 +8454,18 @@
   Accepting makes the User, and puts it in the team</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#invitation-list"><code>nereus invitation list</code></a><br>
   list and get show who accepted, never the link</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#invitation-ambiguous"><code>nereus invitation create</code></a><br>
+  A team name held twice asks for its owner</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#invitation-accept-member"><code>nereus invitation accept</code></a><br>
+  A person who has a User joins one more team</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#invitation-accept-refused"><code>nereus invitation accept</code></a><br>
+  An expired or revoked link lets no one in</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#invitation-life"><code>nereus invitation list</code></a> <span class="chip planned">planned #2888</span><br>
+  The list offers a new link or a revoke</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#invitation-apply"><code>nereus invitation apply inv-1ab2cd</code></a> <span class="chip planned">planned #2888</span><br>
+  apply gives an expired invitation a new link</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#invitation-delete"><code>nereus invitation delete inv-5rw8ne</code></a> <span class="chip planned">planned #2888</span><br>
+  delete revokes an invitation, and its link stops at once</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="login">login<a class="headerlink" href="#login" title="Permanent link">&para;</a></h3>
@@ -8499,6 +8643,76 @@ Next steps:
 
   nereus invitation get inv-3hx9pa
   nereus invitation create --project &lt;project&gt;
+</code></pre></div>
+<h3 id="invitation-ambiguous">invitation-ambiguous<a class="headerlink" href="#invitation-ambiguous" title="Permanent link">&para;</a></h3>
+<p>Two Projects each have a team named payments.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--team<span class="w"> </span>payments
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
+  nereus invitation create --team payments --project &lt;project&gt;
+</code></pre></div>
+<h3 id="invitation-accept-member">invitation-accept-member<a class="headerlink" href="#invitation-accept-member" title="Permanent link">&para;</a></h3>
+<p>ana, already in payments, accepts the link of the on-call team.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>accept
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Paste the invitation link:
+✓ you are now in team payments-oncall of project/acme/payments, as core/users/ana
+access:   until in 2h (2026-12-10 12:14)
+
+Next steps:
+
+  nereus whoami
+  nereus can-i create environment/environments --project acme/payments
+</code></pre></div>
+<h3 id="invitation-accept-refused">invitation-accept-refused<a class="headerlink" href="#invitation-accept-refused" title="Permanent link">&para;</a></h3>
+<p>Past its expiry.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>accept
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Paste the invitation link:
+✗ this invitation expired at 2026-12-10T10:17:00Z. Ask whoever invited you for a new invitation.
+</code></pre></div>
+<h3 id="invitation-life">invitation-life<a class="headerlink" href="#invitation-life" title="Permanent link">&para;</a></h3>
+<p>Every invitation into the teams of the Project payments, expired ones included.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>list<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>payments
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
+inv-5rw8ne  payments                   pending   in 7d
+inv-3hx9pa  payments-oncall            accepted           ana
+inv-7qk2m4  payments         backend   accepted           carla
+inv-1ab2cd  payments                   expired   2d ago
+
+Next steps:
+
+  nereus invitation apply inv-1ab2cd    # a new link for the expired one
+  nereus invitation delete inv-5rw8ne   # revoke it
+</code></pre></div>
+<h3 id="invitation-apply">invitation-apply<a class="headerlink" href="#invitation-apply" title="Permanent link">&para;</a></h3>
+<p>The same team and position, a new token and a new expiry.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>apply<span class="w"> </span>inv-1ab2cd
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authentication/invitations/inv-1ab2cd configured
+team:     payments (on project/acme/payments)
+link:     https://nereus.example.com/v1/authentication/invitations/accept#Hn4vR...
+expires:  in 7d (2026-12-17 10:20)
+access:   lasting
+
+The old link no longer works. Send this one to one person: it lets one person in, once.
+
+Next steps:
+
+  nereus invitation get inv-1ab2cd
+</code></pre></div>
+<h3 id="invitation-delete">invitation-delete<a class="headerlink" href="#invitation-delete" title="Permanent link">&para;</a></h3>
+<p>A pending invitation sent to the wrong chat.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>delete<span class="w"> </span>inv-5rw8ne
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authentication/invitations/inv-5rw8ne deleted
+
+Next steps:
+
+  nereus invitation list --project acme/payments
 </code></pre></div>
 
 

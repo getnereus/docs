@@ -24,6 +24,10 @@ acts:
     title: "Changes"
     question: "How does a team change?"
     pt: {title: "Mudanças", question: "Como um time muda?"}
+  - name: onboarding
+    title: "Onboarding"
+    question: "Which teams does a new Organization bring?"
+    pt: {title: "Onboarding", question: "Que times uma Organization nova traz?"}
 
 slides:
   - name: cover
@@ -345,3 +349,99 @@ slides:
       accent: "sem mudança"
       notes: |-
         **`apply` cria ou configura, e o mesmo arquivo duas vezes não muda nada** (ADR 0013, convenções de comando). `nereus teams member apply` aceita só Members; `--dry-run` diz o que mudaria.
+
+  - name: team-onboarded
+    act: onboarding
+    topic: "teams get"
+    status: built
+    issue: 2887
+    message: "A new Project's team comes with its tech lead"
+    accent: "its tech lead"
+    terminal:
+      steps:
+        - comment: "Right after nereus tenancy organization create acme --project payments"
+          run: "nereus teams get payments"
+          options: ["--project payments"]
+          output: |-
+            payments (id tea-8h2c5d7f9g): 1 member, owner project/acme/payments
+            MEMBER  POSITION   USER
+            ana     tech-lead  core/users/ana
+
+            Next steps:
+
+              nereus authorization binding create <name> --role <role> --team payments --owner project/acme/payments
+    dependsOn: [reef-apply]
+    notes: |-
+      **The API made the team with its node** (spec 0017, ADR 0040: a team per node and the built-in roles): an Organization gets `administrators`, with the creator as `owner`; a Project gets a team of its own name, with the creator as `tech-lead`, and two bindings: the built-in `developer` role to the team, `team-lead` to its `tech-lead` position. The tenancy deck shows the command that writes them.
+
+      **A Team's NAME is unique per owner, not on the instance** (ADR 0039): its id `tea-<base32>` is `metadata.name`, its NAME `spec.name`, so every Organization has its own `administrators`.
+    pt:
+      topic: "teams get"
+      message: "O time de um Project novo vem com o seu tech lead"
+      accent: "o seu tech lead"
+      notes: |-
+        **A API fez o time junto com o seu nó** (spec 0017, ADR 0040: um time por nó e os roles embutidos): uma Organization ganha `administrators`, com quem a criou como `owner`; um Project ganha um time com o seu nome, com quem o criou como `tech-lead`, e dois bindings: o role embutido `developer` para o time, `team-lead` para a sua posição `tech-lead`. O deck de tenancy mostra o comando que os escreve.
+
+        **O NAME de um Team é único por owner, não na instância** (ADR 0039): o seu id `tea-<base32>` é o `metadata.name`, o seu NAME o `spec.name`, então toda Organization tem o seu próprio `administrators`.
+
+  - name: team-second
+    act: onboarding
+    topic: "teams create"
+    status: built
+    issue: 2887
+    message: "A second team on the Project, such as its on-call"
+    accent: "its on-call"
+    terminal:
+      steps:
+        - comment: "The on-call rotation of the Project payments"
+          run: "nereus teams create payments-oncall"
+          options: ["--project payments"]
+          output: |-
+            ✓ teams/teams/payments-oncall created (id tea-3n6r9t2v5x)
+
+            Next steps:
+
+              nereus teams member create <user> --team payments-oncall
+    dependsOn: [team-onboarded]
+    notes: |-
+      **A team made by hand has no binding yet:** a binding gives it a role (`nereus authorization binding create payments-oncall --role <role> --team payments-oncall --project payments`), and an invitation brings people in (`nereus invitation create --team payments-oncall --project payments`, the authentication deck). Spec 0017 lists those two as this command's next steps; the command prints `member create` until #3132 (the onboarding commands' refusals end with `Nothing was changed.`, and their next steps follow spec 0017).
+    pt:
+      topic: "teams create"
+      message: "Um segundo time no Project, como o seu plantão"
+      accent: "o seu plantão"
+      notes: |-
+        **Um time feito à mão ainda não tem binding:** um binding lhe dá um role (`nereus authorization binding create payments-oncall --role <role> --team payments-oncall --project payments`), e um convite traz pessoas (`nereus invitation create --team payments-oncall --project payments`, o deck de authentication). A spec 0017 lista esses dois como os próximos passos deste comando; o comando imprime `member create` até a #3132 (as recusas dos comandos do onboarding terminam com `Nothing was changed.`, e os seus próximos passos seguem a spec 0017).
+
+  - name: team-ambiguous
+    act: onboarding
+    topic: "member create"
+    status: built
+    issue: 2883
+    message: "A team name held twice asks for its owner"
+    accent: "asks for its owner"
+    terminal:
+      steps:
+        - comment: "The Projects web and shop each have a team named payments"
+          run: "nereus teams member create ana"
+          options: ["--team payments"]
+          output: |-
+            ✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
+              nereus teams member create ana --team payments --project <project>
+        - comment: "The owner named"
+          run: "nereus teams member create ana"
+          options: ["--team payments", "--project shop"]
+          output: |-
+            ✓ teams/teams/payments/members/ana created
+
+            Next steps:
+
+              nereus teams get payments
+    dependsOn: [team-onboarded]
+    notes: |-
+      **`--team` resolves within the owner given** (spec 0017, ADR 0039): with no `--project` or `--organization`, a NAME held by two teams the person may read is refused, naming each owner by its path (ADR 0012, error messages), and nothing is written. A team's id (`tea-...`) is never ambiguous.
+    pt:
+      topic: "member create"
+      message: "Um nome de time repetido pede o seu owner"
+      accent: "pede o seu owner"
+      notes: |-
+        **O `--team` é resolvido dentro do owner dado** (spec 0017, ADR 0039): sem `--project` ou `--organization`, um NAME de dois times que a pessoa pode ler é recusado, nomeando cada owner pelo seu caminho (ADR 0012, mensagens de erro), e nada é escrito. O id de um time (`tea-...`) nunca é ambíguo.

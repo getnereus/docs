@@ -14,6 +14,9 @@ Every command of the first slice: teams on the tenancy tree, their members and p
 - [`nereus teams delete payments`](../../specs/cli/reefs/teams.html#team-delete-refused) A team with members is not deleted
 - [`nereus teams member delete bruno`](../../specs/cli/reefs/teams.html#member-delete) Bruno leaves the team
 - [`nereus teams apply`](../../specs/cli/reefs/teams.html#team-apply) A file of teams and members, applied again with no change
+- [`nereus teams get payments`](../../specs/cli/reefs/teams.html#team-onboarded) A new Project's team comes with its tech lead
+- [`nereus teams create payments-oncall`](../../specs/cli/reefs/teams.html#team-second) A second team on the Project, such as its on-call
+- [`nereus teams member create ana`](../../specs/cli/reefs/teams.html#team-ambiguous) A team name held twice asks for its owner
 
 ## Examples
 
@@ -178,4 +181,54 @@ nereus teams apply \
 Next steps:
 
   nereus teams list
+```
+
+### team-onboarded
+
+Right after nereus tenancy organization create acme --project payments.
+
+```bash
+nereus teams get payments \
+  --project payments
+```
+
+``` { .text .output title="output" }
+payments (id tea-8h2c5d7f9g): 1 member, owner project/acme/payments
+MEMBER  POSITION   USER
+ana     tech-lead  core/users/ana
+
+Next steps:
+
+  nereus authorization binding create <name> --role <role> --team payments --owner project/acme/payments
+```
+
+### team-second
+
+The on-call rotation of the Project payments.
+
+```bash
+nereus teams create payments-oncall \
+  --project payments
+```
+
+``` { .text .output title="output" }
+✓ teams/teams/payments-oncall created (id tea-3n6r9t2v5x)
+
+Next steps:
+
+  nereus teams member create <user> --team payments-oncall
+```
+
+### team-ambiguous
+
+The Projects web and shop each have a team named payments.
+
+```bash
+nereus teams member create ana \
+  --team payments
+```
+
+``` { .text .output title="output" }
+✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
+  nereus teams member create ana --team payments --project <project>
 ```

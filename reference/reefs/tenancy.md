@@ -18,6 +18,10 @@ Every command of the tenancy Reef: whose a thing is, as a tree of Organizations 
 - [`nereus tenancy namespace list`](../../specs/cli/reefs/tenancy.html#namespace-list) Every namespace that has an owner, and whose it is
 - [`nereus tenancy namespace delete apps`](../../specs/cli/reefs/tenancy.html#namespace-delete) Delete takes the owner away, the namespace stays
 - [`nereus config set owner project/triton`](../../specs/cli/reefs/tenancy.html#config-owner) The current owner in the CLI's config, so --owner is optional
+- [`nereus tenancy organization create acme`](../../specs/cli/reefs/tenancy.html#organization-onboarding) An Organization comes with its first Project and teams
+- [`nereus tenancy project create checkout`](../../specs/cli/reefs/tenancy.html#project-onboarding) Each new Project gets its own team
+- [`nereus tenancy project create checkout`](../../specs/cli/reefs/tenancy.html#onboarding-again) Running it again converges, and never takes over
+- [`nereus tenancy organization create acme`](../../specs/cli/reefs/tenancy.html#onboarding-reef-missing) With no teams Reef, nothing is written
 
 ## Examples
 
@@ -54,7 +58,7 @@ tenancy  core        0.1.0    Ready   2m
 
 ### organization-create
 
-The kind with the boundary annotation takes no parent.
+On the kubeconfig, before any sign-in: the node alone, with no parent.
 
 ```bash
 nereus tenancy organization create example
@@ -65,6 +69,7 @@ nereus tenancy organization create example
 
 Next steps:
 
+  nereus tenancy project create <name> --organization example
   nereus tenancy organization list
 ```
 
@@ -247,4 +252,77 @@ nereus config set owner project/triton
 
 ``` { .text .output title="output" }
 ✓ config: owner = project/triton
+```
+
+### organization-onboarding
+
+Signed in, holding create on tenancy/organizations: the creator lands in both teams.
+
+```bash
+nereus tenancy organization create acme \
+  --project payments
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/acme created (id org-4p7k3m9q2x)
+✓ teams/teams/administrators created (owner organization/acme; you are its owner)
+✓ tenancy/organizations/acme/projects/payments created (id prj-c4h8w1z6tn)
+✓ teams/teams/payments created (owner project/payments; you are its tech-lead)
+
+Next steps:
+
+  nereus teams get payments --owner project/payments
+  nereus tenancy project create <name> --organization acme
+  nereus tenancy organization list
+```
+
+### project-onboarding
+
+A second Project of acme, by its administrator.
+
+```bash
+nereus tenancy project create checkout \
+  --organization acme
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/acme/projects/checkout created (id prj-q2x4p7k3m9)
+✓ teams/teams/checkout created (owner project/checkout; you are its tech-lead)
+
+Next steps:
+
+  nereus teams get checkout --owner project/checkout
+  nereus tenancy project list
+```
+
+### onboarding-again
+
+The same command again, by the Project's administrator: nothing to write.
+
+```bash
+nereus tenancy project create checkout \
+  --organization acme
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/acme/projects/checkout unchanged (id prj-q2x4p7k3m9)
+✓ teams/teams/checkout unchanged (owner project/checkout; you are its tech-lead)
+
+Next steps:
+
+  nereus teams get checkout --owner project/checkout
+  nereus tenancy project list
+```
+
+### onboarding-reef-missing
+
+An instance whose profile has no teams Reef.
+
+```bash
+nereus tenancy organization create acme \
+  --project payments
+```
+
+``` { .text .output title="output" }
+✗ the teams reef is not installed, and a new node's team needs it (ADR 0040): install a profile with it (internal-developer-platform, talks), or run 'nereus reef apply teams'. Nothing was changed.
 ```

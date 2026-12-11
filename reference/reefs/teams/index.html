@@ -4045,6 +4045,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#team-onboarded" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        team-onboarded
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#team-second" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        team-second
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#team-ambiguous" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        team-ambiguous
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8199,6 +8232,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#team-onboarded" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        team-onboarded
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#team-second" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        team-second
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#team-ambiguous" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        team-ambiguous
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8250,6 +8316,12 @@
   Bruno leaves the team</li>
 <li><a href="../../../specs/cli/reefs/teams.html#team-apply"><code>nereus teams apply</code></a><br>
   A file of teams and members, applied again with no change</li>
+<li><a href="../../../specs/cli/reefs/teams.html#team-onboarded"><code>nereus teams get payments</code></a><br>
+  A new Project's team comes with its tech lead</li>
+<li><a href="../../../specs/cli/reefs/teams.html#team-second"><code>nereus teams create payments-oncall</code></a><br>
+  A second team on the Project, such as its on-call</li>
+<li><a href="../../../specs/cli/reefs/teams.html#team-ambiguous"><code>nereus teams member create ana</code></a><br>
+  A team name held twice asks for its owner</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="reef-apply">reef-apply<a class="headerlink" href="#reef-apply" title="Permanent link">&para;</a></h3>
@@ -8354,6 +8426,38 @@ Next steps:
 Next steps:
 
   nereus teams list
+</code></pre></div>
+<h3 id="team-onboarded">team-onboarded<a class="headerlink" href="#team-onboarded" title="Permanent link">&para;</a></h3>
+<p>Right after nereus tenancy organization create acme --project payments.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>teams<span class="w"> </span>get<span class="w"> </span>payments<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>payments
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>payments (id tea-8h2c5d7f9g): 1 member, owner project/acme/payments
+MEMBER  POSITION   USER
+ana     tech-lead  core/users/ana
+
+Next steps:
+
+  nereus authorization binding create &lt;name&gt; --role &lt;role&gt; --team payments --owner project/acme/payments
+</code></pre></div>
+<h3 id="team-second">team-second<a class="headerlink" href="#team-second" title="Permanent link">&para;</a></h3>
+<p>The on-call rotation of the Project payments.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>teams<span class="w"> </span>create<span class="w"> </span>payments-oncall<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>payments
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ teams/teams/payments-oncall created (id tea-3n6r9t2v5x)
+
+Next steps:
+
+  nereus teams member create &lt;user&gt; --team payments-oncall
+</code></pre></div>
+<h3 id="team-ambiguous">team-ambiguous<a class="headerlink" href="#team-ambiguous" title="Permanent link">&para;</a></h3>
+<p>The Projects web and shop each have a team named payments.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>teams<span class="w"> </span>member<span class="w"> </span>create<span class="w"> </span>ana<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--team<span class="w"> </span>payments
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ 2 teams are named payments: on project/acme/web and on project/example/shop. Name its owner with:
+  nereus teams member create ana --team payments --project &lt;project&gt;
 </code></pre></div>
 
 
