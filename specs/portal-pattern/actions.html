@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portal actions</title>
+<style>
+:root {
+  --primary: #006A6A; --on-primary: #FFFFFF;
+  --primary-container: #6FF7F6; --on-primary-container: #002020;
+  --secondary-container: #CCE8E7; --on-secondary-container: #051F1F;
+  --tertiary-container: #D3E4FF; --on-tertiary-container: #041C35;
+  --error: #BA1A1A; --on-error: #FFFFFF; --error-container: #FFDAD6; --on-error-container: #410002;
+  --surface: #F4FBFA; --lowest: #FFFFFF; --low: #EEF5F4; --container: #E9EFEE; --high: #E3E9E8; --highest: #DDE4E3;
+  --on-surface: #161D1D; --variant: #3F4948; --outline: #6F7979; --outline-variant: #BEC9C8;
+  --inverse: #2B3231; --on-inverse: #ECF2F1; --warn: #F3E6D8;
+  --ok: #1E8E3E;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Roboto Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) {
+  --primary: #4CDADA; --on-primary: #003737; --primary-container: #004F4F; --on-primary-container: #6FF7F6;
+  --secondary-container: #324B4B; --on-secondary-container: #CCE8E7; --tertiary-container: #334863; --on-tertiary-container: #D3E4FF;
+  --error: #FFB4AB; --on-error: #690005; --error-container: #93000A; --on-error-container: #FFDAD6;
+  --surface: #0E1514; --lowest: #090F0F; --low: #161D1D; --container: #1A2121; --high: #252B2B; --highest: #303636;
+  --on-surface: #DDE4E3; --variant: #BEC9C8; --outline: #889392; --outline-variant: #3F4948;
+  --inverse: #DDE4E3; --on-inverse: #2B3231; --warn: #3A2F22; --ok: #6DD58C; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --primary: #4CDADA; --on-primary: #003737; --primary-container: #004F4F; --on-primary-container: #6FF7F6;
+  --secondary-container: #324B4B; --on-secondary-container: #CCE8E7; --tertiary-container: #334863; --on-tertiary-container: #D3E4FF;
+  --error: #FFB4AB; --on-error: #690005; --error-container: #93000A; --on-error-container: #FFDAD6;
+  --surface: #0E1514; --lowest: #090F0F; --low: #161D1D; --container: #1A2121; --high: #252B2B; --highest: #303636;
+  --on-surface: #DDE4E3; --variant: #BEC9C8; --outline: #889392; --outline-variant: #3F4948;
+  --inverse: #DDE4E3; --on-inverse: #2B3231; --warn: #3A2F22; --ok: #6DD58C; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--on-surface); font: 16px/1.5 var(--sans); -webkit-tap-highlight-color: transparent; }
+svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+code { font-family: var(--mono); font-size: .88em; background: var(--container); padding: 1px 6px; border-radius: 6px; }
+
+/* ---------- The page ---------- */
+.page { max-width: 1240px; margin: 0 auto; padding: 40px 16px 96px; }
+.intro { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.intro h1 { margin: 0; font-size: 44px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+.intro p { margin: 12px 0 0; max-width: 62ch; color: var(--variant); font-size: 18px; }
+.theme { border: 1px solid var(--outline); background: none; border-radius: 999px; height: 40px; padding: 0 16px; }
+h2 { font-size: 26px; line-height: 1.25; margin: 72px 0 8px; font-weight: 600; letter-spacing: -0.01em; }
+h2 + p { margin: 0 0 24px; color: var(--variant); max-width: 70ch; }
+
+/* The three places */
+.places { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.place { background: var(--low); border-radius: 28px; padding: 24px; display: grid; grid-template-rows: auto auto 1fr; gap: 8px; }
+.place h3 { margin: 0; font-size: 20px; font-weight: 600; }
+.place p { margin: 0; color: var(--variant); }
+.place .sample { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 16px; min-height: 64px; }
+.place.never { background: none; border: 1px dashed var(--outline-variant); }
+.place.never ul { margin: 8px 0 0; padding-left: 20px; color: var(--variant); }
+.place.never li { margin: 4px 0; }
+
+/* ---------- M3 pieces ---------- */
+.fab-x { display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: var(--primary-container); color: var(--on-primary-container); font-weight: 500; box-shadow: 0 3px 6px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.2); }
+.fab-r { width: 56px; padding: 0; justify-content: center; }
+.icon-btn { width: 40px; height: 40px; display: inline-grid; place-items: center; border: 0; background: none; border-radius: 999px; color: var(--variant); }
+.icon-btn:hover { background: var(--high); }
+.icon-btn.std { width: 48px; height: 48px; }
+.tonal { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: var(--secondary-container); color: var(--on-secondary-container); font-weight: 500; font-size: 14px; }
+.tonal svg { width: 18px; height: 18px; }
+.filled { height: 40px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-weight: 500; font-size: 14px; }
+.filled.danger { background: var(--error); color: var(--on-error); }
+.text-btn { height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--primary); font-weight: 500; font-size: 14px; }
+.text-btn:hover { background: var(--container); }
+
+/* M3 Expressive menu: rounded, grouped, the destructive item last in its own group */
+.menu { position: absolute; z-index: 30; min-width: 232px; padding: 4px; display: grid; gap: 2px; background: transparent; transform-origin: top right; animation: pop 180ms var(--ease); }
+.menu .group { background: var(--container); border-radius: 16px; padding: 4px; display: grid; box-shadow: 0 2px 6px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.12); }
+.menu .group + .group { margin-top: 2px; }
+.menu button { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border: 0; background: none; border-radius: 12px; text-align: left; font-size: 14px; color: var(--on-surface); }
+.menu button svg { width: 20px; height: 20px; color: var(--variant); }
+.menu button:hover, .menu button:focus-visible { background: var(--highest); outline: none; }
+.menu button .hint { margin-left: auto; color: var(--variant); font-size: 12px; }
+.menu button.danger, .menu button.danger svg { color: var(--error); }
+.menu button.danger:hover { background: var(--error-container); color: var(--on-error-container); }
+@keyframes pop { from { opacity: 0; transform: scale(.92); } }
+
+/* ---------- The portal mock ---------- */
+.stage-bar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--outline); border-radius: 999px; overflow: hidden; }
+.seg button { height: 40px; padding: 0 16px; border: 0; background: none; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.seg button + button { border-left: 1px solid var(--outline); }
+.seg button[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+.seg button[aria-pressed="true"]::before { content: "✓"; }
+.stage-bar .note { color: var(--variant); font-size: 14px; }
+
+.portal { position: relative; display: grid; grid-template-columns: 232px 1fr; grid-template-rows: 64px 1fr 32px; height: 760px; border-radius: 20px; overflow: hidden; background: var(--surface); border: 1px solid var(--outline-variant); box-shadow: 0 24px 60px -30px rgba(0,0,0,.35); font-size: 14px; }
+.portal.phone { grid-template-columns: 1fr; grid-template-rows: 56px 1fr 32px; width: 390px; height: 780px; margin: 0 auto; border-radius: 36px; border-width: 8px; border-color: var(--inverse); }
+.p-nav { grid-row: 1 / 4; background: var(--low); padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; }
+.phone .p-nav { display: none; }
+.p-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 20px; font-weight: 600; font-size: 16px; }
+.p-brand small { display: block; font-weight: 400; color: var(--variant); font-size: 12px; }
+.p-nav .lbl { padding: 12px 12px 4px; color: var(--variant); font-size: 12px; }
+.p-nav a { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 999px; color: inherit; text-decoration: none; }
+.p-nav a[aria-current] { background: var(--secondary-container); color: var(--on-secondary-container); font-weight: 600; }
+.dots { width: 20px; height: 20px; flex: none; }
+.p-top { display: flex; align-items: center; gap: 16px; padding: 0 16px 0 24px; border-bottom: 1px solid var(--outline-variant); }
+.phone .p-top { padding: 0 8px 0 16px; }
+.p-path { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-path span { color: var(--variant); }
+.p-search { margin-left: auto; height: 40px; flex: 0 1 380px; border-radius: 999px; background: var(--container); display: flex; align-items: center; padding: 0 16px; color: var(--variant); gap: 8px; }
+.phone .p-search { flex: 0 0 40px; padding: 0; justify-content: center; }
+.phone .p-search span { display: none; }
+.p-avatar { width: 32px; height: 32px; border-radius: 999px; background: var(--tertiary-container); color: var(--on-tertiary-container); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.p-status { grid-column: 2; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-top: 1px solid var(--outline-variant); color: var(--variant); font-size: 12px; }
+.phone .p-status { grid-column: 1; }
+.p-status .live { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 8px; border-radius: 999px; font-size: 12px; color: var(--on-surface); }
+.p-status .live:hover { background: var(--container); }
+.p-status .live::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--ok); }
+.p-status .sp { margin-left: auto; }
+
+.p-main { position: relative; display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
+.phone .p-main { grid-template-columns: 1fr; }
+.p-list { border-right: 1px solid var(--outline-variant); padding: 16px; overflow: auto; }
+.phone .p-list { border: 0; }
+.phone.item-open .p-list { display: none; }
+.p-sum { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.p-sum::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--ok); }
+.p-sum span { color: var(--variant); }
+.p-filter { height: 44px; border: 1px solid var(--outline); border-radius: 999px; display: flex; align-items: center; padding: 0 16px; color: var(--variant); margin-bottom: 12px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.chips span { height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--outline-variant); border-radius: 8px; font-size: 13px; }
+.chips span:first-child { background: var(--secondary-container); border-color: transparent; }
+.grp { color: var(--variant); font-size: 12px; margin: 0 4px 8px; }
+.row { position: relative; display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px 4px 10px 12px; border-radius: 16px; cursor: pointer; }
+.row + .row { margin-top: 2px; }
+.row:hover { background: var(--container); }
+.row[aria-selected="true"] { background: var(--secondary-container); }
+.row .av { width: 40px; height: 40px; border-radius: 12px; background: var(--highest); display: grid; place-items: center; }
+.row b { display: block; font-weight: 600; }
+.row small { color: var(--variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.row .txt { min-width: 0; }
+.row .more { opacity: 0; transition: opacity 120ms; }
+.row:hover .more, .row:focus-within .more, .row[aria-selected="true"] .more, .phone .row .more { opacity: 1; }
+.row.fresh { animation: fresh 1200ms var(--ease); }
+@keyframes fresh { 0% { background: var(--primary-container); } 100% { background: transparent; } }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ok); }
+.state::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+
+.p-item { overflow-y: auto; overflow-x: hidden; min-width: 0; }
+.phone:not(.item-open) .p-item { display: none; }
+.ih { display: flex; align-items: flex-start; gap: 16px; padding: 24px 24px 16px; }
+.phone .ih { padding: 12px 8px 12px 8px; gap: 8px; flex-wrap: wrap; }
+.ih .av { width: 56px; height: 56px; border-radius: 16px; background: var(--highest); display: grid; place-items: center; flex: none; }
+.phone .ih .av { display: none; }
+.ih h3 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; display: flex; gap: 12px; align-items: center; }
+.phone .ih h3 { font-size: 22px; }
+.ih .sub { color: var(--variant); }
+.ih .acts { margin-left: auto; display: flex; gap: 4px; align-items: center; position: relative; }
+.phone .ih .acts { margin-left: auto; }
+.ih .back { display: none; }
+.phone .ih .back { display: inline-grid; }
+.phone .ih .deselect { display: none; }
+/* Nothing chosen, and nothing at all */
+.none { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 4px; padding: 40px 32px; text-align: center; }
+.none .glyph { width: 88px; height: 88px; border-radius: 28px; background: var(--container); color: var(--primary); display: grid; place-items: center; margin-bottom: 16px; }
+.none .glyph svg { width: 40px; height: 40px; }
+.none h3 { margin: 0; font-size: 22px; font-weight: 600; }
+.none p { margin: 4px 0 0; color: var(--variant); max-width: 44ch; }
+.none .overview { margin-top: 28px; display: grid; grid-template-columns: repeat(4, minmax(96px, 1fr)); gap: 8px; width: min(520px, 100%); }
+.none .overview button { border: 0; background: var(--low); border-radius: 16px; padding: 12px; text-align: left; color: var(--variant); font-size: 12px; }
+.none .overview button:hover { background: var(--high); }
+.none .overview b { display: block; color: var(--on-surface); font-size: 24px; font-weight: 600; }
+.none .overview .attn b { color: var(--error); }
+.none .tip { margin-top: 24px; font-size: 13px; color: var(--variant); }
+.no-items .p-main { grid-template-columns: 1fr; }
+.no-items .p-item, .no-items .p-sum, .no-items .p-filter, .no-items .chips, .no-items .grp { display: none !important; }
+.no-items .p-list { display: block !important; border: 0; }
+.no-items .none { min-height: 560px; }
+.facts { display: flex; gap: 40px; padding: 0 24px 20px; flex-wrap: wrap; row-gap: 12px; }
+.phone .facts { padding: 0 16px 16px; gap: 24px; }
+.facts div span { display: block; color: var(--variant); font-size: 12px; }
+.banner { display: flex; align-items: center; gap: 16px; padding: 10px 16px 10px 24px; background: var(--warn); flex-wrap: wrap; }
+.banner p { margin: 0; flex: 1; min-width: 200px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding: 20px 24px; }
+.phone .cards { grid-template-columns: 1fr; padding: 16px; }
+.card { background: var(--lowest); border: 1px solid var(--outline-variant); border-radius: 16px; padding: 16px 20px; }
+.card h4 { margin: 0 0 12px; font-size: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+.phone .tiles { grid-template-columns: repeat(2, 1fr); }
+.tiles div { background: var(--low); border-radius: 12px; padding: 10px 12px; color: var(--variant); font-size: 12px; }
+.tiles b { display: block; color: var(--on-surface); font-size: 22px; font-weight: 600; }
+.dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 13px; }
+.dl dt { color: var(--variant); } .dl dd { margin: 0; text-align: right; }
+
+/* ---------- The FAB and its menu (M3 Expressive FAB menu) ---------- */
+.fab-zone { position: absolute; right: 24px; bottom: 56px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.phone .fab-zone { right: 16px; bottom: 48px; }
+.fab-items { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.fab-items button { display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px 0 16px; border: 0; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); font-size: 15px; font-weight: 500; box-shadow: 0 3px 6px rgba(0,0,0,.15); opacity: 0; transform: translateY(16px) scale(.8); transform-origin: right center; pointer-events: none; transition: opacity 160ms var(--ease), transform 320ms var(--spring); }
+.fab-items button small { display: block; font-size: 11px; font-weight: 400; opacity: .8; }
+.fab-items button span { text-align: left; line-height: 1.2; }
+.open .fab-items button { opacity: 1; transform: none; pointer-events: auto; }
+.open .fab-items button:nth-last-child(1) { transition-delay: 0ms; }
+.open .fab-items button:nth-last-child(2) { transition-delay: 40ms; }
+.open .fab-items button:nth-last-child(3) { transition-delay: 80ms; }
+.fab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 56px; min-width: 56px; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: var(--primary-container); color: var(--on-primary-container); font-weight: 500; font-size: 15px; box-shadow: 0 3px 6px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.2); transition: border-radius 320ms var(--spring), background 200ms var(--ease), padding 320ms var(--ease), width 320ms var(--ease); }
+.fab svg { transition: transform 320ms var(--spring); }
+.fab .lbl { white-space: nowrap; overflow: hidden; max-width: 200px; transition: max-width 320ms var(--ease), opacity 160ms; }
+.open .fab { border-radius: 999px; background: var(--primary); color: var(--on-primary); padding: 0 16px; }
+.open .fab svg { transform: rotate(135deg); }
+.open .fab .lbl, .fab.collapsed .lbl { max-width: 0; opacity: 0; margin: 0; }
+.fab.collapsed, .open .fab { width: 56px; padding: 0; gap: 0; }
+.fab .lbl:empty { display: none; }
+.fab:focus-visible, .fab-items button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.fab:hover { box-shadow: 0 6px 12px rgba(0,0,0,.18), 0 2px 4px rgba(0,0,0,.2); }
+.fab .lbl { display: inline-block; }
+.scrim { position: absolute; inset: 0; z-index: 15; background: var(--surface); opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease); }
+.scrim.on { opacity: .72; pointer-events: auto; }
+
+/* Dialog, sheet, snackbar */
+.dialog-wrap { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.32); padding: 16px; }
+.dialog { width: min(420px, 100%); background: var(--high); border-radius: 28px; padding: 24px; animation: pop 200ms var(--ease); }
+.dialog .ico { color: var(--error); display: flex; justify-content: center; margin-bottom: 16px; }
+.dialog h4 { margin: 0 0 16px; font-size: 24px; font-weight: 400; text-align: center; }
+.dialog p { margin: 0 0 12px; color: var(--variant); }
+.dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.field { display: block; margin-top: 12px; }
+.field span { display: block; font-size: 12px; color: var(--variant); margin: 0 0 4px 4px; }
+.field input, .field select { width: 100%; height: 52px; border: 1px solid var(--outline); border-radius: 8px; padding: 0 14px; background: var(--lowest); color: var(--on-surface); font: inherit; font-size: 15px; }
+.field input:hover:not([readonly]), .field select:hover { border-color: var(--on-surface); }
+.field input[readonly] { background: transparent; border-style: dashed; color: var(--variant); }
+.field input:focus, .field select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+.req::after { content: " *"; color: var(--error); font-weight: 700; }
+.legend { white-space: nowrap; font-size: 13px; color: var(--variant); margin-left: 6px; }
+.legend .star { color: var(--error); font-weight: 700; }
+.sheet-legend { margin: 0 0 4px; text-align: right; }
+.optional { font-style: normal; font-weight: 400; color: var(--variant); opacity: .85; }
+.field span.req, .pick h5 .req { color: var(--on-surface); font-weight: 600; }
+.field input[aria-invalid="true"] { border: 2px solid var(--error); padding: 0 13px; }
+.field input[aria-invalid="true"]:focus { outline-color: var(--error); }
+.pick section.missing { border: 1px dashed var(--outline); }
+.field em { display: block; font-style: normal; font-size: 12px; color: var(--variant); margin: 4px 0 0 4px; }
+.sheet { position: absolute; z-index: 35; top: 64px; right: 0; bottom: 32px; width: 400px; background: var(--low); border-left: 1px solid var(--outline-variant); border-radius: 16px 0 0 16px; padding: 24px; display: flex; flex-direction: column; animation: slide 300ms var(--ease); box-shadow: -12px 0 32px -20px rgba(0,0,0,.4); }
+.phone .sheet { top: 0; bottom: 0; width: 100%; border-radius: 0; border: 0; }
+.sheet header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sheet header h4 { margin: 0; font-size: 22px; font-weight: 400; flex: 1; }
+.sheet .body { flex: 1; overflow: auto; }
+.sheet .cli { margin-top: 20px; font-size: 12px; color: var(--variant); }
+.sheet .cli code { display: block; margin-top: 6px; padding: 10px 12px; white-space: pre-wrap; background: var(--container); }
+.sheet footer { display: flex; gap: 8px; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--outline-variant); }
+@keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+.snack { position: absolute; z-index: 45; left: 50%; bottom: 48px; transform: translateX(-50%); min-width: 300px; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 16px; min-height: 48px; border-radius: 4px; background: var(--inverse); color: var(--on-inverse); box-shadow: 0 4px 12px rgba(0,0,0,.25); animation: pop 200ms var(--ease); }
+.snack span { flex: 1; }
+.snack button { border: 0; background: none; color: var(--primary-container); font-weight: 500; height: 36px; padding: 0 8px; border-radius: 999px; }
+:root[data-theme="dark"] .snack button { color: var(--primary); }
+
+/* ---------- The create dialog: steps as tabs ---------- */
+.wiz-wrap { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.32); }
+.wiz { position: absolute; inset: 28px 40px; background: var(--high); border-radius: 28px; display: grid; grid-template-rows: auto auto 1fr auto; overflow: hidden; animation: pop 220ms var(--ease); }
+.phone .wiz { inset: 0; border-radius: 0; }
+.wiz > header { display: flex; align-items: center; gap: 8px; padding: 20px 20px 4px 28px; }
+.phone .wiz > header { padding: 8px 8px 0 8px; }
+.wiz > header h4 { margin: 0; flex: 1; font-size: 24px; font-weight: 400; }
+.steps { display: flex; align-items: center; gap: 0; margin: 12px 20px 0; padding: 10px; background: var(--lowest); border: 1px solid var(--outline-variant); border-radius: 20px; overflow-x: auto; scrollbar-width: none; }
+.phone .steps { margin: 8px 8px 0; }
+.steps button { position: relative; flex: none; display: grid; grid-template-columns: 32px auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; min-height: 56px; padding: 8px 18px 8px 10px; border: 0; border-radius: 16px; background: none; text-align: left; color: var(--on-surface); }
+.steps button:hover:not(:disabled) { background: var(--container); }
+.steps .n { grid-row: 1 / 3; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; font-size: 14px; font-weight: 600; background: var(--highest); color: var(--variant); }
+.steps .t { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.steps .val { font-size: 13px; color: var(--variant); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps .val:empty::before { content: "Not yet"; opacity: .7; }
+.steps .line { flex: 1 0 24px; height: 2px; margin: 0 4px; border-radius: 2px; background: var(--outline-variant); }
+.steps .line.done { background: var(--primary); }
+.steps button.done .n { background: var(--primary); color: var(--on-primary); }
+.steps button[aria-selected="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+.steps button[aria-selected="true"] .n { background: var(--primary); color: var(--on-primary); box-shadow: 0 0 0 4px var(--primary-container); }
+.steps button[aria-selected="true"] .val { color: var(--on-secondary-container); }
+.steps button:disabled { cursor: default; }
+.steps button:disabled .t { color: var(--variant); font-weight: 500; }
+/* Steps D: a labeled bar, a segment per step with its name and value under it */
+.wiz[data-steps="labeled"] .steps, .wiz[data-steps="crumbs"] .steps, .wiz[data-steps="track"] .steps { display: block; padding: 12px 14px; }
+.sl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sl button { display: grid; gap: 2px; min-height: 0; padding: 0 6px 6px; border: 0; background: none; text-align: left; border-radius: 12px; grid-template-columns: none; color: var(--on-surface); }
+.sl button:hover:not(:disabled) { background: var(--container); }
+.sl .seg-b { height: 6px; border-radius: 999px; background: var(--highest); margin: 0 -6px 8px; }
+.sl [data-st="done"] .seg-b { background: var(--primary); }
+.sl [data-st="cur"] .seg-b { background: var(--primary); box-shadow: 0 0 0 3px var(--primary-container); }
+.sl-t { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-t svg { width: 18px; height: 18px; color: var(--primary); }
+.sl-n { width: 20px; height: 20px; flex: none; border-radius: 999px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--highest); color: var(--variant); }
+.sl [data-st="cur"] .sl-t { color: var(--primary); }
+.sl [data-st="cur"] .sl-n, .cr-cur .sl-n { background: var(--primary); color: var(--on-primary); }
+.sl [data-st="locked"] .sl-t, .sl [data-st="open"] .sl-t { color: var(--variant); font-weight: 500; }
+.sl-v { font-size: 12px; color: var(--variant); padding-left: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl button:disabled { cursor: default; }
+/* Steps E: a breadcrumb, the done steps show what was chosen */
+.cr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cr button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; border: 0; border-radius: 999px; background: none; padding: 0 12px; font-size: 14px; grid-template-columns: none; }
+.cr-done { background: var(--container) !important; padding: 2px 14px 2px 8px !important; text-align: left; }
+.cr-done:hover { background: var(--high) !important; }
+.cr-done svg { width: 18px; height: 18px; color: var(--primary); }
+.cr-done span { display: grid; line-height: 1.2; font-weight: 600; }
+.cr-done small { font-size: 11px; font-weight: 400; color: var(--variant); }
+.cr-cur { background: var(--secondary-container) !important; color: var(--on-secondary-container); font-weight: 600; font-size: 15px !important; padding: 0 16px 0 8px !important; min-height: 44px !important; }
+.cr-next { color: var(--variant); }
+.cr-next:disabled { cursor: default; opacity: .7; }
+.cr-sep { color: var(--outline); font-size: 18px; }
+.cr-count { margin-left: auto; font-size: 13px; color: var(--variant); }
+/* Steps F: a track, the names above the markers and the values under them */
+.tk { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tk-line, .tk-fill { position: absolute; left: 12.5%; top: 40px; height: 3px; border-radius: 3px; }
+.tk-line { right: 12.5%; background: var(--outline-variant); }
+.tk-fill { background: var(--primary); transition: width 300ms var(--ease); }
+.tk button { position: relative; display: grid; justify-items: center; gap: 4px; min-height: 0; padding: 4px 4px 6px; border: 0; background: none; border-radius: 12px; grid-template-columns: none; }
+.tk button:hover:not(:disabled) { background: var(--container); }
+.tk-t { font-size: 13px; font-weight: 600; color: var(--variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tk-dot { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--lowest); border: 2px solid var(--outline-variant); color: var(--variant); }
+.tk-dot svg { width: 16px; height: 16px; }
+.tk [data-st="done"] .tk-dot { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.tk [data-st="cur"] .tk-dot { background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: 0 0 0 4px var(--primary-container); }
+.tk [data-st="cur"] .tk-t, .tk [data-st="done"] .tk-t { color: var(--on-surface); }
+.tk [data-st="cur"] .tk-t { color: var(--primary); }
+.tk-v { font-size: 12px; color: var(--variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tk button:disabled { cursor: default; }
+.sl button[aria-selected="true"], .tk button[aria-selected="true"] { background: none; color: inherit; }
+/* Steps B: a rail at the left */
+.wiz[data-steps="rail"] { grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+.wiz[data-steps="rail"] > header, .wiz[data-steps="rail"] > footer { grid-column: 1 / 3; }
+.wiz[data-steps="rail"] .steps { flex-direction: column; align-items: stretch; margin: 12px 0 16px 20px; padding: 10px; overflow: auto; align-self: start; }
+.wiz[data-steps="rail"] .steps .line { flex: none; width: 2px; height: 20px; margin: 2px 0 2px 25px; }
+.wiz[data-steps="rail"] .steps button { width: 100%; }
+.wiz[data-steps="rail"] .steps .val { max-width: 190px; }
+/* Steps C: a compact bar */
+.wiz[data-steps="bar"] .steps { display: block; padding: 14px 18px 16px; }
+.bar-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.bar-head b { font-size: 18px; font-weight: 600; }
+.bar-count { font-size: 13px; color: var(--primary); font-weight: 600; }
+.bar-next { margin-left: auto; font-size: 13px; color: var(--variant); }
+.bar-segs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.bar-segs button { height: 8px; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: var(--highest); display: block; position: relative; }
+.bar-segs button::before { content: ""; position: absolute; inset: -10px 0; }
+.bar-segs button.done { background: var(--primary); }
+.bar-segs button[aria-selected="true"] { background: var(--primary); box-shadow: 0 0 0 3px var(--primary-container); }
+.bar-segs button:hover:not(:disabled) { filter: brightness(1.15); }
+/* Review B: a card per step */
+.rv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; max-width: 980px; }
+.rv-card { background: var(--lowest); border: 1px solid var(--outline-variant); border-radius: 16px; padding: 12px 8px 14px 16px; }
+.rv-card header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.rv-card h5 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.rv-card h5 .n { width: 22px; height: 22px; border-radius: 999px; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-size: 12px; }
+.rv-card div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 8px 5px 0; font-size: 14px; border-top: 1px solid var(--outline-variant); }
+.rv-card div:first-of-type { border-top: 0; }
+.rv-card div span { color: var(--variant); }
+.rv-card .icon-btn svg { width: 18px; height: 18px; }
+/* Review C: one sentence */
+.rv-sentence { margin: 4px 0 8px; font-size: 26px; line-height: 1.55; font-weight: 400; max-width: 34em; }
+.phone .rv-sentence { font-size: 20px; }
+.rv-link { border: 0; padding: 0 2px; background: none; font: inherit; font-weight: 600; color: var(--primary); text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 2px; text-underline-offset: 5px; border-radius: 6px; }
+.rv-link:hover { background: var(--secondary-container); text-decoration-style: solid; }
+.wiz .pane { overflow: auto; padding: 24px 28px; }
+.phone .wiz .pane { padding: 16px; }
+.wiz .pane > p.lead { margin: 0 0 20px; color: var(--variant); max-width: 64ch; }
+.wiz > footer { display: flex; align-items: center; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--outline-variant); }
+.wiz > footer .sp { flex: 1; }
+.wiz > footer .filled:disabled { opacity: .38; cursor: default; }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; }
+.phone .pick { grid-template-columns: 1fr; }
+.pick .fold { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 10px 8px 10px 12px; background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; animation: pop 200ms var(--ease); }
+.fold .mk { width: 36px; height: 36px; border-radius: 10px; background: var(--lowest); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+.fold .mk svg { width: 20px; height: 20px; }
+.fold-t { display: grid; min-width: 0; line-height: 1.25; }
+.fold-t small { font-size: 12px; opacity: .8; }
+.fold-t b { font-size: 16px; font-weight: 600; }
+.fold-t em { font-style: normal; font-size: 12px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick section { background: var(--lowest); border: 1px solid var(--outline-variant); border-radius: 16px; padding: 12px; min-height: 0; }
+.pick h5 { margin: 4px 8px 10px; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; }
+.pick h5 span { font-weight: 400; color: var(--variant); }
+.pick .find { width: 100%; height: 40px; border: 0; border-radius: 999px; background: var(--container); padding: 0 16px; color: var(--on-surface); font: inherit; font-size: 14px; margin-bottom: 8px; }
+.opt { width: 100%; display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 8px 12px 8px 8px; border: 0; background: none; border-radius: 12px; text-align: left; }
+.opt + .opt { margin-top: 2px; }
+.opt:hover { background: var(--container); }
+.opt[aria-selected="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+.opt .mk { width: 36px; height: 36px; border-radius: 10px; background: var(--highest); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+.opt b { display: block; font-weight: 600; font-size: 14px; }
+.opt small { color: var(--variant); font-size: 12px; }
+.opt .tick { color: var(--primary); visibility: hidden; }
+.opt[aria-selected="true"] .tick { visibility: visible; }
+.pick .wait { padding: 32px 12px; text-align: center; color: var(--variant); font-size: 14px; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.kinds button { border: 1px solid var(--outline-variant); background: var(--lowest); border-radius: 16px; padding: 16px; text-align: left; }
+.kinds button b { display: block; font-size: 15px; }
+.kinds button small { color: var(--variant); }
+.kinds button small i { font-style: normal; }
+.kinds button[aria-pressed="true"] { border: 2px solid var(--primary); padding: 15px; background: var(--secondary-container); }
+.form-narrow { max-width: 560px; }
+.region { margin-top: 16px; }
+.region-none { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--container); color: var(--variant); font-size: 14px; max-width: 640px; }
+.region-none svg { width: 20px; height: 20px; color: var(--primary); margin-top: 1px; }
+.rg { display: flex; flex-wrap: wrap; gap: 8px; }
+.rg button { display: grid; text-align: left; min-width: 132px; padding: 8px 14px; border: 1px solid var(--outline-variant); border-radius: 12px; background: var(--lowest); }
+.rg button b { font: 600 14px var(--mono); }
+.rg button small { color: var(--variant); font-size: 12px; }
+.rg button[aria-checked="true"] { border: 2px solid var(--primary); padding: 7px 13px; background: var(--secondary-container); }
+.review { display: grid; grid-template-columns: auto 1fr; gap: 10px 24px; margin: 0 0 20px; max-width: 560px; }
+.review dt { color: var(--variant); } .review dd { margin: 0; }
+.review dd button { border: 0; background: none; color: var(--primary); font-size: 13px; padding: 0 0 0 8px; }
+/* The terminal: the decks' fixed palette, always dark, with a copy button in its title bar */
+.term { background: #070b14; color: #9fb3c8; border: 1px solid #1f2937; border-radius: 12px; overflow: hidden; max-width: 640px; }
+.term .bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px 0 12px; background: #111827; color: #9fb3c8; font: 12px var(--mono); }
+.term .bar i { width: 10px; height: 10px; border-radius: 999px; background: #374151; }
+.term .bar span { margin-left: 8px; flex: 1; }
+.term .copy { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: #9fb3c8; font: 500 12px var(--sans); }
+.term .copy:hover { background: #1f2937; color: #fff; }
+.term .copy:focus-visible { outline: 2px solid #7cc4ff; outline-offset: 1px; }
+.term .copy svg { width: 16px; height: 16px; }
+.term .copy.done { color: #7ee787; }
+.term pre { margin: 0; padding: 12px 16px 14px; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.term .pr { color: #4a9ef4; font-weight: 700; }
+.term .t-cli { color: #9fb3c8; } .term .t-grp { color: #c3a6ff; } .term .t-verb { color: #fff; font-weight: 700; }
+.term .t-name { color: #e5c07b; } .term .t-opt { color: #7cc4ff; }
+.sheet .term { margin-top: 6px; }
+.yaml { margin: 6px 0 8px; padding: 12px 14px; border-radius: 12px; background: var(--container); font: 12px/1.6 var(--mono); white-space: pre-wrap; color: var(--on-surface); }
+.err { color: var(--error); font-size: 12px; margin: 4px 0 0 4px; }
+
+/* The expiry field: type a span or a date, read back what it means */
+.xp .box { display: flex; align-items: center; gap: 8px; height: 56px; border: 1px solid var(--outline); border-radius: 8px; padding: 0 8px 0 16px; background: var(--lowest); }
+.xp .box:hover { border-color: var(--on-surface); }
+.xp .box:focus-within { outline: 2px solid var(--primary); border-color: transparent; }
+.xp input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; color: var(--on-surface); font: inherit; font-size: 18px; }
+.xp .box .clr { width: 36px; height: 36px; }
+.xp .read { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 8px 14px; border-radius: 12px; background: var(--container); font-size: 14px; }
+.xp .read b { font-weight: 600; }
+.xp .read .cli { margin-left: auto; font: 12px var(--mono); color: var(--variant); }
+.xp .read.bad { background: var(--error-container); color: var(--on-error-container); }
+.xp .read.bad button { margin-left: auto; border: 0; border-radius: 999px; height: 32px; padding: 0 12px; background: var(--lowest); color: var(--on-surface); font-weight: 500; }
+.xp .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.xp .presets button { height: 32px; padding: 0 14px; border: 1px solid var(--outline-variant); border-radius: 8px; background: var(--lowest); font-size: 13px; }
+.xp .presets button[aria-pressed="true"] { background: var(--secondary-container); border-color: transparent; }
+.xp details { margin-top: 14px; font-size: 13px; color: var(--variant); }
+.xp summary { cursor: pointer; color: var(--primary); font-weight: 500; }
+.xp table { border-collapse: collapse; margin-top: 8px; }
+.xp td { padding: 4px 16px 4px 0; }
+.xp td:first-child { font-family: var(--mono); color: var(--on-surface); }
+
+/* ---------- The map of screens ---------- */
+.map { width: 100%; border-collapse: collapse; font-size: 15px; }
+.map th { text-align: left; font-weight: 600; font-size: 13px; color: var(--variant); padding: 0 16px 10px 0; border-bottom: 1px solid var(--outline-variant); }
+.map td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--outline-variant); vertical-align: top; }
+.map td:first-child { font-weight: 600; white-space: nowrap; }
+.map .gone { color: var(--variant); text-decoration: line-through; text-decoration-color: var(--error); }
+.tag { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); font-size: 13px; margin: 2px 4px 2px 0; white-space: nowrap; }
+.tag.menu-t { background: var(--secondary-container); color: var(--on-secondary-container); }
+.tag.del { background: var(--error-container); color: var(--on-error-container); }
+.scroll-x { overflow-x: auto; }
+
+.rules { display: grid; gap: 0; counter-reset: r; max-width: 860px; padding: 0; margin: 0; list-style: none; }
+.rules li { display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--outline-variant); }
+.rules li::before { counter-increment: r; content: counter(r); width: 28px; height: 28px; border-radius: 999px; background: var(--secondary-container); color: var(--on-secondary-container); display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+.rules b { font-weight: 600; }
+pre.contract { background: var(--low); border-radius: 16px; padding: 20px; overflow-x: auto; font: 13px/1.6 var(--mono); max-width: 860px; }
+.refs { color: var(--variant); font-size: 14px; }
+.refs a { color: var(--primary); }
+
+/* Full screen: only the portal, the mockup's switches behind a floating button */
+.opts-toggle { display: none; }
+:root[data-full] body { overflow: hidden; background: var(--highest); }
+:root[data-full] .page { max-width: none; padding: 0; }
+:root[data-full] .page > :not(.portal):not(.stage-bar):not(.opts-toggle) { display: none; }
+:root[data-full] .portal { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
+:root[data-full] .portal.phone { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 390px; height: min(844px, calc(100vh - 32px)); border: 8px solid var(--inverse); border-radius: 36px; }
+:root[data-full] .stage-bar { position: fixed; z-index: 100; left: 16px; margin: 0; padding: 10px 12px; background: var(--lowest); border-radius: 20px; box-shadow: 0 8px 28px rgba(0,0,0,.25); display: none; }
+:root[data-full] .stage-a { bottom: 140px; }
+:root[data-full] .stage-b { bottom: 84px; }
+:root[data-full].show-opts .stage-bar { display: flex; }
+:root[data-full] .opts-toggle { display: inline-flex; position: fixed; z-index: 101; left: 16px; bottom: 40px; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--inverse); color: var(--on-inverse); font-size: 13px; font-weight: 500; opacity: .85; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+:root[data-full] .opts-toggle:hover { opacity: 1; }
+@media (max-width: 1000px) {
+  .portal:not(.phone) { grid-template-columns: 1fr; }
+  .portal:not(.phone) .p-nav { display: none; }
+  .portal:not(.phone) .p-status { grid-column: 1; }
+  .portal:not(.phone) .p-main { grid-template-columns: 1fr; }
+  .portal:not(.phone) .p-list { display: none; }
+  .cards { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+  <symbol id="delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><path d="M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></symbol>
+  <symbol id="history" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.95 8.95 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></symbol>
+  <symbol id="timer" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></symbol>
+  <symbol id="env" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2"/><circle cx="6.5" cy="16" r="3.2"/><circle cx="17.5" cy="16" r="3.2"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="intro">
+    <div>
+      <h1>Actions in the portal</h1>
+      <p>One place for each kind of action. Creating starts from the button with the plus, changing and deleting live on the item, and the top bar keeps only the path and the search.</p>
+    </div>
+    <button class="theme" id="theme" type="button">Dark theme</button>
+  </header>
+
+  <h2>Three places, one per kind of action</h2>
+  <p>Today the same job sits in three spots: a ⋮ in the top bar on Environments, a filled button in the top bar on Presentations and Usage, and a ⋮ inside a card on Usage. The proposal gives each kind of action one place on every screen.</p>
+  <div class="places">
+    <section class="place">
+      <h3>The screen creates</h3>
+      <p>A floating action button at the bottom right. With one thing to create it carries its label; with two to six it opens the FAB menu, the M3 Expressive successor of the speed dial.</p>
+      <div class="sample">
+        <button class="fab-x" type="button" tabindex="-1"><svg class="i"><use href="#add"/></svg>New session</button>
+        <button class="fab-x fab-r" type="button" tabindex="-1" aria-label="Create"><svg class="i"><use href="#add"/></svg></button>
+      </div>
+    </section>
+    <section class="place">
+      <h3>The item changes and goes</h3>
+      <p>In the open item's header: at most two actions in sight (the one the state calls for, such as an upgrade), then ⋮ with the rest. Delete is always the last entry, in red, in a group of its own.</p>
+      <div class="sample">
+        <button class="tonal" type="button" tabindex="-1"><svg class="i"><use href="#up"/></svg>Upgrade</button>
+        <button class="icon-btn std" type="button" tabindex="-1" aria-label="Copy kubeconfig"><svg class="i"><use href="#copy"/></svg></button>
+        <button class="icon-btn std" type="button" tabindex="-1" aria-label="More"><svg class="i"><use href="#more"/></svg></button>
+      </div>
+    </section>
+    <section class="place">
+      <h3>The row offers the same menu</h3>
+      <p>Each row of a list shows ⋮ on hover or focus, always on a phone, and right-click opens it too. It is the item's menu, word for word, so an action never needs the item opened first.</p>
+      <div class="sample">
+        <div class="row" style="flex:1;background:var(--container)"><span class="av"><svg class="i dots"><use href="#env"/></svg></span><span class="txt"><b>nereus</b><small>project/nereus · nodes 1/1</small></span><span class="icon-btn"><svg class="i"><use href="#more"/></svg></span></div>
+      </div>
+    </section>
+    <section class="place never">
+      <h3>Never</h3>
+      <ul>
+        <li>A button or a ⋮ in the top bar.</li>
+        <li>A ⋮ in a card for an action of the whole screen.</li>
+        <li>Delete without a dialog that names what goes away.</li>
+        <li>A view setting (Live or Manual) dressed as an action: it moves to the Live chip in the status bar.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>Environments, with every action wired</h2>
+  <p>Try it: the plus opens the FAB menu, ⋮ on the item or on a row opens its menu, Edit opens a side sheet, Delete asks first, × on the item goes back to nothing chosen. Each form shows the command it runs, so the portal and the CLI teach each other.</p>
+  <div class="stage-bar stage-a">
+    <div class="seg" role="group" aria-label="Width">
+      <button type="button" data-w="desk" aria-pressed="true">Desktop</button>
+      <button type="button" data-w="phone" aria-pressed="false">Phone</button>
+    </div>
+    <div class="seg" role="group" aria-label="Create">
+      <button type="button" data-c="menu" aria-pressed="true">Two to create: FAB menu</button>
+      <button type="button" data-c="one" aria-pressed="false">One to create: extended FAB</button>
+    </div>
+    <div class="seg" role="group" aria-label="Selection">
+      <button type="button" data-s="chosen" aria-pressed="true">nereus open</button>
+      <button type="button" data-s="none" aria-pressed="false">Nothing chosen</button>
+      <button type="button" data-s="empty" aria-pressed="false">No environments</button>
+    </div>
+  </div>
+  <div class="stage-bar stage-b">
+    <span class="note">New environment dialog:</span>
+    <button class="text-btn" type="button" data-open-review>Open the dialog at Review</button>
+  </div>
+
+  <button class="opts-toggle" type="button" id="opts" aria-expanded="false">Mockup options</button>
+  <div class="portal" id="portal">
+    <nav class="p-nav" aria-label="Portal">
+      <div class="p-brand"><svg class="i"><use href="#env"/></svg><div>Nereus<small>nereus</small></div></div>
+      <div class="lbl">Platform</div>
+      <a href="#" tabindex="-1">Status</a>
+      <a href="#" tabindex="-1" aria-current="page">Environments</a>
+      <a href="#" tabindex="-1">Usage</a>
+      <div class="lbl">Work</div>
+      <a href="#" tabindex="-1">Presentations</a>
+      <a href="#" tabindex="-1">Approvals</a>
+    </nav>
+    <header class="p-top">
+      <div class="p-path" id="path"><span>Environments /</span> nereus</div>
+      <div class="p-search"><svg class="i"><use href="#search"/></svg><span>Search or jump to…</span></div>
+      <span class="p-avatar">AN</span>
+    </header>
+    <div class="p-main">
+      <section class="p-list">
+        <div class="p-sum"><b>All good</b> <span id="count">1 ready</span></div>
+        <div class="p-filter">Filter environments</div>
+        <div class="chips"><span>All</span><span>Attention</span><span>Ready</span><span>Expired</span></div>
+        <div class="grp">Ready</div>
+        <div id="rows"></div>
+      </section>
+      <section class="p-item" id="item"></section>
+      <div class="scrim" id="scrim"></div>
+      <div class="fab-zone" id="fabzone">
+        <div class="fab-items" id="fabitems" role="menu" aria-label="Create">
+          <button type="button" role="menuitem" data-do="apply"><svg class="i"><use href="#file"/></svg><span>Apply a file<small>nereus environment apply</small></span></button>
+          <button type="button" role="menuitem" data-do="create"><svg class="i"><use href="#env"/></svg><span>New environment<small>nereus environment create</small></span></button>
+        </div>
+        <button class="fab" id="fab" type="button" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#add"/></svg><span class="lbl">New environment</span></button>
+      </div>
+    </div>
+    <footer class="p-status">
+      <button class="live" type="button" id="live">Live</button><span>updated 03:42 PM</span>
+      <span class="sp">nereus</span><span>English</span>
+    </footer>
+  </div>
+
+  <h2>Every screen, mapped</h2>
+  <p>What each screen of today's portal gets. A screen with nothing to create shows no FAB at all, never a disabled one.</p>
+  <div class="scroll-x">
+  <table class="map">
+    <thead><tr><th>Screen</th><th>FAB (creates)</th><th>In sight on the item</th><th>Item ⋮ menu</th><th>Goes away</th></tr></thead>
+    <tbody>
+      <tr><td>Environments</td><td><span class="tag">New environment</span><span class="tag">Apply a file</span></td><td><span class="tag menu-t">Upgrade, when one is out</span><span class="tag menu-t">Copy kubeconfig</span></td><td>Edit · Extend expiry · Events · <span class="tag del">Delete</span></td><td class="gone">⋮ in the top bar (Live / Manual)</td></tr>
+      <tr><td>Presentations · Sessions</td><td><span class="tag">New session</span></td><td><span class="tag menu-t">Presentation</span><span class="tag menu-t">QR code</span></td><td>Edit · Duplicate · Feedback · Questions · End session · <span class="tag del">Delete</span></td><td class="gone">New session in the top bar</td></tr>
+      <tr><td>Presentations · Decks</td><td><span class="tag">Upload a deck</span></td><td><span class="tag menu-t">Rehearse</span></td><td>Edit · New session from it · <span class="tag del">Delete</span></td><td>—</td></tr>
+      <tr><td>Presentations · Staff</td><td><span class="tag">Add a member</span></td><td>—</td><td>Change role · <span class="tag del">Remove</span></td><td>—</td></tr>
+      <tr><td>Usage · Week and Days</td><td><span class="tag">Add a day off</span></td><td>—</td><td>— (the card's ⋮ goes: its Days off live in their tab)</td><td class="gone">Add a day off in the top bar, ⋮ in the week's card</td></tr>
+      <tr><td>Usage · Days off</td><td><span class="tag">Add a day off</span></td><td>—</td><td>Edit · <span class="tag del">Delete</span></td><td>—</td></tr>
+      <tr><td>Approvals</td><td><span class="tag">New request</span></td><td><span class="tag menu-t">Approve</span><span class="tag menu-t">Reject</span></td><td>Copy link · Withdraw (own requests)</td><td class="gone">New request in the top bar</td></tr>
+      <tr><td>Status</td><td>none</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>The rules, for the kit and the checks</h2>
+  <p>So the pattern holds without anyone remembering it, the shell draws the FAB from what a screen declares, and the kit gives the menu, the dialog and the sheet.</p>
+  <ol class="rules">
+    <li><div><b>A screen declares, the shell draws the FAB.</b> <code>nereus-heading</code> takes <code>actions</code> in place of today's <code>action</code>: one entry draws an extended FAB with its label, two to six draw the FAB menu, none draws nothing. The label collapses to the icon while the list scrolls down and comes back on the way up.</div></li>
+    <li><div><b>One FAB, bottom right, above the status bar.</b> It stays at <code>var(--nereus-shell-bottom)</code> as <code>.nk-fab</code> does now; on a tab of the same screen it changes its entries, never its place.</div></li>
+    <li><div><b>The kit owns the item's pieces:</b> <code>.nk-menu</code> (groups, the destructive one last), <code>.nk-dialog</code> and <code>.nk-sheet</code>. The row's ⋮ and the header's ⋮ build the menu from the same list, so they never drift apart.</div></li>
+    <li><div><b>At most two actions in sight on an item;</b> the rest go to ⋮. One in sight is the action the item's state calls for (Upgrade when a newer Kubernetes is out, End session while live) as a tonal button; icon buttons need a tooltip and an <code>aria-label</code>.</div></li>
+    <li><div><b>Delete asks, naming the item and what goes with it.</b> When it takes other things along (workloads, sessions), the dialog asks to type the name. The confirm button repeats the verb: Delete, never OK; the snackbar says "nereus deleted".</div></li>
+    <li><div><b>Create and Edit show their command:</b> the form ends with the <code>nereus</code> command it will run, updated as the fields change, with only the options the CLI has (<code>--project</code>, <code>--mandate</code> when not the default, <code>--region</code>, <code>--expires</code>). The CLI has no update by flags, so Edit shows the edited object and <code>nereus environment apply --from-file</code>.</div></li>
+    <li><div><b>Nothing chosen is a screen of its own, not a blank pane.</b> The path drops the item's name, the pane shows the list's overview (each count filters the list) and says the item's actions wait for one to be open, and no ⋮ or item action is drawn, since there is nothing to act on. The rows' ⋮ keep working.</div></li>
+    <li><div><b>The FAB carries its label while no item is open</b> ("Create" over a menu, "New environment" over one action): with nothing chosen, creating is the likely next step and the pane has room. With an item open it folds to the + so it never covers the item; the label lives on in its tooltip.</div></li>
+    <li><div><b>An empty list invites, once.</b> With no environments the list says what one is and points at the FAB, with no button of its own, so creating still has one place.</div></li>
+    <li><div><b>Creating something placed in the tree is a dialog of steps.</b> The tabs are the steps: Organization and project first, as two lists side by side (one under the other on a phone), then the item itself, then its expiry, then a review with the command. A step opens only once the ones before it are done, and a done tab shows what was chosen, so a tap goes back to change it. Editing one field stays a side sheet.</div></li>
+    <li><div><b>Expiry takes what a person would write.</b> 45m, 4h, 24h, 3d, 2w, 1d12h, 3 days, a date (2026-12-31, or with a time), tomorrow, or never. A line under the field reads it back as a time and as the CLI's <code>--expires</code> value. A bare number or a slip offers its fix in one tap ("Use 10 hours"), and one-tap presets cover the usual ones. Create and Extend expiry use the same field.</div></li>
+    <li><div><b>A check holds the line:</b> an action ratchet, beside <code>make frame-ratchet</code>, refuses a screen that draws a button in the top bar, a FAB of its own or a menu outside the kit.</div></li>
+  </ol>
+
+  <h2>Contract sketch</h2>
+  <pre class="contract">// the screen's nereus-heading event
+{
+  title: "Environments",
+  actions: [
+    { id: "create", label: "New environment", icon: "env" },
+    { id: "apply",  label: "Apply a file", icon: "file" }
+  ]
+}
+// the item's menu, built by the kit for the header and the row alike
+kit.menu(anchor, [
+  [ { id: "edit", label: "Edit", icon: "edit" },
+    { id: "extend", label: "Extend expiry", icon: "timer" },
+    { id: "events", label: "Events", icon: "history" } ],
+  [ { id: "delete", label: "Delete", icon: "delete", danger: true } ]
+])</pre>
+
+  <h2>Sources</h2>
+  <p class="refs">Material Design 3 Expressive: <a href="https://m3.material.io/components/fab-menu/overview">FAB menu</a>, <a href="https://m3.material.io/components/floating-action-button/overview">FAB</a>, <a href="https://m3.material.io/components/extended-fab/overview">Extended FAB</a>, <a href="https://m3.material.io/components/menus/overview">Menus</a>, <a href="https://m3.material.io/components/dialogs/overview">Dialogs</a>, <a href="https://m3.material.io/components/side-sheets/overview">Side sheets</a>, <a href="https://m3.material.io/components/snackbar/overview">Snackbar</a>. The portal's own pattern: <code>docs/specs/portal-pattern/pattern-v2.html</code> and <code>docs/reference/portal-kit.md</code>.</p>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const portal = $("#portal"), rowsEl = $("#rows"), itemEl = $("#item"), fabzone = $("#fabzone"), fab = $("#fab"), scrim = $("#scrim");
+  const icon = id => `<svg class="i"><use href="#${id}"/></svg>`;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let envs = [{ name: "nereus", owner: "project/nereus", nereid: "k3d", k8s: "1.35.5", newest: "1.37.3", until: "2027-02", expires: "", workloads: 0 }];
+  let sel = "nereus", single = false, menuEl = null, overlay = null;
+  const MENU = [
+    [{ id: "edit", label: "Edit", icon: "edit" }, { id: "extend", label: "Extend expiry", icon: "timer" }, { id: "events", label: "Events", icon: "history", hint: "nereus environment events" }],
+    [{ id: "delete", label: "Delete", icon: "delete", danger: true }]
+  ];
+
+  function rows() {
+    portal.classList.toggle("no-items", envs.length === 0);
+    if (!envs.length) {
+      rowsEl.innerHTML = `<div class="none">
+        <span class="glyph">${icon("env")}</span>
+        <h3>No environments yet</h3>
+        <p>An environment is a Kubernetes cluster for a project, made by a Nereid such as k3d or vcluster. Create the first with the button at the bottom right, or apply a manifest that describes it.</p>
+      </div>`;
+      $("#count").textContent = "none";
+      return;
+    }
+    rowsEl.innerHTML = envs.map(e => `<div class="row${e.fresh ? " fresh" : ""}" role="option" tabindex="0" data-name="${esc(e.name)}" aria-selected="${e.name === sel}">
+      <span class="av">${icon("env")}</span>
+      <span class="txt"><b>${esc(e.name)}</b><small>${esc(e.owner)} · ${e.workloads} workloads · nodes 1/1</small></span>
+      <button class="icon-btn more" type="button" aria-haspopup="menu" aria-label="Actions for ${esc(e.name)}" data-menu="${esc(e.name)}">${icon("more")}</button>
+    </div>`).join("");
+    envs.forEach(e => delete e.fresh);
+    $("#count").textContent = `${envs.length} ready`;
+  }
+  function item() {
+    const e = envs.find(x => x.name === sel);
+    $("#path").innerHTML = e ? `<span>Environments /</span> ${esc(e.name)}` : "Environments";
+    if (!e) {
+      const upgrades = envs.filter(x => x.newest !== x.k8s).length;
+      itemEl.innerHTML = `<div class="none">
+        <span class="glyph">${icon("env")}</span>
+        <h3>Pick an environment</h3>
+        <p>Its details and its actions (upgrade, edit, delete) open here. A row's ⋮ reaches the same actions without opening it.</p>
+        <div class="overview">
+          <button type="button"><b>${envs.length}</b>Ready</button>
+          <button type="button"><b>0</b>Attention</button>
+          <button type="button"><b>${upgrades}</b>Upgrade out</button>
+          <button type="button" class="attn"><b>6</b>Expired</button>
+        </div>
+      </div>`;
+      return;
+    }
+    const up = e.newest !== e.k8s;
+    itemEl.innerHTML = `
+      <div class="ih">
+        <button class="icon-btn std back" type="button" aria-label="Back to the list" data-back>${icon("back")}</button>
+        <span class="av">${icon("env")}</span>
+        <div><h3>${esc(e.name)} <span class="state">Ready</span></h3><div class="sub">${esc(e.owner)}</div></div>
+        <div class="acts">
+          ${up ? `<button class="tonal" type="button" data-do="upgrade">${icon("up")}Upgrade</button>` : ""}
+          <button class="icon-btn std" type="button" title="Copy kubeconfig" aria-label="Copy kubeconfig" data-do="kubeconfig">${icon("copy")}</button>
+          <button class="icon-btn std" type="button" aria-haspopup="menu" aria-label="More actions" data-menu="${esc(e.name)}">${icon("more")}</button>
+          <button class="icon-btn std deselect" type="button" title="Close" aria-label="Close ${esc(e.name)}" data-deselect>${icon("close")}</button>
+        </div>
+      </div>
+      <div class="facts">
+        <div><span>Nereid</span>${esc(e.nereid)}</div><div><span>Kubernetes</span>${esc(e.k8s)}</div>
+        <div><span>Workloads</span>${e.workloads}</div><div><span>Supported until</span>${esc(e.until)}</div>
+      </div>
+      ${up ? `<div class="banner"><p>Kubernetes ${esc(e.newest)} is out; ${esc(e.k8s)} is supported until ${esc(e.until)}.</p></div>` : ""}
+      <div class="cards">
+        <div class="card"><h4>Environment healthy</h4><div class="tiles"><div>Nodes ready<b>1/1</b></div><div>Pods pending<b>0</b></div><div>CPU<b>2%</b></div><div>Memory<b>3%</b></div></div></div>
+        <div class="card"><h4>Details</h4><dl class="dl"><dt>Owner</dt><dd>${esc(e.owner)}</dd><dt>Nereid</dt><dd>${esc(e.nereid)}</dd><dt>Version</dt><dd>${esc(e.k8s)}</dd><dt>Expires</dt><dd>${esc(e.expires || "—")}</dd></dl></div>
+      </div>`;
+  }
+  function render() { rows(); item(); fabLabel(); }
+  // The FAB carries its label while no item is open; with one open it folds to the +.
+  function fabLabel() {
+    const phone = portal.classList.contains("phone");
+    const open = envs.some(x => x.name === sel) && (!phone || portal.classList.contains("item-open"));
+    fab.querySelector(".lbl").textContent = single ? "New environment" : "Create";
+    fab.classList.toggle("collapsed", open);
+    fab.title = open ? (single ? "New environment" : "Create") : "";
+  }
+
+  // FAB and its menu
+  function setFab(open) {
+    if (single) open = false;
+    fabzone.classList.toggle("open", open);
+    scrim.classList.toggle("on", open);
+    fab.setAttribute("aria-expanded", open);
+    fab.setAttribute("aria-label", open ? "Close" : single ? "New environment" : "Create");
+    $("#fabitems").hidden = single;
+    if (open) setTimeout(() => $("#fabitems button:last-child").focus(), 60);
+  }
+  fab.addEventListener("click", () => single ? act("create") : setFab(!fabzone.classList.contains("open")));
+  scrim.addEventListener("click", () => setFab(false));
+  $("#fabitems").addEventListener("click", ev => { const b = ev.target.closest("[data-do]"); if (b) { setFab(false); act(b.dataset.do); } });
+  function applyCreateMode() { fabLabel(); setFab(false); }
+
+  // Item menu
+  function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+  function openMenu(btn, name) {
+    closeMenu();
+    const r = btn.getBoundingClientRect(), pr = portal.getBoundingClientRect();
+    menuEl = document.createElement("div");
+    menuEl.className = "menu"; menuEl.setAttribute("role", "menu");
+    menuEl.innerHTML = MENU.map(g => `<div class="group">${g.map(m => `<button type="button" role="menuitem" class="${m.danger ? "danger" : ""}" data-do="${m.id}" data-name="${esc(name)}">${icon(m.icon)}${m.label}</button>`).join("")}</div>`).join("");
+    portal.appendChild(menuEl);
+    const w = menuEl.offsetWidth, h = menuEl.offsetHeight;
+    let left = r.right - pr.left - w, top = r.bottom - pr.top + 4;
+    if (top + h > pr.height - 40) top = r.top - pr.top - h - 4;
+    menuEl.style.left = Math.max(8, left) + "px"; menuEl.style.top = Math.max(8, top) + "px";
+    menuEl.querySelector("button").focus();
+  }
+  portal.addEventListener("click", ev => {
+    const m = ev.target.closest("[data-menu]");
+    if (m) { ev.stopPropagation(); openMenu(m, m.dataset.menu); return; }
+    const d = ev.target.closest(".menu [data-do]");
+    if (d) { const n = d.dataset.name; closeMenu(); act(d.dataset.do, n); return; }
+    if (!ev.target.closest(".menu")) closeMenu();
+    if (ev.target.closest("[data-back]")) { portal.classList.remove("item-open"); fabLabel(); return; }
+    if (ev.target.closest("[data-deselect]")) { sel = null; pressS("none"); render(); return; }
+    const a = ev.target.closest(".ih [data-do]");
+    if (a) { act(a.dataset.do, sel); return; }
+    const row = ev.target.closest(".row");
+    if (row && !overlay) { sel = row.dataset.name; portal.classList.add("item-open"); pressS("chosen"); render(); }
+  });
+  portal.addEventListener("contextmenu", ev => {
+    const row = ev.target.closest(".row");
+    if (row) { ev.preventDefault(); openMenu(row.querySelector("[data-menu]"), row.dataset.name); }
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.key !== "Escape") return;
+    if (menuEl) closeMenu(); else if (overlay) closeOverlay(); else setFab(false);
+  });
+
+  // Overlays
+  function closeOverlay() { if (overlay) { overlay.remove(); overlay = null; } }
+  function snack(text, undo) {
+    portal.querySelectorAll(".snack").forEach(s => s.remove());
+    const s = document.createElement("div");
+    s.className = "snack"; s.setAttribute("role", "status");
+    s.innerHTML = `<span>${esc(text)}</span>${undo ? `<button type="button">Undo</button>` : ""}<button type="button" aria-label="Dismiss">${icon("close")}</button>`;
+    portal.appendChild(s);
+    s.addEventListener("click", ev => { if (ev.target.closest("button")) { if (undo && ev.target.textContent === "Undo") undo(); s.remove(); } });
+    setTimeout(() => s.remove(), 5000);
+  }
+  function sheet(title, fields, cmd, verb, onSave, yaml) {
+    closeOverlay();
+    overlay = document.createElement("aside");
+    overlay.className = "sheet"; overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-label", title);
+    overlay.innerHTML = `<header><h4>${esc(title)}</h4><button class="icon-btn" type="button" aria-label="Close" data-x>${icon("close")}</button></header>
+      <div class="body">${fields.some(f => f.required) ? `<p class="sheet-legend">${LEG}</p>` : ""}${fields.map(f => f.expiry ? expiryHTML(f.name, f.value) : `<label class="field"><span class="${f.required ? "req" : ""}">${esc(f.label)}${f.optional ? ` <i class="optional">optional</i>` : ""}</span>${f.options
+        ? `<select name="${f.name}">${f.options.map(o => `<option${o === f.value ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+        : `<input name="${f.name}" value="${esc(f.value || "")}" placeholder="${esc(f.placeholder || "")}"${f.readonly ? " readonly" : ""}${f.required ? ' required aria-required="true"' : ""}>`}${f.help ? `<em>${esc(f.help)}</em>` : ""}</label>`).join("")}
+        <div class="cli">Runs</div><div data-term></div></div>
+      <footer><button class="text-btn" type="button" data-x>Cancel</button><button class="filled" type="button" data-save>${esc(verb)}</button></footer>`;
+    portal.appendChild(overlay);
+    const val = () => Object.fromEntries([...overlay.querySelectorAll("[name]")].map(i => [i.name, i.value.trim()]));
+    const upd = () => { overlay.querySelector("[data-term]").innerHTML = (yaml ? `<pre class="yaml">${esc(yaml(val()))}</pre>` : "") + termHTML(cmd(val())); };
+    overlay.addEventListener("input", upd); overlay.querySelectorAll("[data-xp]").forEach(x => wireExpiry(x, upd)); upd();
+    overlay.addEventListener("click", ev => {
+      if (ev.target.closest("[data-x]")) closeOverlay();
+      if (ev.target.closest("[data-save]")) { const v = val(); const empty = fields.filter(f => f.required && !v[f.name]); overlay.querySelectorAll("[required]").forEach(i => i.setAttribute("aria-invalid", !i.value.trim())); if (empty.length) { overlay.querySelector('[aria-invalid="true"]').focus(); return; } if (onSave(v) !== false) closeOverlay(); }
+    });
+    overlay.querySelector("input:not([readonly]), select").focus();
+  }
+  function confirmDelete(name) {
+    closeOverlay();
+    const e = envs.find(x => x.name === name);
+    overlay = document.createElement("div");
+    overlay.className = "dialog-wrap";
+    overlay.innerHTML = `<div class="dialog" role="alertdialog" aria-labelledby="dt">
+      <div class="ico">${icon("delete")}</div>
+      <h4 id="dt">Delete ${esc(name)}?</h4>
+      <p>The ${esc(e.nereid)} cluster and its ${e.workloads} workloads go away, and its kubeconfig stops working. This cannot be undone.</p>
+      <p>Same as <code>nereus environment delete ${esc(name)}</code></p>
+      <div class="acts"><button class="text-btn" type="button" data-x>Cancel</button><button class="filled danger" type="button" data-ok>Delete</button></div></div>`;
+    portal.appendChild(overlay);
+    overlay.querySelector("[data-x]").focus();
+    overlay.addEventListener("click", ev => {
+      if (ev.target === overlay || ev.target.closest("[data-x]")) closeOverlay();
+      if (ev.target.closest("[data-ok]")) {
+        envs = envs.filter(x => x.name !== name);
+        if (sel === name) { sel = null; portal.classList.remove("item-open"); }
+        pressS(envs.length ? (sel ? "chosen" : "none") : "empty");
+        closeOverlay(); render(); snack(`${name} deleted`);
+      }
+    });
+  }
+
+
+  // ---------- The terminal: colors the command, copies it as typed ----------
+  function termHTML(plain, where = "~") {
+    const lines = plain.split("\n").map((line, i) => {
+      if (i === 0) {
+        const [cli, grp, verb, ...rest] = line.split(" ");
+        return `<span class="pr">$ </span><span class="t-cli">${esc(cli)}</span> <span class="t-grp">${esc(grp)}</span> <span class="t-verb">${esc(verb)}</span> ${rest.map(w => w === "\\" ? w : w.startsWith("--") ? `<span class="t-opt">${esc(w)}</span>` : `<span class="t-name">${esc(w)}</span>`).join(" ")}`;
+      }
+      return line.replace(/^(\s*)(--[a-z-]+)(\s+)(\S+)?(.*)$/, (m, a, o, b, v, r) => `${a}<span class="t-opt">${esc(o)}</span>${b}${v ? `<span class="t-name">${esc(v)}</span>` : ""}${esc(r)}`);
+    }).join("\n");
+    return `<div class="term"><div class="bar"><i></i><i></i><i></i><span>${esc(where)}</span>
+      <button class="copy" type="button" data-copy="${esc(plain)}" aria-label="Copy the command">${icon("copy")}<b>Copy</b></button></div><pre>${lines}</pre></div>`;
+  }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest(".term .copy");
+    if (!b) return;
+    const text = b.dataset.copy;
+    const done = () => { b.classList.add("done"); b.querySelector("b").textContent = "Copied"; setTimeout(() => { b.classList.remove("done"); b.querySelector("b").textContent = "Copy"; }, 2000); };
+    try { navigator.clipboard.writeText(text).then(done, done); } catch (e) { done(); }
+  });
+
+  // ---------- Expiry: what a person may type, read back as a time ----------
+  const UNIT = { m: 1, min: 1, mins: 1, minute: 1, minutes: 1, h: 60, hr: 60, hrs: 60, hour: 60, hours: 60, d: 1440, day: 1440, days: 1440, w: 10080, wk: 10080, week: 10080, weeks: 10080 };
+  function parseExpiry(text, now = new Date()) {
+    const t = String(text || "").trim().toLowerCase();
+    if (!t || t === "never" || t === "none") return { never: true, cli: "" };
+    if (t === "tomorrow") return parseExpiry(new Date(now.getTime() + 86400000).toISOString().slice(0, 10), now);
+    const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ t](\d{1,2}):(\d{2}))?$/);
+    if (iso) {
+      const at = new Date(+iso[1], +iso[2] - 1, +iso[3], iso[4] ? +iso[4] : 23, iso[5] ? +iso[5] : 59);
+      if (isNaN(at) || at <= now) return { error: "That date has passed: pick one ahead of now." };
+      return span(Math.ceil((at - now) / 60000), at, now);
+    }
+    if (/^\d+(\.\d+)?$/.test(t)) return { error: `A number needs its unit.`, fix: `${t}h`, fixText: `${t} hours` };
+    let rest = t, total = 0;
+    const re = /(\d+(?:\.\d+)?)\s*([a-z]+)/g;
+    let m, seen = 0;
+    while ((m = re.exec(t))) {
+      if (!(m[2] in UNIT)) return { error: `"${m[2]}" is not a unit: use m, h, d or w.` };
+      total += parseFloat(m[1]) * UNIT[m[2]]; seen++;
+    }
+    rest = t.replace(re, "").replace(/[\s,]+|and/g, "");
+    if (!seen || rest) return { error: "Write a span such as 30m, 4h, 3d or 2w, or a date such as 2026-12-31." };
+    total = Math.round(total);
+    if (total < 10) return { error: "The least is 10 minutes.", fix: "10m", fixText: "10 minutes" };
+    return span(total, new Date(now.getTime() + total * 60000), now);
+  }
+  function span(min, at, now) {
+    // The CLI takes one number of 1 to 9999 and one unit, m, h or d (cli/src/nereus/commands/environment.py, EXPIRES).
+    let cli, rounded = false;
+    if (min % 1440 === 0 && min / 1440 <= 9999) cli = `${min / 1440}d`;
+    else if (min % 60 === 0 && min / 60 <= 9999) cli = `${min / 60}h`;
+    else if (min <= 9999) cli = `${min}m`;
+    else { rounded = true; const h = Math.ceil(min / 60); cli = h <= 9999 ? `${h}h` : `${Math.ceil(min / 1440)}d`; }
+    const rel = min < 60 ? `${min} minutes` : min < 2880 ? `${+(min / 60).toFixed(1)} hours` : `${+(min / 1440).toFixed(1)} days`;
+    const sameDay = at.toDateString() === now.toDateString();
+    const when = at.toLocaleString("en-US", sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    return { min, at, cli, rounded, rel, when: sameDay ? `today at ${when}` : when };
+  }
+  const PRESETS = ["30m", "4h", "24h", "3d", "1w", "never"];
+  function expiryHTML(name, value) {
+    return `<div class="xp" data-xp>
+      <label class="field"><span>Expires in, or on <i class="optional">optional: empty, it stays until deleted</i></span></label>
+      <div class="box"><input name="${name}" value="${esc(value || "")}" placeholder="4h, 3d, 2w, 2026-12-31 or never" autocomplete="off" spellcheck="false" aria-describedby="${name}-read">
+        <button class="icon-btn clr" type="button" aria-label="Clear" data-clear>${icon("close")}</button></div>
+      <div class="read" id="${name}-read" aria-live="polite"></div>
+      <div class="presets">${PRESETS.map(p => `<button type="button" data-p="${p}">${p === "never" ? "Never" : p}</button>`).join("")}</div>
+      <details><summary>What can I type?</summary><table>
+        <tr><td>45m</td><td>minutes, from 10m</td></tr><tr><td>4h · 24h</td><td>hours</td></tr><tr><td>3d</td><td>days</td></tr><tr><td>2w</td><td>weeks, sent as 14d</td></tr>
+        <tr><td>1d12h</td><td>mixed, read as 36h</td></tr><tr><td>3 days</td><td>words work too</td></tr>
+        <tr><td>2026-12-31</td><td>a date, at 23:59 that day, sent as the time left</td></tr><tr><td>2026-12-31 18:00</td><td>a date and a time</td></tr>
+        <tr><td>tomorrow</td><td>tomorrow at 23:59</td></tr><tr><td>never</td><td>or leave it empty: it stays until deleted</td></tr></table></details>
+    </div>`;
+  }
+  function wireExpiry(root, changed) {
+    const input = root.querySelector("input"), read = root.querySelector(".read");
+    const show = () => {
+      const r = parseExpiry(input.value);
+      read.classList.toggle("bad", !!r.error);
+      read.innerHTML = r.error
+        ? `<span>${esc(r.error)}</span>${r.fix ? `<button type="button" data-p="${esc(r.fix)}">Use ${esc(r.fixText)}</button>` : ""}`
+        : r.never ? `<span>Never expires: it stays until someone deletes it.</span>`
+        : `<span>Expires <b>${esc(r.when)}</b>, in ${esc(r.rel)}</span><span class="cli">--expires ${esc(r.cli)}${r.rounded ? " (rounded up)" : ""}</span>`;
+      root.querySelectorAll(".presets [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === (input.value.trim().toLowerCase() || "never")));
+      changed && changed(r);
+    };
+    root.addEventListener("click", ev => {
+      const p = ev.target.closest("[data-p]");
+      if (p) { input.value = p.dataset.p === "never" ? "" : p.dataset.p; show(); input.focus(); }
+      if (ev.target.closest("[data-clear]")) { input.value = ""; show(); input.focus(); }
+    });
+    input.addEventListener("input", show);
+    show();
+    return () => parseExpiry(input.value);
+  }
+
+  // ---------- The create dialog: Organization and Project first, then the rest ----------
+  const ORGS = [
+    { name: "nereus", note: "Platform team", projects: [{ name: "nereus", envs: 1 }, { name: "core", envs: 0 }, { name: "portal", envs: 0 }, { name: "docs", envs: 0 }] },
+    { name: "research", note: "Data and models", projects: [{ name: "models", envs: 0 }, { name: "pipelines", envs: 0 }] },
+    { name: "sandbox", note: "Try things, expire fast", projects: [{ name: "playground", envs: 0 }] }
+  ];
+  // The environment Reef's Mandates (nereus mandate list): the default is left out of the command.
+  const MANDATES = [
+    // regions: null, the Nereid takes none (it runs where it is); a list, the ones its Mandate declares.
+    { name: "vcluster", nereid: "vcluster", def: true, regions: null, note: "A virtual cluster inside a shared one, ready in seconds." },
+    { name: "local", nereid: "k3d", def: false, regions: null, note: "A k3d cluster of its own on this machine, ready in about a minute." },
+    { name: "aws-eks", nereid: "eks", def: false, example: true, note: "A managed cluster in an AWS region. An example: not installed here.",
+      regions: [["sa-east-1", "São Paulo"], ["us-east-1", "N. Virginia"], ["us-west-2", "Oregon"], ["eu-west-1", "Ireland"]] }
+  ];
+  const LEG = `<span class="legend"><span class="star">*</span> required</span>`;
+  const VARIANT = { steps: "track", review: "cards" };
+  function createWizard() {
+    closeOverlay();
+    const st = { step: 0, org: null, project: null, name: "", mandate: "vcluster", region: "", expires: "4h", findOrg: "", findProject: "", open: { org: true, project: true } };
+    const STEPS = ["Organization and project", "Environment", "Expiry", "Review"];
+    overlay = document.createElement("div");
+    overlay.className = "wiz-wrap";
+    overlay.innerHTML = `<div class="wiz" role="dialog" aria-label="New environment" data-steps="${VARIANT.steps}">
+      <header><h4>New environment</h4><button class="icon-btn std" type="button" aria-label="Close" data-x>${icon("close")}</button></header>
+      <nav class="steps" role="tablist"></nav>
+      <div class="pane" role="tabpanel"></div>
+      <footer><button class="text-btn" type="button" data-x>Cancel</button><span class="sp"></span>
+        <button class="text-btn" type="button" data-prev>Back</button><button class="filled" type="button" data-next>Next</button></footer></div>`;
+    portal.appendChild(overlay);
+    const W = overlay.querySelector(".wiz"), nav = W.querySelector(".steps"), pane = W.querySelector(".pane");
+    const nameOk = n => /^[a-z]([a-z0-9-]{0,30}[a-z0-9])?$/.test(n) && !envs.some(x => x.name === n);
+    const ready = i => [!!(st.org && st.project), nameOk(st.name), !parseExpiry(st.expires).error, true][i];
+    const reach = i => [0, 1, 2, 3].slice(0, i).every(ready);
+    const valOf = i => [st.project ? `${st.org}/${st.project}` : "", i < st.step || st.name ? st.name : "", i <= st.step || st.step >= 2 ? (st.expires ? parseExpiry(st.expires).cli || "never" : "never") : "", i < st.step ? "Done" : ""][i];
+    const cmd = () => {
+      const x = parseExpiry(st.expires);
+      const opts = [`--project ${st.org ? `${st.org}/${st.project || "<project>"}` : "<project>"}`];
+      if (!MANDATES.find(m => m.name === st.mandate).def) opts.push(`--mandate ${st.mandate}`);
+      if (st.region) opts.push(`--region ${st.region}`);
+      if (x.cli) opts.push(`--expires ${x.cli}`);
+      return `nereus environment create ${st.name || "<name>"} \\\n  ${opts.join(" \\\n  ")}`;
+    };
+    // On a phone, a list with a choice folds into one line with the choice and a Change button that opens it again.
+    const folded = k => portal.classList.contains("phone") && !st.open[k] && !!(k === "org" ? st.org : st.project);
+    const foldHTML = (k, label, value, sub, mark) => `<section class="fold" data-fold="${k}">
+      <span class="mk">${mark}</span><span class="fold-t"><small>${label}</small><b>${esc(value)}</b><em>${esc(sub)}</em></span>
+      <button type="button" class="text-btn" data-reopen="${k}" aria-label="Change the ${label.toLowerCase()}">Change</button></section>`;
+    function regionHTML() {
+      const m = MANDATES.find(x => x.name === st.mandate);
+      if (!m.regions) return `<label class="field"><span>Region <i class="optional">not used by this Mandate</i></span></label><p class="region-none">${icon("env")}<span>The ${m.nereid} Nereid runs it where it is, so there is no region to choose. Mandates that place clusters elsewhere list their regions here.</span></p>`;
+      return `<label class="field"><span>Region, from the ${m.name} Mandate <i class="optional">optional</i></span></label>
+        <div class="rg" role="radiogroup" aria-label="Region">
+          <button type="button" role="radio" data-rg="" aria-checked="${!st.region}"><b>Any</b><small>the Nereid picks</small></button>
+          ${m.regions.map(([code, place]) => `<button type="button" role="radio" data-rg="${code}" aria-checked="${st.region === code}"><b>${code}</b><small>${place}</small></button>`).join("")}
+        </div>`;
+    }
+    function tabs() {
+      const v = VARIANT.steps;
+      W.dataset.steps = v;
+      const state = i => i === st.step ? "cur" : i < st.step && ready(i) ? "done" : reach(i) ? "open" : "locked";
+      const shown = i => i === st.step ? "Now" : esc(valOf(i)) || "Not yet";
+      if (v === "labeled") {
+        nav.innerHTML = `<div class="sl">${STEPS.map((t, i) => `<button type="button" role="tab" data-step="${i}" data-st="${state(i)}" aria-selected="${i === st.step}" ${reach(i) ? "" : "disabled"}>
+          <span class="seg-b"></span><span class="sl-t">${state(i) === "done" ? icon("check") : `<span class="sl-n">${i + 1}</span>`}${t}</span><span class="sl-v">${shown(i)}</span></button>`).join("")}</div>`;
+      } else if (v === "crumbs") {
+        nav.innerHTML = `<div class="cr">${STEPS.map((t, i) => {
+          const sx = state(i), sep = i ? `<span class="cr-sep" aria-hidden="true">›</span>` : "";
+          if (sx === "cur") return `${sep}<button type="button" role="tab" data-step="${i}" aria-selected="true" class="cr-cur"><span class="sl-n">${i + 1}</span>${t}</button>`;
+          if (sx === "done") return `${sep}<button type="button" role="tab" data-step="${i}" aria-selected="false" class="cr-done" title="Change ${t}">${icon("check")}<span><small>${t}</small>${esc(valOf(i))}</span></button>`;
+          return `${sep}<button type="button" role="tab" data-step="${i}" aria-selected="false" class="cr-next" ${reach(i) ? "" : "disabled"}>${t}</button>`;
+        }).join("")}<span class="cr-count">${st.step + 1} of ${STEPS.length}</span></div>`;
+      } else if (v === "track") {
+        const pct = (st.step / (STEPS.length - 1)) * 75;
+        nav.innerHTML = `<div class="tk"><span class="tk-line"></span><span class="tk-fill" style="width:${pct}%"></span>${STEPS.map((t, i) => `<button type="button" role="tab" data-step="${i}" data-st="${state(i)}" aria-selected="${i === st.step}" ${reach(i) ? "" : "disabled"}>
+          <span class="tk-t">${portal.classList.contains("phone") ? ["Project", "Details", "Expiry", "Review"][i] : t}</span><span class="tk-dot">${state(i) === "done" ? icon("check") : i + 1}</span><span class="tk-v">${shown(i)}</span></button>`).join("")}</div>`;
+      } else if (v === "bar") {
+        nav.innerHTML = `<div class="bar-head"><span class="bar-count">Step ${st.step + 1} of ${STEPS.length}</span><b>${STEPS[st.step]}</b>${st.step < 3 ? `<span class="bar-next">Next: ${STEPS[st.step + 1]}</span>` : ""}</div>
+          <div class="bar-segs">${STEPS.map((t, i) => `<button type="button" role="tab" data-step="${i}" aria-label="${t}${valOf(i) && i !== st.step ? `: ${esc(valOf(i))}` : ""}" aria-selected="${i === st.step}" class="${i < st.step ? "done" : ""}" ${reach(i) ? "" : "disabled"} title="${t}${valOf(i) && i !== st.step ? `: ${esc(valOf(i))}` : ""}"></button>`).join("")}</div>`;
+      } else nav.innerHTML = STEPS.map((t, i) => {
+        const done = i < st.step && ready(i), cur = i === st.step;
+        return `${i ? `<span class="line${i <= st.step ? " done" : ""}" aria-hidden="true"></span>` : ""}<button type="button" role="tab" data-step="${i}" aria-selected="${cur}" class="${done ? "done" : ""}" ${reach(i) ? "" : "disabled"}>
+          <span class="n">${done ? "✓" : i + 1}</span><span class="t">${t}</span><span class="val">${cur ? "Now" : esc(valOf(i))}</span></button>`;
+      }).join("");
+      W.querySelector("[data-prev]").hidden = st.step === 0;
+      const next = W.querySelector("[data-next]");
+      next.textContent = st.step === 3 ? "Create" : "Next";
+      next.disabled = !ready(st.step);
+    }
+    function orgsList() {
+      const q = st.findOrg.toLowerCase();
+      return ORGS.filter(o => o.name.includes(q)).map(o => `<button type="button" class="opt" role="option" data-org="${o.name}" aria-selected="${o.name === st.org}">
+        <span class="mk">${o.name[0].toUpperCase()}</span><span><b>${o.name}</b><small>${o.note} · ${o.projects.length} project${o.projects.length > 1 ? "s" : ""}</small></span><span class="tick">✓</span></button>`).join("") || `<div class="wait">No Organization matches.</div>`;
+    }
+    function projectsList() {
+      const o = ORGS.find(x => x.name === st.org);
+      if (!o) return `<div class="wait">Pick an Organization to see its projects.</div>`;
+      const q = st.findProject.toLowerCase();
+      return o.projects.filter(p => p.name.includes(q)).map(p => `<button type="button" class="opt" role="option" data-project="${p.name}" aria-selected="${p.name === st.project}">
+        <span class="mk">${icon("env")}</span><span><b>${p.name}</b><small>${o.name}/${p.name} · ${p.envs ? `${p.envs} environment${p.envs > 1 ? "s" : ""}` : "no environments yet"}</small></span><span class="tick">✓</span></button>`).join("") || `<div class="wait">No project matches.</div>`;
+    }
+    function body() {
+      if (st.step === 0) {
+        pane.innerHTML = `<p class="lead">Where the environment lives: it bills to its project, and the project's members reach it. ${LEG}</p>
+          <div class="pick">
+            ${folded("org") ? foldHTML("org", "Organization", st.org, ORGS.find(x => x.name === st.org).note, st.org[0].toUpperCase()) : `<section class="${st.org ? "" : "missing"}"><h5><span class="req">Organization</span> <span>${ORGS.length}</span></h5><input class="find" data-find="org" placeholder="Find an Organization" value="${esc(st.findOrg)}"><div role="listbox" aria-label="Organizations" data-list="org">${orgsList()}</div></section>`}
+            ${folded("project") ? foldHTML("project", "Project", st.project, `${st.org}/${st.project}`, icon("env")) : `<section class="${st.project ? "" : "missing"}"><h5><span class="req">Project${st.org ? ` in ${st.org}` : ""}</span> <span>${st.org ? ORGS.find(x => x.name === st.org).projects.length : ""}</span></h5><input class="find" data-find="project" placeholder="Find a project" value="${esc(st.findProject)}" ${st.org ? "" : "disabled"}><div role="listbox" aria-label="Projects" data-list="project">${projectsList()}</div></section>`}
+          </div>`;
+      } else if (st.step === 1) {
+        if (!st.name) st.name = `${st.project}-${envs.filter(x => x.name.startsWith(st.project)).length + 1}`;
+        pane.innerHTML = `<div class="form-narrow"><p class="lead">The name and the cluster behind it. ${LEG}</p>
+          <label class="field"><span class="req">Name</span><input data-k="name" required aria-required="true" value="${esc(st.name)}" autocomplete="off" spellcheck="false"></label>
+          <div class="err" data-name-err></div>
+          </div><label class="field"><span class="req">Mandate: who makes it, and with which Nereid</span><em>The default is chosen for you.</em></label>
+          <div class="kinds">${MANDATES.map(m => `<button type="button" data-mandate="${m.name}" aria-pressed="${st.mandate === m.name}"><b>${m.name}${m.def ? " (default)" : ""}</b><small>Nereid ${m.nereid}. ${m.note}</small></button>`).join("")}</div>
+          <div class="region" data-region>${regionHTML()}</div>`;
+        const nm = pane.querySelector('[data-k="name"]'), er = pane.querySelector("[data-name-err]");
+        const chk = () => { nm.setAttribute("aria-invalid", !nameOk(st.name)); er.textContent = !st.name ? "A name is needed." : envs.some(x => x.name === st.name) ? `${st.name} already exists: pick another name.` : nameOk(st.name) ? "" : "Lowercase letters, numbers and hyphens, starting with a letter."; };
+        nm.addEventListener("input", () => { st.name = nm.value.trim(); chk(); tabs(); });
+
+        chk();
+      } else if (st.step === 2) {
+        pane.innerHTML = `<div class="form-narrow"><p class="lead">When it goes away on its own. A short life keeps the bill small; it can be extended later from the item's ⋮.</p>${expiryHTML("w-expires", st.expires)}</div>`;
+        const xp = pane.querySelector("[data-xp]");
+        xp.querySelector("input").addEventListener("input", ev => { st.expires = ev.target.value; });
+        xp.addEventListener("click", () => { st.expires = xp.querySelector("input").value; });
+        wireExpiry(xp, () => tabs());
+        xp.querySelector("input").focus();
+      } else {
+        const x = parseExpiry(st.expires);
+        const M = MANDATES.find(m => m.name === st.mandate);
+        const made = `Mandate ${st.mandate}, Nereid ${M.nereid}${st.region ? `, region ${esc(st.region)}` : ""}`;
+        const exp = x.never ? "Never" : `${esc(x.when)}, in ${esc(x.rel)}`;
+        if (VARIANT.review === "cards") {
+          const card = (step, title, lines) => `<section class="rv-card"><header><h5><span class="n">${step + 1}</span>${title}</h5><button class="icon-btn" type="button" data-step="${step}" aria-label="Change ${title}" title="Change">${icon("edit")}</button></header>${lines.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join("")}</section>`;
+          pane.innerHTML = `<p class="lead">Check it, then create. The portal runs the same as this command.</p>
+            <div class="rv-cards">
+              ${card(0, "Organization and project", [["Organization", esc(st.org)], ["Project", esc(st.project)]])}
+              ${card(1, "Environment", [["Name", esc(st.name)], ["Mandate", `${st.mandate}${M.def ? " (default)" : ""}`], ["Nereid", M.nereid], ["Region", st.region ? esc(st.region) : M.regions ? "Any" : "None: it runs where the Nereid is"]])}
+              ${card(2, "Expiry", [["Expires", x.never ? "Never" : esc(x.when)], ["Time left", x.never ? "Until deleted" : esc(x.rel)]])}
+            </div>${termHTML(cmd())}`;
+        } else if (VARIANT.review === "sentence") {
+          const ln = (step, text) => `<button type="button" class="rv-link" data-step="${step}" title="Change">${text}</button>`;
+          pane.innerHTML = `<p class="rv-sentence">Create ${ln(1, esc(st.name))} in ${ln(0, `${esc(st.org)}/${esc(st.project)}`)}, made by the ${ln(1, `${st.mandate}`)} Mandate with the ${M.nereid} Nereid${st.region ? ` in ${ln(1, esc(st.region))}` : ""}, ${x.never ? `kept ${ln(2, "until someone deletes it")}` : `expiring ${ln(2, esc(x.when))}, in ${esc(x.rel)}`}.</p>
+            <p class="lead">Tap an underlined part to change it. The portal runs the same as this command.</p>${termHTML(cmd())}`;
+        } else
+        pane.innerHTML = `<p class="lead">Check it, then create. The portal runs the same as this command.</p>
+          <dl class="review">
+            <dt>Project</dt><dd>${esc(st.org)}/${esc(st.project)}<button type="button" data-step="0">Change</button></dd>
+            <dt>Name</dt><dd>${esc(st.name)}<button type="button" data-step="1">Change</button></dd>
+            <dt>Made by</dt><dd>Mandate ${st.mandate}, Nereid ${MANDATES.find(m => m.name === st.mandate).nereid}${st.region ? `, region ${esc(st.region)}` : ""}<button type="button" data-step="1">Change</button></dd>
+            <dt>Expires</dt><dd>${x.never ? "Never" : `${esc(x.when)}, in ${esc(x.rel)}`}<button type="button" data-step="2">Change</button></dd>
+          </dl>${termHTML(cmd())}`;
+      }
+      tabs();
+    }
+    overlay.addEventListener("input", ev => {
+      const f = ev.target.closest("[data-find]");
+      if (!f) return;
+      st[f.dataset.find === "org" ? "findOrg" : "findProject"] = f.value;
+      overlay.querySelector(`[data-list="${f.dataset.find}"]`).innerHTML = f.dataset.find === "org" ? orgsList() : projectsList();
+    });
+    overlay.addEventListener("click", ev => {
+      if (ev.target === overlay || ev.target.closest("[data-x]")) return closeOverlay();
+      const o = ev.target.closest("[data-org]"), pj = ev.target.closest("[data-project]"), nr = ev.target.closest("[data-mandate]"), sp = ev.target.closest("[data-step]");
+      if (o) { if (st.org !== o.dataset.org) { st.org = o.dataset.org; st.project = null; st.findProject = ""; st.name = ""; st.open.project = true; } st.open.org = false; body(); return; }
+      if (pj) { st.project = pj.dataset.project; st.name = ""; st.open.project = false; body(); return; }
+      const ro = ev.target.closest("[data-reopen]");
+      if (ro) { st.open[ro.dataset.reopen] = true; body(); const f = pane.querySelector(`[data-find="${ro.dataset.reopen}"]`); f && f.focus(); return; }
+      if (nr) { st.mandate = nr.dataset.mandate; st.region = ""; pane.querySelectorAll("[data-mandate]").forEach(b => b.setAttribute("aria-pressed", b === nr)); pane.querySelector("[data-region]").innerHTML = regionHTML(); tabs(); return; }
+      const rgb = ev.target.closest("[data-rg]");
+      if (rgb) { st.region = rgb.dataset.rg; pane.querySelector("[data-region]").innerHTML = regionHTML(); return; }
+      if (sp && !sp.disabled) { st.step = +sp.dataset.step; body(); return; }
+      if (ev.target.closest("[data-prev]")) { st.step--; body(); return; }
+      if (ev.target.closest("[data-next]") && ready(st.step)) {
+        if (st.step < 3) { st.step++; body(); return; }
+        const x = parseExpiry(st.expires);
+        envs.push({ name: st.name, owner: `${st.org}/${st.project}`, nereid: MANDATES.find(m => m.name === st.mandate).nereid, k8s: "1.37.3", newest: "1.37.3", until: "2027-08", expires: x.never ? "" : x.when, expiresIn: x.cli, workloads: 0, fresh: true });
+        closeOverlay(); sel = st.name; portal.classList.add("item-open"); pressS("chosen"); render(); snack(`${st.name} created`);
+      }
+    });
+    body();
+  }
+
+  function act(what, name) {
+    const e = envs.find(x => x.name === name);
+    if (what === "create") {
+      createWizard();
+    } else if (what === "apply") {
+      sheet("Apply a file", [
+        { name: "file", label: "File", required: true, value: "environment.yaml", help: "A YAML file, or a folder of them, one Environment per document; nereus environment sample prints one" }
+      ], v => `nereus environment apply \\\n  --from-file ${v.file}`, "Apply", v => { snack(`environments/${sel || "nereus"} unchanged`); });
+    } else if (what === "edit" || what === "extend") {
+      sheet(`Edit ${name}`, [
+        { name: "name", label: "Name", value: e.name, readonly: true, help: "A name stays: create a new one to rename" },
+        { name: "owner", label: "Project", required: true, value: e.owner.replace(/^project\//, ""), help: "Its name, or its path as nereus/core" },
+        { name: "expires", expiry: true, value: e.expiresIn || "" }
+      ], v => `nereus environment apply \\\n  --from-file ${e.name}.yaml`, "Save", v => {
+        const x = parseExpiry(v.expires); if (x.error) return false; e.owner = `project/${v.owner}`; e.expires = x.never ? "" : x.when; e.expiresIn = x.cli; render(); snack(`environments/${e.name} configured`);
+      }, v => { const x = parseExpiry(v.expires); return `# ${e.name}.yaml, the edited object\napiVersion: environment.getnereus.dev/v1alpha1\nkind: Environment\nmetadata:\n  name: ${e.name}\nspec:\n  owner:\n    kind: Project\n    name: ${v.owner.split("/").pop()}${x.cli ? `\n  expires: ${x.cli}` : ""}`; });
+      if (what === "extend") setTimeout(() => overlay.querySelector('[name="expires"]').focus(), 0);
+    } else if (what === "delete") {
+      confirmDelete(name);
+    } else if (what === "upgrade") {
+      const from = e.k8s; e.k8s = e.newest; render();
+      snack(`${e.name} upgrading to ${e.k8s}`, () => { e.k8s = from; render(); });
+    } else if (what === "kubeconfig") {
+      snack("Kubeconfig copied");
+    } else if (what === "events") {
+      snack(`Events of ${name} open in a side sheet`);
+    }
+  }
+
+  // Controls
+  document.querySelectorAll("[data-w]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-w]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    portal.classList.toggle("phone", b.dataset.w === "phone");
+    portal.classList.remove("item-open"); closeMenu(); closeOverlay(); setFab(false); fabLabel();
+  }));
+  const keep = envs.slice();
+  function pressS(v) { document.querySelectorAll("[data-s]").forEach(x => x.setAttribute("aria-pressed", x.dataset.s === v)); }
+  document.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => {
+    const v = b.dataset.s; pressS(v); closeMenu(); closeOverlay(); setFab(false);
+    if (v === "empty") { envs = []; sel = null; portal.classList.remove("item-open"); }
+    else {
+      if (!envs.length) envs = keep.map(x => Object.assign({}, x));
+      sel = v === "chosen" ? envs[0].name : null;
+      portal.classList.toggle("item-open", v === "chosen");
+    }
+    render();
+  }));
+  const reviewDemo = () => { act("create"); overlay.querySelector('[data-org="nereus"]').click(); overlay.querySelector('[data-project="core"]').click(); for (let i = 0; i < 3; i++) overlay.querySelector("[data-next]").click(); };
+  ["steps", "review"].forEach(k => document.querySelectorAll(`[data-v-${k}]`).forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(`[data-v-${k}]`).forEach(x => x.setAttribute("aria-pressed", x === b));
+    VARIANT[k] = b.getAttribute(`data-v-${k}`);
+    const w = overlay && overlay.querySelector(".wiz");
+    if (w) { const at = w.querySelector('.steps [aria-selected="true"]'); reviewDemo(); } else reviewDemo();
+  })));
+  document.querySelector("[data-open-review]").addEventListener("click", reviewDemo);
+  document.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    single = b.dataset.c === "one"; applyCreateMode();
+  }));
+  $("#live").addEventListener("click", () => snack("Live updates: the status bar's chip now holds Live and Manual"));
+  const theme = $("#theme");
+  theme.addEventListener("click", () => {
+    const dark = document.documentElement.dataset.theme !== "dark" && !(document.documentElement.dataset.theme === undefined && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    theme.textContent = dark ? "Light theme" : "Dark theme";
+    try { localStorage.setItem("actions-theme", document.documentElement.dataset.theme); } catch (e) {}
+  });
+  try { const t = localStorage.getItem("actions-theme"); if (t) { document.documentElement.dataset.theme = t; theme.textContent = t === "dark" ? "Light theme" : "Dark theme"; } } catch (e) {}
+
+  render(); applyCreateMode();
+  if (location.hash === "#full" || /[?&]full\b/.test(location.search)) document.documentElement.setAttribute("data-full", "");
+  const opts = document.getElementById("opts");
+  opts.addEventListener("click", () => { const on = document.documentElement.classList.toggle("show-opts"); opts.setAttribute("aria-expanded", on); opts.textContent = on ? "Hide options" : "Mockup options"; });
+  if (location.hash === "#open") setFab(true);
+  if (location.hash.endsWith("phone")) document.querySelector('[data-w="phone"]').click();
+  if (location.hash.startsWith("#wiz")) { act("create"); const n = parseInt(location.hash.slice(4)) || 0;
+    if (n >= 1) { overlay.querySelector('[data-org="nereus"]').click(); overlay.querySelector('[data-project="core"]').click(); }
+    if (n >= 2) { overlay.querySelector("[data-next]").click(); overlay.querySelector("[data-next]").click(); const i = overlay.querySelector("[data-xp] input"); i.value = location.hash.includes("bad") ? "10" : "1d12h"; i.dispatchEvent(new Event("input", { bubbles: true })); } }
+  if (location.hash === "#review") { act("create"); overlay.querySelector('[data-org="nereus"]').click(); overlay.querySelector('[data-project="core"]').click(); for (let i = 0; i < 3; i++) overlay.querySelector("[data-next]").click(); }
+  if (location.hash === "#env") { act("create"); overlay.querySelector('[data-org="nereus"]').click(); overlay.querySelector('[data-project="core"]').click(); overlay.querySelector("[data-next]").click(); overlay.querySelector('[data-mandate="aws-eks"]').click(); overlay.querySelector('[data-rg="sa-east-1"]').click(); }
+  if (location.hash === "#back") { document.querySelector("[data-open-review]").click(); overlay.querySelector("[data-prev]").click(); }
+  if (location.hash === "#req") { act("create"); overlay.querySelector('[data-org="nereus"]').click(); overlay.querySelector('[data-project="core"]').click(); overlay.querySelector("[data-next]").click(); const n = overlay.querySelector('[data-k="name"]'); n.value = ""; n.dispatchEvent(new Event("input", { bubbles: true })); }
+  if (location.hash === "#pfold") { document.querySelector('[data-w="phone"]').click(); act("create"); overlay.querySelector('[data-org="nereus"]').click(); }
+  if (location.hash === "#none") document.querySelector('[data-s="none"]').click();
+  if (location.hash === "#empty") document.querySelector('[data-s="empty"]').click();
+  if (location.hash === "#phone") { document.querySelector('[data-w="phone"]').click(); setFab(true); }
+})();
+</script>
+</body>
+</html>
