@@ -34,7 +34,7 @@ Run what `scripts/checks/which` prints (#1378), all locally:
   dry run: nothing run, pushed or merged
   ```
 
-- **The owner's standing word for the batch** (owner, 2026-12-11): `make scene` and `make scene-idp` run in a batch of `scripts/merge/batch` without asking; any other integration scene a batch needs waits for the owner, and the batch merges nothing (exit 3). Removing this line revokes the word.
+- **The owner's standing word for the batch** (owner, 2026-12-11): `make scene` and `make scene-idp` run in a batch of `scripts/merge/batch` without asking; any other integration scene a batch needs waits for the owner, and the batch merges nothing (exit 3). When the owner, in the session that runs the batch, chooses to run it without them, `--owner-skips` skips them and names them in the run and in each PR's Checks section (#3185). Removing this line revokes the word.
 
 - **Markdown files only:** `make docs-build` alone (owner, 2026-11-23: no test reads them).
 - **Anything else:** `make checks`: lint, test, deck-test, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet, action-ratchet, css-floor, removed-selectors (a data-role, id or class the change removes from the UI while a scene or a browser test still uses it, #3039), mcp-coverage and denylist. It runs `make docs-lint` first and stops there when it fails, so a lint of seconds never costs a whole run (#3038).

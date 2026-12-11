@@ -14,8 +14,8 @@ Read this before creating, deleting or naming a k3d cluster, and before writing 
 - **The name** comes from `test/scene-cluster` (#883): `nereus-scn-<id>-<six characters of a UUID>`, with the whole id of its worktree: `nereus-scn-883-a3f9c2` from `../nereus-883-<slug>`, `nereus-scn-20261103-1450-a3f9c2` from an order's worktree, `nereus-scn-main-a3f9c2` from the main clone.
 - **A re-run keeps the name:** `.scene-clusters/<scene>`, which git ignores, keeps it and says which scene a cluster is for; `--name` overrides it.
 - **The scene deletes the cluster when it ends.**
-- **A fourth is refused:** before anything else, a scene that would make a fourth cluster refuses with a line naming the three and exits non-zero.
-- **A phase that creates a cluster** calls `scene_parallel_cluster`; it counts toward the three. A scene stopped by a signal (`checks record` forwards it to the scene's process group, #2624) stops its phases and deletes their clusters.
+- **A fourth is refused:** before anything else, a scene that would make a fourth cluster refuses with a line naming the three and exits non-zero. Inside a heavy-run slot (`HEAVY_RUN_SLOT` set), heavy-run has admitted the scene by the machine's load and the count does not refuse (#3183); by hand, the limit holds. A scene started from a shell inside a heavy-run slot (`HEAVY_RUN_SLOT` inherited) skips both limits: start scenes through `heavy-run` or `scripts/merge/batch`, never from inside another slot.
+- **A phase that creates a cluster** calls `scene_parallel_cluster`; it counts toward the three, outside a heavy-run slot (inside one, heavy-run admitted the scene's own cluster only, and its phases' clusters are not counted: #3183). A scene stopped by a signal (`checks record` forwards it to the scene's process group, #2624) stops its phases and deletes their clusters.
 - **Its own kubeconfig:** a scene exports a kubeconfig of its own, in a private folder (`mktemp`, mode 0700) deleted when it ends, and fails when the shared current-context moved (#626).
 - **Never delete a cluster you did not create;** with three running, show them (`k3d cluster list`) and wait.
 

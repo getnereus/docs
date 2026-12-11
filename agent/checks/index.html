@@ -8134,7 +8134,7 @@
 </code></pre></div>
 <ul>
 <li>
-<p><strong>The owner's standing word for the batch</strong> (owner, 2026-12-11): <code>make scene</code> and <code>make scene-idp</code> run in a batch of <code>scripts/merge/batch</code> without asking; any other integration scene a batch needs waits for the owner, and the batch merges nothing (exit 3). Removing this line revokes the word.</p>
+<p><strong>The owner's standing word for the batch</strong> (owner, 2026-12-11): <code>make scene</code> and <code>make scene-idp</code> run in a batch of <code>scripts/merge/batch</code> without asking; any other integration scene a batch needs waits for the owner, and the batch merges nothing (exit 3). When the owner, in the session that runs the batch, chooses to run it without them, <code>--owner-skips</code> skips them and names them in the run and in each PR's Checks section (#3185). Removing this line revokes the word.</p>
 </li>
 <li>
 <p><strong>Markdown files only:</strong> <code>make docs-build</code> alone (owner, 2026-11-23: no test reads them).</p>
