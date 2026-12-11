@@ -1,7 +1,7 @@
 """New session creates a Session from the portal (#1843), in headless Chromium inside the real portal (index.html,
 app.js, app.css, its navigation bar and rail, under the portal's exact policy), signed in through the stand-in of
 oidc-client-ts, with leagore's real drive.js and drive.css on the Sessions of test_drive_browser.py. On the kit's Split
-frame (#2949) New session is the screen's main action, in the shell's top bar at every width; it opens a modal bottom sheet (the
+frame (#2949) New session is the screen's main action, the shell's FAB at every width (#3153); it opens a modal bottom sheet (the
 presentation from the Decks, the Session's name, the talk time, Rehearsal as a switch) whose Create posts what the CLI
 posts, and the new Session shows in the list (opened beside it, selected, at 1280x800). A refusal shows its line inside
 the sheet; Escape and the scrim close it, and the focus stays inside. Every control is measured inside the window and
@@ -76,7 +76,7 @@ def measured(page, width):
 
 
 def sheet_opened(page):
-  page.locator("#shell-action").click()
+  page.locator("#shell-fab").click()
   page.locator("[data-role=new-session-create]").wait_for(timeout=5000)
 
 
@@ -90,10 +90,10 @@ def test_the_main_action_and_the_sheet_fit_every_phone_in_both_languages(tmp_pat
       for lang in LANGS:
         for width in WIDTHS:
           page, errors, outside = portal_page(playwright, browser, stand, lang, width, 844)
-          # The shell's main action, in its top bar, inside the window (#2949).
-          action = page.locator("#shell-action").bounding_box()
+          # The shell's main action, its FAB at the bottom right, inside the window (#2949, #3153).
+          action = page.locator("#shell-fab").bounding_box()
           assert action["x"] >= 0 and action["x"] + action["width"] <= width + 0.5, action
-          assert page.locator("#shell-action").inner_text() == ("New session" if lang == "en" else "Nova sessão")
+          assert page.locator("#shell-fab").inner_text() == ("New session" if lang == "en" else "Nova sessão")
           measured(page, width)
           sheet_opened(page)
           boxes = measured(page, width)

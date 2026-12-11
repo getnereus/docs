@@ -293,7 +293,7 @@ def test_the_screen_declares_its_tabs_its_title_and_its_live_state_to_the_shell(
   expect(page.locator("#app-subtitle")).to_have_text("Approvals")
   expect(page.locator("#app-back")).to_be_hidden()
   # Approvals has no main action; it is read every 30 seconds, so it is live.
-  expect(page.locator("#shell-action")).to_be_hidden()
+  expect(page.locator("#shell-fab")).to_be_hidden()
   expect(page.locator("#shell-live")).to_have_text("Live")
   expect(page.locator("#shell-updated")).to_have_text("updated 02:10 PM")
   show(page, expect, "history")

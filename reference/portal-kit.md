@@ -23,6 +23,8 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab` |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
+| FAB menu | `.nk-fab-menu` (#3153, Material 3 Expressive): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` pills over its `.nk-fab`; `data-open` turns the plus into a close. `.nk-fab[data-folded]` is the 56 × 56 plus alone. The shell draws it from a screen's `actions`; a screen draws none |
+| Menu | `.nk-menu` (#3153, Material 3 Expressive): `.nk-menu-group` boxes of `.nk-menu-item` entries, the destructive ones last in red (`data-danger`), `aria-checked` for a radio. Drawn by `menu(anchor, groups)` of `actions.js` |
 
 A piece joins the kit when two screens use it. Approvals (`controllers/openfga/ui/`) is the first screen on it.
 
@@ -75,9 +77,10 @@ The portal draws the shell around every screen (#2944, ADR 0038's amendment: the
 | Piece | Size | What it holds |
 | --- | --- | --- |
 | Menu | a bar at the bottom on a phone, a 92 px rail from 600 px, 244 px when pinned open from 1200 px | the destinations by group, Settings and the account at its foot |
-| Top bar | 52 px | the path (the place and the item's name), the back arrow and the screen's main action |
+| Top bar | 52 px | the path (the place and the item's name), the back arrow and the search; no action of a screen's |
 | Tabs row | 42 px | the screen's declared tabs, or a Reef's screens |
-| Status bar | 30 px, 26 px on a phone | whether the screen is live and when it last read, the instance, the language and the theme |
+| Status bar | 30 px, 26 px on a phone | whether the screen is live and when it last read (on Environments the Live chip opens Live or Manual), the instance, the language and the theme |
+| FAB | 56 px, at the bottom right above the status bar | the screen's declared actions: one is an extended FAB with its label, two to six a FAB menu "Create"; folded to its plus while an item is open |
 
 A piece a screen floats at the bottom adds `var(--nereus-shell-bottom, <fallback>)` to its `bottom`, so it stays above the status bar and the phone's menu.
 
@@ -224,7 +227,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
   back: false,
   tabs: [{ id: "decide", label: "To decide", count: 4 }, { id: "history", label: "History" }],
   tab: "decide",
-  action: { id: "new", label: "New request" },
+  actions: [{ id: "new", label: "New request", icon: "add" }],
   live: { on: true, updated: "2026-12-08T14:10:00Z" },
 } }));
 ```
@@ -234,10 +237,26 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `title` | the item's name, or nothing for the screen's own name | the path row | |
 | `back` | the word for where the arrow returns; `false` for a title with no arrow (the item beside its list) | the back arrow | `element.back()` |
 | `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
-| `action` | `{id, label}`, the screen's one main action | a button at the end of the path row | `element.act(id)` |
+| `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right: one action an extended FAB with its label, two to six the FAB menu "Create"; folded to its plus while an item is open | `element.act(id)` |
 | `live` | `{on, updated}`: whether the screen reads on its own, and when it last read | the status bar | |
 
-A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`.
+A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
+
+### The item's actions: the kit's menu
+
+Changing and deleting live on the item, never in the top bar (#3153): at most two actions in its header, the rest in its ⋮, and the same ⋮ on its row.
+
+`menu(anchor, groups)`, from `element.actionKit` (`actions.js`), draws `.nk-menu` and resolves with the id picked, or `null`:
+
+```js
+const { menu } = await import(this.actionKit);
+const picked = await menu(more, [
+  [{ id: "edit", label: "Edit", icon: "edit" }, { id: "events", label: "Events", icon: "history" }],
+  [{ id: "delete", label: "Delete", icon: "delete", danger: true }],
+]);
+```
+
+The destructive entries go last, in a group of their own. `make action-ratchet` refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against `scripts/checks/action-allowlist`, which only shrinks.
 
 A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.
 

@@ -3,7 +3,7 @@ portal (index.html, app.js, kit.css, split.js, app.css) under its exact policy, 
 oidc-client-ts, with leagore's real drive.js, decks.js, staff.js and frame.js on a stand-in API with fixed data. The reef's
 three screens stay the shell's tabs row (#2948); each is a list beside its chosen item: Sessions and Staff open with their
 first row chosen, Decks with nothing chosen; the close button leaves nothing chosen, the whole-width button folds the list
-away, the shell's top bar holds the screen's main action (New session, Import deck, none on Staff). On a phone one pane
+away, the shell's FAB holds the screen's main action (#3153) (New session, Import deck, none on Staff). On a phone one pane
 shows at a time and a Session driven there keeps its full-screen controls. Set NEREUS_SHOTS to a folder to keep the
 screenshots. Skips when there is no browser."""
 import http.server
@@ -233,9 +233,9 @@ def test_sessions_opens_its_first_session_beside_the_list_with_its_facts_and_new
   expect(page.locator(f"{drive} [data-role=next]")).to_be_visible()
   expect(page.locator("#app-title")).to_have_text("platform-day")
   expect(page.locator("#app-back")).to_be_hidden()
-  expect(page.locator("#shell-action")).to_have_text("New session")
+  expect(page.locator("#shell-fab")).to_have_text("New session")
   shot(page, "sessions-chosen-1440")
-  page.locator("#shell-action").click()
+  page.locator("#shell-fab").click()
   expect(page.locator(f"{drive} dialog.sheet[open]")).to_be_visible()
 
 
@@ -311,7 +311,7 @@ def test_decks_opens_with_nothing_chosen_and_a_deck_shows_its_sessions_with_pres
   expect(page.locator(f"{decks} .nk-chip")).to_have_text(["All3", "Presented2", "Never presented1"])
   expect(page.locator(f"{decks} .nk-pane-summary")).to_contain_text("3 decks")
   expect(page.locator(f"{decks} .nk-pane-summary")).to_contain_text("283 slides in all")
-  expect(page.locator("#shell-action")).to_have_text("Import deck")
+  expect(page.locator("#shell-fab")).to_have_text("Import deck")
   shot(page, "decks-none-1440")
   page.locator(f"{decks} [data-role=deck]").filter(has_text="storytelling").click()
   expect(page.locator(f"{decks} .nk-item-head .nk-item-title")).to_contain_text("storytelling")
@@ -329,7 +329,7 @@ def test_decks_opens_with_nothing_chosen_and_a_deck_shows_its_sessions_with_pres
 def test_import_deck_is_the_main_action(screen):
   opened, expect = screen
   _, page = opened(1)
-  page.locator("#shell-action").click()
+  page.locator("#shell-fab").click()
   expect(page.locator("nereus-presentations-decks dialog[data-role=sheet][open]")).to_be_visible()
 
 
@@ -343,7 +343,7 @@ def test_staff_opens_its_first_session_with_ask_to_drive_in_the_head_and_no_main
   expect(page.locator(f"{staff} .nk-item-head [data-role=ask]")).to_be_visible()
   expect(page.locator(f"{staff} .nk-item-body [data-role=pace]")).to_be_visible()
   expect(page.locator(f"{staff} .nk-side")).to_contain_text("As staff")
-  expect(page.locator("#shell-action")).to_be_hidden()
+  expect(page.locator("#shell-fab")).to_be_hidden()
   shot(page, "staff-chosen-1440")
   page.locator(f"{staff} [data-split-close]").click()
   expect(page.locator(f"{staff} .nk-nothing h2")).to_have_text("No Session chosen")

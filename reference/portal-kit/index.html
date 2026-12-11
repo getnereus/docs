@@ -4143,6 +4143,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-items-actions-the-kits-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The item's actions: the kit's menu
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-a-screen-offers-to-the-search" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8133,6 +8144,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-items-actions-the-kits-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The item's actions: the kit's menu
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-a-screen-offers-to-the-search" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8245,6 +8267,14 @@
 <td>Switch</td>
 <td><code>.nk-switch</code>: a <code>button</code> with <code>role="switch"</code> and <code>aria-checked</code>, the control of an on-or-off setting (#2951)</td>
 </tr>
+<tr>
+<td>FAB menu</td>
+<td><code>.nk-fab-menu</code> (#3153, Material 3 Expressive): a <code>.nk-fab-menu-items</code> (<code>role="menu"</code>) of <code>.nk-fab-menu-item</code> pills over its <code>.nk-fab</code>; <code>data-open</code> turns the plus into a close. <code>.nk-fab[data-folded]</code> is the 56 × 56 plus alone. The shell draws it from a screen's <code>actions</code>; a screen draws none</td>
+</tr>
+<tr>
+<td>Menu</td>
+<td><code>.nk-menu</code> (#3153, Material 3 Expressive): <code>.nk-menu-group</code> boxes of <code>.nk-menu-item</code> entries, the destructive ones last in red (<code>data-danger</code>), <code>aria-checked</code> for a radio. Drawn by <code>menu(anchor, groups)</code> of <code>actions.js</code></td>
+</tr>
 </tbody>
 </table>
 <p>A piece joins the kit when two screens use it. Approvals (<code>controllers/openfga/ui/</code>) is the first screen on it.</p>
@@ -8306,7 +8336,7 @@
 <tr>
 <td>Top bar</td>
 <td>52 px</td>
-<td>the path (the place and the item's name), the back arrow and the screen's main action</td>
+<td>the path (the place and the item's name), the back arrow and the search; no action of a screen's</td>
 </tr>
 <tr>
 <td>Tabs row</td>
@@ -8316,7 +8346,12 @@
 <tr>
 <td>Status bar</td>
 <td>30 px, 26 px on a phone</td>
-<td>whether the screen is live and when it last read, the instance, the language and the theme</td>
+<td>whether the screen is live and when it last read (on Environments the Live chip opens Live or Manual), the instance, the language and the theme</td>
+</tr>
+<tr>
+<td>FAB</td>
+<td>56 px, at the bottom right above the status bar</td>
+<td>the screen's declared actions: one is an extended FAB with its label, two to six a FAB menu "Create"; folded to its plus while an item is open</td>
 </tr>
 </tbody>
 </table>
@@ -8557,7 +8592,7 @@
 <span class="w">  </span><span class="nx">back</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">tabs</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"decide"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"To decide"</span><span class="p">,</span><span class="w"> </span><span class="nx">count</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"history"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"History"</span><span class="w"> </span><span class="p">}],</span>
 <span class="w">  </span><span class="nx">tab</span><span class="o">:</span><span class="w"> </span><span class="s2">"decide"</span><span class="p">,</span>
-<span class="w">  </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"new"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"New request"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">actions</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"new"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"New request"</span><span class="p">,</span><span class="w"> </span><span class="nx">icon</span><span class="o">:</span><span class="w"> </span><span class="s2">"add"</span><span class="w"> </span><span class="p">}],</span>
 <span class="w">  </span><span class="nx">live</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">on</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">updated</span><span class="o">:</span><span class="w"> </span><span class="s2">"2026-12-08T14:10:00Z"</span><span class="w"> </span><span class="p">},</span>
 <span class="p">}</span><span class="w"> </span><span class="p">}));</span>
 </code></pre></div>
@@ -8590,9 +8625,9 @@
 <td><code>element.tab(id)</code></td>
 </tr>
 <tr>
-<td><code>action</code></td>
-<td><code>{id, label}</code>, the screen's one main action</td>
-<td>a button at the end of the path row</td>
+<td><code>actions</code></td>
+<td>up to six <code>{id, label, icon}</code>, what the screen creates (#3153); <code>icon</code> a name of <code>icons.js</code></td>
+<td>the FAB at the bottom right: one action an extended FAB with its label, two to six the FAB menu "Create"; folded to its plus while an item is open</td>
 <td><code>element.act(id)</code></td>
 </tr>
 <tr>
@@ -8603,7 +8638,17 @@
 </tr>
 </tbody>
 </table>
-<p>A field left out keeps what was declared; <code>null</code> clears it. The screen owns its state: after <code>tab(id)</code> it sends the event again with the new <code>tab</code>.</p>
+<p>A field left out keeps what was declared; <code>null</code> clears it. The screen owns its state: after <code>tab(id)</code> it sends the event again with the new <code>tab</code>. The older <code>action: {id, label}</code> still reads as a list of one.</p>
+<h3 id="the-items-actions-the-kits-menu">The item's actions: the kit's menu<a class="headerlink" href="#the-items-actions-the-kits-menu" title="Permanent link">&para;</a></h3>
+<p>Changing and deleting live on the item, never in the top bar (#3153): at most two actions in its header, the rest in its ⋮, and the same ⋮ on its row.</p>
+<p><code>menu(anchor, groups)</code>, from <code>element.actionKit</code> (<code>actions.js</code>), draws <code>.nk-menu</code> and resolves with the id picked, or <code>null</code>:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">menu</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">actionKit</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">picked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">menu</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"edit"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Edit"</span><span class="p">,</span><span class="w"> </span><span class="nx">icon</span><span class="o">:</span><span class="w"> </span><span class="s2">"edit"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"events"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Events"</span><span class="p">,</span><span class="w"> </span><span class="nx">icon</span><span class="o">:</span><span class="w"> </span><span class="s2">"history"</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"delete"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Delete"</span><span class="p">,</span><span class="w"> </span><span class="nx">icon</span><span class="o">:</span><span class="w"> </span><span class="s2">"delete"</span><span class="p">,</span><span class="w"> </span><span class="nx">danger</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}],</span>
+<span class="p">]);</span>
+</code></pre></div>
+<p>The destructive entries go last, in a group of their own. <code>make action-ratchet</code> refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against <code>scripts/checks/action-allowlist</code>, which only shrinks.</p>
 <p>A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.</p>
 <h3 id="what-a-screen-offers-to-the-search">What a screen offers to the search<a class="headerlink" href="#what-a-screen-offers-to-the-search" title="Permanent link">&para;</a></h3>
 <p>The top bar's field (Ctrl K) searches what the page holds: the destinations, the tabs a loaded screen declared, the Nereids and the Environments read, and the settings. It calls no API.</p>

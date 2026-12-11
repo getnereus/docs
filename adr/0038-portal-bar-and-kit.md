@@ -93,9 +93,31 @@ The portal's redesign (#2942, the mockup `docs/specs/portal-pattern/pattern-v2.h
 
 **Open questions:**
 
-- Whether a screen may declare more than one action, or an action with a menu: today it is one button.
+- ~~Whether a screen may declare more than one action, or an action with a menu: today it is one button.~~ Settled by the amendment of 2026-12-11 below: up to six actions, drawn as one FAB or a FAB menu.
 - Whether a Reef with several screens may also show a screen's own tabs (a second row), or must fold them into its screens.
 - Whether the shell should refuse the contract by version (`contractVersion`) once a breaking change is needed: today every field is additive.
 - Whether the portal's own screens (Status, Environments) move to the event whole: today they send `live` through it, and their title and back arrow are still read by the shell directly.
 
 *Origin: the owner's mockup approved on 2026-12-08 (#2942) and its slices (#2944, #2945, #2946, #2948); raw data in `gdrive:#pontos/raw/`.*
+
+## Amendment (2026-12-11): one place for each kind of action
+
+The portal's actions had no place of their own (#3153): a screen's main action in the top bar, two screens with a FAB of their own as well, a ⋮ in the top bar holding a view setting (Live or Manual), and each item's change and delete drawn by its screen. The owner approved the mockup `docs/specs/portal-pattern/actions.html` on 2026-12-11, after Material 3 Expressive's FAB menu and menus. The decisions above stand; this adds to them. The status stays Proposed.
+
+**Creating starts from the FAB, which the shell draws from what a screen declares.** The `nereus-heading` event's `action` becomes `actions`, up to six `{id, label, icon}`; an older screen's `action` reads as a list of one. The shell draws, at the bottom right above the status bar at every width: for one action an extended FAB with its label; for two to six a FAB menu "Create", whose plus turns into a close as its entries rise as pills; for none, nothing. While an item is open the FAB folds to its plus, its label kept as its tooltip. A pick calls the screen's `act(id)`, as before. A screen draws no FAB of its own: Decks and Drive keep theirs only for a portal that does not own the bar.
+
+**Changing and deleting live on the item.** At most two actions in sight in the item's header, the rest in its ⋮, and the same ⋮ on its row. The kit draws that menu: the portal gives a screen `element.actionKit`, the URL of `actions.js`, whose `menu(anchor, groups)` draws `.nk-menu` in Material 3 Expressive's groups, the destructive entries last, in red, in a group of their own.
+
+**The top bar keeps only the path and the search.** A view setting is no action: Live or Manual moves from the Environments' ⋮ in the top bar to the status bar's Live chip.
+
+**A piece of an approved mockup may join the kit ahead of its second use** when the issues that will use it are named (owner, 2026-12-11): `.nk-fab-menu` and `.nk-menu` join now, for #3154 (Environments creates, edits and deletes from the portal) and #3155 (Presentations, Usage and Approvals take the portal's actions). The two-uses rule above stands for every other piece.
+
+**A ratchet holds it:** `make action-ratchet`, one of `make checks`, refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against `scripts/checks/action-allowlist`, which only shrinks (today: the two FABs kept for an older portal, and the menus of Decks' rows, Usage's Week card and Approvals' Numbers period, until #3155).
+
+**Alternatives set aside.**
+
+- *The main action kept in the top bar, the FAB only on a phone:* two places for one action, and the bar crowded beside the search and the path.
+- *A FAB per screen, drawn by the screen:* each would float at its own height and fold its own way; the shell knows the status bar and whether an item is open.
+- *A menu per screen with a shared stylesheet only:* the focus, the keys, the placement and the destructive group would drift; the behaviour belongs with the piece, as the Split's does in `split.js`.
+
+*Origin: the owner's approval of the mockup on 2026-12-11 (#3153); raw data in `gdrive:#pontos/raw/`.*

@@ -210,13 +210,14 @@ def test_the_charts_arrive_the_bars_grow_the_lines_draw_and_the_numbers_count_up
   expect(page.locator("#nereid")).not_to_have_attribute("data-loading", "")
 
 
-def test_the_top_bar_has_the_wall_beside_the_menu_when_the_environments_are_served(portal_page):
+def test_the_top_bar_has_the_wall_when_the_environments_are_served(portal_page):
   opened, expect = portal_page
   page = status(opened, 1440, api=navigation.ENVIRONMENTS)
   page.locator('#tabs [data-tab="environments"]').wait_for()
   expect(page.locator("#env-wall-open")).to_be_visible()
   expect(page.locator("#env-wall-open")).to_have_attribute("href", "#/wall/environments")
-  expect(page.locator("#env-menu-open")).to_be_hidden()
+  # Live or Manual is the status bar's Live chip (#3153), never a menu in the top bar.
+  expect(page.locator("#env-menu-open")).to_have_count(0)
 
 
 class Held:

@@ -176,8 +176,8 @@ def test_each_deck_is_a_row_of_the_split_and_import_deck_opens_the_import_sheet(
   expect(page.locator("[data-role=deck] .nk-pane-row-name")).to_have_text(["storytelling", "nereus-overview"])
   rows = page.locator("[data-role=deck]")
   assert all(row.bounding_box()["height"] >= 48 for row in rows.all())
-  # Import deck is the screen's main action, in the shell's top bar (#2949), never a FAB over the list.
-  action = page.locator("#shell-action")
+  # Import deck is the screen's main action, the shell's FAB (#2949, #3153), never a FAB of the screen's own.
+  action = page.locator("#shell-fab")
   expect(action).to_have_text("Import deck")
   expect(page.locator("nereus-presentations-decks .nk-fab")).to_have_count(0)
   shot(page, f"decks-390x844-{scheme}")
@@ -202,7 +202,7 @@ def test_each_deck_is_a_row_of_the_split_and_import_deck_opens_the_import_sheet(
 def test_the_sheet_closes_on_escape_and_on_the_scrim_and_keeps_the_focus_inside(decks_page):
   opened, expect = decks_page
   _, page = opened()
-  page.locator("#shell-action").click()
+  page.locator("#shell-fab").click()
   sheet = page.locator("[data-role=sheet]")
   expect(sheet).to_be_visible()
   for _ in range(8):
@@ -216,7 +216,7 @@ def test_the_sheet_closes_on_escape_and_on_the_scrim_and_keeps_the_focus_inside(
     }""")
   page.keyboard.press("Escape")
   expect(sheet).not_to_be_visible()
-  page.locator("#shell-action").click()
+  page.locator("#shell-fab").click()
   expect(sheet).to_be_visible()
   page.mouse.click(195, 20)
   expect(sheet).not_to_be_visible()
@@ -284,10 +284,10 @@ def test_a_deck_starts_a_new_session_from_present_and_its_menu(decks_page):
 def test_no_control_runs_past_the_screen_in_either_language(decks_page, width, locale):
   opened, expect = decks_page
   _, page = opened(width=width, locale=locale)
-  inside(page, "#shell-action", width)
+  inside(page, "#shell-fab", width)
   inside(page, "[data-role=deck]", width)
   inside(page, "[data-role=deck] .nk-pane-row-name", width)
-  page.locator("#shell-action").click()
+  page.locator("#shell-fab").click()
   page.locator("[data-role=file]").set_input_files(files=[{"name": "storytelling.yaml", "mimeType": "application/yaml", "buffer": DECK.encode()}])
   page.locator("[data-role=check]").click()
   expect(page.locator("[data-role=create]")).to_be_enabled()

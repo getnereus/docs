@@ -1762,12 +1762,13 @@ def test_the_chips_filter_the_list_and_all_shows_every_row_again(portal_page):
 
 
 def open_env_menu(page, expect):
-  page.locator("#env-menu-open").click()
-  expect(page.locator("#env-menu")).to_be_visible()
+  """Live or Manual, from the status bar's Live chip (#3153): the kit's menu."""
+  page.locator("#shell-live").click()
+  expect(page.locator("body > .nk-menu")).to_be_visible()
 
 
 def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
-  """#2737, #2874, #2944: Manual (in the screen's menu, in the top bar) keeps what is on screen; the status bar says Manual;
+  """#2737, #2874, #2944, #3153: Manual (in the Live chip's menu, in the status bar) keeps what is on screen; the status bar says Manual;
   a reload counts the rows added, removed or with another state, and the tap on the list's footer applies them; the choice
   is kept on the device."""
   opened, expect = portal_page
@@ -1776,12 +1777,14 @@ def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
   expect(page.locator("#env-live")).to_be_hidden()
   expect(page.locator("#env-pending")).to_be_hidden()
   expect(page.locator("#env-mode")).to_have_count(0)
-  expect(page.locator("#app-bar #env-menu-open")).to_be_visible()
+  # The top bar holds no menu of the screen's; the Live chip opens Live or Manual.
+  expect(page.locator("#app-bar [aria-haspopup=menu]")).to_have_count(0)
+  expect(page.locator("#shell-live")).to_have_attribute("aria-haspopup", "menu")
   open_env_menu(page, expect)
-  expect(page.locator("#env-menu [data-mode='live']")).to_have_attribute("aria-checked", "true")
-  expect(page.locator("#env-menu [data-mode='manual']")).to_have_attribute("aria-checked", "false")
-  page.locator("#env-menu [data-mode='manual']").click()
-  expect(page.locator("#env-menu")).to_be_hidden()
+  expect(page.locator(".nk-menu [data-id='live']")).to_have_attribute("aria-checked", "true")
+  expect(page.locator(".nk-menu [data-id='manual']")).to_have_attribute("aria-checked", "false")
+  page.locator(".nk-menu [data-id='manual']").click()
+  expect(page.locator(".nk-menu")).to_have_count(0)
   expect(page.locator("#shell-live")).to_have_text("Manual")
   expect(page.locator("#shell-updated")).to_be_hidden()
   expect(page.locator("#env-live #env-pending")).to_be_visible()
@@ -1798,12 +1801,12 @@ def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
   environments(page)
   expect(page.locator("#shell-live")).to_have_text("Manual")
   open_env_menu(page, expect)
-  expect(page.locator("#env-menu [data-mode='manual']")).to_have_attribute("aria-checked", "true")
-  page.locator("#env-menu [data-mode='live']").click()
+  expect(page.locator(".nk-menu [data-id='manual']")).to_have_attribute("aria-checked", "true")
+  page.locator(".nk-menu [data-id='live']").click()
   expect(page.locator("#shell-live")).to_have_text("Live")
   expect(page.locator("#shell-updated")).to_have_text(re.compile(r"^updated \d\d:\d\d"))
   open_env_menu(page, expect)
-  page.locator("#env-menu [data-mode='manual']").click()
+  page.locator(".nk-menu [data-id='manual']").click()
   shot(page, "environments-manual")
 
 
@@ -2540,14 +2543,15 @@ def test_the_desktop_row_opens_its_environment_beside_the_list_and_the_url_follo
   expect(page.locator("#wl-title")).to_have_text("Workloads · 1")
 
 
-def test_the_desktop_top_bar_has_the_wall_and_the_menu_and_the_summary_the_refresh(portal_page):
+def test_the_desktop_top_bar_has_the_wall_and_the_summary_the_refresh(portal_page):
   opened, expect = portal_page
   page = desk(opened)
   # The path (#2944): the screen, then the Environment open beside the list; the account is at the menu's foot.
   expect(page.locator("#app-subtitle")).to_have_text("Environments")
   expect(page.locator("#app-title")).to_have_text("shop-dev")
   expect(page.locator("#avatar")).to_be_hidden()
-  wanted = ["#app-subtitle", "#app-title", "#env-wall-open", "#env-menu-open"]
+  # Live or Manual left the bar for the status bar's Live chip (#3153).
+  wanted = ["#app-subtitle", "#app-title", "#env-wall-open"]
   boxes = [box(page, "#app-bar " + each) for each in wanted]
   middles = [each["y"] + each["height"] / 2 for each in boxes]
   assert max(middles) - min(middles) < 12, middles
@@ -2590,7 +2594,7 @@ def test_the_desktop_says_live_in_the_status_bar_and_manual_s_changes_at_the_bot
   expect(page.locator("#shell-live")).to_have_text("Live")
   expect(page.locator("#env-live")).to_be_hidden()
   open_env_menu(page, expect)
-  page.locator("#env-menu [data-mode='manual']").click()
+  page.locator(".nk-menu [data-id='manual']").click()
   expect(page.locator("#shell-live")).to_have_text("Manual")
   expect(page.locator("#env-pending")).to_have_text("Refresh")
   live, listing = box(page, "#env-live"), box(page, "#env-list")

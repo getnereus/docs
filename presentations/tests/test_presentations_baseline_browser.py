@@ -24,7 +24,7 @@ baseline = load("approvals_baseline", HERE / "test_approvals_baseline_browser.py
 split = load("presentations_split", HERE / "test_presentations_split_browser.py")
 still_page = baseline.still_page
 # This copy of the comparison only: the faint pixels the shell leaves from one load to the next, as Approvals allows (#2994),
-# and the top bar's action, which lands on one of two antialiased edges, as Usage allows (#3029).
+# and the shell's FAB (#3153), which lands on one of two antialiased edges, as Usage allows (#3029).
 baseline.PIXELS = 12
 # The frozen clock: a day after the newest Session of the stand ended.
 NOW = "2026-12-02T10:30:00Z"
@@ -57,7 +57,7 @@ def test_sessions_matches_its_baseline(still_page, size, scheme):
   page, expect, element = shown(still_page, "sessions", size, scheme)
   if size[0] >= 840:
     expect(page.locator(f"{element} .nk-item-head .nk-item-title")).to_contain_text("platform-day")
-    expect(page.locator("#shell-action")).to_have_text("New session")
+    expect(page.locator("#shell-fab")).to_have_text("New session")
   page.wait_for_timeout(500)
   baseline.matches(page, baseline.split_name("presentations-sessions", size, scheme))
 
@@ -68,7 +68,7 @@ def test_decks_matches_its_baseline(still_page, size, scheme):
   page, expect, element = shown(still_page, "decks", size, scheme)
   if size[0] >= 840:
     expect(page.locator(f"{element} .nk-nothing h2")).to_have_text("No deck chosen")
-    expect(page.locator("#shell-action")).to_have_text("Import deck")
+    expect(page.locator("#shell-fab")).to_have_text("Import deck")
   page.wait_for_timeout(500)
   baseline.matches(page, baseline.split_name("presentations-decks", size, scheme))
 

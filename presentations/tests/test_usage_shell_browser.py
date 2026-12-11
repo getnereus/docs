@@ -29,7 +29,7 @@ def load(name, path):
 
 navigation = load("portal_navigation_browser", HERE / "test_portal_navigation_browser.py")
 baseline = load("approvals_baseline_browser", HERE / "test_approvals_baseline_browser.py")
-# This copy of the comparison only: besides the faint pixel of the home Approvals allows for, the top bar's action, drawn
+# This copy of the comparison only: besides the faint pixel of the home Approvals allows for, the shell's FAB (#3153), drawn
 # when the screen declares it, lands on one of two antialiased edges from one load to the next (five pixels at its corners).
 baseline.PIXELS = 12
 portal = navigation.portal
@@ -193,7 +193,7 @@ def usage_shell():
 
 
 def settled(page):
-  """The top bar's action and the tabs arrive with the screen's declaration: a moment for them to settle before a picture."""
+  """The shell's FAB and the tabs arrive with the screen's declaration: a moment for them to settle before a picture."""
   page.wait_for_timeout(500)
 
 
@@ -209,7 +209,7 @@ def test_the_shell_draws_week_days_and_days_off_as_tabs_and_add_a_day_off_as_the
   expect(page.locator("#reef-tabs [data-own=week]")).to_have_attribute("aria-selected", "true")
   expect(page.locator("#reef-tabs [data-own=days]")).to_have_text("Days")
   expect(page.locator("#reef-tabs [data-own=off] .tab-count")).to_have_text("4")
-  expect(page.locator("#shell-action")).to_have_text("Add a day off")
+  expect(page.locator("#shell-fab")).to_have_text("Add a day off")
   # The screen draws no segmented button and no folds of its own; the week's card and today's sit beside the chart.
   expect(screen.locator(".views, .fold")).to_have_count(0)
   week, today, chart = box(screen.locator(".week-card")), box(screen.locator(".today-card")), box(screen.locator(".chart-card"))
@@ -300,7 +300,7 @@ def test_add_a_day_off_opens_a_new_row_at_the_top_of_the_list_and_marks_it(usage
   opened, expect = usage_shell
   page = opened()
   screen = page.locator("nereus-usage")
-  page.locator("#shell-action").click()
+  page.locator("#shell-fab").click()
   expect(page.locator("#reef-tabs [data-own=off]")).to_have_attribute("aria-selected", "true")
   expect(screen.locator(".nk-pane-row").first).to_have_attribute("data-key", "new")
   expect(screen.locator(".nk-pane-row[data-key=new]")).to_have_attribute("aria-current", "true")
@@ -347,7 +347,7 @@ def test_the_screen_declares_its_tabs_and_action_in_portuguese(usage_shell):
   page = opened(locale="pt-BR")
   expect(page.locator("#reef-tabs [data-own=week]")).to_have_text("Semana")
   expect(page.locator("#reef-tabs [data-own=off]")).to_contain_text("Folgas")
-  expect(page.locator("#shell-action")).to_have_text("Adicionar folga")
+  expect(page.locator("#shell-fab")).to_have_text("Adicionar folga")
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])

@@ -1,10 +1,11 @@
 """What a screen declares to the portal's shell (#2948, ADR 0038 amended), in a real browser: a small fixture screen sends
-nereus-heading with its tabs, its main action and its live state, the shell draws the tabs row, the top bar's action and
-the status bar's left, and a pick reaches the screen (tab(id), act(id), back()). A screen that sends none of the fields
+nereus-heading with its tabs, its actions and its live state, the shell draws the tabs row, the FAB or the FAB menu at the
+bottom right (#3153) and the status bar's left, and a pick reaches the screen (tab(id), act(id), back()). A screen that sends none of the fields
 draws as before. The portal's real files (index.html, app.js, app.css, screens.js) on the stand of the navigation tests.
 Skips when there is no browser."""
 import pathlib
 import re
+import time
 
 import pytest
 
@@ -46,7 +47,8 @@ FIXTURE = """customElements.define("%s", class extends HTMLElement {
       beside: () => say({ title: "trial-env-1702", back: false }),
       one: () => say({ title: "trial-env-1702", back: "Back to the requests" }),
       paused: () => say({ live: { on: false } }),
-      clear: () => say({ title: null, back: null, tabs: null, tab: null, action: null, live: null }),
+      two: () => say({ actions: [{ id: "create", label: "New environment", icon: "cloud" }, { id: "apply", label: "Apply a file" }] }),
+      clear: () => say({ title: null, back: null, tabs: null, tab: null, actions: null, live: null }),
       frame: () => this.setAttribute("data-frame", "split"),
     };
     const buttons = Object.entries(says).map(([name, run]) => {
@@ -57,7 +59,7 @@ FIXTURE = """customElements.define("%s", class extends HTMLElement {
       button.addEventListener("click", run);
       return button;
     });
-    this.replaceChildren(line("given", [this.appBar, this.kit, this.split].join(" ")), picked, ...buttons);
+    this.replaceChildren(line("given", [this.appBar, this.kit, this.split, this.actionKit].join(" ")), picked, ...buttons);
   }
 });
 """
@@ -74,10 +76,26 @@ def on_fixture(opened, width=1440, height=900, locale="en-US", items=None, **wor
   return page
 
 
-def test_the_portal_gives_a_screen_the_bar_the_kit_and_the_split_frame(portal_page):
+def test_the_portal_gives_a_screen_the_bar_the_kit_the_split_frame_and_the_kit_s_menu(portal_page):
   opened, expect = portal_page
   page = on_fixture(opened)
-  expect(page.locator("nereus-fixture .given")).to_have_text("true /kit.css /split.js")
+  expect(page.locator("nereus-fixture .given")).to_have_text("true /kit.css /split.js /actions.js")
+
+
+def still(page, timeout_ms=3000):
+  """Waits until no animation runs (the FAB menu's pills rise), polling from Python: the CSP refuses an eval."""
+  end = time.monotonic() + timeout_ms / 1000
+  while page.evaluate("document.getAnimations().filter((each) => each.playState === 'running').length") and time.monotonic() < end:
+    page.wait_for_timeout(50)
+
+
+def fab_in_its_corner(page, width, height):
+  """The FAB sits at the bottom right, inside the window, above the status bar (and a phone's navigation bar)."""
+  box, bar = rect(page, "#shell-fab"), rect(page, "#status-bar")
+  assert box["x"] + box["width"] <= width and box["x"] + box["width"] >= width - 32, box
+  assert box["y"] + box["height"] <= bar["y"] + 0.5 and box["y"] + box["height"] >= bar["y"] - 32, (box, bar)
+  top = rect(page, "#app-bar")
+  assert box["y"] >= top["y"] + top["height"]
 
 
 def test_a_screen_s_tabs_action_and_live_state_reach_the_shell_and_a_pick_reaches_the_screen(portal_page):
@@ -85,7 +103,7 @@ def test_a_screen_s_tabs_action_and_live_state_reach_the_shell_and_a_pick_reache
   page = on_fixture(opened)
   navigation.menu_width(page, 244)
   # Before it declares anything: no row, no action, nothing at the status bar's left.
-  for hidden in ("#reef-tabs", "#shell-action", "#shell-live", "#shell-updated"):
+  for hidden in ("#reef-tabs", "#shell-fab", "#shell-live", "#shell-updated"):
     expect(page.locator(hidden)).to_be_hidden()
   page.locator("nereus-fixture .declare").click()
   own = page.locator("#reef-tabs [data-own]")
@@ -102,12 +120,13 @@ def test_a_screen_s_tabs_action_and_live_state_reach_the_shell_and_a_pick_reache
   assert row["y"] == pytest.approx(top["y"] + top["height"], abs=1) and row["height"] == pytest.approx(42, abs=1)
   first, last = rect(page, "#reef-tabs [data-own] >> nth=0"), rect(page, "#reef-tabs [data-own] >> nth=2")
   assert first["x"] <= 244 + 24 and last["x"] + last["width"] < 244 + 420
-  # The main action in the top bar, inside it.
-  action = page.locator("#shell-action")
+  # One action (the older field, a list of one): the extended FAB with its label, at the bottom right; the top bar has none.
+  action = page.locator("#shell-fab")
   expect(action).to_be_visible()
   expect(action).to_have_text("New session")
-  box = rect(page, "#shell-action")
-  assert box["y"] >= top["y"] and box["y"] + box["height"] <= top["y"] + top["height"] and box["x"] + box["width"] <= 1440
+  expect(action).not_to_have_attribute("aria-haspopup", "menu")
+  fab_in_its_corner(page, 1440, 900)
+  expect(page.locator("#shell-action")).to_have_count(0)
   # Live and the time of the last update at the status bar's left.
   expect(page.locator("#shell-live")).to_be_visible()
   expect(page.locator("#shell-live")).to_have_text("Live")
@@ -125,9 +144,9 @@ def test_a_screen_s_tabs_action_and_live_state_reach_the_shell_and_a_pick_reache
   page.locator("nereus-fixture .paused").click()
   expect(page.locator("#shell-live")).to_have_text("Manual")
   expect(page.locator("#shell-updated")).to_be_hidden()
-  # null clears each: the row, the action and the bar's left go.
+  # null clears each: the row, the FAB and the bar's left go.
   page.locator("nereus-fixture .clear").click()
-  for hidden in ("#reef-tabs", "#shell-action", "#shell-live", "#shell-updated"):
+  for hidden in ("#reef-tabs", "#shell-fab", "#shell-live", "#shell-updated"):
     expect(page.locator(hidden)).to_be_hidden()
 
 
@@ -140,12 +159,67 @@ def test_what_a_screen_declared_shows_only_while_it_is_the_screen_shown(portal_p
     page.locator(f'#tabs [data-tab="{destination}"]').click()
     expect(page.locator("#reef-tabs")).to_be_hidden()
     expect(page.locator("#reef-tabs [data-own]")).to_have_count(0)
-    expect(page.locator("#shell-action")).to_be_hidden()
+    expect(page.locator("#shell-fab")).to_be_hidden()
   # The home says its own live state, never the fixture's.
   expect(page.locator("#shell-live")).to_have_text("Live")
   page.locator('#tabs [data-tab="fixture"]').click()
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(3)
-  expect(page.locator("#shell-action")).to_be_visible()
+  expect(page.locator("#shell-fab")).to_be_visible()
+
+
+@pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
+def test_two_actions_are_the_fab_menu_and_a_pick_reaches_the_screen(portal_page, width, height):
+  opened, expect = portal_page
+  page = on_fixture(opened, width=width, height=height)
+  page.locator("nereus-fixture .two").click()
+  fab = page.locator("#shell-fab")
+  expect(fab).to_have_text("Create")
+  expect(fab).to_have_attribute("aria-haspopup", "menu")
+  expect(fab).to_have_attribute("aria-expanded", "false")
+  fab_in_its_corner(page, width, height)
+  items = page.locator("#shell-fab-items [role=menuitem]")
+  expect(page.locator("#shell-fab-items")).to_be_hidden()
+  fab.click()
+  expect(fab).to_have_attribute("aria-expanded", "true")
+  expect(items).to_have_count(2)
+  expect(items.nth(0)).to_have_text("New environment")
+  expect(items.nth(1)).to_have_text("Apply a file")
+  # The entries rise above the FAB, inside the window, and the first takes the focus.
+  still(page)
+  for n in range(2):
+    box = rect(page, f"#shell-fab-items [role=menuitem] >> nth={n}")
+    assert box["y"] + box["height"] <= rect(page, "#shell-fab")["y"] and box["x"] >= 0 and box["x"] + box["width"] <= width
+  expect(items.nth(0)).to_be_focused()
+  # Escape closes it and gives the focus back.
+  page.keyboard.press("Escape")
+  expect(page.locator("#shell-fab-items")).to_be_hidden()
+  expect(fab).to_be_focused()
+  fab.click()
+  items.nth(1).click()
+  expect(page.locator("nereus-fixture .picked")).to_have_text("act:apply ")
+  expect(page.locator("#shell-fab-items")).to_be_hidden()
+  expect(fab).to_have_attribute("aria-expanded", "false")
+
+
+def test_with_an_item_open_the_fab_folds_to_its_plus_with_its_label_as_the_tooltip(portal_page):
+  opened, expect = portal_page
+  page = on_fixture(opened)
+  page.locator("nereus-fixture .declare").click()
+  expect(page.locator("#shell-fab")).to_have_text("New session")
+  page.locator("nereus-fixture .beside").click()
+  fab = page.locator("#shell-fab")
+  expect(fab).to_have_attribute("data-folded", "")
+  expect(fab).to_have_attribute("title", "New session")
+  expect(fab).to_have_attribute("aria-label", "New session")
+  still(page)
+  box = rect(page, "#shell-fab")
+  assert box["width"] == pytest.approx(56, abs=1) and box["height"] == pytest.approx(56, abs=1)
+  fab.click()
+  expect(page.locator("nereus-fixture .picked")).to_have_text("act:new ")
+  # The item closes: the label comes back.
+  page.locator("nereus-fixture .one").click()
+  page.locator("#app-back").click()
+  expect(fab).not_to_have_attribute("data-folded", "")
 
 
 def test_an_item_beside_its_list_has_its_title_in_the_path_and_no_back_arrow(portal_page):
@@ -171,7 +245,7 @@ def test_an_older_screen_that_declares_nothing_draws_as_before(portal_page):
   page.locator('#tabs [data-tab="ideas"]').click()
   expect(page.locator("nereus-tide p")).to_have_text("Tide")
   expect(page.locator("#app-title")).to_have_text("Tide")
-  for hidden in ("#reef-tabs", "#shell-action", "#shell-live", "#shell-updated", "#app-back"):
+  for hidden in ("#reef-tabs", "#shell-fab", "#shell-live", "#shell-updated", "#app-back"):
     expect(page.locator(hidden)).to_be_hidden()
   assert rect(page, "main.card")["y"] == pytest.approx(52, abs=1)
 
@@ -185,26 +259,24 @@ def test_a_reef_of_several_screens_keeps_its_screens_as_the_row_s_tabs(portal_pa
   expect(page.locator("#reef-tabs [data-screen]:visible")).to_have_count(2)
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(0)
   # Its action and its live state are still the shell's to draw.
-  expect(page.locator("#shell-action")).to_be_visible()
+  expect(page.locator("#shell-fab")).to_be_visible()
   expect(page.locator("#shell-live")).to_be_visible()
 
 
 @pytest.mark.parametrize("width", [340, 390])
 @pytest.mark.parametrize("locale,first,action", [("en-US", "To decide", "New session"), ("pt-BR", "Para decidir", "Nova sessão")])
-def test_on_a_phone_the_tabs_and_the_action_stay_inside_their_bars(portal_page, width, locale, first, action):
+def test_on_a_phone_the_tabs_stay_inside_their_bar_and_the_fab_in_its_corner(portal_page, width, locale, first, action):
   opened, expect = portal_page
   page = on_fixture(opened, width=width, height=844, locale=locale, first=first, action=action)
   page.locator("nereus-fixture .declare").click()
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(3)
-  expect(page.locator("#shell-action")).to_have_text(action)
+  expect(page.locator("#shell-fab")).to_have_text(action)
+  fab_in_its_corner(page, width, 844)
   top = rect(page, "#app-bar")
-  for selector in ("#shell-action", "#avatar", "#app-title"):
+  for selector in ("#avatar", "#app-title"):
     box = rect(page, selector)
     assert box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5, selector
     assert box["y"] >= top["y"] and box["y"] + box["height"] <= top["y"] + top["height"] + 0.5, selector
-  # The action never covers the title, and the avatar stays at the end.
-  title, button, avatar = rect(page, "#app-title"), rect(page, "#shell-action"), rect(page, "#avatar")
-  assert title["x"] + title["width"] <= button["x"] + 0.5 and button["x"] + button["width"] <= avatar["x"] + 0.5
   assert page.evaluate("(() => { const title = document.getElementById('app-title'); return title.scrollWidth <= title.clientWidth; })()")
   # The row scrolls sideways on its own, never the page.
   assert page.evaluate("document.documentElement.scrollWidth") <= width
