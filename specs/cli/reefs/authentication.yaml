@@ -672,10 +672,10 @@ slides:
           run: "nereus invitation accept"
           output: |-
             Paste the invitation link:
-            ✗ this invitation link is not valid: it was mistyped, or the invitation was deleted. Ask whoever invited you for a new invitation.
+            ✗ this invitation link is not valid: it was mistyped, the invitation was deleted, or it was replaced by a new link. Ask whoever invited you for a new invitation.
     dependsOn: [invitation-accept]
     notes: |-
-      **Every refusal says what happened and what to do next** (ADR 0012, error messages): the API checks the token's hash first (`NotFound`: mistyped or deleted, the same answer, so a guess learns nothing), then the expiry (`Expired`), then single use (`Used`, on the `invitation-accept` slide), the domain and the team still existing (`Refused`: "the team of this invitation no longer exists").
+      **Every refusal says what happened and what to do next** (ADR 0012, error messages): the API checks the token's hash first (`NotFound`: mistyped, deleted or replaced by a new link, the same answer, so a guess learns nothing), then the expiry (`Expired`), then single use (`Used`, on the `invitation-accept` slide), the domain and the team still existing (`Refused`: "the team of this invitation no longer exists").
 
       **Nothing is written on a refusal:** no User, no `Member`, and the invitation keeps its state.
     pt:
@@ -683,14 +683,14 @@ slides:
       message: "Um link expirado ou revogado não deixa ninguém entrar"
       accent: "não deixa ninguém entrar"
       notes: |-
-        **Toda recusa diz o que aconteceu e o que fazer a seguir** (ADR 0012, mensagens de erro): a API confere primeiro o hash do token (`NotFound`: digitado errado ou apagado, a mesma resposta, então um palpite não aprende nada), depois a expiração (`Expired`), depois o uso único (`Used`, no slide `invitation-accept`), o domínio e o time ainda existir (`Refused`: "the team of this invitation no longer exists").
+        **Toda recusa diz o que aconteceu e o que fazer a seguir** (ADR 0012, mensagens de erro): a API confere primeiro o hash do token (`NotFound`: digitado errado, apagado ou trocado por um link novo, a mesma resposta, então um palpite não aprende nada), depois a expiração (`Expired`), depois o uso único (`Used`, no slide `invitation-accept`), o domínio e o time ainda existir (`Refused`: "the team of this invitation no longer exists").
 
         **Nada é escrito numa recusa:** nenhum User, nenhum `Member`, e o convite mantém o seu estado.
 
   - name: invitation-life
     act: invitation
     topic: "invitation list"
-    status: planned
+    status: built
     issue: 2888
     message: "The list offers a new link or a revoke"
     accent: "a new link or a revoke"
@@ -712,18 +712,18 @@ slides:
               nereus invitation delete inv-5rw8ne   # revoke it
     dependsOn: [invitation-list]
     notes: |-
-      **The rows are built** (#2884): the state is computed, `expired` past its expiry. **The next steps are the contract of #2888** (the invitation's life: a new link, revoke): today the list ends with `nereus invitation get <first>` and `nereus invitation create --project <project>`; with #2888 it offers a new link for an expired invitation and the revoke of a pending one.
+      **The rows are built** (#2884): the state is computed, `expired` past its expiry. **The next steps are built** (#2888, the invitation's life: a new link, revoke): with an expired invitation the list offers `apply` for a new link and, with a pending one, its revoke, their comments lined up; with none expired it ends with `nereus invitation get <first>` and `nereus invitation create --project <project>`.
     pt:
       topic: "invitation list"
       message: "A lista oferece um link novo ou a revogação"
       accent: "um link novo ou a revogação"
       notes: |-
-        **As linhas estão prontas** (#2884): o estado é calculado, `expired` depois da expiração. **Os próximos passos são o contrato da #2888** (a vida do convite: link novo, revogar): hoje a lista termina com `nereus invitation get <primeiro>` e `nereus invitation create --project <project>`; com a #2888 ela oferece um link novo para um convite expirado e a revogação de um pendente.
+        **As linhas estão prontas** (#2884): o estado é calculado, `expired` depois da expiração. **Os próximos passos estão prontos** (#2888, a vida do convite: link novo, revogar): com um convite expirado a lista oferece o `apply` para um link novo e, com um pendente, a sua revogação, com os comentários alinhados; sem nenhum expirado ela termina com `nereus invitation get <primeiro>` e `nereus invitation create --project <project>`.
 
   - name: invitation-apply
     act: invitation
     topic: "invitation apply"
-    status: planned
+    status: built
     issue: 2888
     message: "apply gives an expired invitation a new link"
     accent: "a new link"
@@ -745,22 +745,22 @@ slides:
               nereus invitation get inv-1ab2cd
     dependsOn: [invitation-life]
     notes: |-
-      **The contract of #2888, not built yet:** `apply` on an invitation that is pending or expired draws a new token, stores only its SHA-256 and prints the link once, as `create` does; the old link stops at once. An accepted invitation is refused: it let its person in already, and a new person needs a new invitation (`nereus invitation create`).
+      **Built** (#2888): `apply` on an invitation that is pending or expired draws a new token, stores only its SHA-256 and prints the link once, as `create` does; the old link stops at once. An accepted invitation is refused: it let its person in already, and a new person needs a new invitation (`nereus invitation create`).
 
-      **The QR code of spec 0007** (`--qr-file <path>`) comes with #2888 too, for `create` and `apply`.
+      **The QR code of spec 0007** (`--qr-file <path>`) is not built yet: it waits for a later issue, for `create` and `apply`.
     pt:
       topic: "invitation apply"
       message: "O apply dá um link novo a um convite expirado"
       accent: "um link novo"
       notes: |-
-        **O contrato da #2888, ainda não construído:** o `apply` num convite pendente ou expirado sorteia um token novo, guarda só o seu SHA-256 e imprime o link uma vez, como o `create`; o link antigo para na hora. Um convite aceito é recusado: ele já deixou a sua pessoa entrar, e uma pessoa nova precisa de um convite novo (`nereus invitation create`).
+        **Pronto** (#2888): o `apply` num convite pendente ou expirado sorteia um token novo, guarda só o seu SHA-256 e imprime o link uma vez, como o `create`; o link antigo para na hora. Um convite aceito é recusado: ele já deixou a sua pessoa entrar, e uma pessoa nova precisa de um convite novo (`nereus invitation create`).
 
-        **O QR code da spec 0007** (`--qr-file <path>`) vem com a #2888 também, para o `create` e o `apply`.
+        **O QR code da spec 0007** (`--qr-file <path>`) ainda não está pronto: espera uma issue futura, para o `create` e o `apply`.
 
   - name: invitation-delete
     act: invitation
     topic: "invitation delete"
-    status: planned
+    status: built
     issue: 2888
     message: "delete revokes an invitation, and its link stops at once"
     accent: "its link stops at once"
@@ -776,10 +776,10 @@ slides:
               nereus invitation list --project acme/payments
     dependsOn: [invitation-life]
     notes: |-
-      **The contract of #2888, not built yet:** deleting a pending invitation revokes its link, and whoever opens it then gets the refusal of the slide "An expired or revoked link lets no one in". Deleting an accepted invitation takes no one out of the team: removing a person is `nereus teams member delete <user> --team <team>`.
+      **Built** (#2888): deleting a pending invitation revokes its link, and whoever opens it then gets the refusal of the slide "An expired or revoked link lets no one in". Deleting an accepted invitation takes no one out of the team: removing a person is `nereus teams member delete <user> --team <team>`.
     pt:
       topic: "invitation delete"
       message: "O delete revoga um convite, e o seu link para na hora"
       accent: "o seu link para na hora"
       notes: |-
-        **O contrato da #2888, ainda não construído:** apagar um convite pendente revoga o seu link, e quem o abrir depois recebe a recusa do slide "Um link expirado ou revogado não deixa ninguém entrar". Apagar um convite aceito não tira ninguém do time: remover uma pessoa é `nereus teams member delete <user> --team <team>`.
+        **Pronto** (#2888): apagar um convite pendente revoga o seu link, e quem o abrir depois recebe a recusa do slide "Um link expirado ou revogado não deixa ninguém entrar". Apagar um convite aceito não tira ninguém do time: remover uma pessoa é `nereus teams member delete <user> --team <team>`.

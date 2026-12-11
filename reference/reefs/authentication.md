@@ -20,9 +20,9 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus invitation create`](../../specs/cli/reefs/authentication.html#invitation-ambiguous) A team name held twice asks for its owner
 - [`nereus invitation accept`](../../specs/cli/reefs/authentication.html#invitation-accept-member) A person who has a User joins one more team
 - [`nereus invitation accept`](../../specs/cli/reefs/authentication.html#invitation-accept-refused) An expired or revoked link lets no one in
-- [`nereus invitation list`](../../specs/cli/reefs/authentication.html#invitation-life) [planned #2888] The list offers a new link or a revoke
-- [`nereus invitation apply inv-1ab2cd`](../../specs/cli/reefs/authentication.html#invitation-apply) [planned #2888] apply gives an expired invitation a new link
-- [`nereus invitation delete inv-5rw8ne`](../../specs/cli/reefs/authentication.html#invitation-delete) [planned #2888] delete revokes an invitation, and its link stops at once
+- [`nereus invitation list`](../../specs/cli/reefs/authentication.html#invitation-life) The list offers a new link or a revoke
+- [`nereus invitation apply inv-1ab2cd`](../../specs/cli/reefs/authentication.html#invitation-apply) apply gives an expired invitation a new link
+- [`nereus invitation delete inv-5rw8ne`](../../specs/cli/reefs/authentication.html#invitation-delete) delete revokes an invitation, and its link stops at once
 
 ## Examples
 
