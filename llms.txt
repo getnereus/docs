@@ -165,7 +165,7 @@
 - [Init time SLO](https://docs.getnereus.dev/specs/0004-init-time-slo.md): Status: Proposed (2026-10-18)
 - [Cloud reef](https://docs.getnereus.dev/specs/0005-cloud-reef.md): Status: Accepted (2026-10-19)
 - [Installation identity](https://docs.getnereus.dev/specs/0006-installation-identity.md): Status: Proposed (2026-10-18)
-- [Invitation](https://docs.getnereus.dev/specs/0007-invitation.md): Status: Proposed (2026-10-26)
+- [Invitation](https://docs.getnereus.dev/specs/0007-invitation.md): Status: Proposed (2026-10-26); rewritten on 2026-12-10 by #2884 (an Invitation lands in a team and carries no e-mail), f
 - [Portal first slice](https://docs.getnereus.dev/specs/0008-portal-first-slice.md): Status: Proposed (2026-10-31)
 - [Build security](https://docs.getnereus.dev/specs/0009-build-security.md): Status: Accepted (the owner's word, 2026-11-05, #1006), with the decisions below taken by the owner; the code of #848 (t
 - [Build trigger](https://docs.getnereus.dev/specs/0010-build-trigger.md): Status: Proposed (2026-11-11)

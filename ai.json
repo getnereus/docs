@@ -891,7 +891,7 @@
       "title": "Installation identity"
     },
     "specs/0007-invitation/": {
-      "goal": "Status: Proposed (2026-10-26)",
+      "goal": "Status: Proposed (2026-10-26); rewritten on 2026-12-10 by #2884 (an Invitation lands in a team and carries no e-mail), f",
       "md": "specs/0007-invitation.md",
       "title": "Invitation"
     },

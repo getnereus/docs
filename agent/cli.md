@@ -161,16 +161,17 @@ nereus config set check_interval 24h
 | Letter | Long options |
 | --- | --- |
 | `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
-| `-A` | `--approve-access` |
+| `-A` | `--access-expires`, `--approve-access` |
 | `-b` | `--back`, `--background`, `--build`, `--requested-by` |
 | `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--create-cluster`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
-| `-D` | `--decided`, `--default`, `--description` |
+| `-D` | `--decided`, `--default`, `--description`, `--domain` |
 | `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
 | `-f` | `--file`, `--follow`, `--from`, `--from-file` |
 | `-F` | `--force`, `--from-env` |
 | `-g` | `--generate-file`, `--registry` |
 | `-H` | `--hostname`, `--thermometer` |
+| `-I` | `--invitation-expires` |
 | `-i` | `--image`, `--installation`, `--interval` |
 | `-j` | `--project` |
 | `-k` | `--key`, `--kind`, `--kinds`, `--vkey` |

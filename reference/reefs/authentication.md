@@ -14,6 +14,9 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus authentication app-register`](../../specs/cli/reefs/authentication.html#app-register) With no App yet, the Nereid creates it in the browser
 - [`nereus authentication token create catalog`](../../specs/cli/reefs/authentication.html#token-create) A Token lends one repository for an hour
 - [`nereus authentication token list`](../../specs/cli/reefs/authentication.html#token-list) list shows each Token, never its value
+- [`nereus invitation create`](../../specs/cli/reefs/authentication.html#invitation-create) An invitation is a link into one team, and names no one
+- [`nereus invitation accept`](../../specs/cli/reefs/authentication.html#invitation-accept) Accepting makes the User, and puts it in the team
+- [`nereus invitation list`](../../specs/cli/reefs/authentication.html#invitation-list) list and get show who accepted, never the link
 
 ## Examples
 
@@ -212,4 +215,71 @@ nereus authentication token list
 ``` { .text .output title="output" }
 TOKEN    REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
 catalog  example/app  contents=read  github   1h       Ready
+```
+
+### invitation-create
+
+Into the team of the Project payments, as a backend member: the link goes to one person.
+
+```bash
+nereus invitation create \
+  --project payments \
+  --position backend
+```
+
+``` { .text .output title="output" }
+✓ authentication/invitations/inv-7qk2m4 created
+team:     payments (on project/acme/payments)
+position: backend
+link:     https://nereus.example.com/v1/authentication/invitations/accept#k7Qp3...
+expires:  in 7d (2026-12-17 10:12)
+access:   lasting
+
+Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
+
+Next steps:
+
+  nereus invitation get inv-7qk2m4
+  nereus invitation list --project acme/payments
+```
+
+### invitation-accept
+
+Signed in with a login that has no User yet: the link, pasted when asked, makes one from the verified token.
+
+```bash
+nereus invitation accept
+```
+
+``` { .text .output title="output" }
+Paste the invitation link:
+✓ you are now in team payments of project/acme/payments, as core/users/carla
+user:     core/users/carla created: your User on this Nereus
+position: backend
+access:   lasting
+
+Next steps:
+
+  nereus whoami
+  nereus can-i create environment/environments --project acme/payments
+```
+
+### invitation-list
+
+The invitations into the teams of the Project payments.
+
+```bash
+nereus invitation list \
+  --project payments
+```
+
+``` { .text .output title="output" }
+NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
+inv-3hx9pa  payments-oncall            pending   in 5m
+inv-7qk2m4  payments         backend   accepted           carla
+
+Next steps:
+
+  nereus invitation get inv-3hx9pa
+  nereus invitation create --project <project>
 ```

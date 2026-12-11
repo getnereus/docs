@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#0007-invitation-a-link-and-a-qr-code-that-let-one-person-in-for-a-while" class="md-skip">
+        <a href="#0007-invitation-a-link-that-lets-one-person-into-a-team" class="md-skip">
           Skip to content
         </a>
       
@@ -6335,6 +6335,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-changed-from-the-first-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changed from the first version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-scene-that-ends-the-slice" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8054,6 +8065,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-changed-from-the-first-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changed from the first version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-scene-that-ends-the-slice" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8183,45 +8205,81 @@
   
 
 
-<h1 id="0007-invitation-a-link-and-a-qr-code-that-let-one-person-in-for-a-while">0007. Invitation: a link and a QR code that let one person in, for a while<a class="headerlink" href="#0007-invitation-a-link-and-a-qr-code-that-let-one-person-in-for-a-while" title="Permanent link">&para;</a></h1>
-<p><strong>Status:</strong> Proposed (2026-10-26)</p>
-<p>From the owner's voice session of 2026-10-26 (raw data in Drive <code>#pontos/raw/2026-10-25</code>, voice files 113 to 119; order 20261026-0610), and the invitation slides of the first PoC's walkthrough deck (found by order 20261026-0042), ported after a public-by-design pass (ADR 0007).</p>
+<h1 id="0007-invitation-a-link-that-lets-one-person-into-a-team">0007. Invitation: a link that lets one person into a team<a class="headerlink" href="#0007-invitation-a-link-that-lets-one-person-into-a-team" title="Permanent link">&para;</a></h1>
+<p><strong>Status:</strong> Proposed (2026-10-26); rewritten on 2026-12-10 by #2884 (an Invitation lands in a team and carries no e-mail), for spec 0017 (user onboarding), approach A.</p>
+<p>From the owner's voice session of 2026-10-26 (raw data in Drive <code>#pontos/raw/2026-10-25</code>, voice files 113 to 119; order 20261026-0610), and the invitation slides of the first PoC's walkthrough deck (found by order 20261026-0042), ported after a public-by-design pass (ADR 0007). Rewritten after the user onboarding journey (spec 0017, #2879): the invitation no longer names a person by e-mail, it lands in a team.</p>
 <h2 id="intent">Intent<a class="headerlink" href="#intent" title="Permanent link">&para;</a></h2>
-<p>The first dive is a recorded conversation between two people on one Nereus. The owner has to let the second person in during the call, with no account set up beforehand: an invitation shown as a QR code on the screen, accepted on the phone through single sign-on (SSO), with access that ends by itself.</p>
-<p>The slice is the walking skeleton of people coming into Nereus: one command prints a link and its QR code, accepting it creates the person as a <code>User</code> of core (ADR 0006), and both the invitation and the access it grants expire, each on its own clock. That access ends on its own, in front of everyone, is part of what the slice shows.</p>
+<p>A person goes from "I have a link" to "I am in a team of a Project, with the access my team gives", without an administrator typing their e-mail anywhere. One command prints a link; whoever opens it and signs in through single sign-on (SSO) becomes a <code>User</code> of core (ADR 0006), created then or reused, and a <code>Member</code> of the invitation's team.</p>
+<p>The first dive of the first version, a recorded conversation where the owner lets a second person in during the call, stays one of its uses: a link that lives five minutes and an access of two hours (<code>--invitation-expires 5m --access-expires 2h</code>).</p>
 <p><strong>Simple on the surface, consistent underneath</strong> (the owner's design principle, voice file 113): the root form <code>nereus invitation create</code> is the familiar, welcoming one; underneath, the invitation is a kind of the <code>authentication</code> Reef with the same verbs, output and errors as every other noun (ADR 0013).</p>
+<h2 id="what-changed-from-the-first-version">What changed from the first version<a class="headerlink" href="#what-changed-from-the-first-version" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>The first version (2026-10-26)</th>
+<th>Now (spec 0017, #2884)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--to &lt;email&gt;</code>, an invitation for one e-mail</td>
+<td>No e-mail, no <code>spec.to</code>: whoever opens the link and signs in accepts it. <code>--domain</code> narrows the verified e-mail that may.</td>
+</tr>
+<tr>
+<td>The invitation lets a person into the instance</td>
+<td>It lands in one team (<code>--team</code>, <code>--project</code>, <code>--organization</code>); the Organization and the Project follow from the team's owner.</td>
+</tr>
+<tr>
+<td><code>--invitation-expires</code> defaults to <code>5m</code></td>
+<td><code>7d</code>, at most <code>30d</code>: a teammate's link travels by chat. <code>5m</code> keeps the dive.</td>
+</tr>
+<tr>
+<td><code>--access-expires</code> defaults to <code>24h</code>, written on the User (<code>spec.accessExpiresAt</code>)</td>
+<td>Opt-in, none by default; it ends the <code>Member</code> (<code>spec.expiresAt</code>), never the User: an invitation into one team cannot cut a person's other teams.</td>
+</tr>
+<tr>
+<td>A person who already has a User is refused</td>
+<td>They accept: the invitation adds a <code>Member</code> for their User.</td>
+</tr>
+<tr>
+<td>A name per invitation (<code>dive-01</code>)</td>
+<td>Drawn, <code>inv-&lt;6&gt;</code>, unless given: an invitation names no person.</td>
+</tr>
+<tr>
+<td>The link at <code>https://&lt;host&gt;/invitations/accept#&lt;token&gt;</code></td>
+<td>At the API's path, <code>https://&lt;host&gt;/v1/authentication/invitations/accept#&lt;token&gt;</code>: the routes that reach the API are <code>/v1</code>, the well-known documents and <code>/mcp</code>, on the portal's host too.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="the-scene-that-ends-the-slice">The scene that ends the slice<a class="headerlink" href="#the-scene-that-ends-the-slice" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span class="c1"># On the owner's machine: invite one person; the QR code goes on the screen of the call</span>
-nereus<span class="w"> </span>authentication<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span>dive-01<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--to<span class="w"> </span>maria@example.com
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># The administrator invites into the team of the Project payments; the link goes to one person by chat</span>
+nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span>--project<span class="w"> </span>payments<span class="w"> </span>--position<span class="w"> </span>backend
 
-<span class="c1"># The same command, through the root alias</span>
-nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span>dive-01<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--to<span class="w"> </span>maria@example.com
+<span class="c1"># carla, signed in with a login that has no User yet, accepts it from her terminal, pasting the link when asked</span>
+nereus<span class="w"> </span>login<span class="w"> </span>https://nereus.example.com
+nereus<span class="w"> </span>invitation<span class="w"> </span>accept
 
-<span class="c1"># Maria scans the QR code, signs in with Google through SSO, and lands in Nereus as a User</span>
-
-<span class="c1"># The owner sees who accepted and until when the access lasts</span>
-nereus<span class="w"> </span>authentication<span class="w"> </span>invitation<span class="w"> </span>get<span class="w"> </span>dive-01
-
-<span class="c1"># 24 hours after accepting (2 minutes with --access-expires 2m, in a demo), Maria's next call is refused</span>
-nereus<span class="w"> </span>status
+<span class="c1"># She may now do what her team's bindings give</span>
+nereus<span class="w"> </span>can-i<span class="w"> </span>create<span class="w"> </span>environment/environments<span class="w"> </span>--project<span class="w"> </span>payments
 </code></pre></div>
 <p>What <code>create</code> prints:</p>
-<div class="language-text highlight"><pre><span></span><code>invitation/dive-01 created
-to:       maria@example.com
-link:     https://nereus.example.com/invitations/accept#k7Qp3...
-expires:  in 5m (06:47) · the link and the invitation
-access:   24h after accepting
+<div class="language-text highlight"><pre><span></span><code>✓ authentication/invitations/inv-7qk2m4 created
+team:     payments (on project/acme/payments)
+position: backend
+link:     https://nereus.example.com/v1/authentication/invitations/accept#k7Qp3...
+expires:  in 7d (2026-12-17 10:12)
+access:   lasting
 
-[the QR code of the link, drawn in the terminal]
+Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
 
 Next steps:
 
-  nereus authentication invitation get dive-01
+  nereus invitation get inv-7qk2m4
+  nereus invitation list --project acme/payments
 </code></pre></div>
+<p>The test scene runs it: <code>test/scene-authorization</code>, step 8b, invites into the team payments as its tech lead, a person with a login and no User accepts the link with the CLI, and <code>nereus can-i create environment/environments --project payments</code> answers yes for her; the same link refuses a second person.</p>
 <h2 id="the-commands">The commands<a class="headerlink" href="#the-commands" title="Permanent link">&para;</a></h2>
-<p>The canonical form lives in the Reef (ADR 0013, ADR 0010): <code>nereus authentication invitation &lt;verb&gt; &lt;name&gt;</code>. The root form <code>nereus invitation &lt;verb&gt;</code> is an alias: the CLI runs exactly the same command, the way <code>kubectl</code> aliases do, and never adds behaviour of its own. Docs, <code>--help</code>, <code>--examples</code> and errors always show the canonical form; aliases exist only for the most used actions (voice file 113).</p>
+<p>The canonical form lives in the Reef (ADR 0013, ADR 0010): <code>nereus authentication invitation &lt;verb&gt;</code>. The root form <code>nereus invitation &lt;verb&gt;</code> is an alias: the CLI runs exactly the same command, the way <code>kubectl</code> aliases do. The commands are the authentication deck's (<code>docs/specs/cli/reefs/authentication.yaml</code>, act Invitation).</p>
 <table>
 <thead>
 <tr>
@@ -8231,28 +8289,28 @@ Next steps:
 </thead>
 <tbody>
 <tr>
-<td><code>create &lt;name&gt;</code></td>
-<td>Creates the invitation and prints its link and QR code; fails when it exists, listing <code>apply</code> and <code>delete</code> (ADR 0013).</td>
+<td><code>create [&lt;name&gt;]</code></td>
+<td>Creates the invitation and prints its link, once; the name is drawn when omitted. Fails when the name exists.</td>
 </tr>
 <tr>
-<td><code>apply &lt;name&gt;</code></td>
-<td>Creates it, or, while nobody has accepted it, issues a new link with a new expiration: the old link stops working (<code>invitation/dive-01 configured</code>). Refused once accepted, naming <code>create</code> with another name.</td>
+<td><code>accept [&lt;link&gt;]</code></td>
+<td>Accepts it as the person signed in: their User, made now when they have none (<code>--name</code> chooses its name), joins the team. With no link, or <code>-</code>, it reads the link from stdin (asked for, not echoed, at a terminal), so the link stays out of the shell's history and the process list.</td>
 </tr>
 <tr>
 <td><code>get &lt;name&gt;</code></td>
-<td>Shows one: to whom, the state (<code>pending</code>, <code>accepted</code>, <code>expired</code>), when it expires, who accepted it and until when their access lasts. Never the link.</td>
+<td>Shows one: its team, the state (<code>pending</code>, <code>accepted</code>, <code>expired</code>), when it expires, who accepted it and until when their membership lasts. Never the link.</td>
 </tr>
 <tr>
 <td><code>list</code></td>
-<td>One row per invitation: <code>NAME</code>, <code>TO</code>, <code>STATE</code>, <code>EXPIRES</code>, <code>ACCESS</code>, <code>AGE</code>.</td>
+<td>One row per invitation: <code>NAME</code>, <code>TEAM</code>, <code>POSITION</code>, <code>STATE</code>, <code>EXPIRES</code>, <code>ACCEPTED BY</code>; <code>--project</code> or <code>--organization</code> keeps the ones into teams on that node.</td>
 </tr>
 <tr>
-<td><code>delete &lt;name&gt;</code></td>
-<td>Closes the door: the link stops working at once. It expels nobody: whoever accepted keeps their access until it expires (from the first PoC).</td>
+<td><code>apply</code>, <code>delete</code></td>
+<td>A new link for an invitation nobody accepted (the old one stops working), and revoking one: the invitation's life, #2888.</td>
 </tr>
 </tbody>
 </table>
-<p>The options of <code>create</code> and <code>apply</code>:</p>
+<p>The options of <code>create</code>:</p>
 <table>
 <thead>
 <tr>
@@ -8263,24 +8321,29 @@ Next steps:
 </thead>
 <tbody>
 <tr>
-<td><code>--to &lt;email&gt;</code></td>
+<td><code>--team &lt;t&gt;</code> / <code>--project &lt;p&gt;</code> / <code>--organization &lt;o&gt;</code></td>
+<td>one required</td>
+<td>Where the person lands: <code>--team</code> a team (with <code>--project</code> or <code>--organization</code> when two teams share its name), <code>--project</code> alone the Project's own team (the team of its name), <code>--organization</code> alone the Organization's <code>administrators</code> team.</td>
+</tr>
+<tr>
+<td><code>--position &lt;name&gt;</code></td>
 <td>none</td>
-<td>The only verified e-mail that may accept it. Without it, any verified e-mail of the authentication Mandate's allowed domains may.</td>
+<td>The position on the <code>Member</code>. A position a binding of the team names is given only by who may create that binding (#1651).</td>
+</tr>
+<tr>
+<td><code>--domain &lt;d&gt;</code></td>
+<td>the default Mandate's allowed domains</td>
+<td>Only a verified e-mail of this domain may accept; absent, the domains of the authentication Reef's default Mandate (its param <code>allowedDomains</code>, comma-separated, spec 0017) narrow it, when it names any: they are copied into <code>spec.domains</code> at create, and the acceptance holds those, whatever the Mandate says later. Into an Organization's <code>administrators</code> team, an access that expires lasts at most <code>30d</code>, and with no domain from either, <code>--access-expires</code> is required: an open link there would make anyone who opens it an administrator; one stored anyway is refused at accept too.</td>
 </tr>
 <tr>
 <td><code>--invitation-expires &lt;duration&gt;</code></td>
-<td><code>5m</code></td>
-<td>How long the link stays valid. The link (and its QR code) and the invitation are the same thing: unused in time, create another.</td>
+<td><code>7d</code> (at most <code>30d</code>)</td>
+<td>How long the link works.</td>
 </tr>
 <tr>
 <td><code>--access-expires &lt;duration&gt;</code></td>
-<td><code>24h</code></td>
-<td>How long the access lasts, counted from accepting.</td>
-</tr>
-<tr>
-<td><code>--qr-file &lt;path&gt;</code></td>
-<td>none</td>
-<td>Also saves the QR code as a PNG, to show in a call.</td>
+<td>none (lasting)</td>
+<td>How long the membership lasts after accepting.</td>
 </tr>
 <tr>
 <td><code>--dry-run</code></td>
@@ -8294,35 +8357,35 @@ Next steps:
 </tr>
 </tbody>
 </table>
-<p><code>--invitation-expires</code> and <code>--access-expires</code> replace the first PoC's <code>--expires</code> and <code>--access-for</code>: two expirations, each named for what it ends, so nobody has to guess which one a flag sets (voice file 115). "Expires" rather than "expiration", since the value is a duration and reads as "expires in 24h".</p>
-<p><strong>Durations follow Go's</strong> (<a href="https://pkg.go.dev/time#ParseDuration"><code>time.ParseDuration</code></a>), with <code>d</code> added: one or more numbers each followed by <code>s</code>, <code>m</code> (minutes), <code>h</code> or <code>d</code>, such as <code>90s</code>, <code>30m</code>, <code>1h30m</code>, <code>2d</code>. There is no month unit, since <code>m</code> already means minutes: thirty days is <code>30d</code>. Validated with <code>re.fullmatch(r"(\d+[smhd])+", value)</code>, and the total must be greater than zero.</p>
-<p>The QR code is drawn with <a href="https://segno.readthedocs.io/">segno</a>, the open source library <code>docs/presentations/render-outline</code> already uses: <code>QRCode.terminal(compact=True)</code> in the terminal, <code>QRCode.save(path)</code> for <code>--qr-file</code> (PNG with no other dependency). With <code>--output json</code> or <code>yaml</code>, the output carries the link and leaves the QR code out.</p>
+<p><strong>Durations follow Go's</strong> (<a href="https://pkg.go.dev/time#ParseDuration"><code>time.ParseDuration</code></a>), with <code>d</code> added: one or more numbers each followed by <code>s</code>, <code>m</code> (minutes), <code>h</code> or <code>d</code>, such as <code>90s</code>, <code>30m</code>, <code>1h30m</code>, <code>2d</code>. There is no month unit, since <code>m</code> already means minutes: thirty days is <code>30d</code>. The total must be greater than zero.</p>
+<p>The QR code of the first version (segno, <code>--qr-file</code>) is left for later: a teammate's link travels by chat, and the portal's screens (#2890) share it with the Web Share API.</p>
 <h2 id="accepting">Accepting<a class="headerlink" href="#accepting" title="Permanent link">&para;</a></h2>
 <ol>
-<li>The link opens a page served by core: <code>https://&lt;the API's public host&gt;/invitations/accept#&lt;token&gt;</code>.</li>
-<li>The page sends the person to sign in through the authentication Reef's default Mandate (Keycloak brokering Google, ADR 0006), keeping the token in the browser.</li>
-<li>Back from the login, the page posts the token. Core checks, in this order: the token's hash matches an invitation; it has not expired; nobody accepted it; with <code>--to</code>, the token's verified e-mail is exactly that address; without <code>--to</code>, the verified e-mail's domain is one the Mandate allows.</li>
-<li>Core creates the <code>User</code> (ADR 0006: the platform generates its id, and the identity is the token's issuer and <code>sub</code>) with the access's end, and writes the acceptance in the invitation's <code>status</code>. The page says until when the access lasts.</li>
+<li>The link opens a bare page served by the Nereus API at <code>/v1/authentication/invitations/accept</code>; it reads the token from the fragment and shows the two commands that accept it from a terminal. Signing in from the browser comes with the portal's accept screen (#2890), which posts the same token.</li>
+<li>The person signs in through the authentication Reef's default Mandate (<code>nereus login</code>) and runs <code>nereus invitation accept</code>, pasting the link, which posts the token.</li>
+<li>The API's route <code>POST /v1/authentication/invitations/accept</code> takes any valid token, with or without a User (the point is to get one), never a machine's. It checks, in this order: the token's hash matches an invitation; it has not expired; nobody else accepted it; the token carries a verified e-mail and, with <code>--domain</code> (else the Mandate's allowed domains), of that domain; the team still exists (the invitation stores the team's id at creation; a deleted team refuses with "the team of this invitation no longer exists").</li>
+<li>It reuses the User linked to the token's issuer and <code>sub</code> (or linked now by its verified e-mail, the rule of spec 0011 decision 4), or creates one: its id generated as its name (ADR 0006, as the User's name in this slice), proposed from the display name (lowercase, hyphens, a numeric suffix on collision) unless <code>--name</code> gives it, never a name a <code>Member</code> or a binding still names (the new User would inherit what they give); its e-mail the verified token's, never typed; its identity the token's issuer and <code>sub</code>. A verified e-mail that another User linked to another sign-in already holds is refused: linking a second sign-in is out of this slice.</li>
+<li>It claims the invitation, writing <code>status</code> with the <code>resourceVersion</code> it read, so two people racing for one link cannot both get in; when the claim loses its race or fails, a User made for it is deleted. Then it records <code>status.memberAddedAt</code> and adds the <code>Member</code> (with the position, and <code>spec.expiresAt</code> when the invitation gave an access that expires): recorded first, a <code>Member</code> the write may have made and an administrator removed is never written again. An acceptance that stopped after the claim and before <code>status.memberAddedAt</code> finishes on the next try by the same person, while the link has not expired, and never over a <code>Member</code> that ended. A person already in the team stays as they are; a <code>Member</code> past its <code>spec.expiresAt</code> counts as absent, and this invitation's replaces it. Accepting again, by the person who accepted, changes nothing and says so while that <code>Member</code> is there and active; once it was removed or ended, the link is refused as used: it never brings a person back.</li>
 </ol>
-<p>From then on, any client of the API (the CLI's <code>nereus login</code>, the claude.ai connector of the API's <code>/mcp</code>) works as that User until the access ends. After that, every call is refused with ADR 0012's message.</p>
+<p>From then on, any client of the API works as that User, with what the team's bindings give. A <code>Member</code> past its <code>spec.expiresAt</code> gives nothing: the openfga Nereid writes no tuple for it on its next pass, and the API leaves it out of every decision on who is in a team (a caller's teams, who gets an alert, a Session's staff); the lists still show it. A position kept on a <code>Member</code> whose <code>spec.expiresAt</code> is dropped, extended or revived is asked as giving that position again. Deleting a User deletes their <code>Member</code>s first, and a new User (<code>nereus user create</code> or an invitation) never takes a name a <code>Member</code> or a binding still names.</p>
 <p><strong>Accepting creates the person in core, never in Keycloak</strong> (voice file 116). Core owns users and their linked identities (issuer and subject); an identity provider (Keycloak, Auth0) is a Nereid that only proves "this person is this subject at this provider". Swapping the provider loses no User.</p>
-<p><strong>An identity is never linked by e-mail.</strong> If the signed-in identity already belongs to a User, accepting is refused ("you already have access here; sign in"). Linking a second identity to a User is out of this slice; when it comes, it happens only while signed in with an identity the User already has, or by an admin (voice file 116).</p>
+<p><strong>An identity is never linked to a User that has one by e-mail</strong> (spec 0011). A person who signs in with another account than the one linked gets a second User.</p>
 <h2 id="the-objects">The objects<a class="headerlink" href="#the-objects" title="Permanent link">&para;</a></h2>
-<p><code>Invitation</code>, a kind of <code>authentication.getnereus.dev/v1alpha1</code> (ADR 0009), in the nereus namespace:</p>
+<p><code>Invitation</code>, a kind of <code>authentication.getnereus.dev/v1alpha1</code> (ADR 0009, <code>reefs/authentication/invitation.yaml</code>), cluster-scoped as the <code>Team</code> it lands in:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">authentication.getnereus.dev/v1alpha1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Invitation</span>
 <span class="nt">metadata</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dive-01</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inv-7qk2m4</span>
 <span class="nt">spec</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">maria@example.com</span>
-<span class="w">  </span><span class="nt">expiresAt</span><span class="p">:</span><span class="w"> </span><span class="s">"2026-10-26T06:47:00-03:00"</span>
-<span class="w">  </span><span class="nt">accessExpires</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">24h</span>
+<span class="w">  </span><span class="nt">team</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tea-4m8q2x7k1p</span>
+<span class="w">  </span><span class="nt">owner</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">Project</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">prj-2k9d7q1m3x</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">position</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">backend</span>
+<span class="w">  </span><span class="nt">expiresAt</span><span class="p">:</span><span class="w"> </span><span class="s">"2026-12-17T13:12:00Z"</span>
 <span class="w">  </span><span class="nt">tokenHash</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sha256:9f2c...</span>
-<span class="w">  </span><span class="nt">createdBy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">u-7f3k2p</span>
+<span class="w">  </span><span class="nt">createdBy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ana</span>
 <span class="nt">status</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">acceptedAt</span><span class="p">:</span><span class="w"> </span><span class="s">"2026-10-26T06:44:12-03:00"</span>
-<span class="w">  </span><span class="nt">acceptedBy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">u-2m8q4x</span>
-<span class="w">  </span><span class="nt">accessExpiresAt</span><span class="p">:</span><span class="w"> </span><span class="s">"2026-10-27T06:44:12-03:00"</span>
+<span class="w">  </span><span class="nt">acceptedAt</span><span class="p">:</span><span class="w"> </span><span class="s">"2026-12-10T13:15:12Z"</span>
+<span class="w">  </span><span class="nt">acceptedBy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">carla</span>
 </code></pre></div>
 <table>
 <thead>
@@ -8334,24 +8397,44 @@ Next steps:
 </thead>
 <tbody>
 <tr>
-<td><code>spec.to</code></td>
+<td><code>spec.team</code></td>
 <td>the API, from the CLI</td>
-<td>The only e-mail that may accept; absent for an open invitation.</td>
+<td>The team's id (ADR 0039).</td>
+</tr>
+<tr>
+<td><code>spec.owner</code></td>
+<td>the API</td>
+<td>The team's owner: the node the invitation is asked on.</td>
+</tr>
+<tr>
+<td><code>spec.position</code></td>
+<td>the API, from the CLI</td>
+<td>The position on the <code>Member</code>; absent for most.</td>
+</tr>
+<tr>
+<td><code>spec.domain</code></td>
+<td>the API, from the CLI</td>
+<td>The domain the verified e-mail must be of; absent for an open invitation.</td>
+</tr>
+<tr>
+<td><code>spec.domains</code></td>
+<td>the API, from the Mandate</td>
+<td>With no <code>spec.domain</code>: the authentication Mandate's <code>allowedDomains</code> at create, which the acceptance holds.</td>
 </tr>
 <tr>
 <td><code>spec.expiresAt</code></td>
 <td>the API, from <code>--invitation-expires</code></td>
-<td>When the link stops working; <code>apply</code> moves it with a new token.</td>
+<td>When the link stops working.</td>
 </tr>
 <tr>
 <td><code>spec.accessExpires</code></td>
-<td>the API</td>
-<td>The access's length, as given.</td>
+<td>the API, from <code>--access-expires</code></td>
+<td>The membership's length, as given; absent, it lasts.</td>
 </tr>
 <tr>
 <td><code>spec.tokenHash</code></td>
 <td>the API</td>
-<td>The SHA-256 of the link's token. The token itself is printed once and stored nowhere.</td>
+<td>The SHA-256 of the link's token. The token itself is answered once, on create, and stored nowhere.</td>
 </tr>
 <tr>
 <td><code>spec.createdBy</code></td>
@@ -8359,33 +8442,26 @@ Next steps:
 <td>The User who created it.</td>
 </tr>
 <tr>
-<td><code>status.acceptedAt</code>, <code>status.acceptedBy</code>, <code>status.accessExpiresAt</code></td>
-<td>core</td>
+<td><code>status.acceptedAt</code>, <code>status.acceptedBy</code>, <code>status.memberExpiresAt</code></td>
+<td>the API</td>
 <td>The acceptance, written once.</td>
 </tr>
 </tbody>
 </table>
-<p>One writer per field (ADR 0005): the API writes <code>spec</code>; core writes <code>status</code>, as the static Nereid it exposes itself as (voice file 117, below). Core writes the acceptance with the object's <code>resourceVersion</code>, so two people racing for one invitation cannot both get in.</p>
-<p><code>User</code> (core, ADR 0006) gets two fields, written by core: <code>spec.invitation</code> (the invitation it came from) and <code>spec.accessExpiresAt</code>. Removing <code>spec.accessExpiresAt</code> makes the access permanent; the command that does it comes with the <code>nereus user</code> commands.</p>
-<p><strong>Core exposes itself like a Nereid</strong> (voice file 117): listed with the others, with the same contract, but static, neither replaceable nor deletable, the way the kubelet starts static pods and the API server shows them as mirror pods (<a href="https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/">Kubernetes, static pods</a>). For now it runs inside the API, with no deployment of its own.</p>
+<p>No Nereid serves the kind: the API keeps the objects, spec and status alike, as it keeps the teams reef's (<code>contracts.KINDS_SOME_NEREIDS_SERVE</code>). The <code>Member</code> of the teams reef gets <code>spec.expiresAt</code>, written from <code>--access-expires</code> when the invitation is accepted.</p>
 <h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
-<p>Every message says what happened and how to fix it (ADR 0012), and shows the canonical form:</p>
-<div class="language-text highlight"><pre><span></span><code>$ nereus authentication invitation create dive-01
-✗ invitation dive-01 already exists (pending, expires in 3m). Run one of:
-  nereus authentication invitation apply dive-01   # a new link; the old one stops working
-  nereus authentication invitation delete dive-01  # close it
+<p>Every message says what happened and how to fix it (ADR 0012), and shows the commands as the deck does:</p>
+<div class="language-text highlight"><pre><span></span><code>$ nereus invitation create --organization acme
+✗ an invitation into the administrators team of an Organization needs --domain or --access-expires: an open link there would make anyone who opens it an administrator. Add one, such as --domain example.com
 
-$ nereus authentication invitation create dive-02 --access-expires 1mo
+$ nereus invitation create --project payments --access-expires 1mo
 ✗ --access-expires 1mo is not a duration. Use numbers with s, m (minutes), h or d, such as 30m, 2h or 30d; there is no month unit.
 
-$ nereus invitation create dive-03
-✗ the authentication reef is not installed. Install it with:
-  nereus init --profile internal-developer-platform
-
-$ nereus status
-✗ your access to this Nereus ended at 06:44, as set by invitation dive-01. To come back, ask for a new invitation.
+$ nereus invitation accept
+Paste the invitation link:
+✗ this invitation was accepted already: each link lets one person in. Ask whoever invited you for a new invitation.
 </code></pre></div>
-<p>On the acceptance page: an expired or deleted invitation says so and asks for a new one; an e-mail that is not the invited one is refused without showing the invited address; a domain outside the allowed ones names neither the domains nor the invitation's address.</p>
+<p>On accepting, an expired invitation says so and asks for a new one; a token that matches none says it was mistyped or deleted; an e-mail outside <code>--domain</code> is refused without naming the domain; a deleted team says so.</p>
 <h2 id="from-the-first-poc">From the first PoC<a class="headerlink" href="#from-the-first-poc" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8397,39 +8473,31 @@ $ nereus status
 <tbody>
 <tr>
 <td><code>platform authentication invite create</code></td>
-<td><code>nereus authentication invitation create &lt;name&gt;</code>, with the root alias <code>nereus invitation create</code>; the noun <code>invitation</code> was decided on 2026-10-22.</td>
+<td><code>nereus authentication invitation create</code>, with the root alias <code>nereus invitation create</code>; the noun <code>invitation</code> was decided on 2026-10-22.</td>
 </tr>
 <tr>
 <td><code>--expires</code> (the invite), <code>--access-for</code> (the guest's access)</td>
-<td><code>--invitation-expires</code> (default <code>5m</code>), <code>--access-expires</code> (default <code>24h</code>).</td>
+<td><code>--invitation-expires</code> (default <code>7d</code>), <code>--access-expires</code> (opt-in).</td>
 </tr>
 <tr>
-<td><code>--guest &lt;email&gt;</code>, a nominal invitation, always with a deadline</td>
-<td><code>--to &lt;email&gt;</code>.</td>
+<td><code>--guest &lt;email&gt;</code>, a nominal invitation</td>
+<td>Gone: an invitation names no person; <code>--domain</code> narrows who may accept.</td>
 </tr>
 <tr>
-<td><code>--type qr</code>, the QR code in the terminal for a kickoff</td>
-<td>Always printed; <code>--qr-file</code> saves it.</td>
+<td><code>--organization</code>, <code>--project</code></td>
+<td>Where the person lands, through the team.</td>
 </tr>
 <tr>
-<td>SSO plus the e-mail verified and in <code>allowedDomains</code> as the real gate</td>
+<td>SSO plus the verified e-mail as the real gate</td>
 <td>Kept: the invitation says where you go; SSO says who you are.</td>
 </tr>
 <tr>
 <td><code>invite delete</code>: closes the door, expels nobody</td>
-<td>Kept.</td>
-</tr>
-<tr>
-<td>The guest's access ending mid-conversation, with a message that says what happened and what to do</td>
-<td>Kept, through ADR 0012.</td>
-</tr>
-<tr>
-<td><code>--organization</code>, <code>--project</code></td>
-<td>Left out: Nereus has neither yet (#21).</td>
+<td>Kept for #2888.</td>
 </tr>
 <tr>
 <td><code>--max-uses</code>, <code>--type email</code>, a directory target (an OU, a group)</td>
-<td>Left out of the first slice: one invitation lets one person in.</td>
+<td>Left out: one invitation lets one person in.</td>
 </tr>
 <tr>
 <td>The evaluation licence, its waiting queue and <code>license get</code></td>
@@ -8439,35 +8507,35 @@ $ nereus status
 </table>
 <h2 id="out-of-this-slice">Out of this slice<a class="headerlink" href="#out-of-this-slice" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Sending the invitation by e-mail.</strong> The first dive needs only the QR code and SSO; e-mail delivery comes through a notification Reef, and only if it is easy (voice file 118).</li>
-<li><strong>Evaluation licences with a waiting queue</strong> (voice files 118, 119): a demo instance limited to a few users, the next ones waiting on a screen until the representative approves more seats from a push notification, all audited and replayed. Kept as an idea, back when the sales demo is built.</li>
+<li><strong>Sending the invitation by e-mail.</strong> A link goes by chat or a share sheet; e-mail delivery comes through a notification Reef, and only if it is easy (voice file 118).</li>
+<li><strong>Signing in from the browser on the accept page:</strong> the portal's accept screen (#2890).</li>
+<li><strong>The invitation's life:</strong> <code>apply</code> (a new link), <code>delete</code> (revoke), the expired case on the screens (#2888).</li>
+<li><strong>The QR code</strong> and <code>--qr-file</code>.</li>
+<li><strong>Evaluation licences with a waiting queue</strong> (voice files 118, 119): kept as an idea, back when the sales demo is built.</li>
 <li><strong><code>--max-uses</code></strong> and invitations for many people at once.</li>
-<li><strong>Linking a second identity</strong> to a User, and <strong>making an access permanent</strong> from the CLI (<code>nereus user</code> commands).</li>
-<li><strong>Who may create invitations</strong> beyond the installation's admins: comes with authorization.</li>
+<li><strong>Linking a second identity</strong> to a User.</li>
 </ul>
 <h2 id="security-and-quality-attributes">Security and quality attributes<a class="headerlink" href="#security-and-quality-attributes" title="Permanent link">&para;</a></h2>
 <p>Under the lens of the <a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a>, this slice touches:</p>
 <ul>
-<li><strong>A01 Broken Access Control.</strong> Core checks every condition when accepting, not the page: the token, the expiration, single use (the <code>resourceVersion</code> write), the invited address or the allowed domains. The access ends on the server, at <code>spec.accessExpiresAt</code>, whatever the client holds. Only admins create invitations.</li>
-<li><strong>A04 Cryptographic Failures.</strong> The token has 256 random bits (<code>secrets.token_urlsafe(32)</code>); only its SHA-256 is stored, so reading the object does not reveal a link that works. It travels in the URL's fragment (<a href="https://datatracker.ietf.org/doc/html/rfc3986#section-3.5">RFC 3986, section 3.5</a>), which browsers do not send in the request line, so it stays out of access logs and proxies.</li>
-<li><strong>A06 Insecure Design.</strong> A shared QR code alone is weak: a photo can leave the call. SSO is the real gate, the link lasts 5 minutes by default, it lets one person in, and <code>delete</code> closes it at once.</li>
-<li><strong>A07 Authentication Failures.</strong> No identity is linked by e-mail (account takeover); a User comes only from an invitation accepted with a verified e-mail. The accepting identity must not belong to another User.</li>
-<li><strong>A09 Security Logging and Alerting Failures.</strong> Core records a Kubernetes Event on the invitation for every create, new link, acceptance, refusal (with its reason, never the token) and delete; the platform's own audit trail and its replay come later.</li>
+<li><strong>A01 Broken Access Control.</strong> The API checks every condition when accepting, not the page: the token, the expiration, single use (the <code>resourceVersion</code> write), the domain, the team. Creating an invitation is asked as <code>authentication:invitations:create</code> and <code>teams:members:create</code> at the team's owner (never less than writing the Member it produces), and a position a binding names as creating that binding. The membership ends on the server, at the <code>Member</code>'s <code>spec.expiresAt</code>, whatever the client holds.</li>
+<li><strong>A04 Cryptographic Failures.</strong> The token has 256 random bits (<code>secrets.token_urlsafe(32)</code>); only its SHA-256 is stored and compared in constant time, so reading the object does not reveal a link that works. It travels in the URL's fragment (<a href="https://datatracker.ietf.org/doc/html/rfc3986#section-3.5">RFC 3986, section 3.5</a>), which browsers do not send in the request line, so it stays out of access logs and proxies. The accept page fetches nothing, runs only its own script (a CSP with its hash) and sends no referrer.</li>
+<li><strong>A06 Insecure Design.</strong> An invitation with no e-mail is a bearer link: one use, an expiry with a maximum, the inviter sees who accepted, <code>--domain</code> (or the Mandate's allowed domains) narrows it, an open link into an Organization's <code>administrators</code> is refused and an access there lasts at most <code>30d</code>.</li>
+<li><strong>A07 Authentication Failures.</strong> No identity is linked to a User that already has one; a new User comes only with a verified e-mail. Keycloak may sign in anyone, but a login with no User has no permission (spec 0011, decision 3), and accepting is the only thing it may do here.</li>
+<li><strong>A09 Security Logging and Alerting Failures.</strong> The API logs each acceptance and each refusal with its reason and the identity's subject, never the token; each acceptance is in the audit trail, requested then its outcome, as the person signed in, with the invitation, the User (made or reused) and the Member; an Event per create, new link, refusal and delete comes with #2888.</li>
 </ul>
-<p>Fitness functions of the slice: unit tests of the duration rule, of the checks in the acceptance order above, of the single-use race, and of the alias running the canonical command; a <code>test/scene</code> step that creates an invitation, accepts it with a test identity, and sees a call refused once a <code>--access-expires 5s</code> access ends.</p>
+<p>Fitness functions of the slice: unit tests of the duration rule, of the checks in the acceptance order above, of the single-use race, of an expired <code>Member</code> giving no tuple, and of the alias running the canonical command (<code>api/test_invitation_routes.py</code>, <code>cli/tests/test_invitation_commands.py</code>, <code>controllers/openfga/test_tuples.py</code>); the <code>test/scene-authorization</code> step above.</p>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
-<li>ADR 0006 links a new <code>sub</code> only after an e-mail code; voice file 116 links a new identity only while signed in with an existing one, or by an admin. Which one holds, or both?</li>
-<li>Should <code>--invitation-expires</code> have a maximum (for example <code>7d</code>), so a link cannot live for months?</li>
-<li>Is <code>--qr-file</code> the right name for saving the QR code as an image?</li>
+<li>Is <code>--access-expires</code> on the <code>Member</code> enough, or should a team's binding carry its own end?</li>
+<li>Should the accept page show the team and the inviter before signing in (a preview route that reads an invitation by its token), as spec 0017's accept screen does?</li>
 </ul>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>The two expirations, the nominal guest invitation and "closes the door, expels nobody"</strong> come from the first PoC's walkthrough deck (2026-10-22).</li>
+<li><strong>Spec 0017 (user onboarding)</strong>, sections "The invitation lands in a team", "Accepting by a person who already has a User" and "Who runs the acceptance".</li>
+<li><strong>The two expirations and "closes the door, expels nobody"</strong> come from the first PoC's walkthrough deck (2026-10-22).</li>
 <li><strong>Durations:</strong> Go's <a href="https://pkg.go.dev/time#ParseDuration"><code>time.ParseDuration</code></a>, whose units are <code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>m</code> and <code>h</code>; this slice keeps <code>s</code>, <code>m</code> and <code>h</code> and adds <code>d</code>.</li>
-<li><strong>QR codes:</strong> <a href="https://segno.readthedocs.io/">segno</a>, a QR code library in pure Python.</li>
 <li><strong>Identity brokering:</strong> <a href="https://www.keycloak.org/docs/latest/server_admin/index.html">Keycloak, Server Administration Guide</a>, where Keycloak brokers an external identity provider such as Google.</li>
-<li><strong>Static pods and mirror pods:</strong> <a href="https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/">Kubernetes documentation</a>; the analogy for core was brought by Claude (Anthropic) in voice file 117.</li>
 <li><strong>Security categories:</strong> <a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a>.</li>
 </ul>
 

@@ -24,6 +24,10 @@ acts:
     title: "Token"
     question: "How does a Nereid read one private repository?"
     pt: {title: "Token", question: "Como um Nereid lê um repositório privado?"}
+  - name: invitation
+    title: "Invitation"
+    question: "How does a person get into a team with nothing but a link?"
+    pt: {title: "Convite", question: "Como uma pessoa entra num time só com um link?"}
 
 slides:
   - name: cover
@@ -436,3 +440,153 @@ slides:
       accent: "nunca o seu valor"
       notes: |-
         **O `get` mostra o Secret que guarda o token, nunca o token.** Apagar um `Token` apaga o seu Secret.
+
+  - name: invitation-create
+    act: invitation
+    topic: "invitation create"
+    status: built
+    issue: 2884
+    message: "An invitation is a link into one team, and names no one"
+    accent: "names no one"
+    terminal:
+      steps:
+        - comment: "Into the team of the Project payments, as a backend member: the link goes to one person"
+          run: "nereus invitation create"
+          options: ["--project payments", "--position backend"]
+          output: |-
+            ✓ authentication/invitations/inv-7qk2m4 created
+            team:     payments (on project/acme/payments)
+            position: backend
+            link:     https://nereus.example.com/v1/authentication/invitations/accept#k7Qp3...
+            expires:  in 7d (2026-12-17 10:12)
+            access:   lasting
+
+            Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
+
+            Next steps:
+
+              nereus invitation get inv-7qk2m4
+              nereus invitation list --project acme/payments
+        - comment: "Into an Organization's administrators, an open link is refused: narrow it"
+          run: "nereus invitation create"
+          options: ["--organization acme"]
+          output: |-
+            ✗ an invitation into the administrators team of an Organization needs --domain or --access-expires: an open link there would make anyone who opens it an administrator. Add one, such as --domain example.com
+        - comment: "A link for a call: five minutes to open it, two hours in the team"
+          run: "nereus invitation create"
+          options: ["--team payments-oncall", "--project payments", "--invitation-expires 5m", "--access-expires 2h"]
+          output: |-
+            ✓ authentication/invitations/inv-3hx9pa created
+            team:     payments-oncall (on project/acme/payments)
+            link:     https://nereus.example.com/v1/authentication/invitations/accept#Zt8mW...
+            expires:  in 5m (2026-12-10 10:17)
+            access:   2h after accepting
+
+            Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
+
+            Next steps:
+
+              nereus invitation get inv-3hx9pa
+              nereus invitation list --project acme/payments
+    notes: |-
+      **Where the person lands** (spec 0017): `--team` names a team, `--project` alone the Project's own team (the team of its name), `--organization` alone the Organization's `administrators` team. The Organization and the Project follow from the team's owner; the invitation is asked there, as `authentication:invitations:create`, and a `--position` a binding of the team names is given only by who may create that binding (#1651). `nereus invitation` is `nereus authentication invitation`, the same commands.
+
+      **No e-mail, no person:** the name is drawn (`inv-<6>`) unless given, and whoever opens the link and signs in accepts it. The guard is a one-use link with a short life (`--invitation-expires`, `7d` by default, at most `30d`), the inviter seeing who accepted, and `--domain`, which narrows the verified e-mail that may accept. `--access-expires` ends the membership, never the User. The link's token has 256 random bits, travels after `#` (no access log sees it) and is printed once: only its SHA-256 is stored. The QR code of spec 0007 and a new link for an expired invitation come later (#2888).
+    pt:
+      topic: "invitation create"
+      message: "Um convite é um link para um time, e não nomeia ninguém"
+      accent: "não nomeia ninguém"
+      notes: |-
+        **Onde a pessoa entra** (spec 0017): `--team` nomeia um time, `--project` sozinho o time do próprio Project (o time com o seu nome), `--organization` sozinho o time `administrators` da Organization. A Organization e o Project vêm do dono do time; o convite é perguntado lá, como `authentication:invitations:create`, e uma `--position` que um binding do time nomeia só é dada por quem pode criar esse binding (#1651). `nereus invitation` é `nereus authentication invitation`, os mesmos comandos.
+
+        **Sem e-mail, sem pessoa:** o nome é sorteado (`inv-<6>`) se não for dado, e quem abre o link e entra o aceita. A guarda é um link de uso único e vida curta (`--invitation-expires`, `7d` por padrão, no máximo `30d`), quem convidou vendo quem aceitou, e o `--domain`, que estreita o e-mail verificado que pode aceitar. O `--access-expires` encerra a participação no time, nunca o User. O token do link tem 256 bits aleatórios, viaja depois do `#` (nenhum log de acesso o vê) e é impresso uma vez: só o seu SHA-256 fica guardado. O QR code da spec 0007 e um link novo para um convite expirado vêm depois (#2888).
+
+  - name: invitation-accept
+    act: invitation
+    topic: "invitation accept"
+    status: built
+    issue: 2884
+    message: "Accepting makes the User, and puts it in the team"
+    accent: "puts it in the team"
+    terminal:
+      steps:
+        - comment: "Signed in with a login that has no User yet: the link, pasted when asked, makes one from the verified token"
+          run: "nereus invitation accept"
+          output: |-
+            Paste the invitation link:
+            ✓ you are now in team payments of project/acme/payments, as core/users/carla
+            user:     core/users/carla created: your User on this Nereus
+            position: backend
+            access:   lasting
+
+            Next steps:
+
+              nereus whoami
+              nereus can-i create environment/environments --project acme/payments
+        - comment: "The same link, a second person: one link lets one person in"
+          run: "nereus invitation accept"
+          output: |-
+            Paste the invitation link:
+            ✗ this invitation was accepted already: each link lets one person in. Ask whoever invited you for a new invitation.
+    dependsOn: [invitation-create, login]
+    notes: |-
+      **The Nereus API runs the acceptance** (`POST /v1/authentication/invitations/accept`, spec 0017), checking in this order: the token's hash, the expiry, single use, the domain, the team still existing. Then it reuses the User linked to the token's issuer and subject, or creates one: its name proposed from the display name (a numeric suffix on collision, `--name` to choose it), its e-mail the verified token's, never typed. It claims the invitation with its `resourceVersion`, so two people racing for one link cannot both get in, and adds the `Member`; a person already in the team stays as they are. Once that `Member` is removed or ends, the same link never brings them back.
+
+      **The link is read from stdin** (no argument, or `-`), asked for and not echoed at a terminal, so it stays out of the shell's history and the process list; giving it as an argument still works.
+
+      **The link opens a bare page of the API** at the same address, which shows the command and the link to paste, only for a token of the right shape: signing in from the browser comes with the portal's accept screen (#2890).
+    pt:
+      topic: "invitation accept"
+      message: "Aceitar cria o User, e o põe no time"
+      accent: "o põe no time"
+      notes: |-
+        **A Nereus API faz o aceite** (`POST /v1/authentication/invitations/accept`, spec 0017), conferindo nesta ordem: o hash do token, a expiração, o uso único, o domínio, o time ainda existir. Então reusa o User ligado ao issuer e ao subject do token, ou cria um: o nome proposto a partir do nome de exibição (um sufixo numérico na colisão, `--name` para escolher), o e-mail o do token verificado, nunca digitado. Ela marca o convite com o seu `resourceVersion`, então duas pessoas disputando um link não entram as duas, e acrescenta o `Member`; quem já está no time fica como está. Depois que esse `Member` é removido ou termina, o mesmo link nunca o traz de volta.
+
+        **O link é lido do stdin** (sem argumento, ou `-`), pedido e não ecoado num terminal, então fica fora do histórico do shell e da lista de processos; dá-lo como argumento ainda funciona.
+
+        **O link abre uma página simples da API** no mesmo endereço, que mostra o comando e o link a colar, só para um token no formato certo: entrar pelo navegador vem com a tela de aceite do portal (#2890).
+
+  - name: invitation-list
+    act: invitation
+    topic: "invitation list"
+    status: built
+    issue: 2884
+    message: "list and get show who accepted, never the link"
+    accent: "never the link"
+    terminal:
+      steps:
+        - comment: "The invitations into the teams of the Project payments"
+          run: "nereus invitation list"
+          options: ["--project payments"]
+          output: |-
+            NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
+            inv-3hx9pa  payments-oncall            pending   in 5m
+            inv-7qk2m4  payments         backend   accepted           carla
+
+            Next steps:
+
+              nereus invitation get inv-3hx9pa
+              nereus invitation create --project <project>
+        - comment: "One invitation"
+          run: "nereus invitation get inv-7qk2m4"
+          output: |-
+            inv-7qk2m4: accepted
+            team:     payments (on project/acme/payments)
+            position: backend
+            accepted: 3m ago (2026-12-10 10:15) by core/users/carla
+            access:   lasting
+            created by: core/users/ana
+
+            Next steps:
+
+              nereus invitation list
+              nereus teams get payments
+    dependsOn: [invitation-accept]
+    notes: |-
+      **The state is computed, never written** (ADR 0005): `accepted` once someone accepted it, `expired` past its expiry, `pending` before. `get` and `list` never show the link nor its hash: a link is printed once, on `create`. Revoking one, a new link for an expired one and the rest of an invitation's life are #2888.
+    pt:
+      topic: "invitation list"
+      message: "O list e o get mostram quem aceitou, nunca o link"
+      accent: "nunca o link"
+      notes: |-
+        **O estado é calculado, nunca escrito** (ADR 0005): `accepted` quando alguém o aceitou, `expired` depois da expiração, `pending` antes. O `get` e o `list` nunca mostram o link nem o seu hash: um link é impresso uma vez, no `create`. Revogar um, um link novo para um expirado e o resto da vida de um convite são a #2888.
