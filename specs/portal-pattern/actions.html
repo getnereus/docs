@@ -531,9 +531,8 @@ pre.contract { background: var(--low); border-radius: 16px; padding: 20px; overf
     </section>
     <section class="place">
       <h3>The item changes and goes</h3>
-      <p>In the open item's header: at most two actions in sight (the one the state calls for, such as an upgrade), then ⋮ with the rest. Delete is always the last entry, in red, in a group of its own.</p>
+      <p>In the open item's header: at most two actions in sight (the one the state calls for, such as End session on a live Session), then ⋮ with the rest. Delete is always the last entry, in red, in a group of its own.</p>
       <div class="sample">
-        <button class="tonal" type="button" tabindex="-1"><svg class="i"><use href="#up"/></svg>Upgrade</button>
         <button class="icon-btn std" type="button" tabindex="-1" aria-label="Copy kubeconfig"><svg class="i"><use href="#copy"/></svg></button>
         <button class="icon-btn std" type="button" tabindex="-1" aria-label="More"><svg class="i"><use href="#more"/></svg></button>
       </div>
@@ -625,7 +624,7 @@ pre.contract { background: var(--low); border-radius: 16px; padding: 20px; overf
   <table class="map">
     <thead><tr><th>Screen</th><th>FAB (creates)</th><th>In sight on the item</th><th>Item ⋮ menu</th><th>Goes away</th></tr></thead>
     <tbody>
-      <tr><td>Environments</td><td><span class="tag">New environment</span><span class="tag">Apply a file</span></td><td><span class="tag menu-t">Upgrade, when one is out</span><span class="tag menu-t">Copy kubeconfig</span></td><td>Edit · Extend expiry · Events · <span class="tag del">Delete</span></td><td class="gone">⋮ in the top bar (Live / Manual)</td></tr>
+      <tr><td>Environments</td><td><span class="tag">New environment</span><span class="tag">Apply a file</span></td><td><span class="tag menu-t">Copy kubeconfig</span></td><td>Edit · Extend expiry · Events · <span class="tag del">Delete</span></td><td class="gone">⋮ in the top bar (Live / Manual)</td></tr>
       <tr><td>Presentations · Sessions</td><td><span class="tag">New session</span></td><td><span class="tag menu-t">Presentation</span><span class="tag menu-t">QR code</span></td><td>Edit · Duplicate · Feedback · Questions · End session · <span class="tag del">Delete</span></td><td class="gone">New session in the top bar</td></tr>
       <tr><td>Presentations · Decks</td><td><span class="tag">Upload a deck</span></td><td><span class="tag menu-t">Rehearse</span></td><td>Edit · New session from it · <span class="tag del">Delete</span></td><td>—</td></tr>
       <tr><td>Presentations · Staff</td><td><span class="tag">Add a member</span></td><td>—</td><td>Change role · <span class="tag del">Remove</span></td><td>—</td></tr>
@@ -643,7 +642,7 @@ pre.contract { background: var(--low); border-radius: 16px; padding: 20px; overf
     <li><div><b>A screen declares, the shell draws the FAB.</b> <code>nereus-heading</code> takes <code>actions</code> in place of today's <code>action</code>: one entry draws an extended FAB with its label, two to six draw the FAB menu, none draws nothing. The label collapses to the icon while the list scrolls down and comes back on the way up.</div></li>
     <li><div><b>One FAB, bottom right, above the status bar.</b> It stays at <code>var(--nereus-shell-bottom)</code> as <code>.nk-fab</code> does now; on a tab of the same screen it changes its entries, never its place.</div></li>
     <li><div><b>The kit owns the item's pieces:</b> <code>.nk-menu</code> (groups, the destructive one last), <code>.nk-dialog</code> and <code>.nk-sheet</code>. The row's ⋮ and the header's ⋮ build the menu from the same list, so they never drift apart.</div></li>
-    <li><div><b>At most two actions in sight on an item;</b> the rest go to ⋮. One in sight is the action the item's state calls for (Upgrade when a newer Kubernetes is out, End session while live) as a tonal button; icon buttons need a tooltip and an <code>aria-label</code>.</div></li>
+    <li><div><b>At most two actions in sight on an item;</b> the rest go to ⋮. One in sight is the action the item's state calls for (End session while live, Approve on a request to decide) as a tonal button; icon buttons need a tooltip and an <code>aria-label</code>.</div></li>
     <li><div><b>Delete asks, naming the item and what goes with it.</b> When it takes other things along (workloads, sessions), the dialog asks to type the name. The confirm button repeats the verb: Delete, never OK; the snackbar says "nereus deleted".</div></li>
     <li><div><b>Create and Edit show their command:</b> the form ends with the <code>nereus</code> command it will run, updated as the fields change, with only the options the CLI has (<code>--project</code>, <code>--mandate</code> when not the default, <code>--region</code>, <code>--expires</code>). The CLI has no update by flags, so Edit shows the edited object and <code>nereus environment apply --from-file</code>.</div></li>
     <li><div><b>Nothing chosen is a screen of its own, not a blank pane.</b> The path drops the item's name, the pane shows the list's overview (each count filters the list) and says the item's actions wait for one to be open, and no ⋮ or item action is drawn, since there is nothing to act on. The rows' ⋮ keep working.</div></li>
@@ -715,11 +714,11 @@ kit.menu(anchor, [
       itemEl.innerHTML = `<div class="none">
         <span class="glyph">${icon("env")}</span>
         <h3>Pick an environment</h3>
-        <p>Its details and its actions (upgrade, edit, delete) open here. A row's ⋮ reaches the same actions without opening it.</p>
+        <p>Its details and its actions (edit, extend, delete) open here. A row's ⋮ reaches the same actions without opening it.</p>
         <div class="overview">
           <button type="button"><b>${envs.length}</b>Ready</button>
           <button type="button"><b>0</b>Attention</button>
-          <button type="button"><b>${upgrades}</b>Upgrade out</button>
+          <button type="button"><b>${upgrades}</b>Newer version</button>
           <button type="button" class="attn"><b>6</b>Expired</button>
         </div>
       </div>`;
@@ -732,7 +731,6 @@ kit.menu(anchor, [
         <span class="av">${icon("env")}</span>
         <div><h3>${esc(e.name)} <span class="state">Ready</span></h3><div class="sub">${esc(e.owner)}</div></div>
         <div class="acts">
-          ${up ? `<button class="tonal" type="button" data-do="upgrade">${icon("up")}Upgrade</button>` : ""}
           <button class="icon-btn std" type="button" title="Copy kubeconfig" aria-label="Copy kubeconfig" data-do="kubeconfig">${icon("copy")}</button>
           <button class="icon-btn std" type="button" aria-haspopup="menu" aria-label="More actions" data-menu="${esc(e.name)}">${icon("more")}</button>
           <button class="icon-btn std deselect" type="button" title="Close" aria-label="Close ${esc(e.name)}" data-deselect>${icon("close")}</button>
