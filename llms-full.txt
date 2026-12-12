@@ -10643,6 +10643,10 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | FAB menu | `.nk-fab-menu` (#3153, Material 3 Expressive): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` pills over its `.nk-fab`; `data-open` turns the plus into a close. `.nk-fab[data-folded]` is the 56 × 56 plus alone. The shell draws it from a screen's `actions`; a screen draws none |
 | Menu | `.nk-menu` (#3153, Material 3 Expressive): `.nk-menu-group` boxes of `.nk-menu-item` entries, the destructive ones last in red (`data-danger`), `aria-checked` for a radio. Drawn by `menu(anchor, groups)` of `actions.js` |
+| Dialog | `.nk-dialog` (#3153): the delete confirmation, a modal `<dialog role="alertdialog">`: `.nk-dialog-icon`, `.nk-dialog-title`, `.nk-dialog-text`, the command as a `.nk-term`, and `.nk-dialog-actions` with Cancel beside `.nk-button[data-variant="filled"][data-tone="error"]`. Drawn by `confirm(anchor, spec)` of `actions.js` |
+| Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with `.nk-sheet-runs`, and `.nk-sheet-actions`. Drawn by `sheet(anchor, options)` |
+| Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
+| Terminal | `.nk-term` (#3153): the decks' palette, dark in either scheme: `.nk-term-bar` (three dots, `.nk-term-where`, `.nk-term-copy`, "Copied" for 2 s with `data-done`) over a `pre` of `.nk-term-prompt`, `-cli`, `-group`, `-verb`, `-name` and `-opt`. Drawn by `terminal(doc, command)` |
 
 A piece joins the kit when two screens use it. Approvals (`controllers/openfga/ui/`) is the first screen on it.
 
@@ -10874,7 +10878,44 @@ const picked = await menu(more, [
 ]);
 ```
 
-The destructive entries go last, in a group of their own. `make action-ratchet` refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against `scripts/checks/action-allowlist`, which only shrinks.
+The destructive entries go last, in a group of their own.
+
+A pick of Delete asks first with `confirm(anchor, spec)`: the item's name in the title, what goes with it, the command, and a red button that repeats the verb. Cancel holds the focus; Escape or the scrim answer `false`.
+
+Once done, `snack` says it in the action's own verb, from `doneText`:
+
+```js
+const { confirm, doneText, sheet, snack } = await import(this.actionKit);
+if (picked === "delete" && await confirm(more, {
+  verb: "delete",
+  name: "trial-env-1702",
+  what: "The k3d cluster and its 3 workloads go away. This cannot be undone.",
+  command: "nereus environment delete trial-env-1702",
+})) {
+  // ... the API call ...
+  snack(more, doneText("Environment", "delete"));   // "Environment deleted"
+}
+```
+
+A change opens `sheet(anchor, options)`: the screen's fields in `body`, the command under "Runs" (drawn again on every input when `command` is a function), and `save(body)`, whose `false` keeps the sheet open. It resolves `true` once saved:
+
+```js
+const saved = await sheet(more, {
+  title: "Edit trial-env-1702",
+  body: fields,
+  verb: "Save",
+  command: () => `nereus environment edit trial-env-1702 --owner ${owner.value}`,
+  save: () => owner.value.trim() !== "",
+});
+```
+
+`snack(anchor, words, {action, timeout})` shows one snackbar at a time and resolves with the action's label (`"Undo"`) or `null`.
+
+`terminal(doc, command)` returns a `.nk-term` to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".
+
+The dialog, the sheet, the snackbar and the terminal joined the kit ahead of their second use, for #3154 and #3155 (ADR 0038's amendment).
+
+`make action-ratchet` refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against `scripts/checks/action-allowlist`, which only shrinks.
 
 A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.
 

@@ -8275,6 +8275,22 @@
 <td>Menu</td>
 <td><code>.nk-menu</code> (#3153, Material 3 Expressive): <code>.nk-menu-group</code> boxes of <code>.nk-menu-item</code> entries, the destructive ones last in red (<code>data-danger</code>), <code>aria-checked</code> for a radio. Drawn by <code>menu(anchor, groups)</code> of <code>actions.js</code></td>
 </tr>
+<tr>
+<td>Dialog</td>
+<td><code>.nk-dialog</code> (#3153): the delete confirmation, a modal <code>&lt;dialog role="alertdialog"&gt;</code>: <code>.nk-dialog-icon</code>, <code>.nk-dialog-title</code>, <code>.nk-dialog-text</code>, the command as a <code>.nk-term</code>, and <code>.nk-dialog-actions</code> with Cancel beside <code>.nk-button[data-variant="filled"][data-tone="error"]</code>. Drawn by <code>confirm(anchor, spec)</code> of <code>actions.js</code></td>
+</tr>
+<tr>
+<td>Side sheet</td>
+<td><code>.nk-sheet</code> (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: <code>.nk-sheet-head</code> (<code>.nk-sheet-title</code>, a close), <code>.nk-sheet-body</code> with <code>.nk-sheet-runs</code>, and <code>.nk-sheet-actions</code>. Drawn by <code>sheet(anchor, options)</code></td>
+</tr>
+<tr>
+<td>Snackbar</td>
+<td><code>.nk-snack</code> (#3153): <code>.nk-snack-text</code> in the action's own verb, an optional <code>.nk-snack-action</code> (Undo) and <code>.nk-snack-close</code>, above the status bar. Drawn by <code>snack(anchor, words, options)</code></td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td><code>.nk-term</code> (#3153): the decks' palette, dark in either scheme: <code>.nk-term-bar</code> (three dots, <code>.nk-term-where</code>, <code>.nk-term-copy</code>, "Copied" for 2 s with <code>data-done</code>) over a <code>pre</code> of <code>.nk-term-prompt</code>, <code>-cli</code>, <code>-group</code>, <code>-verb</code>, <code>-name</code> and <code>-opt</code>. Drawn by <code>terminal(doc, command)</code></td>
+</tr>
 </tbody>
 </table>
 <p>A piece joins the kit when two screens use it. Approvals (<code>controllers/openfga/ui/</code>) is the first screen on it.</p>
@@ -8648,7 +8664,33 @@
 <span class="w">  </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"delete"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Delete"</span><span class="p">,</span><span class="w"> </span><span class="nx">icon</span><span class="o">:</span><span class="w"> </span><span class="s2">"delete"</span><span class="p">,</span><span class="w"> </span><span class="nx">danger</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}],</span>
 <span class="p">]);</span>
 </code></pre></div>
-<p>The destructive entries go last, in a group of their own. <code>make action-ratchet</code> refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against <code>scripts/checks/action-allowlist</code>, which only shrinks.</p>
+<p>The destructive entries go last, in a group of their own.</p>
+<p>A pick of Delete asks first with <code>confirm(anchor, spec)</code>: the item's name in the title, what goes with it, the command, and a red button that repeats the verb. Cancel holds the focus; Escape or the scrim answer <code>false</code>.</p>
+<p>Once done, <code>snack</code> says it in the action's own verb, from <code>doneText</code>:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">confirm</span><span class="p">,</span><span class="w"> </span><span class="nx">doneText</span><span class="p">,</span><span class="w"> </span><span class="nx">sheet</span><span class="p">,</span><span class="w"> </span><span class="nx">snack</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">actionKit</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">picked</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"delete"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">confirm</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">verb</span><span class="o">:</span><span class="w"> </span><span class="s2">"delete"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"trial-env-1702"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">what</span><span class="o">:</span><span class="w"> </span><span class="s2">"The k3d cluster and its 3 workloads go away. This cannot be undone."</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">command</span><span class="o">:</span><span class="w"> </span><span class="s2">"nereus environment delete trial-env-1702"</span><span class="p">,</span>
+<span class="p">}))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// ... the API call ...</span>
+<span class="w">  </span><span class="nx">snack</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="nx">doneText</span><span class="p">(</span><span class="s2">"Environment"</span><span class="p">,</span><span class="w"> </span><span class="s2">"delete"</span><span class="p">));</span><span class="w">   </span><span class="c1">// "Environment deleted"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>A change opens <code>sheet(anchor, options)</code>: the screen's fields in <code>body</code>, the command under "Runs" (drawn again on every input when <code>command</code> is a function), and <code>save(body)</code>, whose <code>false</code> keeps the sheet open. It resolves <code>true</code> once saved:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">saved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">sheet</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Edit trial-env-1702"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nx">fields</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">verb</span><span class="o">:</span><span class="w"> </span><span class="s2">"Save"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">command</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`nereus environment edit trial-env-1702 --owner </span><span class="si">${</span><span class="nx">owner</span><span class="p">.</span><span class="nx">value</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">save</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">owner</span><span class="p">.</span><span class="nx">value</span><span class="p">.</span><span class="nx">trim</span><span class="p">()</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div>
+<p><code>snack(anchor, words, {action, timeout})</code> shows one snackbar at a time and resolves with the action's label (<code>"Undo"</code>) or <code>null</code>.</p>
+<p><code>terminal(doc, command)</code> returns a <code>.nk-term</code> to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".</p>
+<p>The dialog, the sheet, the snackbar and the terminal joined the kit ahead of their second use, for #3154 and #3155 (ADR 0038's amendment).</p>
+<p><code>make action-ratchet</code> refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against <code>scripts/checks/action-allowlist</code>, which only shrinks.</p>
 <p>A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.</p>
 <h3 id="what-a-screen-offers-to-the-search">What a screen offers to the search<a class="headerlink" href="#what-a-screen-offers-to-the-search" title="Permanent link">&para;</a></h3>
 <p>The top bar's field (Ctrl K) searches what the page holds: the destinations, the tabs a loaded screen declared, the Nereids and the Environments read, and the settings. It calls no API.</p>
