@@ -260,7 +260,13 @@ def test_days_off_is_a_split_of_every_week_s_days_and_the_dates_found_by_name(us
   expect(screen.locator(".nk-pane-row-name")).to_have_text(["Tue 24 Nov", "Fri 25 Dec"])
 
 
-def test_a_dated_day_off_changes_its_reason_and_is_made_a_worked_day(usage_shell):
+def menu_of(screen):
+  """The kit's menu open now in the screen's shadow root: its entries' words."""
+  screen.locator(".nk-menu .nk-menu-item").first.wait_for()
+  return screen.locator(".nk-menu .nk-menu-item").all_text_contents()
+
+
+def test_a_dated_day_off_changes_its_reason_and_its_delete_asks_first(usage_shell):
   opened, expect = usage_shell
   page = opened()
   screen = page.locator("nereus-usage")
@@ -269,8 +275,20 @@ def test_a_dated_day_off_changes_its_reason_and_is_made_a_worked_day(usage_shell
   screen.locator("#off-reason").fill("Holiday")
   screen.locator("[data-action=off-save]").click()
   expect(screen.locator(".nk-pane-row[data-key='date:2026-12-25']")).to_have_attribute("aria-current", "true")
-  screen.locator("[data-action=off-free]").click()
-  page.wait_for_timeout(200)
+  # #3226: freeing a day is the item's ⋮ Delete, through the kit's confirmation, which shows the CLI's command.
+  screen.locator(".nk-item-actions [data-action=off-more]").click()
+  assert menu_of(screen) == ["Edit", "Delete"]
+  screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
+  dialog = screen.locator(".nk-dialog")
+  expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete Fri 25 Dec?")
+  expect(dialog).to_contain_text("nereus usage dayoff delete 2026-12-25")
+  dialog.locator('[data-act="cancel"]').click()
+  expect(dialog).to_have_count(0)
+  assert len(page.stand.writes) == 1
+  screen.locator(".nk-item-actions [data-action=off-more]").click()
+  screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
+  screen.locator('.nk-dialog [data-act="ok"]').click()
+  expect(screen.locator(".nk-snack")).to_contain_text("Day off deleted")
   assert page.stand.writes == [
     ["PUT", "/v1/usage/dayoffs/2026-12-25", {"reason": "Holiday", "account": "aaa111"}],
     ["DELETE", "/v1/usage/dayoffs/2026-12-25?account=aaa111", None],
@@ -285,7 +303,8 @@ def test_a_day_of_every_week_changes_the_work_week_s_reason_and_is_freed_on_one_
   screen.locator("#off-reason").fill("Rest")
   screen.locator("[data-action=off-save]").click()
   expect(screen.locator("#off-reason")).to_have_value("Weekend")
-  screen.locator("[data-action=off-free]").click()
+  screen.locator(".nk-item-actions [data-action=off-more]").click()
+  screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
   expect(screen.locator(".dialog [data-action=only]")).to_have_text("Only Sat 28 Nov")
   screen.locator(".dialog [data-action=only]").click()
   expect(screen.locator(".dialog")).to_have_count(0)
@@ -312,19 +331,26 @@ def test_add_a_day_off_opens_a_new_row_at_the_top_of_the_list_and_marks_it(usage
   assert page.stand.writes == [["PUT", "/v1/usage/dayoffs/2026-12-24", {"reason": "Christmas Eve", "account": "aaa111"}]]
 
 
-def test_the_week_card_s_menu_opens_the_days_off_tab_and_a_new_day_off(usage_shell):
+def test_the_week_card_has_no_menu_and_each_row_s_menu_is_the_item_s(usage_shell):
+  """#3226: the week card's ⋮ is gone (Days off is a tab, Add a day off the FAB); every saved row's ⋮ gives the item's
+  menu, and its Edit opens that day off with its reason field focused."""
   opened, expect = usage_shell
   page = opened()
   screen = page.locator("nereus-usage")
-  screen.locator(".week-card .more").click()
-  expect(screen.locator(".week-card .menu [data-action=calendar]")).to_contain_text("3 days off this week")
-  screen.locator(".week-card .menu [data-action=calendar]").click()
-  expect(page.locator("#reef-tabs [data-own=off]")).to_have_attribute("aria-selected", "true")
-  expect(screen.locator(".nk-pane-row[data-key=new]")).to_have_count(0)
-  page.locator("#reef-tabs [data-own=week]").click()
-  screen.locator(".week-card .more").click()
-  screen.locator(".week-card .menu [data-action=add]").click()
-  expect(screen.locator(".nk-pane-row[data-key=new]")).to_have_attribute("aria-current", "true")
+  expect(screen.locator(".week-card")).to_be_visible()
+  expect(screen.locator(".week-card .more")).to_have_count(0)
+  page.locator("#reef-tabs [data-own=off]").click()
+  screen.locator(".nk-item-actions [data-action=off-more]").click()
+  item = menu_of(screen)
+  page.keyboard.press("Escape")
+  expect(screen.locator(".nk-menu")).to_have_count(0)
+  row_more = screen.locator(".nk-pane-row-wrap:has([data-key='date:2026-12-25']) [data-action=off-more]")
+  row_more.click()
+  assert menu_of(screen) == item == ["Edit", "Delete"]
+  screen.locator(".nk-menu .nk-menu-item", has_text="Edit").click()
+  expect(screen.locator(".nk-pane-row[data-key='date:2026-12-25']")).to_have_attribute("aria-current", "true")
+  expect(screen.locator("#off-reason")).to_be_focused()
+  assert page.stand.writes == []
 
 
 def test_before_the_first_read_the_board_is_the_kit_s_skeleton_at_its_final_size(usage_shell):
@@ -371,6 +397,55 @@ def test_days_off_matches_its_baseline(usage_shell, size, scheme):
     expect(page.locator("nereus-usage .nk-item-title > span:first-child")).to_have_text("Saturday")
   settled(page)
   baseline.matches(page, baseline.split_name("usage-dayoffs", size, scheme))
+
+
+# Found by the Fable review of #3226.
+def test_a_cancelled_delete_on_another_row_keeps_the_typed_reason_and_the_open_day(usage_shell):
+  opened, expect = usage_shell
+  page = opened()
+  screen = page.locator("nereus-usage")
+  page.locator("#reef-tabs [data-own=off]").click()
+  expect(screen.locator(".nk-item-title > span:first-child")).to_have_text("Saturday")
+  screen.locator("#off-reason").fill("Rest")
+  screen.locator(".nk-pane-row-wrap:has([data-key='date:2026-12-25']) [data-action=off-more]").click()
+  screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
+  screen.locator('.nk-dialog [data-act="cancel"]').click()
+  expect(screen.locator(".nk-dialog")).to_have_count(0)
+  # A chip draws the screen again: the open day off is still Saturday, its typed reason still there.
+  screen.locator(".nk-chip[data-chip=all]").click()
+  expect(screen.locator(".nk-pane-row[aria-current=true]")).to_have_attribute("data-key", "weekly:sat")
+  expect(screen.locator("#off-reason")).to_have_value("Rest")
+  screen.locator("[data-action=off-save]").click()
+  page.wait_for_timeout(200)
+  assert page.stand.writes[0][0:2] == ["PUT", "/v1/usage/workweek"]
+  assert page.stand.writes[0][2]["off"][0] == {"weekday": "sat", "reason": "Rest"}
+
+
+def test_edit_on_the_open_day_off_keeps_its_typed_reason(usage_shell):
+  opened, expect = usage_shell
+  page = opened()
+  screen = page.locator("nereus-usage")
+  page.locator("#reef-tabs [data-own=off]").click()
+  screen.locator("#off-reason").fill("Rest")
+  screen.locator(".nk-item-actions [data-action=off-more]").click()
+  screen.locator(".nk-menu .nk-menu-item", has_text="Edit").click()
+  expect(screen.locator("#off-reason")).to_have_value("Rest")
+  expect(screen.locator("#off-reason")).to_be_focused()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [(1440, 900), (390, 844)])
+def test_a_day_off_s_menu_matches_its_baseline(usage_shell, size, scheme):
+  """#3226: a dated day off's row with the kit's menu open, Edit then Delete in its own group."""
+  opened, expect = usage_shell
+  page = opened(*size, scheme=scheme)
+  page.locator("#reef-tabs [data-own=off]").click()
+  screen = page.locator("nereus-usage")
+  expect(screen.locator(".nk-pane-row-name").first).to_have_text("Saturday")
+  settled(page)
+  screen.locator(".nk-pane-row-wrap:has([data-key='date:2026-12-25']) [data-action=off-more]").click()
+  expect(screen.locator(".nk-menu .nk-menu-item")).to_have_count(2)
+  baseline.matches(page, baseline.split_name("usage-dayoff-menu", size, scheme))
 
 
 def test_week_at_390_matches_its_baseline(usage_shell):
