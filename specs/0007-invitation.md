@@ -88,7 +88,7 @@ The QR code of the first version (segno, `--qr-file`) is left for later: a teamm
 
 ## Accepting
 
-1. The link opens a bare page served by the Nereus API at `/v1/authentication/invitations/accept`; it reads the token from the fragment and shows the two commands that accept it from a terminal. Signing in from the browser comes with the portal's accept screen (#2890), which posts the same token.
+1. The link opens a bare page served by the Nereus API at `/v1/authentication/invitations/accept`; it reads the token from the fragment and shows the two commands that accept it from a terminal. When the portal Reef has a `publicUrl`, it links to the portal's accept screen (`/invitations/accept#<token>`, #2890), which shows the invitation from `POST /v1/authentication/invitations/accept/preview` (open, the token in the body) and posts the same token to accept it.
 2. The person signs in through the authentication Reef's default Mandate (`nereus login`) and runs `nereus invitation accept`, pasting the link, which posts the token.
 3. The API's route `POST /v1/authentication/invitations/accept` takes any valid token, with or without a User (the point is to get one), never a machine's. It checks, in this order: the token's hash matches an invitation; it has not expired; nobody else accepted it; the token carries a verified e-mail and, with `--domain` (else the Mandate's allowed domains), of that domain; the team still exists (the invitation stores the team's id at creation; a deleted team refuses with "the team of this invitation no longer exists").
 4. It reuses the User linked to the token's issuer and `sub` (or linked now by its verified e-mail, the rule of spec 0011 decision 4), or creates one: its id generated as its name (ADR 0006, as the User's name in this slice), proposed from the display name (lowercase, hyphens, a numeric suffix on collision) unless `--name` gives it, never a name a `Member` or a binding still names (the new User would inherit what they give); its e-mail the verified token's, never typed; its identity the token's issuer and `sub`. A verified e-mail that another User linked to another sign-in already holds is refused: linking a second sign-in is out of this slice.
@@ -171,7 +171,7 @@ On accepting, an expired invitation says so and asks for a new one; a token that
 ## Out of this slice
 
 - **Sending the invitation by e-mail.** A link goes by chat or a share sheet; e-mail delivery comes through a notification Reef, and only if it is easy (voice file 118).
-- **Signing in from the browser on the accept page:** the portal's accept screen (#2890).
+- **Signing in from the browser on the accept page:** the portal's accept screen (#2890), linked from the bare page.
 - **The invitation's life:** `apply` (a new link), `delete` (revoke), the expired case on the screens (#2888).
 - **The QR code** and `--qr-file`.
 - **Evaluation licences with a waiting queue** (voice files 118, 119): kept as an idea, back when the sales demo is built.

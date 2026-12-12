@@ -557,7 +557,7 @@ slides:
 
       **The link is read from stdin** (no argument, or `-`), asked for and not echoed at a terminal, so it stays out of the shell's history and the process list; giving it as an argument still works.
 
-      **The link opens a bare page of the API** at the same address, which shows the command and the link to paste, only for a token of the right shape: signing in from the browser comes with the portal's accept screen (#2890).
+      **The link opens a bare page of the API** at the same address, which shows the command and the link to paste, only for a token of the right shape. When the portal Reef has a `publicUrl`, the page links first to the portal's accept screen (`/invitations/accept`, #2890): the invitation's card before any sign-in, **Sign in with Google**, then the User name proposed from the display name, editable, and **Accept**.
     pt:
       topic: "invitation accept"
       message: "Aceitar cria o User, e o põe no time"
@@ -567,7 +567,7 @@ slides:
 
         **O link é lido do stdin** (sem argumento, ou `-`), pedido e não ecoado num terminal, então fica fora do histórico do shell e da lista de processos; dá-lo como argumento ainda funciona.
 
-        **O link abre uma página simples da API** no mesmo endereço, que mostra o comando e o link a colar, só para um token no formato certo: entrar pelo navegador vem com a tela de aceite do portal (#2890).
+        **O link abre uma página simples da API** no mesmo endereço, que mostra o comando e o link a colar, só para um token no formato certo. Quando o Reef portal tem um `publicUrl`, a página leva antes à tela de aceite do portal (`/invitations/accept`, #2890): o cartão do convite antes de qualquer login, **Entrar com o Google**, depois o nome de User proposto a partir do nome de exibição, editável, e **Aceitar**.
 
   - name: invitation-list
     act: invitation

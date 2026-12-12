@@ -8433,7 +8433,7 @@
 <span class="go">  nereus invitation get inv-7qk2m4</span>
 <span class="go">  nereus invitation list --project acme/payments</span>
 </code></pre></div>
-<p>The name is generated (<code>inv-&lt;6&gt;</code>) unless given: an invitation names no person. The link opens the API's own page until the portal's accept screen comes (#2890), and the QR code of the link comes with #2888.</p>
+<p>The name is generated (<code>inv-&lt;6&gt;</code>) unless given: an invitation names no person. The link opens the API's own page, which links to the portal's accept screen (<code>/invitations/accept#&lt;token&gt;</code>, #2890) when the portal Reef has a <code>publicUrl</code>; the QR code of the link comes with #2888.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>invitation<span class="w"> </span>list<span class="w"> </span>--project<span class="w"> </span>payments
 <span class="go">NAME        TEAM      POSITION  STATE     EXPIRES     ACCEPTED BY</span>
 <span class="go">inv-7qk2m4  payments  backend   pending   in 7d</span>

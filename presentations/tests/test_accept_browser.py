@@ -1,0 +1,279 @@
+"""The invitation's accept screen (#2890, spec 0017 "The PWA, phone and desktop") in the real portal (index.html, app.js,
+accept.js, kit.css, app.css) on a stand-in API: the card read before any sign-in, at 390 x 844 and at 1280 x 800, fits
+the window and is centred on the desktop; "Sign in with Google" keeps the token in the tab and asks Keycloak for Google;
+back on /callback the User name proposed is editable and Accept sends it; a refused link shows the API's message. The
+token never goes in a URL. Skips when there is no browser."""
+import http.server
+import json
+import pathlib
+import threading
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  import importlib.machinery
+  import importlib.util
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+baseline = load("approvals_baseline", HERE / "test_approvals_baseline_browser.py")
+navigation = baseline.navigation
+portal = navigation.portal
+still_page = baseline.still_page
+NOW = "2026-12-12T12:00:00Z"
+TOKEN = "k7Qp3abcdefghijklmnopqrstuvwxyzABCDEFGH_-12"
+CARD = {
+  "team": "payments", "position": "backend", "invitedBy": "Rita Root",
+  "owners": [{"kind": "Organization", "name": "example"}, {"kind": "Project", "name": "payments"}],
+}
+EXPIRED = {"error": {"code": "Expired", "message": "this invitation expired at 2026-12-01T00:00:00Z. Ask whoever invited you for a new invitation. Nothing was changed."}}
+# oidc-client-ts's stand-in: no user on a new load; a sign-in records what it was asked; /callback answers a user whose
+# state is the one the sign-in kept.
+OIDC = """window.oidc = {
+  UserManager: class {
+    constructor() { this.events = { addUserLoaded() {}, addAccessTokenExpiring() {} }; }
+    getUser() { return Promise.resolve(null); }
+    signinRedirect(args) { window.__signin = args; return new Promise(() => {}); }
+    signinRedirectCallback() {
+      return Promise.resolve({ access_token: "access", refresh_token: "refresh", id_token: "id", expired: false, state: { invitation: true } });
+    }
+  },
+  WebStorageStateStore: class {},
+  InMemoryWebStorage: class {},
+};
+"""
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+  """The stand's answers: the portal's files, oidc-client-ts's stand-in, the preview and the acceptance."""
+
+  stand = None
+  files = {}
+
+  def log_message(self, *args):
+    pass
+
+  def secure(self, code, kind, data):
+    self.send_response(code)
+    self.send_header("Content-Type", kind)
+    self.send_header("Content-Length", str(len(data)))
+    for key, value in portal.headers("https://auth.example.com").items():
+      self.send_header(key, value)
+    self.end_headers()
+    self.wfile.write(data)
+
+  def json(self, code, body):
+    self.secure(code, "application/json", json.dumps(body).encode())
+
+  def do_GET(self):
+    self.stand.requests.append(("GET", self.path, None, None))
+    path = self.path.partition("?")[0]
+    if path == "/vendor/oidc-client-ts-3.5.0.min.js":
+      self.secure(200, "text/javascript; charset=utf-8", OIDC.encode())
+    elif path == "/config.json":
+      self.json(200, {"issuer": "https://auth.example.com/realms/nereus", "clientId": "nereus-portal", "publicUrl": "https://portal.example.com"})
+    elif path in self.files and path != "/sw.js":
+      self.secure(200, portal.content_type(self.files[path]), self.files[path].read_bytes())
+    else:
+      self.json(404, {})
+
+  def do_POST(self):
+    body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"null")
+    bearer = self.headers.get("Authorization")
+    self.stand.requests.append(("POST", self.path, body, bearer))
+    if self.path == "/v1/authentication/invitations/accept/preview":
+      self.json(*(self.stand.signed if bearer else self.stand.preview))
+    elif self.path == "/v1/authentication/invitations/accept":
+      self.json(*(self.stand.accepted or (200, {"result": "accepted", "user": body.get("name"), "team": {"id": "tea-x", "name": "payments"}})))
+    else:
+      self.json(404, {})
+
+
+class Stand:
+  """The portal's files, the preview and the acceptance, each answer fixed; every request's path and body kept."""
+
+  def __init__(self, preview=(200, CARD), signed=(200, {**CARD, "proposedName": "dora-lima"}), accepted=None):
+    self.requests, self.preview, self.signed, self.accepted = [], preview, signed, accepted
+    handler = type("StandHandler", (Handler,), {"stand": self, "files": portal.files()})
+    self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    self.url = f"http://127.0.0.1:{self.server.server_port}"
+    threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+  def close(self):
+    self.server.shutdown()
+
+  def posted(self, path):
+    return [(body, bearer) for method, at, body, bearer in self.requests if method == "POST" and at == path]
+
+
+def rows(page):
+  return page.locator("#accept-facts").evaluate("dl => [...dl.querySelectorAll('dt')].map(dt => [dt.textContent, dt.nextElementSibling.textContent])")
+
+
+@pytest.mark.parametrize("size", [(390, 844), (1280, 800)])
+def test_the_card_shows_before_any_sign_in_and_fits_the_window(still_page, size):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, size, "light", NOW, f"invitations/accept#{TOKEN}")
+  expect(page.locator("#accept-signin")).to_be_visible()
+  expect(page.locator("#accept-signin")).to_have_text("Sign in with Google")
+  assert rows(page) == [["Organization", "example"], ["Project", "payments"], ["Team", "payments"], ["Position", "backend"], ["Invited by", "Rita Root"]]
+  expect(page.locator("#accept-facts")).not_to_have_attribute("data-loading", "")
+  assert page.locator("#app-bar").is_hidden() and page.locator("#tabs").is_hidden()
+  baseline.assert_no_overflow(page)
+  card = page.locator("main.card").bounding_box()
+  assert abs(card["x"] + card["width"] / 2 - size[0] / 2) <= 1
+  assert stand.posted("/v1/authentication/invitations/accept/preview") == [({"token": TOKEN}, None)]
+  assert all(TOKEN not in at for _, at, _, _ in stand.requests)
+
+
+def test_sign_in_keeps_the_token_in_the_tab_and_asks_for_google(still_page):
+  opened, expect = still_page
+  page = opened(Stand(), (390, 844), "light", NOW, f"invitations/accept#{TOKEN}")
+  page.locator("#accept-signin").click()
+  page.wait_for_function("window.__signin !== undefined")
+  asked = page.evaluate("window.__signin")
+  assert asked["state"] == {"invitation": True} and asked["extraQueryParams"] == {"kc_idp_hint": "google"}
+  assert TOKEN not in json.dumps(asked)
+  assert json.loads(page.evaluate("sessionStorage.getItem('nereus.invitation')"))["token"] == TOKEN
+  assert page.evaluate("localStorage.getItem('nereus.invitation')") is None
+
+
+@pytest.mark.parametrize("size", [(390, 844), (1280, 800)])
+def test_back_from_the_sign_in_the_proposed_name_is_editable_and_accept_sends_it(still_page, size):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, size, "light", NOW, "invitations/accept")
+  page.evaluate(f"sessionStorage.setItem('nereus.invitation', JSON.stringify({{token: '{TOKEN}', at: Date.now()}}))")
+  page.goto(stand.url + "/callback?code=x&state=y")
+  expect(page.locator("#accept-name")).to_have_value("dora-lima")
+  # The link's own address again, the token in its fragment only: a reload keeps the invitation (it never goes in a query).
+  assert page.url == f"{stand.url}/invitations/accept#{TOKEN}" and "?" not in page.url
+  assert page.evaluate("sessionStorage.getItem('nereus.invitation')") is None
+  baseline.assert_no_overflow(page)
+  page.locator("#accept-name").fill("Dora")
+  page.locator("#accept-go").click()
+  expect(page.locator("#accept-refused")).to_be_visible()
+  assert stand.posted("/v1/authentication/invitations/accept") == []
+  page.locator("#accept-name").fill("dora")
+  with page.expect_navigation(url=stand.url + "/"):
+    page.locator("#accept-go").click()
+  assert stand.posted("/v1/authentication/invitations/accept") == [({"token": TOKEN, "name": "dora"}, "Bearer access")]
+  assert stand.posted("/v1/authentication/invitations/accept/preview")[-1] == ({"token": TOKEN}, "Bearer access")
+
+
+def test_a_refused_link_shows_the_apis_message_and_no_sign_in(still_page):
+  opened, expect = still_page
+  page = opened(Stand(preview=(409, EXPIRED)), (390, 844), "light", NOW, f"invitations/accept#{TOKEN}")
+  expect(page.locator("#accept-refused")).to_have_text(EXPIRED["error"]["message"])
+  expect(page.locator("#accept-title")).to_have_text("This link cannot be used")
+  assert page.locator("#accept-lead").is_hidden()
+  assert page.locator("#accept-signin").is_hidden() and page.locator("#accept-facts").is_hidden()
+  baseline.assert_no_overflow(page)
+
+
+def test_a_link_with_no_token_in_its_shape_asks_for_the_whole_link_and_sends_nothing(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, (390, 844), "light", NOW, "invitations/accept#abc")
+  expect(page.locator("#accept-refused")).to_contain_text("open the whole link you were sent")
+  assert stand.posted("/v1/authentication/invitations/accept/preview") == []
+
+
+def back_from_sign_in(opened, stand):
+  """The page after the sign-in's return, the token kept in the tab as the sign-in left it."""
+  page = opened(stand, (390, 844), "light", NOW, "invitations/accept")
+  page.evaluate(f"sessionStorage.setItem('nereus.invitation', JSON.stringify({{token: '{TOKEN}', at: Date.now()}}))")
+  page.goto(stand.url + "/callback?code=x&state=y")
+  return page
+
+
+def test_a_reload_after_the_sign_in_finds_the_invitation_again(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = back_from_sign_in(opened, stand)
+  expect(page.locator("#accept-name")).to_have_value("dora-lima")
+  page.reload()
+  expect(page.locator("#accept-signin")).to_be_visible()
+  assert [bearer for _, bearer in stand.posted("/v1/authentication/invitations/accept/preview")][-1] is None
+  assert page.evaluate("localStorage.getItem('nereus.invitation')") is None
+  assert all(TOKEN not in at for _, at, _, _ in stand.requests)
+
+
+def test_signed_in_with_a_user_the_card_says_who_joins_and_asks_for_no_name(still_page):
+  opened, expect = still_page
+  stand = Stand(signed=(200, {**CARD, "user": "dora"}))
+  page = back_from_sign_in(opened, stand)
+  expect(page.locator("#accept-as")).to_have_text("You join as dora.")
+  assert page.locator("#accept-name-field").is_hidden()
+  with page.expect_navigation(url=stand.url + "/"):
+    page.locator("#accept-go").click()
+  assert stand.posted("/v1/authentication/invitations/accept") == [({"token": TOKEN}, "Bearer access")]
+
+
+WRONG = (403, {"error": {"code": "Refused", "message": "this invitation is not for the account you signed in with: sign in with another account. Nothing was changed."}})
+
+
+@pytest.mark.parametrize("where", ["preview", "accept"])
+def test_the_wrong_account_can_sign_in_with_another_one_and_the_token_is_kept(still_page, where):
+  opened, expect = still_page
+  stand = Stand(signed=WRONG) if where == "preview" else Stand(accepted=WRONG)
+  page = back_from_sign_in(opened, stand)
+  if where == "accept":
+    page.locator("#accept-go").click()
+  expect(page.locator("#accept-refused")).to_have_text(WRONG[1]["error"]["message"])
+  expect(page.locator("#accept-signin")).to_have_text("Sign in with another account")
+  assert page.locator("#accept-form").is_hidden()
+  page.locator("#accept-signin").click()
+  page.wait_for_function("window.__signin !== undefined")
+  asked = page.evaluate("window.__signin")
+  assert asked["prompt"] == "login" and asked["state"] == {"invitation": True} and TOKEN not in json.dumps(asked)
+  assert json.loads(page.evaluate("sessionStorage.getItem('nereus.invitation')"))["token"] == TOKEN
+
+
+def test_a_refusal_after_the_sign_in_that_is_not_the_account_offers_no_other_sign_in(still_page):
+  opened, expect = still_page
+  stand = Stand(signed=(409, EXPIRED))
+  page = back_from_sign_in(opened, stand)
+  expect(page.locator("#accept-refused")).to_have_text(EXPIRED["error"]["message"])
+  assert page.locator("#accept-signin").is_hidden() and page.locator("#accept-form").is_hidden()
+
+
+def test_a_name_taken_says_so_in_the_portals_words_and_keeps_the_form(still_page):
+  opened, expect = still_page
+  taken = (409, {"error": {"code": "NameTaken", "message": "the User name dora-lima is taken: choose another with --name. Nothing was changed."}})
+  stand = Stand(accepted=taken)
+  page = back_from_sign_in(opened, stand)
+  page.locator("#accept-go").click()
+  expect(page.locator("#accept-refused")).to_have_text("That User name is taken: choose another name.")
+  assert "--" not in page.locator("#accept-refused").text_content()
+  expect(page.locator("#accept-name")).to_be_visible()
+  expect(page.locator("#accept-go")).to_be_enabled()
+
+
+def test_the_language_pill_redraws_the_open_card(still_page):
+  opened, expect = still_page
+  page = opened(Stand(), (390, 844), "light", NOW, f"invitations/accept#{TOKEN}")
+  expect(page.locator("#accept-signin")).to_have_text("Sign in with Google")
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(page.locator("#accept-signin")).to_have_text("Entrar com o Google")
+  expect(page.locator("#accept-title")).to_have_text("Você foi convidado")
+  assert rows(page)[0] == ["Organização", "example"]
+
+
+def test_a_failed_callback_forgets_the_kept_token(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, (390, 844), "light", NOW, "invitations/accept")
+  page.evaluate(f"sessionStorage.setItem('nereus.invitation', JSON.stringify({{token: '{TOKEN}', at: Date.now()}}))")
+  page.route("**/vendor/oidc-client-ts-3.5.0.min.js", lambda route: route.fulfill(
+    content_type="text/javascript", body=OIDC.replace("signinRedirectCallback() {", "signinRedirectCallback() { return Promise.reject(new Error('state mismatch'));")))
+  page.goto(stand.url + "/callback?code=x&state=y")
+  expect(page.locator("#failed")).to_be_visible()
+  assert page.evaluate("sessionStorage.getItem('nereus.invitation')") is None
