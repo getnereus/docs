@@ -73,7 +73,7 @@ Every run through `scripts/checks/checks record` (each check of `make checks`, e
 
 Relay both lines as printed; never compute or estimate a comparison yourself. A run outside `record` (a contract) reports only its time.
 
-The history lives outside git, one `<name>.jsonl` per check under `~/.local/state/nereus/checks/`: `scripts/checks/checks history <name> --last 5` shows it, `scripts/checks/checks import` seeds it from the records git holds.
+The history lives outside git, one `<name>.jsonl` per check under `~/.local/state/nereus/checks/`: `scripts/checks/checks history <name> --last 5` shows it, `scripts/checks/checks import` seeds it from the records git holds. A scene's line keeps the time of each of its phases (`parts`: name, `ms`, `waitMs`, `result`, #2269): scene-core names each Reef's phase after the Reef.
 
 ## Ratchets, reference Nereids and fakes
 
