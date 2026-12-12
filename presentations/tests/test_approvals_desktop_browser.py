@@ -621,3 +621,129 @@ def test_a_refused_request_matches_its_baseline(opened, size, scheme):
     expect(nk.locator(".row[data-name=env-pr-2799] .line.error")).to_be_visible()
     name = f"approvals-refused-phone-{size[0]}x{size[1]}-{scheme}"
   baseline.matches(page, name)
+
+
+# The portal's actions (#3227, the rule of #3153): each request's ⋮ on its row and on its item is the kit's menu with Copy
+# link, and History's period opens the kit's menu.
+def menu_items(page):
+  items = screen(page).locator(".nk-menu .nk-menu-item")
+  items.first.wait_for()
+  return items.all_text_contents()
+
+
+def open_item(page, expect, name):
+  """Chooses a request: side by side the oldest is chosen already (a tap on it would leave nothing chosen)."""
+  head = screen(page).locator(f".row[data-name={name}] .row-head")
+  if head.get_attribute("aria-current") != "true":
+    head.click()
+  expect(screen(page).locator(".nk-item-head .item-more")).to_be_visible()
+
+
+@pytest.mark.parametrize("size", [(1440, 900), (390, 844)])
+def test_the_row_s_menu_equals_the_item_s_and_copy_link_copies_the_request_s_link(opened, size):
+  page, stand, expect = opened(*size)
+  page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+  nk = screen(page)
+  row = nk.locator(".row[data-name=env-pr-2799]")
+  more = row.locator(".nk-pane-row-more")
+  expect(more).to_have_attribute("aria-label", "More for env-pr-2799")
+  more.click()
+  from_row = menu_items(page)
+  assert from_row == ["Copy link"]
+  page.keyboard.press("Escape")
+  expect(nk.locator(".nk-menu")).to_have_count(0)
+  expect(more).to_be_focused()
+  open_item(page, expect, "env-pr-2799")
+  # Approve and Reject stay in sight beside the item's ⋮.
+  expect(nk.locator(".nk-item-head [data-action=approve]")).to_be_visible()
+  expect(nk.locator(".nk-item-head [data-action=reject]")).to_be_visible()
+  nk.locator(".nk-item-head .item-more").click()
+  assert menu_items(page) == from_row
+  nk.locator(".nk-menu .nk-menu-item", has_text="Copy link").click()
+  expect(nk.locator(".nk-snack .nk-snack-text")).to_have_text("Link copied")
+  assert page.evaluate("navigator.clipboard.readText()") == f"{stand.url}/#/authorization/approvals/env-pr-2799"
+  assert page.evaluate(CUT) == []
+  assert stand.decisions == []
+
+
+def test_the_history_period_opens_the_kit_s_menu_and_a_pick_changes_the_period(opened):
+  page, _, expect = opened(1440, 900)
+  show(page, expect, "history")
+  nk = screen(page)
+  period = nk.locator(".period-box .period")
+  expect(period).to_have_text("Last 7 days")
+  period.click()
+  assert menu_items(page) == ["Last 7 days", "Last 30 days"]
+  expect(nk.locator(".nk-menu [aria-checked=true]")).to_have_text("Last 7 days")
+  expect(nk.locator('.nk-menu [role="menuitemradio"]')).to_have_count(2)
+  nk.locator(".nk-menu .nk-menu-item", has_text="Last 30 days").click()
+  expect(nk.locator(".nk-menu")).to_have_count(0)
+  expect(period).to_have_text("Last 30 days")
+  # The pick is kept as before: the screen opened again reads the same period.
+  page.reload()
+  page.locator("#tabs [data-tab]").nth(1).click()
+  show(page, expect, "history")
+  expect(screen(page).locator(".period-box .period")).to_have_text("Last 30 days")
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [(1440, 900), (390, 844)])
+def test_a_request_s_menu_matches_its_baseline(opened, size, scheme):
+  """A row's ⋮ open (#3227) against the PNG in baselines/: NEREUS_UPDATE_BASELINES=1 writes it again."""
+  page, _, expect = opened(*size, "en-US", scheme)
+  nk = screen(page)
+  if size[0] >= 1280:
+    expect(nk.locator(".numbers-card")).to_be_visible()
+  nk.locator(".row[data-name=env-qa-3] .nk-pane-row-more").click()
+  menu_items(page)
+  where = "desktop-" if size[0] >= 1280 else ""
+  baseline.matches(page, f"approvals-menu-{where}{size[0]}x{size[1]}-{scheme}")
+
+
+def test_a_row_s_menu_under_an_undo_opens_beside_its_row_and_sends_nothing_yet(opened):
+  """A ⋮ tapped while an approval waits out its Undo (#3227): the menu opens at its row (the screen is not redrawn under it),
+  and neither it nor a pick in it sends the approval, which its Undo still takes back."""
+  page, stand, expect = opened(390, 844)
+  nk = screen(page)
+  row = rows(page).first
+  found = row.bounding_box()
+  y = found["y"] + found["height"] / 2
+  page.mouse.move(found["x"] + 60, y)
+  page.mouse.down()
+  for step in range(1, 9):
+    page.mouse.move(found["x"] + 60 + step * 25, y)
+  page.mouse.up()
+  expect(nk.locator(".snackbar")).to_contain_text("Approving env-pr-2799")
+  more = nk.locator(".row[data-name=env-qa-3] .nk-pane-row-more")
+  more.click()
+  assert menu_items(page) == ["Copy link"]
+  anchor, menu = more.bounding_box(), nk.locator(".nk-menu").bounding_box()
+  assert abs(menu["y"] - (anchor["y"] + anchor["height"] + 4)) <= 2 or menu["y"] + menu["height"] <= anchor["y"]
+  expect(more).to_have_attribute("aria-expanded", "true")
+  assert stand.decisions == []
+  page.keyboard.press("Escape")
+  expect(more).to_be_focused()
+  # A pick in the menu leaves the approval to its Undo too, which still takes it back.
+  page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+  more.click()
+  nk.locator(".nk-menu .nk-menu-item", has_text="Copy link").click()
+  expect(nk.locator(".nk-snack .nk-snack-text")).to_have_text("Link copied")
+  assert stand.decisions == []
+  # The kit's snackbar sits where the Undo's does: closed, the Undo is in reach again.
+  nk.locator('.nk-snack [data-act="close"]').click()
+  nk.locator(".snackbar .undo").click()
+  expect(nk.locator(".snackbar")).to_have_count(0)
+  page.wait_for_timeout(200)
+  assert stand.decisions == []
+
+
+def test_a_phone_s_history_period_opens_the_kit_s_menu(opened):
+  page, _, expect = opened(390, 844)
+  show(page, expect, "history")
+  nk = screen(page)
+  period = nk.locator(".period-box .period")
+  period.click()
+  assert menu_items(page) == ["Last 7 days", "Last 30 days"]
+  nk.locator(".nk-menu .nk-menu-item", has_text="Last 30 days").click()
+  expect(period).to_have_text("Last 30 days")
+  assert page.evaluate(CUT) == []
