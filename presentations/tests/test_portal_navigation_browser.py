@@ -1524,6 +1524,36 @@ def environments(page):
   return page
 
 
+LAPTOP = "M20 18c1.1 0 1.99-.9 1.99-2L22 6"
+
+
+def test_an_environment_draws_its_nereid_s_icon_so_k3d_and_vcluster_look_different(portal_page):
+  """#3160: a row's tile, and the open Environment's, draw the icon its Nereid's image label names, as GET /v1/status gives
+  it; one whose Nereid is unknown keeps workspaces."""
+  opened, expect = portal_page
+  status = {**STATUS, "items": [*STATUS["items"], {**row("environment", "k3d"), "icon": "laptop"}, {**row("environment", "vcluster"), "icon": "workspaces"}]}
+  local = {**environment("shop-dev"), "status": {**environment("shop-dev")["status"], "nereid": "k3d"}}
+  unknown = {**environment("billing-dev"), "status": {**environment("billing-dev")["status"], "nereid": ""}}
+  api = {**ENVIRONMENTS, "/v1/environment/environments": (200, {"items": [local, environment("staging"), unknown]})}
+  page = environments(home(opened([], width=1440, height=900, status=(200, status), api=api)))
+  page.locator("#env-rows .nk-pane-row").first.wait_for()
+
+  def drawn(name):
+    return page.locator("#env-rows a.nk-pane-row", has_text=name).locator(".nk-pane-row-tile path").get_attribute("d")
+
+  expect(page.locator("#env-rows a.nk-pane-row", has_text="shop-dev")).to_be_visible()
+  assert drawn("shop-dev").startswith(LAPTOP)
+  assert not drawn("staging").startswith(LAPTOP)
+  assert drawn("billing-dev") == drawn("staging")
+  # The item's tile follows the Environment open (the first pick is open at this width: open another, then shop-dev).
+  page.locator("#env-rows a.nk-pane-row", has_text="staging").click()
+  expect(page.locator("#env-name")).to_have_text("staging")
+  assert not page.locator("#env-icon path").get_attribute("d").startswith(LAPTOP)
+  page.locator("#env-rows a.nk-pane-row", has_text="shop-dev").click()
+  expect(page.locator("#env-name")).to_have_text("shop-dev")
+  assert page.locator("#env-icon path").get_attribute("d").startswith(LAPTOP)
+
+
 def test_without_the_environment_reef_there_is_no_environments_destination(portal_page):
   opened, expect = portal_page
   page = home(opened([]))
