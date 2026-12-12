@@ -1,7 +1,7 @@
 """The Decks screen of Material 3 (#1839) inside the real portal, in headless Chromium under the portal's exact policy:
 the portal's index.html, app.js, app.css, kit.css and split.js, leagore's real decks.js, decks.css and frame.js, signed in
 through the stand-in of oidc-client-ts, on a stand-in API of Presentations. On the kit's Split frame (#2949) a row per deck;
-a deck chosen shows Present and its menu (download, delete after a confirmation) in its header, and the shell's main
+a deck chosen shows Present and its ⋮, the kit's menu (#3228: download, delete after the kit's confirmation), in its header, and the shell's main
 action, Import deck, opens the import's modal bottom sheet (File | Folder, the picked file's row, the Name field, Check's
 banner, Cancel and Create), closed by Escape and the scrim. Every control is measured inside the
 screen at 340, 360, 390 and 412 px in English and in Portuguese (docs/agent/decks.md, Screens on a phone). Set
@@ -223,43 +223,44 @@ def test_the_sheet_closes_on_escape_and_on_the_scrim_and_keeps_the_focus_inside(
 
 
 def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(decks_page):
+  """The deck's ⋮ is the kit's menu (#3228): Escape and a tap elsewhere close it, Download saves the offline page, Delete asks
+  with the kit's confirmation, then deletes and says so."""
   opened, expect = decks_page
   stand, page = opened()
-  # A deck chosen on a phone takes the screen, its menu in its header (#2949).
+  # A deck chosen on a phone takes the screen, its ⋮ in its header (#2949).
   page.locator("[data-role=deck]").first.click()
   more = page.locator("[data-role=more]")
   assert more.get_attribute("aria-label") == "More options for storytelling"
   more.click()
-  menu = page.locator("[data-role=menu]")
+  menu = page.locator(".nk-menu")
   expect(menu).to_be_visible()
-  inside(page, "[data-role=menu]", 390)
-  # Under its button, its right edge near the button's.
-  assert menu.bounding_box()["y"] >= more.bounding_box()["y"] + more.bounding_box()["height"] - 9
-  assert abs(menu.bounding_box()["x"] + menu.bounding_box()["width"] - more.bounding_box()["x"] - more.bounding_box()["width"]) <= 12
-  expect(page.locator("[data-role=start-session]")).to_be_focused()
+  inside(page, ".nk-menu", 390)
+  expect(menu.locator(".nk-menu-item").first).to_be_focused()
   page.keyboard.press("Escape")
-  expect(menu).not_to_be_visible()
+  expect(menu).to_have_count(0)
   expect(more).to_be_focused()
   more.click()
+  # The kit's menu opens once its module is loaded: tap elsewhere only once it is there.
+  expect(menu).to_be_visible()
   page.mouse.click(195, 500)
-  expect(menu).not_to_be_visible()
+  expect(menu).to_have_count(0)
   more.click()
   with page.expect_download() as download:
-    page.locator("[data-role=download]").click()
+    page.locator(".nk-menu .nk-menu-item", has_text="Download").click()
   assert download.value.suggested_filename == "storytelling.html"
   page.locator("[data-role=more]").click()
-  page.locator("[data-role=delete]").click()
-  expect(page.locator("[data-role=confirm-title]")).to_have_text("Delete storytelling?")
-  page.locator("[data-role=confirm-delete]").click()
-  expect(page.locator("[data-role=deleted]")).to_have_text("storytelling deleted.")
+  page.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
+  expect(page.locator(".nk-dialog .nk-dialog-title")).to_have_text("Delete storytelling?")
+  page.locator(".nk-dialog [data-act=ok]").click()
+  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("storytelling deleted.")
   expect(page.locator("[data-role=deck] .nk-pane-row-name")).to_have_text(["nereus-overview"])
   assert stand.calls[-1] == ("DELETE", "/v1/presentations/presentations/storytelling", None)
 
 
 def test_a_deck_starts_a_new_session_from_present_and_its_menu(decks_page):
-  """#2777: a deck chosen has Present in its header (#2949, the play button of its row before), and Start a session is the
-  menu's first item; both open the Sessions tab's route #/presentations/sessions/new/<deck>, which the portal answers with
-  the New session sheet."""
+  """#2777: a deck chosen has Present in its header (#2949, the play button of its row before), and New session is in its
+  ⋮, the kit's menu (#3228); both open the Sessions tab's route #/presentations/sessions/new/<deck>, which the portal
+  answers with the New session sheet."""
   opened, expect = decks_page
   stand, page = opened()
   page.locator("[data-role=deck]").first.click()
@@ -271,11 +272,11 @@ def test_a_deck_starts_a_new_session_from_present_and_its_menu(decks_page):
   # Back on Decks the deck is still chosen.
   page.locator("#reef-tabs [role=tab]").nth(1).click()
   page.locator("[data-role=more]").click()
-  items = page.locator("[data-role=menu] [role=menuitem]")
-  expect(items).to_have_text(["Start a session", "Download", "Delete"])
+  items = page.locator(".nk-menu .nk-menu-item")
+  expect(items).to_have_text(["New session", "Download", "Delete"])
   shot(page, "decks-menu-390x844-dark")
-  page.locator("[data-role=start-session]").click()
-  expect(page.locator("[data-role=menu]")).not_to_be_visible()
+  page.locator(".nk-menu .nk-menu-item", has_text="New session").click()
+  expect(page.locator(".nk-menu")).to_have_count(0)
   assert page.evaluate("location.hash") == "#/presentations/sessions/new/storytelling"
 
 

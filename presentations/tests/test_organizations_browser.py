@@ -707,18 +707,19 @@ def test_new_project_goes_to_the_organization_it_was_opened_for_and_names_it(sti
   assert page.url.endswith(other)
 
 
-def test_leave_and_new_project_read_me_again_so_the_chooser_follows(still_page):
+def test_leave_and_new_project_read_me_again_so_the_switcher_follows(still_page):
   opened, expect = still_page
   both = {**ME, "organizations": [*ME["organizations"], {"id": OTHER, "name": "other", "teams": []}]}
   stand = Stand(me=both)
   page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
   team_ready(page, PAYMENTS)
-  expect(page.locator("#org-chooser [data-org]")).to_have_count(2)
+  expect(page.locator("#org-switch")).to_be_visible()
   stand.after = lambda method, path: setattr(stand, "me", ME) if method == "DELETE" else None
   reads = len(stand.got("/v1/me"))
   row_menu(page, page.locator(f'[data-member="{PAYMENTS}.dora-lima"]'), "Leave")
   page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator("#org-chooser")).to_be_hidden()
+  # One Organization left: the switcher hides.
+  expect(page.locator("#org-switch")).to_be_hidden()
   assert len(stand.got("/v1/me")) > reads
   # A new Project reads it again too.
   reads = len(stand.got("/v1/me"))
@@ -728,3 +729,105 @@ def test_leave_and_new_project_read_me_again_so_the_chooser_follows(still_page):
   page.locator('.nk-sheet [data-act="ok"]').click()
   expect(page.locator("#org-name")).to_have_text("ledger")
   assert len(stand.got("/v1/me")) > reads
+
+
+BOTH = {**ME, "organizations": [*ME["organizations"], {"id": OTHER, "name": "other", "teams": []}]}
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_a_person_in_two_organizations_switches_from_the_bar(still_page, size):
+  opened, expect = still_page
+  stand = Stand(me=BOTH)
+  page = opened_on(opened, stand, size)
+  switch = page.locator("#org-switch")
+  # The bar names the current Organization, the first of /v1/me, before the avatar; no chips on the screen.
+  expect(switch).to_be_visible()
+  expect(switch.locator(".org-switch-name")).to_have_text("example")
+  expect(switch).to_have_attribute("aria-label", "Organization: example")
+  expect(switch).to_have_attribute("aria-haspopup", "menu")
+  assert page.locator("#org-list [data-org]").count() == 0
+  # Never pushing the path out of the bar.
+  title, box = page.locator("#app-title").bounding_box(), switch.bounding_box()
+  assert title["width"] > 0 and title["x"] + title["width"] <= box["x"]
+  assert box["x"] + box["width"] <= size[0]
+  still(page)
+  baseline.matches(page, name("switcher", size))
+  # The kit's menu: one entry per Organization, in /v1/me's order, the current one checked.
+  switch.click()
+  items = page.locator(".nk-menu .nk-menu-item")
+  expect(items).to_have_count(2)
+  assert items.all_text_contents() == ["example", "other"]
+  expect(items.nth(0)).to_have_attribute("aria-checked", "true")
+  expect(items.nth(1)).to_have_attribute("aria-checked", "false")
+  expect(switch).to_have_attribute("aria-expanded", "true")
+  baseline.matches(page, name("switcher-menu", size))
+  # Picking the current one only closes the menu.
+  items.nth(0).click()
+  expect(page.locator(".nk-menu")).to_have_count(0)
+  assert page.url.endswith(f"#/organizations/{ORG}")
+  # Picking the other opens its screen, its own Projects, and keeps it in this browser.
+  switch.click()
+  page.locator(".nk-menu .nk-menu-item", has_text="other").click()
+  page.locator("#org-title", has_text="other").wait_for()
+  assert page.url.endswith(f"#/organizations/{OTHER}")
+  page.locator("#org-rows .nk-pane-row-name", has_text="elsewhere").wait_for()
+  assert page.locator("#org-rows .nk-pane-row-name").all_text_contents() == ["elsewhere", "administrators"]
+  expect(switch.locator(".org-switch-name")).to_have_text("other")
+  assert page.evaluate("window.localStorage.getItem('nereus.organization')") == OTHER
+
+
+def test_the_current_organization_follows_the_route_and_holds_on_other_screens(still_page):
+  opened, expect = still_page
+  stand = Stand(me=BOTH)
+  # A link to an Organization makes it current.
+  page = opened_on(opened, stand, DESK, route=f"#/organizations/{OTHER}")
+  switch = page.locator("#org-switch")
+  expect(switch.locator(".org-switch-name")).to_have_text("other")
+  # Elsewhere it stays the last one chosen.
+  page.evaluate("() => { window.location.hash = '#/profile/profile'; }")
+  page.locator("#profile:not([hidden])").wait_for()
+  expect(switch.locator(".org-switch-name")).to_have_text("other")
+  # The destination with no Organization opens the current one, not the first.
+  page.evaluate("() => { window.location.hash = '#/organizations'; }")
+  page.locator("#org-title", has_text="other").wait_for()
+  assert page.url.endswith(f"#/organizations/{OTHER}")
+  # A pick from another screen opens the Organization's screen.
+  page.evaluate("() => { window.location.hash = '#/profile/profile'; }")
+  page.locator("#profile:not([hidden])").wait_for()
+  switch.click()
+  page.locator(".nk-menu .nk-menu-item", has_text="example").click()
+  page.locator("#org-title", has_text="example").wait_for()
+  assert page.url.endswith(f"#/organizations/{ORG}")
+
+
+def test_a_kept_organization_the_person_left_gives_way_to_the_first(still_page):
+  opened, expect = still_page
+  stand = Stand(me=BOTH)
+  page = opened(stand, DESK, "light", NOW, "#/profile/profile")
+  page.locator("#profile:not([hidden])").wait_for()
+  page.evaluate("() => { window.localStorage.setItem('nereus.organization', 'org-gone000000'); window.location.hash = '#/organizations'; }")
+  page.locator("#org-title", has_text="example").wait_for()
+  assert page.url.endswith(f"#/organizations/{ORG}")
+  expect(page.locator("#org-switch .org-switch-name")).to_have_text("example")
+  assert page.evaluate("window.localStorage.getItem('nereus.organization')") == ORG
+
+
+def test_a_person_in_one_organization_sees_no_switcher(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE)
+  expect(page.locator("#org-switch")).to_be_hidden()
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(page.locator("#org-switch")).to_be_hidden()
+
+
+def test_a_link_to_an_organization_the_person_is_not_in_opens_the_current_one(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(me=BOTH), DESK, route="#/organizations/org-gone000000")
+  # The screen shows the Organization the bar names, and picking the other one works.
+  page.locator("#org-title", has_text="example").wait_for()
+  assert page.url.endswith(f"#/organizations/{ORG}")
+  expect(page.locator("#org-switch .org-switch-name")).to_have_text("example")
+  page.locator("#org-switch").click()
+  page.locator(".nk-menu .nk-menu-item", has_text="other").click()
+  page.locator("#org-title", has_text="other").wait_for()
+  assert page.url.endswith(f"#/organizations/{OTHER}")

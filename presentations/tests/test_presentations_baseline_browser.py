@@ -2,7 +2,7 @@
 #2949): Sessions, Decks and Staff on the kit's Split, leagore's real drive.js, decks.js, staff.js and frame.js inside the
 real portal on a stand-in API with fixed data, at 1440 x 900 and 390 x 844, in light and in dark, with the clock frozen,
 motion reduced and the caret hidden. Side by side Sessions and Staff open their first row and Decks has nothing chosen; a
-phone shows the list. NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md, Screenshot baselines). Skips when
+phone shows the list. A deck's ⋮ and the open Session's ⋮, the kit's menus (#3228), open at both sizes. NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md, Screenshot baselines). Skips when
 there is no browser."""
 import pathlib
 
@@ -81,6 +81,30 @@ def test_staff_matches_its_baseline(still_page, size, scheme):
     expect(page.locator(f"{element} .nk-item-head .nk-item-title")).to_contain_text("platform-day")
   page.wait_for_timeout(500)
   baseline.matches(page, baseline.split_name("presentations-staff", size, scheme))
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", SIZES)
+def test_a_deck_s_menu_matches_its_baseline(still_page, size, scheme):
+  """A deck's ⋮ on its row open (#3228): the kit's menu over the list."""
+  page, expect, element = shown(still_page, "decks", size, scheme)
+  page.locator(f'{element} .nk-pane-row-wrap:has([data-name="storytelling"]) [data-role=row-more]').click()
+  expect(page.locator(f"{element} .nk-menu .nk-menu-item")).to_have_count(3)
+  page.wait_for_timeout(500)
+  baseline.matches(page, baseline.split_name("presentations-decks-menu", size, scheme))
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", SIZES)
+def test_a_session_s_menu_matches_its_baseline(still_page, size, scheme):
+  """The open Session's ⋮ open (#3228): side by side in the item's header, on a phone in the Session's own bar."""
+  page, expect, element = shown(still_page, "sessions", size, scheme)
+  if size[0] < 840:
+    page.locator(f"{element} [data-role=session]").filter(has_text="platform-day").first.click()
+  page.locator(f"{element} [data-role=session-more]").click()
+  expect(page.locator(f"{element} .nk-menu .nk-menu-item")).to_have_count(2)
+  page.wait_for_timeout(500)
+  baseline.matches(page, baseline.split_name("presentations-sessions-menu", size, scheme))
 
 
 # A phone opens one item of each screen (#3037): every piece fits the window and its card, the tables included (#3036).

@@ -85,6 +85,8 @@ class Stand:
   def __init__(self, hold=False):
     files = portal.files()
     self.calls = []
+    # A DELETE's answer by path, (status, body), for a refusal (#3228).
+    self.refusals = {}
     self.release = threading.Event()
     if not hold:
       self.release.set()
@@ -142,6 +144,12 @@ class Stand:
       def do_POST(self):
         stand.calls.append(("POST", self.path))
         self.json(405, {})
+
+      def do_DELETE(self):
+        # A deck's Delete and a Session's End session (#3228): recorded, answered as `refusals` says, else deleted.
+        stand.calls.append(("DELETE", self.path))
+        code, body = stand.refusals.get(self.path, (200, {"result": "deleted"}))
+        self.json(code, body)
 
     stand = self
     self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)

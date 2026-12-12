@@ -185,8 +185,14 @@ def opened():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("request", lambda request: None if request.url.startswith(stand.url) else outside.append(request.url))
         page.goto(stand.url + "/")
-        # The import is a bottom sheet behind the extended FAB (#1839).
-        page.locator("[data-role=import]").click()
+        # The import is a bottom sheet behind the shell's FAB (#1839, #3153), which calls the screen's act("import"): the
+        # screen draws no FAB of its own (#3228).
+        page.locator("nereus-presentations-decks").wait_for(state="attached")
+        for _ in range(100):
+          if page.evaluate("() => Boolean(customElements.get('nereus-presentations-decks') && document.querySelector('nereus-presentations-decks').api)"):
+            break
+          page.wait_for_timeout(50)
+        page.evaluate("() => document.querySelector('nereus-presentations-decks').act('import')")
         page.locator("[data-role=file]").wait_for(state="attached")
         pages.append(page)
         return page
