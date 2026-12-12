@@ -1,0 +1,270 @@
+"""Environments' actions in the portal (#3200, for #3154, the rule of #3153), in the real portal (index.html, app.js,
+actions.js, expiry.js, kit.css) on a stand-in API: the FAB offers New environment and Apply a file; the item's header has
+Copy kubeconfig and a ⋮ whose menu is each row's; Delete asks first (typing the name when Workloads go with it) and sends
+DELETE; Edit and Extend expiry show the edited object and send it (PUT), the expiry counted from the creation; with
+nothing chosen the pane shows its counts, each a tap on its chip; with no Environments the list says what one is.
+Skips when there is no browser."""
+import datetime
+import pathlib
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  import importlib.machinery
+  import importlib.util
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+navigation = load("portal_navigation", HERE / "test_portal_navigation_browser.py")
+split = load("portal_split", HERE / "test_portal_split_browser.py")
+portal_page = navigation.portal_page
+
+ENV = "/v1/environment/environments"
+TEN_HOURS_AGO = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def writable(base=None):
+  """The desktop's Environments, staging created ten hours ago with 12h to live, and the writes answered."""
+  found = navigation.desktop_api(base)
+  items = []
+  for each in found[ENV][1]["items"]:
+    if each["metadata"]["name"] == "staging":
+      each = {**each, "metadata": {**each["metadata"], "creationTimestamp": TEN_HOURS_AGO}, "spec": {**each["spec"], "expires": "12h"}}
+    items.append(each)
+  writes = {f"{method} {ENV}/{name}": (200, {"result": "configured" if method == "PUT" else "deleted"})
+            for method in ("PUT", "DELETE") for name in ("shop-dev", "staging", "billing-dev", "core-1")}
+  # GET one, read again before a PUT (#3200): the spec as it is now.
+  ones = {f"{ENV}/{each['metadata']['name']}": (200, each) for each in items}
+  return {**found, ENV: (200, {"items": items}), **ones, **writes}
+
+
+def opened_on(opened, width=1440, height=900, api=None, scheme="dark"):
+  page = split.split(opened, width, height=height, api=api or writable())
+  return page
+
+
+def menu_labels(page):
+  page.locator(".nk-menu .nk-menu-item").first.wait_for()
+  return page.locator(".nk-menu .nk-menu-item").all_text_contents()
+
+
+def picked(page, label):
+  page.locator(".nk-menu .nk-menu-item", has_text=label).click()
+
+
+def snack(page):
+  return page.locator(".nk-snack")
+
+
+def test_the_fab_offers_new_environment_and_apply_a_file(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  zone = page.locator("#shell-fab-zone")
+  expect(zone).to_be_visible()
+  expect(page.locator("#shell-fab-items .nk-fab-menu-item")).to_have_text(["New environment", "Apply a file"])
+
+
+def test_the_item_s_menu_is_each_row_s(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  expect(page.locator("#env-name")).to_have_text("shop-dev")
+  expect(page.locator("#env-kubeconfig")).to_be_visible()
+  page.locator("#env-more").click()
+  header = menu_labels(page)
+  assert header == ["Edit", "Extend expiry", "Events", "Delete"]
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-menu")).to_have_count(0)
+  page.locator('#env-rows .nk-pane-row-wrap:has(a[href="#/environments/staging"]) .nk-pane-row-more').click()
+  assert menu_labels(page) == header
+  expect(page.locator(".nk-menu .nk-menu-item[data-danger]")).to_have_text("Delete")
+
+
+def test_delete_with_workloads_asks_to_type_the_name_then_sends_delete(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  page.locator("#env-more").click()
+  picked(page, "Delete")
+  dialog = page.locator(".nk-dialog")
+  expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete shop-dev?")
+  expect(dialog).to_contain_text("The vcluster cluster and its 4 workloads go away, and its kubeconfig stops working.")
+  expect(dialog.locator(".nk-term pre")).to_have_text("$ nereus environment delete shop-dev")
+  ok = dialog.locator('[data-act="ok"]')
+  expect(ok).to_be_disabled()
+  dialog.locator('input[data-act="name"]').fill("shop-dev")
+  ok.click()
+  expect(snack(page)).to_contain_text("shop-dev deleted")
+  assert f"DELETE {ENV}/shop-dev" in page.stand.asked
+
+
+def test_delete_with_no_workloads_asks_without_the_name_and_cancel_sends_nothing(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  page.locator('#env-rows .nk-pane-row-wrap:has(a[href="#/environments/billing-dev"]) .nk-pane-row-more').click()
+  picked(page, "Delete")
+  dialog = page.locator(".nk-dialog")
+  expect(dialog.locator('input[data-act="name"]')).to_have_count(0)
+  dialog.locator('[data-act="cancel"]').click()
+  expect(dialog).to_have_count(0)
+  assert not [each for each in page.stand.asked if each.startswith("DELETE")]
+  page.locator('#env-rows .nk-pane-row-wrap:has(a[href="#/environments/billing-dev"]) .nk-pane-row-more').click()
+  picked(page, "Delete")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("billing-dev deleted")
+  assert f"DELETE {ENV}/billing-dev" in page.stand.asked
+
+
+def test_edit_shows_the_edited_object_and_sends_it(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  page.locator('#env-rows a[href="#/environments/staging"]').click()
+  expect(page.locator("#env-name")).to_have_text("staging")
+  page.locator("#env-more").click()
+  picked(page, "Edit")
+  sheet = page.locator(".nk-sheet")
+  expect(sheet.locator(".nk-sheet-title")).to_have_text("Edit staging")
+  expect(sheet.locator('[name="name"]')).to_have_attribute("readonly", "")
+  expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply --from-file staging.yaml")
+  sheet.locator('[name="project"]').fill("web")
+  expect(sheet.locator(".env-yaml")).to_contain_text("    name: web")
+  sheet.locator('[name="project"]').fill("")
+  sheet.locator('[data-act="ok"]').click()
+  expect(sheet.locator('.nk-field:has([name="project"])')).to_have_attribute("data-invalid", "")
+  sheet.locator('[name="project"]').fill("nereus/web")
+  sheet.locator('[data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("environments/staging configured")
+  sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
+  assert sent[-1]["spec"]["owner"] == {"kind": "Project", "name": "web"}
+  assert sent[-1]["spec"]["expires"] == "12h"
+
+
+def test_extend_expiry_counts_the_value_from_the_creation(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  # The page's clock fixed at exactly ten hours after the creation: what the sheet counts never depends on how long the
+  # run took (batch 16 saw 843m on a loaded machine).
+  created = datetime.datetime.strptime(TEN_HOURS_AGO, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+  page.clock.set_fixed_time(created + datetime.timedelta(hours=10))
+  page.locator('#env-rows .nk-pane-row-wrap:has(a[href="#/environments/staging"]) .nk-pane-row-more').click()
+  picked(page, "Extend expiry")
+  sheet = page.locator(".nk-sheet")
+  expires = sheet.locator('[name="expires"]')
+  expect(expires).to_be_focused()
+  # It starts on the end its Nereid wrote: two hours from now (created ten hours ago with 12h).
+  expect(sheet.locator(".nk-expiry-read")).to_contain_text("in 2 hours")
+  expires.fill("4h")
+  # Created ten hours ago: four hours from now is 14h from its creation.
+  expect(sheet.locator(".nk-expiry-read")).to_contain_text("in 4 hours")
+  expect(sheet.locator(".nk-expiry-read code")).to_have_text("--expires 14h")
+  expect(sheet.locator(".env-yaml")).to_contain_text("  expires: 14h")
+  sheet.locator('[data-preset="never"]').click()
+  expect(sheet.locator(".nk-expiry-read")).to_contain_text("Never expires")
+  expires.fill("10")
+  sheet.locator(".nk-expiry-read [data-fix]").click()
+  expect(expires).to_have_value("10h")
+  sheet.locator('[data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("environments/staging configured")
+  sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
+  assert sent[-1]["spec"]["expires"] == "20h"
+
+
+def test_nothing_chosen_shows_the_counts_and_a_tap_applies_its_chip(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  page.locator("#env-close").click()
+  nothing = page.locator("#env-nothing")
+  expect(nothing.locator("h2")).to_have_text("Pick an environment")
+  expect(nothing).to_contain_text("A row's ⋮ reaches the same actions")
+  expect(page.locator("#env-nothing-tiles .nk-tile-label")).to_have_text(["Ready", "Attention", "Newer version", "Expired"])
+  expect(page.locator("#env-kubeconfig")).to_be_hidden()
+  page.locator('#env-nothing-tiles button[data-filter="attention"]').click()
+  expect(page.locator('#env-chips [data-filter="attention"]')).to_have_attribute("aria-pressed", "true")
+
+
+def test_copy_kubeconfig_copies_the_command(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+  page.locator("#env-kubeconfig").click()
+  expect(snack(page)).to_contain_text("Command copied")
+  assert page.evaluate("navigator.clipboard.readText()") == "nereus environment kubeconfig shop-dev"
+
+
+def test_apply_a_file_copies_its_command(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+  page.locator("#shell-fab").click()
+  page.locator("#shell-fab-items .nk-fab-menu-item", has_text="Apply a file").click()
+  sheet = page.locator(".nk-sheet")
+  expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply --from-file environment.yaml")
+  sheet.locator('[data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("Command copied")
+  assert page.evaluate("navigator.clipboard.readText()") == "nereus environment apply --from-file environment.yaml"
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+def test_a_phone_reaches_the_row_s_menu(portal_page, scheme):
+  opened, expect = portal_page
+  page = navigation.environments(navigation.home(opened([], width=390, height=844, scheme=scheme, api=writable())))
+  more = page.locator('#env-rows .nk-pane-row-wrap:has(a[href="#/environments/staging"]) .nk-pane-row-more')
+  expect(more).to_be_visible()
+  box = more.bounding_box()
+  assert box["x"] + box["width"] <= 390
+  navigation.shot(page, f"environments-actions-phone-{scheme}")
+  more.click()
+  assert menu_labels(page) == ["Edit", "Extend expiry", "Events", "Delete"]
+
+
+def test_no_environments_says_what_one_is_and_points_at_the_fab(portal_page):
+  opened, expect = portal_page
+  api = {**writable(), ENV: (200, {"items": []}), "/v1/environment/workloads": (200, {"items": []})}
+  page = navigation.home(opened([], width=1440, height=900, api=api))
+  page.locator('#tabs [data-tab="environments"]:not([hidden])').click()
+  empty = page.locator("#env-empty")
+  expect(empty).to_be_visible()
+  expect(empty.locator("h2")).to_have_text("No environments yet")
+  expect(empty).to_contain_text("Create the first with the button at the bottom right")
+  expect(empty.locator("button")).to_have_count(0)
+  expect(page.locator("#shell-fab-zone")).to_be_visible()
+
+
+# Found by the Fable review of #3200.
+def test_tab_reaches_save_past_the_expiry_field_s_help(portal_page):
+  opened, expect = portal_page
+  page = opened_on(opened)
+  page.locator('#env-rows .nk-pane-row-wrap:has(a[href="#/environments/staging"]) .nk-pane-row-more').click()
+  picked(page, "Extend expiry")
+  sheet = page.locator(".nk-sheet")
+  expect(sheet.locator('[name="expires"]')).to_be_focused()
+  reached = set()
+  for _ in range(30):
+    page.keyboard.press("Tab")
+    reached.add(page.evaluate("document.activeElement && (document.activeElement.dataset.act || document.activeElement.tagName)"))
+  assert {"SUMMARY", "ok", "cancel"} <= reached
+
+
+def test_an_edit_of_an_expired_environment_saves_its_project_with_the_expiry_untouched(portal_page):
+  opened, expect = portal_page
+  gone = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+  api = writable()
+  items = [{**each, "spec": {**each["spec"], "expires": "2h"}, "status": {**each["status"], "expiresAt": gone}} if each["metadata"]["name"] == "staging" else each
+           for each in api[ENV][1]["items"]]
+  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": (200, next(each for each in items if each["metadata"]["name"] == "staging"))}
+  page = opened_on(opened, api=api)
+  page.goto(page.url.split("#")[0] + "#/environments/staging")
+  expect(page.locator("#env-name")).to_have_text("staging")
+  page.locator("#env-more").click()
+  picked(page, "Edit")
+  sheet = page.locator(".nk-sheet")
+  expect(sheet.locator(".nk-expiry-read")).to_contain_text("passed")
+  sheet.locator('[name="project"]').fill("web")
+  sheet.locator('[data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("environments/staging configured")
+  sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
+  assert sent[-1]["spec"] == {"owner": {"kind": "Project", "name": "web"}, "expires": "2h"}

@@ -147,3 +147,32 @@ def test_a_phone_s_environment_passes_neither_the_window_nor_its_cards(lists_pag
   expect(page.locator("#wl-table tbody tr")).to_have_count(4)
   expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
   baseline.assert_no_overflow(page)
+
+
+# New environment (#3201): the dialog of steps at each step, on the Split's size and the phone's.
+CREATE_SIZES = [(390, 844), (1440, 900)]
+
+
+def create_api():
+  create = load("portal_environment_create", HERE / "test_portal_environment_create_browser.py")
+  return {**environments_api(), **{key: value for key, value in create.stand().items() if key.startswith(("/v1/tenancy/", "/v1/core/"))}}
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", CREATE_SIZES)
+def test_the_new_environment_dialog_matches_its_baselines(lists_page, size, scheme):
+  opened, expect = lists_page
+  page = navigation.environments(navigation.home(opened(size, scheme, api=create_api())))
+  page.locator("#shell-fab").click()
+  page.locator("#shell-fab-items .nk-fab-menu-item", has_text="New environment").click()
+  dialog = page.locator("dialog.env-wiz")
+  expect(dialog.locator('[data-org="org-acme"]')).to_be_visible()
+  baseline.matches(page, name_of("environments-create-project", size, scheme))
+  dialog.locator('[data-org="org-acme"]').click()
+  dialog.locator('[data-project="p-shop"]').click()
+  page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
+  baseline.matches(page, name_of("environments-create-project-chosen", size, scheme))
+  for step in ("details", "expiry", "review"):
+    dialog.locator('[data-act="next"]').click()
+    page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
+    baseline.matches(page, name_of(f"environments-create-{step}", size, scheme))

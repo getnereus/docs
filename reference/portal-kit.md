@@ -27,6 +27,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Menu | `.nk-menu` (#3153, Material 3 Expressive): `.nk-menu-group` boxes of `.nk-menu-item` entries, the destructive ones last in red (`data-danger`), `aria-checked` for a radio. Drawn by `menu(anchor, groups)` of `actions.js` |
 | Dialog | `.nk-dialog` (#3153): the delete confirmation, a modal `<dialog role="alertdialog">`: `.nk-dialog-icon`, `.nk-dialog-title`, `.nk-dialog-text`, the command as a `.nk-term`, and `.nk-dialog-actions` with Cancel beside `.nk-button[data-variant="filled"][data-tone="error"]`. Drawn by `confirm(anchor, spec)` of `actions.js` |
 | Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with `.nk-sheet-runs`, and `.nk-sheet-actions`. Drawn by `sheet(anchor, options)` |
+| Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js` |
 | Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
 | Terminal | `.nk-term` (#3153): the decks' palette, dark in either scheme: `.nk-term-bar` (three dots, `.nk-term-where`, `.nk-term-copy`, "Copied" for 2 s with `data-done`) over a `pre` of `.nk-term-prompt`, `-cli`, `-group`, `-verb`, `-name` and `-opt`. Drawn by `terminal(doc, command)` |
 
@@ -290,6 +291,28 @@ const saved = await sheet(more, {
   save: () => owner.value.trim() !== "",
 });
 ```
+
+A sheet's fields come from the kit. `checked(body)` marks each empty required field, focuses the first and answers `false`, so Save refuses:
+
+```js
+const { field, legend, checked } = await import(this.actionKit);
+const project = field(document, { name: "project", label: "Project", value: "core", required: true });
+body.append(legend(document), project);
+await sheet(more, { title: "Edit core-1", body, save: () => checked(body) });
+```
+
+A screen's own large dialog, such as Environments' New environment (#3201), takes `modal(anchor, build)`, the sheet's modal. `build(box, close)` fills the `<dialog>` and returns what takes the focus first; it resolves with what `close` was given:
+
+```js
+const name = await modal(fab, (box, close) => {
+  box.className = "env-wiz";
+  box.append(steps, pane, footer);
+  create.addEventListener("click", () => close("core-1"));
+  return first;
+});
+```
+
+A delete that takes other things along passes `typeName: true` to `confirm`: the red button wakes only once the name is typed.
 
 `snack(anchor, words, {action, timeout})` shows one snackbar at a time and resolves with the action's label (`"Undo"`) or `null`.
 

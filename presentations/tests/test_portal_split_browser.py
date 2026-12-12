@@ -77,9 +77,10 @@ def test_a_computer_opens_the_list_with_its_first_item_chosen_and_close_leaves_n
   # Close: nothing chosen. The item's pane says so, with the list's numbers; the route is the list's.
   page.locator("#env-close").click()
   expect(page.locator("#env-nothing")).to_be_visible()
-  expect(page.locator("#env-nothing h2")).to_have_text("No environment chosen")
-  expect(page.locator("#env-nothing-tiles .nk-tile-label")).to_have_text(["All", "Attention", "Ready"])
-  expect(page.locator("#env-nothing-tiles .nk-tile-value")).to_have_text(["4", "2", "2"])
+  # #3200: the pane asks to pick one, and its counts are Ready, Attention, a newer Kubernetes and Expired.
+  expect(page.locator("#env-nothing h2")).to_have_text("Pick an environment")
+  expect(page.locator("#env-nothing-tiles .nk-tile-label")).to_have_text(["Ready", "Attention", "Newer version", "Expired"])
+  expect(page.locator("#env-nothing-tiles .nk-tile-value")).to_have_text(["2", "2", "1", "0"])
   expect(page.locator("#env-head")).to_be_hidden()
   expect(page.locator("#env-body")).to_be_hidden()
   expect(chosen(page)).to_have_count(0)
@@ -297,5 +298,5 @@ def test_the_split_speaks_portuguese(portal_page):
   expect(page.locator("#env-find")).to_have_attribute("placeholder", "Filtrar ambientes")
   expect(page.locator("#env-facts dt")).to_have_text(["Nereid", "Kubernetes", "Nodes prontos", "Workloads", "Suporte até"])
   page.locator("#env-close").click()
-  expect(page.locator("#env-nothing h2")).to_have_text("Nenhum ambiente escolhido")
-  expect(page.locator("#env-nothing-tiles .nk-tile-label")).to_have_text(["Todos", "Atenção", "Prontos"])
+  expect(page.locator("#env-nothing h2")).to_have_text("Escolha um ambiente")
+  expect(page.locator("#env-nothing-tiles .nk-tile-label")).to_have_text(["Prontos", "Atenção", "Versão mais nova", "Expirados"])

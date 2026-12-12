@@ -60,6 +60,18 @@ FIXTURE = """customElements.define("nereus-acts", class extends HTMLElement {
           save: () => field.value.trim() !== "",
         }));
       },
+      purge: async (anchor) => tell("confirm:" + await kit.confirm(anchor, {
+        verb: "delete", name: "core-1", what: "The vcluster cluster and its 3 workloads go away.",
+        command: "nereus environment delete core-1", typeName: true,
+      })),
+      fields: async (anchor) => {
+        const body = document.createElement("div");
+        const name = kit.field(document, { name: "name", label: "Name", value: "core-1", readonly: true, help: "A name stays" });
+        const project = kit.field(document, { name: "project", label: "Project", value: "core", required: true, help: "Its name, or its path" });
+        const note = kit.field(document, { name: "note", label: "Note", optional: "optional: empty, nothing is noted" });
+        body.append(kit.legend(document), name, project, note);
+        tell("sheet:" + await kit.sheet(anchor, { title: "Edit core-1", body, verb: "Save", save: () => kit.checked(body) }));
+      },
       snack: async (anchor) => tell("snack:" + await kit.snack(anchor, kit.doneText("Environment", "delete"), { action: "Undo", timeout: 60000 })),
       brief: async (anchor) => tell("snack:" + await kit.snack(anchor, "Kubeconfig copied", { timeout: 300 })),
       term: () => root.querySelector(".place").replaceChildren(kit.terminal(document, "nereus environment delete trial-env-1702")),
@@ -248,3 +260,64 @@ def test_the_terminal_copies_the_command_as_typed_and_says_copied_for_two_second
   assert page.evaluate("navigator.clipboard.readText()") == "nereus environment delete trial-env-1702"
   expect(copy).to_have_text("Copy", timeout=3500)
   expect(copy).not_to_have_attribute("data-done", "")
+
+
+def test_a_delete_that_takes_workloads_along_waits_for_the_name_typed(portal_page):
+  """#3200: with workloads, the dialog asks to type the name; the red button wakes only on the exact name."""
+  opened, expect = portal_page
+  page = on_acts(opened)
+  page.locator("nereus-acts .purge").click()
+  dialog = page.locator("nereus-acts .nk-dialog")
+  typed = dialog.locator('.nk-field input[data-act="name"]')
+  expect(dialog.locator(".nk-field-label")).to_have_text("Type core-1 to confirm")
+  ok = dialog.locator('[data-act="ok"]')
+  expect(ok).to_be_disabled()
+  # The field holds the focus: the name is what comes next.
+  assert focused(page) == "name"
+  typed.fill("core-")
+  expect(ok).to_be_disabled()
+  typed.fill("core-1")
+  expect(ok).to_be_enabled()
+  # Enter in the field confirms once the name is right.
+  typed.press("Enter")
+  expect(dialog).to_have_count(0)
+  expect(page.locator("nereus-acts .said")).to_have_text("confirm:true ")
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+def test_the_kit_s_fields_mark_the_required_ones_and_refuse_an_empty_one(portal_page, scheme):
+  """#3200, the kit's .nk-field (ADR 0038's amendment, for #3154 and #3155): a red asterisk after a required label, one
+  "* required" legend, the optional ones saying why; an empty required field gets a 2 px red border and its message, and
+  Save keeps the sheet open with the focus on it. A field is white (surface-container-lowest); a read-only one is
+  transparent with a dashed border."""
+  opened, expect = portal_page
+  page = on_acts(opened, scheme=scheme)
+  page.locator("nereus-acts .fields").click()
+  sheet = page.locator("nereus-acts .nk-sheet")
+  expect(sheet.locator(".nk-field-legend")).to_have_text("* required")
+  expect(sheet.locator(".nk-field[data-required] .nk-field-label")).to_have_text("Project")
+  star = page.evaluate("getComputedStyle(document.querySelector('nereus-acts').shadowRoot.querySelector('.nk-field[data-required] .nk-field-label'), '::after').content")
+  assert star == '"*"'
+  expect(sheet.locator('.nk-field:has([name="note"]) .nk-field-optional')).to_have_text("optional: empty, nothing is noted")
+  read_only = sheet.locator('[name="name"]')
+  assert read_only.evaluate("el => getComputedStyle(el).borderStyle") == "dashed"
+  assert read_only.evaluate("el => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
+  project = sheet.locator('[name="project"]')
+  lowest = project.evaluate("el => getComputedStyle(el).getPropertyValue('--nk-field-bg').trim()")
+  assert lowest
+  project.fill("")
+  sheet.locator('[data-act="ok"]').click()
+  expect(sheet).to_be_visible()
+  field = sheet.locator('.nk-field:has([name="project"])')
+  expect(field).to_have_attribute("data-invalid", "")
+  expect(field.locator(".nk-field-error")).to_have_text("Project is required.")
+  assert project.evaluate("el => getComputedStyle(el).borderTopWidth") == "2px"
+  assert focused(page) == "nk-field-input"
+  expect(project).to_have_attribute("aria-invalid", "true")
+  still(page)
+  navigation.shot(page, f"actions-fields-{scheme}")
+  # Typed again, it is mended at once; Save closes.
+  project.fill("portal")
+  expect(field).not_to_have_attribute("data-invalid", "")
+  sheet.locator('[data-act="ok"]').click()
+  expect(page.locator("nereus-acts .said")).to_have_text("sheet:true ")

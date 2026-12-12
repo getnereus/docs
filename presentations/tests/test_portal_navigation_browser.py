@@ -109,6 +109,7 @@ class Stand:
     answers = [status or (200, STATUS)]
     self.answers = answers
     self.asked = []
+    self.bodies = []
     # A Nereid's screen (#2176): GET /v1/status/<reef>/<nereid>?range=<range>, by "<reef>/<nereid>"; 404 for any other.
     self.details = dict(detail or {})
     # The Environments (#2304): GET /v1/environment/environments and /v1/environment/workloads, by path; 404 without.
@@ -177,14 +178,17 @@ class Stand:
 
       # A write the stand answers (#2952: the profile's Devices tab removes a device and sends it a test), by "<METHOD> <path>".
       def written(self):
-        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        data = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         path = self.path.split("?")[0]
         key = f"{self.command} {path}"
         stand.asked.append(key)
+        # What was sent (#3200: the Environments' PUT), by "<METHOD> <path>".
+        stand.bodies.append((key, json.loads(data) if data else None))
         code, body = stand.api.get(key, (404, {}))
         self.secure(code, "application/json", json.dumps(body).encode())
 
       do_POST = written
+      do_PUT = written
       do_DELETE = written
 
     self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -246,7 +250,7 @@ def portal_page():
     yield opened, sync_api.expect
     for page, errors, outside in checks:
       assert page.evaluate("window.__csp") == []
-      assert errors == [] and outside == []
+      assert errors == [] and outside == [], (errors, outside)
     browser.close()
   for stand in stands:
     stand.close()
@@ -2562,9 +2566,9 @@ def test_the_desktop_row_opens_its_environment_beside_the_list_and_the_url_follo
   page = desk(opened)
   link = page.locator("#env-good a.nk-pane-row", has_text="staging")
   assert link.get_attribute("href") == "#/environments/staging"
-  # The whole row is the target, not only the name.
+  # The whole row is the target, not only the name, up to its ⋮ at the end (#3200).
   cell = link.bounding_box()
-  page.mouse.click(cell["x"] + cell["width"] - 12, cell["y"] + cell["height"] / 2)
+  page.mouse.click(cell["x"] + cell["width"] - 60, cell["y"] + cell["height"] / 2)
   expect(page).to_have_url(re.compile(r"#/environments/staging$"))
   expect(page.locator("#env-name")).to_have_text("staging")
   expect(page.locator("#env-list")).to_be_visible()
@@ -2629,7 +2633,7 @@ def test_the_desktop_says_live_in_the_status_bar_and_manual_s_changes_at_the_bot
   expect(page.locator("#env-pending")).to_have_text("Refresh")
   live, listing = box(page, "#env-live"), box(page, "#env-list")
   assert listing["x"] <= live["x"] and live["x"] + live["width"] <= listing["x"] + listing["width"] + 1
-  assert live["y"] >= box(page, "#env-good .nk-pane-row:last-child")["y"]
+  assert live["y"] >= box(page, "#env-good .nk-pane-row-wrap:last-child .nk-pane-row")["y"]
   page.stand.api["/v1/environment/environments"] = (200, {"items": [environment("pr-2300", "Pending")]})
   page.locator("#env-refresh").click()
   expect(page.locator("#env-pending")).to_contain_text("changes")
