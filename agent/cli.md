@@ -172,7 +172,7 @@ nereus config set check_interval 24h
 | `-g` | `--generate-file`, `--registry` |
 | `-H` | `--hostname`, `--thermometer` |
 | `-I` | `--invitation-expires` |
-| `-i` | `--image`, `--installation`, `--interval` |
+| `-i` | `--image`, `--installation`, `--interval`, `--whoami` |
 | `-j` | `--project` |
 | `-k` | `--key`, `--kind`, `--kinds`, `--vkey` |
 | `-l` | `--deletion-policy`, `--local` |
@@ -182,7 +182,7 @@ nereus config set check_interval 24h
 | `-n` | `--name`, `--nameservers`, `--namespace`, `--naming-override`, `--nereid` |
 | `-N` | `--display-name`, `--installation-name`, `--nameservers-from`, `--no-wake` |
 | `-O` | `--off`, `--once`, `--orange`, `--org`, `--organization` |
-| `-p` | `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--profile`, `--purge-unused` |
+| `-p` | `--as-person`, `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--profile`, `--purge-unused` |
 | `-P` | `--ingress-port`, `--path`, `--publish` |
 | `-q` | `--questions`, `--queue` |
 | `-r` | `--reason`, `--red`, `--reef`, `--refresh`, `--region`, `--remove`, `--replace`, `--repository`, `--role`, `--room`, `--rule`, `--runs` |
