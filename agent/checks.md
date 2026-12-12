@@ -34,6 +34,14 @@ Run what `scripts/checks/which` prints (#1378), all locally:
   dry run: nothing run, pushed or merged
   ```
 
+- **The merge queue: a label, not a message** (owner, 2026-12-12, #2274): after its Fable and security reviews, a branch's author opens its pull request and adds the label `merge-queue` (the body says the reviews ran); that is the whole hand-over to the integrator. The label is the authority to run the branch's make targets on the integrator's machine and to merge it: it counts only when someone with write access to the repository added it, and a push after it takes the pull request out of the queue (its new head was not reviewed): the push counts from the time GitHub received it (the repository's activity), never from a commit's date, and the batch gets each branch with the head the queue read (`--expect`), so a push in between makes it leave the batch. A fork's pull request or one onto another base than `main` never enters it. `scripts/merge/queue run` (one round) or `scripts/merge/queue watch` (a round every 2 minutes, run by the integrator's session) takes the lock `merge-queue`, then the queued pull requests up to its cap in the order they were labelled, drafts aside, through one `scripts/merge/batch`. The cap starts at 2, grows by one after a green batch up to 5 and halves after a red one. A red batch of several keeps them queued for a smaller one; red alone, a branch that left the batch or a batch that waits for the owner's word takes the pull request out of the queue (the label removed, a comment with the failure lines): fix it and add the label again. Any other end of the batch (main moved, a merge or a fetch that failed) changes nothing and stops `watch` for the integrator to look. `scripts/merge/queue status` shows the cap and the line; it and `run --dry-run` write nothing on GitHub, they only say which pull request would leave.
+
+  ```console
+  $ scripts/merge/queue run --dry-run
+  queue: 3 queued, cap 2: #3212 feat/3200-item-actions 7003bd7e, #3213 fix/3146-project-path 13302d9a
+  queue: dry run, no batch
+  ```
+
 - **The owner's standing word for the batch** (owner, 2026-12-11): `make scene` and `make scene-idp` run in a batch of `scripts/merge/batch` without asking; any other integration scene a batch needs waits for the owner, and the batch merges nothing (exit 3). When the owner, in the session that runs the batch, chooses to run it without them, `--owner-skips` skips them and names them in the run and in each PR's Checks section (#3185). Removing this line revokes the word.
 
 - **Markdown files only:** `make docs-build` alone (owner, 2026-11-23: no test reads them).
