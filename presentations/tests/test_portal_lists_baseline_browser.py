@@ -176,3 +176,41 @@ def test_the_new_environment_dialog_matches_its_baselines(lists_page, size, sche
     dialog.locator('[data-act="next"]').click()
     page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
     baseline.matches(page, name_of(f"environments-create-{step}", size, scheme))
+
+
+# The rest of #3154's states (#3218): nothing chosen on the Split's size (on a phone, nothing chosen is the list:
+# environments-list-390x844), no Environments on the Split's size and the phone's, and the item open on the phone (the
+# desktop's is environments-list, the Split opening the first row).
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_environments_with_nothing_chosen_match_their_baselines(lists_page, scheme):
+  opened, expect = lists_page
+  page = navigation.environments(navigation.home(opened((1440, 900), scheme, api=environments_api())))
+  expect(page.locator("#env-attention .nk-pane-row-meta").first).to_contain_text("mem 41%")
+  page.locator("#env-close").click()
+  expect(page.locator("#env-nothing h2")).to_be_visible()
+  expect(page.locator("#env-nothing h2")).to_have_text("Pick an environment")
+  expect(page.locator("#env-nothing-tiles .nk-tile-label")).to_have_count(4)
+  baseline.matches(page, name_of("environments-none-chosen", (1440, 900), scheme))
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", CREATE_SIZES)
+def test_environments_with_none_match_their_baselines(lists_page, size, scheme):
+  opened, expect = lists_page
+  api = {**environments_api(), "/v1/environment/environments": (200, {"items": []}), "/v1/environment/workloads": (200, {"items": []})}
+  page = navigation.home(opened(size, scheme, api=api))
+  page.locator('#tabs [data-tab="environments"]:not([hidden])').click()
+  expect(page.locator("#env-empty h2")).to_be_visible()
+  expect(page.locator("#env-empty h2")).to_have_text("No environments yet")
+  baseline.matches(page, name_of("environments-empty", size, scheme))
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_a_phone_s_environment_item_matches_its_baseline(lists_page, scheme):
+  opened, expect = lists_page
+  page = navigation.environments(navigation.home(opened((390, 844), scheme, api=environments_api())))
+  page.locator("#env-attention a.nk-pane-row", has_text="shop-dev").click()
+  expect(page.locator("#wl-table tbody tr")).to_have_count(4)
+  expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
+  page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
+  baseline.matches(page, name_of("environments-item", (390, 844), scheme))
