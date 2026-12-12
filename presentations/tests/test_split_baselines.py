@@ -20,6 +20,7 @@ SCREENS = {
   f"{PORTAL}#status": ["nereids-home"],  # test_portal_lists_baseline_browser.py
   f"{PORTAL}#environments": ["environments-list"],  # test_portal_lists_baseline_browser.py
   f"{PORTAL}#settings": ["settings-general"],  # test_settings_baseline_browser.py
+  f"{PORTAL}#organizations": ["organizations-list"],  # test_organizations_browser.py
   f"{PORTAL}#workload": "one workload of an Environment, a single pane with no list of its own: Environments' baseline holds its frame",
   "controllers/openfga/ui/approvals.js": ["approvals-decide"],  # test_approvals_baseline_browser.py, test_approvals_desktop_browser.py
   "controllers/leagore/ui/drive.js": ["presentations-sessions"],  # test_presentations_baseline_browser.py
@@ -57,6 +58,7 @@ ITEMS_ON_A_PHONE = {
   f"{PORTAL}#status": "test_portal_lists_baseline_browser.py::test_a_nereid_s_screen_matches_its_baseline",
   f"{PORTAL}#environments": "test_portal_lists_baseline_browser.py::test_a_phone_s_environment_passes_neither_the_window_nor_its_cards",
   f"{PORTAL}#settings": "test_settings_baseline_browser.py::test_a_phone_s_setting_passes_neither_the_window_nor_its_cards",
+  f"{PORTAL}#organizations": "test_organizations_browser.py::test_a_project_shows_its_teams_their_members_and_pending_invitations_never_an_email",
   f"{PORTAL}#workload": "one workload of an Environment, a single pane with no list of its own and no baseline",
   "controllers/openfga/ui/approvals.js": "test_approvals_baseline_browser.py::test_a_phone_s_request_passes_neither_the_window_nor_its_cards",
   "controllers/leagore/ui/drive.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",
