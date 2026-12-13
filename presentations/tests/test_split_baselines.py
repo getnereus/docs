@@ -97,3 +97,37 @@ def test_every_screen_on_the_split_opens_an_item_on_a_phone_and_checks_it():
     function = function_of(test_file, name)
     assert function is not None, f"{screen}: no {name} in {test_file}"
     assert called(function) & CHECKS, f"{screen}: {name} checks nothing with assert_no_overflow"
+
+
+def test_the_browser_of_the_baselines_draws_each_frame_whole():
+  """#3277: the browser every baseline is taken in starts with RASTER, whichever channel it comes from. Without it Chrome
+  paints only the piece of a tile that changed over what the tile held, so the edge pixels of a shape near that piece
+  depend on which focus rings got a frame of their own on the keyboard's path, and that is the machine's load."""
+  loader = importlib.machinery.SourceFileLoader("portal_navigation", str(HERE / "test_portal_navigation_browser.py"))
+  navigation = importlib.util.module_from_spec(importlib.util.spec_from_loader("portal_navigation", loader))
+  loader.exec_module(navigation)
+  launches = []
+
+  class Chromium:
+    def launch(self, **options):
+      launches.append(options)
+      if options.get("channel") is None:
+        raise RuntimeError("no headless shell")
+      return "browser"
+
+  class Playwright:
+    chromium = Chromium()
+
+  assert navigation.chromium(Playwright()) == "browser"
+  assert [launch.get("channel") for launch in launches] == [None, "chrome"]
+  assert all(navigation.RASTER in launch.get("args", []) for launch in launches)
+  assert navigation.RASTER == "--disable-partial-raster"
+
+
+def test_the_comparison_waits_for_the_portal_s_menu():
+  """#3277: matches() waits for the mark app.js puts on the menu once the reefs' screens are in, so no picture is taken
+  of a portal with no menu and no FAB yet."""
+  text = (HERE / "test_approvals_baseline_browser.py").read_text()
+  assert "page.wait_for_function(FRAMED)" in ast.get_source_segment(text, function_of("test_approvals_baseline_browser.py", "matches"))
+  assert 'menu.hasAttribute("data-ready")' in text
+  assert 'setAttribute("data-ready", "")' in (REPO / "controllers/nereus-portal/static/app.js").read_text()

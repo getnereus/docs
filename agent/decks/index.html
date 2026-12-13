@@ -8274,6 +8274,7 @@
 <li><strong>A failure:</strong> prints the baseline, the actual image (<code>&lt;name&gt;.actual.png</code>) and a diff image (<code>&lt;name&gt;.diff.png</code>, the changed pixels in red over the faded baseline), both written next to the baseline and ignored by git.</li>
 <li><strong>An intended visual change</strong> updates the baselines in the same PR: run <code>NEREUS_UPDATE_BASELINES=1 make deck-test</code> (or only that test file, with the same variable), look at the new PNGs, commit them and say so in the PR. A new baseline only comes in a PR that says so.</li>
 <li><strong>One machine:</strong> the fonts are the machine's <code>system-ui</code> (the portal loads no web font, and the stand aborts any request to another origin), so a baseline written on another machine or Chrome version can differ: write and compare them on the same machine.</li>
+<li><strong>Each frame drawn whole</strong> (#3277): the browser of the baselines starts with <code>--disable-partial-raster</code> (<code>chromium</code> in <code>tests/test_portal_navigation_browser.py</code>). Without it Chrome repaints only the piece of a tile that changed, and the edge pixels of a shape beside it follow the machine's load: a picture that differs by a few pixels on a busy machine is this, never a reason to raise the tolerance.</li>
 </ol>
 <h2 id="check-and-deliver">Check and deliver<a class="headerlink" href="#check-and-deliver" title="Permanent link">&para;</a></h2>
 <ol>

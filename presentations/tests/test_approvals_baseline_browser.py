@@ -216,6 +216,14 @@ SHEETS = """() => {
 }"""
 
 
+# True once the portal's menu is laid out (app.js marks it data-ready, #2943), or when the page shows no menu at all: a
+# screen before the sign-in or the onboarding, where the menu is not rendered and never gets the mark.
+FRAMED = """() => {
+  const menu = document.getElementById("tabs");
+  return !menu || menu.hasAttribute("data-ready") || !menu.checkVisibility();
+}"""
+
+
 # On a phone, every piece of the screen fits (#3037). OVERFLOW names each visible element, in the page and in its open
 # shadow roots, that passes the window's edges or its card's edges, unless a sideways box inside the window holds it, and
 # each sideways box inside a card that hides columns but stops inside the card's padding: a cut there reads as a clipped
@@ -425,6 +433,9 @@ def matches(page, name):
   # Settle: every stylesheet a screen links in its shadow root (a picture taken before one loads shows the bare markup,
   # #2954), the web fonts (none today, system-ui), then two frames so the last render is painted.
   page.evaluate(SHEETS)
+  # The portal's own frame (#3277): its menu and its FAB come with the reefs' screens, a request of their own that a busy
+  # machine answers after the screen under test is drawn; app.js marks the menu once both are laid out.
+  page.wait_for_function(FRAMED)
   page.evaluate("document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))")
   # A phone's picture is also checked for a piece wider than the window or its card (#3037).
   if page.viewport_size["width"] < 600:

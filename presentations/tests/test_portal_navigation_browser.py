@@ -199,11 +199,18 @@ class Stand:
     self.server.shutdown()
 
 
+# Each frame drawn whole (#3277). By default Chrome repaints only the piece of a tile that changed, over what the tile held:
+# the edge pixels of a shape near that piece (an avatar at a fraction of a pixel, a card's corner) then depend on which
+# changes got a frame of their own, a focus ring on the keyboard's path or a step of the first load, and that follows the
+# machine's load. The Project at 1280 px, 40 runs: 23 different pictures, 6 of them past the tolerance; with this, 1.
+RASTER = "--disable-partial-raster"
+
+
 def chromium(playwright):
   failures = []
   for channel in (None, "chrome"):
     try:
-      return playwright.chromium.launch(channel=channel)
+      return playwright.chromium.launch(channel=channel, args=[RASTER])
     except Exception as error:
       failures.append(str(error).splitlines()[0])
   pytest.skip("no headless browser: run `uvx playwright install chromium-headless-shell` or install Chrome\n" + "\n".join(failures))
