@@ -221,6 +221,21 @@ def test_a_phone_reaches_the_row_s_menu(portal_page, scheme):
   assert menu_labels(page) == ["Edit", "Extend expiry", "Events", "Delete"]
 
 
+def test_a_phone_s_snackbar_keeps_its_text_on_one_line(portal_page):
+  """#3243: on Environments the snackbar lands in the document, under app.css's full-width button; its close keeps its own
+  size, so "billing-dev deleted" reads on one line instead of one letter per line."""
+  opened, expect = portal_page
+  page = navigation.environments(navigation.home(opened([], width=390, height=844, api=writable())))
+  page.locator('#env-rows .nk-pane-row-wrap:has(a[href="#/environments/billing-dev"]) .nk-pane-row-more').click()
+  picked(page, "Delete")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("billing-dev deleted")
+  bar = snack(page).bounding_box()
+  close = snack(page).locator(".nk-snack-close").bounding_box()
+  assert bar["height"] <= 56, bar
+  assert close["width"] <= 48, close
+
+
 def test_no_environments_says_what_one_is_and_points_at_the_fab(portal_page):
   opened, expect = portal_page
   api = {**writable(), ENV: (200, {"items": []}), "/v1/environment/workloads": (200, {"items": []})}
