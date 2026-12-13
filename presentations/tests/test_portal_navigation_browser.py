@@ -1574,7 +1574,7 @@ def test_without_the_environment_reef_there_is_no_environments_destination(porta
 @pytest.mark.parametrize("scheme", ["dark", "light"])
 def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal_page, scheme):
   """#2945 (the Split frame; the Nereids skeleton of #2874 before it): the screen's name in the top bar, the summary in one
-  line with the refresh, the filter field always there, the chips with counts (All, Attention, Ready, Expired), two groups,
+  line with the refresh, the filter field always there, the chips with counts (Live, Attention, Ready, Expired), two groups,
   each row with its state and one line."""
   opened, expect = portal_page
   page = environments(home(opened([], width=360, scheme=scheme, api=desktop_api(ENVIRONMENTS))))
@@ -1589,7 +1589,8 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   expect(page.locator("#env-counts, #env-mode, #env-up, #env-deleting, #env-table, #env-count-chips, #env-summary-checked")).to_have_count(0)
   expect(page.locator("#env-list .nk-pane-head .nk-chips")).to_be_visible()
   expect(page.locator("#env-chips [data-filter]")).to_have_count(4)
-  expect(page.locator('#env-chips [data-filter="all"]')).to_contain_text("All")
+  # The first chip counts the live Environments, the expired apart under Expired, so it is named Live, never All (#3254).
+  expect(page.locator('#env-chips [data-filter="all"]')).to_contain_text("Live")
   expect(page.locator('#env-chips [data-filter="attention"]')).to_contain_text("Attention")
   expect(page.locator('#env-chips [data-filter="ready"]')).to_contain_text("Ready")
   expect(page.locator('#env-chips [data-filter="expired"]')).to_contain_text("Expired")
@@ -2587,6 +2588,22 @@ def box(page, selector):
   return page.locator(selector).first.bounding_box()
 
 
+def in_reading_order(boxes, rows):
+  """Each box follows the one before it in reading order (to its right on the same row, or on a row below), over at most
+  `rows` rows; a row is the boxes whose middles sit within 4 px."""
+  middles = [each["y"] + each["height"] / 2 for each in boxes]
+  lines = 1
+  for before, after, middle_before, middle_after in zip(boxes, boxes[1:], middles, middles[1:]):
+    if abs(middle_after - middle_before) < 4:
+      if after["x"] <= before["x"]:
+        return False
+    elif middle_after > middle_before:
+      lines += 1
+    else:
+      return False
+  return lines <= rows
+
+
 def chosen(page):
   return page.locator('#env-rows [aria-current="true"]').evaluate_all("links => links.map((a) => a.getAttribute('href'))")
 
@@ -2700,14 +2717,13 @@ def test_the_desktop_top_bar_has_the_wall_and_the_summary_the_refresh(portal_pag
 
 def test_the_desktop_list_s_head_has_the_summary_the_filter_field_and_the_chips_with_counts(portal_page):
   """#2945: the list's head, top to bottom: the one-line summary, the filter field (always there; a round search at the end
-  of the chips' line before it) and the chips, on one line."""
+  of the chips' line before it) and the chips, in reading order. The list is 340 px on every desktop, so the chips may wrap
+  to a second row (owner, 2026-12-13, #3254: "Live" in place of "All" left them 3 px short of one row; pt-BR wrapped before)."""
   opened, expect = portal_page
   page = desk(opened)
   wanted = ['#env-chips [data-filter="all"]', '#env-chips [data-filter="attention"]', '#env-chips [data-filter="ready"]', '#env-chips [data-filter="expired"]']
   boxes = [box(page, each) for each in wanted]
-  middles = [each["y"] + each["height"] / 2 for each in boxes]
-  assert max(middles) - min(middles) < 4, middles
-  assert [each["x"] for each in boxes] == sorted(each["x"] for each in boxes)
+  assert in_reading_order(boxes, rows=2), boxes
   assert box(page, "#env-summary")["y"] < box(page, "#env-find")["y"] < boxes[0]["y"]
   expect(page.locator("#env-list .nk-icon-button, #env-list .nk-search")).to_have_count(0)
   expect(page.locator("#env-chips [data-filter] .nk-chip-count")).to_have_text(["5", "3", "2", "0"])
@@ -2752,7 +2768,8 @@ def test_the_desktop_keeps_the_expired_ones_behind_their_chip_and_dims_them(port
   expect(page.locator("#env-fold")).to_have_count(0)
   chip = page.locator('#env-chips [data-filter="expired"]')
   expect(chip).to_have_text("Expired2")
-  assert box(page, '#env-chips [data-filter="expired"]')["x"] > box(page, '#env-chips [data-filter="ready"]')["x"]
+  # After Ready in reading order: beside it, or first on the chips' second row (#3254).
+  assert in_reading_order([box(page, '#env-chips [data-filter="ready"]'), box(page, '#env-chips [data-filter="expired"]')], rows=2)
   chip.click()
   expect(names).to_have_text(["demo", "trial-ana"])
   expect(page.locator("#env-expired .nk-pane-row[data-dim]")).to_have_count(2)
