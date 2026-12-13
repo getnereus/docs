@@ -315,3 +315,29 @@ def test_a_cleared_name_stays_cleared_and_a_mandate_keeps_the_focus(portal_page)
   expect(local).to_be_focused()
   expect(dialog.locator('input[name="name"]')).to_have_value("")
   expect(next_button(dialog)).to_be_disabled()
+
+
+# #3256: the current marker is the primary fill with no ring, the expiry field is about 16ch wide and takes any positive
+# span, the Review's command spans its cards and its pane shows no focus ring, Region says where it runs.
+def test_the_dialog_s_marker_expiry_field_review_and_region(portal_page):
+  opened, expect = portal_page
+  page = desktop(opened)
+  dialog = to_expiry(page, expect)
+  current = dialog.locator('.env-track [data-st="cur"] .env-track-dot')
+  assert current.evaluate("dot => getComputedStyle(dot).boxShadow") == "none"
+  label = dialog.locator('.env-track [data-st="cur"] .env-track-t')
+  assert label.evaluate("t => getComputedStyle(t).color") == current.evaluate("dot => getComputedStyle(dot).backgroundColor")
+  expect(dialog.locator(".env-wiz-lead")).to_contain_text("extended later from the item's menu.")
+  expires = dialog.locator('input[name="expires"]')
+  assert expires.bounding_box()["width"] <= 200
+  expires.fill("3m")
+  expect(dialog.locator(".nk-expiry-read")).to_contain_text("--expires 3m")
+  expect(next_button(dialog)).to_be_enabled()
+  next_button(dialog).click()
+  expect(dialog.locator(".nk-term pre")).to_contain_text("--expires 3m")
+  expect(dialog.locator(".env-rv-card").nth(1)).to_contain_text("Where the Nereid runs")
+  term, cards = dialog.locator(".nk-term").bounding_box(), dialog.locator(".env-rv-cards").bounding_box()
+  assert term["x"] == cards["x"] and term["width"] <= cards["width"]
+  pane = dialog.locator(".env-wiz-pane")
+  expect(pane).to_be_focused()
+  assert pane.evaluate("p => getComputedStyle(p).outlineStyle") == "none"
