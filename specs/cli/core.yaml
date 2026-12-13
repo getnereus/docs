@@ -199,7 +199,7 @@ slides:
     notes: |-
       **`init` checks Docker, k3d and Helm first**, then creates or reuses the local registry and the k3d cluster, and runs two `helm upgrade --install`s: `kinds` (the chart `nereus-reefs`) and `nereus` (the Nereus API and the profile core, with the tenancy Reef). Between them, `images` checks that the registry holds every image the release names, and stops with `fix: make nereids` when one is missing, before anything changes (#2062). `installation` reads back the installation's identity.
 
-      **Each step prints its time, and the total is measured against the SLO** (spec 0004): 8 minutes on k3d; this run on a reused cluster was after `nereus config slo set --local 4m` ([The time SLO](../../guides/operate/slo.md)). Missing it never stops `init`; `--check-slo` fails past the tolerance.
+      **Each step prints its time, and the total is measured against the SLO** (spec 0004): 11 minutes on k3d for now (8 again once #1969 brings init under it); this run on a reused cluster was after `nereus config slo set --local 4m` ([The time SLO](../../guides/operate/slo.md)). Missing it never stops `init`; `--check-slo` fails past the tolerance.
     pt:
       topic: "init"
       message: "O core em duas releases do Helm, cada passo com o seu tempo"
@@ -207,7 +207,7 @@ slides:
       notes: |-
         **O `init` confere o Docker, o k3d e o Helm primeiro**, depois cria ou reusa o registry local e o cluster k3d, e roda dois `helm upgrade --install`: `kinds` (o chart `nereus-reefs`) e `nereus` (a API do Nereus e o profile core, com o Reef tenancy). Entre os dois, o `images` confere que o registry tem cada imagem que a release nomeia, e para com `fix: make nereids` quando falta uma, antes de mudar qualquer coisa (#2062). O `installation` lê de volta a identidade da instalação.
 
-        **Cada passo imprime o seu tempo, e o total é medido contra o SLO** (spec 0004): 8 minutos no k3d; esta execução num cluster reusado veio depois de `nereus config slo set --local 4m` ([O SLO de tempo](../../guides/operate/slo.md)). Perder o SLO nunca para o `init`; o `--check-slo` falha passada a tolerância.
+        **Cada passo imprime o seu tempo, e o total é medido contra o SLO** (spec 0004): 11 minutos no k3d por enquanto (8 de novo quando a #1969 trouxer o init para baixo disso); esta execução num cluster reusado veio depois de `nereus config slo set --local 4m` ([O SLO de tempo](../../guides/operate/slo.md)). Perder o SLO nunca para o `init`; o `--check-slo` falha passada a tolerância.
 
   - name: init-profile
     act: init
@@ -234,16 +234,14 @@ slides:
             ✓ kinds                     0.4s  release nereus-reefs revision 1
             ✓ nereus                    1.5s  release nereus revision 1, profile internal-developer-platform
             ✓ installation              0.2s  created nereus-local
-            ✓ ready                    8m21s  12 Nereids ready, slowest keycloak 2m31s  slo 108% red
+            ✓ ready                    8m21s  12 Nereids ready, slowest keycloak 2m31s  slo 78% orange
             ✓ public key                0.0s  rsa-4096, SHA256:EyQwfBvDGJkXxcWzg6k5YtiwqRPAHcsv4cvNcH3B0QM, version 1
-              total                    8m40s  slo 8m, 108% red
+              total                    8m40s  slo 11m, 78% orange
             ✓ cluster ready in context k3d-nereus-local · config in ~/.config/nereus/config.yaml · values in ~/.config/nereus/values.yaml
 
             Next steps:
 
               nereus status
-
-            ! init took 8m40s, over its time objective of 8m, within the 20% tolerance (9m36s); slowest steps: ready keycloak 2m31s, ready nereus-portal 2m15s, ready openbao 1m11s; shorten them, or raise the objective: nereus config slo set --local 9m
     dependsOn: [init]
     notes: |-
       **`init` runs no step of the profile itself** (ADR 0014, profiles): the value `profile` makes the chart `nereus` run thetis, the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order. The step `ready` waits until each Nereid is Ready; `public key` prints the fingerprint of the secrets Reef's key.
@@ -1282,20 +1280,20 @@ slides:
           run: "nereus config slo show"
           output: |-
             SETTING    VALUE  SOURCE
-            local      8m     default
+            local      11m    default
             cloud      20m    default
             yellow     50%    default
             orange     75%    default
             red        100%   default
             tolerance  20%    default
     notes: |-
-      **The service level objective of `init`** (SLO, spec 0004): 8 minutes on k3d, 20 on a cloud (recorded, not checked yet). `yellow`, `orange` and `red` are the shares of the objective where the clock changes colour; `tolerance` is how far past it `init --check-slo` still passes. The cluster may override them in one `ServiceLevelObjective` object in `nereus-system`.
+      **The service level objective of `init`** (SLO, spec 0004): 11 minutes on k3d for now (#1969), 20 on a cloud (recorded, not checked yet). `yellow`, `orange` and `red` are the shares of the objective where the clock changes colour; `tolerance` is how far past it `init --check-slo` still passes. The cluster may override them in one `ServiceLevelObjective` object in `nereus-system`.
     pt:
       topic: "config slo show"
       message: "O SLO do init, do cluster ou o seu padrão"
       accent: "do cluster ou o seu padrão"
       notes: |-
-        **O objetivo de nível de serviço do `init`** (SLO, spec 0004): 8 minutos no k3d, 20 numa nuvem (gravado, ainda não conferido). `yellow`, `orange` e `red` são as frações do objetivo em que o relógio muda de cor; `tolerance` é quanto além dele o `init --check-slo` ainda passa. O cluster pode sobrescrevê-los num objeto `ServiceLevelObjective` em `nereus-system`.
+        **O objetivo de nível de serviço do `init`** (SLO, spec 0004): 11 minutos no k3d por enquanto (#1969), 20 numa nuvem (gravado, ainda não conferido). `yellow`, `orange` e `red` são as frações do objetivo em que o relógio muda de cor; `tolerance` é quanto além dele o `init --check-slo` ainda passa. O cluster pode sobrescrevê-los num objeto `ServiceLevelObjective` em `nereus-system`.
 
   - name: slo-set
     act: config

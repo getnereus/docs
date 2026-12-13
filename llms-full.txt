@@ -126,7 +126,7 @@ It prints the settings table, then one line per step with its time: the prerequi
 - Core: the kinds of the [model](https://docs.getnereus.dev/concepts/model/), the [Nereus API](https://docs.getnereus.dev/concepts/nereus-api/) and the tenancy Reef; no Nereid yet.
 - The installation's identity: its name and a random id, which the first `init` also writes into the settings file, so a cluster recreated from it is the same installation.
 - `~/.config/nereus/values.yaml`: the values `init` passed to Helm, to run the same install by hand.
-- The total time, measured against the SLO: 8 minutes on k3d.
+- The total time, measured against the SLO: 11 minutes on k3d for now (#1969).
 
 ## Next
 
@@ -1289,7 +1289,7 @@ When the registry lacks an image at the CLI's version (`make cli` ran again afte
 
 ``` { .text .output title="output" }
 ✗ images                    0.0s
-  total                     0.0s  slo 8m, 0% green
+  total                     0.0s  slo 11m, 0% green
 ✗ 2 images the release names are not in their registry: nereus-api, thetis
   nereus-api  localhost:5111/nereus-api:0.1.41.dev146
   thetis      localhost:5111/thetis-controller:0.1.41.dev146
@@ -1313,7 +1313,7 @@ The output below is what `test/scene-core-upgrade` prints on its cluster, profil
 ✓ nereus         3.3s  release nereus revision 2, profile reference, images localhost:5111 at 0.1.41.dev129-nereus-scn-2031-9bab4b-next
 ✓ installation   0.3s  kept nereus-scn-2031-9bab4b
 ✗ ready         1m32s
-  total         1m37s  slo 8m, 20% green
+  total         1m37s  slo 11m, 14% green
 ✗ the cluster's Nereids keep their images: thetis does not change an image that is already there
   reference-secrets  localhost:5111/reference-secrets-controller@sha256:0de294bd2444 → @sha256:780a0ec273e5
   fix                nereus nereid apply reference-secrets --reef secrets --image localhost:5111/reference-secrets-controller@sha256:780a0ec273e5ca09d10175bb3835eb75e899fbc34f2718c5a795bd8e79b71a93
@@ -1358,7 +1358,7 @@ Run each `fix` line init printed, as in steps 2 and 3. thetis's next pass finds 
 
 Source: https://docs.getnereus.dev/guides/operate/slo.md
 
-See and change the time objective `nereus init` is measured against: 8 minutes on k3d, 20 on a cloud, by default ([spec 0004](https://docs.getnereus.dev/specs/0004-init-time-slo/)).
+See and change the time objective `nereus init` is measured against: 11 minutes on k3d (provisional, owner, 2026-12-13, back to 8 once #1969 brings init under it), 20 on a cloud, by default ([spec 0004](https://docs.getnereus.dev/specs/0004-init-time-slo/)).
 
 ## Before you start
 
@@ -1376,7 +1376,7 @@ nereus config slo show
 
 ``` { .text .output title="output" }
 SETTING    VALUE  SOURCE
-local      8m     default
+local      11m    default
 cloud      20m    default
 yellow     50%    default
 orange     75%    default
@@ -12107,7 +12107,7 @@ Words of ADR 0027 (teams, roles and Users).
 | #NoEstimates | No sizing: forecasts from what was delivered (#95). |
 | Fitness function | An automated check that a quality of the architecture holds, from [*Building Evolutionary Architectures*](https://evolutionaryarchitecture.com/) (Ford, Parsons, Kua) (#50): `init --check-slo` in the scene fails CI when `init` misses its SLO by more than the tolerance (#141); the swap step fails it when swapping a Nereid changes a command (#124). |
 | Installation | One platform with its own identity: a name and an id that never change and an alias that may, in the `Installation` object the first `nereus init` creates; undercloud and overcloud are one installation (spec 0006). |
-| SLO (service level objective) | A target a quality must meet ([Google SRE book](https://sre.google/sre-book/service-level-objectives/)); the first is the time `nereus init` may take: 8 minutes on k3d, 20 on a cloud, in the `ServiceLevelObjective` object with defaults in code (spec 0004, provisional). |
+| SLO (service level objective) | A target a quality must meet ([Google SRE book](https://sre.google/sre-book/service-level-objectives/)); the first is the time `nereus init` may take: 11 minutes on k3d for now (#1969), 20 on a cloud, in the `ServiceLevelObjective` object with defaults in code (spec 0004, provisional). |
 | Band | The colour of `init`'s clock by the share of its time objective used: green, yellow from 50%, orange from 75%, red past 100% (spec 0004). |
 | Tolerance | The share over the time objective (10%) past which the fitness function fails (spec 0004). |
 | `proposed-by-agent` | Label of an issue an agent proposed, kept as its origin; waits for the owner's triage. |

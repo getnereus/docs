@@ -1,6 +1,6 @@
 # Meet the time SLO
 
-See and change the time objective `nereus init` is measured against: 8 minutes on k3d, 20 on a cloud, by default ([spec 0004](../../specs/0004-init-time-slo.md)).
+See and change the time objective `nereus init` is measured against: 11 minutes on k3d (provisional, owner, 2026-12-13, back to 8 once #1969 brings init under it), 20 on a cloud, by default ([spec 0004](../../specs/0004-init-time-slo.md)).
 
 ## Before you start
 
@@ -18,7 +18,7 @@ nereus config slo show
 
 ``` { .text .output title="output" }
 SETTING    VALUE  SOURCE
-local      8m     default
+local      11m    default
 cloud      20m    default
 yellow     50%    default
 orange     75%    default

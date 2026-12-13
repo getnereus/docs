@@ -4,7 +4,9 @@
 
 ## Intent
 
-`nereus init` brings the platform up, and how long it takes is a quality the project measures and guards (#141): an SLO (service level objective) of 8 minutes on the local k3d undercloud, and 20 minutes on a cloud (Azure first) once the AKS overcloud (#92) and the pivot (#61) exist. A fitness function fails CI when `init` misses its time objective by more than a tolerance, naming the slowest steps; the progress of #88 colours the clock by the share of the time objective used, so a person sees the drift long before CI fails.
+`nereus init` brings the platform up, and how long it takes is a quality the project measures and guards (#141): an SLO (service level objective) of 11 minutes on the local k3d undercloud, and 20 minutes on a cloud (Azure first) once the AKS overcloud (#92) and the pivot (#61) exist. A fitness function fails CI when `init` misses its time objective by more than a tolerance, naming the slowest steps; the progress of #88 colours the clock by the share of the time objective used, so a person sees the drift long before CI fails.
+
+**The 11 minutes are provisional** (owner, 2026-12-13): the objective was 8 minutes, and `init --profile internal-developer-platform` took 10m23s to 11m28s in six scene runs that day, past its 9m36s limit. It goes back to 8 minutes once #1969 brings `init` under that.
 
 Every value is a setting with a default in code. The values a person changes live in one object of the platform's API group in the nereus namespace, so the pivot (#61) moves them to the overcloud with the rest of the platform's state, as Cluster API's `clusterctl move` moves objects, and nothing is reconfigured by hand.
 
@@ -13,10 +15,10 @@ Every value is a setting with a default in code. The values a person changes liv
 ## The scene that ends the slice
 
 ```bash
-nereus init --yes                                   # the total ends with the SLO: "slo 8m, 3% green"
+nereus init --yes                                   # the total ends with the SLO: "slo 11m, 2% green"
 nereus config slo show
 # SETTING    VALUE  SOURCE
-# local      8m     default
+# local      11m    default
 # ...
 nereus config slo set --local 4m --tolerance 5
 nereus config slo show                              # local and tolerance now come from the cluster
@@ -30,7 +32,7 @@ One `ServiceLevelObjective` object (short name `slo`), named `default`, in the n
 
 | Field | Type | Default (constant in `cli/src/nereus/slo.py`) | Meaning |
 |---|---|---|---|
-| `spec.targets.local` | duration | `8m` (`LOCAL`) | The time objective of `init` on the local target (k3d), from the start of its steps to the end of the last one. |
+| `spec.targets.local` | duration | `11m` (`LOCAL`) | The time objective of `init` on the local target (k3d), from the start of its steps to the end of the last one. |
 | `spec.targets.cloud` | duration | `20m` (`CLOUD`) | The time objective on a cloud (Azure first), from `init`'s start until the overcloud is up and has taken over after the pivot. Keyed by the `cloud` Reef, never by a Nereid's name (#313). Recorded, not enforced, until #92 and #61. |
 | `spec.bands.yellow` | percent | `50` (`YELLOW`) | From this share of the time objective, the clock is yellow. |
 | `spec.bands.orange` | percent | `75` (`ORANGE`) | From this share, orange, and the slowest step so far is shown. |
@@ -64,19 +66,19 @@ The share is the time since `init`'s steps started over the time objective of it
 
 | Band | Share of the time objective | On a terminal (the card of #88) | Anywhere else (plain lines) |
 |---|---|---|---|
-| green | under `yellow` | the clock next to the objective, `18.7s of ~8m expected` | nothing on the step lines |
+| green | under `yellow` | the clock next to the objective, `18.7s of ~11m expected` | nothing on the step lines |
 | yellow | `yellow` to `orange` | the clock in yellow | `slo 54% yellow` on the line of the step that crossed into it |
 | orange | `orange` to `red` | the clock in orange, and the slowest step so far | `slo 82% orange` on the line that crossed |
 | red | over `red` | the clock in red, and the slowest step so far | `slo 104% red` on the line that crossed |
 
-The plain total line ends with the time objective and the band reached: `total  18.7s  slo 8m, 3% green`. The share is rounded down, so `99%` is never shown red.
+The plain total line ends with the time objective and the band reached: `total  18.7s  slo 11m, 2% green`. The share is rounded down, so `99%` is never shown red.
 
 ## The fitness function
 
 `nereus init --check-slo` runs `init` as usual, then compares its total with the time objective plus the tolerance. Above it, `init` fails (exit code 1) after the cluster is ready and the config saved, with the total, the limit and the three slowest steps:
 
 ```text
-✗ init took 9m41s, over its time objective of 8m plus the 20% tolerance (9m36s); slowest steps: cluster nereus-scn-main-a3f9c2 9m12s, kinds and namespace 21.3s, registry localhost:5111 7.1s; shorten them, or raise the objective: nereus config slo set --local 10m
+✗ init took 13m25s, over its time objective of 11m plus the 20% tolerance (13m12s); slowest steps: cluster nereus-scn-main-a3f9c2 12m56s, kinds and namespace 21.3s, registry localhost:5111 7.1s; shorten them, or raise the objective: nereus config slo set --local 14m
 ```
 
 Between the objective and the limit, it warns and passes, with the same slowest steps and the same suggestion (#857). Without `--check-slo`, every `init` on the local target warns past the objective and exits 0, since the cluster is ready by then. The scenes that install the profile pass `--check-slo` too. `test/scene` runs `init` with `--check-slo`, so the `scene` job of CI fails when the local objective is missed. The check lives in the CLI, not in the script: the scene does not parse durations, and the output a person reads in the walkthrough stays the same. A CI runner is slower than a laptop: if the first runs show a steady gap, it is recorded on #141 rather than loosening the objective silently.

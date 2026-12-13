@@ -20,7 +20,7 @@ It prints the settings table, then one line per step with its time: the prerequi
 - Core: the kinds of the [model](../concepts/model.md), the [Nereus API](../concepts/nereus-api.md) and the tenancy Reef; no Nereid yet.
 - The installation's identity: its name and a random id, which the first `init` also writes into the settings file, so a cluster recreated from it is the same installation.
 - `~/.config/nereus/values.yaml`: the values `init` passed to Helm, to run the same install by hand.
-- The total time, measured against the SLO: 8 minutes on k3d.
+- The total time, measured against the SLO: 11 minutes on k3d for now (#1969).
 
 ## Next
 

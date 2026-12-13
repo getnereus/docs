@@ -114,7 +114,7 @@ slides:
     message: "init is measured against a time objective"
     accent: "a time objective"
     screen:
-      - "**5 · See the SLO:** 8 minutes on k3d, and the colour bands · [`nereus config slo show`](../../specs/cli/core.html#slo-show) · built"
+      - "**5 · See the SLO:** 11 minutes on k3d for now, and the colour bands · [`nereus config slo show`](../../specs/cli/core.html#slo-show) · built"
       - "**Change some values:** the rest keep their defaults · [`nereus config slo set`](../../specs/cli/core.html#slo-set) · built"
       - "**Back to the defaults** · [`nereus config slo reset`](../../specs/cli/core.html#slo-reset) · built"
     notes: |-
@@ -124,7 +124,7 @@ slides:
       message: "O init é medido contra um objetivo de tempo"
       accent: "um objetivo de tempo"
       screen:
-        - "**5 · Ver o SLO:** 8 minutos no k3d, e as faixas de cor · [`nereus config slo show`](../../specs/cli/core.html#slo-show) · pronto"
+        - "**5 · Ver o SLO:** 11 minutos no k3d por enquanto, e as faixas de cor · [`nereus config slo show`](../../specs/cli/core.html#slo-show) · pronto"
         - "**Mudar alguns valores:** os outros mantêm os seus padrões · [`nereus config slo set`](../../specs/cli/core.html#slo-set) · pronto"
         - "**De volta aos padrões** · [`nereus config slo reset`](../../specs/cli/core.html#slo-reset) · pronto"
       notes: |-

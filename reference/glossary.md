@@ -117,7 +117,7 @@ Words of ADR 0027 (teams, roles and Users).
 | #NoEstimates | No sizing: forecasts from what was delivered (#95). |
 | Fitness function | An automated check that a quality of the architecture holds, from [*Building Evolutionary Architectures*](https://evolutionaryarchitecture.com/) (Ford, Parsons, Kua) (#50): `init --check-slo` in the scene fails CI when `init` misses its SLO by more than the tolerance (#141); the swap step fails it when swapping a Nereid changes a command (#124). |
 | Installation | One platform with its own identity: a name and an id that never change and an alias that may, in the `Installation` object the first `nereus init` creates; undercloud and overcloud are one installation (spec 0006). |
-| SLO (service level objective) | A target a quality must meet ([Google SRE book](https://sre.google/sre-book/service-level-objectives/)); the first is the time `nereus init` may take: 8 minutes on k3d, 20 on a cloud, in the `ServiceLevelObjective` object with defaults in code (spec 0004, provisional). |
+| SLO (service level objective) | A target a quality must meet ([Google SRE book](https://sre.google/sre-book/service-level-objectives/)); the first is the time `nereus init` may take: 11 minutes on k3d for now (#1969), 20 on a cloud, in the `ServiceLevelObjective` object with defaults in code (spec 0004, provisional). |
 | Band | The colour of `init`'s clock by the share of its time objective used: green, yellow from 50%, orange from 75%, red past 100% (spec 0004). |
 | Tolerance | The share over the time objective (10%) past which the fitness function fails (spec 0004). |
 | `proposed-by-agent` | Label of an issue an agent proposed, kept as its origin; waits for the owner's triage. |

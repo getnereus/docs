@@ -52,7 +52,7 @@ When the registry lacks an image at the CLI's version (`make cli` ran again afte
 
 ``` { .text .output title="output" }
 ✗ images                    0.0s
-  total                     0.0s  slo 8m, 0% green
+  total                     0.0s  slo 11m, 0% green
 ✗ 2 images the release names are not in their registry: nereus-api, thetis
   nereus-api  localhost:5111/nereus-api:0.1.41.dev146
   thetis      localhost:5111/thetis-controller:0.1.41.dev146
@@ -76,7 +76,7 @@ The output below is what `test/scene-core-upgrade` prints on its cluster, profil
 ✓ nereus         3.3s  release nereus revision 2, profile reference, images localhost:5111 at 0.1.41.dev129-nereus-scn-2031-9bab4b-next
 ✓ installation   0.3s  kept nereus-scn-2031-9bab4b
 ✗ ready         1m32s
-  total         1m37s  slo 8m, 20% green
+  total         1m37s  slo 11m, 14% green
 ✗ the cluster's Nereids keep their images: thetis does not change an image that is already there
   reference-secrets  localhost:5111/reference-secrets-controller@sha256:0de294bd2444 → @sha256:780a0ec273e5
   fix                nereus nereid apply reference-secrets --reef secrets --image localhost:5111/reference-secrets-controller@sha256:780a0ec273e5ca09d10175bb3835eb75e899fbc34f2718c5a795bd8e79b71a93

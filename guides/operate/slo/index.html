@@ -8139,7 +8139,7 @@
 
 
 <h1 id="meet-the-time-slo">Meet the time SLO<a class="headerlink" href="#meet-the-time-slo" title="Permanent link">&para;</a></h1>
-<p>See and change the time objective <code>nereus init</code> is measured against: 8 minutes on k3d, 20 on a cloud, by default (<a href="../../../specs/0004-init-time-slo/">spec 0004</a>).</p>
+<p>See and change the time objective <code>nereus init</code> is measured against: 11 minutes on k3d (provisional, owner, 2026-12-13, back to 8 once #1969 brings init under it), 20 on a cloud, by default (<a href="../../../specs/0004-init-time-slo/">spec 0004</a>).</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A cluster from <a href="../../../start/init/">Prepare the cluster</a>. The defaults live in the CLI; the cluster may override them in one <code>ServiceLevelObjective</code> object in <code>nereus-system</code>, whose name and shape are provisional.</li>
@@ -8150,7 +8150,7 @@
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span>show
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>SETTING    VALUE  SOURCE
-local      8m     default
+local      11m    default
 cloud      20m    default
 yellow     50%    default
 orange     75%    default

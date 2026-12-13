@@ -8142,14 +8142,15 @@
 <h1 id="0004-init-time-slo-a-fitness-function-caps-how-long-nereus-init-takes">0004. Init time SLO: a fitness function caps how long <code>nereus init</code> takes<a class="headerlink" href="#0004-init-time-slo-a-fitness-function-caps-how-long-nereus-init-takes" title="Permanent link">&para;</a></h1>
 <p><strong>Status:</strong> Proposed (2026-10-18)</p>
 <h2 id="intent">Intent<a class="headerlink" href="#intent" title="Permanent link">&para;</a></h2>
-<p><code>nereus init</code> brings the platform up, and how long it takes is a quality the project measures and guards (#141): an SLO (service level objective) of 8 minutes on the local k3d undercloud, and 20 minutes on a cloud (Azure first) once the AKS overcloud (#92) and the pivot (#61) exist. A fitness function fails CI when <code>init</code> misses its time objective by more than a tolerance, naming the slowest steps; the progress of #88 colours the clock by the share of the time objective used, so a person sees the drift long before CI fails.</p>
+<p><code>nereus init</code> brings the platform up, and how long it takes is a quality the project measures and guards (#141): an SLO (service level objective) of 11 minutes on the local k3d undercloud, and 20 minutes on a cloud (Azure first) once the AKS overcloud (#92) and the pivot (#61) exist. A fitness function fails CI when <code>init</code> misses its time objective by more than a tolerance, naming the slowest steps; the progress of #88 colours the clock by the share of the time objective used, so a person sees the drift long before CI fails.</p>
+<p><strong>The 11 minutes are provisional</strong> (owner, 2026-12-13): the objective was 8 minutes, and <code>init --profile internal-developer-platform</code> took 10m23s to 11m28s in six scene runs that day, past its 9m36s limit. It goes back to 8 minutes once #1969 brings <code>init</code> under that.</p>
 <p>Every value is a setting with a default in code. The values a person changes live in one object of the platform's API group in the nereus namespace, so the pivot (#61) moves them to the overcloud with the rest of the platform's state, as Cluster API's <code>clusterctl move</code> moves objects, and nothing is reconfigured by hand.</p>
 <p><strong>Provisional.</strong> The word (SLO), the kind (<code>ServiceLevelObjective</code>), the <code>config</code> group and the shape of the object are chosen for the initial configuration and the tests of this slice. They are expected to change with use: when more objectives arrive (per-step objectives, the first login of <code>docs/inception.md</code>, the measurements of #102), a new spec revisits them.</p>
 <h2 id="the-scene-that-ends-the-slice">The scene that ends the slice<a class="headerlink" href="#the-scene-that-ends-the-slice" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w">                                   </span><span class="c1"># the total ends with the SLO: "slo 8m, 3% green"</span>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w">                                   </span><span class="c1"># the total ends with the SLO: "slo 11m, 2% green"</span>
 nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span>show
 <span class="c1"># SETTING    VALUE  SOURCE</span>
-<span class="c1"># local      8m     default</span>
+<span class="c1"># local      11m    default</span>
 <span class="c1"># ...</span>
 nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--local<span class="w"> </span>4m<span class="w"> </span>--tolerance<span class="w"> </span><span class="m">5</span>
 nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span>show<span class="w">                              </span><span class="c1"># local and tolerance now come from the cluster</span>
@@ -8171,7 +8172,7 @@ nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w"> 
 <tr>
 <td><code>spec.targets.local</code></td>
 <td>duration</td>
-<td><code>8m</code> (<code>LOCAL</code>)</td>
+<td><code>11m</code> (<code>LOCAL</code>)</td>
 <td>The time objective of <code>init</code> on the local target (k3d), from the start of its steps to the end of the last one.</td>
 </tr>
 <tr>
@@ -8238,7 +8239,7 @@ nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w"> 
 <tr>
 <td>green</td>
 <td>under <code>yellow</code></td>
-<td>the clock next to the objective, <code>18.7s of ~8m expected</code></td>
+<td>the clock next to the objective, <code>18.7s of ~11m expected</code></td>
 <td>nothing on the step lines</td>
 </tr>
 <tr>
@@ -8261,10 +8262,10 @@ nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w"> 
 </tr>
 </tbody>
 </table>
-<p>The plain total line ends with the time objective and the band reached: <code>total  18.7s  slo 8m, 3% green</code>. The share is rounded down, so <code>99%</code> is never shown red.</p>
+<p>The plain total line ends with the time objective and the band reached: <code>total  18.7s  slo 11m, 2% green</code>. The share is rounded down, so <code>99%</code> is never shown red.</p>
 <h2 id="the-fitness-function">The fitness function<a class="headerlink" href="#the-fitness-function" title="Permanent link">&para;</a></h2>
 <p><code>nereus init --check-slo</code> runs <code>init</code> as usual, then compares its total with the time objective plus the tolerance. Above it, <code>init</code> fails (exit code 1) after the cluster is ready and the config saved, with the total, the limit and the three slowest steps:</p>
-<div class="language-text highlight"><pre><span></span><code>✗ init took 9m41s, over its time objective of 8m plus the 20% tolerance (9m36s); slowest steps: cluster nereus-scn-main-a3f9c2 9m12s, kinds and namespace 21.3s, registry localhost:5111 7.1s; shorten them, or raise the objective: nereus config slo set --local 10m
+<div class="language-text highlight"><pre><span></span><code>✗ init took 13m25s, over its time objective of 11m plus the 20% tolerance (13m12s); slowest steps: cluster nereus-scn-main-a3f9c2 12m56s, kinds and namespace 21.3s, registry localhost:5111 7.1s; shorten them, or raise the objective: nereus config slo set --local 14m
 </code></pre></div>
 <p>Between the objective and the limit, it warns and passes, with the same slowest steps and the same suggestion (#857). Without <code>--check-slo</code>, every <code>init</code> on the local target warns past the objective and exits 0, since the cluster is ready by then. The scenes that install the profile pass <code>--check-slo</code> too. <code>test/scene</code> runs <code>init</code> with <code>--check-slo</code>, so the <code>scene</code> job of CI fails when the local objective is missed. The check lives in the CLI, not in the script: the scene does not parse durations, and the output a person reads in the walkthrough stays the same. A CI runner is slower than a laptop: if the first runs show a steady gap, it is recorded on #141 rather than loosening the objective silently.</p>
 <p><strong>The cloud target</strong> is recorded (the default <code>CLOUD</code> and the field <code>spec.targets.cloud</code>), not enforced: <code>init</code> has no target on a cloud yet. When #92 and #61 add it, <code>init</code> maps that target to <code>cloud</code> as it maps <code>k3d</code> to <code>local</code>, and the same check applies.</p>
