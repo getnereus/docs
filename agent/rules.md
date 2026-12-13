@@ -37,5 +37,5 @@
 - **A PR names only what it closes as closing** (#2242): `Closes #N` for each issue the PR finishes and `Refs #N` for one it only advances, each on a line of its own; never `Part of #N` beside a `Closes`, which GitHub reads as closing it too. What happened: [Checks](checks.md).
 - **Relay each test run's comparison** (#1513): a run through `scripts/checks/checks record` ends with two lines, its result and how it compares with the earlier runs; relay both as printed, never compute or estimate a comparison yourself. The format and the history: [Checks](checks.md).
 - **Durable decisions of the owner:** the repository stays private until a first version of the product exists (#9); CLI first, the portal after.
-- **Every session records its metrics** in the private repository before it ends (the log of #113), summed from its transcript by `scripts/metrics/session`, never by an agent.
+- **Every session records its metrics** in the log of getnereus/internal#3 before it ends, summed from its transcript by `scripts/metrics/session`, never by an agent.
 - **Every order records its evaluation** in the private repository, by `scripts/metrics/order` (#803); the agent never asks the owner for a rating. What it holds and the reply's block: [Beach](beach.md).

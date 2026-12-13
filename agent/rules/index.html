@@ -7935,7 +7935,7 @@
 <li><strong>A PR names only what it closes as closing</strong> (#2242): <code>Closes #N</code> for each issue the PR finishes and <code>Refs #N</code> for one it only advances, each on a line of its own; never <code>Part of #N</code> beside a <code>Closes</code>, which GitHub reads as closing it too. What happened: <a href="../checks/">Checks</a>.</li>
 <li><strong>Relay each test run's comparison</strong> (#1513): a run through <code>scripts/checks/checks record</code> ends with two lines, its result and how it compares with the earlier runs; relay both as printed, never compute or estimate a comparison yourself. The format and the history: <a href="../checks/">Checks</a>.</li>
 <li><strong>Durable decisions of the owner:</strong> the repository stays private until a first version of the product exists (#9); CLI first, the portal after.</li>
-<li><strong>Every session records its metrics</strong> in the private repository before it ends (the log of #113), summed from its transcript by <code>scripts/metrics/session</code>, never by an agent.</li>
+<li><strong>Every session records its metrics</strong> in the log of getnereus/internal#3 before it ends, summed from its transcript by <code>scripts/metrics/session</code>, never by an agent.</li>
 <li><strong>Every order records its evaluation</strong> in the private repository, by <code>scripts/metrics/order</code> (#803); the agent never asks the owner for a rating. What it holds and the reply's block: <a href="../beach/">Beach</a>.</li>
 </ul>
 
