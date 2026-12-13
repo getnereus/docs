@@ -334,6 +334,86 @@ def split_name(screen, size, scheme):
   return f"{screen}-{f'{width}x{height}' if width < 600 else f'desktop-{width}x{height}'}-{scheme}"
 
 
+# The element that holds the keyboard's focus, through open shadow roots: its key (its id, else its tag and the data-* that name
+# it), whether it is on screen, and whether its focus is visible: :focus-visible, and a ring that focusing it draws. The ring is
+# measured against the same element blurred (it is blurred for the reading and focused again): an outline or a shadow that shows
+# focused and not blurred, on the element or on one of its two nearest ancestors whose own style changes with the focus
+# (:focus-within, as the search box rings its field). A shadow that is always there (a sheet's, a menu's) is no ring, and nor is a
+# transparent outline.
+FOCUSED = """() => {
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) {
+    el = el.shadowRoot.activeElement;
+  }
+  if (!el || el === document.body) {
+    return null;
+  }
+  const data = Object.entries(el.dataset).filter(([key]) => ["kind", "team", "part", "stepAction", "action", "role", "member", "invitation", "open"].includes(key));
+  const key = el.id || [el.tagName.toLowerCase(), ...data.map(([name, value]) => `${name}=${value}`)].join(" ");
+  const box = el.getBoundingClientRect();
+  const nodes = [];
+  for (let node = el, up = 0; node && node.nodeType === 1 && up < 3; node = node.parentElement, up += 1) {
+    nodes.push(node);
+  }
+  const drawn = (style) => {
+    const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0 && !(style.outlineColor.startsWith("rgba(") && style.outlineColor.endsWith(", 0)"));
+    return { outline, shadow: style.boxShadow !== "none", sig: [style.outlineStyle, style.outlineWidth, style.outlineColor, style.boxShadow].join("|") };
+  };
+  // A transition holds the style it came from for a while: each reading finishes the ones running (no style element: the portal's
+  // CSP refuses it, and the checks count that).
+  const read = () => {
+    nodes.forEach((node) => getComputedStyle(node).boxShadow);
+    document.getAnimations().forEach((animation) => animation.finish());
+    return nodes.map((node) => drawn(getComputedStyle(node)));
+  };
+  const focusedStyles = read();
+  const visibleNow = el.matches(":focus-visible");
+  el.blur();
+  const blurredStyles = read();
+  el.focus({ preventScroll: true });
+  const ring = focusedStyles.some((now, index) => now.sig !== blurredStyles[index].sig && (now.outline || now.shadow));
+  const shown = box.width > 0 && box.height > 0 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+    && box.right > 0 && box.bottom > 0 && box.left < innerWidth && box.top < innerHeight;
+  return { key, x: Math.round(box.x), y: Math.round(box.y), shown, visible: visibleNow && ring };
+}"""
+
+
+def tabbed(page, most=80):
+  """The keyboard's whole path (#2894), each stop's FOCUSED: Tab is pressed until the focus leaves the page's end (back on the
+  body), wherever it was, then once more from the page's start to its end again."""
+  for _ in range(most):
+    page.keyboard.press("Tab")
+    if page.evaluate(FOCUSED) is None:
+      break
+  stops = []
+  for _ in range(most):
+    page.keyboard.press("Tab")
+    stop = page.evaluate(FOCUSED)
+    if stop is None:
+      return stops
+    stops.append(stop)
+  pytest.fail(f"the keyboard's path never ends: {[stop['key'] for stop in stops]}")
+
+
+def assert_focus_shows(stops):
+  """Every stop on the keyboard's path is on screen, and its focus is visible."""
+  hidden = [stop["key"] for stop in stops if not stop["shown"]]
+  unringed = [stop["key"] for stop in stops if not stop["visible"]]
+  assert hidden == [] and unringed == [], f"focused but hidden: {hidden}; no visible focus: {unringed}"
+
+
+def keys_in_order(stops, *keys):
+  """The keys, each the first stop whose key starts with it, in this order on the keyboard's path."""
+  found = [stop["key"] for stop in stops]
+  at = []
+  for key in keys:
+    hits = [index for index, each in enumerate(found) if each.startswith(key)]
+    assert hits, f"{key} not on the keyboard's path: {found}"
+    at.append(hits[0])
+  assert at == sorted(at), f"out of order: {list(zip(keys, at))} in {found}"
+  return at
+
+
 def matches(page, name):
   """Compares the screen with baselines/<name>.png: the same size, and no pixel past CHANNEL on any channel (more than
   PIXELS of them fails). On a failure, <name>.actual.png and <name>.diff.png (the changed pixels in red over the baseline,

@@ -4,7 +4,7 @@ organizations: [] in /v1/me the home is the empty state can-i decides (create, a
 organizations missing it is today's home; the flow sends the Organization and its first Project in one call, invites
 into the Project's team, shares or copies each link (its token in the fragment only) and opens the home after it,
 /v1/me read again. Screenshot baselines (#2706) at 390 x 844 and 1440 x 900, light: the empty state's two variants and
-each step of the flow. NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md). Skips when there is no browser."""
+each step of the flow; at 1280 x 800 (#2894), the narrowest desktop, the home and the form, with the keyboard's path. NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md). Skips when there is no browser."""
 import http.server
 import json
 import pathlib
@@ -30,6 +30,8 @@ portal = navigation.portal
 still_page = baseline.still_page
 NOW = "2026-12-12T12:00:00Z"
 PHONE, DESK = (390, 844), (1440, 900)
+# The narrowest desktop (#2894): a window of 1280 px, where the portal's wide layout starts.
+NARROW_DESK = (1280, 800)
 TOKENS = ["k7Qp3abcdefghijklmnopqrstuvwxyzABCDEFGH_-12", "m2Wx9abcdefghijklmnopqrstuvwxyzABCDEFGH_-34"]
 DORA = {"sub": "u3", "name": "Dora Lima", "email": "dora@example.com", "user": "dora-lima", "groups": ["nereus-users"], "organizations": []}
 MEMBER = {**DORA, "organizations": [{"id": "org-4p7k3m9q2x", "name": "example", "teams": [{"id": "team-bbbbbbbbbb", "name": "payments"}]}]}
@@ -304,6 +306,53 @@ def test_on_a_desktop_one_form_holds_the_three_parts_side_by_side_and_each_link_
   expect(button).to_have_text("Copy")
   page.evaluate("document.activeElement.blur()")
   baseline.matches(page, name("invite", DESK))
+
+
+def test_on_the_narrowest_desktop_the_home_sits_beside_the_account_and_the_keyboard_reads_it_in_order(still_page):
+  """#2894: at 1280 px the empty state beside the account sheet, level; Tab goes through the corner, then Create an
+  Organization, then the account's Sign out, each focus visible, nothing of the hidden form on the way."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), NARROW_DESK)
+  expect(page.locator("#onboard-start")).to_be_visible()
+  empty, account = page.locator("#onboard-empty").bounding_box(), page.locator("#onboard-account").bounding_box()
+  assert account["x"] >= empty["x"] + empty["width"] and abs(account["y"] - empty["y"]) <= 1
+  assert account["x"] + account["width"] <= NARROW_DESK[0]
+  stops = baseline.tabbed(page)
+  baseline.assert_focus_shows(stops)
+  assert [stop["key"] for stop in stops if stop["key"].startswith("onboard")] == ["onboard-start", "onboard-signout"]
+  baseline.assert_no_overflow(page)
+  page.evaluate("document.activeElement.blur()")
+  baseline.matches(page, name("create", NARROW_DESK))
+
+
+def test_on_the_narrowest_desktop_the_form_s_parts_sit_side_by_side_and_the_keyboard_goes_left_to_right(still_page):
+  """#2894: at 1280 px the three parts in one row; Tab goes from the Organization's name to the Project's, then to the
+  form's actions; once created, from each link's Copy down to Create an invitation link, then to Done, as they read."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, NARROW_DESK)
+  page.locator("#onboard-start").click()
+  boxes = [page.locator(f'[data-part="{part}"]').bounding_box() for part in ("organization", "project", "invite")]
+  assert boxes[0]["x"] + boxes[0]["width"] <= boxes[1]["x"] and boxes[1]["x"] + boxes[1]["width"] <= boxes[2]["x"]
+  assert all(abs(box["y"] - boxes[0]["y"]) <= 1 for box in boxes) and boxes[2]["x"] + boxes[2]["width"] <= NARROW_DESK[0]
+  stops = baseline.tabbed(page)
+  baseline.assert_focus_shows(stops)
+  assert [stop["key"] for stop in stops if stop["key"].startswith(("onboard", "button stepAction", "button role"))] == [
+    "onboard-organization", "onboard-project", "button stepAction=cancel", "button stepAction=submit"]
+  page.locator("#onboard-organization").fill("example")
+  page.locator("#onboard-project").fill("payments")
+  page.evaluate("document.activeElement.blur()")
+  baseline.assert_no_overflow(page)
+  baseline.matches(page, name("form", NARROW_DESK))
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-ready")).to_be_visible()
+  page.locator("#onboard-invite").click()
+  expect(page.locator(".onboard-link")).to_have_count(1)
+  stops = baseline.tabbed(page)
+  baseline.assert_focus_shows(stops)
+  shown = [stop for stop in stops if stop["key"].startswith(("onboard", "button stepAction", "button role"))]
+  assert [stop["key"] for stop in shown] == ["button role=copy", "onboard-invite", "button stepAction=done"]
+  assert [stop["y"] for stop in shown] == sorted(stop["y"] for stop in shown)
 
 
 @pytest.mark.parametrize("refusal", [

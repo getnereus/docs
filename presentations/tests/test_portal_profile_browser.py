@@ -153,3 +153,64 @@ def test_the_devices_tab_speaks_portuguese(portal_page, monkeypatch):
   expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Perfil", "Dispositivos"])
   expect(devices.locator(".nk-group-title")).to_have_text(["Este dispositivo · 1", "Outros dispositivos · 3"])
   expect(devices.locator('#actions [data-action="sign-out"]')).to_have_text("Sair")
+
+
+# The browser's install prompt (#2894), stood in for: a beforeinstallprompt whose prompt() counts its calls and whose userChoice
+# settles when the test chooses; it answers whether the page kept it (preventDefault).
+INSTALL_PROMPT = """() => {
+  const event = new Event("beforeinstallprompt", { cancelable: true });
+  window.__prompted = 0;
+  event.prompt = () => { window.__prompted += 1; return Promise.resolve(); };
+  event.userChoice = new Promise((resolve) => { window.__choose = (outcome) => resolve({ outcome, platform: "web" }); });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}"""
+
+
+def test_install_the_portal_shows_only_with_a_kept_prompt_prompts_on_click_and_hides_after_the_choice(portal_page, monkeypatch):
+  """#2894: no Install the portal until the browser offers it; its event kept (no banner, no prompt of its own), the profile's
+  This session offers it; a click calls the browser's prompt once, and the line goes once the person has chosen."""
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=1280, height=800, hash="#/profile")
+  expect(page.locator("#profile-session")).to_be_visible()
+  expect(page.locator("#profile-install")).to_have_count(0)
+  assert page.evaluate(INSTALL_PROMPT) is True
+  row = page.locator("#profile-session #profile-install")
+  expect(row.locator(".nk-setting-label")).to_have_text("Install the portal")
+  assert page.evaluate("window.__prompted") == 0
+  row.locator('[data-install]').click()
+  assert page.evaluate("window.__prompted") == 1
+  # A second click while the browser asks prompts nothing more.
+  row.locator('[data-install]').click(force=True)
+  assert page.evaluate("window.__prompted") == 1
+  page.evaluate("window.__choose('dismissed')")
+  expect(page.locator("#profile-install")).to_have_count(0)
+  # The Install button that had the keyboard's focus is gone: the focus goes to Sign out, not to the body.
+  expect(page.locator("#profile-signout button")).to_be_focused()
+
+
+def test_a_late_install_offer_keeps_the_focus_where_it_was(portal_page, monkeypatch):
+  """#2894: the browser's offer may come while the person is on Sign out or Copy: the card redraws with the Install row, and the
+  focus stays on the same control."""
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=1280, height=800, hash="#/profile")
+  expect(page.locator("#profile-session")).to_be_visible()
+  page.locator("#profile-signout button").focus()
+  assert page.evaluate(INSTALL_PROMPT) is True
+  expect(page.locator("#profile-install")).to_have_count(1)
+  expect(page.locator("#profile-signout button")).to_be_focused()
+  page.locator("#profile-copy").focus()
+  page.evaluate("window.dispatchEvent(new Event('appinstalled'))")
+  expect(page.locator("#profile-install")).to_have_count(0)
+  expect(page.locator("#profile-copy")).to_be_focused()
+
+
+def test_install_the_portal_goes_once_the_portal_is_installed_and_speaks_portuguese(portal_page, monkeypatch):
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=1280, height=800, locale="pt-BR", hash="#/profile")
+  page.evaluate(INSTALL_PROMPT)
+  expect(page.locator("#profile-install .nk-setting-label")).to_have_text("Instalar o portal")
+  expect(page.locator('#profile-install [data-install]')).to_have_text("Instalar")
+  page.evaluate("window.dispatchEvent(new Event('appinstalled'))")
+  expect(page.locator("#profile-install")).to_have_count(0)
+  assert page.evaluate("window.__prompted") == 0

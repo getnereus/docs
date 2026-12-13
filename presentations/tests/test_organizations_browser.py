@@ -5,7 +5,8 @@ pending invitations, and every action end to end with the body the CLI sends: Ne
 Remove and Leave, a confirmation cancelled, a refusal shown in the API's words with nothing changed, the last
 administrator's, the actions shown only to who may take them (failing closed), and the in-flight guards. Screenshot
 baselines (#2706) at 390 x 844 and 1440 x 900: the Organization (light and dark, a screen on the Split), the Project with
-members and invitations, a confirmation and a refusal (light). NEREUS_UPDATE_BASELINES=1 writes them again
+members and invitations, a confirmation and a refusal (light); at 1280 x 800 (#2894), the narrowest desktop, the
+Organization, the Project and the bar's switcher, with the keyboard's path (light). NEREUS_UPDATE_BASELINES=1 writes them again
 (docs/agent/decks.md). Skips when there is no browser."""
 import copy
 import http.server
@@ -33,6 +34,8 @@ portal = navigation.portal
 still_page = baseline.still_page
 NOW = "2026-12-12T12:00:00Z"
 PHONE, DESK = (390, 844), (1440, 900)
+# The narrowest desktop (#2894): a window of 1280 px, where the portal's wide layout starts.
+NARROW_DESK = (1280, 800)
 TOKENS = ["k7Qp3abcdefghijklmnopqrstuvwxyzABCDEFGH_-12", "m2Wx9abcdefghijklmnopqrstuvwxyzABCDEFGH_-34"]
 ORG, OTHER = "org-4p7k3m9q2x", "org-9z8y7x6w5v"
 PAY, CHECKOUT = "prj-3n6r9t2v5x", "prj-7h2k4m6p8r"
@@ -330,6 +333,51 @@ def test_a_project_shows_its_teams_their_members_and_pending_invitations_never_a
   baseline.assert_no_overflow(page)
   still(page)
   baseline.matches(page, name("project", size))
+
+
+def in_pane(stop, box):
+  return box["x"] <= stop["x"] < box["x"] + box["width"] and box["y"] <= stop["y"] < box["y"] + box["height"]
+
+
+def test_on_the_narrowest_desktop_the_list_sits_beside_the_project_and_the_keyboard_reads_the_list_first(still_page):
+  """#2894: at 1280 px the Organization's Projects and teams beside the chosen Project; Tab goes through the bar, then every
+  control of the list, then the Project's, each focus visible and on screen."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), NARROW_DESK)
+  team_ready(page, CHECKOUT_TEAM)
+  expect(page.locator("#org-split")).to_have_attribute("data-panes", "two")
+  listed, one = page.locator("#org-list").bounding_box(), page.locator("#org-one").bounding_box()
+  assert listed["x"] + listed["width"] <= one["x"] and one["x"] + one["width"] <= NARROW_DESK[0]
+  stops = baseline.tabbed(page)
+  baseline.assert_focus_shows(stops)
+  baseline.keys_in_order(stops, "jump-text", "org-refresh", "button kind=project", "button kind=team", "org-close", f"button team={CHECKOUT_TEAM}")
+  # The list's controls, then the Project's: no stop of the list after the first of the item.
+  panes = ["list" if in_pane(stop, listed) else "one" for stop in stops if in_pane(stop, listed) or in_pane(stop, one)]
+  assert panes == sorted(panes), panes
+  baseline.assert_no_overflow(page)
+  still(page)
+  baseline.matches(page, name("list", NARROW_DESK))
+
+
+def test_on_the_narrowest_desktop_a_project_s_teams_sit_beside_members_and_invitations_and_the_keyboard_reads_them_in_order(still_page):
+  """#2894: at 1280 px the Project's teams beside the chosen team's members and pending invitations; Tab goes through the
+  teams, then the members' menus, then the invitations', each focus visible."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), NARROW_DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
+  team_ready(page, PAYMENTS)
+  pick, members, invitations = (page.locator(selector).bounding_box() for selector in (".org-team-pick", ".org-members", ".org-invitations"))
+  assert pick["x"] + pick["width"] <= members["x"] and pick["x"] + pick["width"] <= invitations["x"]
+  assert members["x"] + members["width"] <= NARROW_DESK[0]
+  stops = baseline.tabbed(page)
+  baseline.assert_focus_shows(stops)
+  baseline.keys_in_order(stops, f"button team={PAYMENTS}", f"button team={ONCALL}")
+  chips = [index for index, stop in enumerate(stops) if stop["key"].startswith("button team=")]
+  inside = lambda box: [index for index, stop in enumerate(stops) if in_pane(stop, box)]
+  assert inside(members) and inside(invitations)
+  assert max(chips) < min(inside(members)) and max(inside(members)) < min(inside(invitations))
+  baseline.assert_no_overflow(page)
+  still(page)
+  baseline.matches(page, name("project", NARROW_DESK))
 
 
 def test_on_a_phone_a_tap_opens_the_project_and_the_back_arrow_the_list(still_page):
@@ -774,6 +822,28 @@ def test_a_person_in_two_organizations_switches_from_the_bar(still_page, size):
   assert page.locator("#org-rows .nk-pane-row-name").all_text_contents() == ["elsewhere", "administrators"]
   expect(switch.locator(".org-switch-name")).to_have_text("other")
   assert page.evaluate("window.localStorage.getItem('nereus.organization')") == OTHER
+
+
+def test_on_the_narrowest_desktop_the_switcher_is_in_the_bar_and_the_keyboard_reaches_it_before_the_account(still_page):
+  """#2894: at 1280 px the bar keeps the Organization switcher at its end, the path whole; Tab reaches it after the search
+  and before the screen and the account at the menu's foot (the avatar is the phone's)."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(me=BOTH), NARROW_DESK)
+  switch = page.locator("#org-switch")
+  expect(switch).to_be_visible()
+  title, box = page.locator("#app-title").bounding_box(), switch.bounding_box()
+  assert title["x"] + title["width"] <= box["x"] and box["x"] + box["width"] <= NARROW_DESK[0]
+  assert page.locator("#avatar").is_hidden()
+  stops = baseline.tabbed(page)
+  baseline.assert_focus_shows(stops)
+  baseline.keys_in_order(stops, "jump-text", "org-switch", "org-refresh", "menu-account")
+  switch.focus()
+  page.keyboard.press("Enter")
+  expect(page.locator(".nk-menu .nk-menu-item")).to_have_count(2)
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-menu")).to_have_count(0)
+  still(page)
+  baseline.matches(page, name("switcher", NARROW_DESK))
 
 
 def test_the_current_organization_follows_the_route_and_holds_on_other_screens(still_page):

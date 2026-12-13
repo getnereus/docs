@@ -2,7 +2,8 @@
 accept.js, kit.css, app.css) on a stand-in API: the card read before any sign-in, at 390 x 844 and at 1280 x 800, fits
 the window and is centred on the desktop; "Sign in with Google" keeps the token in the tab and asks Keycloak for Google;
 back on /callback the User name proposed is editable and Accept sends it; a refused link shows the API's message. The
-token never goes in a URL. Skips when there is no browser."""
+token never goes in a URL. At 1280 x 800 (#2894) the keyboard's path and a screenshot baseline, light. Skips when there is no
+browser."""
 import http.server
 import json
 import pathlib
@@ -27,6 +28,7 @@ navigation = baseline.navigation
 portal = navigation.portal
 still_page = baseline.still_page
 NOW = "2026-12-12T12:00:00Z"
+DESK = (1280, 800)
 TOKEN = "k7Qp3abcdefghijklmnopqrstuvwxyzABCDEFGH_-12"
 CARD = {
   "team": "payments", "position": "backend", "invitedBy": "Rita Root",
@@ -131,6 +133,24 @@ def test_the_card_shows_before_any_sign_in_and_fits_the_window(still_page, size)
   assert abs(card["x"] + card["width"] / 2 - size[0] / 2) <= 1
   assert stand.posted("/v1/authentication/invitations/accept/preview") == [({"token": TOKEN}, None)]
   assert all(TOKEN not in at for _, at, _, _ in stand.requests)
+
+
+def test_on_a_desktop_the_card_is_centred_and_the_keyboard_reaches_the_sign_in_after_the_corner(still_page):
+  """#2894: from a 1280 px window the same card, centred both ways; Tab goes through the corner's language and theme, then
+  Sign in with Google, each focus visible."""
+  opened, expect = still_page
+  page = opened(Stand(), DESK, "light", NOW, f"invitations/accept#{TOKEN}")
+  expect(page.locator("#accept-signin")).to_be_visible()
+  card = page.locator("main.card").bounding_box()
+  assert card["width"] <= 400
+  assert abs(card["x"] + card["width"] / 2 - DESK[0] / 2) <= 1 and abs(card["y"] + card["height"] / 2 - DESK[1] / 2) <= 1
+  stops = baseline.tabbed(page)
+  baseline.assert_focus_shows(stops)
+  assert stops[-1]["key"] == "accept-signin"
+  assert all(stop["y"] < card["y"] for stop in stops[:-1])
+  baseline.assert_no_overflow(page)
+  page.evaluate("document.activeElement.blur()")
+  baseline.matches(page, baseline.split_name("accept-card", DESK, "light"))
 
 
 def test_sign_in_keeps_the_token_in_the_tab_and_asks_for_google(still_page):
