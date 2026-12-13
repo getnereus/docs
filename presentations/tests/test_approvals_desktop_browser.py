@@ -237,7 +237,17 @@ def show(page, expect, view):
 
 
 def box(page, selector):
-  return screen(page).locator(selector).bounding_box()
+  """The element's box once it is in sight. bounding_box() answers None for an element not shown yet, and for one the
+  screen is drawing again at that moment (a redraw puts new buttons in the item's head): asked again, 100 times at
+  most, 50 ms apart (#3263)."""
+  found = screen(page).locator(selector)
+  for _ in range(100):
+    found.wait_for(state="visible")
+    measured = found.bounding_box()
+    if measured:
+      return measured
+    page.wait_for_timeout(50)
+  raise AssertionError(f"{selector} never had a box")
 
 
 @pytest.mark.parametrize("view", ["decide", "mine", "history"])
@@ -286,8 +296,9 @@ def test_the_screen_declares_its_tabs_its_title_and_its_live_state_to_the_shell(
   page, _, expect = opened(1440, 900)
   own = page.locator("#reef-tabs [data-own]")
   expect(own).to_have_count(3)
-  assert [" ".join(text.split()) for text in own.all_inner_texts()] == ["To decide 4", "My requests", "History"]
+  # The count comes with the list, after the tabs: wait for it before reading the tabs' texts once (#3263).
   expect(page.locator("#reef-tabs [data-own=decide] .tab-count")).to_have_text("4")
+  assert [" ".join(text.split()) for text in own.all_inner_texts()] == ["To decide 4", "My requests", "History"]
   # The chosen request is the path's item, beside its list: no back arrow.
   expect(page.locator("#app-title")).to_have_text("env-pr-2799")
   expect(page.locator("#app-subtitle")).to_have_text("Approvals")
