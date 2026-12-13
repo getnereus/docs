@@ -3029,3 +3029,16 @@ def test_the_status_bar_names_the_theme_shown_as_the_mockup_does(portal_page, lo
   expect(page.locator("#shell-theme")).to_have_text(theme)
   page.emulate_media(color_scheme=other)
   expect(page.locator("#shell-theme")).not_to_have_text(theme)
+
+
+def test_the_open_drawer_and_its_scrim_cover_the_fab(portal_page):
+  """#3253, Material 3: a modal drawer and its scrim sit above all content, the shell's FAB included."""
+  opened, expect = portal_page
+  page = opened([*PRESENTATIONS, TIDE, USAGE, *MORE])
+  page.evaluate("document.getElementById('shell-fab-zone').hidden = false")
+  settled(page, lambda box: box["x"] + box["width"] <= 0)
+  page.locator("#menu").click()
+  settled(page, lambda box: box["x"] == 0)
+  fab = page.locator("#shell-fab").bounding_box()
+  top = page.evaluate("([x, y]) => document.elementFromPoint(x, y).closest('#shell-fab-zone') === null", [fab["x"] + fab["width"] / 2, fab["y"] + fab["height"] / 2])
+  assert top, "the FAB draws above the open drawer or its scrim"

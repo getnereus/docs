@@ -283,3 +283,77 @@ def test_an_edit_of_an_expired_environment_saves_its_project_with_the_expiry_unt
   expect(snack(page)).to_contain_text("environments/staging configured")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
   assert sent[-1]["spec"] == {"owner": {"kind": "Project", "name": "web"}, "expires": "2h"}
+
+
+def fab_box(page):
+  return page.locator("#shell-fab").bounding_box()
+
+
+def test_a_phone_shows_no_fab_over_an_environment_open_alone_and_create_once_back(portal_page):
+  """#3253: Create belongs to the list; an Environment open on one pane takes the screen, where it does nothing, so no FAB
+  covers its cards. Back on the list, Create is there again."""
+  opened, expect = portal_page
+  page = navigation.environments(navigation.home(opened([], width=390, height=844, api=writable())))
+  expect(page.locator("#shell-fab-zone")).to_be_visible()
+  page.locator('#env-rows a[href="#/environments/staging"]').click()
+  expect(page.locator("#env-head")).to_be_visible()
+  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  page.go_back()
+  expect(page.locator("#shell-fab-zone")).to_be_visible()
+
+
+def test_a_desktop_keeps_create_beside_an_open_environment(portal_page):
+  """#3253: beside the list, Create still acts on the list, folded to its plus."""
+  opened, expect = portal_page
+  page = opened_on(opened)
+  page.locator('#env-rows a[href="#/environments/staging"]').click()
+  expect(page.locator("#env-head")).to_be_visible()
+  expect(page.locator("#shell-fab-zone")).to_be_visible()
+
+
+def test_a_phone_s_fab_rises_above_the_snackbar(portal_page):
+  """#3253, Material 3: a snackbar sits above the FAB, which rises while it shows and comes back once it goes."""
+  opened, expect = portal_page
+  page = navigation.environments(navigation.home(opened([], width=390, height=844, api=writable())))
+  rest = fab_box(page)
+  page.locator('#env-rows .nk-pane-row-wrap:has(a[href="#/environments/billing-dev"]) .nk-pane-row-more').click()
+  picked(page, "Delete")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("billing-dev deleted")
+  bar = snack(page).bounding_box()
+  for _ in range(40):
+    risen = fab_box(page)
+    if risen["y"] + risen["height"] <= bar["y"]:
+      break
+    page.wait_for_timeout(25)
+  assert risen["y"] + risen["height"] <= bar["y"], (risen, bar)
+  snack(page).locator(".nk-snack-close").click()
+  for _ in range(40):
+    back = fab_box(page)
+    if abs(back["y"] - rest["y"]) < 1:
+      break
+    page.wait_for_timeout(25)
+  assert abs(back["y"] - rest["y"]) < 1, (back, rest)
+
+
+def test_a_phone_s_fab_that_comes_back_under_a_snackbar_rises_above_it(portal_page):
+  """#3253: deleting an Environment open alone shows the snackbar first, then goes back to the list, where the FAB comes
+  back while the snackbar still shows: it rises above it there too, never under it for the snackbar's 5 s."""
+  opened, expect = portal_page
+  page = navigation.environments(navigation.home(opened([], width=390, height=844, api=writable())))
+  page.locator('#env-rows a[href="#/environments/staging"]').click()
+  expect(page.locator("#env-head")).to_be_visible()
+  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  page.locator("#env-more").click()
+  picked(page, "Delete")
+  page.locator('.nk-dialog input[data-act="name"]').fill("staging")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("staging deleted")
+  expect(page.locator("#shell-fab-zone")).to_be_visible()
+  bar = snack(page).bounding_box()
+  for _ in range(40):
+    risen = fab_box(page)
+    if risen["y"] + risen["height"] <= bar["y"]:
+      break
+    page.wait_for_timeout(25)
+  assert risen["y"] + risen["height"] <= bar["y"], (risen, bar)
