@@ -2336,6 +2336,102 @@ def test_the_wall_goes_full_screen_and_back_and_a_phone_has_no_button_to_it(port
   expect(phone.locator("#env-wall-open")).to_be_hidden()
 
 
+def test_the_wall_s_close_goes_back_to_the_screen_it_was_opened_from(portal_page):
+  """#3258: the close control beside the clock goes back to the screen the wall was opened from: the list it was opened
+  from, an Environment's route, and the list when the wall was the first screen; it says Close, Fechar in pt-BR."""
+  opened, expect = portal_page
+  page = environments(home(opened([], width=1920, height=1080, api=ENVIRONMENTS)))
+  page.locator("#app-bar #env-wall-open").click()
+  wall(page)
+  close = page.locator("#wall-close")
+  expect(close).to_have_attribute("aria-label", "Close")
+  close.click()
+  expect(page.locator("#env-wall")).to_be_hidden()
+  expect(page.locator("#env-rows")).to_be_visible()
+  assert at_hash(page) == "#/environments"
+  page.goto(page.stand.url + "/#/environments/shop-dev")
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  close.click()
+  expect(page.locator("#env-wall")).to_be_hidden()
+  assert at_hash(page) == "#/environments/shop-dev"
+  first = home(opened([], width=1920, height=1080, locale="pt-BR", api=ENVIRONMENTS))
+  first.goto(first.stand.url + "/#/wall/environments")
+  wall(first)
+  expect(first.locator("#wall-close")).to_have_attribute("aria-label", "Fechar")
+  first.locator("#wall-close").click()
+  expect(first.locator("#env-wall")).to_be_hidden()
+  expect(first.locator("#env-rows")).to_be_visible()
+  assert at_hash(first) == "#/environments"
+
+
+def test_closing_the_wall_goes_back_in_the_history_so_back_never_reopens_it(portal_page):
+  """#3258: list, wall, Close: the close returns to the list's own entry of the history, so the browser's Back leaves the
+  list and never opens the wall again; a wall that was the first screen leaves no entry of its own under the list."""
+  opened, expect = portal_page
+  page = environments(home(opened([], width=1920, height=1080, api=ENVIRONMENTS)))
+  page.goto(page.stand.url + "/#/environments/shop-dev")
+  page.locator("#app-bar #env-wall-open").click()
+  wall(page)
+  page.locator("#wall-close").click()
+  expect(page.locator("#env-wall")).to_be_hidden()
+  assert at_hash(page) == "#/environments/shop-dev"
+  page.go_back()
+  expect(page.locator("#env-wall")).to_be_hidden()
+  assert at_hash(page) == "#/environments"
+  first = home(opened([], width=1920, height=1080, api=ENVIRONMENTS))
+  first.goto(first.stand.url + "/#/wall/environments")
+  wall(first)
+  first.locator("#wall-close").click()
+  expect(first.locator("#env-rows")).to_be_visible()
+  assert at_hash(first) == "#/environments"
+  first.go_back()
+  page.wait_for_timeout(300)
+  assert not at_hash(first).startswith("#/wall"), at_hash(first)
+
+
+def test_escape_closes_the_wall_and_in_full_screen_the_first_one_only_leaves_full_screen(portal_page):
+  """#3258: Escape goes back to the Environments; in full screen the first Escape only leaves full screen, the next one
+  closes the wall."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, api=ENVIRONMENTS))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.keyboard.press("Escape")
+  expect(page.locator("#env-wall")).to_be_hidden()
+  expect(page.locator("#env-rows")).to_be_visible()
+  assert at_hash(page) == "#/environments"
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.locator("#wall-full").click()
+  expect(page.locator("#wall-full")).to_have_attribute("aria-pressed", "true")
+  page.keyboard.press("Escape")
+  expect(page.locator("#wall-full")).to_have_attribute("aria-pressed", "false")
+  expect(page.locator("#env-wall")).to_be_visible()
+  assert at_hash(page) == "#/wall/environments"
+  page.keyboard.press("Escape")
+  expect(page.locator("#env-wall")).to_be_hidden()
+  assert at_hash(page) == "#/environments"
+
+
+def test_escape_with_the_wall_s_settings_open_closes_only_the_settings(portal_page):
+  """#3258: with the settings open, Escape closes them and the wall stays; the next one closes the wall."""
+  opened, expect = portal_page
+  page = home(opened([], width=1920, height=1080, api=ENVIRONMENTS))
+  page.goto(page.stand.url + "/#/wall/environments")
+  wall(page)
+  page.locator("#wall-settings").click()
+  expect(page.locator("#wall-sheet")).to_be_visible()
+  page.keyboard.press("Escape")
+  expect(page.locator("#wall-sheet")).to_be_hidden()
+  page.wait_for_timeout(300)
+  expect(page.locator("#env-wall")).to_be_visible()
+  assert at_hash(page) == "#/wall/environments"
+  page.keyboard.press("Escape")
+  expect(page.locator("#env-wall")).to_be_hidden()
+  assert at_hash(page) == "#/environments"
+
+
 @pytest.mark.parametrize("locale", ["en-US", "pt-BR"])
 @pytest.mark.parametrize("size", [(1920, 1080), (1280, 720)])
 def test_nothing_on_the_wall_is_cut(portal_page, locale, size):
