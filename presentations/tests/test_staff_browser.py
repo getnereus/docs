@@ -161,19 +161,45 @@ def shot(page, name):
     page.screenshot(path=str(pathlib.Path(folder) / f"{name}.png"))
 
 
+# The open Session redraws its whole body every second (staff.js, tick), so a node found in one call is gone by the
+# next, even between the query and the function of a locator's evaluate_all: the matches are found and measured in one
+# page.evaluate, one turn of the page's event loop that no redraw can split (#3225). The query enters open shadow roots
+# as Playwright's CSS does; visible as Playwright says it: a box of some size and no visibility: hidden.
+BOXES = """selector => {
+  const roots = [document];
+  for (let index = 0; index < roots.length; index++) {
+    for (const node of roots[index].querySelectorAll("*")) {
+      if (node.shadowRoot) {
+        roots.push(node.shadowRoot);
+      }
+    }
+  }
+  return roots.flatMap(root => [...root.querySelectorAll(selector)]).map(node => {
+    const box = node.getBoundingClientRect();
+    return {
+      visible: box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== "hidden",
+      x: box.x, y: box.y, width: box.width, height: box.height,
+      whole: node.scrollWidth <= node.clientWidth + 1,
+    };
+  });
+}"""
+
+
+def boxes(page, selector):
+  """The visible matches of the selector, each with its box and whether its text fits, read at one instant."""
+  return [box for box in page.evaluate(BOXES, selector) if box["visible"]]
+
+
 def inside(page, selector, width):
   """Every match of the selector is drawn whole inside the screen's width, and its text is not cut."""
-  for box in page.locator(selector).all():
-    if not box.is_visible():
-      continue
-    edges = box.bounding_box()
+  for edges in boxes(page, selector):
     assert edges["x"] >= 0 and edges["x"] + edges["width"] <= width + 0.5, f"{selector} past the edge at {width}: {edges}"
-    assert box.evaluate("node => node.scrollWidth <= node.clientWidth + 1"), f"{selector} cuts its text at {width}"
+    assert edges["whole"], f"{selector} cuts its text at {width}"
 
 
 def one_line(page, selector):
   """The matches sit side by side: the same vertical center, within two pixels."""
-  centers = [box.bounding_box()["y"] + box.bounding_box()["height"] / 2 for box in page.locator(selector).all() if box.is_visible()]
+  centers = [box["y"] + box["height"] / 2 for box in boxes(page, selector)]
   assert max(centers) - min(centers) <= 2, f"{selector} wraps onto more than one line: {centers}"
 
 
