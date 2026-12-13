@@ -1,0 +1,144 @@
+"""The portal renews an expired access token instead of showing "invalid token" (#3255; #1758 and #1910 did it for a
+reef's screen): the real portal (index.html, app.js, screens.js) signed in through a stand-in of oidc-client-ts whose
+signinSilent hands a new token, with the API's Environments refusing the old one. A 401 renews once and asks again,
+with no error shown; a tab that comes back with an expired token renews before it asks; only a renewal that fails
+shows an error, whose action is to sign in again, and the status bar keeps its Live line. Skips when there is no browser."""
+import datetime
+import pathlib
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  import importlib.machinery
+  import importlib.util
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+navigation = load("portal_navigation_renew", HERE / "test_portal_navigation_browser.py")
+portal_page = navigation.portal_page
+
+# oidc-client-ts stood in: the user signed in holds the token "old", which lives five minutes; signinSilent counts the
+# renewals, loads a user with the token "new" (userLoaded, as the library does) or fails when window.__renewFails is set;
+# signinRedirect keeps what it was asked.
+OIDC = """window.__renewals = 0;
+window.oidc = {
+  UserManager: class {
+    constructor() {
+      const loaded = [];
+      this.loaded = loaded;
+      this.events = { addUserLoaded(run) { loaded.push(run); }, addAccessTokenExpiring() {} };
+    }
+    getUser() {
+      return Promise.resolve({ access_token: "old", refresh_token: "refresh", id_token: "id", expired: false, expires_at: Date.now() / 1000 + 300 });
+    }
+    signinSilent() {
+      window.__renewals += 1;
+      if (window.__renewFails) {
+        return Promise.reject(new Error("login_required"));
+      }
+      const user = { access_token: "new", refresh_token: "refresh-2", id_token: "id", expired: false, expires_at: Date.now() / 1000 + 300 };
+      this.loaded.forEach((run) => run(user));
+      return Promise.resolve(user);
+    }
+    signinRedirect(args) {
+      window.__redirected = args;
+      return Promise.resolve();
+    }
+  },
+  WebStorageStateStore: class {},
+  InMemoryWebStorage: class {},
+};
+"""
+
+ENV = "/v1/environment/environments"
+INVALID = '{"error": {"code": 401, "message": "invalid token"}}'
+
+
+@pytest.fixture(autouse=True)
+def renewing_oidc(monkeypatch):
+  monkeypatch.setattr(navigation, "OIDC", OIDC)
+
+
+class Gate:
+  """The API's Environments behind a gate: every Authorization asked is kept, and while refusing is set the old token
+  gets 401 invalid token; anything else reaches the stand."""
+
+  def __init__(self, refusing=False):
+    self.refusing = refusing
+    self.seen = []
+
+  def __call__(self, page):
+    def answer(route):
+      token = route.request.headers.get("authorization", "")
+      self.seen.append(token)
+      if self.refusing and token == "Bearer old":
+        route.fulfill(status=401, content_type="application/json", body=INVALID)
+      else:
+        route.continue_()
+    page.route(f"**{ENV}", answer)
+
+
+def waited(page, check, timeout_ms=5000):
+  """Polls from Python: the portal's CSP refuses wait_for_function's string, an eval."""
+  for _ in range(timeout_ms // 50):
+    if check():
+      return
+    page.wait_for_timeout(50)
+  raise AssertionError("never happened")
+
+
+def test_a_401_renews_the_token_once_and_the_list_loads_with_no_error(portal_page):
+  opened, expect = portal_page
+  gate = Gate(refusing=True)
+  page = navigation.environments(navigation.home(opened([], api=navigation.ENVIRONMENTS, before=gate)))
+  expect(page.locator("#env-error")).to_be_hidden()
+  expect(page.locator("#env-rows")).to_be_visible()
+  assert gate.seen[:2] == ["Bearer old", "Bearer new"]
+  assert page.evaluate("window.__renewals") == 1
+
+
+def test_a_tab_back_with_an_expired_token_renews_before_it_asks(portal_page):
+  opened, expect = portal_page
+  gate = Gate()
+  page = navigation.environments(navigation.home(opened([], api=navigation.ENVIRONMENTS, before=gate, clock=True)))
+  expect(page.locator("#env-rows")).to_be_visible()
+  assert page.evaluate("window.__renewals") == 0
+  # The phone's tab sat in the background for half an hour: its timers did not run, the token expired.
+  now = page.evaluate("Date.now()")
+  page.clock.set_system_time(datetime.datetime.fromtimestamp((now + 31 * 60 * 1000) / 1000, tz=datetime.timezone.utc))
+  gate.refusing = True
+  asked = len(gate.seen)
+  page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+  waited(page, lambda: len(gate.seen) > asked)
+  expect(page.locator("#env-error")).to_be_hidden()
+  expect(page.locator("#env-rows")).to_be_visible()
+  # Renewed first: the old token never went out again.
+  assert gate.seen[asked:] == ["Bearer new"] * len(gate.seen[asked:])
+  assert page.evaluate("window.__renewals") == 1
+
+
+def test_a_renewal_that_fails_asks_to_sign_in_again_and_keeps_the_live_line(portal_page):
+  opened, expect = portal_page
+  gate = Gate()
+  page = navigation.environments(navigation.home(opened([], api=navigation.ENVIRONMENTS, before=gate)))
+  expect(page.locator("#env-rows")).to_be_visible()
+  expect(page.locator("#shell-updated")).to_contain_text("updated ")
+  page.evaluate("window.__renewFails = true")
+  gate.refusing = True
+  page.locator("#env-refresh").click()
+  expect(page.locator("#env-error")).to_be_visible()
+  expect(page.locator("#env-error h2")).to_have_text("Your sign-in ended")
+  expect(page.locator("#env-error")).not_to_contain_text("invalid token")
+  expect(page.locator("#env-retry")).to_have_text("Sign in again")
+  # The status bar keeps Live and the time of the last answer beside the error (the owner's screenshot lost it).
+  expect(page.locator("#shell-live")).to_have_text("Live")
+  expect(page.locator("#shell-updated")).to_contain_text("updated ")
+  page.locator("#env-retry").click()
+  waited(page, lambda: page.evaluate("Boolean(window.__redirected)"))
+  assert page.evaluate("window.__redirected.state.route").startswith("#/environments")
