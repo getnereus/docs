@@ -206,7 +206,7 @@
       "title": "Organization creation and node teams"
     },
     "adr/0041-environment-reach/": {
-      "goal": "Status: Proposed",
+      "goal": "Status: Accepted",
       "md": "adr/0041-environment-reach.md",
       "title": "Environment reach"
     },

@@ -1,9 +1,9 @@
 # 0041. Environment reach: an Environment serves only the Projects selected, one or many, never a whole Organization
 
 !!! note "In short"
-    An Environment serves only the Projects selected by name, one or many: a sub-project only when it is selected too, and never the whole Organization, since a new Project would get it by default. One selected Project keeps today's shape (`spec.owner` is that Project). Several make the owner their nearest common node and list them in `spec.serves`. A Delivery is refused when its Workload belongs to no Project the Environment serves. Status: Proposed.
+    An Environment serves only the Projects selected explicitly, one or many, each referenced by its id: a sub-project only when it is selected too, and never the whole Organization, since a new Project would get it by default. One selected Project keeps today's shape (`spec.owner` is that Project). Several make the owner their nearest common node and list them in `spec.serves`. A Delivery is refused when its Workload belongs to no Project the Environment serves. Status: Proposed.
 
-**Status:** Proposed
+**Status:** Accepted
 
 ## Context
 
@@ -25,9 +25,9 @@ Two more facts frame it:
 | One selected Project, only that Project | that Project (today's shape) | absent |
 | Several selected Projects, only those Projects | their nearest common node | the Projects, `[{kind: Project, id}]` |
 
-**Never the whole Organization** (owner, 2026-12-14). An Environment that served every Project of its Organization would serve each new one by default, including a Project that must not use it: a Project is added to an Environment on purpose, by name. A small Organization with one shared cluster lists its two or three Projects. So `--owner organization/<name>` with no `spec.serves`, which works today, is refused for a new Environment; an existing one keeps working until it is applied again with its Projects.
+**Never the whole Organization** (owner, 2026-12-14). An Environment that served every Project of its Organization would serve each new one by default, including a Project that must not use it: a Project is added to an Environment on purpose, one by one. A small Organization with one shared cluster lists its two or three Projects. So `--owner organization/<name>` with no `spec.serves`, which works today, is refused for a new Environment; an existing one keeps working until it is applied again with its Projects.
 
-**A sub-project is served only when it is selected** (owner, 2026-12-14). Selecting a Project does not bring its sub-projects: a sub-project created later would get the Environment by default, the same risk as serving a whole Organization. Each Project served is listed by name. The portal's picker offers "Select with sub-projects" on a Project that has children, a shortcut that ticks the Project and its current descendants by name; a sub-project created afterwards gets nothing until someone selects it. With a single served Project, that Project is still the owner (`spec.owner`, no `spec.serves`): its sub-projects sit under the owner, so the bindings there (ADR 0027) let their people manage the Environment, but their Workloads cannot deploy to it unless the Environment lists them.
+**A sub-project is served only when it is selected** (owner, 2026-12-14). Selecting a Project does not bring its sub-projects: a sub-project created later would get the Environment by default, the same risk as serving a whole Organization. Each Project served is listed explicitly, by its id. The portal's picker offers "Select with sub-projects" on a Project that has children, a shortcut that ticks the Project and its current descendants by name; a sub-project created afterwards gets nothing until someone selects it. With a single served Project, that Project is still the owner (`spec.owner`, no `spec.serves`): its sub-projects sit under the owner, so the bindings there (ADR 0027) let their people manage the Environment, but their Workloads cannot deploy to it unless the Environment lists them.
 
 **The owner stays one node.** ADR 0015's rule holds: whatever points to the tree names one `owner`, and `catalog check` climbs one parent. The owner answers who manages the Environment: the bindings at that node (ADR 0027) decide who may change or delete it. With several Projects, it is the nearest node above all of them: `triton` and `presentations` give `reefs`, `cli` and `website` give the Organization. The API computes it from `spec.serves`; a person never writes it apart from the list.
 
