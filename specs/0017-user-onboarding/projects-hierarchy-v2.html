@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Hierarchy v2</title>
+<style>
+:root {
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --md-sys-color-surface: #0E1514; --md-sys-color-on-surface: #DDE4E3; --md-sys-color-on-surface-variant: #BEC9C8;
+  --md-sys-color-surface-container-lowest: #090F0F; --md-sys-color-surface-container-low: #161D1C;
+  --md-sys-color-surface-container: #1A2121; --md-sys-color-surface-container-high: #252B2B; --md-sys-color-surface-container-highest: #2F3636;
+  --md-sys-color-outline: #889392; --md-sys-color-outline-variant: #3F4948;
+  --ok: #7ee787;
+  --h1: #4CDADA; --h1c: #003a3a; --h2: #c3a6ff; --h2c: #2e2347; --h3: #e5c07b; --h3c: #3a2e12; --h4: #ff9e80; --h4c: #42201a;
+  --note: #2b2410; --on-note: #f3dfae;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #FFFFFF;
+    --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+    --md-sys-color-surface: #F4FBFA; --md-sys-color-on-surface: #161D1D; --md-sys-color-on-surface-variant: #3F4948;
+    --md-sys-color-surface-container-lowest: #FFFFFF; --md-sys-color-surface-container-low: #EFF5F4;
+    --md-sys-color-surface-container: #E9EFEE; --md-sys-color-surface-container-high: #E3E9E9; --md-sys-color-surface-container-highest: #DDE4E3;
+    --md-sys-color-outline: #6F7979; --md-sys-color-outline-variant: #BEC9C8;
+    --ok: #1a7f37;
+    --h1: #006A6A; --h1c: #c9f3f2; --h2: #6a4fb3; --h2c: #e9e0ff; --h3: #8a5a00; --h3c: #fbecc8; --h4: #b3401f; --h4c: #ffe0d6;
+    --note: #fff4d6; --on-note: #5a4200;
+  }
+}
+:root[data-theme="light"] {
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --md-sys-color-surface: #F4FBFA; --md-sys-color-on-surface: #161D1D; --md-sys-color-on-surface-variant: #3F4948;
+  --md-sys-color-surface-container-lowest: #FFFFFF; --md-sys-color-surface-container-low: #EFF5F4;
+  --md-sys-color-surface-container: #E9EFEE; --md-sys-color-surface-container-high: #E3E9E9; --md-sys-color-surface-container-highest: #DDE4E3;
+  --md-sys-color-outline: #6F7979; --md-sys-color-outline-variant: #BEC9C8;
+  --ok: #1a7f37;
+  --h1: #006A6A; --h1c: #c9f3f2; --h2: #6a4fb3; --h2c: #e9e0ff; --h3: #8a5a00; --h3c: #fbecc8; --h4: #b3401f; --h4c: #ffe0d6;
+  --note: #fff4d6; --on-note: #5a4200;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.phone { position: relative; max-width: 430px; min-height: 100vh; margin: 0 auto; background: var(--md-sys-color-surface); }
+@media (min-width: 600px) { body { padding: 24px 0; } .phone { min-height: 860px; border-radius: 28px; border: 1px solid var(--md-sys-color-outline-variant); overflow: hidden; } }
+.picker { position: sticky; top: 0; z-index: 5; background: var(--md-sys-color-surface-container-low); padding: 10px 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.picker small { display: block; font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin: 0 0 6px 4px; }
+.seg { display: flex; border: 1px solid var(--md-sys-color-outline); border-radius: 20px; overflow: hidden; }
+.seg button { flex: 1 1 0; min-width: 0; height: 44px; font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+.seg button + button { border-left: 1px solid var(--md-sys-color-outline); }
+.seg button[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.top { display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 8px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.top h1 { flex: 1; min-width: 0; margin: 0 0 0 4px; font-size: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; flex: none; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--md-sys-color-surface-container-highest); display: grid; place-items: center; font-size: 15px; font-weight: 600; margin: 0 4px; flex: none; }
+.context { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.switch { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px 0 12px; border-radius: 20px; border: 1px solid var(--md-sys-color-outline-variant); font-weight: 600; }
+.switch .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
+.switch svg { width: 20px; height: 20px; }
+.context .meta { flex: 1; min-width: 0; color: var(--md-sys-color-on-surface-variant); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabs { display: flex; border-bottom: 1px solid var(--md-sys-color-outline-variant); padding: 0 8px; }
+.tab { height: 48px; padding: 0 12px; position: relative; color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--md-sys-color-primary); }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--md-sys-color-primary); }
+.about { margin: 12px 16px; padding: 12px 14px; border-radius: 12px; background: var(--note); color: var(--on-note); font-size: 14px; }
+.about b { display: block; margin-bottom: 2px; }
+.about ul { margin: 6px 0 0; padding-left: 18px; }
+.section { padding: 14px 16px 4px; font-size: 14px; color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.text { flex: 1; min-width: 0; }
+.title { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sup { display: block; font-size: 13px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trail { color: var(--md-sys-color-on-surface-variant); display: flex; align-items: center; flex: none; }
+.hue1 { --h: var(--h1); --hc: var(--h1c); } .hue2 { --h: var(--h2); --hc: var(--h2c); }
+.hue3 { --h: var(--h3); --hc: var(--h3c); } .hue4 { --h: var(--h4); --hc: var(--h4c); }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 8px 8px 8px 16px; }
+.row.compact { min-height: 60px; }
+.mono { position: relative; width: 46px; height: 46px; flex: none; }
+.mono b { position: absolute; inset: 0; border-radius: 14px; display: grid; place-items: center; font-size: 16px; font-weight: 700; background: var(--hc); color: var(--h); border: 2px solid var(--h); }
+.mono.stack::before, .mono.stack::after { content: ""; position: absolute; inset: 0; border-radius: 14px; border: 2px solid var(--h); }
+.mono.stack::before { transform: translate(7px, -7px); opacity: .25; }
+.mono.stack::after { transform: translate(3.5px, -3.5px); opacity: .5; }
+.mono.leaf b { border-radius: 50%; }
+.mono.small { width: 36px; height: 36px; }
+.mono.small b { font-size: 13px; border-radius: 11px; }
+.mono.small.leaf b { border-radius: 50%; }
+.lead { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--md-sys-color-surface-container-high); }
+.lead.round { border-radius: 50%; font-weight: 700; font-size: 14px; }
+.pill { font-size: 12px; font-weight: 600; padding: 4px 6px 4px 10px; border-radius: 12px; background: var(--hc); color: var(--h); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.pill svg { width: 16px; height: 16px; }
+.crumbs { display: flex; align-items: center; gap: 4px; padding: 8px 16px; overflow-x: auto; border-bottom: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; }
+.crumbs button { flex: none; min-height: 36px; padding: 0 6px; color: var(--md-sys-color-primary); font-weight: 600; }
+.crumbs span { flex: none; color: var(--md-sys-color-on-surface-variant); }
+.crumbs .here { color: var(--md-sys-color-on-surface); font-weight: 600; padding: 0 6px; }
+.head { margin: 12px 16px 4px; padding: 14px; border-radius: 16px; background: var(--md-sys-color-surface-container); display: flex; gap: 14px; align-items: center; border-left: 4px solid var(--h); }
+.card { margin: 12px 16px; border-radius: 18px; background: var(--md-sys-color-surface-container); overflow: hidden; border-top: 4px solid var(--h); }
+.card-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 8px 8px 14px; }
+.card-head .title { font-size: 19px; }
+.stats { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 0 14px 12px; }
+.stats > span { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.stats > span.faces { background: none; padding: 0 0 0 6px; display: flex; }
+.faces { display: flex; flex: none; padding-left: 6px; }
+.faces i { width: 26px; height: 26px; border-radius: 50%; margin-left: -6px; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-style: normal; background: var(--md-sys-color-surface-container-highest); border: 2px solid var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
+.team-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 12px; }
+.team-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 10px; border: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; font-weight: 600; }
+.team-chip svg { width: 18px; height: 18px; color: var(--h); }
+.card-foot { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px 0 14px; border-top: 1px solid var(--md-sys-color-outline-variant); color: var(--h); font-weight: 600; font-size: 14px; }
+.card-foot .text { color: var(--h); }
+.path { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path em { font-style: normal; color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+.path b { font-weight: 600; }
+.filter { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.select { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 8px 0 12px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline); }
+.select small { display: block; font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
+.select .path { font-size: 15px; }
+.toggle { flex: none; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--md-sys-color-outline-variant); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.toggle[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
+.toggle svg { width: 18px; height: 18px; }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 8px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); margin-left: 6px; vertical-align: 2px; }
+.chip.warn { background: var(--note); color: var(--on-note); }
+.note { margin: 12px 16px; padding: 12px 14px; border-radius: 12px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface-variant); font-size: 14px; }
+.note b { color: var(--md-sys-color-on-surface); }
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 8; }
+.sheet { position: fixed; left: max(0px, calc(50vw - 215px)); right: max(0px, calc(50vw - 215px)); bottom: 0; max-height: 80vh; overflow-y: auto; background: var(--md-sys-color-surface-container-low); border-radius: 28px 28px 0 0; z-index: 9; padding: 8px 0 16px; }
+.sheet .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline); margin: 8px auto 8px; }
+.sheet-top { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px; }
+.sheet-top h2 { flex: 1; margin: 0 0 0 8px; font-size: 20px; font-weight: 500; }
+.radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--md-sys-color-outline); flex: none; display: grid; place-items: center; }
+.radio.on { border-color: var(--md-sys-color-primary); }
+.radio.on::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--md-sys-color-primary); }
+.pick { display: flex; align-items: center; width: 100%; min-height: 60px; }
+.pick > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 8px 0 24px; }
+.drill { width: 56px; height: 56px; display: grid; place-items: center; border-left: 1px solid var(--md-sys-color-outline-variant); color: var(--md-sys-color-on-surface-variant); flex: none; }
+.spacer { height: 100px; }
+.fab { position: fixed; right: max(16px, calc(50vw - 215px + 16px)); bottom: 24px; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.35); z-index: 6; }
+.empty { padding: 24px; text-align: center; color: var(--md-sys-color-on-surface-variant); }
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+<script>
+"use strict";
+const P = {
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  right: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  group: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+  shield: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  mail: "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z",
+  more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  tree: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z",
+  theme: "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// Three levels: a Project with sub-projects plays Backstage's Domain, a leaf plays its System (ADR 0015).
+const T = [
+  { name: "nereus", parent: null }, { name: "reefs", parent: "nereus" }, { name: "triton", parent: "reefs" },
+  { name: "presentations", parent: "reefs" }, { name: "portal", parent: "nereus" }, { name: "kit", parent: "portal" },
+  { name: "cli", parent: "nereus" }, { name: "website", parent: null }, { name: "project-1", parent: null }
+];
+// Every Project has the team of its name (ADR 0040); some have more.
+const TEAMS = [
+  { name: "administrators", project: null, role: "administrator", members: [["AN", "owner"], ["BR", ""]], invites: [] },
+  { name: "nereus", project: "nereus", role: "developer", members: [["AN", "tech-lead"], ["BR", ""], ["DO", ""]], invites: [] },
+  { name: "docs-writers", project: "nereus", role: "developer", members: [["DO", "tech-lead"]], invites: [["enzo@example.com", "expired"]] },
+  { name: "reefs", project: "reefs", role: "developer", members: [["AN", "tech-lead"], ["CA", ""]], invites: [] },
+  { name: "triton", project: "triton", role: "developer", members: [["BR", "tech-lead"]], invites: [] },
+  { name: "triton-oncall", project: "triton", role: "viewer", members: [["BR", ""], ["AN", ""]], invites: [] },
+  { name: "presentations", project: "presentations", role: "developer", members: [["DO", "tech-lead"], ["AN", ""]], invites: [["gil@example.com", "5 days left"]] },
+  { name: "portal", project: "portal", role: "developer", members: [["CA", "tech-lead"]], invites: [] },
+  { name: "kit", project: "kit", role: "developer", members: [["CA", "tech-lead"], ["DO", ""]], invites: [] },
+  { name: "cli", project: "cli", role: "developer", members: [["AN", "tech-lead"]], invites: [] },
+  { name: "website", project: "website", role: "developer", members: [["EN", "tech-lead"]], invites: [] },
+  { name: "project-1", project: "project-1", role: "developer", members: [["AN", "tech-lead"]], invites: [] }
+];
+const byName = (n) => T.find((p) => p.name === n);
+const kids = (n) => T.filter((p) => p.parent === n);
+const roots = () => kids(null);
+const rootOf = (p) => { while (p.parent) p = byName(p.parent); return p; };
+const hue = (p) => "hue" + (roots().indexOf(rootOf(p)) % 4 + 1);
+const below = (n) => kids(n).flatMap((k) => [k, ...below(k.name)]);
+const pathOf = (p) => { const a = []; while (p) { a.unshift(p.name); p = byName(p.parent); } return a; };
+const teamsOf = (n) => TEAMS.filter((t) => t.project === n);
+const people = (projects) => [...new Set(projects.flatMap((p) => teamsOf(p.name).flatMap((t) => t.members.map((m) => m[0]))))];
+const mono = (p, small) => `<span class="mono ${kids(p.name).length ? "stack" : "leaf"} ${small ? "small" : ""}"><b>${p.name.replace(/[^a-z]/g, "").slice(0, 2).toUpperCase()}</b></span>`;
+const faces = (list) => `<span class="faces">${list.slice(0, 4).map((f) => `<i>${f}</i>`).join("")}</span>`;
+const pathText = (n) => { const a = pathOf(byName(n)); return `<em>${a.slice(0, -1).map((x) => x + " › ").join("")}</em><b>${a[a.length - 1]}</b>`; };
+
+const S = { opt: "B", tab: "projects", at: null, teamsAt: null, deep: false, team: null, sheet: false, sheetAt: null, from: null };
+
+function chrome(title, back) {
+  return `<div class="picker"><small>Project hierarchy v2: pick an option to compare</small>
+    <div class="seg" role="group">${[["B", "B · Drill-down"], ["C", "C · Cards"], ["D", "D · Cards + drill"]].map(([id, l]) => `<button data-act="opt" data-id="${id}" aria-pressed="${S.opt === id}">${l}</button>`).join("")}</div></div>
+    <header class="top">${back ? `<button class="icon-btn" data-act="${back}" aria-label="Back">${ic("back")}</button>` : `<button class="icon-btn" aria-label="Menu">${ic("menu")}</button>`}<h1>${title}</h1>
+    <button class="icon-btn" data-act="theme" aria-label="Theme">${ic("theme")}</button><span class="avatar">AN</span></header>`;
+}
+const context = () => `<div class="context"><span class="switch"><i class="dot"></i>getnereus${ic("expand")}</span><span class="meta">${plural(T.length, "Project")} · ${plural(TEAMS.length, "team")}</span></div>`;
+const tabs = () => `<nav class="tabs" role="tablist">${[["projects", "Projects"], ["teams", "Teams"], ["admins", "Administrators"]].map(([id, l]) => `<button class="tab" role="tab" data-act="tab" data-id="${id}" aria-selected="${S.tab === id}">${l}</button>`).join("")}</nav>`;
+const about = (t, items) => `<div class="about"><b>${t}</b><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`;
+
+// The path of Projects only: the Organization is already in the switcher above.
+function crumbs(n) {
+  const a = pathOf(byName(n));
+  return `<div class="crumbs"><button data-act="at" data-id="">Projects</button>${a.map((x, i) => `<span>›</span>${i === a.length - 1 ? `<span class="here">${x}</span>` : `<button data-act="at" data-id="${x}">${x}</button>`}`).join("")}</div>`;
+}
+function teamRow(t, withPath) {
+  const p = t.project ? byName(t.project) : null;
+  const sup = `${plural(t.members.length, "member")} · ${t.role}` + (t.invites.length ? ` · ${plural(t.invites.length, "invitation")}` : "");
+  return `<button class="row compact ${p ? hue(p) : ""}" data-act="team" data-id="${t.project || ""}/${t.name}"><span class="lead">${ic(t.project ? "group" : "shield")}</span>
+    <span class="text"><span class="title">${t.name}</span><span class="sup">${withPath && p ? pathOf(p).join(" › ") + " · " : ""}${sup}</span></span><span class="trail">${ic("right")}</span></button>`;
+}
+function projectHead(p) {
+  const all = [p, ...below(p.name)];
+  return `<div class="head ${hue(p)}">${mono(p)}<span class="text"><span class="title">${p.name}</span><span class="sup">${plural(teamsOf(p.name).length, "team")}${below(p.name).length ? " · " + plural(below(p.name).length, "sub-project") : ""}</span></span>${faces(people(all))}</div>`;
+}
+
+// B: lists, one level at a time.
+function optB() {
+  const here = S.at ? byName(S.at) : null;
+  let h = "";
+  if (!here) {
+    h += about("B · Drill-down", ["One level at a time; the path names only Projects.", "A stacked monogram has sub-projects; a round one is a leaf; the pill counts what is inside.", "Inside a Project: its teams first, then its sub-projects."]);
+    h += `<div class="section">Projects · ${roots().length}</div>` + roots().map(bRow).join("");
+    return h;
+  }
+  h += crumbs(here.name) + projectHead(here);
+  h += `<div class="section">Teams · ${teamsOf(here.name).length}</div>` + teamsOf(here.name).map((t) => teamRow(t)).join("");
+  const ks = kids(here.name);
+  if (ks.length) h += `<div class="section">Sub-projects · ${ks.length}</div>` + ks.map(bRow).join("");
+  return h;
+}
+function bRow(p) {
+  const n = below(p.name).length;
+  return `<button class="row ${hue(p)}" data-act="at" data-id="${p.name}">${mono(p)}<span class="text"><span class="title">${p.name}</span><span class="sup">${plural(teamsOf(p.name).length, "team")} · ${people([p, ...below(p.name)]).length} people</span></span>
+    ${n ? `<span class="pill">${n}${ic("right")}</span>` : `<span class="trail">${ic("right")}</span>`}</button>`;
+}
+
+// C: a card per top-level Project, with no sub-project on it; inside, the teams and every sub-project by its path.
+function optC() {
+  const here = S.at ? byName(S.at) : null;
+  if (!here) {
+    let h = about("C · Cards", ["A card per top-level Project: teams, sub-projects and people as counts, nothing listed.", "Inside: its teams, then every sub-project by its path, one tap away at any depth."]);
+    for (const r of roots()) {
+      const all = [r, ...below(r.name)];
+      h += `<section class="card ${hue(r)}"><button class="card-head" data-act="at" data-id="${r.name}">${mono(r)}<span class="text"><span class="title">${r.name}</span></span><span class="trail">${ic("right")}</span></button>
+        <div class="stats"><span>${plural(all.reduce((a, p) => a + teamsOf(p.name).length, 0), "team")}</span>${below(r.name).length ? `<span>${plural(below(r.name).length, "sub-project")}</span>` : ""}${faces(people(all))}</div></section>`;
+    }
+    return h;
+  }
+  let h = crumbs(here.name) + projectHead(here);
+  h += `<div class="section">Teams · ${teamsOf(here.name).length}</div>` + teamsOf(here.name).map((t) => teamRow(t)).join("");
+  const all = below(here.name);
+  if (all.length) {
+    h += `<div class="section">Sub-projects · ${all.length}</div>`;
+    h += all.map((p) => `<button class="row compact ${hue(p)}" data-act="at" data-id="${p.name}">${mono(p, true)}<span class="path">${pathOf(p).slice(pathOf(here).length).map((x, i, a) => i < a.length - 1 ? `<em>${x} › </em>` : `<b>${x}</b>`).join("")}</span><span class="trail">${ic("right")}</span></button>`).join("");
+  }
+  return h;
+}
+
+// D: cards at every level; a card shows the Project's teams as chips (a tap opens the team) and drills into its sub-projects.
+function optD() {
+  const here = S.at ? byName(S.at) : null;
+  let h = "";
+  if (!here) h += about("D · Cards + drill-down", ["Cards at every level: the teams are on the card, a tap opens one.", "The card's foot goes one level down; the path names only Projects."]);
+  else h += crumbs(here.name);
+  const list = here ? kids(here.name) : roots();
+  if (here) {
+    const ts = teamsOf(here.name);
+    h += `<section class="card ${hue(here)}"><div class="card-head">${mono(here)}<span class="text"><span class="title">${here.name}</span><span class="sup">this Project</span></span>${faces(people([here]))}</div>
+      <div class="team-chips">${ts.map((t) => chip(t)).join("")}</div></section>`;
+    if (list.length) h += `<div class="section">Sub-projects · ${list.length}</div>`;
+  } else h += `<div class="section">Projects · ${list.length}</div>`;
+  for (const p of list) {
+    const n = below(p.name).length;
+    h += `<section class="card ${hue(p)}"><div class="card-head">${mono(p)}<span class="text"><span class="title">${p.name}</span><span class="sup">${plural(teamsOf(p.name).length, "team")}</span></span>${faces(people([p, ...below(p.name)]))}</div>
+      <div class="team-chips">${teamsOf(p.name).map((t) => chip(t)).join("")}</div>
+      ${n ? `<button class="card-foot" data-act="at" data-id="${p.name}"><span class="text">${plural(n, "sub-project")}</span>${ic("right")}</button>` : ""}</section>`;
+  }
+  return h;
+}
+const chip = (t) => `<button class="team-chip" data-act="team" data-id="${t.project}/${t.name}">${ic("group")}${t.name}</button>`;
+
+// The Teams tab: a Project picker, as Environments' "Project" step, but only the active Organization's Projects.
+function teamsTab() {
+  let h = `<div class="filter"><button class="select" data-act="sheet"><span class="text"><small>Project</small><span class="path">${S.teamsAt ? pathText(S.teamsAt) : "<b>All Projects</b>"}</span></span>${ic("expand")}</button>
+    ${S.teamsAt && kids(S.teamsAt).length ? `<button class="toggle" data-act="deep" aria-pressed="${S.deep}">${ic("tree")}Sub-projects</button>` : ""}</div>`;
+  if (!S.teamsAt) {
+    h += `<div class="section">Organization</div>` + TEAMS.filter((t) => !t.project).map((t) => teamRow(t)).join("");
+    for (const p of T) {
+      const ts = teamsOf(p.name);
+      if (ts.length) h += `<div class="section">${pathOf(p).join(" › ")}</div>` + ts.map((t) => teamRow(t)).join("");
+    }
+    return h;
+  }
+  const scope = [byName(S.teamsAt), ...(S.deep ? below(S.teamsAt) : [])];
+  const ts = scope.flatMap((p) => teamsOf(p.name));
+  h += `<div class="section">Teams · ${ts.length}</div>` + ts.map((t) => teamRow(t, S.deep)).join("");
+  return h;
+}
+
+function teamView() {
+  const [proj, name] = S.team.split("/");
+  const t = TEAMS.find((x) => x.name === name && (x.project || "") === proj);
+  let h = chrome(name, "closeTeam") + context();
+  h += proj ? `<div class="crumbs"><span>Team of</span>${pathOf(byName(proj)).map((x, i, a) => `${i ? "<span>›</span>" : ""}<button data-act="toProject" data-id="${x}">${x}</button>`).join("")}</div>` : `<div class="crumbs"><span>Team of the Organization</span></div>`;
+  h += `<div class="note">Bound to <b>${t.role}</b> on ${proj ? `Project <b>${proj}</b>` : "the Organization"}${proj ? "; its <b>tech-lead</b> holds <b>team-lead</b>" : ""}.</div>`;
+  h += `<div class="section">Members · ${t.members.length}</div>` + t.members.map(([u, pos]) => `<div class="row compact"><span class="lead round">${u}</span><span class="text"><span class="title">${u}${pos ? `<span class="chip">${pos}</span>` : ""}</span><span class="sup">member</span></span><span class="trail icon-btn">${ic("more")}</span></div>`).join("");
+  if (t.invites.length) h += `<div class="section">Invitations · ${t.invites.length}</div>` + t.invites.map(([m, l]) => `<div class="row compact"><span class="lead">${ic("mail")}</span><span class="text"><span class="title">${m}${l === "expired" ? '<span class="chip warn">expired</span>' : ""}</span><span class="sup">${l === "expired" ? "send again for a new link" : "pending · " + l}</span></span><span class="trail icon-btn">${ic("more")}</span></div>`).join("");
+  return h + `<div class="spacer"></div><button class="fab">${ic("mail")}Invite</button>`;
+}
+
+// The picker sheet: drill down the tree; choose the level you stand on or any row.
+function sheet() {
+  const here = S.sheetAt ? byName(S.sheetAt) : null;
+  const list = here ? kids(here.name) : roots();
+  const chosen = (n) => (S.teamsAt || "") === n;
+  let h = `<div class="scrim" data-act="closeSheet"></div><section class="sheet" role="dialog" aria-label="Choose a Project"><div class="handle"></div>
+    <div class="sheet-top">${here ? `<button class="icon-btn" data-act="sheetAt" data-id="${here.parent || ""}" aria-label="Up">${ic("back")}</button>` : ""}<h2>${here ? pathOf(here).join(" › ") : "Choose a Project"}</h2><button class="icon-btn" data-act="closeSheet" aria-label="Close">${ic("close")}</button></div>`;
+  h += here ? pickRow(here, "This Project", true) : `<div class="pick"><button data-act="choose" data-id=""><span class="radio ${chosen("") ? "on" : ""}"></span><span class="text"><span class="title">All Projects</span><span class="sup">every team of getnereus</span></span></button></div>`;
+  h += list.map((p) => pickRow(p)).join("");
+  return h + `</section>`;
+}
+function pickRow(p, label, self) {
+  const n = kids(p.name).length;
+  return `<div class="pick ${hue(p)}"><button data-act="choose" data-id="${p.name}"><span class="radio ${(S.teamsAt || "") === p.name ? "on" : ""}"></span>${mono(p, true)}<span class="text"><span class="title">${label || p.name}</span><span class="sup">${plural(teamsOf(p.name).length, "team")}${n ? " · " + plural(below(p.name).length, "sub-project") : ""}</span></span></button>
+    ${n && !self ? `<button class="drill" data-act="sheetAt" data-id="${p.name}" aria-label="Open ${p.name}">${ic("right")}</button>` : ""}</div>`;
+}
+
+function render() {
+  let h;
+  if (S.team) h = teamView();
+  else {
+    const inProject = S.tab === "projects" && S.at;
+    h = chrome(inProject ? S.at : "Organization", inProject ? "up" : null) + context() + tabs();
+    if (S.tab === "projects") h += S.opt === "B" ? optB() : S.opt === "C" ? optC() : optD();
+    else if (S.tab === "teams") h += teamsTab();
+    else h += `<div class="empty">Administrators: as in the first mockup</div>`;
+    h += `<div class="spacer"></div>`;
+    if (S.tab === "projects") h += `<button class="fab">${ic("add")}${S.at ? "New" : "New Project"}</button>`;
+    if (S.tab === "teams") h += `<button class="fab">${ic("add")}New team</button>`;
+  }
+  if (S.sheet) h += sheet();
+  document.getElementById("app").innerHTML = h;
+}
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const id = el.dataset.id;
+  switch (el.dataset.act) {
+    case "opt": S.opt = id; S.team = null; S.at = null; S.tab = "projects"; break;
+    case "tab": S.tab = id; break;
+    case "at": S.at = id || null; break;
+    case "up": S.at = byName(S.at).parent; break;
+    // A team opens in the Teams tab, with its Project chosen in the picker: back lands on that Project's teams.
+    case "team": { const [proj] = id.split("/"); S.team = id; S.tab = "teams"; S.teamsAt = proj || null; S.deep = false; break; }
+    case "closeTeam": S.team = null; break;
+    case "toProject": S.team = null; S.tab = "projects"; S.at = id; break;
+    case "sheet": S.sheet = true; S.sheetAt = S.teamsAt ? byName(S.teamsAt).parent : null; break;
+    case "sheetAt": S.sheetAt = id || null; break;
+    case "choose": S.teamsAt = id || null; S.deep = false; S.sheet = false; break;
+    case "closeSheet": S.sheet = false; break;
+    case "deep": S.deep = !S.deep; break;
+    case "theme": {
+      const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      r.dataset.theme = dark ? "light" : "dark"; break;
+    }
+  }
+  render();
+});
+render();
+</script>
+</body>
+</html>

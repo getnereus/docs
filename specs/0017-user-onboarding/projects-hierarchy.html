@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Hierarchy Options</title>
+<style>
+:root {
+  --md-sys-color-primary: #4CDADA;
+  --md-sys-color-on-primary: #003737;
+  --md-sys-color-secondary-container: #324B4B;
+  --md-sys-color-on-secondary-container: #CCE8E7;
+  --md-sys-color-surface: #0E1514;
+  --md-sys-color-on-surface: #DDE4E3;
+  --md-sys-color-on-surface-variant: #BEC9C8;
+  --md-sys-color-surface-container-lowest: #090F0F;
+  --md-sys-color-surface-container-low: #161D1C;
+  --md-sys-color-surface-container: #1A2121;
+  --md-sys-color-surface-container-high: #252B2B;
+  --md-sys-color-surface-container-highest: #2F3636;
+  --md-sys-color-outline: #889392;
+  --md-sys-color-outline-variant: #3F4948;
+  --ok: #7ee787;
+  --h1: #4CDADA; --h1c: #003a3a;
+  --h2: #c3a6ff; --h2c: #2e2347;
+  --h3: #e5c07b; --h3c: #3a2e12;
+  --h4: #ff9e80; --h4c: #42201a;
+  --note: #2b2410; --on-note: #f3dfae;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #FFFFFF;
+    --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+    --md-sys-color-surface: #F4FBFA; --md-sys-color-on-surface: #161D1D; --md-sys-color-on-surface-variant: #3F4948;
+    --md-sys-color-surface-container-lowest: #FFFFFF; --md-sys-color-surface-container-low: #EFF5F4;
+    --md-sys-color-surface-container: #E9EFEE; --md-sys-color-surface-container-high: #E3E9E9; --md-sys-color-surface-container-highest: #DDE4E3;
+    --md-sys-color-outline: #6F7979; --md-sys-color-outline-variant: #BEC9C8;
+    --ok: #1a7f37;
+    --h1: #006A6A; --h1c: #c9f3f2; --h2: #6a4fb3; --h2c: #e9e0ff; --h3: #8a5a00; --h3c: #fbecc8; --h4: #b3401f; --h4c: #ffe0d6;
+    --note: #fff4d6; --on-note: #5a4200;
+  }
+}
+:root[data-theme="light"] {
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --md-sys-color-surface: #F4FBFA; --md-sys-color-on-surface: #161D1D; --md-sys-color-on-surface-variant: #3F4948;
+  --md-sys-color-surface-container-lowest: #FFFFFF; --md-sys-color-surface-container-low: #EFF5F4;
+  --md-sys-color-surface-container: #E9EFEE; --md-sys-color-surface-container-high: #E3E9E9; --md-sys-color-surface-container-highest: #DDE4E3;
+  --md-sys-color-outline: #6F7979; --md-sys-color-outline-variant: #BEC9C8;
+  --ok: #1a7f37;
+  --h1: #006A6A; --h1c: #c9f3f2; --h2: #6a4fb3; --h2c: #e9e0ff; --h3: #8a5a00; --h3c: #fbecc8; --h4: #b3401f; --h4c: #ffe0d6;
+  --note: #fff4d6; --on-note: #5a4200;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.phone { position: relative; max-width: 430px; min-height: 100vh; margin: 0 auto; background: var(--md-sys-color-surface); }
+@media (min-width: 600px) { body { padding: 24px 0; } .phone { min-height: 860px; border-radius: 28px; border: 1px solid var(--md-sys-color-outline-variant); overflow: hidden; } }
+.picker { position: sticky; top: 0; z-index: 5; background: var(--md-sys-color-surface-container-low); padding: 10px 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.picker small { display: block; font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin: 0 0 6px 4px; }
+.seg { display: flex; border: 1px solid var(--md-sys-color-outline); border-radius: 20px; overflow: hidden; }
+.seg button { flex: 1 1 0; min-width: 0; height: 44px; font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+.seg button + button { border-left: 1px solid var(--md-sys-color-outline); }
+.seg button[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.top { display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 8px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.top h1 { flex: 1; min-width: 0; margin: 0 0 0 4px; font-size: 22px; font-weight: 500; }
+.icon-btn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--md-sys-color-surface-container-highest); display: grid; place-items: center; font-size: 15px; font-weight: 600; margin: 0 4px; }
+.context { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.switch { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px 0 12px; border-radius: 20px; border: 1px solid var(--md-sys-color-outline-variant); font-weight: 600; }
+.switch .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
+.switch svg { width: 20px; height: 20px; }
+.context .meta { flex: 1; min-width: 0; color: var(--md-sys-color-on-surface-variant); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabs { display: flex; border-bottom: 1px solid var(--md-sys-color-outline-variant); padding: 0 8px; }
+.tab { height: 48px; padding: 0 12px; position: relative; color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.tab.on { color: var(--md-sys-color-primary); }
+.tab.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--md-sys-color-primary); }
+.about { margin: 12px 16px; padding: 12px 14px; border-radius: 12px; background: var(--note); color: var(--on-note); font-size: 14px; }
+.about b { display: block; margin-bottom: 2px; }
+.about ul { margin: 6px 0 0; padding-left: 18px; }
+.section { padding: 14px 16px 4px; font-size: 14px; color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 16px 8px; font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
+.legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend svg { width: 16px; height: 16px; }
+.text { flex: 1; min-width: 0; }
+.title { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sup { display: block; font-size: 13px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trail { color: var(--md-sys-color-on-surface-variant); display: flex; align-items: center; }
+.hue1 { --h: var(--h1); --hc: var(--h1c); } .hue2 { --h: var(--h2); --hc: var(--h2c); }
+.hue3 { --h: var(--h3); --hc: var(--h3c); } .hue4 { --h: var(--h4); --hc: var(--h4c); }
+
+/* A: tree with guides */
+.trow { display: flex; align-items: center; width: 100%; min-height: 60px; padding: 4px 8px 4px 8px; gap: 10px; }
+.guides { display: flex; align-self: stretch; flex: none; }
+.guides i { width: 20px; position: relative; }
+.guides i.v::before { content: ""; position: absolute; left: 9px; top: 0; bottom: 0; width: 2px; background: var(--h); opacity: .35; }
+.guides i.t::before { content: ""; position: absolute; left: 9px; top: 0; bottom: 0; width: 2px; background: var(--h); opacity: .35; }
+.guides i.l::before { content: ""; position: absolute; left: 9px; top: 0; height: 50%; width: 2px; background: var(--h); opacity: .35; }
+.guides i.t::after, .guides i.l::after { content: ""; position: absolute; left: 9px; top: 50%; width: 11px; height: 2px; background: var(--h); opacity: .35; }
+.caret { width: 32px; height: 44px; display: grid; place-items: center; flex: none; color: var(--md-sys-color-on-surface-variant); transition: transform .15s; }
+.caret.closed { transform: rotate(-90deg); }
+.caret.none { visibility: hidden; }
+.kind { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--hc); color: var(--h); }
+.kind.leaf { border-radius: 50%; }
+.kind svg { width: 22px; height: 22px; }
+.open { width: 40px; height: 40px; display: grid; place-items: center; color: var(--md-sys-color-on-surface-variant); }
+
+/* B: drill-down with monograms */
+.crumbs { display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.crumbs button { flex: none; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.crumbs button.here { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
+.crumbs .sep { align-self: center; color: var(--md-sys-color-outline); }
+.brow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 8px 8px 8px 16px; }
+.mono { position: relative; width: 48px; height: 48px; flex: none; }
+.mono b { position: absolute; inset: 0; border-radius: 14px; display: grid; place-items: center; font-size: 17px; font-weight: 700; background: var(--hc); color: var(--h); border: 2px solid var(--h); }
+.mono.stack::before, .mono.stack::after { content: ""; position: absolute; inset: 0; border-radius: 14px; border: 2px solid var(--h); opacity: .45; }
+.mono.stack::before { transform: translate(6px, -6px); opacity: .25; }
+.mono.stack::after { transform: translate(3px, -3px); }
+.mono.leaf b { border-radius: 50%; }
+.pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: var(--hc); color: var(--h); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
+.pill svg { width: 16px; height: 16px; }
+.here-card { margin: 12px 16px 4px; padding: 14px; border-radius: 16px; background: var(--md-sys-color-surface-container); display: flex; gap: 14px; align-items: center; }
+
+/* C: cards per root Project */
+.card { margin: 12px 16px; border-radius: 18px; background: var(--md-sys-color-surface-container); overflow: hidden; border-top: 4px solid var(--h); }
+.card-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 8px 10px 14px; }
+.card-head .title { font-size: 19px; }
+.stats { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 14px 10px; }
+.stats span { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.faces { display: flex; padding-left: 6px; }
+.faces i { width: 26px; height: 26px; border-radius: 50%; margin-left: -6px; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-style: normal; background: var(--md-sys-color-surface-container-highest); border: 2px solid var(--md-sys-color-surface-container); }
+.crow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 8px 6px 14px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.path { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.path em { font-style: normal; color: var(--md-sys-color-on-surface-variant); }
+.path b { font-weight: 600; }
+.depth { width: 4px; align-self: stretch; border-radius: 2px; background: var(--h); flex: none; }
+.dim { opacity: .45; }
+.spacer { height: 100px; }
+.fab { position: fixed; right: max(16px, calc(50vw - 215px + 16px)); bottom: 24px; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.35); z-index: 6; }
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+<script>
+"use strict";
+const P = {
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  right: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  tree: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z",
+  cube: "M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18-.21 0-.41-.06-.57-.18l-7.9-4.44A.991.991 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18.21 0 .41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15 6.04 7.5 12 10.85l5.96-3.35L12 4.15zM5 15.91l6 3.38v-6.71L5 9.21v6.7zm14 0v-6.7l-6 3.37v6.71l6-3.38z",
+  folder: "M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z",
+  org: "M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z",
+  group: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+  back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  theme: "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+// Three levels: a Project with sub-projects plays Backstage's Domain, a leaf plays its System (ADR 0015).
+const T = [
+  { name: "nereus", parent: null, teams: 2, people: ["AN", "BR", "DO"], children: [] },
+  { name: "reefs", parent: "nereus", teams: 1, people: ["AN"] },
+  { name: "triton", parent: "reefs", teams: 1, people: ["BR"] },
+  { name: "presentations", parent: "reefs", teams: 1, people: ["DO", "AN"] },
+  { name: "portal", parent: "nereus", teams: 1, people: ["CA"] },
+  { name: "kit", parent: "portal", teams: 1, people: ["CA"] },
+  { name: "cli", parent: "nereus", teams: 1, people: ["AN"] },
+  { name: "website", parent: null, teams: 1, people: ["EN"] },
+  { name: "project-1", parent: null, teams: 1, people: ["AN"] }
+];
+const kids = (n) => T.filter((p) => p.parent === n);
+const roots = () => T.filter((p) => !p.parent);
+const rootOf = (p) => { while (p.parent) p = T.find((x) => x.name === p.parent); return p; };
+const hue = (p) => "hue" + (roots().indexOf(rootOf(p)) % 4 + 1);
+const desc = (n) => kids(n).reduce((a, k) => a + 1 + desc(k.name), 0);
+const pathOf = (p) => { const a = []; while (p) { a.unshift(p.name); p = T.find((x) => x.name === p.parent); } return a; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const sup = (p) => [plural(p.teams, "team"), kids(p.name).length ? plural(desc(p.name), "sub-project") : ""].filter(Boolean).join(" · ");
+
+const S = { opt: "A", closed: new Set(["portal"]), at: null, folded: new Set() };
+
+function chrome() {
+  return `<div class="picker"><small>Project hierarchy: pick an option to compare</small>
+    <div class="seg" role="group">${[["A", "A · Tree"], ["B", "B · Drill-down"], ["C", "C · Cards"]].map(([id, l]) => `<button data-act="opt" data-id="${id}" aria-pressed="${S.opt === id}">${l}</button>`).join("")}</div></div>
+    <header class="top"><button class="icon-btn" aria-label="Menu">${ic("menu")}</button><h1>Organization</h1>
+    <button class="icon-btn" data-act="theme" aria-label="Theme">${ic("theme")}</button><span class="avatar">AN</span></header>
+    <div class="context"><span class="switch"><i class="dot"></i>getnereus${ic("expand")}</span><span class="meta">${plural(T.length, "Project")} · 10 teams</span></div>
+    <nav class="tabs"><span class="tab on">Projects</span><span class="tab">Teams</span><span class="tab">Administrators</span></nav>`;
+}
+const about = (t, items) => `<div class="about"><b>${t}</b><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`;
+const legend = `<div class="legend"><span>${ic("tree")} has sub-projects</span><span>${ic("cube")} leaf Project</span><span>colour = top-level Project</span></div>`;
+
+// A: one list, the whole tree, guides and carets; shape says parent or leaf, colour says lineage.
+function optA() {
+  let h = about("A · Tree with guides", ["The whole tree on one screen; a caret folds a branch.", "Square with branches = has sub-projects; round cube = leaf.", "Each top-level Project gives its colour to its branch.", "Deep trees indent: from level 4 the name gets short."]);
+  h += legend + `<div class="section">Projects · ${T.length}</div>`;
+  const walk = (p, lines) => {
+    const ks = kids(p.name), hasK = ks.length > 0, closed = S.closed.has(p.name);
+    const g = lines.map((l) => `<i class="${l}"></i>`).join("");
+    h += `<div class="trow ${hue(p)}"><span class="guides">${g}</span>
+      <button class="caret ${hasK ? (closed ? "closed" : "") : "none"}" data-act="fold" data-id="${p.name}" aria-label="${closed ? "Unfold" : "Fold"} ${p.name}">${ic("expand")}</button>
+      <span class="kind ${hasK ? "" : "leaf"}">${ic(hasK ? "tree" : "cube")}</span>
+      <span class="text"><span class="title">${p.name}</span><span class="sup">${sup(p)}${hasK && closed ? " · folded" : ""}</span></span>
+      <span class="open">${ic("right")}</span></div>`;
+    if (!hasK || closed) return;
+    ks.forEach((k, i) => {
+      const last = i === ks.length - 1;
+      const base = lines.map((l) => (l === "t" || l === "v" ? "v" : ""));
+      walk(k, [...base, last ? "l" : "t"]);
+    });
+  };
+  roots().forEach((r) => walk(r, []));
+  return h;
+}
+
+// B: one level at a time, the path as chips; a monogram stack says "there is more inside".
+function optB() {
+  const here = S.at ? T.find((p) => p.name === S.at) : null;
+  let h = about("B · Drill-down", ["One level at a time, like folders; the path stays on top as chips.", "A stacked monogram has sub-projects; a round one is a leaf.", "Scales to any depth and any number of Projects.", "Costs one tap per level to see what is deep."]);
+  const path = here ? pathOf(here) : [];
+  h += `<div class="crumbs"><button data-act="at" data-id="" class="${here ? "" : "here"}">${ic("org")}getnereus</button>${path.map((n, i) => `<span class="sep">›</span><button data-act="at" data-id="${n}" class="${i === path.length - 1 ? "here" : ""}">${n}</button>`).join("")}</div>`;
+  if (here) {
+    h += `<div class="here-card ${hue(here)}">${mono(here)}<span class="text"><span class="title">${here.name}</span><span class="sup">${sup(here)}</span></span><span class="pill">${ic("group")}${here.teams}</span></div>`;
+  }
+  const list = here ? kids(here.name) : roots();
+  h += `<div class="section">${here ? "Sub-projects" : "Projects"} · ${list.length}</div>`;
+  for (const p of list) {
+    const n = desc(p.name);
+    h += `<button class="brow ${hue(p)}" data-act="at" data-id="${p.name}">${mono(p)}<span class="text"><span class="title">${p.name}</span><span class="sup">${plural(p.teams, "team")} · ${p.people.length} people</span></span>
+      ${n ? `<span class="pill">${n}${ic("right")}</span>` : `<span class="trail">${ic("right")}</span>`}</button>`;
+  }
+  return h;
+}
+const mono = (p) => `<span class="mono ${kids(p.name).length ? "stack" : "leaf"}"><b>${p.name.replace(/[^a-z]/g, "").slice(0, 2).toUpperCase()}</b></span>`;
+
+// C: a card per top-level Project; inside, every descendant as a path, with a rail as deep as it sits.
+function optC() {
+  let h = about("C · Cards per top-level Project", ["Each top-level Project is a card: its teams and people at a glance.", "Inside, every sub-project as its path (portal / kit), indented by a rail.", "Good when there are few top-level Projects, each with a small tree.", "A long tree makes a long card: it folds after 4 rows."]);
+  for (const r of roots()) {
+    const all = [];
+    const walk = (p, d) => kids(p.name).forEach((k) => { all.push([k, d]); walk(k, d + 1); });
+    walk(r, 1);
+    const folded = !S.folded.has(r.name) && all.length > 4;
+    const shown = folded ? all.slice(0, 4) : all;
+    const people = [...new Set([r, ...all.map((x) => x[0])].flatMap((p) => p.people))];
+    h += `<section class="card ${hue(r)}"><div class="card-head"><span class="kind ${all.length ? "" : "leaf"}">${ic(all.length ? "tree" : "cube")}</span>
+      <span class="text"><span class="title">${r.name}</span><span class="sup">${all.length ? plural(all.length, "sub-project") : "no sub-project"}</span></span><span class="open">${ic("right")}</span></div>
+      <div class="stats"><span>${plural(r.teams + all.reduce((a, x) => a + x[0].teams, 0), "team")}</span><span class="faces">${people.slice(0, 4).map((f) => `<i>${f}</i>`).join("")}</span></div>`;
+    for (const [p, d] of shown) {
+      const pp = pathOf(p).slice(1);
+      h += `<div class="crow">${'<span class="depth"></span>'.repeat(d)}<span class="kind ${kids(p.name).length ? "" : "leaf"}">${ic(kids(p.name).length ? "tree" : "cube")}</span>
+        <span class="path"><em>${pp.slice(0, -1).map((x) => x + " / ").join("")}</em><b>${p.name}</b></span><span class="trail">${ic("right")}</span></div>`;
+    }
+    if (folded) h += `<button class="crow" data-act="unfold" data-id="${r.name}"><span class="path"><b>Show ${all.length - 4} more</b></span></button>`;
+    h += `</section>`;
+  }
+  return h;
+}
+
+function render() {
+  const body = S.opt === "A" ? optA() : S.opt === "B" ? optB() : optC();
+  document.getElementById("app").innerHTML = chrome() + body + `<div class="spacer"></div><button class="fab">${ic("add")}New Project</button>`;
+}
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const id = el.dataset.id;
+  switch (el.dataset.act) {
+    case "opt": S.opt = id; break;
+    case "fold": S.closed.has(id) ? S.closed.delete(id) : S.closed.add(id); break;
+    case "at": S.at = id || null; break;
+    case "unfold": S.folded.add(id); break;
+    case "theme": {
+      const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      r.dataset.theme = dark ? "light" : "dark"; break;
+    }
+  }
+  render();
+});
+render();
+</script>
+</body>
+</html>

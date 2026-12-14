@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Picker Mockup</title>
+<style>
+/* The portal's own look (controllers/nereus-portal/static/app.css and kit.css): the monochrome --nereus-* roles of the
+   shell and the Split, the teal Material 3 roles for the tabs, the FAB and the tags. Light by default, dark as the
+   portal's; the footer's theme button switches them. */
+:root {
+  --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252; --ink: #000; --on-ink: #fff;
+  --c1: #f3f3f3; --c2: #eeeeee; --c3: #e8e8e8; --outline: #777777; --pick: #d4d4d4; --on-pick: var(--text);
+  --err: #b3261e; --warn: #b06a0f; --ok: #1f7a3a;
+  --pri: #006A6A; --on-pri: #FFFFFF; --pc: #6FF7F6; --on-pc: #002020; --sc: #CCE8E7; --on-sc: #051F1F;
+  --mock-a: #fff4d6; --mock-b: #fbecc8; --mock-text: #5a4200;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --shell-bottom: 26px; --fab-room: 88px; --scheme: light;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3; --ink: #fff; --on-ink: #000;
+  --c1: #181818; --c2: #1f1f1f; --c3: #2a2a2a; --outline: #919191; --pick: #474747;
+  --err: #f2b8b5; --warn: #e09a3a; --ok: #5cc27e;
+  --pri: #4CDADA; --on-pri: #003737; --pc: #004F4F; --on-pc: #6FF7F6; --sc: #324B4B; --on-sc: #CCE8E7;
+  --mock-a: #2b2410; --mock-b: #33291a; --mock-text: #f3dfae;
+  --scheme: dark;
+  color-scheme: dark;
+}
+@media (min-width: 600px) { :root { --shell-bottom: 26px; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--page); color: var(--text); font: 400 14px/20px var(--font); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+input { font: inherit; color: inherit; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+:focus-visible { outline: 2px solid var(--pri); outline-offset: -2px; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+/* The mockup's own control, outside the portal's frame: a striped strip above it. */
+.mock { flex: none; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px; background: repeating-linear-gradient(135deg, var(--mock-a) 0 10px, var(--mock-b) 10px 20px); border-bottom: 2px dashed var(--mock-text); color: var(--mock-text); font-size: 12px; }
+.mock-tag { flex: none; padding: 1px 6px; border-radius: 4px; background: var(--mock-text); color: var(--mock-a); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+.mock small { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg { display: flex; flex: 0 1 380px; min-width: 0; border: 1px solid var(--mock-text); border-radius: 16px; overflow: hidden; }
+.seg button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0 6px; font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg button + button { border-left: 1px solid var(--mock-text); }
+.seg button[aria-pressed="true"] { background: var(--mock-text); color: var(--mock-a); }
+@media (max-width: 599px) { .mock small { display: none; } .seg { flex: 1; } }
+
+/* The shell (app.css, #2944): the menu, a 52 px top bar, a row for the screen's tabs, the content and a status bar; the
+   page never scrolls, each column of the content does. Under 600 px, with more than five destinations (the portal's six
+   here), the menu is a modal drawer from the left, opened by the top bar's first button (app.css, nav.js). */
+.shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "top" "tabs" "body" "foot"; }
+@media (min-width: 600px) { .shell { grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "nav top" "nav tabs" "nav body" "foot foot"; } }
+@media (min-width: 1200px) { .shell.pinned { grid-template-columns: 244px minmax(0, 1fr); } }
+.body { grid-area: body; position: relative; min-width: 0; min-height: 0; }
+
+.nav { grid-area: nav; display: flex; min-width: 0; min-height: 0; background: var(--page); }
+.nv-head, .nv-group, .nv-div, .nv-foot, .nv-pin, .nv-prod, .nv-who { display: none; }
+.nv-item { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; gap: 2px; min-width: 48px; min-height: 48px; padding: 7px 2px; color: var(--muted); font: 500 11px/16px var(--font); text-align: center; }
+.nv-ind { display: flex; align-items: center; justify-content: center; width: 48px; height: 28px; border-radius: 14px; flex: none; }
+.nv-item:hover .nv-ind { background: var(--c2); }
+.nv-item[aria-current="page"] { color: var(--text); font-weight: 700; }
+.nv-item[aria-current="page"] .nv-ind { background: var(--pick); color: var(--on-pick); }
+.nv-item.off { opacity: .42; }
+.nv-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-mark svg { width: 40px; height: 27px; }
+.av { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c3); color: var(--text); font: 600 12px/1 var(--font); flex: none; }
+@media (max-width: 599px) {
+  .nav { position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); flex-direction: column; padding: 8px 12px 0; overflow-y: auto; border-radius: 0 16px 16px 0; background: var(--page); box-shadow: 0 8px 28px rgba(0, 0, 0, .28); transform: translateX(-105%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+  .nav.open { transform: none; visibility: visible; transition: transform .25s ease; }
+  .nav :is(.nv-head, .nv-prod, .nv-who, .nv-group) { display: block; }
+  .nav .nv-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 12px; }
+  .nav .nv-prod b { display: block; font: 600 15px/20px var(--font); }
+  .nav .nv-prod small { color: var(--muted); font: 12px/16px var(--font); }
+  .nav .nv-group { margin: 8px 16px 4px; color: var(--muted); font: 600 12px/16px var(--font); }
+  .nav .nv-div { display: block; height: 1px; margin: 8px 16px; border: 0; background: var(--line); }
+  .nav .nv-item { flex: none; flex-direction: row; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 26px; font: 500 14px/20px var(--font); text-align: left; }
+  .nav .nv-ind { width: 24px; height: 24px; border-radius: 0; background: none !important; }
+  .nav .nv-item[aria-current="page"] { background: var(--pick); color: var(--on-pick); }
+  .nav .nv-foot { display: block; margin-top: auto; padding: 8px 0 12px; border-top: 1px solid var(--line); }
+  .nav .nv-acct { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 16px; border-radius: 28px; text-align: left; font: 400 12px/16px var(--font); }
+  .nav .nv-who b { display: block; font: 600 14px/20px var(--font); }
+  .nav .nv-who span { color: var(--muted); }
+  .nv-scrim { position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, .32); }
+}
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) { .nav, .nav.open { transition: none; } }
+@media (min-width: 600px) {
+  .nav { flex-direction: column; align-items: stretch; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+  .nv-item { flex: none; width: 100%; }
+  .nv-head { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 8px 14px; }
+  .nv-div { display: block; flex: none; height: 1px; margin: 6px 0; border: 0; background: var(--line); }
+  .nv-foot { display: block; flex: none; margin-top: auto; padding-top: 6px; }
+  .nv-acct { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 12px 0; border-top: 1px solid var(--line); font: 400 12px/16px var(--font); }
+  .nv-acct:hover { background: var(--c2); }
+}
+@media (min-width: 1200px) {
+  .nv-pin { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); }
+  .nv-pin:hover { background: var(--c2); }
+  .nv-pin svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .pinned .nv-head { flex-direction: row; justify-content: flex-start; padding: 8px 12px 8px 16px; }
+  .pinned :is(.nv-prod, .nv-who, .nv-group) { display: block; }
+  .nv-prod { flex: 1; min-width: 0; }
+  .nv-prod b { display: block; font: 600 15px/20px var(--font); }
+  .nv-prod small { display: block; color: var(--muted); font: 400 12px/16px var(--font); }
+  .pinned .nv-group { margin: 0; padding: 14px 16px 4px; color: var(--muted); font: 400 12px/16px var(--font); }
+  .pinned .nv-div { display: none; }
+  .pinned .nv-item { flex-direction: row; gap: 12px; width: calc(100% - 16px); min-height: 40px; margin: 1px 8px; padding: 0 12px 0 8px; border-radius: 20px; font: 500 14px/20px var(--font); text-align: left; }
+  .pinned .nv-ind { width: 28px; background: none !important; }
+  .pinned .nv-item:hover { background: var(--c2); }
+  .pinned .nv-item[aria-current="page"] { background: var(--pick); color: var(--on-pick); font-weight: 500; }
+  .pinned .nv-acct { justify-content: flex-start; padding: 12px 14px; text-align: left; }
+  .nv-who { min-width: 0; }
+  .nv-who b, .nv-who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nv-who b { font: 600 14px/18px var(--font); }
+  .nv-who span { color: var(--muted); }
+}
+
+/* The top bar: the path (the context: Organization and Project, which opens the context panel), the search, the
+   button that brings the detail back. */
+.top { grid-area: top; position: relative; z-index: 5; display: flex; align-items: center; gap: 4px; min-width: 0; height: 52px; padding: 0 4px 0 12px; border-bottom: 1px solid var(--line); background: var(--page); }
+.grow { flex: 1; min-width: 0; }
+.crumb { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; font: 400 15px/20px var(--font); }
+.crumb .part { display: inline-flex; align-items: center; gap: 2px; flex: 0 2 auto; min-width: 0; height: 36px; padding: 0 6px; border-radius: 8px; color: var(--muted); }
+.crumb .part:first-child { flex-shrink: 1; }
+.crumb .part.cur { flex-shrink: .4; color: var(--text); font-weight: 600; }
+.crumb .part:hover { background: var(--c2); color: var(--text); }
+.crumb .part span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumb .part svg { width: 18px; height: 18px; }
+.crumb .sep { flex: none; color: var(--muted); padding: 0 1px; }
+.jump { display: none; }
+.ia { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
+.ia:hover, .ia[aria-pressed="true"] { background: var(--c2); color: var(--text); }
+.ia svg { width: 20px; height: 20px; }
+.ia.big { width: 44px; height: 44px; }
+.ia.big svg { width: 22px; height: 22px; }
+.glyph { fill: none !important; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.glyph .g-side { fill: currentColor; fill-opacity: .22; stroke: none; }
+.pane-show.dot::after { content: ""; position: absolute; top: 5px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--pri); box-shadow: 0 0 0 2px var(--page); }
+@media (min-width: 600px) {
+  .top { gap: 12px; padding: 0 16px; }
+  .top .grow, .top .phone { display: none; }
+  .top .crumb { flex-shrink: 0; max-width: 60%; }
+  .jump { display: flex; align-items: center; gap: 8px; flex: 0 1 420px; min-width: 0; height: 34px; margin: 0 auto; padding: 0 12px; border-radius: 17px; background: var(--c1); color: var(--muted); }
+  .jump svg { width: 18px; height: 18px; }
+  .jump span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jump kbd { flex: none; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; font: 11px/16px var(--mono); }
+}
+
+/* The screen's tabs (app.css .reef-tabs): the selected one in the primary colour, underlined. */
+.ptabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; height: 42px; padding: 0 16px; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--page); scrollbar-width: none; }
+.ptab { position: relative; display: flex; align-items: center; flex: none; height: 100%; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--font); white-space: nowrap; }
+.ptab[aria-selected="true"] { color: var(--pri); font-weight: 600; }
+.ptab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--pri); }
+
+/* The status bar: the Organization, the language, the theme. */
+.sbar { grid-area: foot; display: flex; align-items: center; gap: 16px; min-width: 0; height: 26px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--page); color: var(--muted); font: 400 12px/16px var(--font); white-space: nowrap; }
+.sbar button { padding: 2px 6px; margin: 0 -6px; border-radius: 999px; }
+.sbar button:hover { background: var(--c2); color: var(--text); }
+
+/* The Split (kit.css .nk-split): a list column at the left and the chosen item at the right; under 748 px of content
+   one pane at a time. Each column scrolls on its own, with a thin scrollbar in the theme's colours. */
+.split { position: relative; display: grid; height: 100%; min-width: 0; min-height: 0; }
+.split.one { grid-template-columns: minmax(0, 1fr); }
+.split.two { grid-template-columns: var(--list, 340px) minmax(0, 1fr); transition: grid-template-columns 200ms cubic-bezier(.05, .7, .1, 1); }
+.split.two.pane-off { grid-template-columns: minmax(0, 1fr) 0px; transition: grid-template-columns 200ms cubic-bezier(.3, 0, .8, .15); }
+.split.two.wide-item { grid-template-columns: 0px minmax(0, 1fr); }
+.split.pane-off > .item, .split.wide-item > .lst { visibility: hidden; }
+.split.pane-off > .edge, .split.wide-item > .edge { display: none; }
+.scroll { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--outline) transparent; scrollbar-gutter: stable; }
+.lst { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); }
+.split.two > .lst { border-right: 1px solid var(--line); }
+.lst-head { position: relative; z-index: 3; display: grid; flex: none; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); background: var(--card); }
+.sum { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 13px; }
+.sum b { color: var(--text); font-weight: 600; white-space: nowrap; }
+.sum span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.find { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--muted); }
+.find:focus-within { border-color: var(--pri); }
+.find svg { width: 20px; height: 20px; }
+.find input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; max-width: 100%; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font: 400 13px/18px var(--font); white-space: nowrap; }
+.chip:hover { background: var(--c1); color: var(--text); }
+.chip[aria-pressed="true"] { border-color: transparent; background: var(--pick); color: var(--on-pick); }
+.chip svg { width: 16px; height: 16px; }
+.chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gby { position: relative; min-width: 0; }
+.gmenu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 4; min-width: 200px; padding: 6px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.gmenu p { margin: 0; padding: 6px 16px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.gmenu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 16px 0 12px; font-size: 14px; }
+.gmenu button:hover { background: var(--c1); }
+.gmenu button svg { width: 20px; height: 20px; color: var(--pri); }
+.gmenu button i { width: 20px; flex: none; }
+.gmenu button[aria-checked="true"] { font-weight: 600; }
+.gmenu button .dir { margin-left: auto; display: flex; }
+.gmenu button .dir svg { width: 18px; height: 18px; }
+.gmenu hr { margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
+.lst-rows { position: relative; flex: 1; min-height: 0; padding: 6px 8px calc(12px + var(--fab-room)); }
+.lst-rows.has-cols { padding-top: 0; }
+.gt { margin: 12px 8px 4px; color: var(--muted); font: 500 12px/16px var(--font); }
+.none { padding: 24px 12px; color: var(--muted); text-align: center; }
+.note-line { margin: 0; color: var(--muted); font-size: 13px; }
+.note-line b { color: var(--text); font-weight: 600; }
+
+/* A row of the narrow list: an icon tile, the name, the state or a figure at the end, one line under them. */
+.r { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; width: 100%; padding: 8px; border-radius: 10px; color: var(--text); text-align: left; cursor: pointer; }
+.r:hover { background: var(--c1); }
+.r[aria-current="true"] { background: var(--pick); color: var(--on-pick); }
+.r > .tile { grid-row: span 2; }
+.r-name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-end { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.r-meta { grid-column: 2 / 4; min-width: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r[aria-current="true"] .r-meta, .r[aria-current="true"] .r-end { color: inherit; opacity: .85; }
+.tile { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--c3); color: var(--text); }
+.tile svg { width: 20px; height: 20px; }
+.r[aria-current="true"] .tile { background: var(--card); }
+/* A Project: a rounded rectangle with its two letters, the same for every Project. People keep round avatars. */
+.tile.p { border-radius: 8px; font: 700 13px/1 var(--font); letter-spacing: .02em; }
+.tile.lg { width: 44px; height: 44px; border-radius: 12px; }
+.tile.lg svg { width: 22px; height: 22px; }
+.tile.p.lg { border-radius: 8px; font-size: 15px; }
+.tile.sm { width: 28px; height: 28px; border-radius: 7px; font-size: 11px; }
+.tile.sm svg { width: 18px; height: 18px; }
+.tile.round { border-radius: 50%; font: 600 13px/1 var(--font); }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: var(--sc); color: var(--on-sc); font: 600 11px/16px var(--font); vertical-align: 1px; }
+.st { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: 400 12px/16px var(--font); white-space: nowrap; }
+.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.st[data-tone="ok"] { color: var(--ok); } .st[data-tone="warn"] { color: var(--warn); } .st[data-tone="error"] { color: var(--err); }
+.r[aria-current="true"] .st { filter: saturate(1.2); }
+/* The tree of Projects: each row indented under its parent, with its twisty. */
+.r.tree { display: flex; align-items: center; gap: 8px; padding-left: calc(4px + var(--d, 0) * 16px); }
+.r-text { flex: 1; min-width: 0; display: grid; }
+.r-text .r-meta { grid-column: auto; }
+.r.dim .r-name { color: var(--muted); font-weight: 500; }
+.twisty { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; color: var(--muted); }
+.twisty svg { width: 20px; height: 20px; transition: transform .15s; }
+.twisty[aria-expanded="false"] svg { transform: rotate(-90deg); }
+button.twisty:hover { background: var(--c2); color: var(--text); }
+button.twisty[disabled] { opacity: .4; cursor: default; }
+/* The list when it is wide (the detail folded away, or a tablet's one pane): columns with sortable titles, sticky at the
+   top of the rows, driven by the same sort as the Sort chip. */
+.cols { position: sticky; top: 0; z-index: 1; display: grid; align-items: center; gap: 14px; min-height: 40px; margin: 0 -8px 4px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--card); color: var(--muted); font: 600 12px/16px var(--font); }
+.r.w { grid-template-columns: var(--cols); gap: 14px; grid-template-rows: auto; min-height: 48px; padding: 6px 8px; }
+.r.w > .tile { grid-row: auto; }
+.r.w > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r.w > .cell { color: var(--muted); font-size: 13px; }
+.r.w[aria-current="true"] > .cell { color: inherit; }
+.envc { --cols: 36px minmax(0, 1fr) minmax(0, 1.3fr) 96px 120px 32px; grid-template-columns: var(--cols); }
+.teamc { --cols: 36px minmax(0, 1fr) 140px 110px; grid-template-columns: var(--cols); }
+.projc { --cols: minmax(0, 1fr) 104px 112px 72px; grid-template-columns: var(--cols); }
+.r.w.projc .pc { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: calc(var(--d, 0) * 16px); overflow: visible; }
+.cols [role="columnheader"] { min-width: 0; }
+.sorth { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 32px; margin-left: -6px; padding: 0 6px; border-radius: 8px; white-space: nowrap; }
+.sorth:hover { background: var(--c2); color: var(--text); }
+.sorth svg { width: 16px; height: 16px; opacity: 0; }
+.sorth:hover svg, .sorth:focus-visible svg { opacity: .4; }
+[aria-sort] > .sorth { color: var(--text); }
+[aria-sort] > .sorth svg { opacity: 1; color: var(--pri); }
+
+/* The item (kit.css .nk-pane-item): its header stays while the rest scrolls: the tile, the name with its state over a
+   line, the actions ending with fold away, whole width and close; then its facts. */
+.item { position: relative; min-width: 0; min-height: 0; background: var(--page); }
+.ih { position: sticky; top: 0; z-index: 2; padding: 16px 24px 0; border-bottom: 1px solid var(--line); background: var(--page); }
+.ih-top { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ih-titles { flex: 1; min-width: 0; }
+.ih-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font: 600 22px/1.2 var(--font); overflow-wrap: anywhere; }
+.ih-line { margin: 2px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.ih-acts { display: flex; flex: none; align-items: center; gap: 4px; }
+.ih-acts .sep-v { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 0; padding: 14px 0; }
+.facts div { min-width: 0; }
+.facts dt { color: var(--muted); font-size: 12px; }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.ib { display: grid; align-content: start; gap: 20px; padding: 20px 24px calc(32px + var(--fab-room)); }
+.card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.card-t { margin: 0 0 8px; font: 600 15px/20px var(--font); }
+.card-sub { margin: 10px 0 2px; color: var(--muted); font: 500 12px/16px var(--font); }
+.dl { display: grid; margin: 0 -8px; }
+.dr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; width: 100%; min-height: 52px; padding: 6px 8px; border-radius: 10px; text-align: left; }
+.dr + .dr { box-shadow: 0 -1px 0 var(--line); }
+button.dr:hover { background: var(--c1); }
+.dr .tile { width: 32px; height: 32px; }
+.dr b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr small { display: block; color: var(--muted); font-size: 12px; }
+.dr .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.path em { font-style: normal; color: var(--muted); }
+.path b { display: inline; font-weight: 600; }
+.plus { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--c3); color: var(--muted); font-size: 11px; }
+.d-rule { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.d-empty { display: grid; justify-items: center; gap: 12px; padding: 16px; text-align: center; color: var(--muted); }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+.card-h .card-t { margin: 0; }
+.mem { grid-template-columns: 36px minmax(0, 1fr) auto; }
+.mem .tile { width: 36px; height: 36px; background: var(--sc); color: var(--on-sc); }
+.mem .tile svg { width: 22px; height: 22px; }
+.mem-end { display: flex; align-items: center; gap: 8px; }
+.pend { color: var(--muted); font: 600 12px/16px var(--font); }
+.adm-note { margin: 16px 8px 0; color: var(--muted); font-size: 13px; line-height: 20px; }
+/* A team that grants administrator on the Organization: a shield chip on its row, a line above its Members. */
+.adm-chip { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--sc); color: var(--on-sc); font: 600 11px/16px var(--font); white-space: nowrap; }
+.adm-chip svg { width: 14px; height: 14px; fill: currentColor; }
+.r > .adm-chip { grid-column: 2 / 4; grid-row: 3; justify-self: start; margin-top: 2px; }
+.r:has(> .adm-chip) > .tile { grid-row: span 3; align-self: start; margin-top: 4px; }
+.r.w .tn { display: flex; align-items: center; gap: 8px; }
+.r.w .tn > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.adm-line { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--sc); color: var(--on-sc); font-size: 13px; line-height: 20px; }
+.adm-line svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; fill: currentColor; }
+.adm-line .fact-link { color: inherit; }
+.sum span.adm-sum:last-child { white-space: normal; overflow: visible; line-height: 18px; }
+.found { display: grid; gap: 2px; margin: -8px 0 16px; }
+.found .dr .tile, .picked .tile { width: 32px; height: 32px; border-radius: 50%; background: var(--sc); color: var(--on-sc); }
+.found .dr:hover { background: var(--c1); }
+.picked { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 12px; }
+.miss { display: grid; justify-items: start; gap: 10px; margin: -8px 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--c1); color: var(--muted); font-size: 13px; }
+.mem.hl { background: var(--c1); }
+.gmenu.end { left: auto; right: 0; }
+.fact-link { color: var(--pri); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.dot.warn { background: var(--warn); }
+.sum .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ia.sm { width: 32px; height: 32px; margin: -6px -6px -6px 0; }
+.chip small { color: var(--muted); font-size: 11px; }
+.chip[aria-pressed="true"] small { color: inherit; }
+.r.envr { grid-template-columns: 36px minmax(0, 1fr) auto auto; }
+.r.envr > .gby { grid-column: 4; grid-row: 1 / 3; }
+.r.envr > .r-meta { grid-column: 2 / 4; }
+.r.w > .gby { justify-self: end; }
+.r .gby .ia { width: 32px; height: 32px; color: inherit; }
+.item { container-type: inline-size; }
+.notice { padding: 10px 24px; background: color-mix(in srgb, var(--warn) 16%, var(--page)); color: var(--text); font-size: 14px; border-bottom: 1px solid var(--line); }
+.envb, .env-main, .env-side { display: grid; align-content: start; gap: 20px; min-width: 0; }
+@container (min-width: 760px) { .envb { grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); } }
+.env-main { container-type: inline-size; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@container (min-width: 620px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 12px; border-radius: 10px; background: var(--c1); }
+.stat small { color: var(--muted); font-size: 12px; }
+.stat b { font: 600 22px/28px var(--font); white-space: nowrap; }
+.stat b em { font: 400 12px/16px var(--font); font-style: normal; color: var(--muted); }
+.stat i { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: linear-gradient(90deg, var(--ok) var(--p), var(--c3) var(--p)); }
+.w-empty { margin: 8px 0; padding: 20px 8px; color: var(--muted); text-align: center; font-size: 14px; }
+.kv { display: grid; gap: 10px; margin: 4px 0 0; }
+.kv div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.dr.sv { min-height: 40px; grid-template-columns: 28px minmax(0, 1fr) auto; }
+.dr.sv .tile { width: 28px; height: 28px; }
+.sv-more { margin: 6px 0 0 -10px; }
+/* A served Project's path, two ways to compare (temporary): one line, or the name over its parent path. Both cut the
+   middle of a path that does not fit, keeping its first and last segments (fitPaths). */
+.svp { display: block; min-width: 0; }
+.svp-fit { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.svp-fit em { font-style: normal; color: var(--muted); }
+.svp-fit b { display: inline; font-weight: 600; }
+.svp.two > b { display: block; }
+.dr.sv:not(:has(.tag)) { grid-template-columns: 28px minmax(0, 1fr); }
+.dr.sv > span:empty { display: none; }
+.svp-fit.tight { display: flex; text-overflow: clip; }
+.svp-fit.tight > * { flex: none; white-space: pre; }
+.svp-fit.tight > :first-child { flex: 0 1000 auto; min-width: 1.2em; overflow: hidden; text-overflow: ellipsis; }
+.svp-fit.tight > :last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.svp.two small.svp-fit { font-size: 12px; line-height: 16px; color: var(--muted); }
+.tchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tchip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font: 500 14px/20px var(--font); }
+.tchip:hover { background: var(--c1); }
+.tchip small { color: var(--muted); font-size: 12px; }
+.tchip.lead { border-color: transparent; background: var(--sc); color: var(--on-sc); }
+.nothing { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 100%; padding: 48px 24px; color: var(--muted); text-align: center; }
+.nothing > svg { width: 40px; height: 40px; opacity: .6; }
+.nothing b { color: var(--text); font-size: 16px; }
+.nothing .ih-acts { position: absolute; top: 12px; right: 12px; }
+.edge { position: absolute; top: 0; bottom: 0; left: var(--list, 340px); z-index: 4; width: 8px; cursor: col-resize; touch-action: none; user-select: none; outline: none; }
+.edge::after { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 3px; background: var(--outline); opacity: 0; transition: opacity .15s; }
+.edge:hover::after, .edge.drag::after { opacity: .6; }
+.edge:focus-visible::after { opacity: 1; background: var(--pri); }
+body.dragging { cursor: col-resize; user-select: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 16px; border-radius: 18px; font: 500 14px/20px var(--font); white-space: nowrap; }
+.btn svg { width: 18px; height: 18px; }
+.btn.o { border: 1px solid var(--line); }
+.btn.o:hover { background: var(--c1); }
+@media (max-width: 599px) {
+  .ih { padding: 10px 12px 0; }
+  .ih-top { gap: 10px; }
+  .ih-title { font-size: 18px; }
+  .ih .tile.lg { width: 36px; height: 36px; }
+  .ib { padding: 16px 12px calc(24px + var(--fab-room)); gap: 16px; }
+  .facts { gap: 4px 20px; padding: 10px 0; }
+  .ih-acts .btn, .ih-acts .hide-sm { display: none; }
+  .notice { padding: 8px 12px; }
+}
+
+/* The FAB (kit.css .nk-fab): the screen's one creating action, at the corner above the status bar; folded to its plus
+   while an item takes a phone's screen. */
+.fab { position: fixed; right: 24px; bottom: calc(20px + var(--shell-bottom)); z-index: 6; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--pc); color: var(--on-pc); font: 600 15px/20px var(--font); box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
+.fab.folded { width: 56px; padding: 0; justify-content: center; }
+.fab.folded span { display: none; }
+@media (max-width: 599px) { .fab { right: 16px; bottom: calc(16px + var(--shell-bottom)); } }
+.snack { position: fixed; left: 16px; right: 16px; bottom: calc(88px + var(--shell-bottom)); z-index: 30; padding: 14px 16px; border-radius: 8px; background: var(--text); color: var(--page); font-size: 14px; }
+@media (min-width: 600px) { .snack { left: 116px; right: auto; bottom: calc(20px + var(--shell-bottom)); max-width: 560px; } }
+
+/* Buttons of the forms and the panel. */
+.filled { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 20px; border-radius: 20px; background: var(--ink); color: var(--on-ink); font-weight: 600; flex: none; }
+.filled svg { width: 18px; height: 18px; }
+.outlined { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--outline); font-weight: 600; flex: none; }
+.text-btn { min-height: 36px; padding: 0 10px; border-radius: 18px; color: var(--pri); font-weight: 600; }
+.text-btn:hover { background: var(--c1); }
+
+/* The context panel: a bottom sheet on a phone, a popover under the breadcrumb (or a form's Project field) from 600 px. */
+.scrim { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.4); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; max-height: 80vh; padding: 8px 0 16px; border-radius: 28px 28px 0 0; background: var(--card); color: var(--text); }
+.sheet .handle { width: 32px; height: 4px; margin: 8px auto; border-radius: 2px; background: var(--outline); }
+.sheet-top { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px; }
+.sheet-top h2 { flex: 1; margin: 0 0 0 8px; font: 500 20px/28px var(--font); }
+.sheet-top h3 { flex: 1; margin: 0 0 0 8px; color: var(--muted); font: 600 14px/20px var(--font); }
+.scope { margin: 0 16px 8px; color: var(--muted); font-size: 13px; }
+.scope b { color: var(--text); }
+.search { display: flex; align-items: center; gap: 10px; height: 44px; margin: 8px 16px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); color: var(--muted); }
+.search:focus-within { border-color: var(--pri); }
+.search svg { width: 20px; height: 20px; }
+.search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text); }
+.orgline { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); min-height: 52px; margin: 0 16px 6px; padding: 0 12px; border-radius: 12px; background: var(--c1); text-align: left; }
+.orgline svg { width: 20px; height: 20px; color: var(--muted); }
+.orgline .text { flex: 1; min-width: 0; }
+.orgline small { display: block; color: var(--muted); font-size: 11px; line-height: 14px; }
+.orgline b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orgline .trail { color: var(--pri); font-weight: 600; font-size: 13px; flex: none; }
+.recent { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; padding: 0 16px 8px; color: var(--muted); }
+.recent > svg { width: 20px; height: 20px; margin-top: 6px; }
+.recent .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.recent button { flex: none; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); color: var(--text); font-size: 13px; }
+.recent button.on { border-color: transparent; background: var(--pick); }
+.section { padding: 12px 16px 4px; color: var(--muted); font: 500 12px/16px var(--font); }
+.pick { display: flex; align-items: center; width: 100%; min-height: 56px; }
+.pick > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 8px 0 20px; }
+.pick > button:first-child:hover { background: var(--c1); }
+.pick .text { flex: 1; min-width: 0; }
+.pick .title { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .sup { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drill { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-left: 1px solid var(--line); color: var(--muted); }
+.drill:hover { background: var(--c1); }
+.radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--outline); flex: none; display: grid; place-items: center; }
+.radio.on { border-color: var(--pri); }
+.radio.on::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--pri); }
+.check { width: 20px; height: 20px; border-radius: 5px; border: 2px solid var(--outline); flex: none; display: grid; place-items: center; }
+.check.on { background: var(--pri); border-color: var(--pri); }
+.check.on::after { content: ""; width: 5px; height: 10px; border: solid var(--on-pri); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+.sub-all { display: block; min-height: 36px; margin: -6px 0 4px 72px; padding: 0 12px; border-radius: 18px; color: var(--pri); font-size: 13px; font-weight: 600; }
+.selfrow { margin-bottom: 4px; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.selfrow .sup b { color: var(--pri); font-weight: 600; }
+.done-bar { display: flex; justify-content: flex-end; padding: 12px 16px; background: var(--card); }
+.pdl .trail { color: var(--pri); }
+@media (min-width: 600px) {
+  .scrim.pop { background: transparent; }
+  .sheet { top: auto; right: auto; bottom: auto; left: auto; width: 400px; max-height: 70vh; padding: 4px 0 12px; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+  .sheet .handle { display: none; }
+  .sheet .phead { padding-top: 8px; }
+  .sheet.multi { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - 64px); border-radius: 28px; }
+}
+@media (min-width: 1024px) {
+  .sheet.ctx { width: min(760px, calc(100vw - 48px)); }
+  .sheet.ctx.fixed > .pscroll { display: grid; grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+  .sheet.ctx .pb { border-left: 1px solid var(--line); min-height: 100%; }
+  .sheet.ctx .recent .chips { flex-wrap: wrap; }
+  .sheet.ctx .pb .sheet-top { padding-top: 8px; }
+}
+
+/* A dialog (the wizard, an edit): the whole screen on a phone, centred from 600 px; its head (title, close, stepper) and
+   its actions stay, only the body scrolls. */
+.wiz-scrim { position: fixed; inset: 0; z-index: 7; background: rgba(0,0,0,.4); }
+.dialog { position: fixed; inset: 0; z-index: 8; background: var(--card); color: var(--text); }
+.dtop { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px; }
+.dtop h1 { flex: 1; min-width: 0; margin: 0 0 0 4px; font: 500 20px/28px var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pscroll { display: contents; }
+.fixed { display: flex; flex-direction: column; overflow: hidden; color-scheme: var(--scheme); }
+.fixed > .dlg-head, .fixed > .phead, .fixed > .handle, .fixed > .foot, .fixed > .done-bar { flex: none; position: relative; z-index: 1; transition: box-shadow .15s; }
+.fixed > .dlg-body, .fixed > .pscroll { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--outline) transparent; scrollbar-gutter: stable; }
+.fixed.lift-top > .dlg-head, .fixed.lift-top > .phead { box-shadow: 0 1px 0 var(--line), 0 6px 10px -6px rgba(0,0,0,.35); }
+.fixed.lift-end > .foot, .fixed.lift-end > .done-bar { box-shadow: 0 -1px 0 var(--line), 0 -6px 10px -6px rgba(0,0,0,.35); }
+.foot { display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--card); }
+.track { display: flex; gap: 8px; padding: 12px 16px 4px; }
+.track button { flex: 1 1 0; min-width: 0; text-align: left; }
+.track i { display: block; height: 4px; margin-bottom: 6px; border-radius: 2px; background: var(--c3); }
+.track .done i, .track .cur i { background: var(--pri); }
+.track b { display: block; font-size: 13px; }
+.track small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track .cur b { color: var(--pri); }
+.track-c { display: none; padding: 8px 16px 4px; }
+.track-c .segs { display: flex; gap: 4px; margin-bottom: 8px; }
+.track-c .segs i { flex: 1 1 0; height: 4px; border-radius: 2px; background: var(--c3); }
+.track-c .segs i.done { background: var(--pri); }
+.track-c b { display: block; font-size: 14px; }
+.track-c b span { color: var(--pri); }
+.track-c small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 599px) { .track { display: none; } .track-c { display: block; } }
+.form { padding: 8px 16px 16px; }
+.form h2 { margin: 12px 0; font: 500 22px/28px var(--font); }
+.field { display: block; margin: 0 0 16px; }
+.field > span { display: block; margin: 0 0 4px 4px; color: var(--muted); font-size: 13px; }
+.field input { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 8px; background: var(--card); }
+.field input:focus { outline: 2px solid var(--pri); outline-offset: -1px; }
+.field > small { display: block; margin: 4px 0 0 14px; color: var(--muted); font-size: 12px; }
+.field.bad input { border-color: var(--err); }
+.field.bad > small { color: var(--err); }
+.kinds { display: grid; gap: 8px; margin: 0 0 16px; }
+.kinds p { margin: 0 0 4px 4px; color: var(--muted); font-size: 13px; }
+.kinds button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; }
+.kinds button svg { width: 20px; height: 20px; color: var(--muted); }
+.kinds button[aria-pressed="true"] { border-color: var(--pri); background: var(--sc); color: var(--on-sc); }
+.expiry { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.expiry button { min-width: 60px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font-weight: 600; text-align: center; }
+.expiry button[aria-pressed="true"] { border-color: transparent; background: var(--pick); color: var(--on-pick); }
+.exp-h { margin: 0 0 6px 4px; color: var(--muted); font-size: 13px; }
+.lead-line { margin: -4px 0 12px; color: var(--muted); }
+.rv-cards { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 0 16px; }
+.rv-card { padding: 4px 0 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); }
+.rv-card header { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 4px 14px; }
+.rv-card div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 14px; font-size: 14px; }
+.rv-card div span { color: var(--muted); }
+.rv-card div b { text-align: right; overflow-wrap: anywhere; }
+.pfield { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 8px; }
+.pfield .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.serves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 16px; }
+.serves p { margin: 0 0 0 4px; color: var(--muted); font-size: 13px; }
+.srv-card { overflow: hidden; border: 1px solid var(--pri); border-radius: 12px; background: var(--page); }
+.srv-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; }
+.srv-head .text { flex: 1; min-width: 0; }
+.srv-head .title { display: block; font-weight: 600; }
+.srv-head .sup { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srv-body { padding: 0 0 4px 62px; }
+.sel-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-right: 8px; border-top: 1px solid var(--line); }
+.sel-row .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-note { padding: 0 14px 8px 0; color: var(--muted); font-size: 13px; }
+.sel-more { min-height: 36px; color: var(--pri); font-size: 13px; font-weight: 600; }
+.srv-foot { display: flex; justify-content: flex-end; padding: 0 6px 4px; border-top: 1px solid var(--line); }
+.warn-box { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--mock-a); color: var(--mock-text); font-size: 14px; }
+.acc { display: grid; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 12px; }
+.acc div { padding: 10px 14px; }
+.acc div + div { border-top: 1px solid var(--line); }
+.acc em { font-style: normal; color: var(--muted); }
+@media (min-width: 600px) {
+  .dialog { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - 48px); border-radius: 28px; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  .dtop { padding: 8px 16px 0; }
+  .track, .form { padding-left: 32px; padding-right: 32px; }
+  .foot { padding: 16px 32px 24px; justify-content: flex-end; }
+  .foot > span { display: none; }
+  .form .field, .kinds, .expiry { max-width: 520px; }
+}
+@media (min-width: 900px) {
+  .dialog.wiz { width: min(876px, calc(100vw - 80px)); max-height: calc(100vh - 56px); }
+  .rv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The CLI command: a terminal-glyph button, the same on every screen that has a command; it opens the command in a
+   modal above everything (the wizard too), a bottom sheet on a phone. The terminal keeps the decks' dark palette. */
+.cli-cmd { margin: 8px 0 0; }
+.cli-toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.cli-toggle:hover { background: var(--c1); color: var(--text); }
+.cli-toggle .glyph, .ia .glyph { width: 20px; height: 20px; }
+.term { overflow: hidden; border-radius: 10px; background: #070b14; font: 13px/1.5 var(--mono); }
+.term .bar { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: #111827; color: #9fb3c8; font-size: 12px; }
+.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.term .bar i:nth-child(2) { background: #febc2e; }
+.term .bar i:nth-child(3) { background: #28c840; margin-right: 6px; }
+.term pre { margin: 0; padding: 10px 12px; color: #9fb3c8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-p { color: #4a9ef4; font-weight: 700; } .t-n { color: #9fb3c8; } .t-g { color: #c3a6ff; } .t-v { color: #fff; font-weight: 700; }
+.t-a { color: #e5c07b; } .t-o { color: #7cc4ff; } .t-c { color: #6b7d91; }
+.cm-scrim { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); opacity: 0; transition: opacity 150ms cubic-bezier(.3, 0, .8, .15); }
+.cm-scrim.in { opacity: 1; transition: opacity 200ms cubic-bezier(.05, .7, .1, 1); }
+.cli-modal { position: fixed; z-index: 21; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: 85vh; padding-bottom: env(safe-area-inset-bottom); border-radius: 28px 28px 0 0; background: var(--card); color: var(--text); box-shadow: 0 12px 40px rgba(0,0,0,.4); outline: none; color-scheme: var(--scheme);
+  opacity: 0; transform: scale(.96); transform-origin: 50% 100%; transition: opacity 150ms cubic-bezier(.3, 0, .8, .15), transform 150ms cubic-bezier(.3, 0, .8, .15); }
+.cli-modal.in { opacity: 1; transform: none; transition: opacity 200ms cubic-bezier(.05, .7, .1, 1), transform 200ms cubic-bezier(.05, .7, .1, 1); }
+.cli-modal .handle { flex: none; width: 32px; height: 4px; margin: 12px auto 0; border-radius: 2px; background: var(--outline); }
+.cm-head { flex: none; padding: 16px 24px 12px; }
+.cm-head h2 { margin: 0; font: 500 22px/28px var(--font); }
+.cm-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.cm-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 24px; }
+.cm-body .term { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.cm-body .term .bar { flex: none; }
+.cm-body .term pre { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3b4757 transparent; color-scheme: dark; outline: none; }
+.cm-foot { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px 24px; }
+.cm-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (min-width: 600px) {
+  .cli-modal { left: 50%; right: auto; top: 50%; bottom: auto; width: fit-content; min-width: min(480px, calc(100vw - 48px)); max-width: min(900px, calc(100vw - 48px)); padding-bottom: 0; border-radius: 28px; transform: translate(-50%, -50%) scale(.96); transform-origin: 50% 50%; }
+  .cli-modal.in { transform: translate(-50%, -50%); }
+  .cli-modal .handle { display: none; }
+  .cm-head { padding-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .split, .cli-modal, .cm-scrim, .twisty svg { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const P = {
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  right: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  cloud: "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z",
+  org: "M17 11V3H7v4H3v14h8v-4h2v4h8V11h-4zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z",
+  tree: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z",
+  group: "M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z",
+  edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+  person: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88a9.947 9.947 0 0 1 12.28 0C16.43 19.18 14.03 20 12 20z",
+  more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  refresh: "M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  history: "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
+  settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+  check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  up: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
+  down: "M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z",
+  sort: "M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z",
+  unfold_less: "M7.41 18.59 8.82 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.18 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z",
+  copy: "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+  status: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
+  workspaces: "M6 13c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6-10C9.8 3 8 4.8 8 7s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6 10c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4z",
+  gauge: "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
+  presentation: "M10 8v8l5-4-5-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z",
+  shield: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  fullscreen: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z",
+  fullscreen_exit: "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z",
+  mail: "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z",
+  star: "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// The product's mark (static/icons/honeycomb.svg), in the text's colour.
+const LOGO = `<svg viewBox="90.1 143.3 332.9 225.3" aria-hidden="true"><g fill="currentColor"><polygon points="208.0,216.0 242.6,236.0 242.6,276.0 208.0,296.0 173.4,276.0 173.4,236.0"/><polygon points="247.6,284.7 282.3,304.7 282.3,344.7 247.6,364.7 213.0,344.7 213.0,304.7"/><polygon points="168.4,284.7 203.0,304.7 203.0,344.7 168.4,364.7 133.7,344.7 133.7,304.7"/><polygon points="128.7,216.0 163.4,236.0 163.4,276.0 128.7,296.0 94.1,276.0 94.1,236.0"/><polygon points="168.4,147.3 203.0,167.3 203.0,207.3 168.4,227.3 133.7,207.3 133.7,167.3"/><polygon points="247.6,147.3 282.3,167.3 282.3,207.3 247.6,227.3 213.0,207.3 213.0,167.3"/><polygon points="391.3,224.0 419.0,240.0 419.0,272.0 391.3,288.0 363.6,272.0 363.6,240.0"/></g><polygon points="287.3,220.0 318.5,238.0 318.5,274.0 287.3,292.0 256.1,274.0 256.1,238.0" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="8 6"/><path d="M335.3 256H355.3M345.3 246V266" stroke="currentColor" stroke-width="7"/></svg>`;
+// The menu's fold button and the detail's fold-away button: a panel with its side shaded.
+const MENU_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="3"/><path d="M9 4.75v14.5"/></svg>`;
+const PANE_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path class="g-side" d="M15 4.75h3.25a2 2 0 0 1 2 2v10.5a2 2 0 0 1-2 2H15z"/><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="3"/><path d="M15 4.75v14.5"/></svg>`;
+// The terminal glyph: a rounded box with a prompt and a cursor.
+const CLI_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M7 9.5l2.75 2.5L7 14.5"/><path d="M12 16h6"/></svg>`;
+
+const T = [
+  { name: "nereus", parent: null }, { name: "reefs", parent: "nereus" }, { name: "triton", parent: "reefs" },
+  { name: "presentations", parent: "reefs" }, { name: "portal", parent: "nereus" }, { name: "kit", parent: "portal" },
+  { name: "cli", parent: "nereus" }, { name: "website", parent: null }, { name: "project-1", parent: null },
+  { name: "blog", parent: "website" }, { name: "shop", parent: "website" }, { name: "docs", parent: "website" },
+  { name: "landing", parent: "website" }, { name: "api", parent: "project-1" }, { name: "worker", parent: "project-1" },
+  { name: "oncall", parent: "triton" }, { name: "paging-integrations", parent: "oncall" }
+];
+// An Environment serves only the Projects it names (ADR 0041): owner lists them by name.
+const ENVS = [
+  { name: "shared-k3d", owner: ["nereus", "website", "project-1"], phase: "Ready", expires: "Never", mandate: "k3d" },
+  { name: "docs-preview", owner: ["nereus", "reefs", "triton", "paging-integrations", "presentations", "portal", "kit", "cli", "website", "blog", "shop", "docs", "landing"], phase: "Ready", expires: "1d", mandate: "vcluster" },
+  { name: "web-staging", owner: ["cli", "website"], phase: "Ready", expires: "7d", mandate: "vcluster" },
+  { name: "triton-pr-12", owner: ["triton"], phase: "Ready", expires: "3h", mandate: "vcluster" },
+  { name: "triton-load", owner: ["triton"], phase: "Going up", expires: "4h", mandate: "vcluster" },
+  { name: "presentations-demo", owner: ["presentations"], phase: "Ready", expires: "1d", mandate: "vcluster" },
+  { name: "kit-preview", owner: ["kit"], phase: "Needs attention", expires: "2h", mandate: "vcluster" },
+  { name: "website-pr-7", owner: ["website"], phase: "Ready", expires: "5h", mandate: "vcluster" }
+];
+// What the portal's Environment screen reads from the cluster: made up, the same on every load.
+const RUN = {
+  "shared-k3d": { k8s: "1.35.5", newest: "1.37.3", until: "2027-02", nodes: [1, 1], pods: 0, cpu: 14, mem: 22, work: ["api", "docs-site", "queue", "web"] },
+  "docs-preview": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [2, 2], pods: 0, cpu: 31, mem: 40, work: ["blog", "docs", "landing", "portal", "shop", "site"] },
+  "web-staging": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [1, 1], pods: 0, cpu: 8, mem: 11, work: ["cli-docs", "web"] },
+  "triton-pr-12": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [1, 1], pods: 0, cpu: 5, mem: 7, work: ["triton"] },
+  "triton-load": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [0, 1], pods: 3, cpu: 0, mem: 0, work: [] },
+  "presentations-demo": { k8s: "1.36.2", newest: "1.37.3", until: "2027-06", nodes: [1, 1], pods: 0, cpu: 6, mem: 9, work: ["presentations"] },
+  "kit-preview": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [1, 2], pods: 2, cpu: 71, mem: 83, work: ["kit", "storybook"] },
+  "website-pr-7": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [1, 1], pods: 0, cpu: 2, mem: 3, work: [] }
+};
+const runOf = (e) => RUN[e.name] || { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [0, 1], pods: 1, cpu: 0, mem: 0, work: [] };
+const ownerWords = (e) => `project/${e.owner[0]}${e.owner.length > 1 ? ` +${e.owner.length - 1}` : ""}`;
+// A team has no role of its own: a binding gives it a role at a node (ADR 0027, ADR 0040), and a position in it
+// (tech-lead) can get one too. The lead is whoever holds tech-lead. Made-up handles only.
+const TEAMS = [
+  { name: "administrators", project: null, lead: null, members: ["kelp", "ops-lead", "reef-keeper"], access: [["administrator", null]] },
+  { name: "platform-ops", project: null, lead: "ops-lead", members: ["ops-lead", "harbor"], access: [["administrator", null], ["team-lead", null, "tech-lead"]] },
+  { name: "nereus", project: "nereus", lead: "coral", members: ["coral", "reef", "shoal"], invites: [["inv-gyx8s9", "2026-12-20"]], access: [["developer", "nereus"], ["team-lead", "nereus", "tech-lead"]] },
+  { name: "docs-writers", project: "nereus", lead: null, members: ["quill"], access: [["developer", "nereus"]] },
+  { name: "reefs", project: "reefs", lead: "tide", members: ["tide", "kelp"], invites: [["inv-k3m7qp", "2026-12-18"], ["inv-w2t9fd", "2026-12-21"]], access: [["developer", "reefs"], ["team-lead", "reefs", "tech-lead"]] },
+  { name: "triton", project: "triton", lead: "kelp", members: ["kelp"], access: [["developer", "triton"], ["team-lead", "triton", "tech-lead"]] },
+  { name: "triton-oncall", project: "triton", lead: null, members: ["drift", "wave"], access: [["viewer", "triton"]] },
+  { name: "presentations", project: "presentations", lead: "drift", members: ["drift", "coral"], access: [["developer", "presentations"], ["team-lead", "presentations", "tech-lead"]] },
+  { name: "portal", project: "portal", lead: null, members: ["reef"], access: [["developer", "portal"], ["viewer", "kit"]] },
+  { name: "kit", project: "kit", lead: "coral", members: ["coral", "tide"], access: [["developer", "kit"], ["team-lead", "kit", "tech-lead"]] },
+  { name: "cli", project: "cli", lead: null, members: ["kelp"], access: [["developer", "cli"]] },
+  { name: "website", project: "website", lead: "tide", members: ["tide"], access: [["developer", "website"], ["team-lead", "website", "tech-lead"]] }
+];
+for (const t of TEAMS) t.invites = (t.invites || []).map(([id, expires]) => ({ id, expires }));
+const ORGS = [["getnereus", "administrator"], ["acme", "developer"]];
+const ME = { handle: "kelp", mail: "kelp@example.com" };
+const byName = (n) => T.find((p) => p.name === n);
+const kids = (n) => T.filter((p) => p.parent === n);
+const roots = () => kids(null);
+const below = (n) => kids(n).flatMap((k) => [k, ...below(k.name)]);
+const pathOf = (p) => { const a = []; while (p) { a.unshift(p.name); p = byName(p.parent); } return a; };
+const pathHtml = (n) => { const a = pathOf(byName(n)); return a.map((x, i) => (i < a.length - 1 ? `<em>${x} › </em>` : `<b>${x}</b>`)).join(""); };
+const letters = (s) => s.replace(/[^a-z]/g, "").slice(0, 2).toUpperCase();
+// A Project's icon: a rounded rectangle with its two letters, the same for every Project.
+const ptile = (p, size) => `<span class="tile p${size ? " " + size : ""}" aria-hidden="true">${letters(p.name)}</span>`;
+const itile = (icon, size) => `<span class="tile${size ? " " + size : ""}" aria-hidden="true">${ic(icon)}</span>`;
+// A Project's Environments are those that list it by name; one that serves its parent does not serve it.
+const byText = (a, b) => a.localeCompare(b, "en");
+const envsOf = (n) => ENVS.filter((e) => e.owner && e.owner.includes(n)).sort((a, b) => byText(a.name, b.name));
+const teamsOf = (n) => TEAMS.filter((t) => t.project === n);
+// The Users of the instance (made up, e-mails on example.com): every member of a team, and a few in no team yet. A User
+// is created by an instance administrator (nereus user create), out of these screens.
+const USERS = [...new Set([...TEAMS.flatMap((t) => t.members), "marlin", "pearl", "anemone"])].sort(byText).map((h) => ({ h, mail: `${h}@example.com` }));
+// Who has administrator on the Organization, and through what: every team with an administrator binding at getnereus
+// (no position), each of its members once, with all the teams that give it.
+const adminTeams = () => TEAMS.filter((t) => t.access.some(([role, node, pos]) => role === "administrator" && node === null && !pos));
+function admins() {
+  const by = new Map();
+  for (const t of adminTeams()) for (const h of t.members) by.set(h, [...(by.get(h) || []), t.name]);
+  return [...by].map(([name, via]) => ({ name, via, tag: name === ME.handle ? "you" : "" })).sort((a, b) => byText(a.name, b.name));
+}
+const viaWords = (via) => "via team " + via.join(", ");
+const TONE = { Ready: "ok", "Going up": "neutral", "Needs attention": "warn" };
+const shortPhase = (x) => (x === "Needs attention" ? "Attention" : x);
+const state = (e) => `<span class="st" data-tone="${TONE[e.phase]}" title="${e.phase}">${shortPhase(e.phase)}</span>`;
+const expWords = (x) => (x === "Never" ? "never expires" : "expires in " + x);
+
+// The window's widths, as the portal's: from 600 px the menu is a rail at the side, from 1200 px pinned open or folded
+// (the person's choice, kept on the device); the Split shows two panes when its own width reaches 748 px.
+const wide = (px) => window.matchMedia(`(min-width: ${px}px)`).matches;
+const SIDE = 600, PIN = 1200, TWO = 748;
+const store = { get: (k) => { try { return window.localStorage.getItem(k); } catch (error) { return null; } }, set: (k, v) => { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch (error) { /* this page only */ } } };
+const pinned = () => wide(PIN) && S.menu === "pinned";
+const menuWidth = () => (!wide(SIDE) ? 0 : pinned() ? 244 : 92);
+const two = () => document.documentElement.clientWidth - menuWidth() >= TWO;
+// The list is wide when the detail is folded away beside it, or when it has a tablet's screen to itself.
+const listWide = () => (two() ? S.paneOff : wide(SIDE));
+
+// The edge between the list and the detail drags the list from 280 px to half the Split, as the portal's wall column
+// and the WAI-ARIA window splitter; the width asked is kept on this device, the width shown fits.
+const PANE = { key: "nereus.mockup.list", min: 280, base: 340, step: 16 };
+let paneWanted = Number(store.get(PANE.key)) || PANE.base;
+const paneMax = () => { const s = document.querySelector(".split"); return Math.max(PANE.min, Math.floor((s ? s.clientWidth : window.innerWidth) / 2)); };
+const paneFit = (px) => Math.round(Math.min(paneMax(), Math.max(PANE.min, px)));
+function paneDraw() {
+  const shown = paneFit(paneWanted);
+  document.documentElement.style.setProperty("--list", `${shown}px`);
+  const e = document.querySelector(".edge");
+  if (e) { e.setAttribute("aria-valuemax", String(paneMax())); e.setAttribute("aria-valuenow", String(shown)); }
+}
+function paneKeep(px) { paneWanted = px === null ? PANE.base : paneFit(px); store.set(PANE.key, px === null ? null : String(paneWanted)); paneDraw(); }
+const paneEdge = () => `<div class="edge" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the list" title="Drag to resize; double-click to reset" aria-valuemin="${PANE.min}"></div>`;
+// The detail folds away to the right, as the Claude web app's sidebar; the same glyph in the top bar brings it back, with
+// a dot when a row was chosen while it was away.
+const paneHide = () => (S.wideItem ? "" : `<button class="ia pane-btn pane-hide" data-act="pane" aria-label="Hide details" title="Hide details" aria-expanded="true" aria-controls="detail">${PANE_GLYPH}</button>`);
+const paneShow = () => `<button class="ia big pane-btn pane-show${S.paneDot ? " dot" : ""}" data-act="pane" aria-label="Show details" title="Show details${S.paneDot ? " (a new selection)" : ""}" aria-expanded="false" aria-controls="detail"${two() && S.paneOff ? "" : " hidden"}>${PANE_GLYPH}</button>`;
+function setPane(off) {
+  S.paneOff = off;
+  if (!off) S.paneDot = false;
+  store.set(PANE_OFF, off ? "1" : "0");
+  render();
+  const to = document.querySelector(off ? ".pane-show" : ".pane-hide");
+  if (to) to.focus({ preventScroll: true });
+}
+let paneDrag = null;
+document.addEventListener("pointerdown", (e) => {
+  const edge = e.target.closest(".edge");
+  if (!edge) return;
+  e.preventDefault(); edge.focus(); edge.setPointerCapture(e.pointerId);
+  paneDrag = { x: e.clientX, width: paneFit(paneWanted) }; edge.classList.add("drag"); document.body.classList.add("dragging");
+});
+document.addEventListener("pointermove", (e) => { if (paneDrag) { paneWanted = paneFit(paneDrag.width + e.clientX - paneDrag.x); paneDraw(); } });
+const paneDrop = () => {
+  if (!paneDrag) return;
+  paneDrag = null; document.body.classList.remove("dragging");
+  const edge = document.querySelector(".edge"); if (edge) edge.classList.remove("drag");
+  paneKeep(paneWanted);
+};
+document.addEventListener("pointerup", paneDrop);
+document.addEventListener("pointercancel", paneDrop);
+document.addEventListener("dblclick", (e) => { if (e.target.closest(".edge")) { window.getSelection().removeAllRanges(); paneKeep(null); } });
+
+// Grouping a list is the person's choice, one per list, kept on this device; None by default: one flat list. Each row
+// shows once: an Environment that serves one Project under that Project, one that serves more in Several Projects, last.
+const SEVERAL = "Several Projects";
+const expiryBand = (x) => (x === "Never" ? "Never" : /h$/.test(x) ? "Within a day" : "A day or more");
+const GROUPS = {
+  envs: [["project", "Project", (e) => [e.owner && e.owner.length === 1 ? pathOf(byName(e.owner[0])).join(" › ") : SEVERAL]],
+    ["mandate", "Mandate", (e) => [e.mandate]], ["status", "Status", (e) => [e.phase]], ["expiry", "Expiry", (e) => [expiryBand(e.expires)]]],
+  teams: [["project", "Project", (t) => [t.project ? pathOf(byName(t.project)).join(" › ") : "getnereus"]], ["lead", "Lead", (t) => [t.lead || "No lead"]]]
+};
+const groupKey = (list) => `nereus.mockup.group.${list}`;
+const groupBy = {};
+for (const list of Object.keys(GROUPS)) { const v = store.get(groupKey(list)); groupBy[list] = GROUPS[list].some(([k]) => k === v) || v === "none" ? v : list === "envs" ? "status" : "none"; }
+let groupMenu = null; // the list whose Group by menu is open
+const groupField = (list) => GROUPS[list].find(([k]) => k === groupBy[list]);
+function groupChip(list) {
+  const f = groupField(list), open = groupMenu === list;
+  const opts = [["none", "None"], ...GROUPS[list].map(([k, l]) => [k, l])];
+  const menu = open ? `<div class="gmenu" role="menu" aria-label="Group by"><p>Group by</p>${opts.map(([k, l]) => `<button role="menuitemradio" data-act="groupBy" data-id="${k}" aria-checked="${groupBy[list] === k}">${groupBy[list] === k ? ic("check") : "<i></i>"}${l}</button>`).join("")}</div>` : "";
+  return `<div class="gby"><button class="chip" data-act="groupMenu" data-id="${list}" aria-haspopup="menu" aria-expanded="${open}" aria-pressed="${Boolean(f)}"><span>${f ? "Group: " + f[1] : "Group by"}</span>${ic("expand")}</button>${menu}</div>`;
+}
+// Sorting a list is the person's choice too, one per list, kept on this device; Name ascending by default. Text sorts
+// alphabetically, counts as numbers, Status by severity, Expires by the time left; a value with nothing to compare (Never,
+// No lead) goes last in both directions; ties fall back to Name.
+const HOURS = { h: 1, d: 24 };
+const timeLeft = (x) => (x === "Never" ? null : Number.parseInt(x, 10) * HOURS[x.slice(-1)]);
+const SEVERITY = ["Needs attention", "Going up", "Ready"];
+const SORTS = {
+  envs: [["name", "Name", (e) => e.name.toLowerCase()], ["serves", "Serves", (e) => (e.owner ? e.owner.length : T.length)],
+    ["expires", "Expires", (e) => timeLeft(e.expires)], ["status", "Status", (e) => SEVERITY.indexOf(e.phase)]],
+  teams: [["name", "Name", (t) => t.name.toLowerCase()], ["lead", "Lead", (t) => (t.lead ? t.lead.toLowerCase() : null)], ["members", "Members", (t) => t.members.length]],
+  // The tree sorts each Project's children among themselves; the hierarchy stays.
+  projs: [["name", "Name", (p) => p.name.toLowerCase()], ["subs", "Sub-projects", (p) => below(p.name).length],
+    ["envs", "Environments", (p) => envsOf(p.name).length], ["teams", "Teams", (p) => teamsOf(p.name).length]]
+};
+const sortKey = (list) => `nereus.mockup.sort.${list}`;
+const sortBy = {};
+for (const list of Object.keys(SORTS)) {
+  const [k, d] = (store.get(sortKey(list)) || "").split(":");
+  sortBy[list] = SORTS[list].some(([x]) => x === k) && (d === "asc" || d === "desc") ? { key: k, dir: d } : { key: "name", dir: "asc" };
+}
+let sortMenu = null; // the list whose Sort menu is open
+const sortField = (list) => SORTS[list].find(([k]) => k === sortBy[list].key);
+const cmpValue = (a, b) => (typeof a === "string" ? byText(a, b) : a - b);
+function sorter(list) {
+  const [, , get] = sortField(list), sign = sortBy[list].dir === "desc" ? -1 : 1;
+  return (x, y) => {
+    const a = get(x), b = get(y);
+    if (a === null || b === null) { if (a !== b) return a === null ? 1 : -1; }
+    else { const c = cmpValue(a, b); if (c) return sign * c; }
+    return byText(x.name, y.name);
+  };
+}
+// A click on the active column reverses it; on another column, it sorts by that one, ascending.
+function setSort(list, key, dir) {
+  const cur = sortBy[list];
+  sortBy[list] = { key, dir: dir || (cur.key === key && cur.dir === "asc" ? "desc" : "asc") };
+  store.set(sortKey(list), `${key}:${sortBy[list].dir}`);
+}
+const arrow = (list) => ic(sortBy[list].dir === "asc" ? "up" : "down");
+const dirWord = (list) => (sortBy[list].dir === "asc" ? "ascending" : "descending");
+// A column title of the wide list: a button that sorts by it; the active one carries aria-sort and its arrow.
+function colHead(list, key) {
+  const [, label] = SORTS[list].find(([k]) => k === key), on = sortBy[list].key === key;
+  const next = on && sortBy[list].dir === "asc" ? "descending" : "ascending";
+  return `<span role="columnheader"${on ? ` aria-sort="${dirWord(list)}"` : ""}><button class="sorth" data-act="sortCol" data-id="${list}:${key}" title="Sort by ${label}, ${next}">${label}${on ? arrow(list) : ic("up")}</button></span>`;
+}
+// The Sort chip, on every width: the fields, then the order; choosing the active field again reverses it.
+function sortChip(list) {
+  const [, label] = sortField(list), open = sortMenu === list, cur = sortBy[list];
+  const fields = SORTS[list].map(([k, l]) => `<button role="menuitemradio" data-act="sortBy" data-id="${k}" aria-checked="${cur.key === k}">${cur.key === k ? ic("check") : "<i></i>"}${l}${cur.key === k ? `<span class="dir">${arrow(list)}</span>` : ""}</button>`).join("");
+  const dirs = [["asc", "Ascending"], ["desc", "Descending"]].map(([d, l]) => `<button role="menuitemradio" data-act="sortDir" data-id="${d}" aria-checked="${cur.dir === d}">${cur.dir === d ? ic("check") : "<i></i>"}${l}</button>`).join("");
+  const menu = open ? `<div class="gmenu" role="menu" aria-label="Sort by"><p>Sort by</p>${fields}<hr><p>Order</p>${dirs}</div>` : "";
+  return `<div class="gby sby"><button class="chip" data-act="sortMenu" data-id="${list}" aria-haspopup="menu" aria-expanded="${open}" aria-label="Sort: ${label}, ${dirWord(list)}">${ic("sort")}<span>Sort: ${label}</span>${arrow(list)}</button>${menu}</div>`;
+}
+// The groups of a list: each value with its rows, the values by name (Several Projects last), the rows by the list's sort.
+function grouping(list, items) {
+  const f = groupField(list);
+  if (!f) return null;
+  const groups = new Map();
+  for (const x of items) for (const v of f[2](x)) { if (!groups.has(v)) groups.set(v, []); groups.get(v).push(x); }
+  return [...groups].sort((a, b) => (a[0] === SEVERAL) - (b[0] === SEVERAL) || byText(a[0], b[0])).map(([v, rows]) => [v, rows.sort(list === "teams" ? teamSorter() : sorter(list))]);
+}
+
+const PANE_OFF = "nereus.mockup.paneOff";
+const S = {
+  screen: "org", orgs: 2, otab: "projects",
+  // A selection: null shows the first row, false nothing chosen (the detail's close). One pane: open shows the item;
+  // pstack is the Projects opened one over the other; eopen an Environment opened from a Project.
+  psel: null, sel: null, tsel: null, asel: null, open: false, pstack: [], eopen: null,
+  pq: "", eq: "", tq: "", aq: "", fold: new Set(), proj: "reefs", recent: ["reefs", "website", "portal"],
+  panel: null, // {for: "context" | "field" | "multi", at, q, orgOpen}
+  form: null, snack: "", estat: "live", servesAll: new Set(),
+  paneOff: store.get(PANE_OFF) === "1", paneDot: false, wideItem: false,
+  menu: store.get("nereus.mockup.menu") === "rail" ? "rail" : "pinned",
+  drawer: false // a phone's menu drawer, open
+};
+const here = () => (S.proj ? byName(S.proj) : null);
+// An Environment shows under the active Project only when it names that Project (owner, 2026-12-14, ADR 0041); no
+// active Project: all.
+const reaches = (n) => !S.proj || n === S.proj;
+
+// The mockup's control, outside the portal's frame.
+function mockBar() {
+  return `<div class="mock" role="region" aria-label="Mockup controls"><span class="mock-tag">Mockup</span><small>Mockup: the screen, and how many Organizations the person has</small><div class="seg" role="group" aria-label="The screen, and how many Organizations">
+    <button data-act="screen" data-id="org" aria-pressed="${S.screen === "org"}">Organization</button><button data-act="screen" data-id="envs" aria-pressed="${S.screen === "envs"}">Environments</button>
+    <button data-act="orgs" aria-pressed="${S.orgs === 1}">${S.orgs === 1 ? "1 Org" : "2 Orgs"}</button></div></div>`;
+}
+// The menu, in the portal's groups; the destinations this mockup does not cover stay, dimmed.
+const DESTS = [["Platform", [["status", "status", "Status"], ["envs", "workspaces", "Environments", true], ["usage", "gauge", "Usage"]]],
+  ["Work", [["org", "org", "Organizations", true], ["pres", "presentation", "Presentations"], ["appr", "shield", "Approvals"]]]];
+function navMenu() {
+  const item = ([id, icon, label, real]) => real
+    ? `<button class="nv-item" data-act="screen" data-id="${id}" aria-current="${S.screen === id ? "page" : "false"}"><span class="nv-ind">${ic(icon)}</span><span class="nv-lbl">${label}</span></button>`
+    : `<button class="nv-item off" data-act="soon" data-id="${label}" aria-disabled="true" title="${label}: not in this mockup"><span class="nv-ind">${ic(icon)}</span><span class="nv-lbl">${label}</span></button>`;
+  const groups = DESTS.map(([g, list], i) => `${i ? '<hr class="nv-div">' : ""}<p class="nv-group">${g}</p>${list.map(item).join("")}`).join("");
+  const pin = `<button class="nv-pin" data-act="menuPin" aria-label="${S.menu === "pinned" ? "Fold the menu" : "Pin the menu open"}" title="${S.menu === "pinned" ? "Fold the menu" : "Pin the menu open"}">${MENU_GLYPH}</button>`;
+  return `${S.drawer ? '<div class="nv-scrim" data-act="drawer"></div>' : ""}<nav class="nav${S.drawer ? " open" : ""}" aria-label="Menu"><div class="nv-head"><span class="nv-mark">${LOGO}</span><span class="nv-prod"><b>Nereus</b><small>nereus</small></span>${pin}</div>${groups}
+    <div class="nv-foot"><button class="nv-item off" data-act="soon" data-id="Settings" aria-disabled="true" title="Settings: not in this mockup"><span class="nv-ind">${ic("settings")}</span><span class="nv-lbl">Settings</span></button>
+    <button class="nv-acct" data-act="soon" data-id="Profile" title="${ME.handle}"><span class="av">${letters(ME.handle)}</span><span class="nv-who"><b>${ME.handle}</b><span>${ME.mail}</span></span></button></div></nav>`;
+}
+// A phone's first top-bar button opens the menu's drawer (the portal's, with more than five destinations).
+function topBar() {
+  return `<header class="top"><button class="ia big phone" data-act="drawer" aria-label="Open the menu" aria-expanded="${S.drawer}">${ic("menu")}</button>${context()}<span class="grow"></span><button class="jump" data-act="soon" data-id="Search" aria-label="Search or jump to">${ic("search")}<span>Search or jump to…</span><kbd>Ctrl K</kbd></button>${paneShow()}`
+    + `<button class="ia big phone" data-act="soon" data-id="Search" aria-label="Search">${ic("search")}</button></header>`;
+}
+// The breadcrumb is the context: the Organization and the active Project's path. Each part opens the one panel; a parent
+// makes that Project the active one. With one Organization its name is plain: nothing to pick.
+function context() {
+  const p = here(), path = p ? pathOf(p) : [];
+  let h = `<nav class="crumb" aria-label="Context"><button class="part${p ? "" : ""}" data-act="panel" data-id="context" aria-label="Context getnereus${p ? " / " + path.join(" / ") : ""}, change"><span>getnereus</span>${S.orgs > 1 ? ic("expand") : ""}</button>`;
+  if (!p) return h + `<span class="sep">/</span><button class="part cur" data-act="panel" data-id="context"><span>All Projects</span>${ic("expand")}</button></nav>`;
+  // A phone folds a long path to "… / last"; a wider top bar has room for all of it.
+  const shown = folded() ? [null, path[path.length - 1]] : path;
+  shown.forEach((n, i) => {
+    const last = i === shown.length - 1;
+    if (n === null) { h += `<span class="sep">/</span><button class="part" data-act="panel" data-id="context" aria-label="${path.slice(0, -1).join(" / ")}"><span>…</span></button>`; return; }
+    h += `<span class="sep">/</span><button class="part${last ? " cur" : ""}" data-act="${last ? "panel" : "use"}" data-id="${last ? "context" : n}"><span>${n}</span>${last ? ic("expand") : ""}</button>`;
+  });
+  return h + `</nav>`;
+}
+function folded() {
+  const path = S.proj ? pathOf(here()) : [];
+  return !wide(SIDE) && path.length > 1 && (path.length > 2 || path.join("").length > 14);
+}
+const scopePath = () => (S.proj ? pathOf(here()).join(" › ") : "getnereus");
+function tabsRow() {
+  if (S.screen !== "org") return "";
+  const tabs = [["projects", "Projects"], ["teams", "Teams"], ["admins", "Admin access"]];
+  return `<nav class="ptabs" role="tablist" aria-label="getnereus">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="otab" data-id="${id}" aria-selected="${S.otab === id}">${l}</button>`).join("")}</nav>`;
+}
+function statusBar() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  return `<footer class="sbar"><span class="grow"></span><button data-act="panel" data-id="context" title="Organization">getnereus</button><button data-act="soon" data-id="Language" title="Language">English</button><button data-act="theme" title="Switch the theme">${dark ? "Dark theme" : "Light theme"}</button></footer>`;
+}
+// The screen's one creating action; folded to its plus while an item takes a phone's or a tablet's screen.
+const fab = (act, label, id) => `<button class="fab${!two() && itemOpen() ? " folded" : ""}" data-act="${act}"${id ? ` data-id="${id}"` : ""} title="${label}" aria-label="${label}">${ic("add")}<span>${label}</span></button>`;
+
+// The Split: the list (its head fixed, its rows scrolling) and the item (its header fixed, its body scrolling). One pane
+// shows either; two show both, with the edge between them.
+function split(head, rows, item, cols) {
+  const lst = `<section class="lst" aria-label="List">${head}<div class="lst-rows scroll${cols ? " has-cols" : ""}" data-scroll="rows-${S.screen}-${S.otab}">${cols || ""}${rows}</div></section>`;
+  const it = `<section class="item scroll" id="detail" data-scroll="item" aria-label="Details">${item}</section>`;
+  if (!two()) return `<div class="split one">${itemOpen() ? it : lst}</div>`;
+  return `<div class="split two${S.paneOff ? " pane-off" : ""}${S.wideItem ? " wide-item" : ""}">${lst}${paneEdge()}${it}</div>`;
+}
+// On one pane a row shows as chosen only while its item is open.
+const marks = () => two() || S.open;
+const itemOpen = () => (S.screen === "envs" ? S.open : S.otab === "projects" ? S.pstack.length > 0 : S.open);
+const listHead = (sum, f, ph, chips) => `<div class="lst-head"><div class="sum">${sum}</div><label class="find">${ic("search")}<input type="search" data-f="${f}" value="${esc(S[f])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
+// The item's header: a back arrow on one pane; the tile, the title with its state, a line; the item's own actions, then
+// fold away, whole width and close beside a list; then its facts.
+function itemHead({ tile, title, after, line, acts, facts }) {
+  const lead = two() ? "" : `<button class="ia" data-act="iclose" aria-label="Back to the list" title="Back">${ic("back")}</button>`;
+  const std = two() ? `<span class="sep-v"></span>${paneHide()}<button class="ia" data-act="widen" aria-pressed="${S.wideItem}" aria-label="${S.wideItem ? "Show the list" : "Whole width"}" title="${S.wideItem ? "Show the list" : "Whole width"}">${ic(S.wideItem ? "fullscreen_exit" : "fullscreen")}</button><button class="ia" data-act="iclose" aria-label="Close" title="Close">${ic("close")}</button>` : "";
+  const dl = facts && facts.length ? `<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : `<div style="height:14px"></div>`;
+  return `<header class="ih"><div class="ih-top">${lead}${tile}<div class="ih-titles"><h2 class="ih-title"><span>${title}</span>${after || ""}</h2><p class="ih-line">${line}</p></div><div class="ih-acts">${acts || ""}${std}</div></div>${dl}</header>`;
+}
+const iconAct = (act, id, icon, label) => `<button class="ia" data-act="${act}" data-id="${id}" aria-label="${label}" title="${label}">${ic(icon)}</button>`;
+const nothing = (what, icon) => `<div class="nothing">${two() ? `<div class="ih-acts">${paneHide()}</div>` : ""}${ic(icon)}<b>Nothing chosen</b><span>Choose ${what} in the list to see it here.</span></div>`;
+
+// Environments: the ones that name the active Project (all without one).
+const STATUS_CHIPS = [["live", "Live", () => true], ["attention", "Attention", (e) => e.phase === "Needs attention"], ["ready", "Ready", (e) => e.phase === "Ready"], ["expired", "Expired", () => false]];
+function envsScreen() {
+  const q = S.eq.trim().toLowerCase();
+  const all = ENVS.filter((e) => e.owner && e.owner.some(reaches)).sort(sorter("envs"));
+  const by = STATUS_CHIPS.find(([k]) => k === S.estat)[2];
+  const shown = all.filter((e) => by(e) && (!q || e.name.includes(q)));
+  const chosen = S.sel === false ? null : ENVS.find((e) => e.name === S.sel && all.includes(e)) || shown[0] || all[0];
+  const w = listWide();
+  const menu = (e) => kebab(e.name, [["openEdit", "Edit"], ["copyName", "Copy name"], ["envDelete", "Delete"]]);
+  const attrs = (e) => `tabindex="0" role="button" data-act="pickEnv" data-id="${e.name}" aria-current="${e === chosen && marks()}"`;
+  const row = (e) => { const r = runOf(e); return w
+    ? `<div class="r w envc" ${attrs(e)}>${itile("cloud")}<span class="r-name">${e.name}</span><span class="cell" title="${e.owner.join(", ")}">${servesWords(e)}</span><span class="cell">${e.expires === "Never" ? "Never" : "in " + e.expires}</span><span>${state(e)}</span>${menu(e)}</div>`
+    : `<div class="r envr" ${attrs(e)}>${itile("cloud")}<span class="r-name">${e.name}</span>${state(e)}${menu(e)}<span class="r-meta">${ownerWords(e)} · ${plural(r.work.length, "workload")} · nodes ${r.nodes.join("/")} · ${e.mandate} · ${expWords(e.expires)}${e.owner.length > 1 ? " · " + plural(e.owner.length, "Project") : ""}</span></div>`; };
+  const att = all.filter((e) => e.phase === "Needs attention").length, ready = all.filter((e) => e.phase === "Ready").length;
+  const words = `${ready} ready${att ? ` · ${att} needs attention` : ""} · ${S.proj ? "that name " + scopePath() : "of getnereus"} · checked 05:37 PM`;
+  const sum = `<span class="dot${att ? " warn" : ""}"></span><b>${att ? "Attention" : "All good"}</b><span class="grow" title="${esc(words)}">${words}</span><button class="ia sm" data-act="soon" data-id="Refresh" aria-label="Refresh" title="Refresh">${ic("refresh")}</button>`;
+  const chips = STATUS_CHIPS.map(([k, l, f]) => `<button class="chip" data-act="estat" data-id="${k}" aria-pressed="${S.estat === k}"><span>${l}</span><small>${all.filter(f).length}</small></button>`).join("");
+  const head = listHead(sum, "eq", "Filter environments", chips + groupChip("envs") + sortChip("envs"));
+  const cols = w ? `<div class="cols envc" role="row"><span></span>${colHead("envs", "name")}${colHead("envs", "serves")}${colHead("envs", "expires")}${colHead("envs", "status")}<span></span></div>` : "";
+  const groups = grouping("envs", shown);
+  let rows = !shown.length ? `<p class="none">${q ? `No Environment matches “${esc(S.eq)}”` : all.length ? `No ${S.estat === "expired" ? "expired" : S.estat === "attention" ? "Environment needs attention" : "Environment here"}` : "No Environment names this Project yet"}</p>`
+    : !groups ? shown.map(row).join("") : groups.map(([v, list]) => `<h3 class="gt">${v} · ${list.length}</h3>` + list.map(row).join("")).join("");
+  return split(head, rows, envItem(chosen), cols) + fab("newEnv", "New environment");
+}
+const servesWords = (e) => (e.owner.length === 1 ? e.owner[0] : `${plural(e.owner.length, "Project")}`);
+const HEALTH = { Ready: "Environment healthy", "Going up": "Environment coming up", "Needs attention": "Environment needs attention" };
+const statTile = (label, value, pct) => `<div class="stat"><small>${label}</small><b>${value}${pct === undefined ? "" : "%<em> of capacity</em>"}</b>${pct === undefined ? "" : `<i style="--p:${pct}%"></i>`}</div>`;
+function servesCard(e) {
+  const FIRST = 5, n = e.owner.length, open = S.servesAll.has(e.name);
+  const full = (x) => pathOf(byName(x)).join(" › ");
+  const order = [...e.owner].sort((a, b) => byText(full(a), full(b)));
+  const shown = open ? order : order.slice(0, FIRST);
+  const segs = (a) => esc(JSON.stringify(a));
+  const text = (x) => { const a = pathOf(byName(x));
+    return `<span class="svp two"><b>${x}</b><small class="svp-fit" data-segs="${segs(a.slice(0, -1))}">${a.length > 1 ? pathWords(a.slice(0, -1)) : "root Project"}</small></span>`; };
+  const rows = `<div class="dl">${shown.map((x) => `<div class="dr sv" title="${full(x)}" aria-label="${full(x)}${x === S.proj ? ", active" : ""}">${ptile(byName(x), "sm")}${text(x)}${x === S.proj ? '<span class="tag">active</span>' : "<span></span>"}</div>`).join("")}</div>`;
+  const more = n > FIRST ? `<button class="text-btn sv-more" data-act="servesAll" data-id="${e.name}">${open ? "Show fewer" : `Show all ${n}`}</button>` : "";
+  return `<section class="card"><div class="card-h"><h3 class="card-t">Serves · ${plural(n, "Project")}</h3><button class="text-btn" data-act="openEdit" data-id="${e.name}">Edit</button></div>${rows}${more}<p class="d-rule">Only the Projects it names: a sub-project is served only when it is named too.</p></section>`;
+}
+// A path's segments as words: muted, the last bold when asked; "…" stands for the segments cut out of the middle.
+const pathWords = (a, lastBold) => a.map((x, i) => (i < a.length - 1 ? `<em>${x} › </em>` : lastBold ? `<b>${x}</b>` : `<em>${x}</em>`)).join("");
+// Cut the middle of each served path that does not fit its row: keep the first segment and as many of the last as fit,
+// down to the first and the last; measured per row, again on every change of its width.
+function fitPath(el) {
+  const a = JSON.parse(el.dataset.segs), bold = Boolean(el.dataset.last);
+  if (!a.length) return;
+  el.classList.remove("tight");
+  el.innerHTML = pathWords(a, bold);
+  for (let k = a.length - 2; k >= 1 && el.scrollWidth > el.clientWidth; k--) el.innerHTML = pathWords([a[0], "…", ...a.slice(a.length - k)], bold);
+  // Even the first and the last segments do not fit: the first one gives way, the last stays whole while it can.
+  if (el.scrollWidth > el.clientWidth && a.length > 1) {
+    const cut = a.length > 2 ? [a[0], "…", a.at(-1)] : a;
+    el.classList.add("tight");
+    el.innerHTML = cut.map((x, i) => (i < cut.length - 1 ? `<em>${x}</em><em> › </em>` : bold ? `<b>${x}</b>` : `<em>${x}</em>`)).join("");
+  }
+}
+let pathWatch = null;
+function fitPaths() {
+  if (pathWatch) pathWatch.disconnect();
+  const els = document.querySelectorAll(".svp-fit[data-segs]");
+  if (!els.length) return;
+  pathWatch = new ResizeObserver((list) => list.forEach((x) => fitPath(x.target)));
+  els.forEach((el) => { fitPath(el); pathWatch.observe(el); });
+}
+function envItem(e) {
+  if (!e) return nothing("an Environment", "cloud");
+  const r = runOf(e), exp = e.expires === "Never" ? "Never" : "in " + e.expires;
+  const head = itemHead({
+    tile: itile("cloud", "lg"), title: e.name, after: state(e), line: ownerWords(e),
+    acts: `<button class="ia hide-sm" data-act="copyName" data-id="${e.name}" aria-label="Copy name" title="Copy name">${ic("copy")}</button>` + iconAct("openEdit", e.name, "edit", "Edit") + termIcon([`# What the portal shows here`, `$ nereus environment get ${e.name}`]) + kebab(`head:${e.name}`, [["openEdit", "Edit"], ["copyName", "Copy name"], ["envDelete", "Delete"]], e.name),
+    facts: [["Nereid", e.mandate], ["Kubernetes", r.k8s], ["Nodes ready", r.nodes.join("/")], ["Workloads", r.work.length], ["Supported until", r.until], ["Expires", exp], ["Serves", plural(e.owner.length, "Project")]]
+  });
+  const notice = r.newest !== r.k8s ? `<div class="notice">↑ Kubernetes ${r.newest} available · ${r.k8s} supported until ${r.until}</div>` : "";
+  const health = `<section class="card"><h3 class="card-t">${HEALTH[e.phase]}</h3><div class="stats">${statTile("Nodes ready", r.nodes.join("/"))}${statTile("Pods pending", r.pods)}${statTile("CPU requested", r.cpu, r.cpu)}${statTile("Memory requested", r.mem, r.mem)}</div></section>`;
+  const work = `<section class="card"><h3 class="card-t">Workloads · ${r.work.length}</h3>${r.work.length
+    ? `<div class="dl">${r.work.map((x) => `<div class="dr">${itile("workspaces")}<span><b>${x}</b><small>Release ${x}-1 · project/${e.owner[0]}</small></span><span class="st" data-tone="ok">Ready</span></div>`).join("")}</div>`
+    : `<p class="w-empty">Nothing delivered here yet: a Release with a Target in this Environment shows up here.</p>`}</section>`;
+  const details = `<section class="card"><h3 class="card-t">Details</h3><dl class="kv">${[["Owner", ownerWords(e)], ["Nereid", e.mandate], ["Version", r.k8s], ["Newest", r.newest], ["Supported until", r.until], ["Expires", e.expires === "Never" ? "—" : exp]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></section>`;
+  return head + notice + `<div class="ib envb"><div class="env-main">${health}${work}</div><div class="env-side">${details}${servesCard(e)}</div></div>`;
+}
+
+// The Organization's Teams tab: every team of the Organization, whatever the active Project.
+// Teams that grant administrator on the Organization go first, in every sort (owner, 2026-12-14); grouped, they keep their
+// group and go first in it.
+const isAdminTeam = (t) => adminTeams().includes(t);
+const teamSorter = () => { const by = sorter("teams"); return (a, b) => isAdminTeam(b) - isAdminTeam(a) || by(a, b); };
+const adminChip = () => `<span class="adm-chip" title="Its members are administrators of getnereus">${ic("shield")}admin of getnereus</span>`;
+function teamsTab() {
+  const q = S.tq.trim().toLowerCase();
+  const all = [...TEAMS].sort(teamSorter()), ts = all.filter((t) => !q || t.name.includes(q));
+  const chosen = S.tsel === false ? null : all.find((t) => t.name === S.tsel) || all[0];
+  const w = listWide();
+  const row = (t) => (w
+    ? `<button class="r w teamc" data-act="pickTeam" data-id="${t.name}" aria-current="${t === chosen && marks()}">${itile("group")}<span class="r-name tn"><span>${t.name}</span>${isAdminTeam(t) ? adminChip() : ""}</span><span class="cell">${t.lead || "No lead"}</span><span class="cell">${plural(t.members.length, "member")}</span></button>`
+    : `<button class="r" data-act="pickTeam" data-id="${t.name}" aria-current="${t === chosen && marks()}">${itile("group")}<span class="r-name">${t.name}</span><span class="r-end">${plural(t.members.length, "member")}</span><span class="r-meta">${t.lead ? "Lead " + t.lead : "No lead"} · Team of ${nodePath(t.project)}</span>${isAdminTeam(t) ? adminChip() : ""}</button>`);
+  const head = listHead(`<span class="dot"></span><b>getnereus</b><span>${plural(TEAMS.length, "team")}</span>`, "tq", "Filter teams", groupChip("teams") + sortChip("teams"));
+  const cols = w ? `<div class="cols teamc" role="row"><span></span>${colHead("teams", "name")}${colHead("teams", "lead")}${colHead("teams", "members")}</div>` : "";
+  const groups = grouping("teams", ts);
+  const rows = !ts.length ? `<p class="none">No team matches “${esc(S.tq)}”</p>`
+    : !groups ? ts.map(row).join("") : groups.map(([k, list]) => `<h3 class="gt">${k} · ${list.length}</h3>` + list.map(row).join("")).join("");
+  return split(head, rows, teamItem(chosen), cols) + fab("newTeam", "New team");
+}
+const nodePath = (n) => (n ? pathOf(byName(n)).join(" › ") : "getnereus");
+// A team's access: one row per binding, the role and the node where it holds (and the position, when it is one).
+const accessRows = (list) => `<div class="acc">${list.map(([role, node, pos]) => `<div><b>${role}</b> · ${nodePath(node)}${pos ? ` <em>· ${pos} only</em>` : ""}</div>`).join("")}</div>`;
+const accessCmds = (name, list) => [`# Its access: one binding per row`, ...list.flatMap(([role, node, pos], i) => [...(i ? [""] : []),
+  `$ nereus authorization binding create ${name}-${role} --role ${role} --team ${name}${pos ? " --position " + pos : ""} --owner ${node ? "project/" + node : "organization/getnereus"}`])];
+function teamItem(t) {
+  if (!t) return nothing("a team", "group");
+  const head = itemHead({
+    tile: itile("group", "lg"), title: t.name, line: `Team of ${nodePath(t.project)}`,
+    acts: iconAct("openTeam", t.name, "edit", "Edit") + termIcon(accessCmds(t.name, t.access)),
+    facts: [["Lead", t.lead ? `<button class="fact-link" data-act="toMember" data-id="${t.name}:${t.lead}">${t.lead}</button>` : "No lead"], ["Members", t.members.length], ["Project", nodePath(t.project)]]
+  });
+  const adm = isAdminTeam(t) ? `<p class="adm-line">${ic("shield")}<span>Members of this team are administrators of getnereus. <button class="fact-link" data-act="otab" data-id="admins">Admin access</button></span></p>` : "";
+  return head + `<div class="ib">${adm}${membersCard(t)}${invitesCard(t)}<section class="card"><h3 class="card-t">Access · ${plural(t.access.length, "binding")}</h3>${accessRows(t.access)}<p class="d-rule">A team has no role of its own: each binding gives it one, at a Project or at the Organization.</p></section></div>`;
+}
+
+// A team's members, as the portal's: the lead first, then the others by name; each row's menu makes or unmakes the lead
+// and removes; Add adds a User of the instance, or, when none matches, invites one by e-mail.
+let rowMenu = null; // the row whose menu is open: "<team>:<handle>" or "<team>:<invitation>"
+const kebab = (key, items, itemId = key) => `<div class="gby"><button class="ia" data-act="rowMenu" data-id="${key}" aria-haspopup="menu" aria-expanded="${rowMenu === key}" aria-label="More" title="More">${ic("more")}</button>${rowMenu === key
+  ? `<div class="gmenu end" role="menu">${items.map(([act, label]) => `<button role="menuitem" data-act="${act}" data-id="${itemId}">${label}</button>`).join("")}</div>` : ""}</div>`;
+const membersOf = (t) => [...t.members].sort((a, b) => (a === t.lead ? -1 : b === t.lead ? 1 : byText(a, b)));
+function membersCard(t) {
+  const add = `<button class="btn o" data-act="addMember" data-id="${t.name}">${ic("add")}Add</button>`;
+  const rows = membersOf(t).map((h) => `<div class="dr mem" id="mem-${t.name}-${h}"><span class="tile round" aria-hidden="true">${ic("person")}</span><span><b>${h}</b><small>${h === t.lead ? "lead · tech-lead" : (t.pos && t.pos[h]) || "member"}</small></span><span class="mem-end">${kebab(`${t.name}:${h}`, [[h === t.lead ? "unlead" : "lead", h === t.lead ? "Remove as lead" : "Make lead"], ["removeMember", "Remove from team"]])}</span></div>`).join("");
+  return `<section class="card"><div class="card-h"><h3 class="card-t">Members · ${t.members.length}</h3>${t.members.length ? add : ""}</div>`
+    + (t.members.length ? `<div class="dl">${rows}</div>` : `<div class="d-empty"><span>No members yet</span><button class="filled" data-act="addMember" data-id="${t.name}">${ic("add")}Add</button></div>`) + `</section>`;
+}
+function invitesCard(t) {
+  if (!t.invites.length) return "";
+  const rows = t.invites.map((v) => `<div class="dr mem"><span class="tile round" aria-hidden="true">${ic("history")}</span><span><b>${v.id}</b><small>${v.mail ? v.mail + " · " : ""}expires ${v.expires}</small></span><span class="mem-end"><span class="pend">Pending</span>${kebab(`${t.name}:${v.id}`, [["resend", "Resend"], ["revoke", "Revoke"]])}</span></div>`).join("");
+  return `<section class="card"><h3 class="card-t">Pending invitations · ${t.invites.length}</h3><div class="dl">${rows}</div></section>`;
+}
+const teamOf = (key) => { const [name, who] = key.split(":"); return [TEAMS.find((x) => x.name === name), who]; };
+// An invitation lives 7 days; the mockup's today is 2026-12-14.
+const inviteId = () => "inv-" + Math.random().toString(36).slice(2, 8).padEnd(6, "x");
+// The day an invitation's link stops working, from the mockup's today and the expiry chosen.
+function inviteUntil(expiry) {
+  const x = inviteExpiryOf(expiry);
+  const n = Number(x.cli.slice(0, -1)), u = x.cli.slice(-1), d = new Date(Date.UTC(2026, 11, 14));
+  if (u === "d") d.setUTCDate(d.getUTCDate() + n); else d.setUTCMinutes(d.getUTCMinutes() + n * (u === "h" ? 60 : 1));
+  return d.toISOString().slice(0, 10);
+}
+// The Add dialog: search the Users; one picked gets an optional position (tech-lead makes the Lead) and is added at once;
+// none found, invite by e-mail into the team (nereus invitation create), which makes the User on accept.
+const USER_HINT = "Lowercase, such as tech-lead or backend; tech-lead makes them the team's Lead";
+const memberCmd = (t, f) => [`# Add a User of the instance to the team${f.pos.trim() ? ", with a position" : ""}`,
+  `$ nereus teams member create ${f.pick || "<user>"} --team ${t.name}${f.pos.trim() ? " --position " + f.pos.trim() : ""}`];
+function inviteCmd(t, f) {
+  const x = inviteExpiryOf(f.expiry), mail = f.mail.trim() || "<e-mail>";
+  return ["# A one-use link into the team: only a sign-in of this e-mail accepts it; it makes the User",
+    `$ nereus invitation create --team ${t.name} --email ${mail}${f.pos.trim() ? " --position " + f.pos.trim() : ""} --invitation-expires ${x.cli || "<duration>"}`];
+}
+function addDialog(f) {
+  const t = TEAMS.find((x) => x.name === f.team), q = f.uq.trim().toLowerCase();
+  const pos = `<label class="field"><span>Position</span><input data-f="pos" value="${esc(f.pos)}" placeholder="tech-lead" autocomplete="off" spellcheck="false"><small>${USER_HINT}</small></label>`;
+  let body = `<div class="form"><h2>${f.inviting ? "Invite by e-mail" : "Add to " + t.name}</h2>`, act = "sendAdd", label = "Add", left = "";
+  if (f.pick) {
+    const u = USERS.find((x) => x.h === f.pick);
+    body += `<div class="dr picked"><span class="tile" aria-hidden="true">${ic("person")}</span><span><b>${u.h}</b><small>${u.mail}</small></span><button class="text-btn" data-act="unpickUser">Change</button></div>` + pos + term(memberCmd(t, f));
+  } else if (f.inviting) {
+    const bad = f.mail.trim() && !/^[^@\s]+@[^@\s]+\.[a-z]+$/i.test(f.mail.trim());
+    body += `<label class="field${bad ? " bad" : ""}"><span>E-mail *</span><input data-f="mail" type="email" value="${esc(f.mail)}" placeholder="name@example.com" autocomplete="off"><small>${bad ? "Write an e-mail, such as name@example.com" : `Only a sign-in of this e-mail accepts it; it joins ${t.name}`}</small></label>`
+      + pos + `<p class="exp-h">Link expires in</p>` + expiryField(f, INVITE_CHIPS, inviteExpiryOf) + term(inviteCmd(t, f));
+    act = "sendInvite"; label = "Invite"; left = `<button class="outlined" data-act="inviteBack">Back</button>`;
+  } else {
+    const pool = USERS.filter((u) => !t.members.includes(u.h));
+    const found = q ? pool.filter((u) => u.h.includes(q) || u.mail.includes(q)).slice(0, 5) : [];
+    body += `<label class="field"><span>User *</span><input data-f="uq" type="search" value="${esc(f.uq)}" placeholder="Handle or e-mail, such as ana@example.com" autocomplete="off" spellcheck="false"><small>${q ? "" : "Search the Users of this instance by handle or e-mail"}</small></label>`;
+    if (found.length) body += `<div class="found" role="list" aria-label="Users found">${found.map((u) => `<button class="dr" role="listitem" data-act="pickUser" data-id="${u.h}"><span class="tile" aria-hidden="true">${ic("person")}</span><span><b>${u.h}</b><small>${u.mail}</small></span>${ic("add")}</button>`).join("")}</div>`;
+    else if (q) body += `<div class="miss"><span>No User matches “${esc(f.uq.trim())}”${t.members.some((h) => h.includes(q)) ? ` outside ${t.name}` : ""}.</span><button class="outlined" data-act="inviteMode">${ic("mail")}Invite by e-mail</button></div>`;
+    body += term(memberCmd(t, f));
+  }
+  return dlgShell(f.inviting ? `Invite to ${t.name}` : `Add to ${t.name}`, body + `</div>`, act, label, left);
+}
+
+// The Projects tab: the tree of the Organization's Projects, whatever the active Project (it carries its tag). A filter
+// shows the Projects that match with their ancestors (dimmed), unfolded.
+function projectsTab() {
+  const q = S.pq.trim().toLowerCase();
+  let vis = null;
+  if (q) { vis = new Set(); for (const p of T) if (p.name.includes(q)) for (const x of pathOf(p)) vis.add(x); }
+  const top = S.pstack.length ? byName(S.pstack[S.pstack.length - 1]) : null;
+  const chosen = two() ? (S.psel === false ? null : byName(S.psel) || here() || roots()[0]) : top;
+  const w = listWide();
+  const rows = (parent, d) => kids(parent).filter((p) => !vis || vis.has(p.name)).sort(sorter("projs"))
+    .map((p) => projRow(p, d, chosen, q, w) + (kids(p.name).length && (q || !S.fold.has(p.name)) ? rows(p.name, d + 1) : "")).join("");
+  const isFolded = S.fold.size > 0;
+  const chips = `<button class="chip" data-act="foldAll">${ic(isFolded ? "expand" : "unfold_less")}<span>${isFolded ? "Expand all" : "Collapse all"}</span></button>${sortChip("projs")}`;
+  const head = listHead(`<span class="dot"></span><b>getnereus</b><span>${plural(T.length, "Project")} · ${plural(TEAMS.length, "team")}</span>`, "pq", "Filter Projects", chips);
+  const cols = w ? `<div class="cols projc" role="row">${colHead("projs", "name")}${colHead("projs", "subs")}${colHead("projs", "envs")}${colHead("projs", "teams")}</div>` : "";
+  const body = rows(null, 0) || `<p class="none">No Project matches “${esc(S.pq)}”</p>`;
+  return split(head, body, chosen ? projItem(chosen) : nothing("a Project", "tree"), cols) + fab("soon", "New Project", "New Project");
+}
+function projRow(p, d, chosen, q, w) {
+  const n = kids(p.name).length, open = Boolean(q) || !S.fold.has(p.name), match = !q || p.name.includes(q);
+  const es = envsOf(p.name).length, ts = teamsOf(p.name).length, subN = below(p.name).length;
+  const tw = n ? `<button class="twisty" data-act="fold" data-id="${p.name}" aria-expanded="${open}" aria-label="${open ? "Collapse" : "Expand"} ${p.name}"${q ? " disabled" : ""}>${ic("expand")}</button>` : `<span class="twisty"></span>`;
+  const name = `<span class="r-name">${p.name}${p.name === S.proj ? '<span class="tag">active</span>' : ""}</span>`;
+  const attrs = `tabindex="0" role="button" data-act="proj" data-id="${p.name}" aria-current="${p === chosen}" aria-label="${pathOf(p).join(" › ")}, ${plural(es, "Environment")}" style="--d:${d}"`;
+  if (w) return `<div class="r w projc${match ? "" : " dim"}" ${attrs}><span class="pc">${tw}${ptile(p)}${name}</span><span class="cell">${subN || "—"}</span><span class="cell">${es || "None"}</span><span class="cell">${ts || "—"}</span></div>`;
+  return `<div class="r tree${match ? "" : " dim"}" ${attrs}>${tw}${ptile(p)}<span class="r-text">${name}<span class="r-meta">${subN ? plural(subN, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`;
+}
+// A Project: the Environments that name it, its teams, its sub-projects, and the command that shows the same.
+function projItem(p) {
+  const es = envsOf(p.name), ts = teamsOf(p.name), ks = kids(p.name).sort((a, b) => byText(a.name, b.name)), slash = pathOf(p).join("/");
+  const acts = (p.name === S.proj ? "" : `<button class="btn o" data-act="useProj" data-id="${p.name}" title="Make ${p.name} the active Project">Make active</button>`)
+    + iconAct("newEnvFor", p.name, "add", "New environment for " + p.name)
+    + termIcon([`# The Project`, `$ nereus project get ${slash}`, "", `# The Environments that name it`, `$ nereus environment list --project ${slash}`]);
+  const head = itemHead({
+    tile: ptile(p, "lg"), title: p.name, after: p.name === S.proj ? '<span class="tag">active</span>' : "",
+    line: `Project of getnereus${p.parent ? " · in " + pathOf(byName(p.parent)).join(" › ") : ""}`, acts,
+    facts: [["Environments", es.length], ["Teams", ts.length], ["Sub-projects", below(p.name).length]]
+  });
+  let h = `<section class="card"><h3 class="card-t">Environments · ${es.length}</h3>`;
+  h += es.length
+    ? `<div class="dl">${es.map((e) => { const more = e.owner.length - 1; return `<button class="dr denv" data-act="toEnv" data-id="${e.name}" data-from="${p.name}">${itile("cloud")}<span><b>${e.name}</b><small>${e.mandate} · ${expWords(e.expires)}${more ? ` · <span class="plus" title="${esc(e.owner.filter((x) => x !== p.name).join(", "))}">+${more} Project${more === 1 ? "" : "s"}</span>` : ""}</small></span>${state(e)}</button>`; }).join("")}</div>`
+    : `<div class="d-empty"><span>No Environment serves this Project</span><button class="filled" data-act="newEnvFor" data-id="${p.name}">${ic("add")}New environment</button></div>`;
+  h += `<p class="d-rule">Only the Environments that name ${p.name}: one that serves ${p.parent ? p.parent : "another Project"} does not serve it.</p></section>`;
+  h += `<section class="card"><h3 class="card-t">Teams · ${ts.length}</h3>`
+    + (ts.length ? `<div class="tchips">${ts.map((t) => `<button class="tchip" data-act="toTeam" data-id="${t.name}" title="${t.lead ? "Lead " + t.lead : "No lead"}">${t.name}<small>${t.members.length}</small></button>`).join("")}</div>` : `<p class="note-line">No team of its own</p>`) + `</section>`;
+  if (ks.length) h += `<section class="card"><h3 class="card-t">Sub-projects · ${ks.length}</h3><div class="dl">${ks.map((k) => `<button class="dr" data-act="proj" data-id="${k.name}">${ptile(k)}<span><b>${k.name}</b><small>${plural(envsOf(k.name).length, "Environment")} · ${plural(teamsOf(k.name).length, "team")}</small></span>${ic("right")}</button>`).join("")}</div></section>`;
+  return head + `<div class="ib">${h}</div>`;
+}
+// The Admin access tab: who has administrator on getnereus, and through what (owner, 2026-12-14). Read-only: a person
+// becomes an administrator by joining a team that has administrator on the Organization.
+function adminsTab() {
+  const q = S.aq.trim().toLowerCase();
+  const people = admins(), teams = adminTeams();
+  const shown = people.filter((x) => !q || x.name.includes(q) || x.via.some((v) => v.includes(q)));
+  const chosen = S.asel === false ? null : people.find((x) => x.name === S.asel) || people[0];
+  const row = (x) => `<button class="r" data-act="pickAdmin" data-id="${x.name}" aria-current="${x === chosen && marks()}"><span class="tile round" aria-hidden="true">${letters(x.name)}</span><span class="r-name">${x.name}${x.tag ? `<span class="tag">${x.tag}</span>` : ""}</span><span class="r-end">${x.via.length > 1 ? plural(x.via.length, "team") : ""}</span><span class="r-meta">${viaWords(x.via)}</span></button>`;
+  const head = `<div class="lst-head"><div class="sum"><span class="dot"></span><b>${people.length === 1 ? "1 person" : people.length + " people"}</b><span class="adm-sum">through ${plural(teams.length, "team")}: ${teams.map((t) => `<button class="fact-link" data-act="toTeam" data-id="${t.name}">${t.name}</button>`).join(", ")}</span></div><label class="find">${ic("search")}<input type="search" data-f="aq" value="${esc(S.aq)}" placeholder="Filter administrators" aria-label="Filter administrators" autocomplete="off"></label></div>`;
+  const note = `<p class="adm-note">To add an administrator, add them to a team that has administrator on getnereus: ${teams.map((t) => `<button class="fact-link" data-act="toTeam" data-id="${t.name}">${t.name}</button>`).join(", ")}.</p>`;
+  const rows = (shown.length ? shown.map(row).join("") : `<p class="none">No one matches “${esc(S.aq)}”</p>`) + note;
+  return split(head, rows, adminItem(chosen));
+}
+function adminItem(x) {
+  if (!x) return nothing("an administrator", "shield");
+  const cli = termIcon([`# Who has administrator on getnereus: its bindings, then each team's members`, `$ nereus authorization binding list --role administrator --owner organization/getnereus`, "", ...x.via.flatMap((v, i) => [...(i ? [""] : []), `$ nereus teams member list --team ${v}`])]);
+  const head = itemHead({
+    tile: `<span class="tile lg round" aria-hidden="true">${letters(x.name)}</span>`, title: x.name, after: x.tag ? `<span class="tag">${x.tag}</span>` : "",
+    line: `Administrator of getnereus · ${viaWords(x.via)}`, acts: cli,
+    facts: [["Through", plural(x.via.length, "team")], ["Acts on", "getnereus and everything under it"]]
+  });
+  const rows = x.via.map((v) => `<button class="dr" data-act="toTeam" data-id="${v}">${itile("group")}<span><b>${v}</b><small>binding ${v}-administrator · administrator on getnereus</small></span>${ic("right")}</button>`).join("");
+  return head + `<div class="ib"><section class="card"><h3 class="card-t">Where it comes from · ${x.via.length}</h3><div class="dl">${rows}</div><p class="d-rule">Administrator holds while ${x.name} is a member of one of these teams: removing it from every one ends it.</p></section></div>`;
+}
+
+// The Project field: one control in every form. It starts on the active Project and opens the same panel.
+function projectField(value, label) {
+  const p = value ? byName(value) : null;
+  const hint = !p ? "Choose a Project" : value === S.proj ? "The active Project" : S.proj ? `Not the active Project (${S.proj})` : "";
+  return `<div class="field"><span>${label || "Project"} *</span><button class="pfield" data-act="panel" data-id="field">${p ? ptile(p, "sm") : ic("tree")}<span class="path">${p ? pathHtml(value) : "<b>Choose…</b>"}</span>${ic("expand")}</button><small>${hint}</small></div>`;
+}
+// Whom an Environment serves (as GitHub's "Selected repositories"): only the Projects selected by name, one or many; a
+// sub-project only when it is selected too (owner, 2026-12-14, ADR 0041). The card shows the first three; up to ten,
+// "Show all" opens them in place; past ten, the panel's list.
+function servesField(f) {
+  const FIRST = 3, INLINE = 10, n = f.projects.length;
+  const rows = (list) => list.map((x) => `<div class="sel-row">${ptile(byName(x), "sm")}<span class="path">${pathHtml(x)}</span>${x === S.proj ? '<span class="tag">active</span>' : ""}</div>`).join("");
+  const groups = new Map();
+  for (const x of f.projects) { const r = pathOf(byName(x))[0]; groups.set(r, (groups.get(r) || 0) + 1); }
+  const sum = [...groups].slice(0, 3).map(([r, c]) => (c > 1 ? `${r} (${c})` : r)).join(", ") + (groups.size > 3 ? ` +${groups.size - 3}` : "");
+  let body = n ? rows(f.all && n <= INLINE ? f.projects : f.projects.slice(0, FIRST)) : `<div class="sel-note">None yet: choose at least one</div>`;
+  if (n > FIRST) body += n <= INLINE
+    ? `<button class="sel-more" data-act="all">${f.all ? "Show fewer" : `Show all ${n}`}</button>`
+    : `<button class="sel-more" data-act="panel" data-id="multi">+${n - FIRST} more · Show all ${n}</button>`;
+  body += `<div class="srv-foot"><button class="text-btn" data-act="panel" data-id="multi">${n ? "Change" : "Choose Projects"}</button></div>`;
+  return `<div class="serves"><p>Serves *</p><div class="srv-card"><div class="srv-head">${itile("tree")}<span class="text"><span class="title">${n ? plural(n, "Project") : "No Project"}</span><span class="sup">${n ? sum : "each Project by name"}</span></span></div><div class="srv-body">${body}</div></div></div>`;
+}
+const servesText = (f) => f.projects.join(", ") || "none";
+const sameServes = (a, b) => a.projects.join() === b.projects.join();
+const projectFlags = (f) => f.projects.map((x) => "--project " + pathOf(byName(x)).join("/")).join(" ");
+
+// How long an Environment lives (the portal's static/expiry.js): five chips and Custom, which shows a field prefilled with
+// the value chosen. A number of 1 to 9999 and m, h, d or w; weeks go as days, since --expires takes m, h or d.
+const CHIPS = ["1h", "4h", "1d", "7d", "Never"];
+const UNITS = { m: "minute", h: "hour", d: "day", w: "week" };
+function expiryOf(text) {
+  const t = String(text || "").trim().toLowerCase();
+  if (!t || t === "never") return { never: true, cli: "", words: "Never expires: it stays until someone deletes it." };
+  if (/^\d+$/.test(t)) return { error: "A number needs its unit: m, h, d or w." };
+  const m = t.match(/^(\d+)\s*([a-z]+)$/);
+  if (!m) return { error: "Write a span such as 90m, 3h, 2d or 2w." };
+  if (!(m[2] in UNITS)) return { error: `"${esc(m[2])}" is not a unit: use m, h, d or w.` };
+  const n = Number(m[1]);
+  if (n <= 0) return { error: "Write a span longer than zero." };
+  const cli = m[2] === "w" ? `${n * 7}d` : `${n}${m[2]}`;
+  if (Number(cli.slice(0, -1)) > 9999) return { error: "The most is 9999 of a unit." };
+  return { cli, words: `Expires in ${plural(n, UNITS[m[2]])}${m[2] === "w" ? `, sent as ${cli}` : ""}.` };
+}
+// The flag, when there is one to send: on an edit, only when the expiry changed.
+function expiresFlag(f, was) {
+  const x = expiryOf(f.expiry);
+  if (!x.cli || (was !== undefined && String(f.expiry).trim() === String(was))) return "";
+  return " --expires " + x.cli;
+}
+// An invitation's link (nereus invitation create --invitation-expires): no Never, at most 30 days.
+const INVITE_CHIPS = ["1h", "4h", "1d", "7d", "30d"];
+const MINUTES = { m: 1, h: 60, d: 1440 };
+function inviteExpiryOf(text) {
+  const x = expiryOf(text);
+  if (x.never) return { error: "Write a duration, such as 2d: an invitation always expires." };
+  if (x.error) return x;
+  if (Number(x.cli.slice(0, -1)) * MINUTES[x.cli.slice(-1)] > 30 * 1440) return { error: "An invitation lasts 30 days at most." };
+  return x;
+}
+function expiryField(f, chips = CHIPS, check = expiryOf) {
+  const x = check(f.expiry);
+  let h = `<div class="expiry" role="group" aria-label="Expiry">${chips.map((c) => `<button data-act="expiry" data-id="${c}" aria-pressed="${!f.custom && f.expiry === c}">${c}</button>`).join("")}<button data-act="custom" aria-pressed="${Boolean(f.custom)}">Custom</button></div>`;
+  if (f.custom) h += `<label class="field${x.error ? " bad" : ""}"><span>Or type a duration</span><input data-f="expiry" value="${esc(f.expiry)}" placeholder="90m, 3h, 2d, 2w" aria-invalid="${Boolean(x.error)}"><small>${x.error || x.words}</small></label>`;
+  return h;
+}
+// The New environment wizard: one thing per step.
+const STEPS = ["Projects", "Mandate", "Name", "Expiry", "Review"];
+const servesShort = (f) => (f.projects.length === 1 ? f.projects[0] : plural(f.projects.length, "Project"));
+const NAME_HINT = "Lowercase letters, digits and hyphens";
+function nameError(n) {
+  if (!n) return "A name is needed.";
+  if (n.length > 63) return "At most 63 characters.";
+  if (!/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(n)) return `${NAME_HINT}, starting and ending with a letter or a digit.`;
+  if (ENVS.some((e) => e.name === n)) return `${esc(n)} exists already: pick another name.`;
+  return "";
+}
+// The name suggested from the choices before it: the first Project's name, the mandate, the first free number.
+function suggestName(f) {
+  const base = `${(f.projects[0] || S.proj || "nereus").split("/").pop()}-${f.mandate}`;
+  let n = 1;
+  while (ENVS.some((e) => e.name === `${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}
+// Going to a step: the Name step suggests a name until the person types one.
+function goStep(n) {
+  const f = S.form;
+  if (n === 2 && !f.named) f.name = suggestName(f);
+  f.step = n;
+}
+function dialog() {
+  const f = S.form;
+  if (f.kind === "add") return addDialog(f);
+  if (f.kind === "removeMember") {
+    const body = `<div class="form"><h2>Remove ${f.who}?</h2><p class="note-line"><b>${f.who}</b> leaves <b>${f.team}</b> and loses the access the team gives${f.lead ? "; the team has no lead until another is made lead" : ""}.</p></div>`;
+    return dlgShell(`Remove ${f.who}?`, body, "confirmRemove", "Remove", "");
+  }
+  let body = "", title = "", act = "save", label = "Save";
+  if (f.kind === "newEnv") {
+    title = "New environment";
+    const said = [servesShort(f), f.mandate, f.name, expiryOf(f.expiry).never ? "Never" : String(f.expiry).trim()];
+    const track = `<div class="track">${STEPS.map((s, i) => `<button class="${i < f.step ? "done" : i === f.step ? "cur" : ""}" data-act="step" data-id="${i}"${i === f.step ? ' aria-current="step"' : ""}><i></i><b>${s}</b><small>${i === f.step ? "Now" : i < f.step ? esc(said[i]) : "Not yet"}</small></button>`).join("")}</div>`
+      + `<div class="track-c"><div class="segs">${STEPS.map((s, i) => `<i class="${i <= f.step ? "done" : ""}"></i>`).join("")}</div><b>Step ${f.step + 1} of ${STEPS.length} · <span>${STEPS[f.step]}</span></b>`
+      + `<small>${f.step ? said.slice(0, f.step).map(esc).join(" · ") : "Then " + STEPS.slice(1).join(", ")}</small></div>`;
+    body += `<div class="form">`;
+    if (f.step === 0) body += `<h2>Projects</h2>` + servesField(f);
+    else if (f.step === 1) body += `<h2>Mandate</h2><div class="kinds" role="group" aria-label="Mandate"><p>Who makes it, and with which Nereid *</p>${[["vcluster", "vcluster · default"], ["k3d", "k3d"]].map(([id, l]) => `<button data-act="mandate" data-id="${id}" aria-pressed="${f.mandate === id}">${ic("cloud")}${l}</button>`).join("")}</div>`;
+    else if (f.step === 2) {
+      const bad = nameError(f.name);
+      body += `<h2>Name</h2><label class="field${bad ? " bad" : ""}"><span>Name *</span><input data-f="name" value="${esc(f.name)}" aria-invalid="${Boolean(bad)}" autocomplete="off" spellcheck="false"><small>${bad || NAME_HINT}</small></label>`;
+    } else if (f.step === 3) body += `<h2>Expiry</h2>` + expiryField(f);
+    else {
+      const card = (at, t, rows) => `<section class="rv-card"><header><b>${t}</b><button class="text-btn" data-act="step" data-id="${at}" aria-label="Edit ${t}">Edit</button></header>${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</section>`;
+      body += `<h2>Review</h2><p class="lead-line">Check it, then create. The portal runs the same as this command.</p><div class="rv-cards">
+        ${card(0, "Projects", [["Organization", "getnereus"], ["Serves", servesText(f)]])}
+        ${card(1, "Mandate", [["Mandate", f.mandate + (f.mandate === "vcluster" ? " (default)" : "")]])}
+        ${card(2, "Name", [["Name", esc(f.name)]])}
+        ${card(3, "Expiry", [["Expires", expiryOf(f.expiry).never ? "Never" : esc(f.expiry.trim())]])}</div>` + term(cmd(f));
+    }
+    if (f.step < 4) { act = "next"; label = "Next"; } else { act = "create"; label = "Create"; }
+    body += `</div>`;
+    return dlgShell(title, body, act, label, f.step ? `<button class="outlined" data-act="step" data-id="${f.step - 1}">Back</button>` : "", "wiz", track);
+  }
+  if (f.kind === "editEnv") {
+    title = `Edit ${f.name}`;
+    body = `<div class="form"><h2>${f.name}</h2>` + servesField(f) + `<p class="exp-h">Expires in</p>` + expiryField(f);
+    if (!sameServes(f, f.was)) body += `<div class="warn-box">It will serve <b>${servesText(f)}</b> instead of <b>${servesText(f.was)}</b>: the Projects left out stop deploying here.</div>`;
+    body += term([`# Write the Environment to a file, set spec.serves (proposed) to ${servesText(f)} and its expiry, then apply it`, `$ nereus environment get ${f.name} --output yaml > ${f.name}.yaml`, `$ nereus environment apply --from-file ${f.name}.yaml`]) + `</div>`;
+    return dlgShell(title, body, "save", "Save", "");
+  }
+  // A team: new or edited, the same form.
+  title = f.kind === "newTeam" ? "New team" : `Edit ${f.name}`;
+  body = `<div class="form"><h2>${title}</h2><label class="field"><span>Name *</span><input data-f="name" value="${esc(f.name)}"></label>` + projectField(f.project) + `<p class="exp-h">Access</p>` + accessRows(teamAccess(f));
+  if (f.kind === "editTeam" && f.project !== f.was.project) body += `<div class="warn-box">The team moves from <b>${nodePath(f.was.project)}</b> to <b>${nodePath(f.project)}</b>: its members' access moves with it.</div>`;
+  body += term([...(f.kind === "newTeam" ? [`# A team in a Project; with no --project, the active one`, `$ nereus teams create ${f.name || "oncall"} --project ${pathOf(byName(f.project)).join("/")}`] : f.project ? [`# Move a team to another Project: set its owner to project/${pathOf(byName(f.project)).join("/")} in the file, then apply it`, `$ nereus teams get ${f.name} --output yaml > ${f.name}.yaml`, `$ nereus teams apply --from-file ${f.name}.yaml`] : []), ...(f.project || f.kind === "newTeam" ? [""] : []), ...accessCmds(f.name || "oncall", teamAccess(f))]) + `</div>`;
+  return dlgShell(title, body, f.kind === "newTeam" ? "create" : "save", f.kind === "newTeam" ? "Create" : "Save", "");
+}
+const cmd = (f) => [
+  f.projects.length === 1 && f.projects[0] === S.proj ? "# The active Project, with no --project" : "# The Projects named; --project repeats (proposed)",
+  `$ nereus environment create ${f.name} ${f.projects.length === 1 && f.projects[0] === S.proj ? "" : projectFlags(f)}${expiresFlag(f)}`.replace(/  +/g, " ")
+];
+// A new team starts with developer on its Project; an edited one shows the bindings it has.
+const teamAccess = (f) => (f.kind === "newTeam" ? [["developer", f.project]] : f.access);
+function dlgShell(title, body, act, label, left, size, track) {
+  return `<div class="wiz-scrim"></div><section class="dialog ${size || "fit"} fixed" role="dialog" aria-label="${esc(title)}"><div class="dlg-head"><header class="dtop"><button class="ia big" data-act="closeForm" aria-label="Close">${ic("close")}</button><h1>${esc(title)}</h1></header>${track || ""}</div><div class="dlg-body" data-scroll="dlg">${body}</div>
+    <div class="foot">${left || "<span></span>"}<button class="filled" data-act="${act}">${label}</button></div></section>`;
+}
+// A shortcut for review, from the URL only (?preset=review): New environment on its Review step, serving every Project.
+const reviewPreset = () => ({ kind: "newEnv", step: 4, projects: T.map((p) => p.name), name: "preview-1", named: true, mandate: "vcluster", expiry: "4h" });
+
+// The CLI command: a terminal-glyph button, labelled in a form, an icon in an item's header; both open the modal.
+let cliSeq = 0;
+const CLI_OUT = {};
+function cliLines(lines) {
+  return lines.map((l) => {
+    if (l === "") return "";
+    if (l.startsWith("# ")) return `<span class="t-c">${esc(l)}</span>`;
+    const t = l.slice(2).trim().split(" ");
+    // As the decks: the command and its names on the first line, then one long option per line, 4 spaces in, each line
+    // but the last ending in " \".
+    const head = [`<span class="t-p">$ </span><span class="t-n">${t[0]}</span>`, `<span class="t-g">${t[1]}</span>`];
+    const opts = [];
+    for (let i = 2; i < t.length; i++) {
+      if (t[i].startsWith("--")) opts.push([`<span class="t-o">${esc(t[i])}</span>`]);
+      else if (opts.length) opts[opts.length - 1].push(`<span class="t-a">${esc(t[i])}</span>`);
+      else head.push(`<span class="${i === 2 ? "t-v" : "t-a"}">${esc(t[i])}</span>`);
+    }
+    return [head.join(" "), ...opts.map((o) => "    " + o.join(" "))].join(" \\\n");
+  }).join("\n");
+}
+function term(lines) {
+  const id = `cli-${++cliSeq}`;
+  CLI_OUT[id] = cliLines(lines);
+  return `<div class="cli-cmd"><button class="cli-toggle" data-act="cliModal" data-id="${id}" aria-haspopup="dialog" title="Show CLI command">${CLI_GLYPH}<span>Show CLI command</span></button></div>`;
+}
+function termIcon(lines) {
+  const id = `cli-${++cliSeq}`;
+  CLI_OUT[id] = cliLines(lines);
+  return `<button class="ia" data-act="cliModal" data-id="${id}" aria-haspopup="dialog" aria-label="Show CLI command" title="Show CLI command">${CLI_GLYPH}</button>`;
+}
+// The modal: built outside the app, so a redraw underneath leaves it alone. The focus moves into it, stays there, and
+// goes back to the button that opened it.
+let cm = null;
+function openCli(id) {
+  const out = CLI_OUT[id];
+  if (!out || cm) return;
+  const scrim = document.createElement("div"), box = document.createElement("section");
+  scrim.className = "cm-scrim"; scrim.dataset.cm = "close";
+  box.className = "cli-modal"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-labelledby", "cm-title"); box.setAttribute("aria-describedby", "cm-hint"); box.tabIndex = -1;
+  box.innerHTML = `<div class="handle"></div><div class="cm-head"><h2 id="cm-title">CLI command</h2><p id="cm-hint">${/ (get|list) /.test(cliText(out)) ? "The portal shows the same as this command." : "The portal runs the same as this command."}</p></div>`
+    + `<div class="cm-body"><div class="term"><div class="bar"><i></i><i></i><i></i>~</div><pre tabindex="0" aria-label="The command">${out}</pre></div></div>`
+    + `<div class="cm-foot"><button class="outlined" data-cm="close">Close</button><button class="filled" data-cm="copy">${ic("copy")}<span>Copy</span></button><span class="cm-said" role="status"></span></div>`;
+  document.body.append(scrim, box);
+  document.getElementById("app").inert = true;
+  cm = { id, scrim, box, out, timer: 0 };
+  box.getBoundingClientRect();
+  requestAnimationFrame(() => { scrim.classList.add("in"); box.classList.add("in"); });
+  box.querySelector('[data-cm="copy"]').focus();
+}
+function closeCli() {
+  if (!cm) return;
+  const { id, scrim, box, timer } = cm;
+  cm = null;
+  clearTimeout(timer);
+  document.getElementById("app").inert = false;
+  scrim.classList.remove("in"); box.classList.remove("in");
+  const gone = () => { scrim.remove(); box.remove(); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) gone(); else setTimeout(gone, 160);
+  const back = document.querySelector(`[data-act="cliModal"][data-id="${id}"]`);
+  if (back) back.focus();
+}
+// The command as one text a shell runs: the lines as shown, " \" continuations kept, without the "$ " prompt.
+function cliText(out) {
+  const d = document.createElement("div");
+  d.innerHTML = out;
+  return d.textContent.split("\n").map((l) => l.replace(/^\$ /, "")).join("\n");
+}
+async function copyCli() {
+  const text = cliText(cm.out), b = cm.box.querySelector('[data-cm="copy"]');
+  try { await navigator.clipboard.writeText(text); } catch (error) {
+    const t = document.createElement("textarea"); t.value = text; cm.box.append(t); t.select(); document.execCommand("copy"); t.remove(); b.focus();
+  }
+  if (!cm) return;
+  b.innerHTML = `${ic("check")}<span>Copied</span>`;
+  cm.box.querySelector(".cm-said").textContent = "Copied";
+  clearTimeout(cm.timer);
+  const box = cm.box;
+  cm.timer = setTimeout(() => { b.innerHTML = `${ic("copy")}<span>Copy</span>`; box.querySelector(".cm-said").textContent = ""; }, 2000);
+}
+document.addEventListener("click", (e) => {
+  const c = e.target.closest && e.target.closest("[data-cm]");
+  if (!c || !cm) return;
+  e.stopImmediatePropagation();
+  if (c.dataset.cm === "copy") copyCli(); else closeCli();
+}, true);
+document.addEventListener("keydown", (e) => {
+  if (!cm) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeCli(); return; }
+  if (e.key !== "Tab") return;
+  const f = [...cm.box.querySelectorAll("button, [tabindex='0']")].filter((x) => x.offsetParent !== null && (x.tagName !== "PRE" || x.scrollHeight > x.clientHeight));
+  const first = f[0], last = f[f.length - 1], at = document.activeElement;
+  if (!cm.box.contains(at)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+}, true);
+
+// The one panel. The Organization is a compact line on top (rare to change), the active Project's details under it; the
+// Projects below: find, recent, tree.
+function panel() {
+  const pn = S.panel, multi = pn.for === "multi", field = pn.for === "field" || multi;
+  const cur = multi ? S.form.projects : field ? S.form.project : S.proj;
+  const at = pn.at ? byName(pn.at) : null;
+  let h = `<div class="scrim${multi ? "" : " pop"}" data-act="closePanel"></div><section class="sheet ${multi ? "multi" : field ? "for-field" : "ctx"} fixed" role="dialog" aria-label="${field ? "Project" : "Context"}"><div class="handle"></div>
+    <div class="phead"><div class="sheet-top"><h2>${multi ? "Projects it serves" : field ? "Project of this " + (S.form.kind.includes("Team") ? "team" : "Environment") : "Context"}</h2><button class="ia big" data-act="closePanel" aria-label="Close">${ic("close")}</button></div>`;
+  if (multi) h += `<div class="scope">Tick each Project it serves. A sub-project is served only when ticked. The active Project stays <b>${S.proj || "All Projects"}</b>.</div>`;
+  else if (field) h += `<div class="scope">Only for this form: the active Project stays <b>${S.proj || "All Projects"}</b>.</div>`;
+  h += `</div><div class="pscroll" data-scroll="sheet"><div class="pa">`;
+  if (!field) {
+    h += S.orgs > 1
+      ? `<button class="orgline" data-act="orgOpen">${ic("org")}<span class="text"><small>Organization</small><b>getnereus</b></span><span class="trail">${pn.orgOpen ? "Close" : "Change"}</span></button>`
+      : `<div class="orgline">${ic("org")}<span class="text"><small>Organization</small><b>getnereus</b></span></div>`;
+    if (S.proj) h += `<button class="orgline pdl" data-act="projDetail">${ptile(here(), "sm")}<span class="text"><small>Active Project</small><b>${pathOf(here()).join(" › ")}</b></span><span class="trail">Project details</span></button>`;
+    if (pn.orgOpen) h += ORGS.map(([n, r]) => `<div class="pick"><button data-act="org" data-id="${n}"><span class="radio ${n === "getnereus" ? "on" : ""}"></span><span class="text"><span class="title">${n}</span><span class="sup">you are ${r}</span></span></button></div>`).join("");
+  }
+  h += `<label class="search">${ic("search")}<input data-f="q" value="${esc(pn.q)}" placeholder="Find a Project" aria-label="Find a Project"></label>`;
+  if (pn.q) {
+    const found = T.filter((p) => p.name.includes(pn.q.toLowerCase()));
+    h += `</div><div class="pb"><div class="section">Found · ${found.length}</div>` + found.map((p) => pickRow(p, cur, false, true)).join("");
+    return h + `</div></div>` + doneBar(multi) + `</section>`;
+  }
+  h += `<div class="recent">${ic("history")}<span class="chips">${S.recent.map((n) => `<button class="${on(cur, n) ? "on" : ""}" data-act="pick" data-id="${n}">${n}</button>`).join("")}</span></div>`;
+  const up = at ? `<button class="ia" data-act="at" data-id="${at.parent || ""}" aria-label="Up">${ic("back")}</button>` : "";
+  h += `</div><div class="pb"><div class="sheet-top">${up}<h3>${at ? pathOf(at).join(" › ") : "Projects"}</h3></div>`;
+  if (at) h += pickRow(at, cur, true);
+  else if (!field) h += `<div class="pick"><button data-act="pick" data-id=""><span class="radio ${cur ? "" : "on"}"></span><span class="text"><span class="title">All Projects</span><span class="sup">the whole of getnereus</span></span></button></div>`;
+  h += (at ? kids(at.name) : roots()).map((p) => pickRow(p, cur)).join("");
+  return h + `</div></div>` + doneBar(multi) + `</section>`;
+}
+const on = (cur, n) => (Array.isArray(cur) ? cur.includes(n) : cur === n);
+const doneBar = (multi) => (multi ? `<div class="done-bar"><button class="filled" data-act="closePanel">Done · ${S.form.projects.length} selected</button></div>` : "");
+const subs = (p) => (kids(p.name).length ? plural(below(p.name).length, "sub-project") : "no sub-project");
+// In a drill, the opened Project is the first row, named after it, "this Project" in its subtitle, a separator below; its
+// control sits in the children's column.
+function pickRow(p, cur, self, withPath) {
+  const n = kids(p.name).length;
+  const row = `<div class="pick"><button data-act="pick" data-id="${p.name}"><span class="${Array.isArray(cur) ? "check" : "radio"} ${on(cur, p.name) ? "on" : ""}"></span>${ptile(p, "sm")}<span class="text"><span class="title">${p.name}</span><span class="sup">${withPath ? pathOf(p).join(" › ") : self ? `<b>this Project</b> · ${subs(p)}` : subs(p)}</span></span></button>
+    ${n && !self && !withPath ? `<button class="drill" data-act="at" data-id="${p.name}" aria-label="Open ${p.name}">${ic("right")}</button>` : ""}</div>${Array.isArray(cur) && n ? subAll(p, cur) : ""}`;
+  return self ? `<div class="selfrow">${row}</div>` : row;
+}
+// The shortcut: tick a Project and its current descendants, by name; a sub-project made later is not ticked.
+function subAll(p, cur) {
+  const all = [p.name, ...below(p.name).map((x) => x.name)], every = all.every((x) => cur.includes(x));
+  return `<button class="sub-all" data-act="pickAll" data-id="${p.name}">${every ? "Clear with" : "Select with"} sub-projects · ${all.length}</button>`;
+}
+
+function render() {
+  cliSeq = 0;
+  for (const k of Object.keys(CLI_OUT)) delete CLI_OUT[k];
+  const content = S.screen === "envs" ? envsScreen() : S.otab === "teams" ? teamsTab() : S.otab === "admins" ? adminsTab() : projectsTab();
+  let h = mockBar() + `<div class="shell${pinned() ? " pinned" : ""}">${navMenu()}${topBar()}${tabsRow()}<main class="body">${content}</main>${statusBar()}</div>`;
+  if (S.form) h += dialog();
+  if (S.panel) h += panel();
+  if (S.snack) h += `<div class="snack" role="status">${S.snack}</div>`;
+  if (cm) for (const [k, v] of Object.entries(CLI_OUT)) if (v === cm.out) cm.id = k;
+  const app = document.getElementById("app");
+  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
+  // A sort control keeps the focus across the redraw, so the keyboard can sort again or reverse at once.
+  const act = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset : {};
+  const keep = /^(sort|group|pick|proj|fold)/.test(act.act || "") ? `[data-act="${act.act}"][data-id="${act.id}"]` : null;
+  const kept = [...document.querySelectorAll("[data-scroll]")].map((el) => [el.dataset.scroll, el.scrollTop]);
+  app.innerHTML = h;
+  for (const [k, top] of kept) { const el = app.querySelector(`[data-scroll="${k}"]`); if (el) el.scrollTop = top; }
+  for (const el of app.querySelectorAll(".fixed > [data-scroll]")) { edges(el); el.addEventListener("scroll", () => edges(el), { passive: true }); }
+  const back = keep && app.querySelector(keep);
+  if (back) back.focus({ preventScroll: true });
+  const again = focused && app.querySelector(`[data-f="${focused}"]`);
+  if (again && ["q", "pq", "eq", "tq", "aq", "expiry", "uq", "pos", "mail"].includes(focused)) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  paneDraw();
+  place();
+  fitPaths();
+  if (reveal) {
+    const rows = app.querySelector(".lst-rows"), r = rows && rows.querySelector("[aria-current='true']");
+    if (r) rows.scrollTop = Math.max(0, r.offsetTop - rows.clientHeight / 2);
+    reveal = false;
+  }
+}
+let reveal = false; // after a jump to a row (a Project's Environment, Project details), bring the row into view
+// A shadow under a dialog's head while its body is scrolled from its top, above the actions while more is below.
+function edges(el) {
+  const box = el.parentElement;
+  box.classList.toggle("lift-top", el.scrollTop > 0);
+  box.classList.toggle("lift-end", el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+}
+// From 600 px the panel is a popover under what opened it: the breadcrumb, or the form's Project field; above it when the
+// room below is short. Change (multi) is a centred dialog, placed by the stylesheet.
+function place() {
+  const sheet = document.querySelector(".sheet");
+  if (!sheet || !wide(SIDE) || S.panel.for === "multi") return;
+  const anchor = document.querySelector(S.panel.for === "field" ? ".pfield" : ".crumb");
+  if (!anchor) return;
+  const r = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  if (S.panel.for === "field") sheet.style.width = `${Math.min(Math.max(r.width, 360), vw - 32)}px`;
+  const w = sheet.getBoundingClientRect().width;
+  sheet.style.left = `${Math.max(16, Math.min(r.left, vw - w - 16))}px`;
+  const room = vh - r.bottom - 24, above = r.top - 24;
+  if (room >= 320 || room >= above) { sheet.style.top = `${r.bottom + 6}px`; sheet.style.maxHeight = `${room}px`; }
+  else { sheet.style.bottom = `${vh - r.top + 6}px`; sheet.style.maxHeight = `${above}px`; }
+}
+let timer, lastWide = null;
+const layoutKey = () => `${wide(SIDE)}${wide(PIN)}${two()}`;
+window.addEventListener("resize", () => {
+  const now = layoutKey();
+  if (now !== lastWide) { lastWide = now; render(); } else { paneDraw(); place(); }
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("div[data-act='proj'], div[data-act='pickEnv']")) { e.preventDefault(); e.target.click(); return; }
+  if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); snack("Search: not in this mockup"); render(); return; }
+  if (e.target.closest && e.target.closest(".edge")) {
+    const cur = paneFit(paneWanted);
+    const next = { ArrowRight: cur + PANE.step, ArrowLeft: cur - PANE.step, Home: PANE.min, End: paneMax() }[e.key];
+    if (next !== undefined) { e.preventDefault(); paneKeep(next); return; }
+  }
+  if (e.key !== "Escape") return;
+  if (groupMenu || sortMenu || rowMenu) groupMenu = sortMenu = rowMenu = null; else if (S.drawer) S.drawer = false; else if (S.panel) S.panel = null; else if (S.form) S.form = null; else return;
+  render();
+});
+function snack(m) { S.snack = m; clearTimeout(timer); timer = setTimeout(() => { S.snack = ""; render(); }, 3000); }
+function remember(n) { if (n) S.recent = [n, ...S.recent.filter((x) => x !== n)].slice(0, 4); }
+document.addEventListener("input", (e) => {
+  const k = e.target.dataset.f;
+  if (k === "q") { S.panel.q = e.target.value; render(); }
+  else if (k === "name" && S.form) {
+    S.form.name = e.target.value; S.form.named = true;
+    if (S.form.kind === "newEnv") {
+      const bad = nameError(S.form.name), field = e.target.closest(".field");
+      field.classList.toggle("bad", Boolean(bad)); e.target.setAttribute("aria-invalid", String(Boolean(bad)));
+      field.querySelector("small").innerHTML = bad || NAME_HINT;
+    }
+  }
+  else if (["uq", "pos", "mail"].includes(k) && S.form) { S.form[k] = e.target.value; render(); }
+  else if (["pq", "eq", "tq", "aq"].includes(k)) { S[k] = e.target.value; render(); }
+  else if (k === "expiry" && S.form) { S.form.expiry = e.target.value; render(); }
+});
+// Show the detail again when something is chosen for it from elsewhere.
+function paneOn() { if (S.paneOff && two()) { S.paneOff = false; store.set(PANE_OFF, "0"); } }
+// A row chosen beside a folded detail marks the top bar's button; on one pane it opens the item.
+function chose() { if (two()) S.paneDot = S.paneOff || S.paneDot; else S.open = true; }
+function setSel(v) { if (S.screen === "envs") S.sel = v; else if (S.otab === "projects") S.psel = v; else if (S.otab === "teams") S.tsel = v; else S.asel = v; }
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  // A tap anywhere outside the open Group by or Sort menu closes it.
+  if ((groupMenu || sortMenu || rowMenu) && !e.target.closest(".gby")) { groupMenu = sortMenu = rowMenu = null; if (!el) { render(); return; } }
+  if (!el || el.disabled) return;
+  const id = el.dataset.id;
+  switch (el.dataset.act) {
+    case "screen": S.drawer = false; S.screen = id; S.pstack = []; S.eopen = null; S.open = false; S.wideItem = false; groupMenu = sortMenu = null; break;
+    case "otab": S.otab = id; S.pstack = []; S.open = false; S.wideItem = false; groupMenu = sortMenu = null; break;
+    case "proj":
+      S.psel = id;
+      if (two()) { S.paneDot = S.paneOff || S.paneDot; break; }
+      if (S.pstack[S.pstack.length - 1] !== id) S.pstack.push(id);
+      break;
+    case "pickEnv": S.sel = id; chose(); break;
+    case "pickTeam": S.tsel = id; chose(); break;
+    case "pickAdmin": S.asel = id; chose(); break;
+    // The item's close: beside a list, nothing chosen; on one pane, back where it came from.
+    case "iclose":
+      if (two()) { setSel(false); S.wideItem = false; break; }
+      if (S.screen === "envs" && S.eopen) { S.screen = "org"; S.otab = "projects"; S.eopen = null; S.open = false; }
+      else if (S.screen === "org" && S.otab === "projects" && S.pstack.length) S.pstack.pop();
+      else S.open = false;
+      break;
+    case "widen": S.wideItem = !S.wideItem; break;
+    case "fold": if (S.fold.has(id)) S.fold.delete(id); else S.fold.add(id); break;
+    case "foldAll": S.fold = S.fold.size ? new Set() : new Set(T.filter((p) => kids(p.name).length).map((p) => p.name)); break;
+    case "useProj": S.proj = id; remember(id); snack(`${id} is now the active Project`); break;
+    case "projDetail": S.screen = "org"; S.otab = "projects"; S.psel = S.proj; S.pstack = two() ? [] : [S.proj]; S.eopen = null; S.panel = null; S.wideItem = false; paneOn(); reveal = true; break;
+    case "newEnvFor": S.form = { kind: "newEnv", step: 0, projects: [id], name: "", mandate: "vcluster", expiry: "4h" }; break;
+    // A Project's Environment opens on the Environments screen; when the active Project does not show it, the Project it
+    // came from becomes the active one.
+    case "toEnv": {
+      const env = ENVS.find((x) => x.name === id), from = el.dataset.from;
+      S.screen = "envs"; S.sel = id; S.wideItem = false;
+      if (!env.owner.some(reaches)) { S.proj = from; remember(from); snack(`${from} is now the active Project`); }
+      if (two()) { paneOn(); reveal = true; } else { S.eopen = { name: id, from }; S.open = true; }
+      break;
+    }
+    case "toTeam":
+      S.otab = "teams"; S.tsel = id; S.pstack = []; S.wideItem = false;
+      if (two()) { paneOn(); reveal = true; } else S.open = true;
+      break;
+    case "orgs": S.orgs = S.orgs === 1 ? 2 : 1; break;
+    case "use": S.proj = id; remember(id); break;
+    case "panel": { const cur = id === "multi" ? S.form.projects[0] : id === "field" ? S.form.project : S.proj; S.panel = { for: id, at: cur ? byName(cur).parent : null, q: "", orgOpen: false }; break; }
+    case "closePanel": S.panel = null; break;
+    case "at": S.panel.at = id || null; break;
+    case "orgOpen": S.panel.orgOpen = !S.panel.orgOpen; break;
+    case "org": S.panel.orgOpen = false; if (id !== "getnereus") snack(`${id}: not in this mockup`); break;
+    case "pickAll": {
+      const all = [id, ...below(id).map((x) => x.name)], ps = S.form.projects;
+      S.form.projects = all.every((x) => ps.includes(x)) ? ps.filter((x) => !all.includes(x)) : [...ps, ...all.filter((x) => !ps.includes(x))];
+      remember(id); break;
+    }
+    case "pick":
+      if (S.panel.for === "multi") { const ps = S.form.projects; S.form.projects = ps.includes(id) ? ps.filter((x) => x !== id) : [...ps, id]; remember(id); break; }
+      if (S.panel.for === "field") S.form.project = id;
+      else { S.proj = id || null; snack(id ? `${id} is now the active Project` : "No active Project: the whole Organization"); }
+      remember(id); S.panel = null; break;
+    case "newEnv": S.form = { kind: "newEnv", step: 0, projects: S.proj ? [S.proj] : [], name: "", mandate: "vcluster", expiry: "4h" }; break;
+    case "groupMenu": groupMenu = groupMenu === id ? null : id; sortMenu = null; break;
+    case "sortMenu": sortMenu = sortMenu === id ? null : id; groupMenu = null; break;
+    case "sortBy": setSort(sortMenu, id); break;
+    case "sortDir": setSort(sortMenu, sortBy[sortMenu].key, id); break;
+    case "sortCol": { const [list, key] = id.split(":"); setSort(list, key); break; }
+    case "groupBy": { const list = groupMenu; groupBy[list] = id; groupMenu = null; store.set(groupKey(list), id); break; }
+    case "soon": S.drawer = false; snack(`${id}: not in this mockup`); break;
+    case "drawer": S.drawer = !S.drawer; break;
+    case "envDelete": rowMenu = null; snack("Delete: not in this mockup"); break;
+    case "estat": S.estat = id; break;
+    case "servesAll": if (S.servesAll.has(id)) S.servesAll.delete(id); else S.servesAll.add(id); break;
+    case "copyName": rowMenu = null; if (navigator.clipboard) navigator.clipboard.writeText(id).catch(() => {}); snack(`${id} copied`); break;
+    case "rowMenu": rowMenu = rowMenu === id ? null : id; groupMenu = sortMenu = null; break;
+    case "lead": { const [t, h] = teamOf(id); t.lead = h; rowMenu = null; snack(`${h} is now the lead of ${t.name}`); break; }
+    case "unlead": { const [t, h] = teamOf(id); t.lead = null; rowMenu = null; snack(`${h} is no longer the lead of ${t.name}`); break; }
+    case "removeMember": { const [t, h] = teamOf(id); rowMenu = null; S.form = { kind: "removeMember", team: t.name, who: h, lead: t.lead === h }; break; }
+    case "confirmRemove": {
+      const t = TEAMS.find((x) => x.name === S.form.team), h = S.form.who;
+      t.members = t.members.filter((x) => x !== h); if (t.lead === h) t.lead = null;
+      snack(`${h} removed from ${t.name}`); S.form = null; break;
+    }
+    case "addMember": S.form = { kind: "add", team: id, uq: "", pick: null, pos: "", inviting: false, mail: "", expiry: "7d" }; break;
+    case "pickUser": S.form.pick = id; break;
+    case "unpickUser": S.form.pick = null; break;
+    case "inviteMode": S.form.inviting = true; if (S.form.uq.includes("@")) S.form.mail = S.form.uq.trim(); break;
+    case "inviteBack": S.form.inviting = false; break;
+    case "sendAdd": {
+      const f = S.form, t = TEAMS.find((x) => x.name === f.team), p = f.pos.trim();
+      if (!f.pick) { snack("Pick a User first"); break; }
+      if (p && !/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(p)) { snack("A position is lowercase letters, digits and hyphens"); break; }
+      t.members.push(f.pick);
+      if (p === "tech-lead") t.lead = f.pick; else if (p) t.pos = { ...(t.pos || {}), [f.pick]: p };
+      snack(`${f.pick} added to ${t.name}${p ? " as " + p : ""}`); S.form = null; break;
+    }
+    case "sendInvite": {
+      const f = S.form, t = TEAMS.find((x) => x.name === f.team), mail = f.mail.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[a-z]+$/i.test(mail)) { snack("Give an e-mail first"); break; }
+      if (inviteExpiryOf(f.expiry).error) { snack("Fix the expiry first"); break; }
+      t.invites.push({ id: inviteId(), mail, expires: inviteUntil(f.expiry) }); snack(`Invitation for ${mail} sent`); S.form = null; break;
+    }
+    case "resend": { const [t, v] = teamOf(id); rowMenu = null; const x = t.invites.find((i) => i.id === v); x.expires = "2026-12-21"; snack(`${v} sent again: expires ${x.expires}`); break; }
+    case "revoke": { const [t, v] = teamOf(id); rowMenu = null; t.invites = t.invites.filter((i) => i.id !== v); snack(`${v} revoked`); break; }
+    case "toMember": {
+      const [t, h] = teamOf(id), row = document.getElementById(`mem-${t.name}-${h}`);
+      if (!row) return;
+      const box = row.closest(".scroll");
+      if (box) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 80;
+      row.classList.add("hl"); setTimeout(() => row.classList.remove("hl"), 1500);
+      return;
+    }
+    case "openEdit": { rowMenu = null; const e0 = ENVS.find((x) => x.name === id); const f = { projects: [...e0.owner] }; S.form = { kind: "editEnv", name: id, expiry: e0.expires, custom: !CHIPS.includes(e0.expires), ...f, was: { projects: [...f.projects], expiry: e0.expires } }; break; }
+    case "all": S.form.all = !S.form.all; break;
+    case "newTeam": S.form = { kind: "newTeam", name: "", project: S.proj || "nereus" }; break;
+    case "openTeam": { const t = TEAMS.find((x) => x.name === id); S.form = { kind: "editTeam", name: t.name, project: t.project, access: t.access, was: { project: t.project } }; break; }
+    case "closeForm": S.form = null; break;
+    case "cliModal": openCli(id); return;
+    case "pane": setPane(!S.paneOff); return;
+    case "menuPin": S.menu = S.menu === "pinned" ? "rail" : "pinned"; store.set("nereus.mockup.menu", S.menu); lastWide = null; break;
+    case "step": goStep(Number(id)); break;
+    case "next": {
+      const f = S.form;
+      if (f.step === 0 && !f.projects.length) { snack("Pick a Project first"); break; }
+      if (f.step === 2 && nameError(f.name)) { snack("Fix the name first"); break; }
+      if (f.step === 3 && expiryOf(f.expiry).error) { snack("Fix the expiry first"); break; }
+      goStep(f.step + 1); break;
+    }
+    case "mandate": S.form.mandate = id; break;
+    case "expiry": S.form.custom = false; S.form.expiry = id; break;
+    case "custom": S.form.custom = true; render(); { const x = document.querySelector("[data-f=expiry]"); x.focus(); x.select(); } return;
+    case "create":
+      if (S.form.kind === "newEnv") ENVS.push({ name: S.form.name, owner: [...S.form.projects], phase: "Going up", expires: S.form.expiry, mandate: S.form.mandate });
+      else TEAMS.push({ name: S.form.name || "oncall", project: S.form.project, lead: null, members: [], invites: [], access: teamAccess(S.form) });
+      snack(`${S.form.name || "oncall"} created`); S.form = null; break;
+    case "save": if (S.form.kind === "editEnv" && expiryOf(S.form.expiry).error) { snack("Fix the expiry first"); break; } snack("Saved"); S.form = null; break;
+    case "theme": {
+      const r = document.documentElement;
+      r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+      store.set("nereus.mockup.theme", r.dataset.theme); break;
+    }
+  }
+  render();
+});
+const params = new URLSearchParams(location.search);
+document.documentElement.dataset.theme = params.get("theme") || store.get("nereus.mockup.theme") || "light";
+if (params.get("preset") === "review") S.form = reviewPreset();
+lastWide = layoutKey();
+render();
+</script>
+</body>
+</html>

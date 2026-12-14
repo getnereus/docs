@@ -158,6 +158,7 @@
 - [The portal's bar and kit](https://docs.getnereus.dev/adr/0038-portal-bar-and-kit.md): Status: Proposed (2026-12-05)
 - [Object identity](https://docs.getnereus.dev/adr/0039-object-identity.md): Status: Accepted (2026-12-05)
 - [Organization creation and node teams](https://docs.getnereus.dev/adr/0040-organization-creation-and-node-teams.md): Status: Accepted
+- [Environment reach](https://docs.getnereus.dev/adr/0041-environment-reach.md): Status: Proposed
 - [Specs](https://docs.getnereus.dev/project/specs.md): Find the spec that settles a slice or a design, with its status
 - [First slice](https://docs.getnereus.dev/specs/0001-first-slice.md): Status: Done (2026-10-17)
 - [Reef at runtime](https://docs.getnereus.dev/specs/0002-reef-at-runtime.md): Status: Done (2026-10-17)

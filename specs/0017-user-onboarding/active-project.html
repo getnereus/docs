@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Active Project Mockup</title>
+<style>
+:root {
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --md-sys-color-surface: #0E1514; --md-sys-color-on-surface: #DDE4E3; --md-sys-color-on-surface-variant: #BEC9C8;
+  --md-sys-color-surface-container-lowest: #090F0F; --md-sys-color-surface-container-low: #161D1C;
+  --md-sys-color-surface-container: #1A2121; --md-sys-color-surface-container-high: #252B2B; --md-sys-color-surface-container-highest: #2F3636;
+  --md-sys-color-outline: #889392; --md-sys-color-outline-variant: #3F4948;
+  --ok: #7ee787;
+  --h1: #4CDADA; --h1c: #003a3a; --h2: #c3a6ff; --h2c: #2e2347; --h3: #e5c07b; --h3c: #3a2e12; --h4: #ff9e80; --h4c: #42201a;
+  --note: #2b2410; --on-note: #f3dfae;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #FFFFFF;
+    --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+    --md-sys-color-surface: #F4FBFA; --md-sys-color-on-surface: #161D1D; --md-sys-color-on-surface-variant: #3F4948;
+    --md-sys-color-surface-container-lowest: #FFFFFF; --md-sys-color-surface-container-low: #EFF5F4;
+    --md-sys-color-surface-container: #E9EFEE; --md-sys-color-surface-container-high: #E3E9E9; --md-sys-color-surface-container-highest: #DDE4E3;
+    --md-sys-color-outline: #6F7979; --md-sys-color-outline-variant: #BEC9C8;
+    --ok: #1a7f37;
+    --h1: #006A6A; --h1c: #c9f3f2; --h2: #6a4fb3; --h2c: #e9e0ff; --h3: #8a5a00; --h3c: #fbecc8; --h4: #b3401f; --h4c: #ffe0d6;
+    --note: #fff4d6; --on-note: #5a4200;
+  }
+}
+:root[data-theme="light"] {
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --md-sys-color-surface: #F4FBFA; --md-sys-color-on-surface: #161D1D; --md-sys-color-on-surface-variant: #3F4948;
+  --md-sys-color-surface-container-lowest: #FFFFFF; --md-sys-color-surface-container-low: #EFF5F4;
+  --md-sys-color-surface-container: #E9EFEE; --md-sys-color-surface-container-high: #E3E9E9; --md-sys-color-surface-container-highest: #DDE4E3;
+  --md-sys-color-outline: #6F7979; --md-sys-color-outline-variant: #BEC9C8;
+  --ok: #1a7f37;
+  --h1: #006A6A; --h1c: #c9f3f2; --h2: #6a4fb3; --h2c: #e9e0ff; --h3: #8a5a00; --h3c: #fbecc8; --h4: #b3401f; --h4c: #ffe0d6;
+  --note: #fff4d6; --on-note: #5a4200;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.phone { position: relative; max-width: 430px; min-height: 100vh; margin: 0 auto; background: var(--md-sys-color-surface); }
+@media (min-width: 600px) { body { padding: 24px 0; } .phone { min-height: 860px; border-radius: 28px; border: 1px solid var(--md-sys-color-outline-variant); overflow: hidden; } }
+.picker { position: sticky; top: 0; z-index: 5; background: var(--md-sys-color-surface-container-low); padding: 10px 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.picker small { display: block; font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin: 0 0 6px 4px; }
+.seg { display: flex; border: 1px solid var(--md-sys-color-outline); border-radius: 20px; overflow: hidden; }
+.seg button { flex: 1 1 0; min-width: 0; height: 44px; font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+.seg button + button { border-left: 1px solid var(--md-sys-color-outline); }
+.seg button[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.top { display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 8px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.top h1 { flex: 1; min-width: 0; margin: 0 0 0 4px; font-size: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; flex: none; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--md-sys-color-surface-container-highest); display: grid; place-items: center; font-size: 15px; font-weight: 600; margin: 0 4px; flex: none; }
+.context { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.switch { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px 0 12px; border-radius: 20px; border: 1px solid var(--md-sys-color-outline-variant); font-weight: 600; }
+.switch .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
+.switch svg { width: 20px; height: 20px; }
+.context .meta { flex: 1; min-width: 0; color: var(--md-sys-color-on-surface-variant); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabs { display: flex; border-bottom: 1px solid var(--md-sys-color-outline-variant); padding: 0 8px; }
+.tab { height: 48px; padding: 0 12px; position: relative; color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--md-sys-color-primary); }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--md-sys-color-primary); }
+.about { margin: 12px 16px; padding: 12px 14px; border-radius: 12px; background: var(--note); color: var(--on-note); font-size: 14px; }
+.about b { display: block; margin-bottom: 2px; }
+.about ul { margin: 6px 0 0; padding-left: 18px; }
+.section { padding: 14px 16px 4px; font-size: 14px; color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.text { flex: 1; min-width: 0; }
+.title { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sup { display: block; font-size: 13px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trail { color: var(--md-sys-color-on-surface-variant); display: flex; align-items: center; flex: none; }
+.hue1 { --h: var(--h1); --hc: var(--h1c); } .hue2 { --h: var(--h2); --hc: var(--h2c); }
+.hue3 { --h: var(--h3); --hc: var(--h3c); } .hue4 { --h: var(--h4); --hc: var(--h4c); }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 8px 8px 8px 16px; }
+.row.compact { min-height: 60px; }
+.mono { position: relative; width: 46px; height: 46px; flex: none; }
+.mono b { position: absolute; inset: 0; border-radius: 14px; display: grid; place-items: center; font-size: 16px; font-weight: 700; background: var(--hc); color: var(--h); border: 2px solid var(--h); }
+.mono.stack::before, .mono.stack::after { content: ""; position: absolute; inset: 0; border-radius: 14px; border: 2px solid var(--h); }
+.mono.stack::before { transform: translate(7px, -7px); opacity: .25; }
+.mono.stack::after { transform: translate(3.5px, -3.5px); opacity: .5; }
+.mono.leaf b { border-radius: 50%; }
+.mono.small { width: 36px; height: 36px; }
+.mono.small b { font-size: 13px; border-radius: 11px; }
+.mono.small.leaf b { border-radius: 50%; }
+.lead { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--md-sys-color-surface-container-high); }
+.lead.round { border-radius: 50%; font-weight: 700; font-size: 14px; }
+.pill { font-size: 12px; font-weight: 600; padding: 4px 6px 4px 10px; border-radius: 12px; background: var(--hc); color: var(--h); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.pill svg { width: 16px; height: 16px; }
+.crumbs { display: flex; align-items: center; gap: 4px; padding: 8px 16px; overflow-x: auto; border-bottom: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; }
+.crumbs button { flex: none; min-height: 36px; padding: 0 6px; color: var(--md-sys-color-primary); font-weight: 600; }
+.crumbs span { flex: none; color: var(--md-sys-color-on-surface-variant); }
+.crumbs .here { color: var(--md-sys-color-on-surface); font-weight: 600; padding: 0 6px; }
+.head { margin: 12px 16px 4px; padding: 14px; border-radius: 16px; background: var(--md-sys-color-surface-container); display: flex; gap: 14px; align-items: center; border-left: 4px solid var(--h); }
+.card { margin: 12px 16px; border-radius: 18px; background: var(--md-sys-color-surface-container); overflow: hidden; border-top: 4px solid var(--h); }
+.card-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 8px 8px 14px; }
+.card-head .title { font-size: 19px; }
+.stats { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 0 14px 12px; }
+.stats > span { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.stats > span.faces { background: none; padding: 0 0 0 6px; display: flex; }
+.faces { display: flex; flex: none; padding-left: 6px; }
+.faces i { width: 26px; height: 26px; border-radius: 50%; margin-left: -6px; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-style: normal; background: var(--md-sys-color-surface-container-highest); border: 2px solid var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
+.team-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 12px; }
+.team-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 10px; border: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; font-weight: 600; }
+.team-chip svg { width: 18px; height: 18px; color: var(--h); }
+.card-foot { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px 0 14px; border-top: 1px solid var(--md-sys-color-outline-variant); color: var(--h); font-weight: 600; font-size: 14px; }
+.card-foot .text { color: var(--h); }
+.path { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path em { font-style: normal; color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+.path b { font-weight: 600; }
+.filter { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.select { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 8px 0 12px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline); }
+.select small { display: block; font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
+.select .path { font-size: 15px; }
+.toggle { flex: none; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--md-sys-color-outline-variant); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.toggle[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
+.toggle svg { width: 18px; height: 18px; }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 8px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); margin-left: 6px; vertical-align: 2px; }
+.chip.warn { background: var(--note); color: var(--on-note); }
+.note { margin: 12px 16px; padding: 12px 14px; border-radius: 12px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface-variant); font-size: 14px; }
+.note b { color: var(--md-sys-color-on-surface); }
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 8; }
+.sheet { position: fixed; left: max(0px, calc(50vw - 215px)); right: max(0px, calc(50vw - 215px)); bottom: 0; max-height: 80vh; overflow-y: auto; background: var(--md-sys-color-surface-container-low); border-radius: 28px 28px 0 0; z-index: 9; padding: 8px 0 16px; }
+.sheet .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline); margin: 8px auto 8px; }
+.sheet-top { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px; }
+.sheet-top h2 { flex: 1; margin: 0 0 0 8px; font-size: 20px; font-weight: 500; }
+.radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--md-sys-color-outline); flex: none; display: grid; place-items: center; }
+.radio.on { border-color: var(--md-sys-color-primary); }
+.radio.on::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--md-sys-color-primary); }
+.pick { display: flex; align-items: center; width: 100%; min-height: 60px; }
+.pick > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 8px 0 24px; }
+.drill { width: 56px; height: 56px; display: grid; place-items: center; border-left: 1px solid var(--md-sys-color-outline-variant); color: var(--md-sys-color-on-surface-variant); flex: none; }
+.spacer { height: 100px; }
+.fab { position: fixed; right: max(16px, calc(50vw - 215px + 16px)); bottom: 24px; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.35); z-index: 6; }
+.empty { padding: 24px; text-align: center; color: var(--md-sys-color-on-surface-variant); }
+.context { flex-wrap: nowrap; padding: 10px 12px; gap: 6px; }
+.context .sep { color: var(--md-sys-color-outline); flex: none; }
+.switch { flex: none; max-width: 46%; }
+.switch.proj { flex: 0 1 auto; min-width: 0; max-width: none; gap: 8px; padding-left: 6px; }
+.switch.proj .mono { width: 28px; height: 28px; }
+.switch.proj .mono b { font-size: 11px; border-radius: 8px; border-width: 1.5px; }
+.switch.proj .mono.leaf b { border-radius: 50%; }
+.switch.proj .mono.stack::before, .switch.proj .mono.stack::after { border-radius: 8px; border-width: 1.5px; }
+.switch.proj .mono.stack::before { transform: translate(4px, -4px); }
+.switch.proj .mono.stack::after { transform: translate(2px, -2px); }
+.switch .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.switch.none { color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tab { flex: none; }
+.search { margin: 12px 16px 8px; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface-variant); }
+.search input { flex: 1; min-width: 0; background: none; border: 0; color: var(--md-sys-color-on-surface); font: inherit; outline: none; }
+.fchips { display: flex; gap: 8px; padding: 4px 16px 12px; overflow-x: auto; border-bottom: 1px solid var(--md-sys-color-outline-variant); scrollbar-width: none; }
+.fchips button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--md-sys-color-outline-variant); font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+.fchips button[aria-pressed="true"] { background: var(--md-sys-color-surface-container-highest); border-color: transparent; font-weight: 600; }
+.fchips small { color: var(--md-sys-color-on-surface-variant); font-size: 14px; }
+.status { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--md-sys-color-on-surface-variant); padding-right: 8px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--md-sys-color-outline); }
+.status.amber i { background: var(--h3); } .status.green i { background: var(--ok); }
+.scope { margin: 12px 16px 0; font-size: 13px; color: var(--md-sys-color-on-surface-variant); }
+.scope b { color: var(--md-sys-color-on-surface); }
+details.cli { margin: 8px 16px 16px; }
+details.cli summary { min-height: 44px; display: flex; align-items: center; color: var(--md-sys-color-primary); font-weight: 600; cursor: pointer; }
+.term { background: #070b14; border-radius: 10px; overflow: hidden; font: 13px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.term .bar { background: #111827; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 10px; color: #9fb3c8; font-size: 12px; }
+.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.term .bar i:nth-child(2) { background: #febc2e; }
+.term .bar i:nth-child(3) { background: #28c840; margin-right: 6px; }
+.term pre { margin: 0; padding: 10px 12px; color: #9fb3c8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-p { color: #4a9ef4; font-weight: 700; } .t-n { color: #9fb3c8; } .t-g { color: #c3a6ff; } .t-v { color: #fff; font-weight: 700; }
+.t-a { color: #e5c07b; } .t-o { color: #7cc4ff; } .t-c { color: #6b7d91; } .t-ok { color: #7ee787; }
+.card-head.tap { text-align: left; }
+.crumb { display: flex; align-items: center; gap: 0; padding: 8px 8px 8px 8px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.crumb .part { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 5px; border-radius: 22px; font-size: 16px; font-weight: 600; }
+.crumb .part svg { width: 20px; height: 20px; color: var(--md-sys-color-on-surface-variant); }
+.crumb { overflow: hidden; }
+.crumb .part { flex: 0 2 auto; min-width: 0; }
+.crumb .part:first-child { flex-shrink: 1; }
+.crumb .part:last-child { flex-shrink: .4; }
+.crumb .part span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb .part:active { background: var(--md-sys-color-surface-container-high); }
+.crumb .part.dim { color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.crumb .sep { flex: none; color: var(--md-sys-color-outline); padding: 0 1px; }
+.snack { position: fixed; left: max(16px, calc(50vw - 215px + 16px)); right: max(16px, calc(50vw - 215px + 16px)); bottom: 96px; padding: 14px 16px; border-radius: 8px; background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); z-index: 11; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+<script>
+"use strict";
+const P = {
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  right: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  group: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+  shield: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  mail: "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z",
+  more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  org: "M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z",
+  tree: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z",
+  theme: "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// Three levels: a Project with sub-projects plays Backstage's Domain, a leaf plays its System (ADR 0015).
+const T = [
+  { name: "nereus", parent: null }, { name: "reefs", parent: "nereus" }, { name: "triton", parent: "reefs" },
+  { name: "presentations", parent: "reefs" }, { name: "portal", parent: "nereus" }, { name: "kit", parent: "portal" },
+  { name: "cli", parent: "nereus" }, { name: "website", parent: null }, { name: "project-1", parent: null }
+];
+// Every Project has the team of its name (ADR 0040); its tech-lead holds team-lead. Some Projects have more teams.
+const TEAMS = [
+  { name: "administrators", project: null, role: "administrator", members: [["AN", "owner"], ["BR", ""]], invites: [["carla@example.com", 6, "AN"]] },
+  { name: "nereus", project: "nereus", role: "developer", members: [["AN", "tech-lead"], ["BR", ""], ["DO", ""]], invites: [] },
+  { name: "docs-writers", project: "nereus", role: "developer", members: [["DO", "tech-lead"]], invites: [["enzo@example.com", 0, "DO"]] },
+  { name: "reefs", project: "reefs", role: "developer", members: [["AN", "tech-lead"], ["CA", ""]], invites: [["hana@example.com", 3, "AN"]] },
+  { name: "triton", project: "triton", role: "developer", members: [["BR", "tech-lead"]], invites: [] },
+  { name: "triton-oncall", project: "triton", role: "viewer", members: [["BR", ""], ["AN", ""]], invites: [["ivo@example.com", 0, "BR"]] },
+  { name: "presentations", project: "presentations", role: "developer", members: [["DO", "tech-lead"], ["AN", ""]], invites: [["gil@example.com", 5, "DO"]] },
+  { name: "portal", project: "portal", role: "developer", members: [["CA", "tech-lead"]], invites: [] },
+  { name: "kit", project: "kit", role: "developer", members: [["CA", "tech-lead"], ["DO", ""]], invites: [] },
+  { name: "cli", project: "cli", role: "developer", members: [["AN", "tech-lead"]], invites: [] },
+  { name: "website", project: "website", role: "developer", members: [["EN", "tech-lead"]], invites: [["joao@example.com", 7, "EN"]] },
+  { name: "project-1", project: "project-1", role: "developer", members: [["AN", "tech-lead"]], invites: [] }
+];
+const ME = "AN";
+const byName = (n) => T.find((p) => p.name === n);
+const kids = (n) => T.filter((p) => p.parent === n);
+const roots = () => kids(null);
+const rootOf = (p) => { while (p.parent) p = byName(p.parent); return p; };
+const hue = (p) => (p ? "hue" + (roots().indexOf(rootOf(p)) % 4 + 1) : "");
+const below = (n) => kids(n).flatMap((k) => [k, ...below(k.name)]);
+const pathOf = (p) => { const a = []; while (p) { a.unshift(p.name); p = byName(p.parent); } return a; };
+const teamsOf = (n) => TEAMS.filter((t) => t.project === n);
+const people = (projects) => [...new Set(projects.flatMap((p) => teamsOf(p.name).flatMap((t) => t.members.map((m) => m[0]))))];
+const mono = (p, small) => `<span class="mono ${kids(p.name).length ? "stack" : "leaf"} ${small ? "small" : ""}"><b>${p.name.replace(/[^a-z]/g, "").slice(0, 2).toUpperCase()}</b></span>`;
+const faces = (list) => `<span class="faces">${list.slice(0, 4).map((f) => `<i>${f}</i>`).join("")}</span>`;
+
+const S = { proj: "nereus", tab: "projects", team: null, sheet: false, sheetAt: null, f: { teams: "all", invites: "all", admins: "all" }, snack: "" };
+const here = () => (S.proj ? byName(S.proj) : null);
+// What the active Project reaches: itself and everything under it; with none, the whole Organization.
+const scope = () => (S.proj ? [here(), ...below(S.proj)] : T);
+const scopeTeams = () => (S.proj ? scope().flatMap((p) => teamsOf(p.name)) : TEAMS);
+
+function term(lines) {
+  const out = lines.map((l) => {
+    if (l === "") return "";
+    if (l.startsWith("# ")) return `<span class="t-c">${esc(l)}</span>`;
+    if (l.startsWith("✓")) return `<span class="t-ok">${esc(l)}</span>`;
+    const t = l.slice(2).split(" ");
+    const parts = [`<span class="t-p">$ </span><span class="t-n">${t[0]}</span>`];
+    let i = 1;
+    if (t.length > 2) parts.push(`<span class="t-g">${esc(t[i++])}</span>`);
+    parts.push(`<span class="t-v">${esc(t[i++])}</span>`);
+    for (; i < t.length; i++) parts.push(t[i].startsWith("--") ? `<span class="t-o">${esc(t[i])}</span>` : `<span class="t-a">${esc(t[i])}</span>`);
+    return parts.join(" ");
+  }).join("\n");
+  return `<div class="term"><div class="bar"><i></i><i></i><i></i>~</div><pre>${out}</pre></div>`;
+}
+const cli = (lines) => `<details class="cli"><summary>Same on the CLI</summary>${term(lines)}</details>`;
+
+function topBar(title, back) {
+  return `<header class="top">${back ? `<button class="icon-btn" data-act="${back}" aria-label="Back">${ic("back")}</button>` : `<button class="icon-btn" aria-label="Menu">${ic("menu")}</button>`}<h1>${title}</h1>
+    <button class="icon-btn" data-act="theme" aria-label="Theme">${ic("theme")}</button><span class="avatar">${ME}</span></header>`;
+}
+// The context: the active Organization, then the active Project; every tab below lists what they reach.
+// The context as one breadcrumb: the Organization, then the path of the active Project, every part alike. The
+// Organization and the last Project open their pickers (▾); a Project in the middle makes it the active one.
+function context() {
+  const p = here();
+  const path = p ? pathOf(p) : [];
+  let h = `<nav class="crumb" aria-label="Context"><button class="part" data-act="orgSheet" aria-label="Organization getnereus, change">${ic("org")}<span>getnereus</span>${ic("expand")}</button>`;
+  if (!p) h += `<span class="sep">›</span><button class="part dim" data-act="sheet">${ic("tree")}<span>All Projects</span>${ic("expand")}</button>`;
+  // A path that does not fit folds its ancestors into …, which opens the picker where the path stands.
+  const shown = path.length > 1 && (path.length > 2 || path.join("").length > 16) ? [null, path[path.length - 1]] : path;
+  shown.forEach((n, i) => {
+    const last = i === shown.length - 1;
+    if (n === null) { h += `<span class="sep">›</span><button class="part" data-act="sheet" aria-label="${path.slice(0, -2).join(" › ")}">${ic("tree")}<span>…</span></button>`; return; }
+    h += `<span class="sep">›</span><button class="part" data-act="${last ? "sheet" : "use"}" data-id="${n}" aria-label="${last ? `Project ${n}, change` : `Go up to ${n}`}">${i === 0 ? ic("tree") : ""}<span>${n}</span>${last ? ic("expand") : ""}</button>`;
+  });
+  return h + `</nav>`;
+}
+function orgSheet() {
+  const orgs = [["getnereus", `${plural(T.length, "Project")} · you are administrator`], ["acme", "2 Projects · you are developer"]];
+  return `<div class="scrim" data-act="closeSheet"></div><section class="sheet" role="dialog" aria-label="Organization"><div class="handle"></div>
+    <div class="sheet-top"><h2>Organization</h2><button class="icon-btn" data-act="closeSheet" aria-label="Close">${ic("close")}</button></div>
+    ${orgs.map(([n, sup]) => `<div class="pick"><button data-act="org" data-id="${n}"><span class="radio ${n === "getnereus" ? "on" : ""}"></span><span class="text"><span class="title">${n}</span><span class="sup">${sup}</span></span></button></div>`).join("")}
+    <div class="pick"><button><span class="lead">${ic("add")}</span><span class="text"><span class="title">New Organization</span><span class="sup">you become its administrator</span></span></button></div></section>`;
+}
+function tabs() {
+  const n = { projects: S.proj ? below(S.proj).length : T.length, teams: scopeTeams().length, invites: invites().length, admins: admins().length };
+  return `<nav class="tabs" role="tablist">${[["projects", "Projects"], ["teams", "Teams"], ["invites", "Invitations"], ["admins", "Admins"]].map(([id, l]) => `<button class="tab" role="tab" data-act="tab" data-id="${id}" aria-selected="${S.tab === id}">${l}</button>`).join("")}</nav>`;
+}
+const scopeLine = (what) => `<div class="scope">${what} of <b>${S.proj ? pathOf(here()).join(" › ") : "getnereus"}</b>${S.proj && kids(S.proj).length ? " and its sub-projects" : ""}</div>`;
+const search = (ph) => `<label class="search">${ic("search")}<input placeholder="${ph}" aria-label="${ph}"></label>`;
+function chips(key, list) {
+  return `<div class="fchips">${list.map(([id, l, n]) => `<button data-act="f" data-key="${key}" data-id="${id}" aria-pressed="${S.f[key] === id}">${l} <small>${n}</small></button>`).join("")}</div>`;
+}
+const section = (t, n) => `<div class="section">${t} · ${n}</div>`;
+
+// Projects: option D's cards for the sub-projects of the active Project; tapping a card makes it the active Project.
+function projectsTab() {
+  const p = here();
+  const list = p ? kids(p.name) : roots();
+  let h = "";
+  h += section(p ? "Sub-projects" : "Projects", list.length);
+  if (!list.length) h += `<div class="empty">${p.name} has no sub-project</div>`;
+  for (const c of list) {
+    const n = below(c.name).length;
+    h += `<section class="card ${hue(c)}"><button class="card-head tap" data-act="use" data-id="${c.name}">${mono(c)}<span class="text"><span class="title">${c.name}</span><span class="sup">${plural(teamsOf(c.name).length, "team")}${n ? " · " + plural(n, "sub-project") : ""}</span></span>${faces(people([c, ...below(c.name)]))}${ic("right")}</button>
+      <div class="team-chips">${teamsOf(c.name).map((t) => `<button class="team-chip" data-act="team" data-id="${t.project}/${t.name}">${ic("group")}${t.name}</button>`).join("")}</div></section>`;
+  }
+  h += cli([
+    "# The Project every command acts on, as the portal (proposed, #1942)",
+    `$ nereus proj use ${S.proj || "reefs"}`,
+    `✓ ${S.proj || "reefs"} is now the active Project of getnereus`,
+    "",
+    "# Lists follow the active Project",
+    "$ nereus proj list",
+    "$ nereus teams list",
+    "$ nereus invitation list"
+  ]);
+  return h;
+}
+
+// Teams: a list like Sessions, with a filter and chips.
+function teamsTab() {
+  const all = scopeTeams();
+  const own = S.proj ? teamsOf(S.proj) : TEAMS.filter((t) => !t.project);
+  const mine = all.filter((t) => t.members.some((m) => m[0] === ME));
+  const sets = { all, here: own, mine };
+  const list = sets[S.f.teams] || all;
+  let h = scopeLine("Teams") + search("Filter teams");
+  h += chips("teams", [["all", "All", all.length], ["here", S.proj ? `Only ${S.proj}` : "Organization", own.length], ["mine", "Mine", mine.length]]);
+  const groups = new Map();
+  for (const t of list) { const k = t.project ? pathOf(byName(t.project)).join(" › ") : "Organization"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
+  for (const [k, ts] of groups) h += section(k, ts.length) + ts.map(teamRow).join("");
+  return h;
+}
+function teamRow(t) {
+  const p = t.project ? byName(t.project) : null;
+  const inv = t.invites.length;
+  return `<button class="row compact ${hue(p)}" data-act="team" data-id="${t.project || ""}/${t.name}"><span class="lead">${ic(t.project ? "group" : "shield")}</span>
+    <span class="text"><span class="title">${t.name}</span><span class="sup">${t.role} · ${plural(t.members.length, "member")}</span></span>
+    ${inv ? `<span class="status amber"><i></i>${plural(inv, "invite")}</span>` : `<span class="trail">${ic("right")}</span>`}</button>`;
+}
+
+// Invitations: every invitation of the teams in reach, pending first, as Sessions' Live and Ended.
+function invites() {
+  return scopeTeams().flatMap((t) => t.invites.map(([mail, days, by]) => ({ mail, days, by, team: t })));
+}
+function invitesTab() {
+  const all = invites();
+  const pending = all.filter((i) => i.days > 0), expired = all.filter((i) => i.days === 0);
+  let h = scopeLine("Invitations") + search("Filter invitations");
+  h += chips("invites", [["all", "All", all.length], ["pending", "Pending", pending.length], ["expired", "Expired", expired.length]]);
+  if (S.f.invites !== "expired" && pending.length) h += section("Pending", pending.length) + pending.map(inviteRow).join("");
+  if (S.f.invites !== "pending" && expired.length) h += section("Expired", expired.length) + expired.map(inviteRow).join("");
+  if (!all.length) h += `<div class="empty">No invitation here</div>`;
+  return h;
+}
+function inviteRow(i) {
+  const where = i.team.project ? `${i.team.name} · ${i.team.project}` : "administrators";
+  return `<div class="row compact"><span class="lead">${ic("mail")}</span><span class="text"><span class="title">${i.mail}</span><span class="sup">${where} · by ${i.by}</span></span>
+    <span class="status ${i.days ? "amber" : ""}"><i></i>${i.days ? i.days + " d" : "Expired"}</span></div>`;
+}
+
+// Administrators: who may manage what the active Project reaches: the Organization's administrators, who hold
+// administrator on every node, and the team-leads of the Projects in reach (ADR 0040).
+function admins() {
+  const org = TEAMS.find((t) => !t.project).members.map(([u, pos]) => ({ u, what: "administrator", where: "getnereus", pos, kind: "org" }));
+  const by = new Map();
+  for (const p of scope()) for (const t of teamsOf(p.name)) for (const [u, pos] of t.members) if (pos === "tech-lead") by.set(u, [...(by.get(u) || []), t.name]);
+  const leads = [...by].map(([u, ts]) => ({ u, what: "team-lead", where: ts.join(", "), kind: "lead" }));
+  return [...org, ...leads];
+}
+function adminsTab() {
+  const all = admins();
+  const org = all.filter((a) => a.kind === "org"), leads = all.filter((a) => a.kind === "lead");
+  let h = scopeLine("Who administers") + search("Filter people");
+  h += chips("admins", [["all", "All", all.length], ["org", "Organization", org.length], ["lead", "Team leads", leads.length]]);
+  if (S.f.admins !== "lead") h += section("Organization administrators", org.length) + org.map(adminRow).join("");
+  if (S.f.admins !== "org" && leads.length) h += section("Team leads", leads.length) + leads.map(adminRow).join("");
+  return h;
+}
+function adminRow(a) {
+  return `<div class="row compact"><span class="lead round">${a.u}</span><span class="text"><span class="title">${a.u}${a.u === ME ? " (you)" : ""}${a.pos ? `<span class="chip">${a.pos}</span>` : ""}</span><span class="sup">${a.what} · ${a.where}</span></span><span class="trail icon-btn">${ic("more")}</span></div>`;
+}
+
+function teamView() {
+  const [proj, name] = S.team.split("/");
+  const t = TEAMS.find((x) => x.name === name && (x.project || "") === proj);
+  let h = topBar(name, "closeTeam") + context();
+  h += `<div class="note">Bound to <b>${t.role}</b> on ${proj ? `Project <b>${pathOf(byName(proj)).join(" › ")}</b>; its <b>tech-lead</b> holds <b>team-lead</b>` : "the Organization"}.</div>`;
+  h += section("Members", t.members.length) + t.members.map(([u, pos]) => `<div class="row compact"><span class="lead round">${u}</span><span class="text"><span class="title">${u}${pos ? `<span class="chip">${pos}</span>` : ""}</span><span class="sup">member</span></span><span class="trail icon-btn">${ic("more")}</span></div>`).join("");
+  if (t.invites.length) h += section("Invitations", t.invites.length) + t.invites.map(([mail, days, by]) => inviteRow({ mail, days, by, team: t })).join("");
+  return h + `<div class="spacer"></div><button class="fab">${ic("mail")}Invite</button>`;
+}
+
+// The picker of the active Project: v2's sheet, drilling down the tree.
+function sheet() {
+  const at = S.sheetAt ? byName(S.sheetAt) : null;
+  const list = at ? kids(at.name) : roots();
+  let h = `<div class="scrim" data-act="closeSheet"></div><section class="sheet" role="dialog" aria-label="Active Project"><div class="handle"></div>
+    <div class="sheet-top">${at ? `<button class="icon-btn" data-act="sheetAt" data-id="${at.parent || ""}" aria-label="Up">${ic("back")}</button>` : ""}<h2>${at ? pathOf(at).join(" › ") : "Active Project"}</h2><button class="icon-btn" data-act="closeSheet" aria-label="Close">${ic("close")}</button></div>`;
+  h += at ? pickRow(at, "This Project", true) : `<div class="pick"><button data-act="use" data-id=""><span class="radio ${S.proj ? "" : "on"}"></span><span class="text"><span class="title">All Projects</span><span class="sup">the whole of getnereus</span></span></button></div>`;
+  h += list.map((p) => pickRow(p)).join("");
+  return h + `</section>`;
+}
+function pickRow(p, label, self) {
+  const n = kids(p.name).length;
+  return `<div class="pick ${hue(p)}"><button data-act="use" data-id="${p.name}"><span class="radio ${S.proj === p.name ? "on" : ""}"></span>${mono(p, true)}<span class="text"><span class="title">${label || p.name}</span><span class="sup">${plural(teamsOf(p.name).length, "team")}${n ? " · " + plural(below(p.name).length, "sub-project") : ""}</span></span></button>
+    ${n && !self ? `<button class="drill" data-act="sheetAt" data-id="${p.name}" aria-label="Open ${p.name}">${ic("right")}</button>` : ""}</div>`;
+}
+
+function render() {
+  let h;
+  if (S.team) h = teamView();
+  else {
+    h = topBar("Organization", null) + context() + tabs();
+    h += { projects: projectsTab, teams: teamsTab, invites: invitesTab, admins: adminsTab }[S.tab]();
+    h += `<div class="spacer"></div>`;
+    const fab = { projects: S.proj ? "New sub-project" : "New Project", teams: "New team", invites: "Invite", admins: "Add administrator" }[S.tab];
+    h += `<button class="fab">${ic(S.tab === "invites" ? "mail" : "add")}${fab}</button>`;
+  }
+  if (S.sheet) h += sheet();
+  if (S.orgSheet) h += orgSheet();
+  if (S.snack) h += `<div class="snack" role="status">${S.snack}</div>`;
+  document.getElementById("app").innerHTML = h;
+  const c = document.querySelector(".crumb");
+  if (c) c.scrollLeft = c.scrollWidth;
+}
+let timer;
+function snack(m) { S.snack = m; clearTimeout(timer); timer = setTimeout(() => { S.snack = ""; render(); }, 3000); }
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const id = el.dataset.id;
+  switch (el.dataset.act) {
+    case "tab": S.tab = id; break;
+    case "use": S.proj = id || null; S.sheet = false; S.team = null; snack(id ? `${id} is now the active Project` : "No active Project: the whole Organization"); break;
+    case "up": S.proj = here().parent; break;
+    case "team": S.team = id; break;
+    case "closeTeam": S.team = null; break;
+    case "sheet": S.sheet = true; S.sheetAt = S.proj ? here().parent : null; break;
+    case "sheetAt": S.sheetAt = id || null; break;
+    case "closeSheet": S.sheet = false; S.orgSheet = false; break;
+    case "orgSheet": S.orgSheet = true; break;
+    case "org": S.orgSheet = false; if (id !== "getnereus") snack(`${id}: not in this mockup`); break;
+    case "f": S.f[el.dataset.key] = id; break;
+    case "theme": {
+      const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      r.dataset.theme = dark ? "light" : "dark"; break;
+    }
+  }
+  render();
+});
+render();
+</script>
+</body>
+</html>

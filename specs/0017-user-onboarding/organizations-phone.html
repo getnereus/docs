@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Organizations Mockup</title>
+<style>
+:root {
+  --md-sys-color-primary: #4CDADA;
+  --md-sys-color-on-primary: #003737;
+  --md-sys-color-primary-container: #004F4F;
+  --md-sys-color-on-primary-container: #6FF7F6;
+  --md-sys-color-secondary-container: #324B4B;
+  --md-sys-color-on-secondary-container: #CCE8E7;
+  --md-sys-color-surface: #0E1514;
+  --md-sys-color-on-surface: #DDE4E3;
+  --md-sys-color-on-surface-variant: #BEC9C8;
+  --md-sys-color-surface-container-lowest: #090F0F;
+  --md-sys-color-surface-container-low: #161D1C;
+  --md-sys-color-surface-container: #1A2121;
+  --md-sys-color-surface-container-high: #252B2B;
+  --md-sys-color-surface-container-highest: #2F3636;
+  --md-sys-color-outline: #889392;
+  --md-sys-color-outline-variant: #3F4948;
+  --ok: #7ee787;
+  --amber: #e5c07b;
+  --note: #2b2410;
+  --on-note: #f3dfae;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --md-sys-color-primary: #006A6A;
+    --md-sys-color-on-primary: #FFFFFF;
+    --md-sys-color-primary-container: #6FF7F6;
+    --md-sys-color-on-primary-container: #002020;
+    --md-sys-color-secondary-container: #CCE8E7;
+    --md-sys-color-on-secondary-container: #051F1F;
+    --md-sys-color-surface: #F4FBFA;
+    --md-sys-color-on-surface: #161D1D;
+    --md-sys-color-on-surface-variant: #3F4948;
+    --md-sys-color-surface-container-lowest: #FFFFFF;
+    --md-sys-color-surface-container-low: #EFF5F4;
+    --md-sys-color-surface-container: #E9EFEE;
+    --md-sys-color-surface-container-high: #E3E9E9;
+    --md-sys-color-surface-container-highest: #DDE4E3;
+    --md-sys-color-outline: #6F7979;
+    --md-sys-color-outline-variant: #BEC9C8;
+    --ok: #1a7f37;
+    --amber: #8a5a00;
+    --note: #fff4d6;
+    --on-note: #5a4200;
+  }
+}
+:root[data-theme="light"] {
+  --md-sys-color-primary: #006A6A;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #6FF7F6;
+  --md-sys-color-on-primary-container: #002020;
+  --md-sys-color-secondary-container: #CCE8E7;
+  --md-sys-color-on-secondary-container: #051F1F;
+  --md-sys-color-surface: #F4FBFA;
+  --md-sys-color-on-surface: #161D1D;
+  --md-sys-color-on-surface-variant: #3F4948;
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-surface-container-low: #EFF5F4;
+  --md-sys-color-surface-container: #E9EFEE;
+  --md-sys-color-surface-container-high: #E3E9E9;
+  --md-sys-color-surface-container-highest: #DDE4E3;
+  --md-sys-color-outline: #6F7979;
+  --md-sys-color-outline-variant: #BEC9C8;
+  --ok: #1a7f37;
+  --amber: #8a5a00;
+  --note: #fff4d6;
+  --on-note: #5a4200;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.phone {
+  position: relative; max-width: 430px; min-height: 100vh; margin: 0 auto;
+  background: var(--md-sys-color-surface); overflow: hidden;
+}
+@media (min-width: 600px) {
+  body { padding: 24px 0; }
+  .phone { min-height: 860px; height: 860px; border-radius: 28px; border: 1px solid var(--md-sys-color-outline-variant); overflow-y: auto; }
+}
+.top { display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 8px; border-bottom: 1px solid var(--md-sys-color-outline-variant); position: sticky; top: 0; background: var(--md-sys-color-surface); z-index: 5; }
+.top h1 { flex: 1; min-width: 0; margin: 0 0 0 4px; font-size: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
+.icon-btn:active { background: var(--md-sys-color-surface-container-high); }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--md-sys-color-surface-container-highest); display: grid; place-items: center; font-size: 15px; font-weight: 600; margin: 0 4px; }
+.context { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.switch { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px 0 12px; border-radius: 20px; border: 1px solid var(--md-sys-color-outline-variant); font-weight: 600; min-width: 0; }
+.switch .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; }
+.switch span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.switch svg { width: 20px; height: 20px; }
+.context .meta { flex: 1; min-width: 0; color: var(--md-sys-color-on-surface-variant); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumbs { padding: 10px 16px; font-size: 14px; color: var(--md-sys-color-on-surface-variant); border-bottom: 1px solid var(--md-sys-color-outline-variant); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.crumbs button { color: var(--md-sys-color-primary); min-height: 32px; }
+.tabs { display: flex; border-bottom: 1px solid var(--md-sys-color-outline-variant); padding: 0 8px; }
+.tab { flex: 0 1 auto; min-width: 0; height: 48px; padding: 0 12px; position: relative; color: var(--md-sys-color-on-surface-variant); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab[aria-selected="true"] { color: var(--md-sys-color-primary); }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--md-sys-color-primary); }
+.section { padding: 16px 16px 4px; font-size: 14px; color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 8px 8px 8px 16px; text-align: left; }
+.row.sub { padding-left: 48px; }
+.row:active { background: var(--md-sys-color-surface-container); }
+.row .lead { width: 48px; height: 48px; border-radius: 14px; background: var(--md-sys-color-surface-container-high); display: grid; place-items: center; flex: none; }
+.row .lead.round { border-radius: 50%; font-weight: 600; font-size: 15px; }
+.row .text { flex: 1; min-width: 0; }
+.row .title { display: block; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sup { display: block; font-size: 14px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .trail { color: var(--md-sys-color-on-surface-variant); display: flex; align-items: center; }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 8px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); margin-left: 6px; vertical-align: 2px; }
+.chip.warn { background: var(--note); color: var(--on-note); }
+.note { margin: 12px 16px; padding: 12px 14px; border-radius: 12px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface-variant); font-size: 14px; }
+.note b { color: var(--md-sys-color-on-surface); }
+.spacer { height: 120px; }
+.fab { position: fixed; right: max(16px, calc(50vw - 215px + 16px)); bottom: 24px; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.35); z-index: 6; }
+.fab.open { z-index: 9; }
+@media (min-width: 600px) { .fab { position: sticky; float: right; margin: -80px 16px 0 0; bottom: 24px; } }
+.fab-menu { position: fixed; right: max(16px, calc(50vw - 215px + 16px)); bottom: 92px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 9; }
+.fab-menu button { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px 0 14px; border-radius: 14px; background: var(--md-sys-color-surface-container-highest); font-weight: 500; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 8; }
+.drawer { position: fixed; top: 0; bottom: 0; left: max(0px, calc(50vw - 215px)); width: min(320px, 85vw); background: var(--md-sys-color-surface-container-low); z-index: 9; padding: 12px; overflow-y: auto; border-radius: 0 16px 16px 0; }
+.drawer .org { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; border-radius: 16px; background: var(--md-sys-color-surface-container-high); text-align: left; margin-bottom: 12px; }
+.drawer .org .text { flex: 1; min-width: 0; }
+.drawer .org small, .drawer .label { display: block; font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
+.drawer .label { padding: 12px 12px 4px; }
+.nav { display: flex; align-items: center; gap: 12px; width: 100%; height: 52px; padding: 0 16px; border-radius: 26px; text-align: left; }
+.nav[aria-current="page"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 600; }
+.sheet { position: fixed; left: max(0px, calc(50vw - 215px)); right: max(0px, calc(50vw - 215px)); bottom: 0; max-height: 85vh; overflow-y: auto; background: var(--md-sys-color-surface-container-low); border-radius: 28px 28px 0 0; z-index: 9; padding: 8px 0 24px; }
+.sheet .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline); margin: 8px auto 12px; }
+.sheet h2 { margin: 0; padding: 0 24px 8px; font-size: 20px; font-weight: 500; }
+.dialog { position: fixed; inset: 0; left: max(0px, calc(50vw - 215px)); right: max(0px, calc(50vw - 215px)); background: var(--md-sys-color-surface); z-index: 10; overflow-y: auto; }
+.dialog .top h1 { font-size: 20px; }
+.text-btn { min-height: 40px; padding: 0 16px; border-radius: 20px; color: var(--md-sys-color-primary); font-weight: 600; }
+.filled { min-height: 40px; padding: 0 20px; border-radius: 20px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600; }
+.filled[disabled] { opacity: .38; }
+.steps { display: flex; gap: 6px; padding: 16px 16px 0; }
+.steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--md-sys-color-surface-container-highest); }
+.steps i.on { background: var(--md-sys-color-primary); }
+.form { padding: 8px 16px; }
+.form h2 { font-size: 22px; font-weight: 500; margin: 12px 0 4px; }
+.form p { margin: 0 0 16px; color: var(--md-sys-color-on-surface-variant); font-size: 15px; }
+.field { display: block; margin: 0 0 16px; }
+.field span { display: block; font-size: 13px; color: var(--md-sys-color-on-surface-variant); margin: 0 0 4px 4px; }
+.field input, .field select { width: 100%; height: 56px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--md-sys-color-outline); background: transparent; color: inherit; font: inherit; }
+.field select option { background: var(--md-sys-color-surface); }
+.field small { display: block; margin: 4px 0 0 16px; font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
+.seg { display: flex; border: 1px solid var(--md-sys-color-outline); border-radius: 20px; overflow: hidden; margin: 0 0 16px; }
+.seg button { flex: 1 1 0; min-width: 0; height: 40px; font-size: 14px; font-weight: 500; }
+.seg button + button { border-left: 1px solid var(--md-sys-color-outline); }
+.seg button[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.share { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.share button { flex: 1 1 0; min-width: 0; min-height: 44px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; font-weight: 500; }
+details.cli { margin: 8px 16px 16px; }
+details.cli summary { min-height: 44px; display: flex; align-items: center; color: var(--md-sys-color-primary); font-weight: 600; cursor: pointer; }
+.term { background: #070b14; border-radius: 10px; overflow: hidden; font: 13px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.term .bar { background: #111827; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 10px; color: #9fb3c8; font-size: 12px; }
+.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.term .bar i:nth-child(2) { background: #febc2e; }
+.term .bar i:nth-child(3) { background: #28c840; margin-right: 6px; }
+.term pre { margin: 0; padding: 10px 12px; color: #9fb3c8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-p { color: #4a9ef4; font-weight: 700; } .t-n { color: #9fb3c8; } .t-g { color: #c3a6ff; } .t-v { color: #fff; font-weight: 700; }
+.t-a { color: #e5c07b; } .t-o { color: #7cc4ff; } .t-c { color: #6b7d91; } .t-ok { color: #7ee787; }
+.snack { position: fixed; left: max(16px, calc(50vw - 215px + 16px)); right: max(16px, calc(50vw - 215px + 16px)); bottom: 96px; padding: 14px 16px; border-radius: 8px; background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); z-index: 11; font-size: 14px; }
+.empty { padding: 32px 24px; text-align: center; color: var(--md-sys-color-on-surface-variant); }
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+<script>
+"use strict";
+const P = {
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  folder: "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
+  group: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+  back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  refresh: "M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  mail: "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z",
+  right: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  org: "M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z",
+  shield: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  desktop: "M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z",
+  cloud: "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z",
+  gear: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+  theme: "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const initials = (n) => n.split(/[-\s]/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
+// The fixture: the signed-in User is ana, administrator of getnereus, developer in acme.
+const D = {
+  me: "ana",
+  canCreateOrg: true,
+  orgs: {
+    getnereus: {
+      role: "administrator",
+      projects: [
+        { name: "nereus", parent: null },
+        { name: "triton", parent: "nereus" },
+        { name: "project-1", parent: null }
+      ],
+      teams: [
+        { name: "administrators", owner: "Organization", node: "getnereus", role: "administrator", members: [["ana", "owner"], ["bruno", ""]], invites: [["carla@example.com", "6 days left"]] },
+        { name: "nereus", owner: "Project", node: "nereus", role: "developer", members: [["ana", "tech-lead"], ["bruno", ""], ["dora", ""]], invites: [] },
+        { name: "docs-writers", owner: "Project", node: "nereus", role: "developer", members: [["dora", "tech-lead"]], invites: [["enzo@example.com", "expired"]] },
+        { name: "triton", owner: "Project", node: "triton", role: "developer", members: [["bruno", "tech-lead"]], invites: [] },
+        { name: "project-1", owner: "Project", node: "project-1", role: "developer", members: [["ana", "tech-lead"]], invites: [] }
+      ]
+    },
+    acme: {
+      role: "developer",
+      projects: [{ name: "payments", parent: null }, { name: "checkout", parent: "payments" }],
+      teams: [
+        { name: "administrators", owner: "Organization", node: "acme", role: "administrator", members: [["fabio", "owner"]], invites: [] },
+        { name: "payments", owner: "Project", node: "payments", role: "developer", members: [["fabio", "tech-lead"], ["ana", ""]], invites: [] },
+        { name: "checkout", owner: "Project", node: "checkout", role: "developer", members: [["gil", "tech-lead"]], invites: [] }
+      ]
+    }
+  }
+};
+
+const S = { org: "getnereus", view: "org", tab: "projects", project: null, team: null, overlay: null, dialog: null, step: 1, form: {}, fab: false, snack: "" };
+const O = () => D.orgs[S.org];
+const isAdmin = () => O().role === "administrator";
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// A terminal in the fixed palette of docs/agent/decks.md, "Commands on screen".
+function term(cwd, lines) {
+  const out = lines.map((l) => {
+    if (l === "") return "";
+    if (l.startsWith("# ")) return `<span class="t-c">${esc(l)}</span>`;
+    if (l.startsWith("✓")) return `<span class="t-ok">${esc(l)}</span>`;
+    if (!l.startsWith("$ ")) return esc(l);
+    const t = l.slice(2).split(" ");
+    const parts = [`<span class="t-p">$ </span><span class="t-n">${t[0]}</span>`];
+    let i = 1;
+    if (t.length > 2) parts.push(`<span class="t-g">${esc(t[i++])}</span>`);
+    parts.push(`<span class="t-v">${esc(t[i++])}</span>`);
+    for (; i < t.length; i++) {
+      const w = t[i];
+      if (w === "\\") parts.push("\\\n   ");
+      else parts.push(w.startsWith("--") ? `<span class="t-o">${esc(w)}</span>` : `<span class="t-a">${esc(w)}</span>`);
+    }
+    return parts.join(" ");
+  }).join("\n");
+  return `<div class="term"><div class="bar"><i></i><i></i><i></i>${esc(cwd)}</div><pre>${out}</pre></div>`;
+}
+const cli = (label, lines) => `<details class="cli"><summary>${label}</summary>${term("~", lines)}</details>`;
+
+function topBar(title, left) {
+  return `<header class="top">${left}<h1>${esc(title)}</h1>
+    <button class="icon-btn" aria-label="Search">${ic("search")}</button>
+    <button class="avatar" data-act="drawer" aria-label="Account">${initials(D.me)}</button></header>`;
+}
+const menuBtn = `<button class="icon-btn" data-act="drawer" aria-label="Menu">${ic("menu")}</button>`;
+const backBtn = `<button class="icon-btn" data-act="back" aria-label="Back">${ic("back")}</button>`;
+
+function contextRow(meta) {
+  return `<div class="context"><button class="switch" data-act="switcher" aria-label="Active Organization ${S.org}, change">
+    <i class="dot"></i><span>${esc(S.org)}</span>${ic("expand")}</button>
+    <span class="meta">${meta}</span>
+    <button class="icon-btn" aria-label="Refresh">${ic("refresh")}</button></div>`;
+}
+
+function row(act, lead, title, sup, trail, cls) {
+  return `<button class="row ${cls || ""}" ${act}>${lead}<span class="text"><span class="title">${title}</span><span class="sup">${sup}</span></span><span class="trail">${trail || ic("right")}</span></button>`;
+}
+const leadIcon = (n) => `<span class="lead">${ic(n)}</span>`;
+const leadPerson = (n) => `<span class="lead round">${initials(n)}</span>`;
+
+function teamsOf(node) { return O().teams.filter((t) => t.node === node); }
+function childrenOf(p) { return O().projects.filter((x) => x.parent === p); }
+
+function projectRows(list) {
+  let h = "";
+  for (const p of list.filter((x) => !x.parent)) {
+    h += projectRow(p, "");
+    for (const c of childrenOf(p.name)) h += projectRow(c, "sub");
+  }
+  return h;
+}
+function projectRow(p, cls) {
+  const t = teamsOf(p.name).length, c = childrenOf(p.name).length;
+  const sup = [plural(t, "team"), c ? plural(c, "sub-project") : "", p.parent ? `under ${p.parent}` : ""].filter(Boolean).join(" · ");
+  return row(`data-act="project" data-id="${p.name}"`, leadIcon("folder"), esc(p.name), sup, "", cls);
+}
+
+function viewOrg() {
+  const o = O();
+  const nTeams = o.teams.length;
+  let h = topBar("Organization", menuBtn);
+  h += contextRow(`${plural(o.projects.length, "Project")} · ${plural(nTeams, "team")}`);
+  const tabs = [["projects", "Projects"], ["teams", "Teams"], ["admins", "Administrators"]];
+  h += `<nav class="tabs" role="tablist">${tabs.map(([id, l]) => `<button class="tab" role="tab" data-act="tab" data-id="${id}" aria-selected="${S.tab === id}">${l}</button>`).join("")}</nav>`;
+  if (S.tab === "projects") {
+    h += `<div class="section">Projects · ${o.projects.length}</div>` + projectRows(o.projects);
+    h += cli("Same on the CLI", [
+      "# The CLI acts on the active Organization, as the portal does",
+      `$ nereus proj list`,
+      "",
+      "# Another Organization for one command",
+      `$ nereus proj list --organization acme`
+    ]);
+  } else if (S.tab === "teams") {
+    const orgTeams = teamsOf(S.org);
+    h += `<div class="section">Organization · ${esc(S.org)}</div>`;
+    h += orgTeams.map(teamRow).join("");
+    for (const p of o.projects) {
+      const ts = teamsOf(p.name);
+      if (!ts.length) continue;
+      h += `<div class="section">Project · ${p.parent ? esc(p.parent) + " › " : ""}${esc(p.name)}</div>` + ts.map(teamRow).join("");
+    }
+  } else {
+    const a = o.teams.find((t) => t.name === "administrators");
+    h += `<div class="note"><b>Administrators</b> are the members of the team <b>administrators</b>: they act on ${esc(S.org)} and everything under it, and nothing else.</div>`;
+    h += `<div class="section">Members · ${a.members.length}</div>` + a.members.map(([u, pos]) => memberRow(u, pos)).join("");
+    if (a.invites.length) h += `<div class="section">Invitations · ${a.invites.length}</div>` + a.invites.map(inviteRow).join("");
+  }
+  h += `<div class="spacer"></div>`;
+  if (isAdmin()) {
+    const fab = { projects: ["newProject", "New Project"], teams: ["newTeam", "New team"], admins: ["inviteAdmin", "Invite administrator"] }[S.tab];
+    h += `<button class="fab" data-act="${fab[0]}">${ic("add")}${fab[1]}</button>`;
+  } else {
+    h += `<div class="note">You are a <b>developer</b> in ${esc(S.org)}: only its administrators create Projects and teams here.</div>`;
+  }
+  return h;
+}
+function teamRow(t) {
+  const sup = `${plural(t.members.length, "member")} · role ${t.role}` + (t.invites.length ? ` · ${plural(t.invites.length, "invitation")}` : "");
+  return row(`data-act="team" data-id="${t.node}/${t.name}"`, leadIcon(t.name === "administrators" ? "shield" : "group"), esc(t.name), sup);
+}
+function memberRow(u, pos) {
+  return row("", leadPerson(u), esc(u) + (u === D.me ? " (you)" : "") + (pos ? `<span class="chip">${esc(pos)}</span>` : ""), pos === "owner" ? "created the Organization" : "member", ic("more"));
+}
+function inviteRow([mail, left]) {
+  const chip = left === "expired" ? `<span class="chip warn">expired</span>` : "";
+  return row("", leadIcon("mail"), esc(mail) + chip, left === "expired" ? "send again for a new link" : `pending · ${left}`, ic("more"));
+}
+
+function viewProject() {
+  const p = O().projects.find((x) => x.name === S.project);
+  let h = topBar(p.name, backBtn);
+  h += `<div class="crumbs"><button data-act="home">${esc(S.org)}</button>›${p.parent ? `<button data-act="project" data-id="${p.parent}">${esc(p.parent)}</button>›` : ""}<span>${esc(p.name)}</span></div>`;
+  const ts = teamsOf(p.name), cs = childrenOf(p.name);
+  h += `<div class="section">Teams · ${ts.length}</div>` + ts.map(teamRow).join("");
+  h += `<div class="section">Sub-projects · ${cs.length}</div>`;
+  h += cs.length ? cs.map((c) => projectRow(c, "")).join("") : `<div class="empty">No sub-project yet</div>`;
+  h += cli("Same on the CLI", [
+    `# The teams of ${p.name}`,
+    `$ nereus teams list --project ${p.name}`,
+    "",
+    "# A second team in this Project",
+    `$ nereus teams create ${p.name}-oncall --project ${p.name}`
+  ]);
+  h += `<div class="spacer"></div>`;
+  if (isAdmin()) {
+    if (S.fab) h += `<div class="scrim" data-act="fab"></div><div class="fab-menu">
+      <button data-act="newTeam" data-id="${p.name}">${ic("group")}New team</button>
+      <button data-act="newProject" data-id="${p.name}">${ic("folder")}New sub-project</button></div>`;
+    h += `<button class="fab${S.fab ? " open" : ""}" data-act="fab" aria-expanded="${S.fab}">${ic(S.fab ? "close" : "add")}${S.fab ? "Close" : "New"}</button>`;
+  }
+  return h;
+}
+
+function viewTeam() {
+  const [node, name] = S.team.split("/");
+  const t = O().teams.find((x) => x.node === node && x.name === name);
+  let h = topBar(t.name, backBtn);
+  h += `<div class="crumbs"><button data-act="home">${esc(S.org)}</button>›${t.owner === "Project" ? `<button data-act="project" data-id="${node}">${esc(node)}</button>›` : ""}<span>team ${esc(t.name)}</span></div>`;
+  h += `<div class="note">Bound to the role <b>${t.role}</b> on ${t.owner} <b>${esc(node)}</b>${t.owner === "Project" ? "; its <b>tech-lead</b> holds <b>team-lead</b>" : ""}. Joining the team grants it; leaving takes it away.</div>`;
+  h += `<div class="section">Members · ${t.members.length}</div>` + t.members.map(([u, pos]) => memberRow(u, pos)).join("");
+  if (t.invites.length) h += `<div class="section">Invitations · ${t.invites.length}</div>` + t.invites.map(inviteRow).join("");
+  h += cli("Same on the CLI", [
+    `# Invite a person into ${t.name}`,
+    `$ nereus invitation create --team ${t.name} --${t.owner === "Project" ? "project " + node : "organization " + node}`
+  ]);
+  h += `<div class="spacer"></div>`;
+  if (isAdmin()) h += `<button class="fab" data-act="invite" data-id="${t.name}">${ic("mail")}Invite</button>`;
+  return h;
+}
+
+function viewPresentations() {
+  let h = topBar("Presentations", menuBtn);
+  h += contextRow("Sessions of this Organization");
+  h += `<nav class="tabs"><button class="tab" aria-selected="true">Sessions</button><button class="tab">Decks</button><button class="tab">Staff</button></nav>`;
+  h += `<div class="note">Every screen shows the active Organization in the same place and lists only what belongs to it. Change it here or in the menu: the whole portal follows.</div>`;
+  const s = S.org === "getnereus" ? [["developer-control-1", "developer-control · 30 min"], ["idp-direction-1", "idp-direction · 10 min"], ["storytelling-talk", "storytelling · 5 min"]] : [];
+  h += `<div class="section">Ended · ${s.length}</div>`;
+  h += s.length ? s.map(([a, b]) => row("", leadIcon("desktop"), a, b, "Ended")).join("") : `<div class="empty">No session in ${esc(S.org)} yet</div>`;
+  return h;
+}
+
+function drawer() {
+  const items = [["org", "Organization", "org"], ["env", "Environments", "cloud"], ["presentations", "Presentations", "desktop"], ["settings", "Settings", "gear"]];
+  return `<div class="scrim" data-act="close"></div><aside class="drawer">
+    <button class="org" data-act="switcher">${leadIcon("org")}<span class="text"><small>Active Organization</small><b>${esc(S.org)}</b><small>you are ${O().role}</small></span>${ic("expand")}</button>
+    ${items.map(([id, l, i]) => `<button class="nav" data-act="nav" data-id="${id}" ${S.view === id ? 'aria-current="page"' : ""}>${ic(i)}${l}</button>`).join("")}
+    <span class="label">Mockup</span>
+    <button class="nav" data-act="theme">${ic("theme")}Switch theme</button>
+    <button class="nav" data-act="toggleCreate">${ic("shield")}${D.canCreateOrg ? "Without" : "With"} the right to create Organizations</button>
+  </aside>`;
+}
+
+function switcher() {
+  const names = Object.keys(D.orgs);
+  let h = `<div class="scrim" data-act="close"></div><section class="sheet" role="dialog" aria-label="Organizations"><div class="handle"></div><h2>Organizations</h2>`;
+  for (const n of names) {
+    const o = D.orgs[n];
+    h += row(`data-act="pick" data-id="${n}"`, leadIcon("org"), esc(n), `${plural(o.projects.length, "Project")} · you are ${o.role}`, n === S.org ? ic("check") : " ");
+  }
+  if (D.canCreateOrg) h += row(`data-act="newOrg"`, leadIcon("add"), "New Organization", "you become its administrator", " ");
+  else h += `<div class="note">To create an Organization, ask an administrator of this instance for the role <b>organization-creator</b>. Your User name is <b>${D.me}</b>.</div>`;
+  h += cli("Same on the CLI", [
+    "# The Organizations you belong to; * marks the active one",
+    "$ nereus org list",
+    "",
+    "# Change the active Organization (proposed, #1942)",
+    "$ nereus org use acme",
+    "✓ acme is now the active Organization"
+  ]);
+  return h + `</section>`;
+}
+
+const steps = (n, of) => `<div class="steps">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`;
+function dialogShell(title, action, body) {
+  return `<section class="dialog" role="dialog" aria-label="${esc(title)}"><header class="top">
+    <button class="icon-btn" data-act="close" aria-label="Close">${ic("close")}</button><h1>${esc(title)}</h1>
+    <button class="filled" data-act="${action[0]}">${action[1]}</button></header>${body}</section>`;
+}
+const field = (label, id, val, hint) => `<label class="field"><span>${label}</span><input data-f="${id}" value="${esc(val || "")}" autocomplete="off">${hint ? `<small>${hint}</small>` : ""}</label>`;
+function select(label, id, opts, val) {
+  return `<label class="field"><span>${label}</span><select data-f="${id}">${opts.map((o) => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
+}
+const inviteBlock = (who) => `
+  <div class="seg" role="group"><button aria-pressed="true">By e-mail</button><button aria-pressed="false">By User name</button></div>
+  ${field("E-mail", "mail", "", `${who} signs in with this e-mail to accept`)}
+  <div class="share"><button>Share link</button><button>QR code</button><button>Copy link</button></div>`;
+
+function dialog() {
+  const f = S.form;
+  if (S.dialog === "newOrg") {
+    const last = S.step === 3;
+    let b = steps(S.step, 3) + `<div class="form">`;
+    if (S.step === 1) b += `<h2>Name the Organization</h2><p>It holds people, permissions and isolation. You become a member of its team <b>administrators</b>.</p>` + field("Organization name", "org", f.org || "acme-labs", "Lowercase letters, digits and hyphens; unique on this instance");
+    if (S.step === 2) b += `<h2>Its first Project</h2><p>A Project gets a team of its own name, bound to <b>developer</b>; you join it as <b>tech-lead</b>.</p>` + field("Project name", "proj", f.proj || "website");
+    if (S.step === 3) b += `<h2>Invite teammates</h2><p>Optional: they join the team <b>${esc(f.proj || "website")}</b>. You can invite later too.</p>` + inviteBlock("The person");
+    b += `</div>` + cli("Same on the CLI", [
+      "# The Organization, its first Project and their teams in one command",
+      `$ nereus org create ${f.org || "acme-labs"} --project ${f.proj || "website"}`,
+      `✓ tenancy/organizations/${f.org || "acme-labs"} created, you administer it`,
+      `✓ ${f.org || "acme-labs"} is now the active Organization`
+    ]);
+    return dialogShell("New Organization", [last ? "createOrg" : "next", last ? "Create" : "Next"], b);
+  }
+  if (S.dialog === "newProject") {
+    const parents = ["(none: under " + S.org + ")", ...O().projects.map((p) => p.name)];
+    const b = `<div class="form"><h2>New Project</h2><p>In <b>${esc(S.org)}</b>. Its team takes its name; you join it as <b>tech-lead</b>.</p>
+      ${field("Project name", "proj", "", "")}${select("Parent", "parent", parents, f.parent || parents[0])}</div>` +
+      cli("Same on the CLI", ["# A Project in the active Organization", "$ nereus proj create checkout", "", "# A sub-project", "$ nereus proj create checkout --parent nereus"]);
+    return dialogShell("New Project", ["save", "Create"], b);
+  }
+  if (S.dialog === "newTeam") {
+    const b = `<div class="form"><h2>New team</h2><p>A team sits on one Project and does not nest. Its members get the role you bind to it there.</p>
+      ${field("Team name", "team", "", "")}${select("Project", "proj", O().projects.map((p) => p.name), f.proj)}${select("Role on the Project", "role", ["developer", "viewer", "team-lead"], "developer")}</div>` +
+      cli("Same on the CLI", ["# A team in a Project of the active Organization", `$ nereus teams create oncall --project ${f.proj || "nereus"}`]);
+    return dialogShell("New team", ["save", "Create"], b);
+  }
+  if (S.dialog === "inviteAdmin" || S.dialog === "invite") {
+    const team = S.dialog === "inviteAdmin" ? "administrators" : f.team;
+    const b = `<div class="form"><h2>Invite to ${esc(team)}</h2><p>${team === "administrators" ? `An administrator acts on all of <b>${esc(S.org)}</b>.` : "The link works once and expires in 7 days."}</p>${inviteBlock("They")}</div>` +
+      cli("Same on the CLI", [`# Invite into ${team}`, `$ nereus invitation create --team ${team} --${team === "administrators" ? "organization " + S.org : "project " + f.proj}`]);
+    return dialogShell(team === "administrators" ? "Invite administrator" : "Invite", ["save", "Send"], b);
+  }
+  return "";
+}
+
+function render() {
+  const v = S.view === "org" ? viewOrg() : S.view === "project" ? viewProject() : S.view === "team" ? viewTeam() : S.view === "presentations" ? viewPresentations() : viewStub();
+  let h = v;
+  if (S.overlay === "drawer") h += drawer();
+  if (S.overlay === "switcher") h += switcher();
+  if (S.dialog) h += dialog();
+  if (S.snack) h += `<div class="snack" role="status">${esc(S.snack)}</div>`;
+  document.getElementById("app").innerHTML = h;
+}
+function viewStub() {
+  const t = { env: "Environments", settings: "Settings" }[S.view];
+  return topBar(t, menuBtn) + contextRow(`${t} of this Organization`) + `<div class="empty">Not part of this mockup</div>`;
+}
+
+let snackTimer;
+function snack(msg) { S.snack = msg; clearTimeout(snackTimer); snackTimer = setTimeout(() => { S.snack = ""; render(); }, 3500); }
+const stack = [];
+function go(view, patch) { stack.push({ view: S.view, project: S.project, team: S.team }); Object.assign(S, { view, overlay: null, fab: false }, patch); }
+
+document.addEventListener("input", (e) => { const k = e.target.dataset && e.target.dataset.f; if (k) S.form[k] = e.target.value; });
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  switch (a) {
+    case "drawer": S.overlay = "drawer"; break;
+    case "switcher": S.overlay = "switcher"; break;
+    case "close": S.overlay = null; S.dialog = null; break;
+    case "pick": S.org = id; S.overlay = null; S.view = S.view === "presentations" ? "presentations" : "org"; S.tab = "projects"; stack.length = 0; snack(`${id} is now the active Organization`); break;
+    case "tab": S.tab = id; break;
+    case "nav": S.overlay = null; S.view = id; stack.length = 0; break;
+    case "home": go("org", {}); break;
+    case "project": go("project", { project: id }); break;
+    case "team": go("team", { team: id }); break;
+    case "back": Object.assign(S, stack.pop() || { view: "org" }); S.fab = false; break;
+    case "fab": S.fab = !S.fab; break;
+    case "newOrg": S.overlay = null; S.dialog = "newOrg"; S.step = 1; S.form = {}; break;
+    case "next": S.step++; break;
+    case "createOrg": {
+      const n = S.form.org || "acme-labs", p = S.form.proj || "website";
+      D.orgs[n] = { role: "administrator", projects: [{ name: p, parent: null }], teams: [
+        { name: "administrators", owner: "Organization", node: n, role: "administrator", members: [[D.me, "owner"]], invites: [] },
+        { name: p, owner: "Project", node: p, role: "developer", members: [[D.me, "tech-lead"]], invites: [] }] };
+      Object.assign(S, { org: n, dialog: null, view: "org", tab: "projects" }); stack.length = 0;
+      snack(`${n} created; it is now the active Organization`); break;
+    }
+    case "newProject": S.fab = false; S.dialog = "newProject"; S.form = { parent: id }; break;
+    case "newTeam": S.fab = false; S.dialog = "newTeam"; S.form = { proj: id || (O().projects[0] || {}).name }; break;
+    case "inviteAdmin": S.dialog = "inviteAdmin"; S.form = {}; break;
+    case "invite": S.dialog = "invite"; S.form = { team: id, proj: S.team.split("/")[0] }; break;
+    case "save": snack(S.dialog === "newProject" ? "Project created" : S.dialog === "newTeam" ? "Team created" : "Invitation sent"); S.dialog = null; break;
+    case "theme": {
+      const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      r.dataset.theme = dark ? "light" : "dark"; break;
+    }
+    case "toggleCreate": D.canCreateOrg = !D.canCreateOrg; S.overlay = "switcher"; break;
+  }
+  render();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { S.overlay = null; S.dialog = null; S.fab = false; render(); } });
+render();
+</script>
+</body>
+</html>
