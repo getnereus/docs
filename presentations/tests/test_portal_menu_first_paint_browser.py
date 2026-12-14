@@ -128,3 +128,78 @@ def test_the_menu_still_shows_when_the_screens_do_not_load(portal_page):
   page = opened([], api={"/v1/screens": (503, {"error": {"code": 503, "message": "cannot read the screens"}})})
   expect(page.locator("#tabs")).to_be_visible()
   assert page.locator("#tabs [data-tab]").count() == 1
+
+
+# Five destinations before the Environments' first answer (Status, Organizations and three reefs), six after it.
+MEMBER = {**navigation.ANA, "organizations": [{"id": "acme", "name": "Acme"}]}
+
+
+@pytest.mark.parametrize("remembered", ["bar", "drawer"])
+def test_on_a_phone_the_bar_never_shows_while_the_environments_are_on_their_way(portal_page, remembered):
+  """The owner's phone, the portal installed (2026-12-14): the count chose the bar from the five destinations it knew, the
+  bar showed for the whole of the Environments' first read, then the sixth destination turned it into the drawer, which slid
+  away in sight. The mode waits for that answer, and so does the menu: on a phone with six destinations the bar is never
+  seen, whatever the last visit kept, and the drawer never crosses the screen."""
+  opened, expect = portal_page
+
+  def late(page):
+    page.stand.delays["/v1/environment/environments"] = 1.5
+
+  page = opened(FEW_REEFS, width=412, height=900, touch=True, person=MEMBER, api=navigation.ENVIRONMENTS,
+                script=RECORDER + REMEMBER % remembered, before=late)
+  page.locator('#tabs [data-tab="environments"]').wait_for(state="attached")
+  page.locator("#tabs[data-ready]").wait_for(state="attached")
+  navigation.settled(page, lambda box: box["x"] + box["width"] <= 0)
+  found = page.evaluate("window.__menu")
+  # The Environments were slow: many frames knew five destinations only.
+  assert len([frame for frame in found if frame["there"] and frame["tabs"] == 5]) > 20
+  assert [frame for frame in found if frame["seen"] and frame["nav"] == "bar"] == []
+  assert [frame for frame in found if frame["seen"] and frame["x"] + frame["width"] > 0] == []
+  assert {(frame["nav"], frame["tabs"]) for frame in found if frame["seen"]} == {("drawer", 6)}
+  expect(page.locator("html")).to_have_attribute("data-nav", "drawer")
+
+
+def test_from_600_px_the_menu_shows_without_waiting_for_the_environments(portal_page):
+  """At the side the menu's place never depends on the count: a slow Environments' first read keeps it away for no frame
+  past the screens', and their destination joins it when the answer comes."""
+  opened, expect = portal_page
+
+  def late(page):
+    page.stand.delays["/v1/environment/environments"] = 2.5
+
+  page = opened(FEW_REEFS, width=768, height=900, person=MEMBER, api=navigation.ENVIRONMENTS, script=RECORDER, before=late)
+  page.locator('#tabs [data-tab="environments"]').wait_for(state="attached")
+  found = page.evaluate("window.__menu")
+  # Seen with the five destinations known before the answer, for many frames.
+  assert len([frame for frame in found if frame["seen"] and frame["tabs"] == 5]) > 20
+
+
+def test_on_a_phone_an_environments_answer_that_never_comes_keeps_no_menu_away(portal_page):
+  """The wait for the Environments' first answer has a deadline: past it, a phone's menu shows with what it knows."""
+  opened, expect = portal_page
+
+  def stalled(page):
+    page.stand.delays["/v1/environment/environments"] = 6
+
+  page = opened(FEW_REEFS, width=412, height=900, touch=True, person=MEMBER, api=navigation.ENVIRONMENTS,
+                script=RECORDER, before=stalled)
+  page.locator("#tabs[data-ready]").wait_for(state="attached", timeout=5000)
+  expect(page.locator('#tabs [data-tab="environments"]')).to_have_count(0)
+  expect(page.locator("#tabs")).to_be_visible()
+
+
+def test_on_a_phone_the_menu_waits_for_the_environments_never_for_their_signals(portal_page):
+  """The Environments answer at once and one Environment's health is slow: a phone's menu shows with the whole count well
+  before the wait's 3 s deadline, as the drawer, never the bar of five destinations."""
+  opened, expect = portal_page
+  signals = "/v1/environment/environments/shop-dev/signals"
+
+  def slow_signals(page):
+    page.stand.delays[signals] = 6
+
+  page = opened(FEW_REEFS, width=412, height=900, touch=True, person=MEMBER,
+                api={**navigation.ENVIRONMENTS, signals: (200, {})}, script=RECORDER + REMEMBER % "bar", before=slow_signals)
+  page.locator("#tabs[data-ready]").wait_for(state="attached", timeout=2500)
+  found = page.evaluate("window.__menu")
+  assert [frame for frame in found if frame["seen"] and frame["nav"] == "bar"] == []
+  expect(page.locator("html")).to_have_attribute("data-nav", "drawer")

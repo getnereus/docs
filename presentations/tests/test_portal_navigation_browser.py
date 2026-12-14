@@ -114,6 +114,8 @@ class Stand:
     self.details = dict(detail or {})
     # The Environments (#2304): GET /v1/environment/environments and /v1/environment/workloads, by path; 404 without.
     self.api = dict(api or {})
+    # A path of the api answered late, in seconds, by path (the Environments' first read on a slow phone, a test's before).
+    self.delays = {}
     self.detail_asked = []
     by_module = {f"/reefs/{item['reef']}/ui/{item['module']}": item for item in items}
 
@@ -159,6 +161,7 @@ class Stand:
           self.detail(path)
         elif path in stand.api:
           stand.asked.append(path)
+          time.sleep(stand.delays.get(path, 0))
           code, body = stand.api[path]
           self.secure(code, "application/json", json.dumps(body).encode())
         elif path == "/v1/screens":
