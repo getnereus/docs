@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import threading
+import time
 
 import pytest
 
@@ -39,6 +40,9 @@ NOW = "2026-11-24T14:10:00Z"
 # as in the portal's lists.
 CHANNEL = 8
 PIXELS = 4
+# How long a picture may take to settle and match (#2263), and the gap between two shots while it settles.
+SETTLE_SECONDS = 5
+SHOT_GAP_MS = 100
 
 
 def approval(name, created, target, by, phase, decisions=None):
@@ -422,13 +426,39 @@ def keys_in_order(stops, *keys):
   return at
 
 
+def settled_shot(page, deadline):
+  """The screen's picture once two shots in a row are the same, and how many it took; past the deadline, the last shot
+  and None."""
+  previous, shots = None, 0
+  while True:
+    data = page.screenshot(animations="disabled", caret="hide", scale="css")
+    shots += 1
+    if data == previous:
+      return data, shots
+    if time.monotonic() >= deadline:
+      return data, None
+    previous = data
+    page.wait_for_timeout(SHOT_GAP_MS)
+
+
+def changed_pixels(expected, actual):
+  """How many pixels move past CHANNEL on one of their channels, and the mask of them."""
+  from PIL import ImageChops
+
+  # The largest change of the three channels, per pixel; a pixel past CHANNEL is a changed one.
+  channels = ImageChops.difference(expected, actual).split()
+  largest = ImageChops.lighter(ImageChops.lighter(channels[0], channels[1]), channels[2])
+  changed = largest.point(lambda value: 255 if value > CHANNEL else 0)
+  return sum(changed.histogram()[255:]), changed
+
+
 def matches(page, name):
   """Compares the screen with baselines/<name>.png: the same size, and no pixel past CHANNEL on any channel (more than
   PIXELS of them fails). On a failure, <name>.actual.png and <name>.diff.png (the changed pixels in red over the baseline,
   faded) are written next to it. NEREUS_UPDATE_BASELINES=1 writes the baseline instead."""
   import io
 
-  from PIL import Image, ImageChops
+  from PIL import Image
 
   # Settle: every stylesheet a screen links in its shadow root (a picture taken before one loads shows the bare markup,
   # #2954), the web fonts (none today, system-ui), then two frames so the last render is painted.
@@ -440,37 +470,47 @@ def matches(page, name):
   # A phone's picture is also checked for a piece wider than the window or its card (#3037).
   if page.viewport_size["width"] < 600:
     assert_no_overflow(page)
-  data = page.screenshot(animations="disabled", caret="hide", scale="css")
   baseline = BASELINES / f"{name}.png"
   actual_path, diff_path = BASELINES / f"{name}.actual.png", BASELINES / f"{name}.diff.png"
-  actual = Image.open(io.BytesIO(data)).convert("RGB")
+  deadline = time.monotonic() + SETTLE_SECONDS
   if os.environ.get("NEREUS_UPDATE_BASELINES") == "1":
+    data, shots = settled_shot(page, deadline)
+    if not shots:
+      pytest.fail(f"{name}: the screen never settled in {SETTLE_SECONDS}s, so no baseline is written from it")
     BASELINES.mkdir(exist_ok=True)
-    actual.save(baseline, optimize=True)
+    Image.open(io.BytesIO(data)).convert("RGB").save(baseline, optimize=True)
     actual_path.unlink(missing_ok=True)
     diff_path.unlink(missing_ok=True)
     return
   assert baseline.is_file(), f"no baseline {baseline}: run with NEREUS_UPDATE_BASELINES=1 to write it (docs/agent/decks.md)"
   expected = Image.open(baseline).convert("RGB")
-  if expected.size != actual.size:
+  # Two frames are enough on an idle machine, not beside a scene (#2263): a bottom bar drawn late, a pill laid out a pixel
+  # later. The picture is the screen once two shots in a row are the same, and a settled picture that differs from the
+  # baseline is taken again until SETTLE_SECONDS pass: a screen still on its way gets there, a real change still fails.
+  while True:
+    data, shots = settled_shot(page, deadline)
+    actual = Image.open(io.BytesIO(data)).convert("RGB")
+    if expected.size != actual.size:
+      count, changed = None, None
+    else:
+      count, changed = changed_pixels(expected, actual)
+      if count <= PIXELS:
+        actual_path.unlink(missing_ok=True)
+        diff_path.unlink(missing_ok=True)
+        return
+    if time.monotonic() >= deadline:
+      break
+  settled = f"settled after {shots} shots" if shots else f"never settled in {SETTLE_SECONDS}s"
+  if count is None:
     actual.save(actual_path)
-    pytest.fail(f"{name}: the screen is {actual.size}, the baseline {expected.size}; actual: {actual_path}")
-  # The largest change of the three channels, per pixel; a pixel past CHANNEL is a changed one.
-  difference = ImageChops.difference(expected, actual)
-  channels = difference.split()
-  largest = ImageChops.lighter(ImageChops.lighter(channels[0], channels[1]), channels[2])
-  changed = largest.point(lambda value: 255 if value > CHANNEL else 0)
-  count = sum(changed.histogram()[255:])
-  if count <= PIXELS:
-    actual_path.unlink(missing_ok=True)
-    diff_path.unlink(missing_ok=True)
-    return
+    pytest.fail(f"{name}: the screen is {actual.size}, the baseline {expected.size} ({settled}); actual: {actual_path}")
   actual.save(actual_path)
   faded = Image.blend(expected, Image.new("RGB", expected.size, "white"), 0.7)
   faded.paste(Image.new("RGB", expected.size, (255, 0, 0)), mask=changed)
   faded.save(diff_path)
   box = changed.getbbox()
-  pytest.fail(f"{name}: {count} pixels differ from the baseline (more than {CHANNEL}/255 on a channel), within {box}.\n"
+  pytest.fail(f"{name}: {count} pixels differ from the baseline (more than {CHANNEL}/255 on a channel), within {box}, "
+              f"{settled}.\n"
               f"  baseline: {baseline}\n  actual:   {actual_path}\n  diff:     {diff_path}\n"
               "An intended change: NEREUS_UPDATE_BASELINES=1 make deck-test, and say so in the PR (docs/agent/decks.md).")
 

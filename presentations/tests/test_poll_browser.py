@@ -148,6 +148,25 @@ FITS = """() => {
 }"""
 
 
+def drawn_with(page, votes, timeout_ms=5000):
+  """The poll as drawn once its votes are these (#2263): a read taken when the first text shows can still hold an earlier
+  close's votes, or one answer short of the last."""
+  from playwright.sync_api import TimeoutError as Late
+
+  try:
+    page.wait_for_function(VOTES_ARE, arg=votes, timeout=timeout_ms)
+  except Late:
+    pytest.fail(f"the poll never drew the votes {votes} in {timeout_ms} ms: {page.evaluate(SHOWN_VOTES)}")
+  return page.evaluate(DRAWN)
+
+
+# Only the shown options' votes, each read with a null check: a re-render that drops a node for a moment reads as not yet,
+# where an exception would end wait_for_function at once.
+SHOWN_VOTES = """() => [...document.querySelectorAll('.poll[data-poll="pick"] li[data-option]')]
+  .filter((li) => li.getClientRects().length > 0).map((li) => li.querySelector('[data-poll-votes]')?.textContent ?? null)"""
+VOTES_ARE = f"(votes) => ({SHOWN_VOTES})().join('|') === votes.join('|')"
+
+
 def tap(page, option):
   page.locator(f'.poll[data-poll="pick"].poll-answering li[data-option="{option}"]:visible').click()
   page.wait_for_function("() => /sent|enviada/i.test(document.querySelector('#poll-status').textContent)", timeout=5000)
@@ -213,8 +232,7 @@ def test_two_phones_answer_a_poll_the_speaker_opened_and_the_projector_shows_the
       closed = "Closed" if lang == "en" else "Encerrada"
       count = "2 answers" if lang == "en" else "2 respostas"
       for page in [page for page, _ in phones] + [projector]:
-        page.wait_for_function("() => document.querySelector('.poll[data-poll=\"pick\"] [data-poll-votes]').textContent !== ''", timeout=5000)
-        drawn = page.evaluate(DRAWN)
+        drawn = drawn_with(page, ["0", "1", "1"])
         assert drawn["votes"] == ["0", "1", "1"], drawn
         assert [w for w, _ in drawn["bars"]] == ["0", "100", "100"], drawn
         assert [abs(share - int(w)) <= 2 for w, share in drawn["bars"]] == [True] * 3, drawn
@@ -237,8 +255,8 @@ def test_two_phones_answer_a_poll_the_speaker_opened_and_the_projector_shows_the
       tap(phones[1][0], 2)
       assert sorted(stand.answers.values()) == [2, 2], "the device's answer changed, the other stayed"
       speaker.locator("[data-role=close-poll]").click()
-      projector.wait_for_function("() => document.querySelector('.poll[data-poll=\"pick\"] [data-poll-votes]').textContent !== ''", timeout=5000)
-      assert projector.evaluate(DRAWN)["votes"] == ["0", "0", "2"]
+      # The projector still shows the first close's votes (#2263): wait for the second close's, not for any text.
+      drawn_with(projector, ["0", "0", "2"])
 
       assert [errors for _, errors in phones] == [[], []] and speaker_errors == []
       for page in [page for page, _ in phones] + [projector, speaker]:

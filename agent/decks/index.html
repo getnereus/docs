@@ -7747,6 +7747,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#waiting-in-a-browser-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Waiting in a browser test
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check-and-deliver" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8142,6 +8153,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#waiting-in-a-browser-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Waiting in a browser test
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check-and-deliver" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8270,12 +8292,15 @@
 <p>A screen whose look must not drift has a screenshot baseline, compared in <code>make deck-test</code> (#2706, the Approvals screen first).</p>
 <ol>
 <li><strong>What it takes:</strong> <code>tests/test_approvals_baseline_browser.py</code> opens the real screen inside the real portal on a stand-in API with fixed data, at 390 x 844, in light and in dark, with the clock frozen, motion reduced, animations off and the caret hidden. Every screen on the Split has one at 1440 x 900 and at 390 x 844, in light and in dark (#2954), each in a test file of its screen (<code>test_portal_lists_baseline_browser.py</code> for Status and Environments, <code>test_approvals_desktop_browser.py</code>, <code>test_presentations_baseline_browser.py</code>, <code>test_settings_baseline_browser.py</code>, <code>test_profile_baseline_browser.py</code>, <code>test_usage_shell_browser.py</code>). A new screen on the Split gets its own file, with the <code>still_page</code> fixture and <code>matches</code> of the Approvals file, and its line in <code>tests/test_split_baselines.py</code>, which fails until its four PNGs are there.</li>
-<li><strong>How it compares:</strong> pixel by pixel (Pillow) with the PNG committed in <code>docs/presentations/tests/baselines/</code>; any pixel whose colour moves more than 8 of 255 on a channel fails it.</li>
+<li><strong>How it compares:</strong> pixel by pixel (Pillow) with the PNG committed in <code>docs/presentations/tests/baselines/</code>; any pixel whose colour moves more than 8 of 255 on a channel fails it. The picture is a settled one (#2263): <code>matches</code> shoots until two shots in a row are the same, and shoots again while the settled picture differs from the baseline, for up to 5 seconds, so a screen drawn late on a loaded machine (a bottom bar, a pill laid out a pixel later) gets there and a real change still fails; the failure says whether the screen settled.</li>
 <li><strong>A failure:</strong> prints the baseline, the actual image (<code>&lt;name&gt;.actual.png</code>) and a diff image (<code>&lt;name&gt;.diff.png</code>, the changed pixels in red over the faded baseline), both written next to the baseline and ignored by git.</li>
 <li><strong>An intended visual change</strong> updates the baselines in the same PR: run <code>NEREUS_UPDATE_BASELINES=1 make deck-test</code> (or only that test file, with the same variable), look at the new PNGs, commit them and say so in the PR. A new baseline only comes in a PR that says so.</li>
 <li><strong>One machine:</strong> the fonts are the machine's <code>system-ui</code> (the portal loads no web font, and the stand aborts any request to another origin), so a baseline written on another machine or Chrome version can differ: write and compare them on the same machine.</li>
 <li><strong>Each frame drawn whole</strong> (#3277): the browser of the baselines starts with <code>--disable-partial-raster</code> (<code>chromium</code> in <code>tests/test_portal_navigation_browser.py</code>). Without it Chrome repaints only the piece of a tile that changed, and the edge pixels of a shape beside it follow the machine's load: a picture that differs by a few pixels on a busy machine is this, never a reason to raise the tolerance.</li>
 </ol>
+<h2 id="waiting-in-a-browser-test">Waiting in a browser test<a class="headerlink" href="#waiting-in-a-browser-test" title="Permanent link">&para;</a></h2>
+<p>A browser test waits for the page with Playwright's <code>expect()</code> (<code>to_have_count</code>, <code>to_have_text</code>, <code>to_be_visible</code>...) or <code>wait_for_function</code> on the value it expects, and never asserts on a one-shot read (<code>assert page.locator(x).count() == 2</code>), which fails under load when the page has not got there yet (#2263).</p>
+<p><code>make oneshot-ratchet</code> counts those asserts per file against <code>scripts/checks/oneshot-allowlist</code>, which may only shrink. It guards the direct form only: a read stored in a variable and asserted later is not counted, and review catches it.</p>
 <h2 id="check-and-deliver">Check and deliver<a class="headerlink" href="#check-and-deliver" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Render:</strong> <code>make decks</code> re-renders every deck (the CLI reference, the walkthrough decks and the presentations), opens none and stops at the first that fails: run it after a change that crosses the docs, like a rename (#1962). <code>make deck OUTLINE=&lt;name&gt;</code> renders one presentation and opens it, for looking at it.</li>

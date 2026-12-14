@@ -92,11 +92,17 @@ The owner's feedback on the speaker's screen of the presentations Reef (#1712, 2
 A screen whose look must not drift has a screenshot baseline, compared in `make deck-test` (#2706, the Approvals screen first).
 
 1. **What it takes:** `tests/test_approvals_baseline_browser.py` opens the real screen inside the real portal on a stand-in API with fixed data, at 390 x 844, in light and in dark, with the clock frozen, motion reduced, animations off and the caret hidden. Every screen on the Split has one at 1440 x 900 and at 390 x 844, in light and in dark (#2954), each in a test file of its screen (`test_portal_lists_baseline_browser.py` for Status and Environments, `test_approvals_desktop_browser.py`, `test_presentations_baseline_browser.py`, `test_settings_baseline_browser.py`, `test_profile_baseline_browser.py`, `test_usage_shell_browser.py`). A new screen on the Split gets its own file, with the `still_page` fixture and `matches` of the Approvals file, and its line in `tests/test_split_baselines.py`, which fails until its four PNGs are there.
-2. **How it compares:** pixel by pixel (Pillow) with the PNG committed in `docs/presentations/tests/baselines/`; any pixel whose colour moves more than 8 of 255 on a channel fails it.
+2. **How it compares:** pixel by pixel (Pillow) with the PNG committed in `docs/presentations/tests/baselines/`; any pixel whose colour moves more than 8 of 255 on a channel fails it. The picture is a settled one (#2263): `matches` shoots until two shots in a row are the same, and shoots again while the settled picture differs from the baseline, for up to 5 seconds, so a screen drawn late on a loaded machine (a bottom bar, a pill laid out a pixel later) gets there and a real change still fails; the failure says whether the screen settled.
 3. **A failure:** prints the baseline, the actual image (`<name>.actual.png`) and a diff image (`<name>.diff.png`, the changed pixels in red over the faded baseline), both written next to the baseline and ignored by git.
 4. **An intended visual change** updates the baselines in the same PR: run `NEREUS_UPDATE_BASELINES=1 make deck-test` (or only that test file, with the same variable), look at the new PNGs, commit them and say so in the PR. A new baseline only comes in a PR that says so.
 5. **One machine:** the fonts are the machine's `system-ui` (the portal loads no web font, and the stand aborts any request to another origin), so a baseline written on another machine or Chrome version can differ: write and compare them on the same machine.
 6. **Each frame drawn whole** (#3277): the browser of the baselines starts with `--disable-partial-raster` (`chromium` in `tests/test_portal_navigation_browser.py`). Without it Chrome repaints only the piece of a tile that changed, and the edge pixels of a shape beside it follow the machine's load: a picture that differs by a few pixels on a busy machine is this, never a reason to raise the tolerance.
+
+## Waiting in a browser test
+
+A browser test waits for the page with Playwright's `expect()` (`to_have_count`, `to_have_text`, `to_be_visible`...) or `wait_for_function` on the value it expects, and never asserts on a one-shot read (`assert page.locator(x).count() == 2`), which fails under load when the page has not got there yet (#2263).
+
+`make oneshot-ratchet` counts those asserts per file against `scripts/checks/oneshot-allowlist`, which may only shrink. It guards the direct form only: a read stored in a variable and asserted later is not counted, and review catches it.
 
 ## Check and deliver
 
