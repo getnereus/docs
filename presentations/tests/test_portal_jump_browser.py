@@ -1,8 +1,8 @@
 """Search or jump to (#2953, the journey #2942), in the real portal (index.html, app.js, jump.js, app.css) on the stand of
-the navigation tests: the one field in the middle of the top bar, an icon on a phone, which Ctrl K focuses from anywhere
-but a text field. Typing lists what the page already holds (the destinations, the tabs the screens declared, the
-Environments and the Nereids in memory, the settings, and what a mounted screen offers through search(text)), a prefix
-before a substring; the arrows move, Enter opens, Escape closes, and a text nothing has says so. No request goes to the
+the navigation tests: an icon at the end of the top bar's title row at every width (#3323), which opens the field over
+that row, as Ctrl K does from anywhere but a text field. Typing lists what the page already holds (the destinations, the
+tabs the screens declared, the Environments and the Nereids in memory, the settings, and what a mounted screen offers
+through search(text)), a prefix before a substring; the arrows move, Enter opens, Escape closes, and a text nothing has says so. No request goes to the
 API for a search. Skips when there is no browser."""
 import pathlib
 import re
@@ -85,28 +85,34 @@ def chosen(page):
   return page.locator(f"#{active} .jump-option-name").inner_text()
 
 
-def test_the_field_sits_in_the_middle_of_the_top_bar_and_ctrl_k_a_name_and_enter_open_that_environment(portal_page):
+def test_the_search_is_an_icon_at_the_end_of_the_title_row_and_ctrl_k_a_name_and_enter_open_that_environment(portal_page):
+  """#3323 (option G): no field in the bar until it is asked for; the icon, or Ctrl K, puts it over the title's row."""
   opened, expect = portal_page
   page = portal(opened)
   navigation.menu_width(page, 244)
   field = page.locator("#jump-text")
-  # The pill of the mockup: 34 px high, 420 px at most, centred in the room between the path and the bar's end.
-  pill, top = rect(page, "#jump"), rect(page, "#app-bar")
-  assert pill["height"] == pytest.approx(34, abs=1) and pill["width"] == pytest.approx(420, abs=1)
-  assert top["y"] <= pill["y"] and pill["y"] + pill["height"] <= top["y"] + top["height"]
-  assert abs((pill["x"] + pill["width"] / 2) - (top["x"] + top["width"] / 2)) < 120
+  opener = page.locator("#jump-open")
+  expect(field).to_be_hidden()
+  expect(opener).to_be_visible()
+  expect(opener).to_have_attribute("aria-label", "Search or jump to")
+  icon, head = rect(page, "#jump-open"), rect(page, "#app-head")
+  assert icon["width"] >= 44 and icon["height"] >= 44 and icon["x"] + icon["width"] <= 1440 and icon["x"] > 1200
+  assert head["y"] <= icon["y"] and icon["y"] + icon["height"] <= head["y"] + head["height"]
   expect(field).to_have_attribute("placeholder", "Search or jump to…")
   expect(field).to_have_attribute("aria-label", "Search or jump to")
   expect(field).to_have_attribute("role", "combobox")
   expect(field).to_have_attribute("aria-expanded", "false")
   expect(field).to_have_attribute("aria-controls", "jump-list")
   expect(page.locator("#jump-key")).to_have_text("Ctrl K")
-  expect(page.locator("#jump-key")).to_be_visible()
-  expect(page.locator("#jump-open")).to_be_hidden()
   expect(page.locator("#jump-results")).to_be_hidden()
-  # Ctrl K from the page puts the keyboard in the field.
+  # Ctrl K from the page puts the keyboard in the field, over the title's row, with the shortcut's name.
   page.keyboard.press("Control+k")
   expect(field).to_be_focused()
+  expect(page.locator("#jump-key")).to_be_visible()
+  pill = rect(page, "#jump")
+  assert head["x"] <= pill["x"] and pill["x"] + pill["width"] <= head["x"] + head["width"]
+  assert head["y"] <= pill["y"] and pill["y"] + pill["height"] <= head["y"] + head["height"]
+  top = rect(page, "#app-bar")
   asked_before = len(page.stand.served)
   page.keyboard.type("stag")
   expect(page.locator("#jump-results")).to_be_visible()
@@ -340,20 +346,20 @@ def test_the_field_follows_the_language(portal_page):
   expect(page.locator("#jump-none")).to_have_text("Nada encontrado")
 
 
-def test_on_a_phone_an_icon_opens_the_field_across_the_bar(portal_page):
+def test_on_a_phone_an_icon_opens_the_field_over_the_title_row(portal_page):
   opened, expect = portal_page
   page = portal(opened, width=390, height=844)
   field = page.locator("#jump-text")
   opener = page.locator("#jump-open")
-  # In the bar: an icon of 36 px or more to tap, at the right, and no field.
+  # In the bar: an icon of 44 px or more to tap, at the right, and no field.
   expect(opener).to_be_visible()
   expect(opener).to_have_attribute("aria-label", "Search or jump to")
   expect(field).to_be_hidden()
-  icon, top = rect(page, "#jump-open"), rect(page, "#app-bar")
-  assert icon["width"] >= 36 and icon["height"] >= 36 and icon["x"] > 195 and icon["x"] + icon["width"] <= 390
+  icon, top = rect(page, "#jump-open"), rect(page, "#app-head")
+  assert icon["width"] >= 44 and icon["height"] >= 44 and icon["x"] > 195 and icon["x"] + icon["width"] <= 390
   expect(page.locator("#app-title")).to_be_visible()
   opener.click()
-  # The field takes the bar, from side to side, with a button that closes it.
+  # The field takes the title's row, from side to side, with a button that closes it.
   expect(field).to_be_visible()
   expect(field).to_be_focused()
   pill = rect(page, "#jump")
@@ -381,16 +387,53 @@ def test_on_a_phone_an_icon_opens_the_field_across_the_bar(portal_page):
 
 
 @pytest.mark.parametrize("width", [600, 900, 1199])
-def test_between_a_phone_and_a_wide_window_the_field_stays_in_the_bar_without_its_key(portal_page, width):
+def test_between_a_phone_and_a_wide_window_the_icon_opens_the_field_over_the_title_row_without_its_key(portal_page, width):
   opened, expect = portal_page
   page = portal(opened, width=width, height=800)
-  expect(page.locator("#jump-text")).to_be_visible()
-  expect(page.locator("#jump-open")).to_be_hidden()
+  expect(page.locator("#jump-text")).to_be_hidden()
+  expect(page.locator("#jump-open")).to_be_visible()
+  page.locator("#jump-open").click()
+  expect(page.locator("#jump-text")).to_be_focused()
   expect(page.locator("#jump-key")).to_be_hidden()
-  pill, top, path = rect(page, "#jump"), rect(page, "#app-bar"), rect(page, "#app-titles")
-  assert pill["x"] >= path["x"] + path["width"] and pill["x"] + pill["width"] <= top["x"] + top["width"]
+  pill, head = rect(page, "#jump"), rect(page, "#app-head")
+  assert pill["x"] >= head["x"] and pill["x"] + pill["width"] <= min(width, head["x"] + head["width"])
+  assert pill["y"] >= head["y"] and pill["y"] + pill["height"] <= head["y"] + head["height"]
   assert pill["width"] >= 160
+  # Escape gives the row back, the keyboard on the icon.
+  page.keyboard.press("Escape")
+  expect(page.locator("#jump-text")).to_be_hidden()
+  expect(page.locator("#jump-open")).to_be_focused()
   page.keyboard.press("Control+k")
   page.keyboard.type("stag")
   box = rect(page, "#jump-results")
   assert box["x"] >= 0 and box["x"] + box["width"] <= width and box["width"] >= 280
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_closed_the_field_gives_the_keyboard_back_where_it_came_from_and_the_covered_icon_is_off_the_path(portal_page, width):
+  """#3323 (the review): Ctrl K from a menu's destination, then Escape or ✕, puts the keyboard back on that destination,
+  not on the search's icon; while the field is open, the icon it covers is off the keyboard's path (Shift+Tab skips it)."""
+  opened, expect = portal_page
+  page = portal(opened, width=width, height=844)
+  start = page.locator('#tabs [data-tab="environments"]')
+  opener = page.locator("#jump-open")
+  for close in ("Escape", "button"):
+    start.focus()
+    page.keyboard.press("Control+k")
+    expect(page.locator("#jump-text")).to_be_focused()
+    expect(opener).to_have_attribute("tabindex", "-1")
+    if close == "Escape":
+      page.keyboard.press("Escape")
+    else:
+      page.locator("#jump-close").click()
+    expect(page.locator("#jump-text")).to_be_hidden()
+    expect(start).to_be_focused()
+    expect(opener).not_to_have_attribute("tabindex", "-1")
+  # Opened from its icon, the field still gives the keyboard back to the icon.
+  opener.click()
+  page.keyboard.press("Escape")
+  expect(opener).to_be_focused()
+  # The icon under the open field is not a stop: Shift+Tab from the field goes past it.
+  page.keyboard.press("Control+k")
+  page.keyboard.press("Shift+Tab")
+  expect(opener).not_to_be_focused()

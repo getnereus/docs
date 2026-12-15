@@ -247,7 +247,7 @@ def test_an_older_screen_that_declares_nothing_draws_as_before(portal_page):
   expect(page.locator("#app-title")).to_have_text("Tide")
   for hidden in ("#reef-tabs", "#shell-fab", "#shell-live", "#shell-updated", "#app-back"):
     expect(page.locator(hidden)).to_be_hidden()
-  assert rect(page, "main.card")["y"] == pytest.approx(52, abs=1)
+  assert rect(page, "main.card")["y"] == pytest.approx(56 + 1, abs=1)
 
 
 def test_a_reef_of_several_screens_keeps_its_screens_as_the_row_s_tabs(portal_page):

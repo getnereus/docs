@@ -438,7 +438,9 @@ def test_a_reef_s_screen_fills_the_portal_under_a_top_app_bar_with_no_card(porta
   start = 244 + 16 if width >= 600 else 16
   assert box["x"] == pytest.approx(start, abs=1) and box["x"] + box["width"] == pytest.approx(width - 16, abs=1)
   bar = page.locator("#app-bar").bounding_box()
-  assert bar["y"] == 0 and bar["height"] == pytest.approx(52, abs=1)
+  # Option G (#3323) with no Organization in /v1/me: a phone keeps the path's 48 px row for the avatar over the title's
+  # 56 px row; from 600 px the title's row alone.
+  assert bar["y"] == 0 and bar["height"] == pytest.approx(48 + 56 + 1 if width < 600 else 56 + 1, abs=1)
   shot(page, f"app-bar-{'wide' if width >= 600 else 'phone'}-presentations-{scheme}")
   page.locator('#tabs [data-tab="ideas"]').click()
   expect(page.locator("#app-title")).to_have_text("Tide")
@@ -2915,7 +2917,8 @@ def test_at_390_px_the_menu_is_a_64_px_bar_at_the_bottom_under_the_status_line(p
   assert bar["x"] == 0 and bar["width"] == pytest.approx(390, abs=1) and bar["height"] == pytest.approx(64, abs=1) and bar["y"] + bar["height"] == pytest.approx(844, abs=1)
   # The status line sits just above the bottom bar, never at the top centre (the front camera).
   assert status["height"] == pytest.approx(26, abs=1) and status["y"] + status["height"] == pytest.approx(bar["y"], abs=1)
-  assert top["y"] == 0 and top["height"] == pytest.approx(52, abs=1)
+  # Option G (#3323): the path's row (the avatar here, no Organization) over the title's row.
+  assert top["y"] == 0 and top["height"] == pytest.approx(48 + 56 + 1, abs=1)
   # The foot of the menu (Settings, the account) and its head are a computer's: on a phone the avatar stays in the top bar.
   expect(page.locator("#menu-foot")).to_be_hidden()
   expect(page.locator("#tabs .drawer-head")).to_be_hidden()
@@ -2924,12 +2927,13 @@ def test_at_390_px_the_menu_is_a_64_px_bar_at_the_bottom_under_the_status_line(p
   shot(page, f"shell-390-{scheme}")
 
 
-def test_the_top_bar_is_52_px_and_says_the_path_and_the_account_is_at_the_menu_s_foot(portal_page):
+def test_the_top_bar_s_title_row_is_56_px_and_says_the_path_and_the_account_is_at_the_menu_s_foot(portal_page):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE], width=1440, height=900)
   menu_width(page, 244)
   top = rect(page, "#app-bar")
-  assert top["x"] == pytest.approx(244, abs=1) and top["y"] == 0 and top["height"] == pytest.approx(52, abs=1) and top["x"] + top["width"] == pytest.approx(1440, abs=1)
+  # Option G (#3323) with no Organization in /v1/me: the title's 56 px row alone, the path's row has nothing to hold.
+  assert top["x"] == pytest.approx(244, abs=1) and top["y"] == 0 and top["height"] == pytest.approx(56 + 1, abs=1) and top["x"] + top["width"] == pytest.approx(1440, abs=1)
   # The path: the screen and, with an item chosen (a desktop's home shows its first Nereid beside the list), the item after it.
   expect(page.locator("#app-subtitle")).to_have_text("Status")
   expect(page.locator("#app-title")).to_have_text("flux")
@@ -2939,7 +2943,7 @@ def test_the_top_bar_is_52_px_and_says_the_path_and_the_account_is_at_the_menu_s
   expect(page.locator("#app-title")).to_have_text("Tide")
   expect(page.locator("#app-subtitle")).to_be_hidden()
   expect(page.locator("#app-bar .app-sep")).to_be_hidden()
-  # The place of the search is kept, centred, for its own step (#2953).
+  # The search (#2953): an icon at the end of the title's row (#3323).
   assert page.locator("#app-search").count() == 1
   # From 600 px the account is at the menu's foot, under Settings; the avatar leaves the top bar.
   expect(page.locator("#avatar")).to_be_hidden()
@@ -2974,7 +2978,7 @@ def test_a_reef_s_tabs_sit_in_one_42_px_row_under_the_top_bar_at_the_left(portal
   # A reef of one screen has no row, and the content takes its room.
   page.locator('#tabs [data-tab="ideas"]').click()
   expect(page.locator("#reef-tabs")).to_be_hidden()
-  assert rect(page, "main.card")["y"] == pytest.approx(52, abs=1)
+  assert rect(page, "main.card")["y"] == pytest.approx(56 + 1, abs=1)
 
 
 @pytest.mark.parametrize("locale,language,theme", [("en-US", "English", "Dark theme"), ("pt-BR", "Português", "Tema escuro")])
@@ -3087,7 +3091,8 @@ def test_a_window_that_changes_width_moves_the_menu_with_no_reload(portal_page):
   page.set_viewport_size({"width": 390, "height": 844})
   settled(page, lambda box: box["x"] + box["width"] <= 0)
   expect(page.locator("#menu")).to_be_visible()
-  expect(page.locator("#avatar")).to_be_visible()
+  # The account is at the drawer's foot, so the bar's top row keeps its room for the context (#3323).
+  expect(page.locator("#avatar")).to_be_hidden()
   page.locator("#menu").click()
   settled(page, lambda box: box["x"] == 0)
   expect(page.locator("#tabs .drawer-group").first).to_be_visible()
