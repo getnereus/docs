@@ -118,10 +118,15 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
   .nv-who span { color: var(--muted); }
 }
 
-/* The top bar: the path (the context: Organization and Project, which opens the context panel), the search, the
-   button that brings the detail back. */
-.top { grid-area: top; position: relative; z-index: 5; display: flex; align-items: center; gap: 4px; min-width: 0; height: 52px; padding: 0 4px 0 12px; border-bottom: 1px solid var(--line); background: var(--page); }
+/* The top bar (#3312, option G), at every width: the context path on a row of its own (the Organization and the
+   Project's path, which opens the context panel); below it the screen's name, large, with its actions and the search
+   as an icon. The search opens over the title's row; Esc or its close button closes it. */
+.top { grid-area: top; position: relative; z-index: 5; display: flex; flex-direction: column; min-width: 0; border-bottom: 1px solid var(--line); background: var(--page); }
+.top-path, .top-title { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 4px 0 12px; }
+.top-path { height: 48px; }
+.top-title { height: 56px; padding-left: 16px; }
 .grow { flex: 1; min-width: 0; }
+.ttl { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--text); font: 600 24px/32px var(--font); text-overflow: ellipsis; white-space: nowrap; }
 .crumb { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; font: 400 15px/20px var(--font); }
 .crumb .part { display: inline-flex; align-items: center; gap: 2px; flex: 0 2 auto; min-width: 0; height: 36px; padding: 0 6px; border-radius: 8px; color: var(--muted); }
 .crumb .part:first-child { flex-shrink: 1; }
@@ -130,13 +135,9 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .crumb .part span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crumb .part svg { width: 18px; height: 18px; }
 .crumb .sep { flex: none; color: var(--muted); padding: 0 1px; }
-/* On a phone (#3306) the context is one button in two lines: the Organization and the parents small above, the active
-   Project bold below; the screen's title is not on the bar. */
-.crumb:has(.stack) { flex: 1 1 auto; }
-.crumb .stack { flex: 0 1 auto; height: 44px; padding: 0 8px; text-align: start; }
-.crumb .stack .lines { display: flex; flex-direction: column; line-height: 1.15; }
-.crumb .stack small { overflow: hidden; color: var(--muted); font: 400 12px/16px var(--font); text-overflow: ellipsis; white-space: nowrap; }
-.jump { display: none; }
+.sfield { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 40px; margin-right: 4px; padding: 0 2px 0 14px; border: 1px solid var(--pri); border-radius: 20px; background: var(--page); color: var(--muted); }
+.sfield svg { width: 20px; height: 20px; }
+.sfield input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text); font: 400 16px/20px var(--font); }
 .ia { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
 .ia:hover, .ia[aria-pressed="true"] { background: var(--c2); color: var(--text); }
 .ia svg { width: 20px; height: 20px; }
@@ -144,19 +145,18 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .ia.big svg { width: 22px; height: 22px; }
 .glyph { fill: none !important; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .glyph .g-side { fill: currentColor; fill-opacity: .22; stroke: none; }
-.pane-show.dot::after { content: ""; position: absolute; top: 5px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--pri); box-shadow: 0 0 0 2px var(--page); }
+.pane-show.dot::after, .hfold.dot::after { content: ""; position: absolute; top: 5px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--pri); box-shadow: 0 0 0 2px var(--page); }
 @media (min-width: 600px) {
-  .top { gap: 12px; padding: 0 16px; }
-  .top .grow, .top .phone { display: none; }
-  .top .crumb { flex-shrink: 0; max-width: 60%; }
-  .jump { display: flex; align-items: center; gap: 8px; flex: 0 1 420px; min-width: 0; height: 34px; margin: 0 auto; padding: 0 12px; border-radius: 17px; background: var(--c1); color: var(--muted); }
-  .jump svg { width: 18px; height: 18px; }
-  .jump span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .jump kbd { flex: none; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; font: 11px/16px var(--mono); }
+  .top-path { padding: 0 12px 0 16px; }
+  .top-title { padding-right: 12px; }
+  .top .phone { display: none; }
 }
 
 /* The screen's tabs (app.css .reef-tabs): the selected one in the primary colour, underlined. */
 .ptabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; height: 42px; padding: 0 16px; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--page); scrollbar-width: none; }
+.ptabs .hfold { align-self: center; margin-left: auto; }
+.hfold svg { transition: transform .28s cubic-bezier(.2, 0, 0, 1); }
+.hfold[aria-expanded="true"] svg { transform: rotate(180deg); }
 .ptab { position: relative; display: flex; align-items: center; flex: none; height: 100%; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--font); white-space: nowrap; }
 .ptab[aria-selected="true"] { color: var(--pri); font-weight: 600; }
 .ptab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--pri); }
@@ -178,7 +178,11 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .scroll { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--outline) transparent; scrollbar-gutter: stable; }
 .lst { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); }
 .split.two > .lst { border-right: 1px solid var(--line); }
-.lst-head { position: relative; z-index: 3; display: grid; flex: none; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); background: var(--card); }
+.lst-head { position: relative; z-index: 3; display: grid; flex: none; gap: 10px; max-height: 160px; padding: 12px 14px 10px; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--card); transition: max-height .28s cubic-bezier(.2, 0, 0, 1), padding .28s cubic-bezier(.2, 0, 0, 1), opacity .2s ease, border-color .28s; }
+/* Open and still, the head lets a menu (Sort, Group by) out over the list; it clips only while it moves. */
+.lst-head.still { max-height: none; overflow: visible; }
+.lst-head.shut { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; border-bottom-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .lst-head, .hfold svg { transition: none; } }
 .sum { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 13px; }
 .sum b { color: var(--text); font-weight: 600; white-space: nowrap; }
 .sum span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -866,6 +870,9 @@ function grouping(list, items) {
 }
 
 const PANE_OFF = "nereus.mockup.paneOff";
+// The list head's search and filters, shown or folded (#3312, option N): kept per browser; the first time folded on a
+// phone and shown from 600 px.
+const HEAD_OPEN = "nereus.mockup.headOpen";
 const S = {
   screen: "org", orgs: 2, otab: "projects",
   // A selection: null shows the first row, false nothing chosen (the detail's close). One pane: open shows the item;
@@ -876,6 +883,8 @@ const S = {
   form: null, snack: "", estat: "live", servesAll: new Set(),
   paneOff: store.get(PANE_OFF) === "1", paneDot: false, wideItem: false,
   menu: store.get("nereus.mockup.menu") === "rail" ? "rail" : "pinned",
+  headOpen: store.get(HEAD_OPEN) === null ? wide(SIDE) : store.get(HEAD_OPEN) === "1",
+  search: false, jq: "", // the search field, open over the title's row, and its text
   drawer: false // a phone's menu drawer, open
 };
 const here = () => (S.proj ? byName(S.proj) : null);
@@ -902,24 +911,52 @@ function navMenu() {
     <div class="nv-foot"><button class="nv-item off" data-act="soon" data-id="Settings" aria-disabled="true" title="Settings: not in this mockup"><span class="nv-ind">${ic("settings")}</span><span class="nv-lbl">Settings</span></button>
     <button class="nv-acct" data-act="soon" data-id="Profile" title="${ME.handle}"><span class="av">${letters(ME.handle)}</span><span class="nv-who"><b>${ME.handle}</b><span>${ME.mail}</span></span></button></div></nav>`;
 }
-// A phone's first top-bar button opens the menu's drawer (the portal's, with more than five destinations).
+// The top bar (#3312, option G): the path's row, then the screen's name with its actions and the search icon. A phone's
+// first button opens the menu's drawer (the portal's, with more than five destinations).
+const TITLES = { org: "Organizations", envs: "Environments" };
 function topBar() {
-  return `<header class="top"><button class="ia big phone" data-act="drawer" aria-label="Open the menu" aria-expanded="${S.drawer}">${ic("menu")}</button>${context()}<span class="grow"></span><button class="jump" data-act="soon" data-id="Search" aria-label="Search or jump to">${ic("search")}<span>Search or jump to…</span><kbd>Ctrl K</kbd></button>${paneShow()}`
-    + `<button class="ia big phone" data-act="soon" data-id="Search" aria-label="Search">${ic("search")}</button></header>`;
+  const path = `<div class="top-path"><button class="ia big phone" data-act="drawer" aria-label="Open the menu" aria-expanded="${S.drawer}">${ic("menu")}</button>${context()}</div>`;
+  const title = S.search
+    ? `<label class="sfield">${ic("search")}<input id="jump" type="search" data-f="jq" value="${esc(S.jq)}" placeholder="Search or jump to…" aria-label="Search or jump to" autocomplete="off"><button class="ia" data-act="searchClose" aria-label="Close the search" title="Close">${ic("close")}</button></label>`
+    : `<h1 class="ttl">${TITLES[S.screen]}</h1><span class="grow"></span>${S.screen === "org" ? "" : headFold()}${paneShow()}<button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`;
+  return `<header class="top">${path}<div class="top-title">${title}</div></header>`;
 }
+// The chevron that shows or folds the list head: at the end of the tabs row, or of the title's row on a screen with no
+// tabs. Down while the head is folded, up while it shows; a dot while a filter acts on a folded head.
+const filtering = () => Boolean(S.screen === "envs" ? S.eq || S.estat !== "live" : { projects: S.pq, teams: S.tq, admins: S.aq }[S.otab]);
+const headFold = () => `<button class="ia big hfold${!S.headOpen && filtering() ? " dot" : ""}" data-act="headFold" aria-expanded="${S.headOpen}" aria-label="${S.headOpen ? "Hide the search and the filters" : "Show the search and the filters"}" title="${S.headOpen ? "Hide the search and the filters" : "Show the search and the filters"}">${ic("expand")}</button>`;
+// Folding moves the head in place, without a render, so it can animate; it clips while it moves (see .lst-head.still).
+function foldHead() {
+  // An open Sort or Group by menu belongs to the head: the click handler closed it in the state, so draw that first.
+  if (document.querySelector(".lst-head .gmenu")) render();
+  S.headOpen = !S.headOpen;
+  store.set(HEAD_OPEN, S.headOpen ? "1" : "0");
+  const head = document.querySelector(".lst-head"), b = document.querySelector(".hfold");
+  // The button stays the same element, so the keyboard's focus stays on it and its chevron turns.
+  if (b) {
+    const words = S.headOpen ? "Hide the search and the filters" : "Show the search and the filters";
+    b.setAttribute("aria-expanded", S.headOpen); b.setAttribute("aria-label", words); b.title = words;
+    b.classList.toggle("dot", !S.headOpen && filtering());
+  }
+  if (!head) return;
+  if (!S.headOpen && head.classList.contains("still")) { head.style.maxHeight = `${head.scrollHeight}px`; void head.offsetHeight; head.style.maxHeight = ""; }
+  head.classList.remove("still");
+  head.classList.toggle("shut", !S.headOpen);
+  head.toggleAttribute("inert", !S.headOpen);
+  // No transition runs without motion or while the head is not shown: it is still at once.
+  if (S.headOpen && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || head.offsetParent === null)) head.classList.add("still");
+}
+document.addEventListener("transitionend", (e) => {
+  if (e.propertyName === "max-height" && e.target.classList.contains("lst-head") && S.headOpen) e.target.classList.add("still");
+});
 // The breadcrumb is the context: the Organization and the active Project's path. Each part opens the one panel; a parent
 // makes that Project the active one. With one Organization its name is plain: nothing to pick.
 function context() {
   const p = here(), path = p ? pathOf(p) : [];
-  // A phone (#3306): one button, the Organization and the nearest parents above (`…` past one), the Project below.
-  if (!wide(SIDE)) {
-    const parents = path.slice(0, -1), near = parents.length > 1 ? ["…", parents[parents.length - 1]] : parents;
-    const below = p ? path[path.length - 1] : "All Projects";
-    return `<nav class="crumb" aria-label="Context"><button class="part cur stack" data-act="panel" data-id="context" aria-label="Context: getnereus / ${p ? path.join(" / ") : below}, change"><span class="lines"><small>${["getnereus", ...near].join(" › ")}</small><span>${below}</span></span>${ic("expand")}</button></nav>`;
-  }
   let h = `<nav class="crumb" aria-label="Context"><button class="part${p ? "" : ""}" data-act="panel" data-id="context" aria-label="Context getnereus${p ? " / " + path.join(" / ") : ""}, change"><span>getnereus</span>${S.orgs > 1 ? ic("expand") : ""}</button>`;
   if (!p) return h + `<span class="sep">/</span><button class="part cur" data-act="panel" data-id="context"><span>All Projects</span>${ic("expand")}</button></nav>`;
-  const shown = path;
+  // A deep path folds to `org / … / project` on a phone, where its parts would not fit.
+  const shown = !wide(SIDE) && path.length > 2 ? [null, path[path.length - 1]] : path;
   shown.forEach((n, i) => {
     const last = i === shown.length - 1;
     if (n === null) { h += `<span class="sep">/</span><button class="part" data-act="panel" data-id="context" aria-label="${path.slice(0, -1).join(" / ")}"><span>…</span></button>`; return; }
@@ -931,7 +968,7 @@ const scopePath = () => (S.proj ? pathOf(here()).join(" › ") : "getnereus");
 function tabsRow() {
   if (S.screen !== "org") return "";
   const tabs = [["projects", "Projects"], ["teams", "Teams"], ["admins", "Admin access"]];
-  return `<nav class="ptabs" role="tablist" aria-label="getnereus">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="otab" data-id="${id}" aria-selected="${S.otab === id}">${l}</button>`).join("")}</nav>`;
+  return `<nav class="ptabs" role="tablist" aria-label="getnereus">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="otab" data-id="${id}" aria-selected="${S.otab === id}">${l}</button>`).join("")}${headFold()}</nav>`;
 }
 function statusBar() {
   const dark = document.documentElement.dataset.theme === "dark";
@@ -951,7 +988,9 @@ function split(head, rows, item, cols) {
 // On one pane a row shows as chosen only while its item is open.
 const marks = () => two() || S.open;
 const itemOpen = () => (S.screen === "envs" ? S.open : S.otab === "projects" ? S.pstack.length > 0 : S.open);
-const listHead = (sum, f, ph, chips) => `<div class="lst-head"><div class="sum">${sum}</div><label class="find">${ic("search")}<input type="search" data-f="${f}" value="${esc(S[f])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
+// The list head: the search and its buttons (#3312: no status line); folded or open as S.headOpen says.
+const headState = () => (S.headOpen ? " still" : " shut");
+const listHead = (sum, f, ph, chips) => `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><label class="find">${ic("search")}<input type="search" data-f="${f}" value="${esc(S[f])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
 // The item's header: a back arrow on one pane; the tile, the title with its state, a line; the item's own actions, then
 // fold away, whole width and close beside a list; then its facts.
 function itemHead({ tile, title, after, line, acts, facts }) {
@@ -1198,7 +1237,7 @@ function adminsTab() {
   const shown = people.filter((x) => !q || x.name.includes(q) || x.via.some((v) => v.includes(q)));
   const chosen = S.asel === false ? null : people.find((x) => x.name === S.asel) || people[0];
   const row = (x) => `<button class="r" data-act="pickAdmin" data-id="${x.name}" aria-current="${x === chosen && marks()}"><span class="tile round" aria-hidden="true">${letters(x.name)}</span><span class="r-name">${x.name}${x.tag ? `<span class="tag">${x.tag}</span>` : ""}</span><span class="r-end">${x.via.length > 1 ? plural(x.via.length, "team") : ""}</span><span class="r-meta">${viaWords(x.via)}</span></button>`;
-  const head = `<div class="lst-head"><div class="sum"><span class="dot"></span><b>${people.length === 1 ? "1 person" : people.length + " people"}</b><span class="adm-sum">through ${plural(teams.length, "team")}: ${teams.map((t) => `<button class="fact-link" data-act="toTeam" data-id="${t.name}">${t.name}</button>`).join(", ")}</span></div><label class="find">${ic("search")}<input type="search" data-f="aq" value="${esc(S.aq)}" placeholder="Filter administrators" aria-label="Filter administrators" autocomplete="off"></label></div>`;
+  const head = `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><div class="sum"><span class="dot"></span><b>${people.length === 1 ? "1 person" : people.length + " people"}</b><span class="adm-sum">through ${plural(teams.length, "team")}: ${teams.map((t) => `<button class="fact-link" data-act="toTeam" data-id="${t.name}">${t.name}</button>`).join(", ")}</span></div><label class="find">${ic("search")}<input type="search" data-f="aq" value="${esc(S.aq)}" placeholder="Filter administrators" aria-label="Filter administrators" autocomplete="off"></label></div>`;
   const note = `<p class="adm-note">To add an administrator, add them to a team that has administrator on getnereus: ${teams.map((t) => `<button class="fact-link" data-act="toTeam" data-id="${t.name}">${t.name}</button>`).join(", ")}.</p>`;
   const rows = (shown.length ? shown.map(row).join("") : `<p class="none">No one matches “${esc(S.aq)}”</p>`) + note;
   return split(head, rows, adminItem(chosen));
@@ -1531,7 +1570,7 @@ function render() {
   const back = keep && app.querySelector(keep);
   if (back) back.focus({ preventScroll: true });
   const again = focused && app.querySelector(`[data-f="${focused}"]`);
-  if (again && ["q", "pq", "eq", "tq", "aq", "expiry", "uq", "pos", "mail"].includes(focused)) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  if (again && ["q", "pq", "eq", "tq", "aq", "jq", "expiry", "uq", "pos", "mail"].includes(focused)) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
   paneDraw();
   place();
   fitPaths();
@@ -1571,20 +1610,21 @@ window.addEventListener("resize", () => {
 });
 document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("div[data-act='proj'], div[data-act='pickEnv']")) { e.preventDefault(); e.target.click(); return; }
-  if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); snack("Search: not in this mockup"); render(); return; }
+  if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (S.drawer || S.panel || S.form) return; S.search = true; render(); document.getElementById("jump").focus(); return; }
   if (e.target.closest && e.target.closest(".edge")) {
     const cur = paneFit(paneWanted);
     const next = { ArrowRight: cur + PANE.step, ArrowLeft: cur - PANE.step, Home: PANE.min, End: paneMax() }[e.key];
     if (next !== undefined) { e.preventDefault(); paneKeep(next); return; }
   }
   if (e.key !== "Escape") return;
-  if (groupMenu || sortMenu || rowMenu) groupMenu = sortMenu = rowMenu = null; else if (S.drawer) S.drawer = false; else if (S.panel) S.panel = null; else if (S.form) S.form = null; else return;
+  if (groupMenu || sortMenu || rowMenu) groupMenu = sortMenu = rowMenu = null; else if (S.drawer) S.drawer = false; else if (S.panel) S.panel = null; else if (S.form) S.form = null; else if (S.search) S.search = false; else return;
   render();
 });
 function snack(m) { S.snack = m; clearTimeout(timer); timer = setTimeout(() => { S.snack = ""; render(); }, 3000); }
 function remember(n) { if (n) S.recent = [n, ...S.recent.filter((x) => x !== n)].slice(0, 4); }
 document.addEventListener("input", (e) => {
   const k = e.target.dataset.f;
+  if (k === "jq") { S.jq = e.target.value; return; }
   if (k === "q") { S.panel.q = e.target.value; render(); }
   else if (k === "name" && S.form) {
     S.form.name = e.target.value; S.form.named = true;
@@ -1611,6 +1651,9 @@ document.addEventListener("click", (e) => {
   const id = el.dataset.id;
   switch (el.dataset.act) {
     case "screen": S.drawer = false; S.screen = id; S.pstack = []; S.eopen = null; S.open = false; S.wideItem = false; groupMenu = sortMenu = null; break;
+    case "headFold": foldHead(); return;
+    case "search": S.search = true; render(); document.getElementById("jump").focus(); return;
+    case "searchClose": S.search = false; break;
     case "otab": S.otab = id; S.pstack = []; S.open = false; S.wideItem = false; groupMenu = sortMenu = null; break;
     case "proj":
       S.psel = id;
