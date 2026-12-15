@@ -807,9 +807,24 @@ def tree_stand(me=BOTH):
 
 
 # True once the bar's breadcrumb fits: the path's title, then every part of the breadcrumb, each after the title, before
-# the avatar when it shows and inside the window, each a 44 px target, and no sideways scroll.
+# the avatar when it shows and inside the window, each a 44 px target, and no sideways scroll. On a phone (#3306) the
+# breadcrumb is one button after the menu and before the search, its two lines whole (no ellipsis), the title out of the bar.
 CRUMB_FITS = """(width) => {
-  const nav = document.getElementById("context-crumb").getBoundingClientRect();
+  const crumb = document.getElementById("context-crumb");
+  if (crumb.hasAttribute("data-stack")) {
+    const [button, ...more] = crumb.querySelectorAll(".context-part");
+    const box = button.getBoundingClientRect();
+    // What sits before it: the menu (a drawer's) or the back arrow, whichever shows, else the bar's own start.
+    const lead = ["menu", "app-back"].map((id) => document.getElementById(id)).find((el) => el.checkVisibility());
+    const start = lead ? lead.getBoundingClientRect().right : document.getElementById("app-bar").getBoundingClientRect().left;
+    const search = document.getElementById("jump-open").getBoundingClientRect();
+    const avatar = document.getElementById("avatar").getBoundingClientRect();
+    const whole = [...button.querySelectorAll(".context-part-above, .context-part-name")].every((el) => el.scrollWidth <= el.clientWidth);
+    return !more.length && whole && box.left >= start - 1 && box.right <= search.left + 1 && search.right <= avatar.left + 1
+      && avatar.right <= width && box.width >= 44 && box.height >= 44 && document.getElementById("app-title").getBoundingClientRect().width <= 1
+      && document.scrollingElement.scrollWidth <= width;
+  }
+  const nav = crumb.getBoundingClientRect();
   const title = document.getElementById("app-title").getBoundingClientRect();
   const avatar = document.getElementById("avatar");
   const end = avatar.checkVisibility() ? Math.min(width, avatar.getBoundingClientRect().left) : width;
@@ -852,11 +867,13 @@ def test_a_person_in_two_organizations_switches_from_the_context_panel(still_pag
   crumb = page.locator("#context-crumb")
   # The bar names the current Organization, the first of /v1/me, and All Projects, before the avatar; no chips on the screen.
   expect(crumb).to_be_visible()
-  org_part = crumb.locator('[data-kind="org"]')
-  expect(org_part.locator(".context-part-name")).to_have_text("example")
-  expect(org_part).to_have_attribute("aria-label", "Organization: example")
+  # A desktop's breadcrumb has a part for the Organization; a phone's one button names it above All Projects (#3306).
+  org_part = crumb.locator('[data-kind="org"]' if size == DESK else '[data-kind="all"]')
+  org_name = org_part.locator(".context-part-name" if size == DESK else ".context-part-above")
+  expect(org_name).to_have_text("example")
+  expect(org_part).to_have_attribute("aria-label", "Organization: example" if size == DESK else "Context: example / All Projects")
   expect(org_part).to_have_attribute("aria-haspopup", "dialog")
-  expect(crumb.locator('[aria-current="true"]')).to_have_text("All Projects")
+  expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text("All Projects")
   expect(page.locator("#org-list [data-org]")).to_have_count(0)
   crumb_fits(page, size)
   still(page)
@@ -887,7 +904,7 @@ def test_a_person_in_two_organizations_switches_from_the_context_panel(still_pag
   assert page.url.endswith(f"#/organizations/{OTHER}")
   page.locator("#org-rows .nk-pane-row-name", has_text="elsewhere").wait_for()
   expect(page.locator("#org-rows .nk-pane-row-name")).to_have_text(["elsewhere", "administrators"])
-  expect(org_part.locator(".context-part-name")).to_have_text("other")
+  expect(org_name).to_have_text("other")
   stored(page, "nereus.organization", OTHER)
 
 
@@ -925,8 +942,11 @@ def test_the_context_panel_drills_into_a_project_and_keeps_the_one_picked(still_
   expect(panel).to_have_count(0)
   crumb = page.locator("#context-crumb")
   expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text("payments-api")
-  # A phone folds two long names into `…`; a desktop shows the whole path.
-  expect(crumb.locator(".context-part-name")).to_have_text(["example", "…" if size == PHONE else "payments", "payments-api"])
+  # A desktop shows the whole path; a phone's one button the Organization and the parent above the Project (#3306).
+  if size == DESK:
+    expect(crumb.locator(".context-part-name")).to_have_text(["example", "payments", "payments-api"])
+  else:
+    expect(crumb.locator(".context-part-above")).to_have_text("example › payments")
   stored(page, "nereus.project", {ORG: API})
   page.locator(".nk-snack-close").click()
   crumb_fits(page, size)
@@ -1035,20 +1055,49 @@ def test_a_deep_path_folds_on_a_narrow_desktop_when_it_does_not_fit(still_page, 
 
 
 @pytest.mark.parametrize("width", [340, 360, 390, 412])
-def test_on_a_phone_a_deep_path_folds_and_fits(still_page, width):
-  """#3292: `org / … / project` at 340 to 412 px, each part a 44 px target, nothing past the window."""
+def test_on_a_phone_the_context_is_one_button_in_two_lines_that_fits(still_page, width):
+  """#3306: after the menu and before the search, the Organization small above, the active Project bold below, nothing
+  cut at 340 to 412 px in both languages; a deep path shows its nearest parent after `…`; a tap opens the panel."""
   opened, expect = still_page
   stand = tree_stand()
   page = opened_on(opened, stand, (width, 844))
+  crumb = page.locator("#context-crumb")
+  button = crumb.locator(".context-part")
+  expect(button).to_have_count(1)
+  expect(button.locator(".context-part-above")).to_have_text("example")
+  expect(button.locator(".context-part-name")).to_have_text("All Projects")
+  crumb_fits(page, (width, 844))
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(button.locator(".context-part-name")).to_have_text("Todos os Projects")
+  crumb_fits(page, (width, 844))
+  page.locator('[data-language="en"]').first.dispatch_event("click")
   panel = open_panel(page)
   page.locator("#context-find").fill("webhooks")
   panel.locator(f'.nk-pick-choose[data-id="{HOOKS}"]').click()
-  crumb = page.locator("#context-crumb")
-  expect(crumb.locator(".context-part-name")).to_have_text(["example", "…", "webhooks"])
-  expect(crumb.locator('[data-kind="fold"]')).to_have_attribute("title", "payments / payments-api")
+  expect(button.locator(".context-part-above")).to_have_text("example › … › payments-api")
+  expect(button.locator(".context-part-name")).to_have_text("webhooks")
+  expect(button).to_have_attribute("title", "example / payments / payments-api / webhooks")
+  expect(button).to_have_attribute("aria-label", "Context: example / payments / payments-api / webhooks")
+  page.locator(".nk-snack-close").click()
   crumb_fits(page, (width, 844))
   panel = open_panel(page)
   targets_fit(page)
+  page.keyboard.press("Escape")
+  # The keyboard follows what is seen: the context, then the search, then the avatar.
+  page.wait_for_function("() => [...document.getElementById('app-bar').children].map((el) => el.id).filter((id) => ['context-crumb', 'app-search', 'avatar'].includes(id)).join() === 'context-crumb,app-search,avatar'")
+  # The fullest bar: the Environments (their actions) with the drawer's menu button, in Portuguese, All Projects again.
+  panel = open_panel(page)
+  # Up to the roots, where All Projects is the first row.
+  while panel.locator(".nk-picker-up").count():
+    panel.locator(".nk-picker-up").click()
+  panel.locator('.nk-pick-choose[data-id=""]').click()
+  page.locator(".nk-snack-close").click()
+  page.evaluate("() => { window.location.hash = '#/environments'; document.documentElement.dataset.nav = 'drawer'; document.getElementById('menu').hidden = false; }")
+  page.locator("#environments:not([hidden])").wait_for()
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(button.locator(".context-part-name")).to_have_text("Todos os Projects")
+  expect(page.locator("#menu")).to_be_visible()
+  crumb_fits(page, (width, 844))
 
 
 def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_reaches_it_before_the_account(still_page):

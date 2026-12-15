@@ -83,7 +83,7 @@ The portal draws the shell around every screen (#2944, ADR 0038's amendment: the
 | Piece | Size | What it holds |
 | --- | --- | --- |
 | Menu | a bar at the bottom on a phone, a 92 px rail from 600 px, 244 px when pinned open from 1200 px | the destinations by group, Settings and the account at its foot |
-| Top bar | 52 px | the path (the place and the item's name), the back arrow, the search and the context (#3292): a breadcrumb `org / … / project` of the current Organization and the active Project, whose parts open the context panel (`context.js`); no action of a screen's |
+| Top bar | 52 px | the path (the place and the item's name), the back arrow, the search and the context (#3292): a breadcrumb `org / … / project` of the current Organization and the active Project, whose parts open the context panel (`context.js`); on a phone (#3306) the context is one button in two lines, the Organization and the parents small above the active Project, after the menu and before the search, and the path leaves the bar; no action of a screen's |
 | Tabs row | 42 px | the screen's declared tabs, or a Reef's screens |
 | Status bar | 30 px, 26 px on a phone | whether the screen is live and when it last read (on Environments the Live chip opens Live or Manual), the instance, the language and the theme |
 | FAB | 56 px, at the bottom right above the status bar | the screen's declared actions: one is an extended FAB with its label, two to six a FAB menu "Create"; folded to its plus while an item is open |

@@ -130,6 +130,12 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .crumb .part span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crumb .part svg { width: 18px; height: 18px; }
 .crumb .sep { flex: none; color: var(--muted); padding: 0 1px; }
+/* On a phone (#3306) the context is one button in two lines: the Organization and the parents small above, the active
+   Project bold below; the screen's title is not on the bar. */
+.crumb:has(.stack) { flex: 1 1 auto; }
+.crumb .stack { flex: 0 1 auto; height: 44px; padding: 0 8px; text-align: start; }
+.crumb .stack .lines { display: flex; flex-direction: column; line-height: 1.15; }
+.crumb .stack small { overflow: hidden; color: var(--muted); font: 400 12px/16px var(--font); text-overflow: ellipsis; white-space: nowrap; }
 .jump { display: none; }
 .ia { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
 .ia:hover, .ia[aria-pressed="true"] { background: var(--c2); color: var(--text); }
@@ -905,20 +911,21 @@ function topBar() {
 // makes that Project the active one. With one Organization its name is plain: nothing to pick.
 function context() {
   const p = here(), path = p ? pathOf(p) : [];
+  // A phone (#3306): one button, the Organization and the nearest parents above (`…` past one), the Project below.
+  if (!wide(SIDE)) {
+    const parents = path.slice(0, -1), near = parents.length > 1 ? ["…", parents[parents.length - 1]] : parents;
+    const below = p ? path[path.length - 1] : "All Projects";
+    return `<nav class="crumb" aria-label="Context"><button class="part cur stack" data-act="panel" data-id="context" aria-label="Context: getnereus / ${p ? path.join(" / ") : below}, change"><span class="lines"><small>${["getnereus", ...near].join(" › ")}</small><span>${below}</span></span>${ic("expand")}</button></nav>`;
+  }
   let h = `<nav class="crumb" aria-label="Context"><button class="part${p ? "" : ""}" data-act="panel" data-id="context" aria-label="Context getnereus${p ? " / " + path.join(" / ") : ""}, change"><span>getnereus</span>${S.orgs > 1 ? ic("expand") : ""}</button>`;
   if (!p) return h + `<span class="sep">/</span><button class="part cur" data-act="panel" data-id="context"><span>All Projects</span>${ic("expand")}</button></nav>`;
-  // A phone folds a long path to "… / last"; a wider top bar has room for all of it.
-  const shown = folded() ? [null, path[path.length - 1]] : path;
+  const shown = path;
   shown.forEach((n, i) => {
     const last = i === shown.length - 1;
     if (n === null) { h += `<span class="sep">/</span><button class="part" data-act="panel" data-id="context" aria-label="${path.slice(0, -1).join(" / ")}"><span>…</span></button>`; return; }
     h += `<span class="sep">/</span><button class="part${last ? " cur" : ""}" data-act="${last ? "panel" : "use"}" data-id="${last ? "context" : n}"><span>${n}</span>${last ? ic("expand") : ""}</button>`;
   });
   return h + `</nav>`;
-}
-function folded() {
-  const path = S.proj ? pathOf(here()) : [];
-  return !wide(SIDE) && path.length > 1 && (path.length > 2 || path.join("").length > 14);
 }
 const scopePath = () => (S.proj ? pathOf(here()).join(" › ") : "getnereus");
 function tabsRow() {

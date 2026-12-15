@@ -166,6 +166,24 @@ hello-dev    hello     dev          sha256:9f2c1e  True
 hello-stage  hello     stage        sha256:77ab40  True
 ```
 
+The deliveries outside their environment's reach, and why.
+
+```bash
+nereus delivery list \
+  --outside-reach
+```
+
+``` { .text .output title="output" }
+NAME         WORKLOAD  PROJECT  ENVIRONMENT  REASON
+cli-preview  cli       cli      preview      preview serves api, portal
+site-dev     site      -        dev          its workload belongs to organization/acme, not a Project
+
+Next steps:
+
+  nereus environment get <environment> --output yaml
+  nereus environment apply --from-file environment.yaml
+```
+
 ### delivery-get
 
 The digest running, the namespace, and the previous digest.

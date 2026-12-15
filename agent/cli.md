@@ -181,7 +181,7 @@ nereus config set check_interval 24h
 | `-M` | `--mandate` |
 | `-n` | `--name`, `--nameservers`, `--namespace`, `--naming-override`, `--nereid` |
 | `-N` | `--display-name`, `--installation-name`, `--nameservers-from`, `--no-wake` |
-| `-O` | `--off`, `--once`, `--orange`, `--org`, `--organization` |
+| `-O` | `--off`, `--once`, `--orange`, `--org`, `--organization`, `--outside-reach` |
 | `-p` | `--as-person`, `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--profile`, `--purge-unused` |
 | `-P` | `--ingress-port`, `--path`, `--publish` |
 | `-q` | `--questions`, `--queue` |

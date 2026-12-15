@@ -124,7 +124,7 @@ def test_the_frame_s_boxes_are_at_the_same_place_and_size_before_and_after_the_d
   expect(page.locator("#shell-live-text")).to_have_text("Live")
   expect(page.locator("#shell-updated")).to_be_hidden()
   # Every piece is drawn: four rows in two groups, the item's header with its five facts, the health's four tiles, the
-  # Workloads' table and the details.
+  # Workloads' table, the details and what it serves (#3291).
   expect(page.locator("#env-rows .nk-pane-row")).to_have_count(4)
   expect(page.locator("#env-head")).to_be_visible()
   expect(page.locator("#env-facts dd")).to_have_count(5)
@@ -138,7 +138,7 @@ def test_the_frame_s_boxes_are_at_the_same_place_and_size_before_and_after_the_d
   assert page.locator("#env-health-cpu .nk-meter-fill").evaluate("e => e.getBoundingClientRect().width") == 0
   assert running(page) > 0
   before = boxes(page)
-  assert len(before) == 11
+  assert len(before) == 12
   # The list arrives: the frame is no longer loading, its rows are the real ones and can be chosen; the item still waits
   # for its signals, alone.
   held.release("list")
@@ -184,7 +184,7 @@ def test_a_phone_draws_the_list_s_rows_at_once_and_the_item_waits_for_its_signal
   # The pane settles first (a short fade and a 6 px rise): the shimmer goes on, so the test waits by the clock.
   page.wait_for_timeout(400)
   waits = boxes(page)
-  assert len(waits) == 4
+  assert len(waits) == 5
   held.release("signals")
   expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
   expect(page.locator("#env-health-cpu .nk-tile-value")).to_have_text("42%")
