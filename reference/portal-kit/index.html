@@ -8314,6 +8314,10 @@
 <td><code>.nk-sheet</code> (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: <code>.nk-sheet-head</code> (<code>.nk-sheet-title</code>, a close), <code>.nk-sheet-body</code> with <code>.nk-sheet-runs</code>, and <code>.nk-sheet-actions</code>. Drawn by <code>sheet(anchor, options)</code></td>
 </tr>
 <tr>
+<td>Popover and picker</td>
+<td><code>.nk-sheet[data-form="popover"]</code> (#3292): a bottom sheet under 600 px (<code>.nk-sheet-handle</code> on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, <code>.nk-picker</code>, one choice in a tree: <code>.nk-picker-org</code> (the Organization, a button with <code>.nk-picker-org-trail</code> "Change" for a person in several), <code>.nk-find.nk-picker-find</code>, <code>.nk-picker-recent</code> (<code>.nk-chips</code> of the recent choices), <code>.nk-picker-head</code> (Up and <code>.nk-picker-title</code>) and <code>.nk-picker-rows</code> of <code>.nk-pick</code>: a <code>.nk-pick-choose</code> (<code>role="radio"</code>, <code>aria-checked</code>: <code>.nk-pick-radio</code>, <code>.nk-pick-tile</code> of two letters in an 8 px rounded square, <code>.nk-pick-title</code> over <code>.nk-pick-line</code>) and a <code>.nk-pick-drill</code> for a node with children; the opened node is the first row, <code>data-self</code>, a line under it. Drawn with <code>modal(anchor, build)</code> of <code>actions.js</code>; the context panel (<code>context.js</code>) is the first, the Project field of a form (#3295) the second</td>
+</tr>
+<tr>
 <td>Field</td>
 <td><code>.nk-field</code> (#3200): a label over a white input (<code>surface-container-lowest</code>); <code>data-required</code> puts a red asterisk after the label, <code>.nk-field-optional</code> says why one may stay empty, <code>.nk-field-help</code> a line under it; <code>data-invalid</code> gives a 2 px red border and <code>.nk-field-error</code>. A read-only input is transparent with a dashed border; <code>.nk-field-legend</code> is the one "* required" line. Drawn by <code>field(doc, spec)</code>, <code>legend(doc)</code> and <code>checked(root)</code> of <code>actions.js</code></td>
 </tr>
@@ -8386,7 +8390,7 @@
 <tr>
 <td>Top bar</td>
 <td>52 px</td>
-<td>the path (the place and the item's name), the back arrow and the search; no action of a screen's</td>
+<td>the path (the place and the item's name), the back arrow, the search and the context (#3292): a breadcrumb <code>org / … / project</code> of the current Organization and the active Project, whose parts open the context panel (<code>context.js</code>); no action of a screen's</td>
 </tr>
 <tr>
 <td>Tabs row</td>

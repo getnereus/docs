@@ -6,7 +6,8 @@ Remove and Leave, a confirmation cancelled, a refusal shown in the API's words w
 administrator's, the actions shown only to who may take them (failing closed), and the in-flight guards. Screenshot
 baselines (#2706) at 390 x 844 and 1440 x 900: the Organization (light and dark, a screen on the Split), the Project with
 members and invitations, a confirmation and a refusal (light); at 1280 x 800 (#2894), the narrowest desktop, the
-Organization, the Project and the bar's switcher, with the keyboard's path (light). NEREUS_UPDATE_BASELINES=1 writes them again
+Organization, the Project and the bar's context, with the keyboard's path (light); the bar's context (#3292) and its panel
+open, a bottom sheet on a phone and a popover on a desktop (light and dark). NEREUS_UPDATE_BASELINES=1 writes them again
 (docs/agent/decks.md). Skips when there is no browser."""
 import copy
 import http.server
@@ -755,21 +756,22 @@ def test_new_project_goes_to_the_organization_it_was_opened_for_and_names_it(sti
   assert page.url.endswith(other)
 
 
-def test_leave_and_new_project_read_me_again_so_the_switcher_follows(still_page):
+def test_leave_and_new_project_read_me_again_so_the_context_follows(still_page):
   opened, expect = still_page
   both = {**ME, "organizations": [*ME["organizations"], {"id": OTHER, "name": "other", "teams": []}]}
   stand = Stand(me=both)
   page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
   team_ready(page, PAYMENTS)
-  expect(page.locator("#org-switch")).to_be_visible()
+  org_part = page.locator('#context-crumb [data-kind="org"]')
+  expect(org_part.locator(".context-part-arrow")).to_have_count(1)
   stand.after = lambda method, path: setattr(stand, "me", ME) if method == "DELETE" else None
   reads = len(stand.got("/v1/me"))
   row_menu(page, page.locator(f'[data-member="{PAYMENTS}.dora-lima"]'), "Leave")
   page.locator('.nk-dialog [data-act="ok"]').click()
-  # One Organization left: the switcher hides.
-  expect(page.locator("#org-switch")).to_be_hidden()
+  # One Organization left: nothing to change, so its part loses its arrow.
+  expect(org_part.locator(".context-part-arrow")).to_have_count(0)
   assert len(stand.got("/v1/me")) > reads
-  # A new Project reads it again too.
+  # A new Project reads /v1/me and the tree again, so the context's panel lists it.
   reads = len(stand.got("/v1/me"))
   page.locator("#shell-fab").click()
   page.locator('#shell-fab-items [data-id="project"]').click()
@@ -777,73 +779,307 @@ def test_leave_and_new_project_read_me_again_so_the_switcher_follows(still_page)
   page.locator('.nk-sheet [data-act="ok"]').click()
   expect(page.locator("#org-name")).to_have_text("ledger")
   assert len(stand.got("/v1/me")) > reads
+  panel = open_panel(page)
+  expect(panel.locator(".nk-picker-list .nk-pick-title")).to_have_text(["All Projects", "checkout", "ledger", "payments"])
 
 
 BOTH = {**ME, "organizations": [*ME["organizations"], {"id": OTHER, "name": "other", "teams": []}]}
+# Sub-projects under payments, for the drill: payments-api (with webhooks under it) and ledger.
+API, HOOKS, LEDGER = "prj-a1a1a1a1a1", "prj-b2b2b2b2b2", "prj-c3c3c3c3c3"
+SUBPROJECTS = [
+  {"metadata": {"name": API}, "spec": {"name": "payments-api", "parent": {"kind": "Project", "id": PAY}}},
+  {"metadata": {"name": LEDGER}, "spec": {"name": "ledger", "parent": {"kind": "Project", "id": PAY}}},
+  {"metadata": {"name": HOOKS}, "spec": {"name": "webhooks", "parent": {"kind": "Project", "id": API}}},
+]
+
+
+def environment(env, kind, owner):
+  return {"metadata": {"name": env}, "spec": {"owner": {"kind": kind, "id": owner}}, "status": {"phase": "Ready", "nereid": "vcluster"}}
+
+
+def tree_stand(me=BOTH):
+  """The stand with sub-projects under payments and an Environment for payments, one for checkout, one for payments-api."""
+  stand = Stand(me=me)
+  stand.projects.extend(copy.deepcopy(SUBPROJECTS))
+  stand.reads["/v1/environment/environments"] = (200, {"items": [environment("pay-dev", "Project", PAY), environment("checkout-dev", "Project", CHECKOUT), environment("api-dev", "Project", API)]})
+  stand.reads["/v1/environment/workloads"] = (200, {"items": []})
+  return stand
+
+
+# True once the bar's breadcrumb fits: the path's title, then every part of the breadcrumb, each after the title, before
+# the avatar when it shows and inside the window, each a 44 px target, and no sideways scroll.
+CRUMB_FITS = """(width) => {
+  const nav = document.getElementById("context-crumb").getBoundingClientRect();
+  const title = document.getElementById("app-title").getBoundingClientRect();
+  const avatar = document.getElementById("avatar");
+  const end = avatar.checkVisibility() ? Math.min(width, avatar.getBoundingClientRect().left) : width;
+  const parts = [...document.querySelectorAll("#context-crumb .context-part")].map((el) => el.getBoundingClientRect());
+  // A pixel of room for the sub-pixel widths the flex layout gives.
+  return parts.length > 1 && title.width > 0 && title.right <= nav.left + 1 && document.scrollingElement.scrollWidth <= width
+    && parts.every((box) => box.left >= nav.left - 1 && box.right <= end + 1 && box.width >= 44 && box.height >= 44);
+}"""
+
+# True once every button of the panel is a 44 px target and nothing scrolls sideways.
+PANEL_FITS = """(width) => document.scrollingElement.scrollWidth <= width
+  && [...document.querySelectorAll("#context-panel button")].filter((el) => el.getClientRects().length)
+    .every((el) => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44)"""
+
+
+def crumb_fits(page, size):
+  page.wait_for_function(CRUMB_FITS, arg=size[0])
+
+
+def targets_fit(page):
+  page.wait_for_function(PANEL_FITS, arg=page.viewport_size["width"])
+
+
+def stored(page, key, value):
+  """Waits until localStorage holds the value under the key (JSON compared for an object)."""
+  page.wait_for_function("([key, want]) => { const v = window.localStorage.getItem(key); try { return JSON.stringify(JSON.parse(v)) === JSON.stringify(want); } catch { return v === want; } }", arg=[key, value])
+
+
+def open_panel(page):
+  page.locator('#context-crumb .context-part[aria-current="true"]').click()
+  page.locator("#context-panel").wait_for()
+  return page.locator("#context-panel")
 
 
 @pytest.mark.parametrize("size", [PHONE, DESK])
-def test_a_person_in_two_organizations_switches_from_the_bar(still_page, size):
+def test_a_person_in_two_organizations_switches_from_the_context_panel(still_page, size):
   opened, expect = still_page
   stand = Stand(me=BOTH)
   page = opened_on(opened, stand, size)
-  switch = page.locator("#org-switch")
-  # The bar names the current Organization, the first of /v1/me, before the avatar; no chips on the screen.
-  expect(switch).to_be_visible()
-  expect(switch.locator(".org-switch-name")).to_have_text("example")
-  expect(switch).to_have_attribute("aria-label", "Organization: example")
-  expect(switch).to_have_attribute("aria-haspopup", "menu")
-  assert page.locator("#org-list [data-org]").count() == 0
-  # Never pushing the path out of the bar.
-  title, box = page.locator("#app-title").bounding_box(), switch.bounding_box()
-  assert title["width"] > 0 and title["x"] + title["width"] <= box["x"]
-  assert box["x"] + box["width"] <= size[0]
+  crumb = page.locator("#context-crumb")
+  # The bar names the current Organization, the first of /v1/me, and All Projects, before the avatar; no chips on the screen.
+  expect(crumb).to_be_visible()
+  org_part = crumb.locator('[data-kind="org"]')
+  expect(org_part.locator(".context-part-name")).to_have_text("example")
+  expect(org_part).to_have_attribute("aria-label", "Organization: example")
+  expect(org_part).to_have_attribute("aria-haspopup", "dialog")
+  expect(crumb.locator('[aria-current="true"]')).to_have_text("All Projects")
+  expect(page.locator("#org-list [data-org]")).to_have_count(0)
+  crumb_fits(page, size)
   still(page)
-  baseline.matches(page, name("switcher", size))
-  # The kit's menu: one entry per Organization, in /v1/me's order, the current one checked.
-  switch.click()
-  items = page.locator(".nk-menu .nk-menu-item")
-  expect(items).to_have_count(2)
-  assert items.all_text_contents() == ["example", "other"]
-  expect(items.nth(0)).to_have_attribute("aria-checked", "true")
-  expect(items.nth(1)).to_have_attribute("aria-checked", "false")
-  expect(switch).to_have_attribute("aria-expanded", "true")
-  baseline.matches(page, name("switcher-menu", size))
-  # Picking the current one only closes the menu.
-  items.nth(0).click()
-  expect(page.locator(".nk-menu")).to_have_count(0)
+  baseline.matches(page, name("context", size))
+  # The panel: the Organization's line has Change, which lists every Organization in /v1/me's order, the current checked.
+  org_part.click()
+  panel = page.locator("#context-panel")
+  expect(panel).to_be_visible()
+  expect(org_part).to_have_attribute("aria-expanded", "true")
+  expect(panel.locator(".nk-picker-org-trail")).to_have_text("Change")
+  panel.locator(".nk-picker-org").click()
+  orgs_found = panel.locator(".nk-picker-orgs .nk-pick-choose")
+  expect(orgs_found).to_have_count(2)
+  expect(orgs_found.locator(".nk-pick-title")).to_have_text(["example", "other"])
+  expect(orgs_found.nth(0)).to_have_attribute("aria-checked", "true")
+  expect(orgs_found.nth(1)).to_have_attribute("aria-checked", "false")
+  targets_fit(page)
+  # Picking the current one only folds the list.
+  orgs_found.nth(0).click()
+  expect(orgs_found).to_have_count(0)
+  expect(panel).to_be_visible()
   assert page.url.endswith(f"#/organizations/{ORG}")
   # Picking the other opens its screen, its own Projects, and keeps it in this browser.
-  switch.click()
-  page.locator(".nk-menu .nk-menu-item", has_text="other").click()
+  panel.locator(".nk-picker-org").click()
+  orgs_found.nth(1).click()
+  expect(panel).to_have_count(0)
   page.locator("#org-title", has_text="other").wait_for()
   assert page.url.endswith(f"#/organizations/{OTHER}")
   page.locator("#org-rows .nk-pane-row-name", has_text="elsewhere").wait_for()
-  assert page.locator("#org-rows .nk-pane-row-name").all_text_contents() == ["elsewhere", "administrators"]
-  expect(switch.locator(".org-switch-name")).to_have_text("other")
-  assert page.evaluate("window.localStorage.getItem('nereus.organization')") == OTHER
+  expect(page.locator("#org-rows .nk-pane-row-name")).to_have_text(["elsewhere", "administrators"])
+  expect(org_part.locator(".context-part-name")).to_have_text("other")
+  stored(page, "nereus.organization", OTHER)
 
 
-def test_on_the_narrowest_desktop_the_switcher_is_in_the_bar_and_the_keyboard_reaches_it_before_the_account(still_page):
-  """#2894: at 1280 px the bar keeps the Organization switcher at its end, the path whole; Tab reaches it after the search
-  and before the screen and the account at the menu's foot (the avatar is the phone's)."""
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_the_context_panel_drills_into_a_project_and_keeps_the_one_picked(still_page, size, scheme):
+  """#3292: the panel from the breadcrumb, a bottom sheet on a phone and a popover under the breadcrumb on a desktop: the
+  Organization, the search, the recent Projects and the tree; the opened Project first, "this Project · N sub-projects",
+  a line under it. Its baseline (the bar with the panel open) at 390 x 844 and 1440 x 900, light and dark."""
+  opened, expect = still_page
+  stand = tree_stand()
+  page = opened_on(opened, stand, size, scheme=scheme)
+  panel = open_panel(page)
+  # At the roots: All Projects, checked, then the Organization's Projects; payments opens, checkout has none under it.
+  rows = panel.locator(".nk-picker-list .nk-pick-choose")
+  expect(rows.locator(".nk-pick-title")).to_have_text(["All Projects", "checkout", "payments"])
+  expect(rows.nth(0)).to_have_attribute("aria-checked", "true")
+  expect(panel.locator(".nk-pick-drill")).to_have_count(1)
+  expect(panel.locator(".nk-picker-recent")).to_have_count(0)
+  # Drill into payments: it is the first row, named after it, a line under it, its radio in its children's column.
+  panel.locator(f'.nk-pick-drill[data-id="{PAY}"]').click()
+  expect(panel.locator(".nk-picker-title")).to_have_text("payments")
+  this = panel.locator(".nk-pick[data-self]")
+  expect(this.locator(".nk-pick-title")).to_have_text("payments")
+  expect(this.locator(".nk-pick-line")).to_have_text("this Project · 3 sub-projects")
+  expect(rows.locator(".nk-pick-title")).to_have_text(["payments", "ledger", "payments-api"])
+  page.wait_for_function("() => new Set([...document.querySelectorAll('#context-panel .nk-picker-list .nk-pick-radio')].map((el) => el.getBoundingClientRect().left)).size === 1")
+  expect(panel.locator(f'.nk-pick-drill[data-id="{API}"]')).to_be_visible()
+  expect(panel.locator(f'.nk-pick-choose[data-id="{API}"] .nk-pick-line')).to_have_text("1 sub-project")
+  # A Project's tile: its two letters in a rounded square, the same for every Project.
+  expect(panel.locator(f'.nk-pick-choose[data-id="{LEDGER}"] .nk-pick-tile')).to_have_text("LE")
+  expect(panel.locator(".nk-pick-tile").first).to_have_css("border-radius", "8px")
+  # Picking makes it the active Project: the panel closes and the breadcrumb ends with it.
+  panel.locator(f'.nk-pick-choose[data-id="{API}"]').click()
+  expect(panel).to_have_count(0)
+  crumb = page.locator("#context-crumb")
+  expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text("payments-api")
+  # A phone folds two long names into `…`; a desktop shows the whole path.
+  expect(crumb.locator(".context-part-name")).to_have_text(["example", "…" if size == PHONE else "payments", "payments-api"])
+  stored(page, "nereus.project", {ORG: API})
+  page.locator(".nk-snack-close").click()
+  crumb_fits(page, size)
+  # Opened again, it shows the active Project among its siblings, and the recent one as a chip, pressed.
+  panel = open_panel(page)
+  expect(panel.locator(".nk-picker-title")).to_have_text("payments")
+  expect(panel.locator(f'.nk-pick-choose[data-id="{API}"]')).to_have_attribute("aria-checked", "true")
+  expect(panel.locator(".nk-picker-recent .nk-chip")).to_have_text(["payments-api"])
+  expect(panel.locator(".nk-picker-recent .nk-chip")).to_have_attribute("aria-pressed", "true")
+  targets_fit(page)
+  if size == DESK:
+    # A popover under the breadcrumb, over no scrim.
+    page.wait_for_function("() => { const box = document.getElementById('context-panel').getBoundingClientRect(); return box.top >= document.getElementById('context-crumb').getBoundingClientRect().bottom && box.width === 400; }")
+  else:
+    # A bottom sheet at the window's foot, the whole width.
+    page.wait_for_function("(width) => { const box = document.getElementById('context-panel').getBoundingClientRect(); return box.left === 0 && box.width === width && Math.abs(box.bottom - innerHeight) <= 1; }", arg=size[0])
+  page.locator("#context-find").blur()
+  baseline.matches(page, name("context-panel", size, scheme))
+  # The search finds by name, each with its path.
+  page.locator("#context-find").fill("hook")
+  expect(panel.locator(".nk-picker-title")).to_have_text("Found · 1")
+  expect(panel.locator(f'.nk-pick-choose[data-id="{HOOKS}"] .nk-pick-line')).to_have_text("payments › payments-api › webhooks")
+  page.keyboard.press("Escape")
+  expect(panel).to_have_count(0)
+
+
+def test_the_active_project_holds_across_reloads_and_the_environments_list_only_its_own(still_page):
+  """#3292: the Environments whose spec.owner is exactly the active Project (ADR 0041, never a sub-project's); All
+  Projects lists them all; the choice holds across a reload, and a kept id the tree no longer lists reads as All Projects."""
+  opened, expect = still_page
+  stand = tree_stand()
+  page = opened(stand, DESK, "light", NOW, "#/environments")
+  names = page.locator("#environments .nk-pane-row-name")
+  expect(names).to_have_count(3)
+  panel = open_panel(page)
+  panel.locator(f'.nk-pick-choose[data-id="{PAY}"]').click()
+  expect(names).to_have_text(["pay-dev"])
+  page.reload()
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("payments")
+  expect(names).to_have_text(["pay-dev"])
+  # A parent in the breadcrumb makes it the active Project.
+  panel = open_panel(page)
+  panel.locator(f'.nk-pick-drill[data-id="{PAY}"]').click()
+  panel.locator(f'.nk-pick-choose[data-id="{API}"]').click()
+  expect(names).to_have_text(["api-dev"])
+  page.locator(f'#context-crumb .context-part[data-kind="parent"][data-id="{PAY}"]').click()
+  expect(names).to_have_text(["pay-dev"])
+  # All Projects: every Environment again.
+  panel = open_panel(page)
+  panel.locator('.nk-pick-choose[data-id=""]').click()
+  expect(names).to_have_count(3)
+  stored(page, "nereus.project", {})
+  # A kept id the tree no longer lists reads as All Projects.
+  page.evaluate(f"window.localStorage.setItem('nereus.project', JSON.stringify({{'{ORG}': 'prj-gone000000'}}))")
+  page.reload()
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("All Projects")
+  expect(names).to_have_count(3)
+
+
+def test_an_environment_outside_the_active_project_still_opens_and_the_search_reaches_it(still_page):
+  """#3292: a link, a bookmark or Back to an Environment of another Project opens it beside the list, which stays the
+  active Project's; the bar's search finds every Environment."""
+  opened, expect = still_page
+  stand = tree_stand()
+  page = opened(stand, DESK, "light", NOW, "#/environments")
+  names = page.locator("#environments .nk-pane-row-name")
+  expect(names).to_have_count(3)
+  panel = open_panel(page)
+  panel.locator(f'.nk-pick-choose[data-id="{PAY}"]').click()
+  expect(names).to_have_text(["pay-dev"])
+  page.evaluate("() => { window.location.hash = '#/environments/checkout-dev'; }")
+  expect(page.locator("#env-name")).to_have_text("checkout-dev")
+  expect(page.locator("#env-missing")).to_be_hidden()
+  expect(names).to_have_text(["pay-dev"])
+  page.locator("#jump-text").fill("checkout-dev")
+  expect(page.locator("#jump-list .jump-option-name", has_text="checkout-dev")).to_have_count(1)
+
+
+def test_a_failed_read_of_the_tree_reads_as_all_projects_and_keeps_the_choice(still_page):
+  """#3292: with GET /v1/tenancy/projects failing, the Environments are all listed and the breadcrumb says All Projects;
+  the Project kept stays kept for the next read."""
+  opened, expect = still_page
+  stand = tree_stand()
+  stand.reads["/v1/tenancy/projects"] = (500, {"error": {"code": "Internal", "message": "the tree is not readable now"}})
+  page = opened(stand, DESK, "light", NOW, "#/profile/profile")
+  page.locator("#profile:not([hidden])").wait_for()
+  page.evaluate(f"window.localStorage.setItem('nereus.project', JSON.stringify({{'{ORG}': '{PAY}'}}))")
+  page.reload()
+  page.evaluate("() => { window.location.hash = '#/environments'; }")
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("All Projects")
+  expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
+  stored(page, "nereus.project", {ORG: PAY})
+
+
+@pytest.mark.parametrize("width", [768, 1024])
+def test_a_deep_path_folds_on_a_narrow_desktop_when_it_does_not_fit(still_page, width):
+  """#3292: from 600 px the whole path shows when it fits; when its parts do not fit, it folds as on a phone."""
+  opened, expect = still_page
+  stand = tree_stand()
+  page = opened_on(opened, stand, (width, 900))
+  panel = open_panel(page)
+  page.locator("#context-find").fill("webhooks")
+  panel.locator(f'.nk-pick-choose[data-id="{HOOKS}"]').click()
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("webhooks")
+  crumb_fits(page, (width, 900))
+
+
+@pytest.mark.parametrize("width", [340, 360, 390, 412])
+def test_on_a_phone_a_deep_path_folds_and_fits(still_page, width):
+  """#3292: `org / … / project` at 340 to 412 px, each part a 44 px target, nothing past the window."""
+  opened, expect = still_page
+  stand = tree_stand()
+  page = opened_on(opened, stand, (width, 844))
+  panel = open_panel(page)
+  page.locator("#context-find").fill("webhooks")
+  panel.locator(f'.nk-pick-choose[data-id="{HOOKS}"]').click()
+  crumb = page.locator("#context-crumb")
+  expect(crumb.locator(".context-part-name")).to_have_text(["example", "…", "webhooks"])
+  expect(crumb.locator('[data-kind="fold"]')).to_have_attribute("title", "payments / payments-api")
+  crumb_fits(page, (width, 844))
+  panel = open_panel(page)
+  targets_fit(page)
+
+
+def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_reaches_it_before_the_account(still_page):
+  """#2894: at 1280 px the bar keeps the context at its end, the path whole; Tab reaches it after the search and before
+  the screen and the account at the menu's foot (the avatar is the phone's)."""
   opened, expect = still_page
   page = opened_on(opened, Stand(me=BOTH), NARROW_DESK)
-  switch = page.locator("#org-switch")
-  expect(switch).to_be_visible()
-  title, box = page.locator("#app-title").bounding_box(), switch.bounding_box()
-  assert title["x"] + title["width"] <= box["x"] and box["x"] + box["width"] <= NARROW_DESK[0]
-  assert page.locator("#avatar").is_hidden()
+  crumb = page.locator("#context-crumb")
+  expect(crumb).to_be_visible()
+  crumb_fits(page, NARROW_DESK)
+  expect(page.locator("#avatar")).to_be_hidden()
+  # The account at the menu's foot is drawn once the person is read: walk the keyboard's path only after it shows and
+  # the screen has settled, or a loaded run (deck-test's workers) walks it before the foot is there.
+  expect(page.locator("#menu-account")).to_be_visible()
+  still(page)
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
-  baseline.keys_in_order(stops, "jump-text", "org-switch", "org-refresh", "menu-account")
-  switch.focus()
+  baseline.keys_in_order(stops, "jump-text", "button kind=org", "button kind=all", "org-refresh", "menu-account")
+  crumb.locator('[data-kind="org"]').focus()
   page.keyboard.press("Enter")
-  expect(page.locator(".nk-menu .nk-menu-item")).to_have_count(2)
+  expect(page.locator("#context-panel")).to_be_visible()
   page.keyboard.press("Escape")
-  expect(page.locator(".nk-menu")).to_have_count(0)
+  expect(page.locator("#context-panel")).to_have_count(0)
+  # The focus goes back to the part that opened the panel, though the breadcrumb was drawn again.
+  expect(crumb.locator('[data-kind="org"]')).to_be_focused()
+  crumb.locator('[data-kind="all"]').focus()
+  page.keyboard.press("Enter")
+  page.keyboard.press("Escape")
+  expect(crumb.locator('[data-kind="all"]')).to_be_focused()
   still(page)
-  baseline.matches(page, name("switcher", NARROW_DESK))
+  baseline.matches(page, name("context", NARROW_DESK))
 
 
 def test_the_current_organization_follows_the_route_and_holds_on_other_screens(still_page):
@@ -851,12 +1087,12 @@ def test_the_current_organization_follows_the_route_and_holds_on_other_screens(s
   stand = Stand(me=BOTH)
   # A link to an Organization makes it current.
   page = opened_on(opened, stand, DESK, route=f"#/organizations/{OTHER}")
-  switch = page.locator("#org-switch")
-  expect(switch.locator(".org-switch-name")).to_have_text("other")
+  org_name = page.locator('#context-crumb [data-kind="org"] .context-part-name')
+  expect(org_name).to_have_text("other")
   # Elsewhere it stays the last one chosen.
   page.evaluate("() => { window.location.hash = '#/profile/profile'; }")
   page.locator("#profile:not([hidden])").wait_for()
-  expect(switch.locator(".org-switch-name")).to_have_text("other")
+  expect(org_name).to_have_text("other")
   # The destination with no Organization opens the current one, not the first.
   page.evaluate("() => { window.location.hash = '#/organizations'; }")
   page.locator("#org-title", has_text="other").wait_for()
@@ -864,8 +1100,9 @@ def test_the_current_organization_follows_the_route_and_holds_on_other_screens(s
   # A pick from another screen opens the Organization's screen.
   page.evaluate("() => { window.location.hash = '#/profile/profile'; }")
   page.locator("#profile:not([hidden])").wait_for()
-  switch.click()
-  page.locator(".nk-menu .nk-menu-item", has_text="example").click()
+  panel = open_panel(page)
+  panel.locator(".nk-picker-org").click()
+  panel.locator(".nk-picker-orgs .nk-pick-choose", has_text="example").click()
   page.locator("#org-title", has_text="example").wait_for()
   assert page.url.endswith(f"#/organizations/{ORG}")
 
@@ -878,16 +1115,23 @@ def test_a_kept_organization_the_person_left_gives_way_to_the_first(still_page):
   page.evaluate("() => { window.localStorage.setItem('nereus.organization', 'org-gone000000'); window.location.hash = '#/organizations'; }")
   page.locator("#org-title", has_text="example").wait_for()
   assert page.url.endswith(f"#/organizations/{ORG}")
-  expect(page.locator("#org-switch .org-switch-name")).to_have_text("example")
-  assert page.evaluate("window.localStorage.getItem('nereus.organization')") == ORG
+  expect(page.locator('#context-crumb [data-kind="org"] .context-part-name')).to_have_text("example")
+  stored(page, "nereus.organization", ORG)
 
 
-def test_a_person_in_one_organization_sees_no_switcher(still_page):
+def test_a_person_in_one_organization_has_nothing_to_change(still_page):
   opened, expect = still_page
   page = opened_on(opened, Stand(), PHONE)
-  expect(page.locator("#org-switch")).to_be_hidden()
+  crumb = page.locator("#context-crumb")
+  expect(crumb).to_be_visible()
+  expect(crumb.locator(".context-part-arrow")).to_have_count(1)
+  panel = open_panel(page)
+  # The Organization's line is no button: there is no other to pick.
+  expect(panel.locator("div.nk-picker-org")).to_have_count(1)
+  expect(panel.locator(".nk-picker-org-trail")).to_have_count(0)
+  page.keyboard.press("Escape")
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
-  expect(page.locator("#org-switch")).to_be_hidden()
+  expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text("Todos os Projects")
 
 
 def test_a_link_to_an_organization_the_person_is_not_in_opens_the_current_one(still_page):
@@ -896,8 +1140,9 @@ def test_a_link_to_an_organization_the_person_is_not_in_opens_the_current_one(st
   # The screen shows the Organization the bar names, and picking the other one works.
   page.locator("#org-title", has_text="example").wait_for()
   assert page.url.endswith(f"#/organizations/{ORG}")
-  expect(page.locator("#org-switch .org-switch-name")).to_have_text("example")
-  page.locator("#org-switch").click()
-  page.locator(".nk-menu .nk-menu-item", has_text="other").click()
+  expect(page.locator('#context-crumb [data-kind="org"] .context-part-name')).to_have_text("example")
+  panel = open_panel(page)
+  panel.locator(".nk-picker-org").click()
+  panel.locator(".nk-picker-orgs .nk-pick-choose", has_text="other").click()
   page.locator("#org-title", has_text="other").wait_for()
   assert page.url.endswith(f"#/organizations/{OTHER}")
