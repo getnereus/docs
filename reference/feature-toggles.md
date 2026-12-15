@@ -4,7 +4,20 @@ The Nereus API and the Nereids read their feature toggles from the ConfigMap `ne
 
 ## The keys
 
-Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-events`, `handover-actor-v2`, `nats-metrics` and `nereid-applied-events` (a Nereid's `applied` audit event, read by nereid-sdk, [#2509](https://github.com/getnereus/nereus/issues/2509)).
+Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-events`, `environment-serves` (an Environment that serves several Projects, ADR 0041, [#3291](https://github.com/getnereus/nereus/issues/3291)), `handover-actor-v2`, `nats-metrics` and `nereid-applied-events` (a Nereid's `applied` audit event, read by nereid-sdk, [#2509](https://github.com/getnereus/nereus/issues/2509)).
+
+`environment-serves` guards only writes: while it is off, the API refuses a create or an apply whose `spec.serves` names Projects. The CLI relays that refusal for `nereus environment create` with `--project` given more than once.
+
+On the kubeconfig, before sign-in, the CLI reads the same key itself.
+
+Reads stay on: `nereus environment list` shows the `SERVES` column whatever its value.
+
+```console
+$ nereus environment create web-staging --project portal --project website
+✗ spec.serves is behind the feature toggle environment-serves, which is off. An operator switches it on with:
+  kubectl -n nereus-system patch configmap nereus-features --type merge -p '{"data":{"environment-serves":"on"}}'
+Nothing was changed.
+```
 
 A missing ConfigMap, a missing key, any other value and a failed read are all off. The API logs a bad value or a failed read once.
 

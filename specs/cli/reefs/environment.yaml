@@ -170,8 +170,8 @@ slides:
         - comment: "Its size, beside its state"
           run: "nereus environment list"
           output: |-
-            ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS  SIZE      EXPIRES
-            spike        getnereus     nereus   vcluster  Ready   platform  3h58m
+            ENVIRONMENT  ORGANIZATION  PROJECT  SERVES  NEREID    STATUS  SIZE      EXPIRES
+            spike        getnereus     nereus   nereus  vcluster  Ready   platform  3h58m
     dependsOn: [create]
     notes: |-
       **An Environment has a size: the quota and limit range of its namespace, one of a closed set** (#1406 (an Environment has a size)). `small`, the default, is a throwaway environment on a laptop: 20 Pods, a default container limit of 512Mi. `platform` has room for Nereus's own profile, measured in the spike #1389 (Nereus inside a vcluster Environment): 200 Pods, a default container limit of 4Gi and 2 CPU, above istiod's 2Gi request.
@@ -197,18 +197,60 @@ slides:
         - comment: "Its Nereid, its state, and when it goes"
           run: "nereus environment list"
           output: |-
-            ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS  SIZE   EXPIRES
-            a            getnereus     nereus   vcluster  Ready   small  58m
-            b            getnereus     nereus   vcluster  Ready   small  58m
+            ENVIRONMENT  ORGANIZATION  PROJECT  SERVES  NEREID    STATUS  SIZE   EXPIRES
+            a            getnereus     nereus   nereus  vcluster  Ready   small  58m
+            b            getnereus     nereus   nereus  vcluster  Ready   small  58m
     dependsOn: [create]
     notes: |-
       **EXPIRES is the time left, as kubectl shows an age**, from `status.expiresAt`; `spec.expires` until its Nereid writes it, `-` once it expired.
+
+      **SERVES names the Projects it serves** (ADR 0041, #3291): its Project owner's, or those `spec.serves` lists, at most three and then `+N`; `none` for one an Organization owns with no `spec.serves`. `-o yaml` and `-o json` give the whole list. `--project <name>` lists only the environments that serve that Project.
     pt:
       topic: "list"
       message: "Dois agentes, dois ambientes, e o tempo que resta a cada um"
       accent: "o tempo que resta a cada um"
       notes: |-
         **EXPIRES é o tempo que resta, como o kubectl mostra uma idade**, a partir do `status.expiresAt`; o `spec.expires` até a sua Nereid escrevê-lo, `-` depois que expirou.
+
+        **SERVES nomeia os Projects que ele atende** (ADR 0041, #3291): o Project dono, ou os que o `spec.serves` lista, no máximo três e depois `+N`; `none` para um que uma Organization possui sem `spec.serves`. `-o yaml` e `-o json` dão a lista inteira. `--project <nome>` lista só os ambientes que atendem aquele Project.
+
+  - name: serves
+    act: environment
+    topic: "--project, repeated"
+    status: built
+    message: "One environment, shared by a few Projects"
+    accent: "shared by a few Projects"
+    terminal:
+      steps:
+        - comment: "Two Projects: their nearest common node owns it (toggle environment-serves)"
+          run: "nereus environment create web-staging"
+          options: ["--project portal", "--project website"]
+          output: |-
+            ✓ environment/environments/web-staging created (mandate: vcluster, nereid: vcluster)
+
+            Next steps:
+
+              nereus environment get web-staging --watch
+              nereus environment kubeconfig web-staging
+        - comment: "The environments that serve one Project"
+          run: "nereus environment list"
+          options: ["--project website"]
+          output: |-
+            ENVIRONMENT  ORGANIZATION  PROJECT  SERVES           NEREID    STATUS  SIZE   EXPIRES
+            web-staging  acme          -        portal, website  vcluster  Ready   small  -
+    dependsOn: [create]
+    notes: |-
+      **`--project` repeats** (ADR 0041, #3291): one is the owner, as before; two or more go to `spec.serves`, each by its id, and the Nereus API makes `spec.owner` their nearest common node, where the right to create it is checked. A person never writes that owner apart from the list: `--owner` with two `--project` is refused, and so is an owner other than the one computed.
+
+      **Behind the API's toggle `environment-serves`, off by default:** while it is off, a write with `spec.serves` is refused with the command that switches it on. An empty `spec.serves` is refused too.
+    pt:
+      topic: "--project, repetido"
+      message: "Um ambiente, compartilhado por alguns Projects"
+      accent: "compartilhado por alguns Projects"
+      notes: |-
+        **`--project` se repete** (ADR 0041, #3291): um é o dono, como antes; dois ou mais vão para o `spec.serves`, cada um pelo seu id, e a API do Nereus faz do `spec.owner` o nó comum mais próximo deles, onde o direito de criá-lo é conferido. Ninguém escreve esse dono à parte da lista: `--owner` com dois `--project` é recusado, e também um dono diferente do calculado.
+
+        **Atrás do toggle `environment-serves` da API, desligado por padrão:** enquanto ele está desligado, uma escrita com `spec.serves` é recusada com o comando que o liga. Um `spec.serves` vazio também é recusado.
 
   - name: events
     act: environment
@@ -322,9 +364,9 @@ slides:
         - comment: "A minute later"
           run: "nereus environment list"
           output: |-
-            ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS   SIZE   EXPIRES
-            b            getnereus     nereus   vcluster  Ready    small  55m
-            c            getnereus     nereus   vcluster  Expired  small  -
+            ENVIRONMENT  ORGANIZATION  PROJECT  SERVES  NEREID    STATUS   SIZE   EXPIRES
+            b            getnereus     nereus   nereus  vcluster  Ready    small  55m
+            c            getnereus     nereus   nereus  vcluster  Expired  small  -
     dependsOn: [create]
     notes: |-
       **An expired Environment stays, `Expired`, with nothing behind it**: the vcluster and its namespace are gone, and the record shows what happened until someone deletes it.
@@ -355,9 +397,9 @@ slides:
               nereus environment get nereus --watch
         - run: "nereus environment list"
           output: |-
-            ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS  SIZE   EXPIRES
-            nereus       getnereus     nereus   k3d       Ready   -      -
-            pr-123       getnereus     nereus   vcluster  Ready   small  2d
+            ENVIRONMENT  ORGANIZATION  PROJECT  SERVES  NEREID    STATUS  SIZE   EXPIRES
+            nereus       getnereus     nereus   nereus  k3d       Ready   -      -
+            pr-123       getnereus     nereus   nereus  vcluster  Ready   small  2d
     dependsOn: [create]
     notes: |-
       **The kept k3d cluster is the Environment `nereus`** (ADR 0026, the environment Reef), a disposable label like any environment's, never `prod`: swapping the cluster changes the environment, not the Workload. The `k3d` Nereid knows only the cluster it runs in: it adopts it, writes `status.kubernetes`, refuses a second one and never deletes the cluster, a stand-in until a Nereid makes clusters.

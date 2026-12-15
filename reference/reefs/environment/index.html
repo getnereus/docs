@@ -3595,6 +3595,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#serves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        serves
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#events" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8153,6 +8164,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#serves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        serves
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#events" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8246,6 +8268,8 @@
   A bigger environment, for Nereus itself</li>
 <li><a href="../../../specs/cli/reefs/environment.html#list"><code>nereus environment list</code></a><br>
   Two agents, two environments, and the time each one has left</li>
+<li><a href="../../../specs/cli/reefs/environment.html#serves"><code>nereus environment create web-staging</code></a><br>
+  One environment, shared by a few Projects</li>
 <li><a href="../../../specs/cli/reefs/environment.html#events"><code>nereus environment events</code></a><br>
   What happened to the environments in the last minutes, one line each</li>
 <li><a href="../../../specs/cli/reefs/environment.html#kubeconfig"><code>nereus environment kubeconfig a &gt; a.kubeconfig</code></a><br>
@@ -8299,9 +8323,22 @@ Next steps:
 <p>Its Nereid, its state, and when it goes.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>environment<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS  SIZE   EXPIRES
-a            getnereus     nereus   vcluster  Ready   small  58m
-b            getnereus     nereus   vcluster  Ready   small  58m
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ENVIRONMENT  ORGANIZATION  PROJECT  SERVES  NEREID    STATUS  SIZE   EXPIRES
+a            getnereus     nereus   nereus  vcluster  Ready   small  58m
+b            getnereus     nereus   nereus  vcluster  Ready   small  58m
+</code></pre></div>
+<h3 id="serves">serves<a class="headerlink" href="#serves" title="Permanent link">&para;</a></h3>
+<p>Two Projects: their nearest common node owns it (toggle environment-serves).</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>environment<span class="w"> </span>create<span class="w"> </span>web-staging<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>portal<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>website
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ environment/environments/web-staging created (mandate: vcluster, nereid: vcluster)
+
+Next steps:
+
+  nereus environment get web-staging --watch
+  nereus environment kubeconfig web-staging
 </code></pre></div>
 <h3 id="events">events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>environment<span class="w"> </span>events<span class="w"> </span><span class="se">\</span>

@@ -8,6 +8,7 @@ Every command of the environment Reef: an environment per agent, made by a Nerei
 - [`nereus environment create a`](../../specs/cli/reefs/environment.html#create) An environment of its own, for an hour
 - [`nereus mandate create heavy`](../../specs/cli/reefs/environment.html#size) A bigger environment, for Nereus itself
 - [`nereus environment list`](../../specs/cli/reefs/environment.html#list) Two agents, two environments, and the time each one has left
+- [`nereus environment create web-staging`](../../specs/cli/reefs/environment.html#serves) One environment, shared by a few Projects
 - [`nereus environment events`](../../specs/cli/reefs/environment.html#events) What happened to the environments in the last minutes, one line each
 - [`nereus environment kubeconfig a > a.kubeconfig`](../../specs/cli/reefs/environment.html#kubeconfig) Its kubeconfig, read with your own credentials
 - [`nereus environment delete a`](../../specs/cli/reefs/environment.html#delete) Deleting it removes the vcluster, then its namespace
@@ -80,9 +81,28 @@ nereus environment list
 ```
 
 ``` { .text .output title="output" }
-ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS  SIZE   EXPIRES
-a            getnereus     nereus   vcluster  Ready   small  58m
-b            getnereus     nereus   vcluster  Ready   small  58m
+ENVIRONMENT  ORGANIZATION  PROJECT  SERVES  NEREID    STATUS  SIZE   EXPIRES
+a            getnereus     nereus   nereus  vcluster  Ready   small  58m
+b            getnereus     nereus   nereus  vcluster  Ready   small  58m
+```
+
+### serves
+
+Two Projects: their nearest common node owns it (toggle environment-serves).
+
+```bash
+nereus environment create web-staging \
+  --project portal \
+  --project website
+```
+
+``` { .text .output title="output" }
+✓ environment/environments/web-staging created (mandate: vcluster, nereid: vcluster)
+
+Next steps:
+
+  nereus environment get web-staging --watch
+  nereus environment kubeconfig web-staging
 ```
 
 ### events

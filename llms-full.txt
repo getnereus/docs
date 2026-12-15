@@ -7156,6 +7156,7 @@ Every command of the environment Reef: an environment per agent, made by a Nerei
 - [`nereus environment create a`](https://docs.getnereus.dev/specs/cli/reefs/environment.html#create) An environment of its own, for an hour
 - [`nereus mandate create heavy`](https://docs.getnereus.dev/specs/cli/reefs/environment.html#size) A bigger environment, for Nereus itself
 - [`nereus environment list`](https://docs.getnereus.dev/specs/cli/reefs/environment.html#list) Two agents, two environments, and the time each one has left
+- [`nereus environment create web-staging`](https://docs.getnereus.dev/specs/cli/reefs/environment.html#serves) One environment, shared by a few Projects
 - [`nereus environment events`](https://docs.getnereus.dev/specs/cli/reefs/environment.html#events) What happened to the environments in the last minutes, one line each
 - [`nereus environment kubeconfig a > a.kubeconfig`](https://docs.getnereus.dev/specs/cli/reefs/environment.html#kubeconfig) Its kubeconfig, read with your own credentials
 - [`nereus environment delete a`](https://docs.getnereus.dev/specs/cli/reefs/environment.html#delete) Deleting it removes the vcluster, then its namespace
@@ -7228,9 +7229,28 @@ nereus environment list
 ```
 
 ``` { .text .output title="output" }
-ENVIRONMENT  ORGANIZATION  PROJECT  NEREID    STATUS  SIZE   EXPIRES
-a            getnereus     nereus   vcluster  Ready   small  58m
-b            getnereus     nereus   vcluster  Ready   small  58m
+ENVIRONMENT  ORGANIZATION  PROJECT  SERVES  NEREID    STATUS  SIZE   EXPIRES
+a            getnereus     nereus   nereus  vcluster  Ready   small  58m
+b            getnereus     nereus   nereus  vcluster  Ready   small  58m
+```
+
+### serves
+
+Two Projects: their nearest common node owns it (toggle environment-serves).
+
+```bash
+nereus environment create web-staging \
+  --project portal \
+  --project website
+```
+
+``` { .text .output title="output" }
+✓ environment/environments/web-staging created (mandate: vcluster, nereid: vcluster)
+
+Next steps:
+
+  nereus environment get web-staging --watch
+  nereus environment kubeconfig web-staging
 ```
 
 ### events
@@ -11547,7 +11567,20 @@ The Nereus API and the Nereids read their feature toggles from the ConfigMap `ne
 
 ## The keys
 
-Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-events`, `handover-actor-v2`, `nats-metrics` and `nereid-applied-events` (a Nereid's `applied` audit event, read by nereid-sdk, [#2509](https://github.com/getnereus/nereus/issues/2509)).
+Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-events`, `environment-serves` (an Environment that serves several Projects, ADR 0041, [#3291](https://github.com/getnereus/nereus/issues/3291)), `handover-actor-v2`, `nats-metrics` and `nereid-applied-events` (a Nereid's `applied` audit event, read by nereid-sdk, [#2509](https://github.com/getnereus/nereus/issues/2509)).
+
+`environment-serves` guards only writes: while it is off, the API refuses a create or an apply whose `spec.serves` names Projects. The CLI relays that refusal for `nereus environment create` with `--project` given more than once.
+
+On the kubeconfig, before sign-in, the CLI reads the same key itself.
+
+Reads stay on: `nereus environment list` shows the `SERVES` column whatever its value.
+
+```console
+$ nereus environment create web-staging --project portal --project website
+✗ spec.serves is behind the feature toggle environment-serves, which is off. An operator switches it on with:
+  kubectl -n nereus-system patch configmap nereus-features --type merge -p '{"data":{"environment-serves":"on"}}'
+Nothing was changed.
+```
 
 A missing ConfigMap, a missing key, any other value and a failed read are all off. The API logs a bad value or a failed read once.
 
