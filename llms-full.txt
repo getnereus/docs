@@ -5527,7 +5527,7 @@ nereus invitation create \
 ✓ authentication/invitations/inv-7qk2m4 created
 team:     payments (on project/acme/payments)
 position: backend
-link:     https://nereus.example.com/v1/authentication/invitations/accept#k7Qp3...
+link:     https://portal.example.com/v1/authentication/invitations/accept#k7Qp3...
 expires:  in 7d (2026-12-17 10:12)
 access:   lasting
 
@@ -5661,7 +5661,7 @@ nereus invitation apply inv-1ab2cd
 ``` { .text .output title="output" }
 ✓ authentication/invitations/inv-1ab2cd configured
 team:     payments (on project/acme/payments)
-link:     https://nereus.example.com/v1/authentication/invitations/accept#Hn4vR...
+link:     https://portal.example.com/v1/authentication/invitations/accept#Hn4vR...
 expires:  in 7d (2026-12-17 10:20)
 access:   lasting
 

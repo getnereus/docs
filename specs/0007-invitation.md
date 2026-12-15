@@ -22,7 +22,7 @@ The first dive of the first version, a recorded conversation where the owner let
 | `--access-expires` defaults to `24h`, written on the User (`spec.accessExpiresAt`) | Opt-in, none by default; it ends the `Member` (`spec.expiresAt`), never the User: an invitation into one team cannot cut a person's other teams. |
 | A person who already has a User is refused | They accept: the invitation adds a `Member` for their User. |
 | A name per invitation (`dive-01`) | Drawn, `inv-<6>`, unless given: an invitation names no person. |
-| The link at `https://<host>/invitations/accept#<token>` | At the API's path, `https://<host>/v1/authentication/invitations/accept#<token>`: the routes that reach the API are `/v1`, the well-known documents and `/mcp`, on the portal's host too. |
+| The link at `https://<host>/invitations/accept#<token>` | At the API's path on the portal's public host, `https://<portal>/v1/authentication/invitations/accept#<token>`: the routes that reach the API are `/v1`, the well-known documents and `/mcp`, on the portal's host too. The API answers the link's base as `acceptUrl` (the portal Mandate's `publicUrl` and the path, never the token) on create and on a new link, so every client prints the same one (#3334); with no `publicUrl`, the CLI keeps its own API address and prints a `note:` line saying how to set it. |
 
 ## The scene that ends the slice
 
@@ -44,7 +44,7 @@ What `create` prints:
 ✓ authentication/invitations/inv-7qk2m4 created
 team:     payments (on project/acme/payments)
 position: backend
-link:     https://nereus.example.com/v1/authentication/invitations/accept#k7Qp3...
+link:     https://portal.example.com/v1/authentication/invitations/accept#k7Qp3...
 expires:  in 7d (2026-12-17 10:12)
 access:   lasting
 
