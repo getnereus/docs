@@ -79,6 +79,9 @@ class Stand:
       def do_GET(self):
         stand.requests.append(("GET", self.path, None))
         path = self.path.partition("?")[0]
+        gate = stand.gates.get(path)
+        if gate:
+          gate.wait(30)
         if path == "/vendor/oidc-client-ts-3.5.0.min.js":
           self.secure(200, "text/javascript; charset=utf-8", navigation.OIDC.encode())
         elif path == "/config.json":
@@ -348,11 +351,45 @@ def test_on_the_narrowest_desktop_the_form_s_parts_sit_side_by_side_and_the_keyb
   expect(page.locator("#onboard-ready")).to_be_visible()
   page.locator("#onboard-invite").click()
   expect(page.locator(".onboard-link")).to_have_count(1)
+  # The link's QR code arrives after the link and redraws its row: the keyboard's path is read on the settled screen.
+  expect(page.locator(".onboard-link .onboard-qr")).to_be_visible()
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
   shown = [stop for stop in stops if stop["key"].startswith(("onboard", "button stepAction", "button role"))]
   assert [stop["key"] for stop in shown] == ["button role=copy", "onboard-invite", "button stepAction=done"]
   assert [stop["y"] for stop in shown] == sorted(stop["y"] for stop in shown)
+
+
+def test_a_link_s_redraw_keeps_the_keyboard_on_its_button(still_page):
+  """A link's row is drawn again when its QR code arrives (a module the page fetches, late on a busy machine) and when
+  Copied shows and leaves: the focus stays on the link's button, so Tab goes on to Create an invitation link instead
+  of starting the row again."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, NARROW_DESK)
+  page.locator("#onboard-start").click()
+  page.locator("#onboard-organization").fill("example")
+  page.locator("#onboard-project").fill("payments")
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-ready")).to_be_visible()
+  late = stand.hold("/follow-qr.js")
+  page.locator("#onboard-invite").click()
+  button = page.locator('.onboard-link [data-role="copy"]')
+  expect(button).to_have_count(1)
+  # A click on the text above the links: Tab starts from there, as a person's keyboard would.
+  page.locator("#onboard-invite-lead").click()
+  page.keyboard.press("Tab")
+  expect(button).to_be_focused()
+  late.set()
+  expect(page.locator(".onboard-link .onboard-qr")).to_be_visible()
+  expect(button).to_be_focused()
+  page.keyboard.press("Enter")
+  expect(button).to_have_text("Copied")
+  expect(button).to_be_focused()
+  expect(button).to_have_text("Copy")
+  expect(button).to_be_focused()
+  page.keyboard.press("Tab")
+  expect(page.locator("#onboard-invite")).to_be_focused()
 
 
 @pytest.mark.parametrize("refusal", [
