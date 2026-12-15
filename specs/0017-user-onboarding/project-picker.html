@@ -144,8 +144,7 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .ia.big { width: 44px; height: 44px; }
 .ia.big svg { width: 22px; height: 22px; }
 .glyph { fill: none !important; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.glyph .g-side { fill: currentColor; fill-opacity: .22; stroke: none; }
-.pane-show.dot::after, .hfold.dot::after { content: ""; position: absolute; top: 5px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--pri); box-shadow: 0 0 0 2px var(--page); }
+.pane-tog.dot::after, .hfold.dot::after { content: ""; position: absolute; top: 5px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--pri); box-shadow: 0 0 0 2px var(--page); }
 @media (min-width: 600px) {
   .top-path { padding: 0 12px 0 16px; }
   .top-title { padding-right: 12px; }
@@ -155,6 +154,32 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 /* The screen's tabs (app.css .reef-tabs): the selected one in the primary colour, underlined. */
 .ptabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; height: 42px; padding: 0 16px; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--page); scrollbar-width: none; }
 .ptabs .hfold { align-self: center; margin-left: auto; }
+/* The details toggle (#3312, A1): one home, before the chevron, whether the pane shows or not. Its glyph plays the pane's
+   move: shown, the right strip fills from the right, the arrow turns to point right and the button is pressed. */
+.ptabs .pane-tog { align-self: center; margin-left: auto; }
+.ptabs .pane-tog + .hfold { margin-left: 0; }
+.pane-tog.on { background: var(--sc); color: var(--on-sc); }
+.filled:disabled { opacity: .38; cursor: default; }
+.pane-tog svg { overflow: visible; }
+.pane-tog .g-strip { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: right center; transform: scaleX(0); }
+.pane-tog .g-div { transform-box: fill-box; transform: translateX(5.2px); opacity: 0; }
+.pane-tog .g-arrow { transform-box: fill-box; transform-origin: center; }
+.pane-tog.on .g-strip { transform: scaleX(1); }
+.pane-tog.on .g-div { transform: none; opacity: 1; }
+.pane-tog.on .g-arrow { transform: rotate(180deg); }
+/* A render draws the button anew, so the move plays as keyframes, only on the toggle itself (paneMove). */
+.pane-tog.move .g-strip { animation: tog-strip 260ms cubic-bezier(.2, .8, .2, 1); }
+.pane-tog.move .g-div { animation: tog-div 260ms cubic-bezier(.2, .8, .2, 1); }
+.pane-tog.move .g-arrow { animation: tog-arrow 260ms cubic-bezier(.2, .8, .2, 1); }
+.pane-tog.move:not(.on) .g-strip, .pane-tog.move:not(.on) .g-div, .pane-tog.move:not(.on) .g-arrow { animation-direction: reverse; }
+@keyframes tog-strip { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes tog-div { from { transform: translateX(5.2px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tog-arrow { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
+/* The pane comes in from the right and leaves to it: its content moves 24 px and fades, in 260 ms. */
+.split.two.opening > .item { animation: pane-in 260ms cubic-bezier(.2, .8, .2, 1); }
+.split.two > .item.leaving { transform: translateX(24px); opacity: 0; transition: transform 260ms cubic-bezier(.2, .8, .2, 1), opacity 260ms; }
+@keyframes pane-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pane-tog *, .split.two > .item { animation: none !important; transition: none !important; } }
 .hfold svg { transition: transform .28s cubic-bezier(.2, 0, 0, 1); }
 .hfold[aria-expanded="true"] svg { transform: rotate(180deg); }
 .ptab { position: relative; display: flex; align-items: center; flex: none; height: 100%; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--font); white-space: nowrap; }
@@ -645,7 +670,6 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const LOGO = `<svg viewBox="90.1 143.3 332.9 225.3" aria-hidden="true"><g fill="currentColor"><polygon points="208.0,216.0 242.6,236.0 242.6,276.0 208.0,296.0 173.4,276.0 173.4,236.0"/><polygon points="247.6,284.7 282.3,304.7 282.3,344.7 247.6,364.7 213.0,344.7 213.0,304.7"/><polygon points="168.4,284.7 203.0,304.7 203.0,344.7 168.4,364.7 133.7,344.7 133.7,304.7"/><polygon points="128.7,216.0 163.4,236.0 163.4,276.0 128.7,296.0 94.1,276.0 94.1,236.0"/><polygon points="168.4,147.3 203.0,167.3 203.0,207.3 168.4,227.3 133.7,207.3 133.7,167.3"/><polygon points="247.6,147.3 282.3,167.3 282.3,207.3 247.6,227.3 213.0,207.3 213.0,167.3"/><polygon points="391.3,224.0 419.0,240.0 419.0,272.0 391.3,288.0 363.6,272.0 363.6,240.0"/></g><polygon points="287.3,220.0 318.5,238.0 318.5,274.0 287.3,292.0 256.1,274.0 256.1,238.0" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="8 6"/><path d="M335.3 256H355.3M345.3 246V266" stroke="currentColor" stroke-width="7"/></svg>`;
 // The menu's fold button and the detail's fold-away button: a panel with its side shaded.
 const MENU_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="3"/><path d="M9 4.75v14.5"/></svg>`;
-const PANE_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path class="g-side" d="M15 4.75h3.25a2 2 0 0 1 2 2v10.5a2 2 0 0 1-2 2H15z"/><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="3"/><path d="M15 4.75v14.5"/></svg>`;
 // The terminal glyph: a rounded box with a prompt and a cursor.
 const CLI_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M7 9.5l2.75 2.5L7 14.5"/><path d="M12 16h6"/></svg>`;
 
@@ -756,17 +780,45 @@ function paneDraw() {
 }
 function paneKeep(px) { paneWanted = px === null ? PANE.base : paneFit(px); store.set(PANE.key, px === null ? null : String(paneWanted)); paneDraw(); }
 const paneEdge = () => `<div class="edge" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the list" title="Drag to resize; double-click to reset" aria-valuemin="${PANE.min}"></div>`;
-// The detail folds away to the right, as the Claude web app's sidebar; the same glyph in the top bar brings it back, with
-// a dot when a row was chosen while it was away.
-const paneHide = () => (S.wideItem ? "" : `<button class="ia pane-btn pane-hide" data-act="pane" aria-label="Hide details" title="Hide details" aria-expanded="true" aria-controls="detail">${PANE_GLYPH}</button>`);
-const paneShow = () => `<button class="ia big pane-btn pane-show${S.paneDot ? " dot" : ""}" data-act="pane" aria-label="Show details" title="Show details${S.paneDot ? " (a new selection)" : ""}" aria-expanded="false" aria-controls="detail"${two() && S.paneOff ? "" : " hidden"}>${PANE_GLYPH}</button>`;
+// The detail folds away to the right, as the Claude web app's sidebar, and comes back from it; the details toggle below
+// does both, with a dot when a row was chosen while it was away.
+// The details toggle (#3312, A1): at the end of the tabs row (or of the title's row on a screen with no tabs), before
+// the chevron; beside a list only, and not while the item takes the whole width. A dot marks a selection made while
+// the pane was hidden.
+const TOG_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="3"/><path class="g-strip" d="M15 4.75h2.25a3 3 0 0 1 3 3v8.5a3 3 0 0 1-3 3H15z"/><path class="g-div" d="M15 4.75v14.5"/><path class="g-arrow" d="M10.4 9.5 8 12l2.4 2.5"/></svg>`;
+let paneMove = false;
+function paneTog() {
+  if (!two() || S.wideItem) return "";
+  const on = !S.paneOff, words = on ? "Hide details" : "Show details";
+  return `<button class="ia big pane-tog${on ? " on" : ""}${paneMove ? " move" : ""}${!on && S.paneDot ? " dot" : ""}" data-act="pane" aria-label="${words}" title="${words}${!on && S.paneDot ? " (a new selection)" : ""}" aria-expanded="${on}" aria-controls="detail">${TOG_GLYPH}</button>`;
+}
+// The state changes at once (a row chosen meanwhile sees the pane as hidden); only the render waits while the content
+// leaves. A second toggle in that time cancels the hide, and whole width cancels it too.
+let paneTimer = null;
+function paneCancel() {
+  if (paneTimer === null) return false;
+  clearTimeout(paneTimer); paneTimer = null;
+  const item = document.querySelector(".split.two > .item.leaving");
+  if (item) item.classList.remove("leaving");
+  return true;
+}
 function setPane(off) {
+  if (paneCancel()) { S.paneOff = false; store.set(PANE_OFF, "0"); return; }
   S.paneOff = off;
   if (!off) S.paneDot = false;
   store.set(PANE_OFF, off ? "1" : "0");
-  render();
-  const to = document.querySelector(off ? ".pane-show" : ".pane-hide");
-  if (to) to.focus({ preventScroll: true });
+  const draw = () => {
+    paneTimer = null;
+    const was = document.activeElement, mine = !was || was === document.body || was.classList.contains("pane-tog");
+    paneMove = true; render(); paneMove = false;
+    const to = document.querySelector(".pane-tog");
+    if (to && mine) to.focus({ preventScroll: true });
+  };
+  // Hiding lets the pane's content leave to the right first; showing plays its way in (.split.opening).
+  const item = off && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && document.querySelector(".split.two > .item");
+  if (!item) { draw(); return; }
+  item.classList.add("leaving");
+  paneTimer = setTimeout(draw, 260);
 }
 let paneDrag = null;
 document.addEventListener("pointerdown", (e) => {
@@ -918,7 +970,7 @@ function topBar() {
   const path = `<div class="top-path"><button class="ia big phone" data-act="drawer" aria-label="Open the menu" aria-expanded="${S.drawer}">${ic("menu")}</button>${context()}</div>`;
   const title = S.search
     ? `<label class="sfield">${ic("search")}<input id="jump" type="search" data-f="jq" value="${esc(S.jq)}" placeholder="Search or jump to…" aria-label="Search or jump to" autocomplete="off"><button class="ia" data-act="searchClose" aria-label="Close the search" title="Close">${ic("close")}</button></label>`
-    : `<h1 class="ttl">${TITLES[S.screen]}</h1><span class="grow"></span>${S.screen === "org" ? "" : headFold()}${paneShow()}<button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`;
+    : `<h1 class="ttl">${TITLES[S.screen]}</h1><span class="grow"></span>${S.screen === "org" ? "" : paneTog() + headFold()}<button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`;
   return `<header class="top">${path}<div class="top-title">${title}</div></header>`;
 }
 // The chevron that shows or folds the list head: at the end of the tabs row, or of the title's row on a screen with no
@@ -968,7 +1020,7 @@ const scopePath = () => (S.proj ? pathOf(here()).join(" › ") : "getnereus");
 function tabsRow() {
   if (S.screen !== "org") return "";
   const tabs = [["projects", "Projects"], ["teams", "Teams"], ["admins", "Admin access"]];
-  return `<nav class="ptabs" role="tablist" aria-label="getnereus">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="otab" data-id="${id}" aria-selected="${S.otab === id}">${l}</button>`).join("")}${headFold()}</nav>`;
+  return `<nav class="ptabs" role="tablist" aria-label="getnereus">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="otab" data-id="${id}" aria-selected="${S.otab === id}">${l}</button>`).join("")}${paneTog()}${headFold()}</nav>`;
 }
 function statusBar() {
   const dark = document.documentElement.dataset.theme === "dark";
@@ -983,7 +1035,7 @@ function split(head, rows, item, cols) {
   const lst = `<section class="lst" aria-label="List">${head}<div class="lst-rows scroll${cols ? " has-cols" : ""}" data-scroll="rows-${S.screen}-${S.otab}">${cols || ""}${rows}</div></section>`;
   const it = `<section class="item scroll" id="detail" data-scroll="item" aria-label="Details">${item}</section>`;
   if (!two()) return `<div class="split one">${itemOpen() ? it : lst}</div>`;
-  return `<div class="split two${S.paneOff ? " pane-off" : ""}${S.wideItem ? " wide-item" : ""}">${lst}${paneEdge()}${it}</div>`;
+  return `<div class="split two${S.paneOff ? " pane-off" : paneMove ? " opening" : ""}${S.wideItem ? " wide-item" : ""}">${lst}${paneEdge()}${it}</div>`;
 }
 // On one pane a row shows as chosen only while its item is open.
 const marks = () => two() || S.open;
@@ -992,15 +1044,15 @@ const itemOpen = () => (S.screen === "envs" ? S.open : S.otab === "projects" ? S
 const headState = () => (S.headOpen ? " still" : " shut");
 const listHead = (sum, f, ph, chips) => `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><label class="find">${ic("search")}<input type="search" data-f="${f}" value="${esc(S[f])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
 // The item's header: a back arrow on one pane; the tile, the title with its state, a line; the item's own actions, then
-// fold away, whole width and close beside a list; then its facts.
+// whole width and close beside a list (the details toggle lives in the tabs row); then its facts.
 function itemHead({ tile, title, after, line, acts, facts }) {
   const lead = two() ? "" : `<button class="ia" data-act="iclose" aria-label="Back to the list" title="Back">${ic("back")}</button>`;
-  const std = two() ? `<span class="sep-v"></span>${paneHide()}<button class="ia" data-act="widen" aria-pressed="${S.wideItem}" aria-label="${S.wideItem ? "Show the list" : "Whole width"}" title="${S.wideItem ? "Show the list" : "Whole width"}">${ic(S.wideItem ? "fullscreen_exit" : "fullscreen")}</button><button class="ia" data-act="iclose" aria-label="Close" title="Close">${ic("close")}</button>` : "";
+  const std = two() ? `<span class="sep-v"></span><button class="ia" data-act="widen" aria-pressed="${S.wideItem}" aria-label="${S.wideItem ? "Show the list" : "Whole width"}" title="${S.wideItem ? "Show the list" : "Whole width"}">${ic(S.wideItem ? "fullscreen_exit" : "fullscreen")}</button><button class="ia" data-act="iclose" aria-label="Close" title="Close">${ic("close")}</button>` : "";
   const dl = facts && facts.length ? `<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : `<div style="height:14px"></div>`;
   return `<header class="ih"><div class="ih-top">${lead}${tile}<div class="ih-titles"><h2 class="ih-title"><span>${title}</span>${after || ""}</h2><p class="ih-line">${line}</p></div><div class="ih-acts">${acts || ""}${std}</div></div>${dl}</header>`;
 }
 const iconAct = (act, id, icon, label) => `<button class="ia" data-act="${act}" data-id="${id}" aria-label="${label}" title="${label}">${ic(icon)}</button>`;
-const nothing = (what, icon) => `<div class="nothing">${two() ? `<div class="ih-acts">${paneHide()}</div>` : ""}${ic(icon)}<b>Nothing chosen</b><span>Choose ${what} in the list to see it here.</span></div>`;
+const nothing = (what, icon) => `<div class="nothing">${ic(icon)}<b>Nothing chosen</b><span>Choose ${what} in the list to see it here.</span></div>`;
 
 // Environments: the ones that name the active Project (all without one).
 const STATUS_CHIPS = [["live", "Live", () => true], ["attention", "Attention", (e) => e.phase === "Needs attention"], ["ready", "Ready", (e) => e.phase === "Ready"], ["expired", "Expired", () => false]];
@@ -1161,7 +1213,7 @@ function inviteCmd(t, f) {
 function addDialog(f) {
   const t = TEAMS.find((x) => x.name === f.team), q = f.uq.trim().toLowerCase();
   const pos = `<label class="field"><span>Position</span><input data-f="pos" value="${esc(f.pos)}" placeholder="tech-lead" autocomplete="off" spellcheck="false"><small>${USER_HINT}</small></label>`;
-  let body = `<div class="form"><h2>${f.inviting ? "Invite by e-mail" : "Add to " + t.name}</h2>`, act = "sendAdd", label = "Add", left = "";
+  let body = `<div class="form">`, act = "sendAdd", label = "Add", left = "";
   if (f.pick) {
     const u = USERS.find((x) => x.h === f.pick);
     body += `<div class="dr picked"><span class="tile" aria-hidden="true">${ic("person")}</span><span><b>${u.h}</b><small>${u.mail}</small></span><button class="text-btn" data-act="unpickUser">Change</button></div>` + pos + term(memberCmd(t, f));
@@ -1173,9 +1225,10 @@ function addDialog(f) {
   } else {
     const pool = USERS.filter((u) => !t.members.includes(u.h));
     const found = q ? pool.filter((u) => u.h.includes(q) || u.mail.includes(q)).slice(0, 5) : [];
-    body += `<label class="field"><span>User *</span><input data-f="uq" type="search" value="${esc(f.uq)}" placeholder="Handle or e-mail, such as ana@example.com" autocomplete="off" spellcheck="false"><small>${q ? "" : "Search the Users of this instance by handle or e-mail"}</small></label>`;
+    body += `<label class="field"><span>User *</span><input data-f="uq" type="search" value="${esc(f.uq)}" placeholder="Handle or e-mail, such as ana@example.com" autocomplete="off" spellcheck="false"><small>${q ? (found.length ? "Pick a User in the list" : "") : "Search the Users of this instance by handle or e-mail"}</small></label>`;
+    act = q && !found.length ? "inviteMode" : ""; if (act) label = "Invite by e-mail";
     if (found.length) body += `<div class="found" role="list" aria-label="Users found">${found.map((u) => `<button class="dr" role="listitem" data-act="pickUser" data-id="${u.h}"><span class="tile" aria-hidden="true">${ic("person")}</span><span><b>${u.h}</b><small>${u.mail}</small></span>${ic("add")}</button>`).join("")}</div>`;
-    else if (q) body += `<div class="miss"><span>No User matches “${esc(f.uq.trim())}”${t.members.some((h) => h.includes(q)) ? ` outside ${t.name}` : ""}.</span><button class="outlined" data-act="inviteMode">${ic("mail")}Invite by e-mail</button></div>`;
+    else if (q) body += `<div class="miss"><span>No User matches “${esc(f.uq.trim())}”${t.members.some((h) => h.includes(q)) ? ` outside ${t.name}` : ""}. Invite them by e-mail.</span></div>`;
     body += term(memberCmd(t, f));
   }
   return dlgShell(f.inviting ? `Invite to ${t.name}` : `Add to ${t.name}`, body + `</div>`, act, label, left);
@@ -1398,7 +1451,7 @@ const cmd = (f) => [
 const teamAccess = (f) => (f.kind === "newTeam" ? [["developer", f.project]] : f.access);
 function dlgShell(title, body, act, label, left, size, track) {
   return `<div class="wiz-scrim"></div><section class="dialog ${size || "fit"} fixed" role="dialog" aria-label="${esc(title)}"><div class="dlg-head"><header class="dtop"><button class="ia big" data-act="closeForm" aria-label="Close">${ic("close")}</button><h1>${esc(title)}</h1></header>${track || ""}</div><div class="dlg-body" data-scroll="dlg">${body}</div>
-    <div class="foot">${left || "<span></span>"}<button class="filled" data-act="${act}">${label}</button></div></section>`;
+    <div class="foot">${left || "<span></span>"}<button class="filled" data-act="${act}"${act ? "" : " disabled"}>${label}</button></div></section>`;
 }
 // A shortcut for review, from the URL only (?preset=review): New environment on its Review step, serving every Project.
 const reviewPreset = () => ({ kind: "newEnv", step: 4, projects: T.map((p) => p.name), name: "preview-1", named: true, mandate: "vcluster", expiry: "4h" });
@@ -1640,7 +1693,7 @@ document.addEventListener("input", (e) => {
 });
 // Show the detail again when something is chosen for it from elsewhere.
 function paneOn() { if (S.paneOff && two()) { S.paneOff = false; store.set(PANE_OFF, "0"); } }
-// A row chosen beside a folded detail marks the top bar's button; on one pane it opens the item.
+// A row chosen beside a folded detail marks the details toggle with a dot; on one pane it opens the item.
 function chose() { if (two()) S.paneDot = S.paneOff || S.paneDot; else S.open = true; }
 function setSel(v) { if (S.screen === "envs") S.sel = v; else if (S.otab === "projects") S.psel = v; else if (S.otab === "teams") S.tsel = v; else S.asel = v; }
 document.addEventListener("click", (e) => {
@@ -1670,7 +1723,7 @@ document.addEventListener("click", (e) => {
       else if (S.screen === "org" && S.otab === "projects" && S.pstack.length) S.pstack.pop();
       else S.open = false;
       break;
-    case "widen": S.wideItem = !S.wideItem; break;
+    case "widen": if (paneCancel()) { S.paneOff = false; store.set(PANE_OFF, "0"); } S.wideItem = !S.wideItem; break;
     case "fold": if (S.fold.has(id)) S.fold.delete(id); else S.fold.add(id); break;
     case "foldAll": S.fold = S.fold.size ? new Set() : new Set(T.filter((p) => kids(p.name).length).map((p) => p.name)); break;
     case "useProj": S.proj = id; remember(id); snack(`${id} is now the active Project`); break;
