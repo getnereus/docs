@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Project Picker Mockup</title>
+<title>Portal mockup: one screen per kind, scoped by the context</title>
 <style>
-/* The portal's own look (controllers/nereus-portal/static/app.css and kit.css): the monochrome --nereus-* roles of the
+/* The portal's own look (controllers/nereus-portal/static/app.css and kit.css; icons from icons.js, Material Symbols): the monochrome --nereus-* roles of the
    shell and the Split, the teal Material 3 roles for the tabs, the FAB and the tags. Light by default, dark as the
    portal's; the footer's theme button switches them. */
 :root {
@@ -28,7 +28,7 @@
   --scheme: dark;
   color-scheme: dark;
 }
-@media (min-width: 600px) { :root { --shell-bottom: 26px; } }
+@media (min-width: 600px) { :root { --shell-bottom: 30px; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -127,6 +127,7 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .top-title { height: 56px; padding-left: 16px; }
 .grow { flex: 1; min-width: 0; }
 .ttl { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--text); font: 600 24px/32px var(--font); text-overflow: ellipsis; white-space: nowrap; }
+.ttl-sub { flex: 0 1 auto; min-width: 0; margin-left: 12px; overflow: hidden; color: var(--muted); font: 400 14px/20px var(--font); text-overflow: ellipsis; white-space: nowrap; }
 .crumb { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; font: 400 15px/20px var(--font); }
 .crumb .part { display: inline-flex; align-items: center; gap: 2px; flex: 0 2 auto; min-width: 0; height: 36px; padding: 0 6px; border-radius: 8px; color: var(--muted); }
 .crumb .part:first-child { flex-shrink: 1; }
@@ -182,7 +183,7 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 @media (prefers-reduced-motion: reduce) { .pane-tog *, .split.two > .item { animation: none !important; transition: none !important; } }
 .hfold svg { transition: transform .28s cubic-bezier(.2, 0, 0, 1); }
 .hfold[aria-expanded="true"] svg { transform: rotate(180deg); }
-.ptab { position: relative; display: flex; align-items: center; flex: none; height: 100%; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--font); white-space: nowrap; }
+.ptab { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-width: 48px; height: 100%; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--font); white-space: nowrap; }
 .ptab[aria-selected="true"] { color: var(--pri); font-weight: 600; }
 .ptab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--pri); }
 
@@ -411,7 +412,7 @@ button.dr:hover { background: var(--c1); }
 .edge:hover::after, .edge.drag::after { opacity: .6; }
 .edge:focus-visible::after { opacity: 1; background: var(--pri); }
 body.dragging { cursor: col-resize; user-select: none; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 16px; border-radius: 18px; font: 500 14px/20px var(--font); white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 20px; font: 500 14px/20px var(--font); white-space: nowrap; }
 .btn svg { width: 18px; height: 18px; }
 .btn.o { border: 1px solid var(--line); }
 .btn.o:hover { background: var(--c1); }
@@ -428,7 +429,7 @@ body.dragging { cursor: col-resize; user-select: none; }
 
 /* The FAB (kit.css .nk-fab): the screen's one creating action, at the corner above the status bar; folded to its plus
    while an item takes a phone's screen. */
-.fab { position: fixed; right: 24px; bottom: calc(20px + var(--shell-bottom)); z-index: 6; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--pc); color: var(--on-pc); font: 600 15px/20px var(--font); box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
+.fab { position: fixed; right: 16px; bottom: calc(24px + var(--shell-bottom)); z-index: 6; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--pc); color: var(--on-pc); font: 600 15px/20px var(--font); box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
 .fab.folded { width: 56px; padding: 0; justify-content: center; }
 .fab.folded span { display: none; }
 @media (max-width: 599px) { .fab { right: 16px; bottom: calc(16px + var(--shell-bottom)); } }
@@ -436,7 +437,7 @@ body.dragging { cursor: col-resize; user-select: none; }
 @media (min-width: 600px) { .snack { left: 116px; right: auto; bottom: calc(20px + var(--shell-bottom)); max-width: 560px; } }
 
 /* Buttons of the forms and the panel. */
-.filled { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 20px; border-radius: 20px; background: var(--ink); color: var(--on-ink); font-weight: 600; flex: none; }
+.filled { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 20px; border-radius: 20px; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 600; flex: none; }
 .filled svg { width: 18px; height: 18px; }
 .outlined { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--outline); font-weight: 600; flex: none; }
 .text-btn { min-height: 36px; padding: 0 10px; border-radius: 18px; color: var(--pri); font-weight: 600; }
@@ -537,6 +538,12 @@ body.dragging { cursor: col-resize; user-select: none; }
 .field input:focus { outline: 2px solid var(--pri); outline-offset: -1px; }
 .field > small { display: block; margin: 4px 0 0 14px; color: var(--muted); font-size: 12px; }
 .field.bad input { border-color: var(--err); }
+/* A field that cannot change (Material 3's disabled text field): label and text at 38%, the outline at 12%, a light fill,
+   a lock at its end, and no pointer. */
+.field.ro > span, .field.ro input { color: color-mix(in srgb, var(--text) 38%, transparent); }
+.field.ro .ro-box { position: relative; display: block; }
+.field.ro input { border-color: color-mix(in srgb, var(--text) 12%, transparent); background: color-mix(in srgb, var(--text) 4%, transparent); cursor: not-allowed; padding-right: 44px; }
+.field.ro .ro-box svg { position: absolute; right: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); fill: color-mix(in srgb, var(--text) 38%, transparent); }
 .field.bad > small { color: var(--err); }
 .kinds { display: grid; gap: 8px; margin: 0 0 16px; }
 .kinds p { margin: 0 0 4px 4px; color: var(--muted); font-size: 13px; }
@@ -623,6 +630,73 @@ body.dragging { cursor: col-resize; user-select: none; }
   .cm-head { padding-top: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .split, .cli-modal, .cm-scrim, .twisty svg { transition: none !important; } }
+/* The Users screen (owner, 2026-12-15: option A, a directory of the platform's Users, with editing). */
+.tag.plat { background: var(--pick); color: var(--on-pick); }
+/* Users: the profile's cards, the Cards edit dialogs and the New user wizard (Material 3: list items, switch, text fields, dialog actions). */
+.text-btn.ed { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 20px; margin: -6px -6px -6px 0; }
+.text-btn.ed svg { width: 18px; height: 18px; }
+.kv.lead { gap: 0; margin: 0; }
+.kv.lead div { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; align-items: baseline; justify-content: start; padding: 10px 0; }
+.kv.lead div + div { border-top: 1px solid var(--line); }
+.kv.lead dt { font-size: 13px; }
+.kv.lead dd { text-align: left; font-weight: 500; }
+.kv.lead dd small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.kv.lead dd .tag { margin-left: 0; }
+.dr b .tag { vertical-align: 2px; }
+.dr.blank .tile { background: var(--c1); color: var(--muted); }
+.dr.blank b { font-weight: 500; }
+.dr.blank .btn { min-height: 36px; padding: 0 16px 0 12px; color: var(--pri); font-weight: 600; }
+.card .d-rule { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.uform { padding-top: 12px; }
+.uform .note-line { margin: 0 0 16px; font-size: 14px; line-height: 20px; }
+.form .lead-line + .field, .form .lead-line + .sw-row { margin-top: 16px; }
+.sw-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; margin: 0 0 16px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.sw-row:hover { background: var(--c1); }
+.sw-text { flex: 1; min-width: 0; }
+.sw-text b { display: block; font-weight: 500; font-size: 16px; line-height: 24px; }
+.sw-text small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; }
+.sw { position: relative; flex: none; width: 52px; height: 32px; border: 2px solid var(--outline); border-radius: 16px; background: var(--c3); transition: background .15s, border-color .15s; }
+.sw i { position: absolute; top: 50%; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); transform: translateY(-50%); transition: left .15s, width .15s, height .15s; }
+.sw-row[aria-checked="true"] .sw { border-color: var(--pri); background: var(--pri); }
+.sw-row[aria-checked="true"] .sw i { left: 22px; width: 24px; height: 24px; background: var(--on-pri); }
+@media (prefers-reduced-motion: reduce) { .sw, .sw i { transition: none; } }
+.notice { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; margin: 0 0 16px; padding: 12px 16px 12px 14px; border-radius: 12px; background: var(--c1); font-size: 14px; line-height: 20px; }
+.notice > svg { width: 20px; height: 20px; color: var(--warn); }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 4px; }
+.notice.info > svg { color: var(--pri); }
+.notice.err > svg { color: var(--err); }
+@supports (color: color-mix(in srgb, red, red)) {
+  .notice { background: color-mix(in srgb, var(--warn) 11%, var(--card)); }
+  .notice.info { background: color-mix(in srgb, var(--pri) 9%, var(--card)); }
+  .notice.err { background: color-mix(in srgb, var(--err) 10%, var(--card)); }
+}
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 4px; font: 500 14px/20px var(--font); }
+.sec-h small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.tlist { display: grid; margin: 0 0 20px; }
+.tlist .dr { padding-left: 0; padding-right: 0; border-radius: 0; }
+.tlist .dr .ia:hover { color: var(--err); }
+.field.find-t { margin-bottom: 8px; }
+.s-box { position: relative; display: block; }
+.s-box svg { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.field .s-box input { padding-left: 44px; }
+.tpick { display: grid; align-content: start; height: 164px; margin: 0 0 16px; padding: 4px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 12px; scrollbar-width: thin; scrollbar-color: var(--outline) transparent; }
+.tpick .dr { min-height: 50px; }
+.tpick .dr + .dr { box-shadow: none; }
+.tpick .dr > svg { width: 20px; height: 20px; margin-right: 4px; color: var(--pri); }
+.tpick .none { align-self: center; padding: 16px; font-size: 14px; }
+.foot-end { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.foot .foot-cli { margin: 0; align-self: center; }
+.foot .text-btn { min-height: 40px; padding: 0 14px; border-radius: 20px; }
+.filled.danger { border-color: var(--err); background: var(--err); color: var(--card); }
+@media (min-width: 600px) { .foot:has(.foot-cli) { justify-content: space-between; } }
+@media (min-width: 840px) { .rv-cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .kv.lead div { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; } .foot .foot-cli span { display: none; } .foot .foot-cli .cli-toggle { padding: 0 8px; min-height: 40px; } }
+
+.tlist .dr.out b, .tlist .dr.out small { color: var(--muted); }
+.tag.warn { background: transparent; border: 1px solid var(--err); color: var(--err); font-weight: 500; }
+.tag.quiet { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+.gt small { font-weight: 400; }
 </style>
 </head>
 <body>
@@ -630,22 +704,25 @@ body.dragging { cursor: col-resize; user-select: none; }
 <script>
 "use strict";
 const P = {
+  warn: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
+  info: "M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
+  minus: "M7 11v2h10v-2H7zm5-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
   search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
   expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
   right: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
   add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
-  close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
   back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
   cloud: "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z",
   org: "M17 11V3H7v4H3v14h8v-4h2v4h8V11h-4zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z",
   tree: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z",
   group: "M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z",
-  edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
-  person: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88a9.947 9.947 0 0 1 12.28 0C16.43 19.18 14.03 20 12 20z",
+  edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+  person: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88C7.55 15.8 9.68 15 12 15s4.45.8 6.14 2.12C16.43 19.18 14.03 20 12 20z",
   more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
-  refresh: "M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
-  history: "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
-  settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+  refresh: "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  history: "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.95 8.95 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
+  settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
   check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
   up: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
@@ -657,6 +734,7 @@ const P = {
   workspaces: "M6 13c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6-10C9.8 3 8 4.8 8 7s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6 10c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4z",
   gauge: "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
   presentation: "M10 8v8l5-4-5-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z",
+  lock: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
   shield: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
   fullscreen: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z",
   fullscreen_exit: "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z",
@@ -669,7 +747,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 // The product's mark (static/icons/honeycomb.svg), in the text's colour.
 const LOGO = `<svg viewBox="90.1 143.3 332.9 225.3" aria-hidden="true"><g fill="currentColor"><polygon points="208.0,216.0 242.6,236.0 242.6,276.0 208.0,296.0 173.4,276.0 173.4,236.0"/><polygon points="247.6,284.7 282.3,304.7 282.3,344.7 247.6,364.7 213.0,344.7 213.0,304.7"/><polygon points="168.4,284.7 203.0,304.7 203.0,344.7 168.4,364.7 133.7,344.7 133.7,304.7"/><polygon points="128.7,216.0 163.4,236.0 163.4,276.0 128.7,296.0 94.1,276.0 94.1,236.0"/><polygon points="168.4,147.3 203.0,167.3 203.0,207.3 168.4,227.3 133.7,207.3 133.7,167.3"/><polygon points="247.6,147.3 282.3,167.3 282.3,207.3 247.6,227.3 213.0,207.3 213.0,167.3"/><polygon points="391.3,224.0 419.0,240.0 419.0,272.0 391.3,288.0 363.6,272.0 363.6,240.0"/></g><polygon points="287.3,220.0 318.5,238.0 318.5,274.0 287.3,292.0 256.1,274.0 256.1,238.0" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="8 6"/><path d="M335.3 256H355.3M345.3 246V266" stroke="currentColor" stroke-width="7"/></svg>`;
 // The menu's fold button and the detail's fold-away button: a panel with its side shaded.
-const MENU_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="3"/><path d="M9 4.75v14.5"/></svg>`;
+const MENU_GLYPH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm4 2H5v14h4V5zm2 0v14h8V5h-8z"/></svg>`;
 // The terminal glyph: a rounded box with a prompt and a cursor.
 const CLI_GLYPH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M7 9.5l2.75 2.5L7 14.5"/><path d="M12 16h6"/></svg>`;
 
@@ -710,9 +788,9 @@ const ownerWords = (e) => `project/${e.owner[0]}${e.owner.length > 1 ? ` +${e.ow
 const TEAMS = [
   { name: "administrators", project: null, lead: null, members: ["kelp", "ops-lead", "reef-keeper"], access: [["administrator", null]] },
   { name: "platform-ops", project: null, lead: "ops-lead", members: ["ops-lead", "harbor"], access: [["administrator", null], ["team-lead", null, "tech-lead"]] },
-  { name: "nereus", project: "nereus", lead: "coral", members: ["coral", "reef", "shoal"], invites: [["inv-gyx8s9", "2026-12-20"]], access: [["developer", "nereus"], ["team-lead", "nereus", "tech-lead"]] },
+  { name: "nereus", project: "nereus", lead: "coral", members: ["coral", "reef", "shoal"], invites: [["inv-gyx8s9", "2026-12-20", "sand@example.com"]], access: [["developer", "nereus"], ["team-lead", "nereus", "tech-lead"]] },
   { name: "docs-writers", project: "nereus", lead: null, members: ["quill"], access: [["developer", "nereus"]] },
-  { name: "reefs", project: "reefs", lead: "tide", members: ["tide", "kelp"], invites: [["inv-k3m7qp", "2026-12-18"], ["inv-w2t9fd", "2026-12-21"]], access: [["developer", "reefs"], ["team-lead", "reefs", "tech-lead"]] },
+  { name: "reefs", project: "reefs", lead: "tide", members: ["tide", "kelp"], invites: [["inv-k3m7qp", "2026-12-18", "fin@example.com", "backend"], ["inv-w2t9fd", "2026-12-21", "gill@example.com"]], access: [["developer", "reefs"], ["team-lead", "reefs", "tech-lead"]] },
   { name: "triton", project: "triton", lead: "kelp", members: ["kelp"], access: [["developer", "triton"], ["team-lead", "triton", "tech-lead"]] },
   { name: "triton-oncall", project: "triton", lead: null, members: ["drift", "wave"], access: [["viewer", "triton"]] },
   { name: "presentations", project: "presentations", lead: "drift", members: ["drift", "coral"], access: [["developer", "presentations"], ["team-lead", "presentations", "tech-lead"]] },
@@ -721,7 +799,7 @@ const TEAMS = [
   { name: "cli", project: "cli", lead: null, members: ["kelp"], access: [["developer", "cli"]] },
   { name: "website", project: "website", lead: "tide", members: ["tide"], access: [["developer", "website"], ["team-lead", "website", "tech-lead"]] }
 ];
-for (const t of TEAMS) t.invites = (t.invites || []).map(([id, expires]) => ({ id, expires }));
+for (const t of TEAMS) t.invites = (t.invites || []).map(([id, expires, mail, pos]) => ({ id, expires, mail, pos }));
 const ORGS = [["getnereus", "administrator"], ["acme", "developer"]];
 const ME = { handle: "kelp", mail: "kelp@example.com" };
 const byName = (n) => T.find((p) => p.name === n);
@@ -847,6 +925,7 @@ const GROUPS = {
     ["mandate", "Mandate", (e) => [e.mandate]], ["status", "Status", (e) => [e.phase]], ["expiry", "Expiry", (e) => [expiryBand(e.expires)]]],
   teams: [["project", "Project", (t) => [t.project ? pathOf(byName(t.project)).join(" › ") : "getnereus"]], ["lead", "Lead", (t) => [t.lead || "No lead"]]]
 };
+GROUPS.usersA = [["org", "Organization", (u) => (orgsOfUser(u.h).length ? orgsOfUser(u.h) : ["No Organization"])], ["role", "Highest role", (u) => [topRole(u.h) || "no access"]], ["state", "Sign-in", (u) => [stateOf(u)]]];
 const groupKey = (list) => `nereus.mockup.group.${list}`;
 const groupBy = {};
 for (const list of Object.keys(GROUPS)) { const v = store.get(groupKey(list)); groupBy[list] = GROUPS[list].some(([k]) => k === v) || v === "none" ? v : list === "envs" ? "status" : "none"; }
@@ -872,6 +951,7 @@ const SORTS = {
   projs: [["name", "Name", (p) => p.name.toLowerCase()], ["subs", "Sub-projects", (p) => below(p.name).length],
     ["envs", "Environments", (p) => envsOf(p.name).length], ["teams", "Teams", (p) => teamsOf(p.name).length]]
 };
+SORTS.usersA = [["name", "Name", (u) => u.h], ["teams", "Teams", (u) => teamCount(u.h)], ["seen", "Last sign-in", (u) => u.seen], ["created", "Created", (u) => u.created]];
 const sortKey = (list) => `nereus.mockup.sort.${list}`;
 const sortBy = {};
 for (const list of Object.keys(SORTS)) {
@@ -926,10 +1006,12 @@ const PANE_OFF = "nereus.mockup.paneOff";
 // phone and shown from 600 px.
 const HEAD_OPEN = "nereus.mockup.headOpen";
 const S = {
-  screen: "org", orgs: 2, otab: "projects",
+  // The screen (one per kind, as the menu), and the tab of each screen that has tabs.
+  screen: "teams", tabOf: { orgs: "orgs", teams: "teams" }, usel: null, uq: "", orgs: 2, mayOrg: true, subs: true,
+  osel: null, msel: null, isel: null, bsel: null, oq: "", mq: "", iq: "", bq: "",
   // A selection: null shows the first row, false nothing chosen (the detail's close). One pane: open shows the item;
   // pstack is the Projects opened one over the other; eopen an Environment opened from a Project.
-  psel: null, sel: null, tsel: null, asel: null, open: false, pstack: [], eopen: null,
+  psel: null, sel: null, popen: [], ptabWas: [], ptab: "envs", ssel: null, sq: "", tsel: null, asel: null, open: false, pstack: [], eopen: null,
   pq: "", eq: "", tq: "", aq: "", fold: new Set(), proj: "reefs", recent: ["reefs", "website", "portal"],
   panel: null, // {for: "context" | "field" | "multi", at, q, orgOpen}
   form: null, snack: "", estat: "live", servesAll: new Set(),
@@ -942,40 +1024,76 @@ const S = {
 const here = () => (S.proj ? byName(S.proj) : null);
 // An Environment shows under the active Project only when it names that Project (owner, 2026-12-14, ADR 0041); no
 // active Project: all.
+// An opened item (Open on its item, owner 2026-12-15): what is linked to it becomes the screen's tabs, the title its
+// name with a back arrow. An Organization: Projects, Teams, Environments, Admin access; a Project: Environments, Teams,
+// Sub-projects; a team: Members, Invitations, Access. One opens over another; the back arrow returns.
+const topItem = () => { const x = S.popen[S.popen.length - 1]; if (!x) return null; const i = x.indexOf(":"); return { k: x.slice(0, i), n: x.slice(i + 1) }; };
+const opened = () => { const x = topItem(); return x && x.k === "proj" ? byName(x.n) : null; };
+const openedTeam = () => { const x = topItem(); return x && x.k === "team" ? TEAMS.find((t) => t.name === x.n) : null; };
+const openedOrg = () => { const x = topItem(); return x && x.k === "org" ? x.n : null; };
 const reaches = (n) => !S.proj || n === S.proj;
+// What the context reaches: the active Project and, with the Sub-projects chip on, everything under it; no active
+// Project: the whole Organization. A team of the Organization itself shows only without an active Project.
+const inScope = (n) => (opened() ? n === opened().name : openedOrg() ? true : !S.proj || n === S.proj || (S.subs && below(S.proj).some((p) => p.name === n)));
+const teamIn = (t) => (openedOrg() ? true : openedTeam() ? t === openedTeam() : opened() ? t.project === opened().name : t.project ? inScope(t.project) : !S.proj);
+const scopedTeams = () => TEAMS.filter(teamIn);
+const scopeWords = () => (S.proj ? `${S.proj}${S.subs && kids(S.proj).length ? " and its sub-projects" : ""}` : "getnereus");
+const subsChip = () => (!topItem() && S.proj && kids(S.proj).length ? `<button class="chip" data-act="subs" aria-pressed="${S.subs}" title="${S.subs ? "Leave out" : "Include"} the sub-projects of ${S.proj}">${S.subs ? ic("check") : ic("tree")}<span>Sub-projects</span></button>` : "");
+// What is shown: the screen, or its tab.
+const view = () => (topItem() ? S.ptab : S.tabOf[S.screen] || S.screen);
+const SEL = { users: "usel", orgs: "osel", admins: "asel", projects: "psel", teams: "tsel", members: "msel", invites: "isel", access: "bsel", envs: "sel", subs: "ssel" };
+const QF = { users: "uq", orgs: "oq", admins: "aq", projects: "pq", teams: "tq", members: "mq", invites: "iq", access: "bq", envs: "eq", subs: "sq" };
 
 // The mockup's control, outside the portal's frame.
 function mockBar() {
-  return `<div class="mock" role="region" aria-label="Mockup controls"><span class="mock-tag">Mockup</span><small>Mockup: the screen, and how many Organizations the person has</small><div class="seg" role="group" aria-label="The screen, and how many Organizations">
-    <button data-act="screen" data-id="org" aria-pressed="${S.screen === "org"}">Organization</button><button data-act="screen" data-id="envs" aria-pressed="${S.screen === "envs"}">Environments</button>
+  return `<div class="mock" role="region" aria-label="Mockup controls"><span class="mock-tag">Mockup</span><small>Mockup: one screen per kind in the menu; the top bar's Organization and Project choose what every screen lists</small><div class="seg" role="group" aria-label="Who the person is">
+    <button data-act="mayOrg" aria-pressed="${S.mayOrg}" title="Whether the person may create Organizations">${S.mayOrg ? "May create Orgs" : "May not create Orgs"}</button>
     <button data-act="orgs" aria-pressed="${S.orgs === 1}">${S.orgs === 1 ? "1 Org" : "2 Orgs"}</button></div></div>`;
 }
 // The menu, in the portal's groups; the destinations this mockup does not cover stay, dimmed.
-const DESTS = [["Platform", [["status", "status", "Status"], ["envs", "workspaces", "Environments", true], ["usage", "gauge", "Usage"]]],
-  ["Work", [["org", "org", "Organizations", true], ["pres", "presentation", "Presentations"], ["appr", "shield", "Approvals"]]]];
+// Users shows only to a platform administrator (owner, 2026-12-15); the others reach their own User from the menu's foot.
+const DESTS = [["Platform", [["status", "status", "Status"], ["envs", "workspaces", "Environments", true], ["usage", "gauge", "Usage"], ["users", "person", "Users", true]]],
+  ["Work", [["orgs", "org", "Organizations", true], ["projects", "tree", "Projects", true], ["teams", "group", "Teams", true], ["pres", "presentation", "Presentations"], ["appr", "shield", "Approvals"]]]];
 function navMenu() {
   const item = ([id, icon, label, real]) => real
     ? `<button class="nv-item" data-act="screen" data-id="${id}" aria-current="${S.screen === id ? "page" : "false"}"><span class="nv-ind">${ic(icon)}</span><span class="nv-lbl">${label}</span></button>`
     : `<button class="nv-item off" data-act="soon" data-id="${label}" aria-disabled="true" title="${label}: not in this mockup"><span class="nv-ind">${ic(icon)}</span><span class="nv-lbl">${label}</span></button>`;
-  const groups = DESTS.map(([g, list], i) => `${i ? '<hr class="nv-div">' : ""}<p class="nv-group">${g}</p>${list.map(item).join("")}`).join("");
+  const groups = DESTS.map(([g, list], i) => `${i ? '<hr class="nv-div">' : ""}<p class="nv-group">${g}</p>${list.filter(([id]) => id !== "users" || isPlat(ME.handle)).map(item).join("")}`).join("");
   const pin = `<button class="nv-pin" data-act="menuPin" aria-label="${S.menu === "pinned" ? "Fold the menu" : "Pin the menu open"}" title="${S.menu === "pinned" ? "Fold the menu" : "Pin the menu open"}">${MENU_GLYPH}</button>`;
   return `${S.drawer ? '<div class="nv-scrim" data-act="drawer"></div>' : ""}<nav class="nav${S.drawer ? " open" : ""}" aria-label="Menu"><div class="nv-head"><span class="nv-mark">${LOGO}</span><span class="nv-prod"><b>Nereus</b><small>nereus</small></span>${pin}</div>${groups}
     <div class="nv-foot"><button class="nv-item off" data-act="soon" data-id="Settings" aria-disabled="true" title="Settings: not in this mockup"><span class="nv-ind">${ic("settings")}</span><span class="nv-lbl">Settings</span></button>
-    <button class="nv-acct" data-act="soon" data-id="Profile" title="${ME.handle}"><span class="av">${letters(ME.handle)}</span><span class="nv-who"><b>${ME.handle}</b><span>${ME.mail}</span></span></button></div></nav>`;
+    <button class="nv-acct" data-act="toUser" data-id="${ME.handle}" title="${ME.handle}: your User"><span class="av">${letters(ME.handle)}</span><span class="nv-who"><b>${ME.handle}</b><span>${ME.mail}</span></span></button></div></nav>`;
 }
 // The top bar (#3312, option G): the path's row, then the screen's name with its actions and the search icon. A phone's
 // first button opens the menu's drawer (the portal's, with more than five destinations).
-const TITLES = { org: "Organizations", envs: "Environments" };
+const TITLES = { users: "Users", orgs: "Organizations", projects: "Projects", teams: "Teams", envs: "Environments" };
+// The tabs of a screen, at screen level (as Presentations' Sessions · Decks · Staff); the item pane has none.
+const TABS = { projects: [["projects", "Projects"]], envs: [["envs", "Environments"]], orgs: [["orgs", "Organizations"]], teams: [["teams", "Teams"], ["members", "Members"], ["invites", "Invitations"], ["access", "Access"]] };
+// An opened item's tabs: what is linked to it, with how many.
+function tabsOf() {
+  const x = topItem(), p = opened(), t = openedTeam();
+  if (!x) return TABS[S.screen];
+  if (x.k === "org") { const o = myOrgs().find((y) => y.name === x.n); return [["projects", `Projects · ${o.projects}`], ["teams", `Teams · ${o.teams}`], ["envs", `Environments · ${o.envs}`], ["admins", `Admin access · ${o.admins.length}`]]; }
+  if (t) return [["members", `Members · ${t.members.length}`], ["invites", `Invitations · ${t.invites.length}`], ["access", `Access · ${t.access.length}`]];
+  return [["envs", `Environments · ${envsOf(p.name).length}`], ["teams", `Teams · ${TEAMS.filter((t) => t.project === p.name).length}`], ["subs", `Sub-projects · ${kids(p.name).length}`]];
+}
+function openedSub() {
+  const x = topItem();
+  if (x.k === "org") return "Organization";
+  if (x.k === "team") return `Team of ${nodePath(openedTeam().project)}`;
+  return `Project of getnereus${opened().parent ? " · in " + pathOf(byName(opened().parent)).join(" › ") : ""}`;
+}
 function topBar() {
   const path = `<div class="top-path"><button class="ia big phone" data-act="drawer" aria-label="Open the menu" aria-expanded="${S.drawer}">${ic("menu")}</button>${context()}</div>`;
   const title = S.search
     ? `<label class="sfield">${ic("search")}<input id="jump" type="search" data-f="jq" value="${esc(S.jq)}" placeholder="Search or jump to…" aria-label="Search or jump to" autocomplete="off"><button class="ia" data-act="searchClose" aria-label="Close the search" title="Close">${ic("close")}</button></label>`
-    : `<h1 class="ttl">${TITLES[S.screen]}</h1><span class="grow"></span>${S.screen === "org" ? "" : paneTog() + headFold()}<button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`;
+    : topItem() ? `<button class="ia big" data-act="pback" aria-label="Back to ${S.popen.length > 1 ? S.popen[S.popen.length - 2].split(":")[1] : TITLES[S.screen]}" title="Back">${ic("back")}</button><h1 class="ttl">${topItem().n}</h1><span class="ttl-sub">${openedSub()}</span><span class="grow"></span><button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`
+    : `<h1 class="ttl">${TITLES[S.screen]}</h1><span class="grow"></span>${TABS[S.screen] ? "" : paneTog() + headFold()}<button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`;
   return `<header class="top">${path}<div class="top-title">${title}</div></header>`;
 }
 // The chevron that shows or folds the list head: at the end of the tabs row, or of the title's row on a screen with no
 // tabs. Down while the head is folded, up while it shows; a dot while a filter acts on a folded head.
-const filtering = () => Boolean(S.screen === "envs" ? S.eq || S.estat !== "live" : { projects: S.pq, teams: S.tq, admins: S.aq }[S.otab]);
+const filtering = () => Boolean(S[QF[view()]] || (view() === "envs" && S.estat !== "live") || (!topItem() && S.proj && !S.subs && ["envs", "teams"].includes(S.screen)));
 const headFold = () => `<button class="ia big hfold${!S.headOpen && filtering() ? " dot" : ""}" data-act="headFold" aria-expanded="${S.headOpen}" aria-label="${S.headOpen ? "Hide the search and the filters" : "Show the search and the filters"}" title="${S.headOpen ? "Hide the search and the filters" : "Show the search and the filters"}">${ic("expand")}</button>`;
 // Folding moves the head in place, without a render, so it can animate; it clips while it moves (see .lst-head.still).
 function foldHead() {
@@ -1003,9 +1121,13 @@ document.addEventListener("transitionend", (e) => {
 });
 // The breadcrumb is the context: the Organization and the active Project's path. Each part opens the one panel; a parent
 // makes that Project the active one. With one Organization its name is plain: nothing to pick.
+// The Organizations screen lists the whole Organization: there the bar shows only it (owner, 2026-12-15).
 function context() {
-  const p = here(), path = p ? pathOf(p) : [];
+  // Users is the platform's, not an Organization's: its path names the instance, with nothing to change.
+  if (S.screen === "users") return `<nav class="crumb" aria-label="Context"><span class="part cur"><span>Platform · nereus</span></span></nav>`;
+  const orgOnly = S.screen === "orgs", p = orgOnly ? null : here(), path = p ? pathOf(p) : [];
   let h = `<nav class="crumb" aria-label="Context"><button class="part${p ? "" : ""}" data-act="panel" data-id="context" aria-label="Context getnereus${p ? " / " + path.join(" / ") : ""}, change"><span>getnereus</span>${S.orgs > 1 ? ic("expand") : ""}</button>`;
+  if (orgOnly) return h + `</nav>`;
   if (!p) return h + `<span class="sep">/</span><button class="part cur" data-act="panel" data-id="context"><span>All Projects</span>${ic("expand")}</button></nav>`;
   // A deep path folds to `org / … / project` on a phone, where its parts would not fit.
   const shown = !wide(SIDE) && path.length > 2 ? [null, path[path.length - 1]] : path;
@@ -1018,9 +1140,9 @@ function context() {
 }
 const scopePath = () => (S.proj ? pathOf(here()).join(" › ") : "getnereus");
 function tabsRow() {
-  if (S.screen !== "org") return "";
-  const tabs = [["projects", "Projects"], ["teams", "Teams"], ["admins", "Admin access"]];
-  return `<nav class="ptabs" role="tablist" aria-label="getnereus">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="otab" data-id="${id}" aria-selected="${S.otab === id}">${l}</button>`).join("")}${paneTog()}${headFold()}</nav>`;
+  const tabs = tabsOf();
+  if (!tabs) return "";
+  return `<nav class="ptabs" role="tablist" aria-label="${topItem() ? topItem().n : TITLES[S.screen]}">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="tab" data-id="${id}" aria-selected="${view() === id}">${l}</button>`).join("")}${paneTog()}${headFold()}</nav>`;
 }
 function statusBar() {
   const dark = document.documentElement.dataset.theme === "dark";
@@ -1032,14 +1154,14 @@ const fab = (act, label, id) => `<button class="fab${!two() && itemOpen() ? " fo
 // The Split: the list (its head fixed, its rows scrolling) and the item (its header fixed, its body scrolling). One pane
 // shows either; two show both, with the edge between them.
 function split(head, rows, item, cols) {
-  const lst = `<section class="lst" aria-label="List">${head}<div class="lst-rows scroll${cols ? " has-cols" : ""}" data-scroll="rows-${S.screen}-${S.otab}">${cols || ""}${rows}</div></section>`;
+  const lst = `<section class="lst" aria-label="List">${head}<div class="lst-rows scroll${cols ? " has-cols" : ""}" data-scroll="rows-${view()}">${cols || ""}${rows}</div></section>`;
   const it = `<section class="item scroll" id="detail" data-scroll="item" aria-label="Details">${item}</section>`;
   if (!two()) return `<div class="split one">${itemOpen() ? it : lst}</div>`;
   return `<div class="split two${S.paneOff ? " pane-off" : paneMove ? " opening" : ""}${S.wideItem ? " wide-item" : ""}">${lst}${paneEdge()}${it}</div>`;
 }
 // On one pane a row shows as chosen only while its item is open.
 const marks = () => two() || S.open;
-const itemOpen = () => (S.screen === "envs" ? S.open : S.otab === "projects" ? S.pstack.length > 0 : S.open);
+const itemOpen = () => (view() === "projects" ? S.pstack.length > 0 : S.open);
 // The list head: the search and its buttons (#3312: no status line); folded or open as S.headOpen says.
 const headState = () => (S.headOpen ? " still" : " shut");
 const listHead = (sum, f, ph, chips) => `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><label class="find">${ic("search")}<input type="search" data-f="${f}" value="${esc(S[f])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
@@ -1058,7 +1180,7 @@ const nothing = (what, icon) => `<div class="nothing">${ic(icon)}<b>Nothing chos
 const STATUS_CHIPS = [["live", "Live", () => true], ["attention", "Attention", (e) => e.phase === "Needs attention"], ["ready", "Ready", (e) => e.phase === "Ready"], ["expired", "Expired", () => false]];
 function envsScreen() {
   const q = S.eq.trim().toLowerCase();
-  const all = ENVS.filter((e) => e.owner && e.owner.some(reaches)).sort(sorter("envs"));
+  const all = ENVS.filter((e) => e.owner && e.owner.some(inScope)).sort(sorter("envs"));
   const by = STATUS_CHIPS.find(([k]) => k === S.estat)[2];
   const shown = all.filter((e) => by(e) && (!q || e.name.includes(q)));
   const chosen = S.sel === false ? null : ENVS.find((e) => e.name === S.sel && all.includes(e)) || shown[0] || all[0];
@@ -1072,7 +1194,7 @@ function envsScreen() {
   const words = `${ready} ready${att ? ` · ${att} needs attention` : ""} · ${S.proj ? "that name " + scopePath() : "of getnereus"} · checked 05:37 PM`;
   const sum = `<span class="dot${att ? " warn" : ""}"></span><b>${att ? "Attention" : "All good"}</b><span class="grow" title="${esc(words)}">${words}</span><button class="ia sm" data-act="soon" data-id="Refresh" aria-label="Refresh" title="Refresh">${ic("refresh")}</button>`;
   const chips = STATUS_CHIPS.map(([k, l, f]) => `<button class="chip" data-act="estat" data-id="${k}" aria-pressed="${S.estat === k}"><span>${l}</span><small>${all.filter(f).length}</small></button>`).join("");
-  const head = listHead(sum, "eq", "Filter environments", chips + groupChip("envs") + sortChip("envs"));
+  const head = listHead(sum, "eq", "Filter environments", subsChip() + chips + groupChip("envs") + sortChip("envs"));
   const cols = w ? `<div class="cols envc" role="row"><span></span>${colHead("envs", "name")}${colHead("envs", "serves")}${colHead("envs", "expires")}${colHead("envs", "status")}<span></span></div>` : "";
   const groups = grouping("envs", shown);
   let rows = !shown.length ? `<p class="none">${q ? `No Environment matches “${esc(S.eq)}”` : all.length ? `No ${S.estat === "expired" ? "expired" : S.estat === "attention" ? "Environment needs attention" : "Environment here"}` : "No Environment names this Project yet"}</p>`
@@ -1144,16 +1266,16 @@ const teamSorter = () => { const by = sorter("teams"); return (a, b) => isAdminT
 const adminChip = () => `<span class="adm-chip" title="Its members are administrators of getnereus">${ic("shield")}admin of getnereus</span>`;
 function teamsTab() {
   const q = S.tq.trim().toLowerCase();
-  const all = [...TEAMS].sort(teamSorter()), ts = all.filter((t) => !q || t.name.includes(q));
+  const all = scopedTeams().sort(teamSorter()), ts = all.filter((t) => !q || t.name.includes(q));
   const chosen = S.tsel === false ? null : all.find((t) => t.name === S.tsel) || all[0];
   const w = listWide();
   const row = (t) => (w
     ? `<button class="r w teamc" data-act="pickTeam" data-id="${t.name}" aria-current="${t === chosen && marks()}">${itile("group")}<span class="r-name tn"><span>${t.name}</span>${isAdminTeam(t) ? adminChip() : ""}</span><span class="cell">${t.lead || "No lead"}</span><span class="cell">${plural(t.members.length, "member")}</span></button>`
     : `<button class="r" data-act="pickTeam" data-id="${t.name}" aria-current="${t === chosen && marks()}">${itile("group")}<span class="r-name">${t.name}</span><span class="r-end">${plural(t.members.length, "member")}</span><span class="r-meta">${t.lead ? "Lead " + t.lead : "No lead"} · Team of ${nodePath(t.project)}</span>${isAdminTeam(t) ? adminChip() : ""}</button>`);
-  const head = listHead(`<span class="dot"></span><b>getnereus</b><span>${plural(TEAMS.length, "team")}</span>`, "tq", "Filter teams", groupChip("teams") + sortChip("teams"));
+  const head = listHead(`<span class="dot"></span><b>getnereus</b><span>${plural(TEAMS.length, "team")}</span>`, "tq", "Filter teams", subsChip() + groupChip("teams") + sortChip("teams"));
   const cols = w ? `<div class="cols teamc" role="row"><span></span>${colHead("teams", "name")}${colHead("teams", "lead")}${colHead("teams", "members")}</div>` : "";
   const groups = grouping("teams", ts);
-  const rows = !ts.length ? `<p class="none">No team matches “${esc(S.tq)}”</p>`
+  const rows = !ts.length ? `<p class="none">${q ? `No team matches “${esc(S.tq)}”` : `No team in ${scopeWords()}`}</p>`
     : !groups ? ts.map(row).join("") : groups.map(([k, list]) => `<h3 class="gt">${k} · ${list.length}</h3>` + list.map(row).join("")).join("");
   return split(head, rows, teamItem(chosen), cols) + fab("newTeam", "New team");
 }
@@ -1166,11 +1288,11 @@ function teamItem(t) {
   if (!t) return nothing("a team", "group");
   const head = itemHead({
     tile: itile("group", "lg"), title: t.name, line: `Team of ${nodePath(t.project)}`,
-    acts: iconAct("openTeam", t.name, "edit", "Edit") + termIcon(accessCmds(t.name, t.access)),
+    acts: `<button class="filled" data-act="openTm" data-id="${t.name}" title="Open ${t.name}: its Members, Invitations and Access">Open</button>` + iconAct("openTeam", t.name, "edit", "Edit") + termIcon(accessCmds(t.name, t.access)),
     facts: [["Lead", t.lead ? `<button class="fact-link" data-act="toMember" data-id="${t.name}:${t.lead}">${t.lead}</button>` : "No lead"], ["Members", t.members.length], ["Project", nodePath(t.project)]]
   });
-  const adm = isAdminTeam(t) ? `<p class="adm-line">${ic("shield")}<span>Members of this team are administrators of getnereus. <button class="fact-link" data-act="otab" data-id="admins">Admin access</button></span></p>` : "";
-  return head + `<div class="ib">${adm}${membersCard(t)}${invitesCard(t)}<section class="card"><h3 class="card-t">Access · ${plural(t.access.length, "binding")}</h3>${accessRows(t.access)}<p class="d-rule">A team has no role of its own: each binding gives it one, at a Project or at the Organization.</p></section></div>`;
+  const adm = isAdminTeam(t) ? `<p class="adm-line">${ic("shield")}<span>Members of this team are administrators of getnereus. <button class="fact-link" data-act="toAdmins">Admin access</button></span></p>` : "";
+  return head + `<div class="ib">${adm}<p class="d-rule">Open ${t.name} to see its Members, its Invitations and its Access, each in a tab.</p></div>`;
 }
 
 // A team's members, as the portal's: the lead first, then the others by name; each row's menu makes or unmakes the lead
@@ -1179,17 +1301,6 @@ let rowMenu = null; // the row whose menu is open: "<team>:<handle>" or "<team>:
 const kebab = (key, items, itemId = key) => `<div class="gby"><button class="ia" data-act="rowMenu" data-id="${key}" aria-haspopup="menu" aria-expanded="${rowMenu === key}" aria-label="More" title="More">${ic("more")}</button>${rowMenu === key
   ? `<div class="gmenu end" role="menu">${items.map(([act, label]) => `<button role="menuitem" data-act="${act}" data-id="${itemId}">${label}</button>`).join("")}</div>` : ""}</div>`;
 const membersOf = (t) => [...t.members].sort((a, b) => (a === t.lead ? -1 : b === t.lead ? 1 : byText(a, b)));
-function membersCard(t) {
-  const add = `<button class="btn o" data-act="addMember" data-id="${t.name}">${ic("add")}Add</button>`;
-  const rows = membersOf(t).map((h) => `<div class="dr mem" id="mem-${t.name}-${h}"><span class="tile round" aria-hidden="true">${ic("person")}</span><span><b>${h}</b><small>${h === t.lead ? "lead · tech-lead" : (t.pos && t.pos[h]) || "member"}</small></span><span class="mem-end">${kebab(`${t.name}:${h}`, [[h === t.lead ? "unlead" : "lead", h === t.lead ? "Remove as lead" : "Make lead"], ["removeMember", "Remove from team"]])}</span></div>`).join("");
-  return `<section class="card"><div class="card-h"><h3 class="card-t">Members · ${t.members.length}</h3>${t.members.length ? add : ""}</div>`
-    + (t.members.length ? `<div class="dl">${rows}</div>` : `<div class="d-empty"><span>No members yet</span><button class="filled" data-act="addMember" data-id="${t.name}">${ic("add")}Add</button></div>`) + `</section>`;
-}
-function invitesCard(t) {
-  if (!t.invites.length) return "";
-  const rows = t.invites.map((v) => `<div class="dr mem"><span class="tile round" aria-hidden="true">${ic("history")}</span><span><b>${v.id}</b><small>${v.mail ? v.mail + " · " : ""}expires ${v.expires}</small></span><span class="mem-end"><span class="pend">Pending</span>${kebab(`${t.name}:${v.id}`, [["resend", "Resend"], ["revoke", "Revoke"]])}</span></div>`).join("");
-  return `<section class="card"><h3 class="card-t">Pending invitations · ${t.invites.length}</h3><div class="dl">${rows}</div></section>`;
-}
 const teamOf = (key) => { const [name, who] = key.split(":"); return [TEAMS.find((x) => x.name === name), who]; };
 // An invitation lives 7 days; the mockup's today is 2026-12-14.
 const inviteId = () => "inv-" + Math.random().toString(36).slice(2, 8).padEnd(6, "x");
@@ -1211,14 +1322,17 @@ function inviteCmd(t, f) {
     `$ nereus invitation create --team ${t.name} --email ${mail}${f.pos.trim() ? " --position " + f.pos.trim() : ""} --invitation-expires ${x.cli || "<duration>"}`];
 }
 function addDialog(f) {
-  const t = TEAMS.find((x) => x.name === f.team), q = f.uq.trim().toLowerCase();
+  const t = TEAMS.find((x) => x.name === f.team) || { name: "<team>", members: [] }, q = f.uq.trim().toLowerCase();
+  // From the Members tab: the team is chosen here, among the teams in the context (not those the person is in already).
+  const choice = f.chooseTeam ? scopedTeams().filter((x) => !f.pick || !x.members.includes(f.pick)) : [];
+  const teamField = f.chooseTeam ? `<div class="field"><span>Team *</span><div class="chips">${choice.map((x) => `<button class="chip" data-act="addTeam" data-id="${x.name}" aria-pressed="${x.name === f.team}"><span>${x.name}</span></button>`).join("") || `<small>No other team in ${scopeWords()}</small>`}</div></div>` : "";
   const pos = `<label class="field"><span>Position</span><input data-f="pos" value="${esc(f.pos)}" placeholder="tech-lead" autocomplete="off" spellcheck="false"><small>${USER_HINT}</small></label>`;
-  let body = `<div class="form">`, act = "sendAdd", label = "Add", left = "";
+  let body = `<div class="form">${teamField}`, act = "sendAdd", label = "Add", left = "";
   if (f.pick) {
     const u = USERS.find((x) => x.h === f.pick);
-    body += `<div class="dr picked"><span class="tile" aria-hidden="true">${ic("person")}</span><span><b>${u.h}</b><small>${u.mail}</small></span><button class="text-btn" data-act="unpickUser">Change</button></div>` + pos + term(memberCmd(t, f));
+    body += `<div class="dr picked"><span class="tile" aria-hidden="true">${ic("person")}</span><span><b>${u.h}</b><small>${u.mail}</small></span>${f.fixed ? "" : '<button class="text-btn" data-act="unpickUser">Change</button>'}</div>` + pos + term(memberCmd(t, f));
   } else if (f.inviting) {
-    const bad = f.mail.trim() && !/^[^@\s]+@[^@\s]+\.[a-z]+$/i.test(f.mail.trim());
+    const bad = f.mail.trim() && !/^[^@\s<>"'&]+@[^@\s<>"'&]+\.[a-z]+$/i.test(f.mail.trim());
     body += `<label class="field${bad ? " bad" : ""}"><span>E-mail *</span><input data-f="mail" type="email" value="${esc(f.mail)}" placeholder="name@example.com" autocomplete="off"><small>${bad ? "Write an e-mail, such as name@example.com" : `Only a sign-in of this e-mail accepts it; it joins ${t.name}`}</small></label>`
       + pos + `<p class="exp-h">Link expires in</p>` + expiryField(f, INVITE_CHIPS, inviteExpiryOf) + term(inviteCmd(t, f));
     act = "sendInvite"; label = "Invite"; left = `<button class="outlined" data-act="inviteBack">Back</button>`;
@@ -1231,7 +1345,8 @@ function addDialog(f) {
     else if (q) body += `<div class="miss"><span>No User matches “${esc(f.uq.trim())}”${t.members.some((h) => h.includes(q)) ? ` outside ${t.name}` : ""}. Invite them by e-mail.</span></div>`;
     body += term(memberCmd(t, f));
   }
-  return dlgShell(f.inviting ? `Invite to ${t.name}` : `Add to ${t.name}`, body + `</div>`, act, label, left);
+  const into = f.team || "a team";
+  return dlgShell(f.inviting ? `Invite to ${into}` : `Add ${f.fixed ? f.pick + " " : ""}to ${into}`, body + `</div>`, act, label, left);
 }
 
 // The Projects tab: the tree of the Organization's Projects, whatever the active Project (it carries its tag). A filter
@@ -1239,17 +1354,18 @@ function addDialog(f) {
 function projectsTab() {
   const q = S.pq.trim().toLowerCase();
   let vis = null;
-  if (q) { vis = new Set(); for (const p of T) if (p.name.includes(q)) for (const x of pathOf(p)) vis.add(x); }
+  const inTree = S.proj && !topItem() ? [here(), ...below(S.proj)] : T;
+  if (q) { vis = new Set(); for (const p of inTree) if (p.name.includes(q)) for (const x of pathOf(p)) vis.add(x); }
   const top = S.pstack.length ? byName(S.pstack[S.pstack.length - 1]) : null;
   const chosen = two() ? (S.psel === false ? null : byName(S.psel) || here() || roots()[0]) : top;
   const w = listWide();
-  const rows = (parent, d) => kids(parent).filter((p) => !vis || vis.has(p.name)).sort(sorter("projs"))
-    .map((p) => projRow(p, d, chosen, q, w) + (kids(p.name).length && (q || !S.fold.has(p.name)) ? rows(p.name, d + 1) : "")).join("");
+  const rows = (list, d) => list.filter((p) => !vis || vis.has(p.name)).sort(sorter("projs"))
+    .map((p) => projRow(p, d, chosen, q, w) + (kids(p.name).length && (q || !S.fold.has(p.name)) ? rows(kids(p.name), d + 1) : "")).join("");
   const isFolded = S.fold.size > 0;
   const chips = `<button class="chip" data-act="foldAll">${ic(isFolded ? "expand" : "unfold_less")}<span>${isFolded ? "Expand all" : "Collapse all"}</span></button>${sortChip("projs")}`;
   const head = listHead(`<span class="dot"></span><b>getnereus</b><span>${plural(T.length, "Project")} · ${plural(TEAMS.length, "team")}</span>`, "pq", "Filter Projects", chips);
   const cols = w ? `<div class="cols projc" role="row">${colHead("projs", "name")}${colHead("projs", "subs")}${colHead("projs", "envs")}${colHead("projs", "teams")}</div>` : "";
-  const body = rows(null, 0) || `<p class="none">No Project matches “${esc(S.pq)}”</p>`;
+  const body = rows(S.proj && !topItem() ? [here()] : roots(), 0) || `<p class="none">No Project matches “${esc(S.pq)}”</p>`;
   return split(head, body, chosen ? projItem(chosen) : nothing("a Project", "tree"), cols) + fab("soon", "New Project", "New Project");
 }
 function projRow(p, d, chosen, q, w) {
@@ -1264,7 +1380,7 @@ function projRow(p, d, chosen, q, w) {
 // A Project: the Environments that name it, its teams, its sub-projects, and the command that shows the same.
 function projItem(p) {
   const es = envsOf(p.name), ts = teamsOf(p.name), ks = kids(p.name).sort((a, b) => byText(a.name, b.name)), slash = pathOf(p).join("/");
-  const acts = (p.name === S.proj ? "" : `<button class="btn o" data-act="useProj" data-id="${p.name}" title="Make ${p.name} the active Project">Make active</button>`)
+  const acts = `<button class="filled" data-act="openProj" data-id="${p.name}" title="Open ${p.name}: its Environments, Teams and Sub-projects">Open</button>` + (p.name === S.proj ? "" : `<button class="btn o" data-act="useProj" data-id="${p.name}" title="Make ${p.name} the active Project">Make active</button>`)
     + iconAct("newEnvFor", p.name, "add", "New environment for " + p.name)
     + termIcon([`# The Project`, `$ nereus project get ${slash}`, "", `# The Environments that name it`, `$ nereus environment list --project ${slash}`]);
   const head = itemHead({
@@ -1272,25 +1388,29 @@ function projItem(p) {
     line: `Project of getnereus${p.parent ? " · in " + pathOf(byName(p.parent)).join(" › ") : ""}`, acts,
     facts: [["Environments", es.length], ["Teams", ts.length], ["Sub-projects", below(p.name).length]]
   });
-  let h = `<section class="card"><h3 class="card-t">Environments · ${es.length}</h3>`;
-  h += es.length
-    ? `<div class="dl">${es.map((e) => { const more = e.owner.length - 1; return `<button class="dr denv" data-act="toEnv" data-id="${e.name}" data-from="${p.name}">${itile("cloud")}<span><b>${e.name}</b><small>${e.mandate} · ${expWords(e.expires)}${more ? ` · <span class="plus" title="${esc(e.owner.filter((x) => x !== p.name).join(", "))}">+${more} Project${more === 1 ? "" : "s"}</span>` : ""}</small></span>${state(e)}</button>`; }).join("")}</div>`
-    : `<div class="d-empty"><span>No Environment serves this Project</span><button class="filled" data-act="newEnvFor" data-id="${p.name}">${ic("add")}New environment</button></div>`;
-  h += `<p class="d-rule">Only the Environments that name ${p.name}: one that serves ${p.parent ? p.parent : "another Project"} does not serve it.</p></section>`;
-  h += `<section class="card"><h3 class="card-t">Teams · ${ts.length}</h3>`
-    + (ts.length ? `<div class="tchips">${ts.map((t) => `<button class="tchip" data-act="toTeam" data-id="${t.name}" title="${t.lead ? "Lead " + t.lead : "No lead"}">${t.name}<small>${t.members.length}</small></button>`).join("")}</div>` : `<p class="note-line">No team of its own</p>`) + `</section>`;
-  if (ks.length) h += `<section class="card"><h3 class="card-t">Sub-projects · ${ks.length}</h3><div class="dl">${ks.map((k) => `<button class="dr" data-act="proj" data-id="${k.name}">${ptile(k)}<span><b>${k.name}</b><small>${plural(envsOf(k.name).length, "Environment")} · ${plural(teamsOf(k.name).length, "team")}</small></span>${ic("right")}</button>`).join("")}</div></section>`;
+  const h = `<p class="d-rule">Open ${p.name} to see its Environments, its Teams and its Sub-projects, each in a tab.</p>`;
   return head + `<div class="ib">${h}</div>`;
 }
 // The Admin access tab: who has administrator on getnereus, and through what (owner, 2026-12-14). Read-only: a person
 // becomes an administrator by joining a team that has administrator on the Organization.
+// An opened Project's Sub-projects tab: its children, each with Open on its item.
+function subsTab() {
+  const p = opened(), q = S.sq.trim().toLowerCase();
+  const all = kids(p.name).sort(sorter("projs")), shown = all.filter((k) => !q || k.name.includes(q));
+  const chosen = S.ssel === false ? null : all.find((k) => k.name === S.ssel) || all[0];
+  const row = (k) => { const es = envsOf(k.name).length, ts = teamsOf(k.name).length, n = below(k.name).length;
+    return `<div class="r tree" tabindex="0" role="button" data-act="pickSub" data-id="${k.name}" aria-current="${k === chosen && marks()}" style="--d:0"><span class="twisty"></span>${ptile(k)}<span class="r-text"><span class="r-name">${k.name}</span><span class="r-meta">${n ? plural(n, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`; };
+  const head = listHead("", "sq", "Filter sub-projects", sortChip("projs"));
+  const rows = shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No sub-project matches “${esc(S.sq)}”` : `${p.name} has no sub-project yet`}</p>`;
+  return split(head, rows, chosen ? projItem(chosen) : nothing("a sub-project", "tree")) + fab("soon", "New sub-project", "New sub-project");
+}
 function adminsTab() {
   const q = S.aq.trim().toLowerCase();
   const people = admins(), teams = adminTeams();
   const shown = people.filter((x) => !q || x.name.includes(q) || x.via.some((v) => v.includes(q)));
   const chosen = S.asel === false ? null : people.find((x) => x.name === S.asel) || people[0];
   const row = (x) => `<button class="r" data-act="pickAdmin" data-id="${x.name}" aria-current="${x === chosen && marks()}"><span class="tile round" aria-hidden="true">${letters(x.name)}</span><span class="r-name">${x.name}${x.tag ? `<span class="tag">${x.tag}</span>` : ""}</span><span class="r-end">${x.via.length > 1 ? plural(x.via.length, "team") : ""}</span><span class="r-meta">${viaWords(x.via)}</span></button>`;
-  const head = `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><div class="sum"><span class="dot"></span><b>${people.length === 1 ? "1 person" : people.length + " people"}</b><span class="adm-sum">through ${plural(teams.length, "team")}: ${teams.map((t) => `<button class="fact-link" data-act="toTeam" data-id="${t.name}">${t.name}</button>`).join(", ")}</span></div><label class="find">${ic("search")}<input type="search" data-f="aq" value="${esc(S.aq)}" placeholder="Filter administrators" aria-label="Filter administrators" autocomplete="off"></label></div>`;
+  const head = `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><label class="find">${ic("search")}<input type="search" data-f="aq" value="${esc(S.aq)}" placeholder="Filter administrators" aria-label="Filter administrators" autocomplete="off"></label></div>`;
   const note = `<p class="adm-note">To add an administrator, add them to a team that has administrator on getnereus: ${teams.map((t) => `<button class="fact-link" data-act="toTeam" data-id="${t.name}">${t.name}</button>`).join(", ")}.</p>`;
   const rows = (shown.length ? shown.map(row).join("") : `<p class="none">No one matches “${esc(S.aq)}”</p>`) + note;
   return split(head, rows, adminItem(chosen));
@@ -1305,6 +1425,192 @@ function adminItem(x) {
   });
   const rows = x.via.map((v) => `<button class="dr" data-act="toTeam" data-id="${v}">${itile("group")}<span><b>${v}</b><small>binding ${v}-administrator · administrator on getnereus</small></span>${ic("right")}</button>`).join("");
   return head + `<div class="ib"><section class="card"><h3 class="card-t">Where it comes from · ${x.via.length}</h3><div class="dl">${rows}</div><p class="d-rule">Administrator holds while ${x.name} is a member of one of these teams: removing it from every one ends it.</p></section></div>`;
+}
+
+// The Users screen (owner, 2026-12-15), in the menu's Platform group: the Users of the platform (the Nereus instance),
+// one row each, whatever Organization or Project the top bar holds; the item is the person's profile: handle and e-mail,
+// their Organizations, then their teams and the access those teams give. One in no team yet still shows.
+
+// Made-up directory facts for the Users screen (handles only, example.com): two Users only in acme, sign-ins, creation.
+for (const h of ["brine", "dune"]) USERS.push({ h, mail: `${h}@example.com` });
+USERS.sort((a, b) => byText(a.h, b.h));
+const ACME = { kelp: "developer", shoal: "viewer", wave: "developer", brine: "administrator", dune: "developer" };
+const PLATFORM_ADMINS = ["kelp", "reef-keeper"]; // instance administrators: they create Users (nereus user create)
+const SEEN = { kelp: 0, "ops-lead": 1, "reef-keeper": 0, harbor: 112, coral: 0, reef: 2, shoal: 6, quill: 34, tide: 1, drift: 3, wave: 97, marlin: null, pearl: null, anemone: 5, brine: 1, dune: 12 };
+const CREATED = { marlin: 2, pearl: 21, anemone: 9, dune: 40, brine: 180, harbor: 420, wave: 300 };
+for (const u of USERS) { u.name = u.h; u.seen = SEEN[u.h] === undefined ? 4 : SEEN[u.h]; u.created = CREATED[u.h] || 240; }
+const RANK = ["administrator", "developer", "viewer"];
+const teamsOfUser = (h) => TEAMS.filter((t) => t.members.includes(h)).sort((a, b) => byText(a.name, b.name));
+const grantsOf = (h) => teamsOfUser(h).flatMap((t) => t.access.filter(([, , pos]) => holds(t, h, pos)).map(([role, node, pos]) => ({ t, role, node, pos })));
+const orgsOfUser = (h) => [...(teamsOfUser(h).length ? ["getnereus"] : []), ...(ACME[h] ? ["acme"] : [])];
+const isAdmin = (h) => admins().some((x) => x.name === h);
+const teamCount = (h) => teamsOfUser(h).length + (ACME[h] ? 1 : 0);
+const orgsEnd = (h) => { const o = orgsOfUser(h); return o.length > 1 ? plural(o.length, "Organization") : o[0] || "no Organization"; };
+const isPlat = (h) => PLATFORM_ADMINS.includes(h);
+const best = (roles) => RANK.find((r) => roles.includes(r)) || null;
+const roleIn = (h, org) => (org === "acme" ? ACME[h] || null : best(grantsOf(h).map((g) => g.role)));
+const topRole = (h) => best(orgsOfUser(h).map((o) => roleIn(h, o)));
+const seenWords = (u) => (u.seen === null ? "never signed in" : u.seen === 0 ? "seen today" : `seen ${u.seen}d ago`);
+const stateOf = (u) => (u.seen === null ? "Never signed in" : u.seen > 90 ? "Inactive over 90 days" : "Active");
+const userTags = (u) => `${u.off ? '<span class="tag">disabled</span>' : ""}${u.h === ME.handle ? '<span class="tag">you</span>' : ""}${isPlat(u.h) ? '<span class="tag plat">platform admin</span>' : ""}`;
+const userTile = (u, lg) => `<span class="tile${lg ? " lg" : ""} round" aria-hidden="true">${letters(u.h)}</span>`;
+const matchUser = (u, q) => !q || u.h.includes(q) || u.mail.includes(q) || teamsOfUser(u.h).some((t) => t.name.includes(q)) || orgsOfUser(u.h).some((o) => o.includes(q));
+// The Organization menu: a facet of a platform User, never the screen's scope.
+S.uorg = "all"; S.ustat = "all";
+let uorgMenu = false;
+const UORGS = [["all", "All Organizations", () => true], ["getnereus", "getnereus", (u) => orgsOfUser(u.h).includes("getnereus")], ["acme", "acme", (u) => orgsOfUser(u.h).includes("acme")], ["none", "No Organization", (u) => !orgsOfUser(u.h).length]];
+const inOrg = (u) => UORGS.find(([k]) => k === S.uorg)[2](u);
+function orgChip() {
+  const cur = UORGS.find(([k]) => k === S.uorg);
+  const menu = uorgMenu ? `<div class="gmenu" role="menu" aria-label="Organization"><p>Organization</p>${UORGS.map(([k, l, f]) => `<button role="menuitemradio" data-act="uorg" data-id="${k}" aria-checked="${S.uorg === k}">${S.uorg === k ? ic("check") : "<i></i>"}${l}<span class="dir">${USERS.filter(f).length}</span></button>`).join("")}</div>` : "";
+  return `<div class="gby"><button class="chip" data-act="uorgMenu" aria-haspopup="menu" aria-expanded="${uorgMenu}" aria-pressed="${S.uorg !== "all"}">${ic("org")}<span>${S.uorg === "all" ? "Organization" : cur[1]}</span>${ic("expand")}</button>${menu}</div>`;
+}
+const statChips = (chips, pool) => chips.filter(([k, l]) => l !== "All").map(([k, l, f]) => `<button class="chip" data-act="ustat" data-id="${k}" aria-pressed="${S.ustat === k}"><span>${l}</span><small>${pool.filter(f).length}</small></button>`).join("");
+// The profile's cards: who it is, the teams, and the access they give. Profile and Teams each have their own Edit.
+function profileCards(u) {
+  const ts = teamsOfUser(u.h), gs = grantsOf(u.h), their = u.h === ME.handle ? "your" : "their";
+  const blank = (icon, t, sub, btn) => `<div class="dr blank">${itile(icon)}<span><b>${t}</b><small>${sub}</small></span>${btn || ""}</div>`;
+  const edit = (act, what) => `<button class="text-btn ed" data-act="${act}" data-id="${u.h}" aria-label="Edit ${what}">${ic("edit")}Edit</button>`;
+  const teams = ts.map((t) => `<button class="dr" data-act="toTeam" data-id="${t.name}">${itile("group")}<span><b>${t.name}${t.lead === u.h ? ' <span class="tag quiet">lead</span>' : ""}</b><small>team of ${nodePath(t.project)}</small></span>${ic("right")}</button>`).join("") + (ACME[u.h] ? `<div class="dr">${itile("group")}<span><b>a team of acme</b><small>team of acme, not drawn in this mockup</small></span></div>` : "")
+    || blank("group", "In no team", `Teams give access: add ${u.h} to one.`, `<button class="btn o" data-act="uTeams" data-id="${u.h}">${ic("add")}Add to a team</button>`);
+  const acme = ACME[u.h] ? `<div class="dr">${itile("shield")}<span><b>${ACME[u.h]}</b><small>at acme · via a team of acme</small></span></div>` : "";
+  const access = gs.length || acme ? gs.map((g) => `<div class="dr">${itile("shield")}<span><b>${g.role}</b><small>at ${nodePath(g.node)} · via ${g.t.name}${g.pos ? ` · as ${g.pos}` : ""}</small></span></div>`).join("") + acme : blank("shield", "No access", "It comes only from teams.");
+  const rows = [["E-mail", esc(u.mail)], ["Handle", u.h], ["Platform role", isPlat(u.h) ? `Platform administrator<small>Creates, edits and deletes Users</small>` : `None<small>A User of the platform</small>`], ["Sign-in", u.off ? `Disabled<small>Cannot sign in; teams and access are kept</small>` : "Enabled"]];
+  const profile = `<section class="card"><div class="card-h"><h3 class="card-t">Profile</h3>${edit("uProfile", "the profile")}</div><dl class="kv lead">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></section>`;
+  return profile + `<section class="card"><div class="card-h"><h3 class="card-t">Teams · ${teamCount(u.h)}</h3>${edit("uTeams", "the teams")}</div><div class="dl">${teams}</div></section><section class="card"><h3 class="card-t">Access · ${gs.length + (acme ? 1 : 0)}</h3><div class="dl">${access}</div>${gs.length || acme ? `<p class="d-rule">Access comes from the teams: to change it, change ${their} teams.</p>` : ""}</section>`;
+}
+const profileHead = (u, facts) => itemHead({
+  tile: userTile(u, true), title: u.h, after: userTags(u), line: `${esc(u.mail)} · User of the platform`,
+  acts: termIcon([`# The User, its teams and its access`, `$ nereus user get ${u.h}`])
+    + kebab("user:" + u.h, [["userState", u.off ? "Enable" : "Disable"], ["userDelete", "Delete"]], u.h), facts
+});
+const stdFacts = (u) => [["Organizations", orgsOfUser(u.h).join(", ") || "none"], ["Teams", teamCount(u.h)], ["Last sign-in", u.seen === null ? "never" : u.seen === 0 ? "today" : `${u.seen}d ago`], ["Created", u.created === 0 ? "today" : `${u.created}d ago`]];
+
+const UCHIPS = [["all", "All", () => true], ["admins", "Administrators", (u) => isPlat(u.h) || topRole(u.h) === "administrator"], ["noteam", "No team", (u) => !orgsOfUser(u.h).length], ["never", "Never signed in", (u) => u.seen === null]];
+function usersTab() {
+  const q = S.uq.trim().toLowerCase(), pool = USERS.filter(inOrg), by = UCHIPS.find(([k]) => k === S.ustat)[2];
+  const shown = pool.filter((u) => by(u) && matchUser(u, q)).sort(sorter("usersA"));
+  const chosen = S.usel === false ? null : USERS.find((u) => u.h === S.usel) || shown[0] || USERS[0];
+  const row = (u) => `<button class="r" data-act="selUser" data-id="${u.h}" aria-current="${u === chosen && marks()}">${userTile(u)}<span class="r-name">${u.h}${userTags(u)}</span><span class="r-end">${orgsEnd(u.h)}</span><span class="r-meta">${topRole(u.h) || "no access"} · ${plural(teamCount(u.h), "team")} · ${seenWords(u)}</span></button>`;
+  const groups = grouping("usersA", shown);
+  const rows = !shown.length ? `<p class="none">No User matches these filters</p>` : !groups ? shown.map(row).join("") : groups.map(([v, list]) => `<h3 class="gt">${v} · ${list.length}</h3>` + list.map(row).join("")).join("");
+  return split(listHead("", "uq", "Filter users, e-mails, teams or organizations", orgChip() + statChips(UCHIPS, pool) + groupChip("usersA") + sortChip("usersA")), rows, userItem(chosen)) + fab("newUser", "New user");
+}
+function userItem(u) {
+  if (!u) return nothing("a User", "person");
+  return profileHead(u, stdFacts(u)) + `<div class="ib">${profileCards(u)}</div>`;
+}
+
+// The Organizations screen's first tab: the person's Organizations. getnereus is the one this mockup draws; the other's
+// numbers are made up.
+const ORG_FACTS = {
+  getnereus: () => ({ projects: T.length, teams: TEAMS.length, envs: ENVS.length, admins: admins() }),
+  acme: () => ({ projects: 4, teams: 2, envs: 1, admins: [{ name: "sand", via: ["owners"], tag: "" }] })
+};
+const myOrgs = () => ORGS.slice(0, S.orgs).map(([name, role]) => ({ name, role, ...ORG_FACTS[name]() }));
+function orgsTab() {
+  const q = S.oq.trim().toLowerCase(), all = myOrgs(), shown = all.filter((o) => !q || o.name.includes(q));
+  const chosen = S.osel === false ? null : all.find((o) => o.name === S.osel) || all[0];
+  const row = (o) => `<button class="r" data-act="pickOrg" data-id="${o.name}" aria-current="${o === chosen && marks()}">${itile("org")}<span class="r-name">${o.name}${o.name === "getnereus" ? '<span class="tag">active</span>' : ""}</span><span class="r-end">${plural(o.projects, "Project")}</span><span class="r-meta">you are ${o.role} · ${plural(o.teams, "team")} · ${plural(o.envs, "Environment")}</span></button>`;
+  const head = listHead("", "oq", "Filter organizations", "");
+  const rows = shown.length ? shown.map(row).join("") : `<p class="none">No Organization matches “${esc(S.oq)}”</p>`;
+  return split(head, rows, orgItem(chosen)) + (S.mayOrg ? fab("soon", "New organization", "New organization") : "");
+}
+function orgItem(o) {
+  if (!o) return nothing("an Organization", "org");
+  const head = itemHead({
+    tile: itile("org", "lg"), title: o.name, after: o.name === "getnereus" ? '<span class="tag">active</span>' : "",
+    line: `Organization · you are ${o.role}`,
+    acts: `<button class="filled" data-act="openOrg" data-id="${o.name}" title="Open ${o.name}: its Projects, Teams, Environments and Admin access">Open</button>` + termIcon([`# The Organization`, `$ nereus organization get ${o.name}`]),
+    facts: [["Projects", o.projects], ["Teams", o.teams], ["Environments", o.envs], ["Administrators", o.admins.length]]
+  });
+  return head + `<div class="ib"><p class="d-rule">Open ${o.name} to see its Projects, its Teams, its Environments and its Admin access, each in a tab.</p></div>`;
+}
+
+// The Teams screen's Members tab: one row per person in a team the context reaches.
+function people() {
+  const by = new Map();
+  for (const t of scopedTeams()) for (const h of t.members) by.set(h, [...(by.get(h) || []), t]);
+  return [...by].map(([h, ts]) => ({ h, ts: ts.sort((a, b) => byText(a.name, b.name)) })).sort((a, b) => byText(a.h, b.h));
+}
+const teamWords = (x) => x.ts.map((t) => t.name + (t.lead === x.h ? " (lead)" : "")).join(", ");
+// A binding holds for a member when it has no position, or the member holds that position.
+const holds = (t, h, pos) => !pos || (pos === "tech-lead" ? t.lead === h : Boolean(t.pos && t.pos[h] === pos));
+function membersTab() {
+  const q = S.mq.trim().toLowerCase(), all = people();
+  const shown = all.filter((x) => !q || x.h.includes(q) || x.ts.some((t) => t.name.includes(q)));
+  const chosen = S.msel === false ? null : all.find((x) => x.h === S.msel) || all[0];
+  const row = (x) => `<button class="r" data-act="pickPerson" data-id="${x.h}" aria-current="${x === chosen && marks()}"><span class="tile round" aria-hidden="true">${letters(x.h)}</span><span class="r-name">${x.h}${x.h === ME.handle ? '<span class="tag">you</span>' : ""}</span><span class="r-end">${plural(x.ts.length, "team")}</span><span class="r-meta">${teamWords(x)}</span></button>`;
+  const head = listHead("", "mq", "Filter members", subsChip());
+  const rows = shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No one matches “${esc(S.mq)}”` : `No member in the teams of ${scopeWords()}`}</p>`;
+  return split(head, rows, personItem(chosen)) + fab("addAny", "Add member");
+}
+function personItem(x) {
+  if (!x) return nothing("a person", "person");
+  const u = USERS.find((y) => y.h === x.h), leads = x.ts.filter((t) => t.lead === x.h);
+  const out = TEAMS.filter((t) => t.members.includes(x.h) && !x.ts.includes(t));
+  const head = itemHead({
+    tile: `<span class="tile lg round" aria-hidden="true">${letters(x.h)}</span>`, title: x.h, after: x.h === ME.handle ? '<span class="tag">you</span>' : "", line: u ? u.mail : "",
+    // A platform administrator edits the User here (the same dialog as the Users screen) or opens it there (owner, 2026-12-15).
+    acts: (u && isPlat(ME.handle) ? `<button class="filled" data-act="toUser" data-id="${x.h}" title="Open ${x.h} on the Users screen">Open</button>${two() ? `<button class="outlined" data-act="uProfile" data-id="${x.h}">Edit</button>` : iconAct("uProfile", x.h, "edit", "Edit " + x.h)}` : "")
+      + termIcon([`# The teams of ${x.h}`, `$ nereus teams member list --user ${x.h}`]),
+    facts: [["Teams", x.ts.length], ["Leads", leads.length ? leads.map((t) => t.name).join(", ") : "None"]]
+  });
+  const rows = x.ts.map((t) => `<div class="dr mem">${itile("group")}<span><b><button class="fact-link" data-act="toTeam" data-id="${t.name}">${t.name}</button></b><small>${t.lead === x.h ? "lead · tech-lead" : (t.pos && t.pos[x.h]) || "member"} · Team of ${nodePath(t.project)}</small></span><span class="mem-end">${kebab(`${t.name}:${x.h}`, [[t.lead === x.h ? "unlead" : "lead", t.lead === x.h ? "Remove as lead" : "Make lead"], ["removeMember", "Remove from team"]])}</span></div>`).join("");
+  const teams = `<section class="card"><div class="card-h"><h3 class="card-t">Teams · ${x.ts.length}</h3><button class="btn o" data-act="addFor" data-id="${x.h}">${ic("add")}Add to a team</button></div><div class="dl">${rows}</div>${out.length ? `<p class="d-rule">Also in ${out.map((t) => t.name).join(", ")}, out of ${scopeWords()}.</p>` : ""}</section>`;
+  const binds = x.ts.flatMap((t) => t.access.filter(([, , pos]) => holds(t, x.h, pos)).map(([role, node, pos]) => ({ t, role, node, pos })));
+  const give = `<section class="card"><h3 class="card-t">What the teams give ${x.h} · ${binds.length}</h3><div class="acc">${binds.map((b) => `<div><b>${b.role}</b> · ${nodePath(b.node)} <em>· through ${b.t.name}${b.pos ? ", as " + b.pos : ""}</em></div>`).join("")}</div><p class="d-rule">A person has no role of their own: each comes from a binding of one of their teams.</p></section>`;
+  return head + `<div class="ib">${teams}${give}</div>`;
+}
+
+// The Invitations tab: the pending invitations of the teams the context reaches.
+const invitations = () => scopedTeams().flatMap((t) => t.invites.map((v) => ({ key: `${t.name}:${v.id}`, t, ...v }))).sort((a, b) => byText(a.expires, b.expires));
+function invitesTab() {
+  const q = S.iq.trim().toLowerCase(), all = invitations();
+  const shown = all.filter((v) => !q || (v.mail || "").includes(q) || v.id.includes(q) || v.t.name.includes(q));
+  const chosen = S.isel === false ? null : all.find((v) => v.key === S.isel) || all[0];
+  const row = (v) => `<button class="r" data-act="pickInvite" data-id="${v.key}" aria-current="${v === chosen && marks()}"><span class="tile round" aria-hidden="true">${ic("mail")}</span><span class="r-name">${esc(v.mail || v.id)}</span><span class="r-end">${v.t.name}</span><span class="r-meta">${v.id} · team ${v.t.name} · expires ${v.expires}</span></button>`;
+  const head = listHead("", "iq", "Filter invitations", subsChip());
+  const rows = shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No invitation matches “${esc(S.iq)}”` : `No pending invitation in the teams of ${scopeWords()}`}</p>`;
+  const empty = `<div class="nothing">${ic("mail")}<b>No pending invitation</b><span>An invitation into a team of ${scopeWords()} shows here until it is accepted, revoked or expires.</span></div>`;
+  return split(head, rows, chosen ? inviteItem(chosen) : all.length ? nothing("an invitation", "mail") : empty) + `<button class="fab${!two() && itemOpen() ? " folded" : ""}" data-act="addAny" data-mode="invite" title="Invite" aria-label="Invite">${ic("add")}<span>Invite</span></button>`;
+}
+function inviteItem(v) {
+  const head = itemHead({
+    tile: `<span class="tile lg round" aria-hidden="true">${ic("mail")}</span>`, title: esc(v.mail || v.id), after: '<span class="pend">Pending</span>', line: `${v.id} · into ${v.t.name}`,
+    acts: `<button class="btn o" data-act="resend" data-id="${v.key}">Resend</button><button class="btn o" data-act="revoke" data-id="${v.key}">Revoke</button>` + termIcon([`# The invitation`, `$ nereus invitation get ${v.id}`]),
+    facts: [["Team", `<button class="fact-link" data-act="toTeam" data-id="${v.t.name}">${v.t.name}</button>`], ["Expires", v.expires], ["Position", v.pos || "member"]]
+  });
+  return head + `<div class="ib"><section class="card"><h3 class="card-t">How it is accepted</h3><p class="note-line">Only a sign-in of ${v.mail ? esc(v.mail) : "its e-mail"} accepts it: it makes the User and adds them to ${v.t.name}${v.pos ? " as " + v.pos : ""}. A link lasts 30 days at most; Resend gives it 7 days again.</p></section></div>`;
+}
+
+// The Access tab: one row per binding of the teams the context reaches.
+const ROLE_WORDS = {
+  administrator: "Everything on the node and under it, its access included",
+  developer: "Reads and changes the Project's resources: Environments, Releases, Workloads",
+  viewer: "Reads the Project's resources, changes nothing",
+  "team-lead": "What a developer may, and the team's members and invitations"
+};
+const bindings = () => scopedTeams().flatMap((t) => t.access.map(([role, node, pos], i) => ({ key: `${t.name}|${i}`, t, role, node, pos })));
+const holders = (b) => b.t.members.filter((h) => holds(b.t, h, b.pos)).length;
+function accessTab() {
+  const q = S.bq.trim().toLowerCase(), all = bindings();
+  const shown = all.filter((b) => !q || b.role.includes(q) || b.t.name.includes(q) || nodePath(b.node).includes(q));
+  const chosen = S.bsel === false ? null : all.find((b) => b.key === S.bsel) || all[0];
+  const row = (b) => `<button class="r" data-act="pickBinding" data-id="${b.key}" aria-current="${b === chosen && marks()}">${itile("shield")}<span class="r-name">${b.role}</span><span class="r-end">${b.t.name}</span><span class="r-meta">at ${nodePath(b.node)} · team ${b.t.name}${b.pos ? ` · ${b.pos} only` : ""}</span></button>`;
+  const head = listHead("", "bq", "Filter access", subsChip());
+  const rows = shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No binding matches “${esc(S.bq)}”` : `No binding in the teams of ${scopeWords()}`}</p>`;
+  return split(head, rows, bindingItem(chosen)) + fab("soon", "New binding", "New binding");
+}
+function bindingItem(b) {
+  if (!b) return nothing("a binding", "shield");
+  const n = holders(b), name = `${b.t.name}-${b.role}`;
+  const head = itemHead({
+    tile: itile("shield", "lg"), title: b.role, line: `at ${nodePath(b.node)} · binding ${name}`,
+    acts: termIcon([`# The binding`, `$ nereus authorization binding get ${name}`]),
+    facts: [["Team", `<button class="fact-link" data-act="toTeam" data-id="${b.t.name}">${b.t.name}</button>`], ["Where", nodePath(b.node)], ["Holds for", plural(n, "person").replace("persons", "people")], ...(b.pos ? [["Position", b.pos]] : [])]
+  });
+  return head + `<div class="ib"><section class="card"><h3 class="card-t">What ${b.role} allows</h3><p class="note-line">${ROLE_WORDS[b.role] || "What its role allows"}, at ${nodePath(b.node)} and under it.</p><p class="d-rule">It holds for ${b.pos ? `the members of ${b.t.name} in the position ${b.pos}` : `every member of ${b.t.name}`}: ${n ? b.t.members.filter((h) => holds(b.t, h, b.pos)).join(", ") : "no one today"}.</p></section></div>`;
 }
 
 // The Project field: one control in every form. It starts on the active Project and opens the same panel.
@@ -1391,16 +1697,93 @@ function suggestName(f) {
   return `${base}-${n}`;
 }
 // Going to a step: the Name step suggests a name until the person types one.
+// New user: no step past the first until the handle and the e-mail are good.
+function nuGo(n) {
+  const f = S.form;
+  if (n > 0 && (!f.h || handleError(f.h))) { f.step = 0; snack(f.h ? "Fix the handle first" : "Write a handle first"); return; }
+  if (n > 0 && (!f.mail || mailError(f.mail))) { f.step = 0; snack(f.mail ? "Fix the e-mail first" : "Write an e-mail first"); return; }
+  f.step = n;
+}
 function goStep(n) {
   const f = S.form;
   if (n === 2 && !f.named) f.name = suggestName(f);
   f.step = n;
 }
+// Editing a User is by card (owner, 2026-12-15): each card of the profile has its own Edit, a short dialog with one
+// subject (Profile, Teams), its warning and the commands Save runs. Disable, Enable and Delete stay in the item's menu.
+// New user is a wizard with the same sections: User, Teams, Platform, Review.
+const USER_FORMS = ["uProfile", "uTeams", "newUser"];
+const NU_STEPS = ["User", "Teams", "Platform", "Review"];
+const mailError = (m) => (!m || /^[^@\s<>"'&]+@[^@\s<>"'&]+\.[a-z]+$/i.test(m) ? "" : "Write an e-mail, such as name@example.com");
+const handleError = (h) => (!h ? "" : !/^[a-z][a-z0-9-]{1,30}$/.test(h) ? "Lowercase letters, digits and hyphens, starting with a letter" : USERS.some((u) => u.h === h) ? `${esc(h)} is taken: a handle names one User` : "");
+const uChanges = (f) => { const w = f.was; return { gone: w.teams.filter((t) => !f.teams.includes(t)), added: f.teams.filter((t) => !w.teams.includes(t)) }; };
+const swRow = (on, act, t, sub) => `<button class="sw-row" role="switch" aria-checked="${on}" data-act="${act}"><span class="sw-text"><b>${t}</b><small>${sub}</small></span><span class="sw" aria-hidden="true"><i></i></span></button>`;
+const notice = (lines, kind) => (lines.length ? `<div class="notice${kind ? " " + kind : ""}" role="status">${ic(kind === "info" ? "info" : "warn")}<div>${lines.map((l) => `<p>${l}</p>`).join("")}</div></div>` : "");
+const cliFoot = (lines) => term(lines).replace('class="cli-cmd"', 'class="cli-cmd foot-cli"');
+const CANCEL = `<button class="text-btn" data-act="closeForm">Cancel</button>`;
+const mailField = (f) => { const bad = mailError(f.mail); return `<label class="field${bad ? " bad" : ""}"><span>E-mail *</span><input data-f="umail" value="${esc(f.mail)}" inputmode="email" placeholder="name@example.com" aria-invalid="${Boolean(bad)}" autocomplete="off" spellcheck="false"><small>${bad || "Where invitations and notices go"}</small></label>`; };
+const secProfile = (f) => `<label class="field ro"><span>Handle</span><span class="ro-box"><input value="${f.h}" disabled aria-describedby="ro-h">${ic("lock")}</span><small id="ro-h">It names the User in teams and bindings: it does not change</small></label>` + mailField(f);
+const secPlatform = (f) => swRow(f.plat, "uPlat", "Platform administrator", "Creates, edits and deletes Users; sees the Users screen");
+// The teams of the form: the ones it is in, each with a remove, then a picker that searches the others.
+function secTeams(f) {
+  const { added, gone } = uChanges(f), q = (f.tpick || "").trim().toLowerCase(), who = f.h || "the User";
+  const rest = TEAMS.filter((t) => !f.teams.includes(t.name) && !gone.includes(t.name)).sort((a, b) => byText(a.name, b.name));
+  const found = rest.filter((t) => !q || t.name.includes(q) || nodePath(t.project).toLowerCase().includes(q));
+  // A team taken out stays in the list, struck through, with Undo, until Save (owner, 2026-12-15).
+  const mine = [...f.teams, ...gone].sort(byText).map((n) => { const t = TEAMS.find((x) => x.name === n); if (gone.includes(n)) return `<div class="dr out">${itile("group")}<span><b><s>${n}</s> <span class="tag warn">removed</span></b><small>team of ${nodePath(t.project)} · loses its access on Save</small></span><button class="text-btn" data-act="uTeamAdd" data-id="${n}" aria-label="Undo: keep ${n}">Undo</button></div>`; return `<div class="dr">${itile("group")}<span><b>${n}${t.lead === f.h ? ' <span class="tag quiet">lead</span>' : ""}${added.includes(n) ? ' <span class="tag">new</span>' : ""}</b><small>team of ${nodePath(t.project)}</small></span><button class="ia" data-act="uTeamDrop" data-id="${n}" aria-label="Remove from ${n}" title="Remove from ${n}">${ic("minus")}</button></div>`; }).join("")
+    || `<div class="dr blank">${itile("group")}<span><b>In no team</b><small>No access until ${who} joins one</small></span></div>`;
+  const list = found.map((t) => `<button class="dr" role="option" aria-selected="false" data-act="uTeamAdd" data-id="${t.name}" title="Add to ${t.name}">${itile("group")}<span><b>${t.name}</b><small>team of ${nodePath(t.project)} · ${plural(t.members.length, "member")}</small></span>${ic("add")}</button>`).join("")
+    || `<p class="none">${rest.length ? `No team matches “${esc(f.tpick.trim())}”` : "Already in every team"}</p>`;
+  return `<p class="sec-h">Member of<small>${plural(f.teams.length, "team")}</small></p><div class="tlist">${mine}</div>`
+    + `<label class="field find-t"><span>Add to a team</span><span class="s-box">${ic("search")}<input data-f="tpick" type="search" value="${esc(f.tpick || "")}" placeholder="Search ${rest.length} teams by name or Project" autocomplete="off" spellcheck="false" aria-controls="tpick"></span></label>`
+    + `<div class="tpick" id="tpick" role="listbox" aria-label="Teams to add" data-scroll="tpick">${list}</div>`;
+}
+// What the form changes: its warnings and the commands Save runs, only for the subjects the dialog holds.
+function uOutcome(f, subjects) {
+  const w = f.was, { gone, added } = uChanges(f), has = (x) => subjects.includes(x), isNew = f.kind === "newUser";
+  const warns = [...(has("teams") && gone.length ? [`Leaves <b>${gone.join(", ")}</b> and loses the access ${gone.length > 1 ? "they give" : "it gives"}.`] : []),
+    ...(has("platform") && !isNew && f.plat !== w.plat ? [f.plat ? "Becomes a platform administrator." : f.h === ME.handle ? "You stop being a platform administrator and lose the Users screen." : "Stops being a platform administrator."] : [])];
+  const gains = has("teams") && !isNew && added.length ? [`Joins <b>${added.join(", ")}</b> and gets the access ${added.length > 1 ? "they give" : "it gives"}.`] : [];
+  const cli = [...(isNew ? [`$ nereus user create ${f.h || "<handle>"} --email ${f.mail || "<e-mail>"}`] : has("profile") && f.mail !== w.mail ? [`$ nereus user update ${f.h} --email ${f.mail}`] : []),
+    ...(has("platform") && f.plat !== w.plat ? [`$ nereus user update ${f.h} --platform-admin=${f.plat}`] : []),
+    ...(has("teams") ? [...gone.map((t) => `$ nereus teams member remove --team ${t} ${f.h}`), ...added.map((t) => `$ nereus teams member add --team ${t} ${f.h}`)] : [])];
+  return { cli, html: notice(warns) + notice(gains, "info"), lines: cli.length ? [`# What ${isNew ? "Create" : "Save"} runs`, ...cli] : ["# Nothing changed yet", `$ nereus user get ${f.h}`] };
+}
+function userDialog(f) {
+  if (f.kind === "uProfile") {
+    const o = uOutcome(f, ["profile", "platform"]), ok = o.cli.length && f.mail && !mailError(f.mail);
+    return dlgShell(`Edit ${f.h}'s profile`, `<div class="form uform">${secProfile(f)}${secPlatform(f)}${o.html}</div>`, ok ? "saveUser" : "", "Save", cliFoot(o.lines), "", "", CANCEL);
+  }
+  if (f.kind === "uTeams") {
+    const o = uOutcome(f, ["teams"]);
+    return dlgShell(`Edit ${f.h}'s teams`, `<div class="form uform">${secTeams(f)}${o.html}</div>`, o.cli.length ? "saveUser" : "", "Save", cliFoot(o.lines), "", "", CANCEL);
+  }
+  // New user: the steps of New environment.
+  const o = uOutcome(f, ["profile", "platform", "teams"]);
+  const said = [esc(f.h), f.teams.length ? plural(f.teams.length, "team") : "No team", f.plat ? "Administrator" : "No role"];
+  const track = `<div class="track">${NU_STEPS.map((x, i) => `<button class="${i < f.step ? "done" : i === f.step ? "cur" : ""}" data-act="nuStep" data-id="${i}"${i === f.step ? ' aria-current="step"' : ""}><i></i><b>${x}</b><small>${i === f.step ? "Now" : i < f.step ? said[i] : "Not yet"}</small></button>`).join("")}</div>`
+    + `<div class="track-c"><div class="segs">${NU_STEPS.map((x, i) => `<i class="${i <= f.step ? "done" : ""}"></i>`).join("")}</div><b>Step ${f.step + 1} of ${NU_STEPS.length} · <span>${NU_STEPS[f.step]}</span></b><small>${f.step ? said.slice(0, f.step).join(" · ") : "Then " + NU_STEPS.slice(1).join(", ")}</small></div>`;
+  let body = `<div class="form"><h2>${NU_STEPS[f.step]}</h2>`;
+  if (f.step === 0) {
+    const bad = handleError(f.h);
+    body += `<p class="lead-line">A person of the platform. They sign in with this e-mail.</p><label class="field${bad ? " bad" : ""}"><span>Handle *</span><input data-f="uh" value="${esc(f.h)}" placeholder="such as ana" aria-invalid="${Boolean(bad)}" autocomplete="off" autocapitalize="off" spellcheck="false"><small>${bad || "It names the User in teams, bindings and commands, and never changes"}</small></label>` + mailField(f);
+  } else if (f.step === 1) body += `<p class="lead-line">Access comes only from teams. Skip it to add ${esc(f.h)} to a team later.</p>` + secTeams(f);
+  else if (f.step === 2) body += `<p class="lead-line">Most Users have no platform role: their teams give them what they need.</p>` + secPlatform(f);
+  else {
+    const card = (at, t, rows) => `<section class="rv-card"><header><b>${t}</b><button class="text-btn" data-act="nuStep" data-id="${at}" aria-label="Edit ${t}">Edit</button></header>${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</section>`;
+    body += `<p class="lead-line">Check it, then create. The portal runs the same as these commands.</p><div class="rv-cards three">${card(0, "User", [["Handle", esc(f.h)], ["E-mail", esc(f.mail)]])}${card(1, "Teams", [[plural(f.teams.length, "team"), f.teams.join(", ") || "None"]])}${card(2, "Platform", [["Platform administrator", f.plat ? "Yes" : "No"]])}</div>`
+      + notice([...(f.teams.length ? [] : [`<b>${esc(f.h)}</b> starts with no access: it comes only from teams.`]), ...(f.plat ? ["Becomes a platform administrator."] : [])]) + term(o.lines);
+  }
+  body += `</div>`;
+  const last = f.step === NU_STEPS.length - 1;
+  return dlgShell("New user", body, last ? "createUser" : "nuNext", last ? "Create" : "Next", f.step ? `<button class="outlined" data-act="nuStep" data-id="${f.step - 1}">Back</button>` : "", "wiz", track);
+}
+
 function dialog() {
   const f = S.form;
   if (f.kind === "add") return addDialog(f);
   if (f.kind === "removeMember") {
-    const body = `<div class="form"><h2>Remove ${f.who}?</h2><p class="note-line"><b>${f.who}</b> leaves <b>${f.team}</b> and loses the access the team gives${f.lead ? "; the team has no lead until another is made lead" : ""}.</p></div>`;
+    const body = `<div class="form"><p class="note-line"><b>${f.who}</b> leaves <b>${f.team}</b> and loses the access the team gives${f.lead ? "; the team has no lead until another is made lead" : ""}.</p></div>`;
     return dlgShell(`Remove ${f.who}?`, body, "confirmRemove", "Remove", "");
   }
   let body = "", title = "", act = "save", label = "Save";
@@ -1429,16 +1812,23 @@ function dialog() {
     body += `</div>`;
     return dlgShell(title, body, act, label, f.step ? `<button class="outlined" data-act="step" data-id="${f.step - 1}">Back</button>` : "", "wiz", track);
   }
+  if (f.kind === "userDelete") {
+    const ts = teamsOfUser(f.h), led = ts.filter((t) => t.lead === f.h);
+    const last = isPlat(f.h) && PLATFORM_ADMINS.length === 1;
+    const body = `<div class="form uform"><p class="note-line"><b>${f.h}</b> can no longer sign in and leaves ${ts.length ? plural(ts.length, "team") + ": " + ts.map((t) => t.name).join(", ") : "no team"}. It cannot be undone.</p>${notice([...(led.length ? [`<b>${led.map((t) => t.name).join(", ")}</b> ${led.length > 1 ? "have" : "has"} no lead until another is made lead.`] : []), ...(last ? ["It is the last platform administrator: make another first."] : [])])}</div>`;
+    return dlgShell(`Delete ${f.h}?`, body, last ? "" : "confirmUserDelete", "Delete", cliFoot([`$ nereus user delete ${f.h}`]), "", "", CANCEL, "danger");
+  }
+  if (USER_FORMS.includes(f.kind)) return userDialog(f);
   if (f.kind === "editEnv") {
     title = `Edit ${f.name}`;
-    body = `<div class="form"><h2>${f.name}</h2>` + servesField(f) + `<p class="exp-h">Expires in</p>` + expiryField(f);
+    body = `<div class="form">` + servesField(f) + `<p class="exp-h">Expires in</p>` + expiryField(f);
     if (!sameServes(f, f.was)) body += `<div class="warn-box">It will serve <b>${servesText(f)}</b> instead of <b>${servesText(f.was)}</b>: the Projects left out stop deploying here.</div>`;
     body += term([`# Write the Environment to a file, set spec.serves (proposed) to ${servesText(f)} and its expiry, then apply it`, `$ nereus environment get ${f.name} --output yaml > ${f.name}.yaml`, `$ nereus environment apply --from-file ${f.name}.yaml`]) + `</div>`;
     return dlgShell(title, body, "save", "Save", "");
   }
   // A team: new or edited, the same form.
   title = f.kind === "newTeam" ? "New team" : `Edit ${f.name}`;
-  body = `<div class="form"><h2>${title}</h2><label class="field"><span>Name *</span><input data-f="name" value="${esc(f.name)}"></label>` + projectField(f.project) + `<p class="exp-h">Access</p>` + accessRows(teamAccess(f));
+  body = `<div class="form"><label class="field"><span>Name *</span><input data-f="name" value="${esc(f.name)}"></label>` + projectField(f.project) + `<p class="exp-h">Access</p>` + accessRows(teamAccess(f));
   if (f.kind === "editTeam" && f.project !== f.was.project) body += `<div class="warn-box">The team moves from <b>${nodePath(f.was.project)}</b> to <b>${nodePath(f.project)}</b>: its members' access moves with it.</div>`;
   body += term([...(f.kind === "newTeam" ? [`# A team in a Project; with no --project, the active one`, `$ nereus teams create ${f.name || "oncall"} --project ${pathOf(byName(f.project)).join("/")}`] : f.project ? [`# Move a team to another Project: set its owner to project/${pathOf(byName(f.project)).join("/")} in the file, then apply it`, `$ nereus teams get ${f.name} --output yaml > ${f.name}.yaml`, `$ nereus teams apply --from-file ${f.name}.yaml`] : []), ...(f.project || f.kind === "newTeam" ? [""] : []), ...accessCmds(f.name || "oncall", teamAccess(f))]) + `</div>`;
   return dlgShell(title, body, f.kind === "newTeam" ? "create" : "save", f.kind === "newTeam" ? "Create" : "Save", "");
@@ -1449,9 +1839,10 @@ const cmd = (f) => [
 ];
 // A new team starts with developer on its Project; an edited one shows the bindings it has.
 const teamAccess = (f) => (f.kind === "newTeam" ? [["developer", f.project]] : f.access);
-function dlgShell(title, body, act, label, left, size, track) {
+function dlgShell(title, body, act, label, left, size, track, cancel, tone) {
+  const main = `<button class="filled${tone ? " " + tone : ""}" data-act="${act}"${act ? "" : " disabled"}>${label}</button>`;
   return `<div class="wiz-scrim"></div><section class="dialog ${size || "fit"} fixed" role="dialog" aria-label="${esc(title)}"><div class="dlg-head"><header class="dtop"><button class="ia big" data-act="closeForm" aria-label="Close">${ic("close")}</button><h1>${esc(title)}</h1></header>${track || ""}</div><div class="dlg-body" data-scroll="dlg">${body}</div>
-    <div class="foot">${left || "<span></span>"}<button class="filled" data-act="${act}"${act ? "" : " disabled"}>${label}</button></div></section>`;
+    <div class="foot">${left || "<span></span>"}${cancel ? `<div class="foot-end">${cancel}${main}</div>` : main}</div></section>`;
 }
 // A shortcut for review, from the URL only (?preset=review): New environment on its Review step, serving every Project.
 const reviewPreset = () => ({ kind: "newEnv", step: 4, projects: T.map((p) => p.name), name: "preview-1", named: true, mandate: "vcluster", expiry: "4h" });
@@ -1605,7 +1996,7 @@ function subAll(p, cur) {
 function render() {
   cliSeq = 0;
   for (const k of Object.keys(CLI_OUT)) delete CLI_OUT[k];
-  const content = S.screen === "envs" ? envsScreen() : S.otab === "teams" ? teamsTab() : S.otab === "admins" ? adminsTab() : projectsTab();
+  const content = { users: usersTab, orgs: orgsTab, admins: adminsTab, projects: projectsTab, teams: teamsTab, members: membersTab, invites: invitesTab, access: accessTab, envs: envsScreen, subs: subsTab }[view()]();
   let h = mockBar() + `<div class="shell${pinned() ? " pinned" : ""}">${navMenu()}${topBar()}${tabsRow()}<main class="body">${content}</main>${statusBar()}</div>`;
   if (S.form) h += dialog();
   if (S.panel) h += panel();
@@ -1615,7 +2006,9 @@ function render() {
   const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
   // A sort control keeps the focus across the redraw, so the keyboard can sort again or reverse at once.
   const act = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset : {};
-  const keep = /^(sort|group|pick|proj|fold)/.test(act.act || "") ? `[data-act="${act.act}"][data-id="${act.id}"]` : null;
+  // Open moves it to the back arrow; back, to the arrow still there or the tab it returns to.
+  const keep = /^(sort|group|pick|proj|fold|tab)/.test(act.act || "") ? `[data-act="${act.act}"][data-id="${act.id}"]`
+    : /^open(Proj|Tm|Org)$/.test(act.act || "") ? '[data-act="pback"]' : act.act === "pback" ? '[data-act="pback"], .ptab[aria-selected="true"]' : null;
   const kept = [...document.querySelectorAll("[data-scroll]")].map((el) => [el.dataset.scroll, el.scrollTop]);
   app.innerHTML = h;
   for (const [k, top] of kept) { const el = app.querySelector(`[data-scroll="${k}"]`); if (el) el.scrollTop = top; }
@@ -1623,7 +2016,7 @@ function render() {
   const back = keep && app.querySelector(keep);
   if (back) back.focus({ preventScroll: true });
   const again = focused && app.querySelector(`[data-f="${focused}"]`);
-  if (again && ["q", "pq", "eq", "tq", "aq", "jq", "expiry", "uq", "pos", "mail"].includes(focused)) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  if (again && ["q", "pq", "eq", "tq", "aq", "oq", "mq", "iq", "bq", "jq", "expiry", "uq", "pos", "mail", "umail", "uh", "tpick"].includes(focused)) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
   paneDraw();
   place();
   fitPaths();
@@ -1670,7 +2063,7 @@ document.addEventListener("keydown", (e) => {
     if (next !== undefined) { e.preventDefault(); paneKeep(next); return; }
   }
   if (e.key !== "Escape") return;
-  if (groupMenu || sortMenu || rowMenu) groupMenu = sortMenu = rowMenu = null; else if (S.drawer) S.drawer = false; else if (S.panel) S.panel = null; else if (S.form) S.form = null; else if (S.search) S.search = false; else return;
+  if (groupMenu || sortMenu || rowMenu || uorgMenu) { groupMenu = sortMenu = rowMenu = null; uorgMenu = false; } else if (S.drawer) S.drawer = false; else if (S.panel) S.panel = null; else if (S.form) S.form = null; else if (S.search) S.search = false; else return;
   render();
 });
 function snack(m) { S.snack = m; clearTimeout(timer); timer = setTimeout(() => { S.snack = ""; render(); }, 3000); }
@@ -1678,6 +2071,9 @@ function remember(n) { if (n) S.recent = [n, ...S.recent.filter((x) => x !== n)]
 document.addEventListener("input", (e) => {
   const k = e.target.dataset.f;
   if (k === "jq") { S.jq = e.target.value; return; }
+  if (k === "umail" && S.form) { S.form.mail = e.target.value.trim(); render(); return; }
+  if (k === "uh" && S.form) { S.form.h = e.target.value.trim(); render(); return; }
+  if (k === "tpick" && S.form) { S.form.tpick = e.target.value; render(); return; }
   if (k === "q") { S.panel.q = e.target.value; render(); }
   else if (k === "name" && S.form) {
     S.form.name = e.target.value; S.form.named = true;
@@ -1688,60 +2084,87 @@ document.addEventListener("input", (e) => {
     }
   }
   else if (["uq", "pos", "mail"].includes(k) && S.form) { S.form[k] = e.target.value; render(); }
-  else if (["pq", "eq", "tq", "aq"].includes(k)) { S[k] = e.target.value; render(); }
+  else if (["pq", "eq", "tq", "aq", "oq", "mq", "iq", "bq"].includes(k)) { S[k] = e.target.value; render(); }
   else if (k === "expiry" && S.form) { S.form.expiry = e.target.value; render(); }
 });
 // Show the detail again when something is chosen for it from elsewhere.
 function paneOn() { if (S.paneOff && two()) { S.paneOff = false; store.set(PANE_OFF, "0"); } }
 // A row chosen beside a folded detail marks the details toggle with a dot; on one pane it opens the item.
 function chose() { if (two()) S.paneDot = S.paneOff || S.paneDot; else S.open = true; }
-function setSel(v) { if (S.screen === "envs") S.sel = v; else if (S.otab === "projects") S.psel = v; else if (S.otab === "teams") S.tsel = v; else S.asel = v; }
+// What an opened item resets and back restores: the selections and the filters of the tabs it can show.
+const ITEM_STATE = ["psel", "sel", "tsel", "ssel", "asel", "msel", "isel", "bsel", "pq", "eq", "tq", "sq", "aq", "mq", "iq", "bq", "estat"];
+// Open an item over what shows: its linked records become the tabs; the tab it came from comes back with the arrow.
+function openItem(key, tab) {
+  if (S.popen[S.popen.length - 1] === key) return;
+  const was = { ptab: S.ptab };
+  for (const k of ITEM_STATE) { was[k] = S[k]; S[k] = k === "estat" ? "live" : k.endsWith("q") ? "" : null; }
+  S.ptabWas.push(was); S.popen.push(key); S.ptab = tab;
+  S.open = false; S.pstack = []; S.wideItem = false; groupMenu = sortMenu = rowMenu = null;
+}
+function setSel(v) { S[SEL[view()]] = v; }
+// Open a screen's tab with an item chosen, from a link elsewhere.
+function goTo(screen, tab, v) {
+  S.popen = []; S.ptabWas = []; S.screen = screen; if (tab) S.tabOf[screen] = tab; S[SEL[view()]] = v; S.pstack = []; S.eopen = null; S.wideItem = false; groupMenu = sortMenu = rowMenu = null;
+  if (two()) { paneOn(); reveal = true; } else S.open = true;
+}
+// A team out of the context: the context moves to its Project (the whole Organization for a team of the Organization).
+function bringIn(t) {
+  S.popen = [];
+  if (teamIn(t)) return;
+  S.proj = t.project; remember(t.project); snack(t.project ? `${t.project} is now the active Project` : "No active Project: the whole Organization");
+}
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
   // A tap anywhere outside the open Group by or Sort menu closes it.
-  if ((groupMenu || sortMenu || rowMenu) && !e.target.closest(".gby")) { groupMenu = sortMenu = rowMenu = null; if (!el) { render(); return; } }
+  if ((groupMenu || sortMenu || rowMenu || uorgMenu) && !e.target.closest(".gby")) { groupMenu = sortMenu = rowMenu = null; uorgMenu = false; if (!el) { render(); return; } }
   if (!el || el.disabled) return;
   const id = el.dataset.id;
   switch (el.dataset.act) {
-    case "screen": S.drawer = false; S.screen = id; S.pstack = []; S.eopen = null; S.open = false; S.wideItem = false; groupMenu = sortMenu = null; break;
+    case "screen": S.drawer = false; S.screen = id; S.popen = []; S.ptabWas = []; S.pstack = []; S.eopen = null; S.open = false; S.wideItem = false; groupMenu = sortMenu = null; break;
     case "headFold": foldHead(); return;
     case "search": S.search = true; render(); document.getElementById("jump").focus(); return;
     case "searchClose": S.search = false; break;
-    case "otab": S.otab = id; S.pstack = []; S.open = false; S.wideItem = false; groupMenu = sortMenu = null; break;
+    case "tab": if (topItem()) S.ptab = id; else S.tabOf[S.screen] = id; S.pstack = []; S.open = false; S.wideItem = false; groupMenu = sortMenu = rowMenu = null; break;
+    case "toAdmins": S.screen = "orgs"; S.popen = []; S.ptabWas = []; openItem("org:getnereus", "admins"); break;
+    case "subs": S.subs = !S.subs; break;
+    case "mayOrg": S.mayOrg = !S.mayOrg; break;
+    case "pickOrg": S.osel = id; chose(); break;
+    case "pickPerson": S.msel = id; chose(); break;
+    case "pickInvite": S.isel = id; chose(); break;
+    case "pickBinding": S.bsel = id; chose(); break;
+    case "addTeam": S.form.team = id; break;
+    case "addFor": S.form = { kind: "add", team: null, chooseTeam: true, fixed: true, uq: "", pick: id, pos: "", inviting: false, mail: "", expiry: "7d" }; break;
+    case "addAny": { const t = scopedTeams().find((x) => x.name === S.tsel) || scopedTeams()[0]; S.form = { kind: "add", team: t ? t.name : null, chooseTeam: true, uq: "", pick: null, pos: "", inviting: el.dataset.mode === "invite", mail: "", expiry: "7d" }; break; }
     case "proj":
       S.psel = id;
       if (two()) { S.paneDot = S.paneOff || S.paneDot; break; }
       if (S.pstack[S.pstack.length - 1] !== id) S.pstack.push(id);
       break;
     case "pickEnv": S.sel = id; chose(); break;
+    case "pickSub": S.ssel = id; chose(); break;
+    case "openProj": openItem("proj:" + id, "envs"); break;
+    case "openTm": openItem("team:" + id, "members"); break;
+    case "openOrg": if (id !== "getnereus") { snack(`${id}: not in this mockup`); break; } openItem("org:" + id, "projects"); break;
+    case "pback": { S.popen.pop(); const was = S.ptabWas.pop(); if (was) Object.assign(S, was); S.open = false; S.wideItem = false; break; }
     case "pickTeam": S.tsel = id; chose(); break;
     case "pickAdmin": S.asel = id; chose(); break;
+    case "selUser": S.usel = id; chose(); break;
+    case "toUser": S.drawer = false; S.uq = ""; S.uorg = "all"; S.ustat = "all"; uorgMenu = false; goTo("users", null, id); break;
     // The item's close: beside a list, nothing chosen; on one pane, back where it came from.
     case "iclose":
       if (two()) { setSel(false); S.wideItem = false; break; }
-      if (S.screen === "envs" && S.eopen) { S.screen = "org"; S.otab = "projects"; S.eopen = null; S.open = false; }
-      else if (S.screen === "org" && S.otab === "projects" && S.pstack.length) S.pstack.pop();
+      if (S.screen === "envs" && S.eopen) { S.screen = "projects"; S.eopen = null; S.open = false; }
+      else if (view() === "projects" && S.pstack.length) S.pstack.pop();
       else S.open = false;
       break;
     case "widen": if (paneCancel()) { S.paneOff = false; store.set(PANE_OFF, "0"); } S.wideItem = !S.wideItem; break;
     case "fold": if (S.fold.has(id)) S.fold.delete(id); else S.fold.add(id); break;
     case "foldAll": S.fold = S.fold.size ? new Set() : new Set(T.filter((p) => kids(p.name).length).map((p) => p.name)); break;
     case "useProj": S.proj = id; remember(id); snack(`${id} is now the active Project`); break;
-    case "projDetail": S.screen = "org"; S.otab = "projects"; S.psel = S.proj; S.pstack = two() ? [] : [S.proj]; S.eopen = null; S.panel = null; S.wideItem = false; paneOn(); reveal = true; break;
+    case "projDetail": S.screen = "projects"; S.popen = []; S.ptabWas = []; S.psel = S.proj; S.pstack = two() ? [] : [S.proj]; S.eopen = null; S.panel = null; S.wideItem = false; paneOn(); reveal = true; break;
     case "newEnvFor": S.form = { kind: "newEnv", step: 0, projects: [id], name: "", mandate: "vcluster", expiry: "4h" }; break;
-    // A Project's Environment opens on the Environments screen; when the active Project does not show it, the Project it
-    // came from becomes the active one.
-    case "toEnv": {
-      const env = ENVS.find((x) => x.name === id), from = el.dataset.from;
-      S.screen = "envs"; S.sel = id; S.wideItem = false;
-      if (!env.owner.some(reaches)) { S.proj = from; remember(from); snack(`${from} is now the active Project`); }
-      if (two()) { paneOn(); reveal = true; } else { S.eopen = { name: id, from }; S.open = true; }
-      break;
-    }
     case "toTeam":
-      S.otab = "teams"; S.tsel = id; S.pstack = []; S.wideItem = false;
-      if (two()) { paneOn(); reveal = true; } else S.open = true;
-      break;
+      bringIn(TEAMS.find((x) => x.name === id)); goTo("teams", "teams", id); break;
     case "orgs": S.orgs = S.orgs === 1 ? 2 : 1; break;
     case "use": S.proj = id; remember(id); break;
     case "panel": { const cur = id === "multi" ? S.form.projects[0] : id === "field" ? S.form.project : S.proj; S.panel = { for: id, at: cur ? byName(cur).parent : null, q: "", orgOpen: false }; break; }
@@ -1770,6 +2193,9 @@ document.addEventListener("click", (e) => {
     case "drawer": S.drawer = !S.drawer; break;
     case "envDelete": rowMenu = null; snack("Delete: not in this mockup"); break;
     case "estat": S.estat = id; break;
+    case "ustat": S.ustat = S.ustat === id ? "all" : id; break;
+    case "uorgMenu": uorgMenu = !uorgMenu; groupMenu = sortMenu = rowMenu = null; break;
+    case "uorg": S.uorg = id; uorgMenu = false; break;
     case "servesAll": if (S.servesAll.has(id)) S.servesAll.delete(id); else S.servesAll.add(id); break;
     case "copyName": rowMenu = null; if (navigator.clipboard) navigator.clipboard.writeText(id).catch(() => {}); snack(`${id} copied`); break;
     case "rowMenu": rowMenu = rowMenu === id ? null : id; groupMenu = sortMenu = null; break;
@@ -1788,7 +2214,9 @@ document.addEventListener("click", (e) => {
     case "inviteBack": S.form.inviting = false; break;
     case "sendAdd": {
       const f = S.form, t = TEAMS.find((x) => x.name === f.team), p = f.pos.trim();
+      if (!t) { snack("Choose a team first"); break; }
       if (!f.pick) { snack("Pick a User first"); break; }
+      if (t.members.includes(f.pick)) { snack(`${f.pick} is in ${t.name} already`); break; }
       if (p && !/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(p)) { snack("A position is lowercase letters, digits and hyphens"); break; }
       t.members.push(f.pick);
       if (p === "tech-lead") t.lead = f.pick; else if (p) t.pos = { ...(t.pos || {}), [f.pick]: p };
@@ -1796,9 +2224,10 @@ document.addEventListener("click", (e) => {
     }
     case "sendInvite": {
       const f = S.form, t = TEAMS.find((x) => x.name === f.team), mail = f.mail.trim();
-      if (!/^[^@\s]+@[^@\s]+\.[a-z]+$/i.test(mail)) { snack("Give an e-mail first"); break; }
+      if (!t) { snack("Choose a team first"); break; }
+      if (!/^[^@\s<>"'&]+@[^@\s<>"'&]+\.[a-z]+$/i.test(mail)) { snack("Give an e-mail first"); break; }
       if (inviteExpiryOf(f.expiry).error) { snack("Fix the expiry first"); break; }
-      t.invites.push({ id: inviteId(), mail, expires: inviteUntil(f.expiry) }); snack(`Invitation for ${mail} sent`); S.form = null; break;
+      t.invites.push({ id: inviteId(), mail, pos: f.pos.trim(), expires: inviteUntil(f.expiry) }); snack(`Invitation for ${esc(mail)} sent`); S.form = null; break;
     }
     case "resend": { const [t, v] = teamOf(id); rowMenu = null; const x = t.invites.find((i) => i.id === v); x.expires = "2026-12-21"; snack(`${v} sent again: expires ${x.expires}`); break; }
     case "revoke": { const [t, v] = teamOf(id); rowMenu = null; t.invites = t.invites.filter((i) => i.id !== v); snack(`${v} revoked`); break; }
@@ -1815,6 +2244,31 @@ document.addEventListener("click", (e) => {
     case "newTeam": S.form = { kind: "newTeam", name: "", project: S.proj || "nereus" }; break;
     case "openTeam": { const t = TEAMS.find((x) => x.name === id); S.form = { kind: "editTeam", name: t.name, project: t.project, access: t.access, was: { project: t.project } }; break; }
     case "closeForm": S.form = null; break;
+    case "uProfile": case "uTeams": { rowMenu = null; const u = USERS.find((x) => x.h === id), was = { mail: u.mail, off: Boolean(u.off), plat: isPlat(id), teams: teamsOfUser(id).map((t) => t.name) }; S.form = { kind: el.dataset.act, h: id, ...was, teams: [...was.teams], was, tpick: "" }; break; }
+    case "newUser": S.form = { kind: "newUser", step: 0, h: "", mail: "", plat: false, teams: [], tpick: "", was: { mail: "", plat: false, teams: [] } }; break;
+    case "nuStep": nuGo(Number(id)); break;
+    case "nuNext": nuGo(S.form.step + 1); break;
+    case "createUser": {
+      const f = S.form;
+      USERS.push({ h: f.h, mail: f.mail, seen: null, created: 0 });
+      if (f.plat) PLATFORM_ADMINS.push(f.h);
+      for (const t of TEAMS) if (f.teams.includes(t.name)) t.members.push(f.h);
+      S.usel = f.h; S.uq = ""; S.uorg = "all"; S.ustat = "all"; chose(); S.form = null; snack(`${f.h} created`); break;
+    }
+    case "uPlat": if (S.form.plat && isPlat(S.form.h) && PLATFORM_ADMINS.length === 1) { snack("The last platform administrator: make another one first"); break; } S.form.plat = !S.form.plat; break;
+    case "uTeamDrop": S.form.teams = S.form.teams.filter((n) => n !== id); break;
+    case "uTeamAdd": S.form.teams = [...S.form.teams, id]; S.form.tpick = ""; break;
+    case "saveUser": {
+      const f = S.form, u = USERS.find((x) => x.h === f.h);
+      u.mail = f.mail; u.off = f.off;
+      if (f.plat && !isPlat(f.h)) PLATFORM_ADMINS.push(f.h); else if (!f.plat && isPlat(f.h)) PLATFORM_ADMINS.splice(PLATFORM_ADMINS.indexOf(f.h), 1);
+      if (!isPlat(ME.handle) && S.screen === "users") { S.screen = "orgs"; S.form = null; snack("You are no longer a platform administrator: Users leaves your menu"); break; }
+      for (const t of TEAMS) { const inIt = t.members.includes(f.h), want = f.teams.includes(t.name); if (inIt && !want) { t.members = t.members.filter((h) => h !== f.h); if (t.lead === f.h) t.lead = null; } else if (!inIt && want) t.members.push(f.h); }
+      S.form = null; snack(`${f.h} saved`); break;
+    }
+    case "userState": { rowMenu = null; const u = USERS.find((x) => x.h === id); u.off = !u.off; snack(`${id} ${u.off ? "disabled: cannot sign in" : "enabled"}`); break; }
+    case "userDelete": rowMenu = null; S.form = { kind: "userDelete", h: id }; break;
+    case "confirmUserDelete": { const h = S.form.h; for (const t of TEAMS) { t.members = t.members.filter((x) => x !== h); if (t.lead === h) t.lead = null; } USERS.splice(USERS.findIndex((x) => x.h === h), 1); if (isPlat(h)) PLATFORM_ADMINS.splice(PLATFORM_ADMINS.indexOf(h), 1); S.usel = null; S.form = null; snack(`${h} deleted`); break; }
     case "cliModal": openCli(id); return;
     case "pane": setPane(!S.paneOff); return;
     case "menuPin": S.menu = S.menu === "pinned" ? "rail" : "pinned"; store.set("nereus.mockup.menu", S.menu); lastWide = null; break;
@@ -1845,8 +2299,18 @@ document.addEventListener("click", (e) => {
 const params = new URLSearchParams(location.search);
 document.documentElement.dataset.theme = params.get("theme") || store.get("nereus.mockup.theme") || "light";
 if (params.get("preset") === "review") S.form = reviewPreset();
+if (Object.hasOwn(TITLES, params.get("screen") || "")) S.screen = params.get("screen");
+if (TABS[S.screen] && TABS[S.screen].some(([k]) => k === params.get("tab"))) S.tabOf[S.screen] = params.get("tab");
+if (params.has("proj")) S.proj = byName(params.get("proj")) ? params.get("proj") : null;
+// ?open=org:getnereus | proj:<name> | team:<name> (a bare name is a Project), &ptab=<tab>.
+if (params.has("open")) {
+  const o = params.get("open").includes(":") ? params.get("open") : "proj:" + params.get("open"), [k, n] = [o.slice(0, o.indexOf(":")), o.slice(o.indexOf(":") + 1)];
+  const can = { org: n === "getnereus", proj: Boolean(byName(n)), team: TEAMS.some((t) => t.name === n) }, ok = Object.hasOwn(can, k) && can[k];
+  if (ok) { S.screen = { org: "orgs", proj: "projects", team: "teams" }[k]; openItem(o, { org: "projects", proj: "envs", team: "members" }[k]); if (tabsOf().some(([t]) => t === params.get("ptab"))) S.ptab = params.get("ptab"); }
+}
 lastWide = layoutKey();
 render();
+for (const sel of (params.get("click") || "").split(";").filter(Boolean)) { const el = document.querySelector(sel); if (el) el.click(); }
 </script>
 </body>
 </html>
