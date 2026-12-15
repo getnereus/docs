@@ -423,12 +423,20 @@ def test_invite_sends_the_clis_body_and_shows_the_link_once_with_its_qr_code_on_
   page.locator("#shell-fab").click()
   page.locator('#shell-fab-items [data-id="invite"]').click()
   sheet = page.locator(".nk-sheet")
+  # The e-mail first (#3313), typed as one, and sent as spec.email.
+  email = sheet.locator("input").first
+  expect(email).to_have_attribute("name", "email")
+  expect(email).to_have_attribute("type", "email")
+  expect(email).to_have_attribute("autocomplete", "off")
+  email.fill("dana@example.com")
   sheet.locator('input[name="position"]').fill("developer")
-  expect(sheet.locator(".nk-term")).to_contain_text(f"nereus invitation create --team {PAYMENTS} --position developer")
+  expect(sheet.locator(".nk-term")).to_contain_text(f"nereus invitation create --team {PAYMENTS} --email dana@example.com --position developer")
   sheet.locator('[data-act="ok"]').click()
   link = f"https://portal.example.com/invitations/accept#{TOKENS[0]}"
   expect(page.locator(".org-link-text")).to_have_text(link)
-  assert stand.sent("POST", "/v1/authentication/invitations") == [{"spec": {"team": PAYMENTS, "position": "developer"}}]
+  assert stand.sent("POST", "/v1/authentication/invitations") == [{"spec": {"team": PAYMENTS, "email": "dana@example.com", "position": "developer"}}]
+  # Never shown whole once sent.
+  expect(page.locator("#organizations")).not_to_contain_text("dana@example.com")
   # The lists read again: the new one is pending.
   expect(page.locator(".org-invitations [data-invitation]")).to_have_count(3)
   qr = page.locator(".org-link .org-qr")

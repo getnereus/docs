@@ -153,6 +153,32 @@ def test_on_a_desktop_the_card_is_centred_and_the_keyboard_reaches_the_sign_in_a
   baseline.matches(page, baseline.split_name("accept-card", DESK, "light"))
 
 
+# A 412 px phone with the browser's bars: the card with the name's field is taller than the window.
+PHONE = (412, 640)
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_on_a_phone_the_corner_switch_sits_above_the_card_and_never_over_it(still_page, scheme):
+  """#3315: at 412 px, back from the sign-in (the tallest card, with the name's field), PT | EN and the theme sit above the
+  card, outside it, at the top and scrolled to the bottom, in both themes; the field reads "Your username"."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, PHONE, scheme, NOW, "invitations/accept")
+  page.evaluate(f"sessionStorage.setItem('nereus.invitation', JSON.stringify({{token: '{TOKEN}', at: Date.now()}}))")
+  page.goto(stand.url + "/callback?code=x&state=y")
+  expect(page.locator("#accept-name")).to_have_value("dora-lima")
+  expect(page.locator("#accept-name-label")).to_have_text("Your username")
+  baseline.assert_no_overflow(page)
+  for where in ("0", "document.documentElement.scrollHeight"):
+    page.evaluate(f"window.scrollTo(0, {where})")
+    corner = page.locator("nav.lang").bounding_box()
+    card = page.locator("main.card").bounding_box()
+    assert corner["y"] + corner["height"] <= card["y"], (where, corner, card)
+  page.evaluate("window.scrollTo(0, 0)")
+  page.evaluate("document.activeElement.blur()")
+  baseline.matches(page, baseline.split_name("accept-name", PHONE, scheme))
+
+
 def test_sign_in_keeps_the_token_in_the_tab_and_asks_for_google(still_page):
   opened, expect = still_page
   page = opened(Stand(), (390, 844), "light", NOW, f"invitations/accept#{TOKEN}")
