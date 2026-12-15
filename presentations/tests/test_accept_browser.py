@@ -203,9 +203,11 @@ def test_back_from_the_sign_in_the_proposed_name_is_editable_and_accept_sends_it
   assert page.url == f"{stand.url}/invitations/accept#{TOKEN}" and "?" not in page.url
   assert page.evaluate("sessionStorage.getItem('nereus.invitation')") is None
   baseline.assert_no_overflow(page)
-  page.locator("#accept-name").fill("Dora")
-  page.locator("#accept-go").click()
-  expect(page.locator("#accept-refused")).to_be_visible()
+  # #3316: the keycloak Nereid's username rule, not only the shape of a User's name.
+  for refused in ("Dora", "al", "admin", "nereus-x"):
+    page.locator("#accept-name").fill(refused)
+    page.locator("#accept-go").click()
+    expect(page.locator("#accept-refused")).to_contain_text("That username cannot be used: 3 to 63")
   assert stand.posted("/v1/authentication/invitations/accept") == []
   page.locator("#accept-name").fill("dora")
   with page.expect_navigation(url=stand.url + "/"):
