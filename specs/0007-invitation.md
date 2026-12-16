@@ -102,9 +102,9 @@ The QR code of the first version (segno, `--qr-file`) is left for later: a teamm
 
 ## Accepting
 
-1. The link opens a bare page served by the Nereus API at `/v1/authentication/invitations/accept`; it reads the token from the fragment and shows the two commands that accept it from a terminal. When the portal Reef has a `publicUrl`, it links to the portal's accept screen (`/invitations/accept#<token>`, #2890), which shows the invitation from `POST /v1/authentication/invitations/accept/preview` (open, the token in the body) and posts the same token to accept it.
+1. The link opens a bare page served by the Nereus API at `/v1/authentication/invitations/accept`, which reads the token from the fragment. When the portal Reef has a `publicUrl`, the page sends the browser straight to the portal's accept screen (`/invitations/accept#<token>`, #2890, #3372), drawing nothing. With none, it shows a title, one line and `nereus invitation accept` with a Copy button, in English or Portuguese by the browser's language, and never the link or its token (#3372). The portal's screen shows the invitation from `POST /v1/authentication/invitations/accept/preview` (open, the token in the body) and posts the same token to accept it; its states are the mockup's, `docs/specs/0017-user-onboarding/invitation-accept.html`.
 2. The person signs in through the authentication Reef's default Mandate (`nereus login`) and runs `nereus invitation accept`, pasting the link, which posts the token.
-3. The API's route `POST /v1/authentication/invitations/accept` takes any valid token, with or without a User (the point is to get one), never a machine's. It checks, in this order: the token's hash matches an invitation; it has not expired; nobody else accepted it; the token carries a verified e-mail and, with `--domain` (else the Mandate's allowed domains), of that domain; the team still exists (the invitation stores the team's id at creation; a deleted team refuses with "the team of this invitation no longer exists").
+3. The API's route `POST /v1/authentication/invitations/accept` takes any valid token, with or without a User (the point is to get one), never a machine's. It checks, in this order: the token's hash matches an invitation; it has not expired; nobody else accepted it; the person is not its creator (the User `spec.createdBy` names, refused with 409 Refused and the link still pending, #3372); the token carries a verified e-mail and, with `--domain` (else the Mandate's allowed domains), of that domain; the team still exists (the invitation stores the team's id at creation; a deleted team refuses with "the team of this invitation no longer exists").
 4. It reuses the User linked to the token's issuer and `sub` (or linked now by its verified e-mail, the rule of spec 0011 decision 4), or creates one: its id generated as its name (ADR 0006, as the User's name in this slice), proposed from the display name (lowercase, hyphens, a numeric suffix on collision) unless `--name` gives it, always a name the keycloak Nereid can give as a username and owner name (3 to 63 characters, starting with a letter; `admin`, `root`, `system`, `nereus` and `nereus-*` reserved; any other refused with that rule, #3316), never a name a `Member` or a binding still names (the new User would inherit what they give); its e-mail the verified token's, never typed; its identity the token's issuer and `sub`. A verified e-mail that another User linked to another sign-in already holds is refused: linking a second sign-in is out of this slice.
 5. It claims the invitation, writing `status` with the `resourceVersion` it read, so two people racing for one link cannot both get in; when the claim loses its race or fails, a User made for it is deleted. Then it records `status.memberAddedAt` and adds the `Member` (with the position, and `spec.expiresAt` when the invitation gave an access that expires): recorded first, a `Member` the write may have made and an administrator removed is never written again. An acceptance that stopped after the claim and before `status.memberAddedAt` finishes on the next try by the same person, while the link has not expired, and never over a `Member` that ended. A person already in the team stays as they are; a `Member` past its `spec.expiresAt` counts as absent, and this invitation's replaces it. Accepting again, by the person who accepted, changes nothing and says so while that `Member` is there and active; once it was removed or ended, the link is refused as used: it never brings a person back.
 
@@ -165,6 +165,10 @@ $ nereus invitation create --project payments --access-expires 1mo
 $ nereus invitation accept
 Paste the invitation link:
 ✗ this invitation was accepted already: each link lets one person in. Ask whoever invited you for a new invitation.
+
+$ nereus invitation accept            # as the invitation's creator
+Paste the invitation link:
+✗ you created this invitation: send the link to the person it is for
 ```
 
 On accepting, an expired invitation says so and asks for a new one; a token that matches none says it was mistyped or deleted; an e-mail outside `--domain` is refused without naming the domain; a deleted team says so.
@@ -185,7 +189,7 @@ On accepting, an expired invitation says so and asks for a new one; a token that
 ## Out of this slice
 
 - **Sending the invitation by e-mail.** A link goes by chat or a share sheet; e-mail delivery comes through a notification Reef, and only if it is easy (voice file 118).
-- **Signing in from the browser on the accept page:** the portal's accept screen (#2890), linked from the bare page.
+- **Signing in from the browser on the accept page:** the portal's accept screen (#2890), where the bare page sends the browser.
 - **The invitation's life:** `apply` (a new link), `delete` (revoke), the expired case on the screens (#2888).
 - **The QR code** and `--qr-file`.
 - **Evaluation licences with a waiting queue** (voice files 118, 119): kept as an idea, back when the sales demo is built.
