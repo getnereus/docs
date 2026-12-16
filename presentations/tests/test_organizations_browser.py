@@ -1153,7 +1153,10 @@ def test_on_a_phone_with_the_drawer_an_item_keeps_the_account_and_the_keyboard_f
   account stays on the bar's top row; Tab walks the context's row, the account, then the back arrow and the search."""
   opened, expect = still_page
   page = opened_on(opened, Stand(me=BOTH), PHONE)
-  page.evaluate("() => { document.documentElement.dataset.nav = 'drawer'; document.getElementById('menu').hidden = false; }")
+  # Once the count chose the menu's mode, or a later choice of the count turns the drawer back into the bar.
+  page.locator("#tabs[data-ready]").wait_for(state="attached")
+  # Through the portal's own switch, so the drawer's state follows the mode (#3336).
+  page.evaluate("() => { window.nereusNav.choose('drawer'); document.getElementById('menu').hidden = false; }")
   expect(page.locator("#menu")).to_be_visible()
   expect(page.locator("#avatar")).to_be_hidden()
   page.locator(f'#org-rows [data-id="{PAY}"]').click()
@@ -1163,8 +1166,12 @@ def test_on_a_phone_with_the_drawer_an_item_keeps_the_account_and_the_keyboard_f
   expect(page.locator("#menu")).to_be_hidden()
   expect(page.locator("#avatar")).to_be_visible()
   still(page)
-  # Only the bar's order: the closed drawer's destinations, off screen, are on the keyboard's path too (#3336).
-  baseline.keys_in_order(baseline.tabbed(page), "button kind=org", "avatar", "app-back", "jump-open")
+  # The closed drawer's destinations, off screen, are off the keyboard's path (#3336).
+  expect(page.locator("html")).to_have_attribute("data-nav", "drawer")
+  expect(page.locator("#tabs")).to_have_attribute("inert", "")
+  stops = baseline.tabbed(page)
+  baseline.assert_focus_shows(stops)
+  baseline.keys_in_order(stops, "button kind=org", "avatar", "app-back", "jump-open")
 
 
 def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_reaches_it_before_the_account(still_page):

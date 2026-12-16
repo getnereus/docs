@@ -370,6 +370,41 @@ def test_more_than_five_destinations_go_to_a_modal_drawer(portal_page):
   expect(page.locator("nereus-extra-1")).to_be_visible()
 
 
+def in_the_drawer_by_tab(page, presses=40):
+  """The ids of the stops Tab reaches inside #tabs, over a number of presses from the page's start."""
+  page.evaluate("() => document.activeElement && document.activeElement.blur()")
+  found = []
+  for _ in range(presses):
+    page.keyboard.press("Tab")
+    stop = page.evaluate("() => { const e = document.activeElement; return e && e.closest('#tabs') ? (e.id || e.dataset.tab || e.tagName) : null; }")
+    if stop and stop not in found:
+      found.append(stop)
+  return found
+
+
+def test_the_closed_drawer_is_off_the_keyboard_s_path(portal_page):
+  """#3336: closed, the drawer sits off screen and its destinations are off the keyboard's path; the menu button opens
+  it and they are back on it; Escape takes them off again and gives the focus back to the menu button."""
+  opened, expect = portal_page
+  page = opened([*PRESENTATIONS, TIDE, USAGE, *MORE])
+  expect(page.locator("html")).to_have_attribute("data-nav", "drawer")
+  settled(page, lambda box: box["x"] + box["width"] <= 0)
+  expect(page.locator("#tabs")).to_have_attribute("inert", "")
+  assert in_the_drawer_by_tab(page) == []
+  page.locator("#menu").click()
+  expect(page.locator("#tabs")).to_have_attribute("data-open", "")
+  expect(page.locator("#tabs")).not_to_have_attribute("inert", "")
+  settled(page, lambda box: box["x"] == 0)
+  reached = in_the_drawer_by_tab(page)
+  assert "menu-settings" in reached and "menu-account" in reached, reached
+  # Closed from inside, the focus goes back to the menu button, never to the page's start.
+  page.locator("#menu-settings").focus()
+  page.keyboard.press("Escape")
+  expect(page.locator("#scrim")).to_be_hidden()
+  expect(page.locator("#tabs")).to_have_attribute("inert", "")
+  expect(page.locator("#menu")).to_be_focused()
+
+
 @pytest.mark.parametrize("width", [390, 412])
 @pytest.mark.parametrize("locale,scheme", [("en-US", "light"), ("pt-BR", "dark")])
 def test_the_phone_s_drawer_has_settings_and_the_account_at_its_foot(portal_page, width, locale, scheme):
