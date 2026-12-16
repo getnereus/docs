@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portal mockup: the invitation's accept screen</title>
+<style>
+/* The mockup of #3372: the invitation's accept flow, one state at a time. The look is project-picker.html's (the
+   portal's redesign, #3289): its tokens, its card, its tiles, its fields, its buttons and its terminal. The accept
+   screen has no menu and no top bar: it is the sign-in card's frame (#2890), a card centred in the window, with the
+   corner's PT | EN and theme above it (#3315). Each scheme has enough contrast for body text, light and dark. */
+:root {
+  --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252; --ink: #000; --on-ink: #fff;
+  --c1: #f3f3f3; --c2: #eeeeee; --c3: #e8e8e8; --outline: #777777; --pick: #d4d4d4; --on-pick: var(--text);
+  --err: #b3261e; --warn: #b06a0f; --ok: #1f7a3a;
+  --pri: #006A6A; --on-pri: #FFFFFF; --pc: #6FF7F6; --on-pc: #002020; --sc: #CCE8E7; --on-sc: #051F1F;
+  --mock-a: #fff4d6; --mock-b: #fbecc8; --mock-text: #5a4200;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3; --ink: #fff; --on-ink: #000;
+  --c1: #181818; --c2: #1f1f1f; --c3: #2a2a2a; --outline: #919191; --pick: #474747;
+  --err: #f2b8b5; --warn: #e09a3a; --ok: #5cc27e;
+  --pri: #4CDADA; --on-pri: #003737; --pc: #004F4F; --on-pc: #6FF7F6; --sc: #324B4B; --on-sc: #CCE8E7;
+  --mock-a: #2b2410; --mock-b: #33291a; --mock-text: #f3dfae;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--page); color: var(--text); font: 400 14px/20px var(--font); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+input { font: inherit; color: inherit; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+/* The mockup's own control, outside the portal's frame: a striped strip above it, with the state to show. */
+.mock { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 40px; padding: 6px 12px; background: repeating-linear-gradient(135deg, var(--mock-a) 0 10px, var(--mock-b) 10px 20px); border-bottom: 2px dashed var(--mock-text); color: var(--mock-text); font-size: 12px; }
+.mock-tag { flex: none; padding: 1px 6px; border-radius: 4px; background: var(--mock-text); color: var(--mock-a); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+.mock-now { flex: 1 1 0; min-width: 60%; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg { display: flex; flex: 1 1 200px; max-width: 380px; min-width: 0; border: 1px solid var(--mock-text); border-radius: 16px; overflow: hidden; }
+.seg button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0 6px; font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; }
+.seg button + button { border-left: 1px solid var(--mock-text); }
+.seg button[aria-pressed="true"] { background: var(--mock-text); color: var(--mock-a); }
+.mock .corner { margin: 0 0 0 auto; padding: 0; color: var(--mock-text); }
+.mock .corner .ia, .mock .lang button { color: var(--mock-text); }
+@media (max-width: 599px) { .seg { max-width: none; } }
+@media (min-width: 600px) { .mock-now { min-width: 0; font-weight: 400; } }
+
+/* The stage: the page of the portal (or of the API, for the bare page); it scrolls when the window is short. */
+.stage { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--outline) transparent; }
+.corner { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 8px 12px 0; color: var(--muted); }
+.lang { display: flex; align-items: center; font-size: 13px; font-weight: 600; }
+.lang button { min-width: 36px; height: 36px; padding: 0 8px; border-radius: 18px; color: var(--muted); text-align: center; }
+.lang button[aria-pressed="true"] { color: var(--text); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.lang i { width: 1px; height: 14px; background: var(--line); }
+.ia { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
+.ia:hover, .lang button:hover { background: var(--c2); color: var(--text); }
+.ia svg { width: 20px; height: 20px; }
+
+.accept { width: 100%; max-width: 432px; margin: 0 auto; padding: 8px 16px 32px; }
+.brand { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0 20px; font: 600 16px/24px var(--font); }
+.brand svg { width: 40px; height: 28px; }
+.card { min-width: 0; padding: 20px 16px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.ttl { margin: 0 0 16px; font: 600 24px/32px var(--font); }
+.say { margin: -8px 0 16px; color: var(--muted); font-size: 15px; line-height: 22px; }
+@media (min-width: 600px) {
+  .accept { padding-top: 6vh; }
+  .card { padding: 28px 24px 24px; }
+}
+
+/* The invitation: the team and where it lives, then the position and who invited. */
+.inv { margin: 0 0 16px; padding: 4px 12px; border-radius: 12px; background: var(--c1); }
+.inv-head { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; align-items: center; padding: 10px 0; }
+.inv-head b { display: block; font: 600 18px/24px var(--font); overflow-wrap: anywhere; }
+.inv-head small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.path em { font-style: normal; color: var(--muted); }
+.path b { display: inline; font: inherit; font-weight: 600; color: var(--text); }
+.tile { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--c3); color: var(--text); }
+.tile svg { width: 22px; height: 22px; }
+.tile.ok { background: var(--sc); color: var(--on-sc); }
+.kv { display: grid; margin: 0; }
+.kv div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+
+/* Who is signed in: the account the acceptance would use, so a phone signed in as someone else shows it. */
+.who { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 12px; align-items: center; margin: 0 0 16px; padding: 0 4px; }
+.who b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who b b { display: inline; }
+.who small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--c3); color: var(--text); font: 600 13px/1 var(--font); flex: none; }
+
+.field { display: block; margin: 0 0 16px; }
+.field > span { display: block; margin: 0 0 4px 4px; color: var(--muted); font-size: 13px; }
+.field input { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 8px; background: var(--card); font-size: 16px; }
+.field input:focus { outline: 2px solid var(--pri); outline-offset: -1px; }
+.field > small { display: block; margin: 4px 4px 0 14px; color: var(--muted); font-size: 12px; line-height: 16px; }
+.field.bad input { border-color: var(--err); }
+.field.bad > small { color: var(--err); }
+
+.acts { display: grid; gap: 10px; }
+.filled { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font-size: 15px; font-weight: 600; text-align: center; }
+.outlined { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid var(--outline); font-size: 15px; font-weight: 600; text-align: center; }
+.outlined:hover { background: var(--c1); }
+.filled svg, .outlined svg { width: 18px; height: 18px; }
+
+.notice { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--c1); font-size: 15px; line-height: 22px; }
+.notice > svg { width: 20px; height: 20px; margin-top: 1px; color: var(--err); }
+.notice p { margin: 0; }
+.card > .notice:last-child { margin-bottom: 4px; }
+
+/* The bare page of the API, with no portal: no card, no brand; a title, one line, the command and its button. */
+.bare { padding-top: 24px; }
+.bare .ttl { margin-bottom: 8px; }
+.bare .say { margin: 0 0 16px; }
+.bare .term { margin: 0 0 16px; }
+@media (min-width: 600px) { .bare { padding-top: 10vh; } }
+
+/* The CLI command as a terminal, in the decks' dark palette in both themes. */
+.term { overflow: hidden; border-radius: 10px; background: #070b14; font: 13px/1.5 var(--mono); }
+.term .bar { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: #111827; color: #9fb3c8; font-size: 12px; }
+.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.term .bar i:nth-child(2) { background: #febc2e; }
+.term .bar i:nth-child(3) { background: #28c840; margin-right: 6px; }
+.term pre { margin: 0; padding: 10px 12px; color: #9fb3c8; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.t-p { color: #4a9ef4; font-weight: 700; } .t-n { color: #9fb3c8; } .t-g { color: #c3a6ff; } .t-v { color: #fff; font-weight: 700; }
+.t-c { color: #6b7d91; }
+
+.snack { position: fixed; left: 16px; right: 16px; bottom: 20px; z-index: 30; padding: 14px 16px; border-radius: 8px; background: var(--text); color: var(--page); font-size: 14px; }
+@media (min-width: 600px) { .snack { left: 50%; right: auto; width: 400px; margin-left: -200px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Example data only: what POST /v1/authentication/invitations/accept/preview answers (team, position, owners, invitedBy,
+// and with a sign-in user or proposedName), and the signed-in account as the portal's sign-in knows it.
+const INVITATION = { team: "payments", position: "tech-lead", owners: [{ kind: "Organization", name: "acme" }, { kind: "Project", name: "payments" }], invitedBy: "Ana Lima" };
+const CARLA = { name: "Carla Souza", mail: "carla@example.com", user: "carla", proposedName: "carla" };
+const ANA = { name: "Ana Lima", mail: "ana@example.com", user: "ana" };
+// The API's rule for the name of an invited person's User (accept.js nameRule, #3316).
+const NAME_RULE = /^(?!(?:admin|root|system|nereus)$)(?!nereus-)[a-z][a-z0-9-]{2,62}$/;
+const COMMAND = "nereus invitation accept";
+
+const TEXTS = {
+  en: {
+    states: ["Signed out", "Signed in, no User yet", "Signed in with a User", "Signed in as the creator", "Refused: expired, used or revoked", "Accepted", "API's bare page, no portal"],
+    title: "You are invited",
+    teamIn: "Team in",
+    position: "Position",
+    invitedBy: "Invited by",
+    signin: "Sign in to accept",
+    nameLabel: "Your username",
+    nameHint: "3 to 63 lowercase letters, digits and dashes, starting with a letter.",
+    nameInvalid: "That username cannot be used: 3 to 63 lowercase letters, digits and dashes, starting with a letter; admin, root, system, nereus and names starting with nereus- are reserved.",
+    joinAs: (user) => `You join as <b>${user}</b>`,
+    accept: "Accept",
+    other: "Use another account",
+    creatorTitle: "You created this invitation",
+    creator: "Send the link to the person it is for.",
+    refusedTitle: "This link cannot be used",
+    refused: "It expired, was used or was revoked. Ask whoever invited you for a new one.",
+    done: (team) => `You are in team ${team}`,
+    open: "Open the team",
+    bareTitle: "An invitation to Nereus",
+    bare: "Accept it from a terminal.",
+    comment: "# Paste the link you were sent when it asks",
+    copy: "Copy command",
+    copied: "Copied",
+    theme: "Switch the theme",
+    language: "Language",
+    sayOther: "The sign-in opens here, asking which account",
+    sayOpen: "The team opens in the portal: not in this mockup",
+  },
+  "pt-BR": {
+    states: ["Sem login", "Com login, ainda sem User", "Com login e com User", "Com login de quem criou", "Recusado: expirado, usado ou revogado", "Aceito", "A página da API, sem portal"],
+    title: "Você foi convidado",
+    teamIn: "Time em",
+    position: "Posição",
+    invitedBy: "Convidado por",
+    signin: "Entrar para aceitar",
+    nameLabel: "Seu nome de usuário",
+    nameHint: "De 3 a 63 letras minúsculas, dígitos e hífens, começando por uma letra.",
+    nameInvalid: "Esse nome de usuário não pode ser usado: de 3 a 63 letras minúsculas, dígitos e hífens, começando por uma letra; admin, root, system, nereus e nomes que começam com nereus- são reservados.",
+    joinAs: (user) => `Você entra como <b>${user}</b>`,
+    accept: "Aceitar",
+    other: "Usar outra conta",
+    creatorTitle: "Você criou este convite",
+    creator: "Envie o link para a pessoa convidada.",
+    refusedTitle: "Este link não pode ser usado",
+    refused: "Ele expirou, já foi usado ou foi revogado. Peça um novo a quem convidou você.",
+    done: (team) => `Você está no time ${team}`,
+    open: "Abrir o time",
+    bareTitle: "Um convite para o Nereus",
+    bare: "Aceite pelo terminal.",
+    comment: "# Cole o link que você recebeu quando ele pedir",
+    copy: "Copiar comando",
+    copied: "Copiado",
+    theme: "Trocar o tema",
+    language: "Idioma",
+    sayOther: "O login abre aqui, perguntando qual conta",
+    sayOpen: "O time abre no portal: fora deste mockup",
+  },
+};
+
+const P = {
+  group: "M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z",
+  check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  copy: "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+  error: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z",
+  contrast: "M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z",
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LOGO = `<svg viewBox="90.1 143.3 332.9 225.3" aria-hidden="true"><g fill="currentColor"><polygon points="208.0,216.0 242.6,236.0 242.6,276.0 208.0,296.0 173.4,276.0 173.4,236.0"/><polygon points="247.6,284.7 282.3,304.7 282.3,344.7 247.6,364.7 213.0,344.7 213.0,304.7"/><polygon points="168.4,284.7 203.0,304.7 203.0,344.7 168.4,364.7 133.7,344.7 133.7,304.7"/><polygon points="128.7,216.0 163.4,236.0 163.4,276.0 128.7,296.0 94.1,276.0 94.1,236.0"/><polygon points="168.4,147.3 203.0,167.3 203.0,207.3 168.4,227.3 133.7,207.3 133.7,167.3"/><polygon points="247.6,147.3 282.3,167.3 282.3,207.3 247.6,227.3 213.0,207.3 213.0,167.3"/><polygon points="391.3,224.0 419.0,240.0 419.0,272.0 391.3,288.0 363.6,272.0 363.6,240.0"/></g><polygon points="287.3,220.0 318.5,238.0 318.5,274.0 287.3,292.0 256.1,274.0 256.1,238.0" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="8 6"/><path d="M335.3 256H355.3M345.3 246V266" stroke="currentColor" stroke-width="7"/></svg>`;
+const store = { get: (k) => { try { return window.localStorage.getItem(k); } catch (error) { return null; } }, set: (k, v) => { try { window.localStorage.setItem(k, v); } catch (error) { /* this page only */ } } };
+
+// The state shown (1 to 7, also the address's #n, so a state has a link), the language, the name typed, whether it was
+// refused, the snackbar and whether the command was just copied.
+const S = { state: 1, lang: "en", name: CARLA.proposedName, bad: false, snack: "", copied: false };
+const fromHash = () => { const n = Number(window.location.hash.slice(1)); return n >= 1 && n <= 7 ? n : null; };
+S.state = fromHash() || 1;
+S.lang = store.get("nereus.mockup.lang") === "pt-BR" ? "pt-BR" : "en";
+if (store.get("nereus.mockup.theme") === "dark") document.documentElement.dataset.theme = "dark";
+const T = () => TEXTS[S.lang];
+
+// The corner's PT | EN and theme: the portal's above the card; on the bare page, which has none, the mockup's own.
+function corner() {
+  const lang = (id, label) => `<button data-act="lang" data-id="${id}" aria-pressed="${S.lang === id}" lang="${id}">${label}</button>`;
+  return `<div class="corner"><div class="lang" role="group" aria-label="${T().language}">${lang("pt-BR", "PT")}<i></i>${lang("en", "EN")}</div><button class="ia" data-act="theme" aria-label="${T().theme}" title="${T().theme}">${ic("contrast")}</button></div>`;
+}
+function mock() {
+  const seg = T().states.map((label, i) => `<button data-act="state" data-id="${i + 1}" aria-pressed="${S.state === i + 1}" aria-label="${i + 1}: ${label}" title="${label}">${i + 1}</button>`).join("");
+  return `<div class="mock" role="region" aria-label="Mockup controls"><span class="mock-tag">Mockup</span><div class="seg" role="group" aria-label="The state to show">${seg}</div><span class="mock-now">${S.state} · ${T().states[S.state - 1]}</span>${S.state === 7 ? corner() : ""}</div>`;
+}
+
+// The invitation's card: the team, the path of its owners from the root, then the position and who invited.
+function invitation(rows = true) {
+  const path = INVITATION.owners.map((o, i, all) => (i === all.length - 1 ? `<b>${esc(o.name)}</b>` : `<em>${esc(o.name)}</em>`)).join("<em> / </em>");
+  const kv = [INVITATION.position ? [T().position, INVITATION.position] : null, INVITATION.invitedBy ? [T().invitedBy, INVITATION.invitedBy] : null].filter(Boolean);
+  return `<div class="inv"><div class="inv-head"><span class="tile" aria-hidden="true">${ic("group")}</span><span><b>${esc(INVITATION.team)}</b><small class="path">${T().teamIn} ${path}</small></span></div>${rows && kv.length ? `<dl class="kv">${kv.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}</div>`;
+}
+const initials = (name) => name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+const who = (person, line, under) => `<div class="who"><span class="av" aria-hidden="true">${initials(person.name)}</span><span><b>${line}</b><small>${under}</small></span></div>`;
+const other = () => `<button class="outlined" data-act="other">${T().other}</button>`;
+const card = (title, body) => `<main class="accept"><div class="brand">${LOGO}<span>Nereus</span></div><section class="card" aria-live="polite"><h1 class="ttl">${title}</h1>${body}</section></main>`;
+
+function screen() {
+  const t = T();
+  switch (S.state) {
+    case 1: return card(t.title, invitation() + `<div class="acts"><button class="filled" data-act="signin">${t.signin}</button></div>`);
+    case 2: return card(t.title, invitation() + who(CARLA, esc(CARLA.name), CARLA.mail)
+      + `<label class="field${S.bad ? " bad" : ""}"><span>${t.nameLabel}</span><input id="name" data-f="name" value="${esc(S.name)}" maxlength="63" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"${S.bad ? ' aria-invalid="true"' : ""} aria-describedby="name-hint"><small id="name-hint"${S.bad ? ' role="alert"' : ""}>${S.bad ? t.nameInvalid : t.nameHint}</small></label>`
+      + `<div class="acts"><button class="filled" data-act="accept">${t.accept}</button>${other()}</div>`);
+    case 3: return card(t.title, invitation() + who(CARLA, t.joinAs(CARLA.user), CARLA.mail) + `<div class="acts"><button class="filled" data-act="accept">${t.accept}</button>${other()}</div>`);
+    case 4: return card(t.creatorTitle, `<p class="say">${t.creator}</p>` + invitation(false) + who(ANA, esc(ANA.name), ANA.mail) + `<div class="acts">${other()}</div>`);
+    case 5: return card(t.refusedTitle, `<div class="notice" role="alert">${ic("error")}<p>${t.refused}</p></div>`);
+    case 6: return card(t.done(INVITATION.team), `<div class="inv"><div class="inv-head"><span class="tile ok" aria-hidden="true">${ic("check")}</span><span><b>${esc(INVITATION.team)}</b><small class="path">${t.teamIn} ${INVITATION.owners.map((o) => esc(o.name)).join(" / ")}</small></span></div></div><div class="acts"><button class="filled" data-act="open">${t.open}</button></div>`);
+    default: return `<main class="accept bare"><h1 class="ttl">${t.bareTitle}</h1><p class="say">${t.bare}</p>
+      <div class="term"><div class="bar"><i></i><i></i><i></i>~</div><pre><span class="t-c">${esc(t.comment)}</span>\n<span class="t-p">$ </span><span class="t-n">nereus</span> <span class="t-g">invitation</span> <span class="t-v">accept</span></pre></div>
+      <div class="acts"><button class="filled" data-act="copy">${ic(S.copied ? "check" : "copy")}<span aria-live="polite">${S.copied ? t.copied : t.copy}</span></button></div></main>`;
+  }
+}
+
+function render() {
+  document.documentElement.lang = S.lang;
+  const typing = document.activeElement && document.activeElement.id === "name" ? document.activeElement.selectionStart : null;
+  document.getElementById("app").innerHTML = mock() + `<div class="stage">${S.state === 7 ? "" : corner()}${screen()}</div>` + (S.snack ? `<div class="snack" role="status">${S.snack}</div>` : "");
+  if (typing !== null && document.getElementById("name")) { const f = document.getElementById("name"); f.focus(); f.setSelectionRange(typing, typing); }
+}
+
+let timer = 0;
+function snack(m) { S.snack = m; clearTimeout(timer); timer = setTimeout(() => { S.snack = ""; render(); }, 3000); }
+function go(n) {
+  S.state = n; S.bad = false; S.copied = false;
+  if (n === 2) S.name = CARLA.proposedName;
+  try { window.history.replaceState(null, "", "#" + n); } catch (error) { /* a file opened with no history */ }
+}
+function copy() {
+  const done = () => { S.copied = true; render(); setTimeout(() => { S.copied = false; render(); }, 2000); };
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(COMMAND).then(done, done); return; }
+  done();
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const id = b.dataset.id;
+  switch (b.dataset.act) {
+    case "state": go(Number(id)); S.snack = ""; break;
+    case "lang": S.lang = id; store.set("nereus.mockup.lang", id); break;
+    case "theme": {
+      const r = document.documentElement;
+      r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+      store.set("nereus.mockup.theme", r.dataset.theme); break;
+    }
+    case "signin": go(2); break;
+    case "other": go(1); snack(T().sayOther); break;
+    case "accept":
+      if (S.state === 2 && !NAME_RULE.test(S.name.trim())) { S.bad = true; render(); document.getElementById("name").focus(); return; }
+      go(6); break;
+    case "open": snack(T().sayOpen); break;
+    case "copy": copy(); return;
+  }
+  render();
+});
+document.addEventListener("input", (e) => {
+  if (e.target.dataset.f !== "name") return;
+  S.name = e.target.value;
+  if (S.bad && NAME_RULE.test(S.name.trim())) { S.bad = false; render(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.id === "name") { e.preventDefault(); document.querySelector('[data-act="accept"]').click(); return; }
+  if (e.target.closest("input") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowRight" && S.state < 7) { go(S.state + 1); render(); }
+  if (e.key === "ArrowLeft" && S.state > 1) { go(S.state - 1); render(); }
+});
+window.addEventListener("hashchange", () => { const n = fromHash(); if (n && n !== S.state) { go(n); render(); } });
+render();
+</script>
+</body>
+</html>
