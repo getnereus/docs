@@ -21,6 +21,8 @@ What the profile does not hold follows too. Each Reef installed outside the prof
 
 Each Nereid applied by hand that still runs an older digest is applied again at the new build, one at a time, keeping its `--set` values and bindings (#2676). One that does not come back Ready stops the run with its `fix` line.
 
+A Deployment the chart `nereus` keeps (`core`, `thetis`) is never applied by hand: the Helm upgrade moves it, and a line says it was skipped (#2867).
+
 It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` picks another cluster than `nereus`. An agent runs it only after the owner's `/land e2e` in its session: the guard `.claude/hooks/guard-kept-cluster` refuses it otherwise.
 
 ### 2. Read the check at its end
@@ -31,6 +33,8 @@ It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` 
 ✗ the API runs commit '68f72aeb', this checkout is a1d09fce
   fix  scripts/deploy/kept-update --name nereus
 ```
+
+For `core` or `thetis` on another digest, the `fix` line is the update again, `the chart nereus keeps it: scripts/deploy/kept-update --name nereus`, never `nereus nereid apply`; when that run already happened at the same tag, see #3354.
 
 A Nereid applied by hand with an image of another registry keeps it; its `fix` line is the `nereus nereid apply` of [Update the kept cluster without a rebuild](kept-cluster-update.md).
 

@@ -720,9 +720,21 @@ slides:
           output: |-
             Paste the invitation link:
             ✗ this invitation link is not valid: it was mistyped, the invitation was deleted, or it was replaced by a new link. Ask whoever invited you for a new invitation. Nothing was changed.
+        - comment: "Another account of the login holds the name (#3339)"
+          run: "nereus invitation accept"
+          options: ["--name ana"]
+          output: |-
+            Paste the invitation link:
+            ✗ the User name ana is taken: choose another with --name. Nothing was changed.
+        - comment: "The account already holds an owner name, which never changes"
+          run: "nereus invitation accept"
+          options: ["--name ana-b"]
+          output: |-
+            Paste the invitation link:
+            ✗ your account already holds the owner name ana, which never changes: accept with --name ana. Nothing was changed.
     dependsOn: [invitation-accept]
     notes: |-
-      **Every refusal says what happened and what to do next** (ADR 0012, error messages): the API checks the token's hash first (`NotFound`: mistyped, deleted or replaced by a new link, the same answer, so a guess learns nothing), then the expiry (`Expired`), then single use (`Used`, on the `invitation-accept` slide), the domain and the team still existing (`Refused`: "the team of this invitation no longer exists").
+      **Every refusal says what happened and what to do next** (ADR 0012, error messages): the API checks the token's hash first (`NotFound`: mistyped, deleted or replaced by a new link, the same answer, so a guess learns nothing), then the expiry (`Expired`), then single use (`Used`, on the `invitation-accept` slide), the domain and the team still existing (`Refused`: "the team of this invitation no longer exists"). A new User's name is then claimed at the login Nereid of the token's issuer (#3339, ADR 0006): `NameTaken` when another account of the login holds it, `OwnerNameSet` when the person's account already holds another owner name; a login Nereid that does not answer lets accept go on.
 
       **Nothing is written on a refusal:** no User, no `Member`, and the invitation keeps its state.
     pt:
