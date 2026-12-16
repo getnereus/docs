@@ -8162,7 +8162,7 @@ Next steps:
   nereus mandate apply nereus-portal --reef portal --nereid nereus-portal --param publicUrl=https://portal.example.com
 </code></pre></div>
 <h3 id="mandate-apply">mandate-apply<a class="headerlink" href="#mandate-apply" title="Permanent link">&para;</a></h3>
-<p>The gateway parameter takes another Gateway, istio-system/ingress by default (#728).</p>
+<p>The gateway parameter takes another Gateway, istio-system/ingress by default (#728); publicUrl is used by its origin, its path dropped: the invitation links and the API answer at the root of its host (#3340).</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>nereus-portal<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>portal<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--nereid<span class="w"> </span>nereus-portal<span class="w"> </span><span class="se">\</span>

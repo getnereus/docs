@@ -8277,7 +8277,7 @@
 </tr>
 <tr>
 <td>The link at <code>https://&lt;host&gt;/invitations/accept#&lt;token&gt;</code></td>
-<td>At the API's path on the portal's public host, <code>https://&lt;portal&gt;/v1/authentication/invitations/accept#&lt;token&gt;</code>: the routes that reach the API are <code>/v1</code>, the well-known documents and <code>/mcp</code>, on the portal's host too. The API answers the link's base as <code>acceptUrl</code> (the portal Mandate's <code>publicUrl</code> and the path, never the token) on create and on a new link, so every client prints the same one (#3334); with no <code>publicUrl</code>, the CLI keeps its own API address and prints a <code>note:</code> line saying how to set it.</td>
+<td>At the API's path on the portal's public host, <code>https://&lt;portal&gt;/v1/authentication/invitations/accept#&lt;token&gt;</code>: the routes that reach the API are <code>/v1</code>, the well-known documents and <code>/mcp</code>, on the portal's host too. The API answers the link's base as <code>acceptUrl</code> (the portal Mandate's <code>publicUrl</code> and the path, never the token) on create and on a new link, so every client prints the same one (#3334); with no <code>publicUrl</code>, the CLI keeps its own API address and prints a <code>note:</code> line saying how to set it (on stderr with <code>--output json</code> or <code>yaml</code>, so stdout stays what a script parses, #3340). A <code>publicUrl</code> with a path (<code>https://portal.example.com/portal</code>) gives the link at the root of its host: the routes that reach the API answer there. <code>nereus invitation accept</code> takes a link on the API's host or on the portal's public host of the instance it is signed in to, which the API names as <code>portalUrl</code> at <code>/.well-known/nereus-configuration</code> (#3340, open as the rest of that document: the portal's host is public); it asks before the token travels, so a link of another instance is refused naming the host to sign in to.</td>
 </tr>
 </tbody>
 </table>
@@ -8306,6 +8306,17 @@ Next steps:
 
   nereus invitation get inv-7qk2m4
   nereus invitation list --project acme/payments
+</code></pre></div>
+<p>What <code>accept</code> prints, the link on the portal's host and the CLI signed in to <code>nereus.example.com</code>:</p>
+<div class="language-text highlight"><pre><span></span><code>✓ you are now in team payments of project/acme/payments, as core/users/carla
+user:     core/users/carla created: your User on this Nereus
+position: backend
+access:   lasting
+
+Next steps:
+
+  nereus whoami
+  nereus can-i create environment/environments --project acme/payments
 </code></pre></div>
 <p>The test scene runs it: <code>test/scene-authorization</code>, step 8b, invites into the team payments as its tech lead, a person with a login and no User accepts the link with the CLI, and <code>nereus can-i create environment/environments --project payments</code> answers yes for her; the same link refuses a second person.</p>
 <h2 id="the-commands">The commands<a class="headerlink" href="#the-commands" title="Permanent link">&para;</a></h2>

@@ -22,7 +22,7 @@ The first dive of the first version, a recorded conversation where the owner let
 | `--access-expires` defaults to `24h`, written on the User (`spec.accessExpiresAt`) | Opt-in, none by default; it ends the `Member` (`spec.expiresAt`), never the User: an invitation into one team cannot cut a person's other teams. |
 | A person who already has a User is refused | They accept: the invitation adds a `Member` for their User. |
 | A name per invitation (`dive-01`) | Drawn, `inv-<6>`, unless given: an invitation names no person. |
-| The link at `https://<host>/invitations/accept#<token>` | At the API's path on the portal's public host, `https://<portal>/v1/authentication/invitations/accept#<token>`: the routes that reach the API are `/v1`, the well-known documents and `/mcp`, on the portal's host too. The API answers the link's base as `acceptUrl` (the portal Mandate's `publicUrl` and the path, never the token) on create and on a new link, so every client prints the same one (#3334); with no `publicUrl`, the CLI keeps its own API address and prints a `note:` line saying how to set it. |
+| The link at `https://<host>/invitations/accept#<token>` | At the API's path on the portal's public host, `https://<portal>/v1/authentication/invitations/accept#<token>`: the routes that reach the API are `/v1`, the well-known documents and `/mcp`, on the portal's host too. The API answers the link's base as `acceptUrl` (the portal Mandate's `publicUrl` and the path, never the token) on create and on a new link, so every client prints the same one (#3334); with no `publicUrl`, the CLI keeps its own API address and prints a `note:` line saying how to set it (on stderr with `--output json` or `yaml`, so stdout stays what a script parses, #3340). A `publicUrl` with a path (`https://portal.example.com/portal`) gives the link at the root of its host: the routes that reach the API answer there. `nereus invitation accept` takes a link on the API's host or on the portal's public host of the instance it is signed in to, which the API names as `portalUrl` at `/.well-known/nereus-configuration` (#3340, open as the rest of that document: the portal's host is public); it asks before the token travels, so a link of another instance is refused naming the host to sign in to. |
 
 ## The scene that ends the slice
 
@@ -54,6 +54,20 @@ Next steps:
 
   nereus invitation get inv-7qk2m4
   nereus invitation list --project acme/payments
+```
+
+What `accept` prints, the link on the portal's host and the CLI signed in to `nereus.example.com`:
+
+```text
+✓ you are now in team payments of project/acme/payments, as core/users/carla
+user:     core/users/carla created: your User on this Nereus
+position: backend
+access:   lasting
+
+Next steps:
+
+  nereus whoami
+  nereus can-i create environment/environments --project acme/payments
 ```
 
 The test scene runs it: `test/scene-authorization`, step 8b, invites into the team payments as its tech lead, a person with a login and no User accepts the link with the CLI, and `nereus can-i create environment/environments --project payments` answers yes for her; the same link refuses a second person.
