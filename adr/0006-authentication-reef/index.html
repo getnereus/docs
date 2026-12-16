@@ -8084,9 +8084,9 @@
 <h1 id="0006-authentication-is-a-reef-the-person-signs-in-through-oidc-the-platform-proves-itself-through-a-mandate-and-the-user-belongs-to-core">0006. Authentication is a Reef: the person signs in through OIDC, the platform proves itself through a Mandate, and the User belongs to core<a class="headerlink" href="#0006-authentication-is-a-reef-the-person-signs-in-through-oidc-the-platform-proves-itself-through-a-mandate-and-the-user-belongs-to-core" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p><code>authentication</code> is a Reef: logins are always OIDC, the platform proves itself outwards through a Mandate per identity, and the User belongs to core. Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15).</p>
+<p><code>authentication</code> is a Reef: logins are always OIDC, the platform proves itself outwards through a Mandate per identity, and the User belongs to core. Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16).</p>
 </div>
-<p><strong>Status:</strong> Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15)</p>
+<p><strong>Status:</strong> Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>The first swap to prove is authentication: the same login and the same API working with Keycloak or with Auth0, side by side or one after the other, without losing anything (ownership, credentials, teams, authorship). Two things get in the way when a platform relies on one identity provider: the person is identified by the provider's <code>sub</code>, which changes with the provider, and teams are groups inside the provider.</p>
 <p>The platform needs an identity too, towards the systems it acts on: a GitHub App to read a private repository (#927, the catalog Nereid's <code>SourceUnreachable</code> of #904), to clone one for a build (#1070) or to publish a package (#1250). #234 (the platform's own identity towards external systems) asked where it sits in the model. The first version of ADR 0024 (the scm Reef) put the App in the scm Reef; the owner moved it here on 2026-11-09, since a token for ghcr.io is not a source host's concern.</p>
@@ -8135,6 +8135,24 @@ nereus<span class="w"> </span>login<span class="w"> </span>--mandate<span class=
 <li><strong>An Organization may require its own Mandate</strong> (<code>requireMandate: true</code>, ADR 0015): an e-mail of its verified domains then enters only with a token of the Mandate that matches the Organization ("enforce SSO").</li>
 <li><strong>Never per resource owner:</strong> a person who works in two Projects with two Nereids keeps working with one token.</li>
 </ul>
+<p><strong>Every login Nereid serves the same routes, to the Nereus API alone</strong> (owner, 2026-12-15, #3339). Only the login Nereid holds the provider's admin credentials, so what the API must ask the provider goes through a route every Nereid that publishes <code>status.oidc</code> serves on its controller's port, inside the cluster. The API calls the Nereid of the Mandate whose <code>status.oidc.issuer</code> equals the person's <code>iss</code>, never the Reef's default one, over HTTP to that Nereid's Service, as the presentations Reef does (ADR 0028); the Nereid's NetworkPolicy lets only the API's pods in (ADR 0018), and none is ever a public route of the API. The routes speak of the platform's words, never the provider's: an "owner name", never a "username", so swapping Keycloak for Auth0 changes only that Nereid. A Nereid with no <code>status.oidc</code>, as <code>github</code>, serves none of them.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Body</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUT /owner-names/{name}</code></td>
+<td><code>{"issuer", "sub"}</code>: the person, from a verified token</td>
+<td><code>200</code> the name is now (or already was) that account's; <code>409 NameTaken</code> another account holds it; <code>409 OwnerNameSet</code> the account already holds another owner name, named in <code>ownerName</code>; <code>400 Invalid</code> outside the owner-name rule; <code>404 UnknownIssuer</code> or <code>UnknownAccount</code> (an account the Nereid did not make included); <code>502</code> the provider refused the write; <code>503</code> the Nereid or the provider cannot answer now</td>
+</tr>
+</tbody>
+</table>
+<p>The claim of an owner name is called at accept only, behind a valid invitation, so it is never a way to enumerate names. It makes the name the account's in the provider (a username in Keycloak), whose own uniqueness settles two claims of one name; the owner name itself is recorded by the Nereid's pass once the User exists, since it never changes once recorded. When the Nereid does not answer, accept goes on, and the User with no owner name carries a condition that says why. A generic discovery of a Reef's routes from <code>Reef.spec</code> waits for a third case of the API calling a Nereid.</p>
 <p><strong>A machine is the one exception to OIDC</strong> (owner, 2026-11-14): a <code>Machine</code> of core signs in with a key pair it made itself, and the Nereus API checks its assertion against the public key, with no login Nereid involved, so it holds the same on every installation. <a href="../0025-metrics-intake/">The metrics intake ADR</a> holds the details.</p>
 <p><strong>The person is a <code>User</code> of core, not a <code>sub</code>, and no authentication Nereid owns it.</strong> <code>User</code> is a kind of <code>core.getnereus.dev/v1alpha1</code> (ADR 0009), like <code>Reef</code>, <code>Nereid</code> and <code>Mandate</code>: the person exists in the platform before, and independently of, any authentication Nereid. The platform generates the User's id. An authentication Nereid only links an external identity (its issuer and the token's <code>sub</code>) to a User; it never creates, keys or deletes the User, and the User is not keyed by a Nereid's name (the API never names a Nereid):</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">core.getnereus.dev/v1alpha1</span>
@@ -8229,6 +8247,7 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="
 <p><em>Rewritten 2026-11-09 from the owner's decisions on #927 and #234 (the platform's identity towards an external system is a Mandate of this Reef, the <code>Token</code> is its kind; #1280); raw data in Drive <code>#pontos/raw/2026-11-09/</code>.</em></p>
 <p><em>Rewritten 2026-11-12 from the owner's decisions of 2026-11-10 (#1311: several Nereids at once, login by e-mail domain, the tokens the API accepts); raw data in Drive <code>#pontos/raw/2026-11-10/</code> and <code>#pontos/raw/2026-10-24/0000-voice-07-platform-landscape-api-groups-controllers.md</code>.</em></p>
 <p><em>Amended 2026-11-15 from the owner's decisions refining #897 into spec 0011 (decision 4: the first identity linked by verified e-mail, the User's name as its id, both stand-ins; ADR 0027); raw data in Drive <code>#pontos/raw/2026-11-15/</code>.</em></p>
+<p><em>Amended 2026-12-16 from the owner's decisions of 2026-12-15 on #3339 (the routes every login Nereid serves, the claim of an owner name first); raw data in Drive <code>#pontos/raw/2026-12-15/</code>.</em></p>
 
 
 

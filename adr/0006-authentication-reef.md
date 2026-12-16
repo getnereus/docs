@@ -1,9 +1,9 @@
 # 0006. Authentication is a Reef: the person signs in through OIDC, the platform proves itself through a Mandate, and the User belongs to core
 
 !!! note "In short"
-    `authentication` is a Reef: logins are always OIDC, the platform proves itself outwards through a Mandate per identity, and the User belongs to core. Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15).
+    `authentication` is a Reef: logins are always OIDC, the platform proves itself outwards through a Mandate per identity, and the User belongs to core. Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16).
 
-**Status:** Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15)
+**Status:** Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16)
 
 ## Context
 
@@ -67,6 +67,14 @@ nereus login --mandate acme-auth0
 
 - **An Organization may require its own Mandate** (`requireMandate: true`, ADR 0015): an e-mail of its verified domains then enters only with a token of the Mandate that matches the Organization ("enforce SSO").
 - **Never per resource owner:** a person who works in two Projects with two Nereids keeps working with one token.
+
+**Every login Nereid serves the same routes, to the Nereus API alone** (owner, 2026-12-15, #3339). Only the login Nereid holds the provider's admin credentials, so what the API must ask the provider goes through a route every Nereid that publishes `status.oidc` serves on its controller's port, inside the cluster. The API calls the Nereid of the Mandate whose `status.oidc.issuer` equals the person's `iss`, never the Reef's default one, over HTTP to that Nereid's Service, as the presentations Reef does (ADR 0028); the Nereid's NetworkPolicy lets only the API's pods in (ADR 0018), and none is ever a public route of the API. The routes speak of the platform's words, never the provider's: an "owner name", never a "username", so swapping Keycloak for Auth0 changes only that Nereid. A Nereid with no `status.oidc`, as `github`, serves none of them.
+
+| Route | Body | Answers |
+| --- | --- | --- |
+| `PUT /owner-names/{name}` | `{"issuer", "sub"}`: the person, from a verified token | `200` the name is now (or already was) that account's; `409 NameTaken` another account holds it; `409 OwnerNameSet` the account already holds another owner name, named in `ownerName`; `400 Invalid` outside the owner-name rule; `404 UnknownIssuer` or `UnknownAccount` (an account the Nereid did not make included); `502` the provider refused the write; `503` the Nereid or the provider cannot answer now |
+
+The claim of an owner name is called at accept only, behind a valid invitation, so it is never a way to enumerate names. It makes the name the account's in the provider (a username in Keycloak), whose own uniqueness settles two claims of one name; the owner name itself is recorded by the Nereid's pass once the User exists, since it never changes once recorded. When the Nereid does not answer, accept goes on, and the User with no owner name carries a condition that says why. A generic discovery of a Reef's routes from `Reef.spec` waits for a third case of the API calling a Nereid.
 
 **A machine is the one exception to OIDC** (owner, 2026-11-14): a `Machine` of core signs in with a key pair it made itself, and the Nereus API checks its assertion against the public key, with no login Nereid involved, so it holds the same on every installation. [The metrics intake ADR](0025-metrics-intake.md) holds the details.
 
@@ -167,3 +175,5 @@ nereus authentication token create catalog \
 *Rewritten 2026-11-12 from the owner's decisions of 2026-11-10 (#1311: several Nereids at once, login by e-mail domain, the tokens the API accepts); raw data in Drive `#pontos/raw/2026-11-10/` and `#pontos/raw/2026-10-24/0000-voice-07-platform-landscape-api-groups-controllers.md`.*
 
 *Amended 2026-11-15 from the owner's decisions refining #897 into spec 0011 (decision 4: the first identity linked by verified e-mail, the User's name as its id, both stand-ins; ADR 0027); raw data in Drive `#pontos/raw/2026-11-15/`.*
+
+*Amended 2026-12-16 from the owner's decisions of 2026-12-15 on #3339 (the routes every login Nereid serves, the claim of an owner name first); raw data in Drive `#pontos/raw/2026-12-15/`.*

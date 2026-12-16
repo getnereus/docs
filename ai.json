@@ -31,7 +31,7 @@
       "title": "One writer per field"
     },
     "adr/0006-authentication-reef/": {
-      "goal": "Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15)",
+      "goal": "Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16)",
       "md": "adr/0006-authentication-reef.md",
       "title": "Authentication reef"
     },
