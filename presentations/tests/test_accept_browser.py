@@ -203,17 +203,29 @@ def test_back_from_the_sign_in_the_proposed_name_is_editable_and_accept_sends_it
   assert page.url == f"{stand.url}/invitations/accept#{TOKEN}" and "?" not in page.url
   assert page.evaluate("sessionStorage.getItem('nereus.invitation')") is None
   baseline.assert_no_overflow(page)
-  # #3316: the keycloak Nereid's username rule, not only the shape of a User's name.
-  for refused in ("Dora", "al", "admin", "nereus-x"):
-    page.locator("#accept-name").fill(refused)
-    page.locator("#accept-go").click()
-    expect(page.locator("#accept-refused")).to_contain_text("That username cannot be used: 3 to 63")
-  assert stand.posted("/v1/authentication/invitations/accept") == []
   page.locator("#accept-name").fill("dora")
   with page.expect_navigation(url=stand.url + "/"):
     page.locator("#accept-go").click()
   assert stand.posted("/v1/authentication/invitations/accept") == [({"token": TOKEN, "name": "dora"}, "Bearer access")]
   assert stand.posted("/v1/authentication/invitations/accept/preview")[-1] == ({"token": TOKEN}, "Bearer access")
+
+
+# #3316, #3330: each name outside the owner-name rule (user_service.OWNER_NAME) from a fresh page, so a refusal left by an
+# earlier name never stands in for this one: upper case, too short, reserved, nereus- and a digit first.
+@pytest.mark.parametrize("refused", ["Dora", "al", "admin", "nereus", "nereus-x", "1dora"])
+def test_a_name_outside_the_owner_rule_is_refused_on_the_screen_and_never_sent(still_page, refused):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, (390, 844), "light", NOW, "invitations/accept")
+  page.evaluate(f"sessionStorage.setItem('nereus.invitation', JSON.stringify({{token: '{TOKEN}', at: Date.now()}}))")
+  page.goto(stand.url + "/callback?code=x&state=y")
+  expect(page.locator("#accept-name")).to_have_value("dora-lima")
+  expect(page.locator("#accept-refused")).to_be_hidden()
+  page.locator("#accept-name").fill(refused)
+  page.locator("#accept-go").click()
+  expect(page.locator("#accept-refused")).to_contain_text("That username cannot be used: 3 to 63")
+  expect(page.locator("#accept-go")).to_be_enabled()
+  assert stand.posted("/v1/authentication/invitations/accept") == []
 
 
 def test_a_refused_link_shows_the_apis_message_and_no_sign_in(still_page):
