@@ -230,7 +230,7 @@ def portal_page():
     browser = chromium(playwright)
 
     def opened(items, width=390, height=844, scheme="dark", locale="en-US", status=None, touch=False, clock=False, person=None, script=None,
-               detail=None, start="", missing=(), api=None, slow=0, before=None):
+               detail=None, start="", missing=(), api=None, slow=0, before=None, failed=False):
       stand = Stand(items, status, person, detail, missing, api, slow)
       stands.append(stand)
       context = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme, locale=locale, has_touch=touch)
@@ -248,7 +248,10 @@ def portal_page():
       if before:
         before(page)
       page.goto(stand.url + "/" + start)
-      if start:
+      if failed:
+        # The full-screen failure (#3333): no shell to wait for.
+        page.locator("#failed:not([hidden])").wait_for()
+      elif start:
         page.locator("#nereid:not([hidden])").wait_for()
       else:
         page.locator("#tabs:not([hidden])").wait_for()
@@ -774,6 +777,37 @@ def test_without_nereus_admins_there_is_no_role_and_the_login_names_the_instance
   expect(page.locator("#profile-role")).to_have_count(0)
   expect(page.locator("#profile-chips .nk-chip")).to_have_text(["nereus-users"])
   expect(page.locator("#profile-via .nk-setting-label")).to_have_text("The instance's login")
+
+
+DISABLED_LINE = (
+  "/v1/me: core/users/bruno is disabled, and a disabled User may do nothing. A platform administrator enables it again with:\n"
+  "  nereus user enable bruno\n  Nothing was changed."
+)
+# GET /v1/me of a disabled User (#3333): open, with the refusal every other route answers.
+DISABLED = {**BRUNO, "user": "bruno", "refusal": {"code": "UserDisabled", "message": DISABLED_LINE}}
+
+
+def signing_out(page):
+  """oidc-client-ts's stand-in with a sign-out that records its hint."""
+  page.route("**/vendor/oidc-client-ts-3.5.0.min.js", lambda route: route.fulfill(content_type="text/javascript", body=OIDC.replace(
+    "getUser() {", "signoutRedirect(args) { document.documentElement.dataset.signout = JSON.stringify(args); return new Promise(() => {}); }\n    getUser() {")))
+
+
+# A call of the session refused UserDisabled (#3333): the User was disabled after the portal opened.
+REFUSED = (403, {"error": {"code": "UserDisabled", "message": DISABLED_LINE}})
+
+
+@pytest.mark.parametrize("when", ["at /v1/me", "mid-session"])
+@pytest.mark.parametrize(("locale", "title"), [("en-US", "Your account is disabled"), ("pt-BR", "Sua conta está desativada")])
+def test_a_disabled_user_reads_the_api_s_line_full_screen_and_can_sign_out(portal_page, locale, title, when):
+  opened, expect = portal_page
+  found = {"person": DISABLED} if when == "at /v1/me" else {"person": BRUNO, "status": REFUSED}
+  page = opened([], locale=locale, before=signing_out, failed=True, **found)
+  expect(page.locator("#failed h1")).to_have_text(title)
+  expect(page.locator("#reason")).to_have_text(DISABLED_LINE)
+  expect(page.locator("#tabs")).to_be_hidden()
+  page.locator('#failed [data-action="signout"]').click()
+  expect(page.locator("html")).to_have_attribute("data-signout", json.dumps({"id_token_hint": "id"}, separators=(",", ":")))
 
 
 def test_the_language_switch_lives_in_settings_and_the_profile_follows_it(portal_page):

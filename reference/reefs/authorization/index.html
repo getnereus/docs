@@ -3385,6 +3385,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#user-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        user-update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#user-disable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        user-disable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#user-enable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        user-enable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#machine-create" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8384,6 +8417,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#user-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        user-update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#user-disable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        user-disable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#user-enable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        user-enable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#machine-create" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8708,6 +8774,12 @@
   A person is one User, whatever the login</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#user-list"><code>nereus user list</code></a><br>
   Every User, and how many identities each has</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#user-update"><code>nereus user update ana</code></a><br>
+  Change only what you give, keep the rest</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#user-disable"><code>nereus user disable bruno</code></a><br>
+  Disable a User, and keep its teams and access</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#user-enable"><code>nereus user enable bruno</code></a><br>
+  Enable a User, with everything it had</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#machine-create"><code>nereus machine create owner-laptop</code></a><br>
   A machine is a key pair its person registers</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#machine-list"><code>nereus machine list</code></a><br>
@@ -8791,9 +8863,28 @@ Next steps:
 <p>The people of this instance.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>user<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME   EMAIL              IDENTITIES  AGE
-ana    ana@example.com    1           2m
-bruno  bruno@example.com  0           1m
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME   EMAIL              STATUS  IDENTITIES  AGE
+ana    ana@example.com    active  1           2m
+bruno  bruno@example.com  active  0           1m
+</code></pre></div>
+<h3 id="user-update">user-update<a class="headerlink" href="#user-update" title="Permanent link">&para;</a></h3>
+<p>Ana's full name.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>user<span class="w"> </span>update<span class="w"> </span>ana<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--display-name<span class="w"> </span><span class="s1">'Ana Souza'</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/users/ana updated
+</code></pre></div>
+<h3 id="user-disable">user-disable<a class="headerlink" href="#user-disable" title="Permanent link">&para;</a></h3>
+<p>Bruno leaves for a while.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>user<span class="w"> </span>disable<span class="w"> </span>bruno
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/users/bruno disabled: cannot sign in; teams and access stay
+</code></pre></div>
+<h3 id="user-enable">user-enable<a class="headerlink" href="#user-enable" title="Permanent link">&para;</a></h3>
+<p>Bruno is back.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>user<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>bruno
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/users/bruno enabled
 </code></pre></div>
 <h3 id="machine-create">machine-create<a class="headerlink" href="#machine-create" title="Permanent link">&para;</a></h3>
 <p>Ana registers her laptop: the private key stays on it.</p>

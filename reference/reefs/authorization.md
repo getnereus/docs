@@ -8,6 +8,9 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus profile apply internal-developer-platform`](../../specs/cli/reefs/authorization.html#nereid-apply) openfga answers who may do what
 - [`nereus user create ana`](../../specs/cli/reefs/authorization.html#user-create) A person is one User, whatever the login
 - [`nereus user list`](../../specs/cli/reefs/authorization.html#user-list) Every User, and how many identities each has
+- [`nereus user update ana`](../../specs/cli/reefs/authorization.html#user-update) Change only what you give, keep the rest
+- [`nereus user disable bruno`](../../specs/cli/reefs/authorization.html#user-disable) Disable a User, and keep its teams and access
+- [`nereus user enable bruno`](../../specs/cli/reefs/authorization.html#user-enable) Enable a User, with everything it had
 - [`nereus machine create owner-laptop`](../../specs/cli/reefs/authorization.html#machine-create) A machine is a key pair its person registers
 - [`nereus machine list`](../../specs/cli/reefs/authorization.html#machine-list) Every machine, and the User who answers for it
 - [`nereus authorization role list`](../../specs/cli/reefs/authorization.html#role-list) Three built-in roles, two examples to edit
@@ -89,9 +92,46 @@ nereus user list
 ```
 
 ``` { .text .output title="output" }
-NAME   EMAIL              IDENTITIES  AGE
-ana    ana@example.com    1           2m
-bruno  bruno@example.com  0           1m
+NAME   EMAIL              STATUS  IDENTITIES  AGE
+ana    ana@example.com    active  1           2m
+bruno  bruno@example.com  active  0           1m
+```
+
+### user-update
+
+Ana's full name.
+
+```bash
+nereus user update ana \
+  --display-name 'Ana Souza'
+```
+
+``` { .text .output title="output" }
+✓ core/users/ana updated
+```
+
+### user-disable
+
+Bruno leaves for a while.
+
+```bash
+nereus user disable bruno
+```
+
+``` { .text .output title="output" }
+✓ core/users/bruno disabled: cannot sign in; teams and access stay
+```
+
+### user-enable
+
+Bruno is back.
+
+```bash
+nereus user enable bruno
+```
+
+``` { .text .output title="output" }
+✓ core/users/bruno enabled
 ```
 
 ### machine-create

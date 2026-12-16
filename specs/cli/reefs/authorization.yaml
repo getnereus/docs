@@ -279,12 +279,14 @@ slides:
         - comment: "The people of this instance"
           run: "nereus user list"
           output: |-
-            NAME   EMAIL              IDENTITIES  AGE
-            ana    ana@example.com    1           2m
-            bruno  bruno@example.com  0           1m
+            NAME   EMAIL              STATUS  IDENTITIES  AGE
+            ana    ana@example.com    active  1           2m
+            bruno  bruno@example.com  active  0           1m
     dependsOn: [user-create]
     notes: |-
       **`IDENTITIES` counts the logins linked to the User.** Ana has signed in once; Bruno has not yet, so his User waits for its first identity.
+
+      **`STATUS` says whether the User may act:** `active`, or `disabled` by a platform administrator (`nereus user disable`, #3333).
 
       **Lists are alphabetical** and take `--sort-by` and `--output` (ADR 0013, command conventions).
     pt:
@@ -294,7 +296,91 @@ slides:
       notes: |-
         **`IDENTITIES` conta os logins ligados ao User.** A Ana já entrou uma vez; o Bruno ainda não, então o User dele espera a primeira identidade.
 
+        **`STATUS` diz se o User pode agir:** `active`, ou `disabled` por um administrador da plataforma (`nereus user disable`, #3333).
+
         **As listas são alfabéticas** e aceitam `--sort-by` e `--output` (ADR 0013, convenções de comando).
+
+  - name: user-update
+    act: people
+    topic: "user update"
+    status: built
+    issue: 3333
+    message: "Change only what you give, keep the rest"
+    accent: "only what you give"
+    terminal:
+      steps:
+        - comment: "Ana's full name"
+          run: "nereus user update ana"
+          options: ["--display-name 'Ana Souza'"]
+          output: |-
+            ✓ core/users/ana updated
+    dependsOn: [user-create]
+    notes: |-
+      **`update` writes only the flags given**, `--email` and `--display-name`: the e-mail stays when only the name changes, and the logins linked to the User always stay. `apply` still writes the whole User.
+
+      **The e-mail stays unique:** another User's e-mail is refused, as at `create`. With no flag, nothing is sent and the command says which flags it takes.
+    pt:
+      topic: "user update"
+      message: "Muda só o que você der, mantém o resto"
+      accent: "só o que você der"
+      notes: |-
+        **`update` escreve só as flags dadas**, `--email` e `--display-name`: o e-mail fica quando só o nome muda, e os logins ligados ao User sempre ficam. `apply` continua escrevendo o User inteiro.
+
+        **O e-mail continua único:** o e-mail de outro User é recusado, como no `create`. Sem nenhuma flag, nada é enviado e o comando diz quais flags aceita.
+
+  - name: user-disable
+    act: people
+    topic: "user disable"
+    status: built
+    issue: 3333
+    message: "Disable a User, and keep its teams and access"
+    accent: "keep its teams"
+    terminal:
+      steps:
+        - comment: "Bruno leaves for a while"
+          run: "nereus user disable bruno"
+          output: |-
+            ✓ core/users/bruno disabled: cannot sign in; teams and access stay
+    dependsOn: [user-create]
+    notes: |-
+      **The Nereus API refuses a disabled User's tokens at once**, 403 `UserDisabled`, its machines' tokens too, and the `nereus-admins` emergency exit does not open for it. Every command Bruno runs prints the API's line, which names `nereus user enable bruno`.
+
+      **Nothing is deleted:** the User keeps its teams, its bindings and its logins, so enabling it gives back exactly what it had. **Nobody disables their own User**: the API refuses it, so a platform administrator never locks themselves out.
+    pt:
+      topic: "user disable"
+      message: "Desative um User, e mantenha seus times e acessos"
+      accent: "mantenha seus times"
+      notes: |-
+        **A API do Nereus recusa na hora os tokens de um User desativado**, 403 `UserDisabled`, os tokens das suas máquinas também, e a saída de emergência do `nereus-admins` não abre para ele. Todo comando que o Bruno rodar imprime a linha da API, que cita `nereus user enable bruno`.
+
+        **Nada é apagado:** o User mantém seus times, seus bindings e seus logins, então reativá-lo devolve exatamente o que ele tinha. **Ninguém desativa o próprio User**: a API recusa, para que um administrador da plataforma nunca se tranque para fora.
+
+  - name: user-enable
+    act: people
+    topic: "user enable"
+    status: built
+    issue: 3333
+    message: "Enable a User, with everything it had"
+    accent: "everything it had"
+    terminal:
+      steps:
+        - comment: "Bruno is back"
+          run: "nereus user enable bruno"
+          output: |-
+            ✓ core/users/bruno enabled
+    dependsOn: [user-disable]
+    notes: |-
+      **Enabling gives back the teams and bindings the User kept**, with nothing to grant again. `nereus user list` shows the User `active` again.
+
+      **Both commands take `--dry-run`**, and a User already in the state asked prints `unchanged`.
+    pt:
+      topic: "user enable"
+      message: "Reative um User, com tudo o que ele tinha"
+      accent: "tudo o que ele tinha"
+      notes: |-
+        **Reativar devolve os times e bindings que o User manteve**, sem nada para conceder de novo. `nereus user list` mostra o User `active` de novo.
+
+        **Os dois comandos aceitam `--dry-run`**, e um User que já está no estado pedido imprime `unchanged`.
 
   - name: machine-create
     act: people
