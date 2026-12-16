@@ -193,3 +193,93 @@ reefs:
 **The Nereus API is the Nereid named `core`** (ADR 0002, ADR 0018), and it serves the Reefs `core`, `tenancy` and `teams`. The amendment of 2026-10-30 still holds: every installation applies the tenancy Reef, and core installs no Reef a person did not ask for. What changes is how it reads: the tenancy and teams Reefs are served by the core's Nereid, no longer `Ready` with no Nereid, and `nereus status` lists them under `core`. On the portal's Status screen they have no card of their own: the card of `core` names them (#2416).
 
 *Origin: decided by the owner on 2026-11-28 in the journey #2420, recorded in #2391; raw data in Drive `#pontos/raw/2026-11-28/`.*
+
+## Amendment (2026-12-16): the Profile is the catalog, the Installation holds what this installation adds
+
+**Status of this amendment:** Accepted (2026-12-16).
+
+**A profile is a catalog: the Reefs, Nereids, images and versions of one version of it. The `Profile` holds the catalog applied, written by the chart only. The `Installation` holds what this installation adds, pins and leaves out, written by the CLI only. thetis keeps the merged list and writes it to the `Installation`'s status, each Nereid with its origin** (#3349).
+
+Customising an installation is native: adding the edge Reef with its `cloudflare` Nereid is a normal operation, never a step thetis does not know.
+
+```console
+$ nereus nereid apply cloudflare --reef edge
+Added cloudflare to Installation nereus: thetis installs it with the release (localhost:5111, 0.1.83).
+✓ core/nereids/cloudflare Ready
+
+$ nereus nereid apply triton --reef rooms --set TRITON_ISSUER=https://auth.example.com/realms/nereus
+Added triton to Installation nereus (settings: TRITON_ISSUER): thetis installs it with the release (localhost:5111, 0.1.83).
+✓ core/nereids/triton Ready
+
+$ nereus nereid apply keycloak --image ghcr.io/getnereus/nereus/keycloak-controller@sha256:<digest> --reason "security fix"
+Pinned keycloak in Installation nereus: sha256:1f2e… (the profile: 0.1.83). thetis keeps the pin across releases.
+✓ core/nereids/keycloak Ready
+
+$ nereus profile describe
+internal-developer-platform 0.1.83: 19 reefs, 20 nereids
+Added to this installation: edge (cloudflare), rooms (triton)
+Pinned: keycloak sha256:1f2e… (security fix), since profile 0.1.83
+
+$ make kept-update                          # after a release moved the profile to 0.1.84
+✗ keycloak is pinned since profile 0.1.83 (security fix); the profile is now 0.1.84.
+  fix  keep it: make kept-update KEEP_PINS=1, or drop it: nereus nereid apply keycloak --image profile
+```
+
+With no name, `profile describe` shows this installation: its `Profile` and what the `Installation` adds and pins. With a name, it reads the profile's file, as today. `--reason` has no short form: `-r` is `--reef`'s.
+
+```yaml
+kind: Profile                       # the catalog applied: the chart only
+spec:
+  profile: internal-developer-platform
+  version: 0.1.83                   # the profile's version, the chart's
+  nereids: {registry: localhost:5111, tag: 0.1.83}
+  reefs: [...]                      # unchanged
+---
+kind: Installation                  # exclude and reefs: the CLI only
+spec:
+  id: <uuid>
+  alias: nereus
+  exclude: []                       # x-kubernetes-list-type: set, as the Profile's
+  reefs:                            # x-kubernetes-list-type: map, keyed by name
+    - name: edge
+      nereids: [{name: cloudflare}] # no image: the release's registry and tag
+      mandates: [{name: cloudflare, nereid: cloudflare, default: true, params: {tunnel: nereus, credentialsSecret: edge/cloudflare-tunnel}}]
+    - name: rooms
+      nereids: [{name: triton, settings: {TRITON_ISSUER: https://auth.example.com/realms/nereus}}]
+    - name: authentication
+      nereids:
+        - name: keycloak
+          image: {repository: ghcr.io/getnereus/nereus/keycloak-controller, digest: "sha256:<digest>"}
+          pin: {reason: security fix, since: 0.1.83}
+status:                             # thetis
+  observedGeneration: 3             # the Installation's
+  observedProfileGeneration: 70
+  nereids:
+    - {reef: audit, nereid: apseudes, image: "localhost:5111/apseudes-controller@sha256:…", from: profile internal-developer-platform 0.1.83}
+    - {reef: authentication, nereid: keycloak, image: "ghcr.io/…@sha256:<digest>", from: installation (pinned, overrides profile 0.1.83)}
+    - {reef: edge, nereid: cloudflare, image: "localhost:5111/cloudflare-controller@sha256:…", from: installation}
+  conditions: [{type: Ready, status: "True"}, {type: StalePin, status: "False"}]
+```
+
+- **One writer per field (ADR 0005):** the chart writes the `Profile`. The CLI writes the `Installation`'s `exclude` and `reefs`, and nothing else of a Nereid: `nereid apply` writes the entry and waits, and thetis alone applies the Reef, the Nereid object, its workload and its Mandates. thetis writes `status.nereids` with both observed generations. The chart's template of the `Installation` omits `exclude` and `reefs` when it re-renders the stored spec, so the apiserver holds the split.
+- **`nereid delete`** removes an added Nereid's entry, and thetis deletes the Nereid. It still refuses a Nereid the `Profile` holds (2026-11-08: leave it out with `profile apply --without`) and one the chart installed, `core` and `thetis` (#3357), as `nereid apply` refuses the latter (#3344).
+- **One profile per installation still holds:** the `Installation`'s entries are not a second profile. An entry naming a Nereid of the profile wins, and `status` and `nereus status` say so; `from` is ready for a warning if profiles ever layer.
+- **An added Nereid with no image follows the release:** the chart writes `nereids.registry` and `nereids.tag` into the `Profile`, and thetis fills the image by the convention `<registry>/<nereid>-controller:<tag>`. The chart still chooses where images come from, and `status` records the digest resolved.
+- **`settings`** on any Nereid entry holds its `--set` values. A value is never a secret: a secret is referenced by name, as a Mandate's `params` are.
+- **`exclude` moves to the `Installation`** under #1045 (a kind keeps a field while stored objects use it): thetis reads the union of both fields, `profile apply --without` writes the `Installation`'s and clears the `Profile`'s, and a later release drops the old one.
+
+**The pin, for a security fix or an incident:** `nereid apply <nereid> --image <ref> --reason <text>` pins the image, and the CLI records the profile version as `since`. A pin never expires by time and a release never drops it, since that release may not carry the fix.
+
+When the `Profile`'s version differs from `since`, thetis keeps the pin and sets the condition `StalePin`, and `nereus status` warns. `kept-update` and the CLI's init refuse to go on without `--keep-pins` (`KEEP_PINS=1` for `make kept-update`), and `kept-smoke` fails. `--image profile` drops the pin. thetis and the Nereus API come from the chart and stay outside: their fix goes through Helm values.
+
+**What this replaces in the amendments above:**
+
+- 2026-11-08: `spec.exclude` lives in the `Installation`, and `profile apply --without` writes it there, once the move is done.
+- 2026-11-12: "no convention and no registry override inside thetis" now holds for the `Profile`'s Nereids only; "thetis refuses a spec with a Nereid and no image" holds for the `Profile` only, since an added Nereid follows the release.
+- 2026-11-28: "an Installation the cluster holds keeps its whole spec" reads "…its whole spec but `exclude` and `reefs`", and "the `Profile` keeps the stored `spec.exclude`" holds until the move.
+
+**The steps:** added Nereids, cloudflare first, retiring it from kept-update's stale step (#2676); `settings` and triton, retiring that step whole; `exclude` moved; the pin, which replaces the `spec.images` proposal of #1390.
+
+**Prior art:** OpenShift's `ClusterVersion.spec.overrides` (an override blocks the upgrade until removed), the IstioOperator's global `hub` and `tag` with a `tag` per component, Flux's `Kustomization.spec.images`.
+
+*Origin: decided by the owner on 2026-12-16, in #3349, after the kept cluster broke on 2026-12-15 when Helm and `nereid apply` wrote the same Deployment (#2867); second opinions from Fable folded in.*
