@@ -154,12 +154,22 @@ def test_extend_expiry_counts_the_value_from_the_creation(portal_page):
   sheet = page.locator(".nk-sheet")
   expires = sheet.locator('[name="expires"]')
   expect(expires).to_be_focused()
+  # The chips are New environment's (#3413), with Custom pressed for a value none of them says.
+  expect(sheet.locator(".nk-expiry-presets [data-preset]")).to_have_text(["1h", "4h", "1d", "7d", "Never", "Custom"])
+  expect(sheet.locator('[data-preset="custom"]')).to_have_attribute("aria-pressed", "true")
   # It starts on the end its Nereid wrote: two hours from now (created ten hours ago with 12h).
   expect(sheet.locator(".nk-expiry-read")).to_contain_text("in 2 hours")
   expires.fill("4h")
   # Created ten hours ago: four hours from now is 14h from its creation.
   expect(sheet.locator(".nk-expiry-read")).to_contain_text("in 4 hours")
   expect(sheet.locator(".nk-expiry-read code")).to_have_text("--expires 14h")
+  expect(sheet.locator('[data-preset="4h"]')).to_have_attribute("aria-pressed", "true")
+  # Custom, tapped, is the one chip pressed, as in New environment, and keeps the text to type over.
+  sheet.locator('[data-preset="custom"]').click()
+  expect(sheet.locator('[data-preset="custom"]')).to_have_attribute("aria-pressed", "true")
+  expect(sheet.locator('[data-preset="4h"]')).to_have_attribute("aria-pressed", "false")
+  expect(expires).to_be_focused()
+  expect(expires).to_have_value("4h")
   expect(sheet.locator(".env-yaml")).to_contain_text("  expires: 14h")
   sheet.locator('[data-preset="never"]').click()
   expect(sheet.locator(".nk-expiry-read")).to_contain_text("Never expires")
@@ -170,6 +180,27 @@ def test_extend_expiry_counts_the_value_from_the_creation(portal_page):
   expect(snack(page)).to_contain_text("environments/staging configured")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
   assert sent[-1]["spec"]["expires"] == "20h"
+
+
+def test_an_edit_of_an_environment_with_no_expiry_presses_never_and_sends_none(portal_page):
+  opened, expect = portal_page
+  api = writable()
+  bare = lambda each: {**each, "spec": {key: value for key, value in each["spec"].items() if key != "expires"},
+                       "status": {key: value for key, value in (each.get("status") or {}).items() if key != "expiresAt"}}
+  items = [bare(each) if each["metadata"]["name"] == "staging" else each for each in api[ENV][1]["items"]]
+  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": (200, next(each for each in items if each["metadata"]["name"] == "staging"))}
+  page = opened_on(opened, api=api)
+  page.goto(page.url.split("#")[0] + "#/environments/staging")
+  expect(page.locator("#env-name")).to_have_text("staging")
+  page.locator("#env-more").click()
+  picked(page, "Edit")
+  sheet = page.locator(".nk-sheet")
+  expect(sheet.locator('[data-preset="never"]')).to_have_attribute("aria-pressed", "true")
+  expect(sheet.locator('[aria-pressed="true"]')).to_have_count(1)
+  sheet.locator('[data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("environments/staging configured")
+  sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
+  assert "expires" not in sent[-1]["spec"]
 
 
 def test_nothing_chosen_shows_the_counts_and_a_tap_applies_its_chip(portal_page):

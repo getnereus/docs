@@ -7,6 +7,7 @@ Every command that takes a Workload to an Environment, and says what runs.
 - [`nereus reef apply delivery`](../../specs/cli/reefs/delivery.html#reef-apply) The Reef, then the Nereid that delivers to Kubernetes
 - [`nereus workload deploy hello@dev`](../../specs/cli/reefs/delivery.html#workload-deploy) One command takes a Workload to an Environment
 - [`nereus workload deploy hello`](../../specs/cli/reefs/delivery.html#deploy-refuses) deploy never guesses the target
+- [`nereus workload deploy web@preview`](../../specs/cli/reefs/delivery.html#deploy-outside-reach) deploy goes only where the Environment serves the Workload's Project
 - [`nereus workload deploy hello@dev`](../../specs/cli/reefs/delivery.html#deploy-build) deploy runs what a Build pushed, by its digest
 - [`nereus workload deploy hello-dev`](../../specs/cli/reefs/delivery.html#deploy-update) Every deploy is a new request, even with the same tag
 - [`nereus workload deploy hello@dev`](../../specs/cli/reefs/delivery.html#deploy-dry-run) --dry-run shows the Delivery, with the tag as typed
@@ -64,6 +65,22 @@ nereus workload deploy hello \
 ✗ deploy needs the target. To deploy hello, run:
   # to the dev Environment
   nereus workload deploy hello@dev --image registry.example.com/hello:a1b2c3d
+```
+
+### deploy-outside-reach
+
+preview serves portal and api; web belongs to website.
+
+```bash
+nereus workload deploy web@preview \
+  --image registry.example.com/web:a1b2c3d
+```
+
+``` { .text .output title="output" }
+✗ workload web belongs to project/website, and environment preview serves project/api, project/portal: a sub-project is served only when it is listed itself. To serve project/website there, add {kind: Project, id: website} to its spec.serves and apply it:
+  nereus environment get preview --output yaml > preview.yaml
+  nereus environment apply --from-file preview.yaml
+Nothing was changed.
 ```
 
 ### deploy-build

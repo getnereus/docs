@@ -168,6 +168,37 @@ slides:
       notes: |-
         **O `deploy` aceita o nome único, `hello@dev` ou `hello --environment dev`,** e recusa um `hello` solto mesmo com um só Environment (ADR 0020). Uma recusa lista o que rodar (ADR 0013, ADR 0012).
 
+  - name: deploy-outside-reach
+    act: deploy
+    topic: "workload deploy · outside the reach"
+    status: built
+    issue: 3299
+    message: "deploy goes only where the Environment serves the Workload's Project"
+    accent: "only where"
+    terminal:
+      steps:
+        - comment: "preview serves portal and api; web belongs to website"
+          run: "nereus workload deploy web@preview"
+          options: ["--image registry.example.com/web:a1b2c3d"]
+          output: |-
+            ✗ workload web belongs to project/website, and environment preview serves project/api, project/portal: a sub-project is served only when it is listed itself. To serve project/website there, add {kind: Project, id: website} to its spec.serves and apply it:
+              nereus environment get preview --output yaml > preview.yaml
+              nereus environment apply --from-file preview.yaml
+            Nothing was changed.
+    dependsOn: [workload-deploy]
+    notes: |-
+      **The reach check** (ADR 0041, #3299), on with the feature toggle `environment-serves`: a deploy, or a Delivery created by name, is refused unless the Workload's Project is exactly one the Environment serves, never climbing the tree. A Workload no Project owns is refused too, `NotAProject`. Off, nothing is refused and `nereus delivery list --outside-reach` lists what would be.
+
+      **Deploying asks two rights:** `deploy` on deliveries at the Workload's Project, which the built-in `developer` holds, and `deploy` on environments at the Environment's owner, so the people who deploy need not manage the Environment. Dropping a Project from `spec.serves` while its Deliveries run there is refused, listing them.
+    pt:
+      topic: "workload deploy · fora do alcance"
+      message: "O deploy só vai aonde o Environment atende o Project do Workload"
+      accent: "só vai aonde"
+      notes: |-
+        **A checagem de alcance** (ADR 0041, #3299), ligada pelo feature toggle `environment-serves`: um deploy, ou uma Delivery criada pelo nome, é recusado a não ser que o Project do Workload seja exatamente um dos que o Environment atende, sem subir a árvore. Um Workload que nenhum Project possui também é recusado, `NotAProject`. Desligada, nada é recusado e o `nereus delivery list --outside-reach` lista o que seria.
+
+        **Implantar pede dois direitos:** `deploy` em deliveries no Project do Workload, que o `developer` embutido tem, e `deploy` em environments no dono do Environment, para quem implanta não precisar gerenciar o Environment. Tirar um Project do `spec.serves` enquanto Deliveries dele rodam lá é recusado, listando-as.
+
   - name: deploy-build
     act: deploy
     topic: "workload deploy · a Build"
@@ -365,7 +396,7 @@ slides:
     notes: |-
       **`nereus delivery list` is the one path** (owner, 2026-11-03): `Delivery` is the Reef's default kind, so it is `nereus delivery delivery list`, and `nereus workload` adds no second path to the same table.
 
-      **`--outside-reach` is the dry run of the reach check** (ADR 0041, #3291): only the deliveries whose Workload's Project is not exactly one the Environment serves (its Project owner, or those `spec.serves` lists; none for an Organization's with no `spec.serves`), with the reason. A sub-project of a served Project is outside, and so is a Workload an Organization owns. Nothing is refused: #3299 turns the check on. The list keeps only the deliveries whose Environment and Workload the person may list, and names each Project from the tree the person sees, by its id otherwise.
+      **`--outside-reach` is the dry run of the reach check** (ADR 0041, #3291): only the deliveries whose Workload's Project is not exactly one the Environment serves (its Project owner, or those `spec.serves` lists; none for an Organization's with no `spec.serves`), with the reason. A sub-project of a served Project is outside, and so is a Workload an Organization owns. With the toggle `environment-serves` on, #3299 refuses what it lists; off, nothing is refused. The list keeps only the deliveries whose Environment and Workload the person may list, and names each Project from the tree the person sees, by its id otherwise.
     pt:
       topic: "delivery list"
       message: "O delivery list diz o que foi implantado"
@@ -373,7 +404,7 @@ slides:
       notes: |-
         **O `nereus delivery list` é o único caminho** (owner, 2026-11-03): `Delivery` é o kind padrão do Reef, então ele é `nereus delivery delivery list`, e o `nereus workload` não abre uma segunda porta para a mesma tabela.
 
-        **O `--outside-reach` é o ensaio da checagem de alcance** (ADR 0041, #3291): só as deliveries cujo Project do Workload não é exatamente um dos que o Environment atende (o Project dono, ou os que o `spec.serves` lista; nenhum para um de uma Organization sem `spec.serves`), com o motivo. Um subprojeto de um Project atendido fica fora, e um Workload de uma Organization também. Nada é recusado: a #3299 liga a checagem. A lista mantém só as deliveries cujo Environment e Workload a pessoa pode listar, e nomeia cada Project pela árvore que a pessoa vê, senão pelo id.
+        **O `--outside-reach` é o ensaio da checagem de alcance** (ADR 0041, #3291): só as deliveries cujo Project do Workload não é exatamente um dos que o Environment atende (o Project dono, ou os que o `spec.serves` lista; nenhum para um de uma Organization sem `spec.serves`), com o motivo. Um subprojeto de um Project atendido fica fora, e um Workload de uma Organization também. Com o toggle `environment-serves` ligado, a #3299 recusa o que ela lista; desligado, nada é recusado. A lista mantém só as deliveries cujo Environment e Workload a pessoa pode listar, e nomeia cada Project pela árvore que a pessoa vê, senão pelo id.
 
   - name: delivery-get
     act: read

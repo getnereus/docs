@@ -3280,6 +3280,15 @@ a.nk-card-row-head:hover {
   -webkit-touch-callout: none;
 }
 
+/* While a row is pressed (listrow.js's mark on the page, #3437) nothing on the page is selectable: iOS offers the page's
+   own selection, its "Select | Select All" callout, when the element under the finger has none. */
+:root[data-nk-press],
+:root[data-nk-press] * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .nk-swipe[data-n="1"] {
   --nk-swipe-width: 76px;
 }

@@ -922,14 +922,16 @@ kit.menu(anchor, [
     const when = at.toLocaleString("en-US", sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
     return { min, at, cli, rounded, rel, when: sameDay ? `today at ${when}` : when };
   }
-  const PRESETS = ["30m", "4h", "24h", "3d", "1w", "never"];
+  // The portal's one list of expiry chips (expiry.js, #3413), then Custom.
+  const PRESETS = ["1h", "4h", "1d", "7d", "never", "custom"];
+  const CHIP_MIN = { "1h": 60, "4h": 240, "1d": 1440, "7d": 10080 };
   function expiryHTML(name, value) {
     return `<div class="xp" data-xp>
       <label class="field"><span>Expires in, or on <i class="optional">optional: empty, it stays until deleted</i></span></label>
       <div class="box"><input name="${name}" value="${esc(value || "")}" placeholder="4h, 3d, 2w, 2026-12-31 or never" autocomplete="off" spellcheck="false" aria-describedby="${name}-read">
         <button class="icon-btn clr" type="button" aria-label="Clear" data-clear>${icon("close")}</button></div>
       <div class="read" id="${name}-read" aria-live="polite"></div>
-      <div class="presets">${PRESETS.map(p => `<button type="button" data-p="${p}">${p === "never" ? "Never" : p}</button>`).join("")}</div>
+      <div class="presets">${PRESETS.map(p => `<button type="button" data-p="${p}">${p === "never" ? "Never" : p === "custom" ? "Custom" : p}</button>`).join("")}</div>
       <details><summary>What can I type?</summary><table>
         <tr><td>45m</td><td>minutes, from 10m</td></tr><tr><td>4h · 24h</td><td>hours</td></tr><tr><td>3d</td><td>days</td></tr><tr><td>2w</td><td>weeks, sent as 14d</td></tr>
         <tr><td>1d12h</td><td>mixed, read as 36h</td></tr><tr><td>3 days</td><td>words work too</td></tr>
@@ -939,6 +941,10 @@ kit.menu(anchor, [
   }
   function wireExpiry(root, changed) {
     const input = root.querySelector("input"), read = root.querySelector(".read");
+    let custom = false;
+    // A chip lights by meaning (24h lights 1d); Custom once tapped, and for any other span or a date.
+    const chipOf = (r) => r.never ? "never" : r.error || /^\d{4}-|^tomorrow$/.test(input.value.trim().toLowerCase()) ? "custom"
+      : Object.keys(CHIP_MIN).find(k => CHIP_MIN[k] === r.min) || "custom";
     const show = () => {
       const r = parseExpiry(input.value);
       read.classList.toggle("bad", !!r.error);
@@ -946,12 +952,14 @@ kit.menu(anchor, [
         ? `<span>${esc(r.error)}</span>${r.fix ? `<button type="button" data-p="${esc(r.fix)}">Use ${esc(r.fixText)}</button>` : ""}`
         : r.never ? `<span>Never expires: it stays until someone deletes it.</span>`
         : `<span>Expires <b>${esc(r.when)}</b>, in ${esc(r.rel)}</span><span class="cli">--expires ${esc(r.cli)}${r.rounded ? " (rounded up)" : ""}</span>`;
-      root.querySelectorAll(".presets [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === (input.value.trim().toLowerCase() || "never")));
+      const lit = custom ? "custom" : chipOf(r);
+      root.querySelectorAll(".presets [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === lit));
       changed && changed(r);
     };
     root.addEventListener("click", ev => {
       const p = ev.target.closest("[data-p]");
-      if (p) { input.value = p.dataset.p === "never" ? "" : p.dataset.p; show(); input.focus(); }
+      if (p && p.dataset.p === "custom") { custom = true; show(); input.focus(); input.select(); }
+      else if (p) { custom = false; input.value = p.dataset.p === "never" ? "" : p.dataset.p; show(); input.focus(); }
       if (ev.target.closest("[data-clear]")) { input.value = ""; show(); input.focus(); }
     });
     input.addEventListener("input", show);

@@ -5891,7 +5891,7 @@ team-lead: 8 rules
 REEF            KINDS          VERBS
 environment     environments   list,get,create,apply,delete
 build           builds         list,get,create,apply,delete
-delivery        deliveries     list,get,create,apply,delete
+delivery        deliveries     list,get,create,apply,delete,deploy
 release         releases       list,get,create,apply,delete
 tenancy         projects       list,get
 teams           teams,members  list,get
@@ -6691,6 +6691,7 @@ Every command that takes a Workload to an Environment, and says what runs.
 - [`nereus reef apply delivery`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#reef-apply) The Reef, then the Nereid that delivers to Kubernetes
 - [`nereus workload deploy hello@dev`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#workload-deploy) One command takes a Workload to an Environment
 - [`nereus workload deploy hello`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#deploy-refuses) deploy never guesses the target
+- [`nereus workload deploy web@preview`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#deploy-outside-reach) deploy goes only where the Environment serves the Workload's Project
 - [`nereus workload deploy hello@dev`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#deploy-build) deploy runs what a Build pushed, by its digest
 - [`nereus workload deploy hello-dev`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#deploy-update) Every deploy is a new request, even with the same tag
 - [`nereus workload deploy hello@dev`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#deploy-dry-run) --dry-run shows the Delivery, with the tag as typed
@@ -6748,6 +6749,22 @@ nereus workload deploy hello \
 ✗ deploy needs the target. To deploy hello, run:
   # to the dev Environment
   nereus workload deploy hello@dev --image registry.example.com/hello:a1b2c3d
+```
+
+### deploy-outside-reach
+
+preview serves portal and api; web belongs to website.
+
+```bash
+nereus workload deploy web@preview \
+  --image registry.example.com/web:a1b2c3d
+```
+
+``` { .text .output title="output" }
+✗ workload web belongs to project/website, and environment preview serves project/api, project/portal: a sub-project is served only when it is listed itself. To serve project/website there, add {kind: Project, id: website} to its spec.serves and apply it:
+  nereus environment get preview --output yaml > preview.yaml
+  nereus environment apply --from-file preview.yaml
+Nothing was changed.
 ```
 
 ### deploy-build
@@ -11634,6 +11651,8 @@ The Nereus API and the Nereids read their feature toggles from the ConfigMap `ne
 Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-events`, `environment-serves` (an Environment that serves several Projects, ADR 0041, [#3291](https://github.com/getnereus/nereus/issues/3291)), `handover-actor-v2`, `nats-metrics` and `nereid-applied-events` (a Nereid's `applied` audit event, read by nereid-sdk, [#2509](https://github.com/getnereus/nereus/issues/2509)).
 
 `environment-serves` guards only writes: while it is off, the API refuses a create or an apply whose `spec.serves` names Projects. The CLI relays that refusal for `nereus environment create` with `--project` given more than once.
+
+On, it also turns on the reach check (ADR 0041, [#3299](https://github.com/getnereus/nereus/issues/3299)): a deploy outside the Projects an Environment serves is refused, and so is dropping a Project its Deliveries still use. `nereus delivery list --outside-reach` lists what it would refuse.
 
 On the kubeconfig, before sign-in, the CLI reads the same key itself.
 

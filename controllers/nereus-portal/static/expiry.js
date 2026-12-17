@@ -15,8 +15,24 @@ const UNIT = {
 const MOST = 9999;
 const SHAPE = "Write a span such as 30m, 4h, 3d or 2w, or a date such as 2026-12-31.";
 
-// The presets under the field, and the table behind "What can I type?" (each example, then what it means).
-export const PRESETS = ["30m", "4h", "24h", "3d", "1w", "never"];
+// The expiry chips (#3413): one list for New environment, Edit Environment and the invitation, each ending on its own
+// limit (an Environment may never expire, an invitation lives 30 days at most); Custom follows each.
+const SPANS = ["1h", "4h", "1d", "7d"];
+export const EXPIRY_CHIPS = [...SPANS, "never"];
+export const INVITE_CHIPS = [...SPANS, "30d"];
+
+// The chip a typed value lights, by its meaning (24h lights 1d, 1w lights 7d, none lights Never): "custom" for any other
+// span, a date (its time left changes by the minute) or what is not a span.
+const DATED = /^(\d{4})-|^tomorrow$/;
+export function chipOf(text) {
+  const typed = String(text ?? "").trim().toLowerCase();
+  const read = fromNow(typed, new Date(0));
+  if (read.never) return "never";
+  if (read.error || read.rounded || DATED.test(typed)) return "custom";
+  return SPANS.find((chip) => minutesIn(chip) === read.minutes) || "custom";
+}
+
+// The table behind "What can I type?" (each example, then what it means).
 export const TYPED = [
   ["45m", "minutes"],
   ["4h · 24h", "hours"],
@@ -144,7 +160,7 @@ export function expiryRead(read) {
 }
 
 // The expiry field (#3200), for the Edit and Extend expiry sheets and #3201's dialog: the kit's field, the line that says
-// the value back (with the fix in one tap), the presets and "What can I type?". since: the Environment's creation, for an
+// the value back (with the fix in one tap), the chips (EXPIRY_CHIPS and Custom, #3413) and "What can I type?". since: the Environment's creation, for an
 // edit (the value sent counts from it). Returns the element and read(), what the text means now. A preset or the fix
 // fills the input and sends an input event, so a sheet draws its command again.
 export function expiryField(doc, { value = "", since = null, field } = {}) {
@@ -158,12 +174,12 @@ export function expiryField(doc, { value = "", since = null, field } = {}) {
   line.setAttribute("aria-live", "polite");
   const presets = doc.createElement("span");
   presets.className = "nk-expiry-presets";
-  for (const preset of PRESETS) {
+  for (const preset of [...EXPIRY_CHIPS, "custom"]) {
     const button = doc.createElement("button");
     button.type = "button";
     button.className = "nk-chip";
     button.dataset.preset = preset;
-    button.textContent = preset === "never" ? "Never" : preset;
+    button.textContent = preset === "never" ? "Never" : preset === "custom" ? "Custom" : preset;
     presets.append(button);
   }
   const help = doc.createElement("details");
@@ -205,17 +221,29 @@ export function expiryField(doc, { value = "", since = null, field } = {}) {
       parts.push(fix);
     }
     line.replaceChildren(...parts);
-    const typed = input.value.trim().toLowerCase() || "never";
+    // Custom is pressed once tapped, until a chip is, and for a value no chip means, as in New environment.
+    const chosen = custom ? "custom" : chipOf(input.value);
     for (const button of presets.children) {
-      button.setAttribute("aria-pressed", String(button.dataset.preset === typed));
+      button.setAttribute("aria-pressed", String(button.dataset.preset === chosen));
     }
   };
-  // A click on a preset or on the fix lands on the label, which would focus the input: only the button acts.
+  let custom = false;
+  // A click on a preset or on the fix lands on the label, which would focus the input: only the button acts. Custom keeps
+  // the text and selects it, to type over.
   box.addEventListener("click", (event) => {
     const preset = event.target.closest("[data-preset]");
     const fix = event.target.closest("[data-fix]");
+    if (preset && preset.dataset.preset === "custom") {
+      event.preventDefault();
+      custom = true;
+      draw();
+      input.focus();
+      input.select();
+      return;
+    }
     if (preset || fix) {
       event.preventDefault();
+      custom = false;
       fill(preset ? (preset.dataset.preset === "never" ? "" : preset.dataset.preset) : fix.dataset.fix);
     }
   });
@@ -224,9 +252,8 @@ export function expiryField(doc, { value = "", since = null, field } = {}) {
   return { element: box, read };
 }
 
-// New environment's Expiry (#3296): the chips, and Custom's field. Custom takes one number of 1 to 9999 and m, h, d or w;
-// weeks go as days, since --expires takes m, h or d. label: what the person chose, as the track and the review say it.
-export const EXPIRY_CHIPS = ["1h", "4h", "1d", "7d", "never"];
+// New environment's Expiry (#3296): EXPIRY_CHIPS, and Custom's field. Custom takes one number of 1 to 9999 and m, h, d or
+// w; weeks go as days, since --expires takes m, h or d. label: what the person chose, as the track and the review say it.
 const CUSTOM_UNITS = { m: "minute", h: "hour", d: "day", w: "week" };
 const CUSTOM_SHAPE = "Write a number and a unit, such as 90m, 3h, 2d or 2w.";
 

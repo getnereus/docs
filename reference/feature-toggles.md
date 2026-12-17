@@ -8,6 +8,8 @@ Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-
 
 `environment-serves` guards only writes: while it is off, the API refuses a create or an apply whose `spec.serves` names Projects. The CLI relays that refusal for `nereus environment create` with `--project` given more than once.
 
+On, it also turns on the reach check (ADR 0041, [#3299](https://github.com/getnereus/nereus/issues/3299)): a deploy outside the Projects an Environment serves is refused, and so is dropping a Project its Deliveries still use. `nereus delivery list --outside-reach` lists what it would refuse.
+
 On the kubeconfig, before sign-in, the CLI reads the same key itself.
 
 Reads stay on: `nereus environment list` shows the `SERVES` column whatever its value.

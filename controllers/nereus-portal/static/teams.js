@@ -31,6 +31,7 @@
 //
 // The pure part runs in node (test_teams.mjs); teamsScreen draws the section. Every text through textContent.
 
+import { INVITE_CHIPS } from "./expiry.js";
 import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, linkOf, messageOf, shareOrCopy } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, swipeList, swipeRow } from "./listrow.js";
@@ -635,8 +636,8 @@ export function peopleOf(teams, reads) {
 // ---- The Add dialog's rules.
 
 // The link's expiry (`nereus invitation create --invitation-expires`): numbers with m, h or d (the CLI's s too), more than
-// nothing, at most 30 days. No Never: an invitation always expires.
-export const INVITE_CHIPS = ["1h", "4h", "1d", "7d", "30d"];
+// nothing, at most 30 days. No Never: an invitation always expires. Its chips are expiry.js's one list (#3413).
+export { INVITE_CHIPS };
 export const INVITE_DEFAULT = "7d";
 const SPAN = /^(\d+[smhd])+$/;
 const SECONDS = { s: 1, m: 60, h: 3600, d: 86400 };

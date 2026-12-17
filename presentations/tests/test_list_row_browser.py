@@ -185,3 +185,134 @@ def test_the_nds_page_shows_the_row_closed_and_chosen_and_swipes_on_a_phone(nds_
     expect(gallery.locator("iframe")).to_have_count(4)
     browser.close()
     assert errors == []
+
+
+# What iOS needs to raise no "Select | Select All" callout on a long press (#3437): nothing under the finger is
+# selectable, the text children included; while the press is held the page around it is not either (iOS offers the
+# page's own selection when the element under the finger has none); the selection a press would start, its context
+# menu and the touchend after the press opened the menu all have their default prevented, so no callout and no click.
+GUARD = """([x, y]) => {
+  const at = document.elementFromPoint(x, y);
+  const unselectable = (each) => {
+    const style = getComputedStyle(each);
+    return style.userSelect === "none" && style.webkitUserSelect === "none";
+  };
+  const cancelled = (type) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    at.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  return {
+    at: at.className,
+    text: [at, ...at.querySelectorAll("*")].every(unselectable),
+    row: [...at.closest(".nk-swipe").querySelectorAll("*")].every(unselectable),
+    page: unselectable(document.documentElement) && unselectable(document.body),
+    selectstart: cancelled("selectstart"),
+  };
+}"""
+
+
+def long_press_guards(page, expect, selector, name):
+  text = page.locator(f"{selector} {name}")
+  box = text.bounding_box()
+  point = [box["x"] + 4, box["y"] + box["height"] / 2]
+  # Before the press the page keeps its own selection; the element the press lands on is the row's text.
+  before = page.evaluate(GUARD, point)
+  assert before["at"] == name.lstrip(".")
+  assert before["text"] and before["row"]
+  assert not before["page"]
+  page.mouse.move(*point)
+  page.mouse.down()
+  held = page.evaluate(GUARD, point)
+  assert held == {"at": name.lstrip("."), "text": True, "row": True, "page": True, "selectstart": True}
+  expect(page.locator(".nk-menu .nk-menu-item").first).to_be_visible()
+  # The touchend (and the context menu iOS may send) after the press opened the menu are cancelled.
+  cancelled = page.evaluate("""([x, y]) => ["touchend", "contextmenu"].map((type) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    document.elementFromPoint(x, y).closest(".nk-swipe, body").dispatchEvent(event);
+    return event.defaultPrevented;
+  })""", point)
+  page.mouse.up()
+  assert cancelled == [True, True]
+  # Let go, the page's text is selectable again.
+  page.wait_for_function("() => getComputedStyle(document.body).userSelect !== 'none'")
+
+
+def test_a_long_press_raises_no_selection_or_callout_in_the_teams_list(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE, route="#/teams/invitations")
+  long_press_guards(page, expect, FIRST, ".nk-pane-row-name")
+
+
+def test_a_long_press_raises_no_selection_or_callout_on_the_nds_page(nds_url):
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  with sync_api.sync_playwright() as playwright:
+    browser = teams.org.baseline.navigation.chromium(playwright)
+    page = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    page.goto(f"{nds_url}?theme=light")
+    long_press_guards(page, sync_api.expect, '.nk-swipe[data-key="checkout"]', ".nk-pane-row-name")
+    browser.close()
+
+
+def middle(page, selector):
+  box = page.locator(selector).bounding_box()
+  return [box["x"] + 60, box["y"] + box["height"] / 2]
+
+
+def fire(page, selector, script):
+  return page.evaluate(f"(at) => {{ const target = document.querySelector(at); {script} }}", selector)
+
+
+def test_a_cancelled_press_the_scroll_s_path_leaves_the_page_selectable_again(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE, route="#/teams/invitations")
+  html = page.locator("html")
+  for cancel in [
+    "target.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true }));",
+    "target.dispatchEvent(new Event('touchcancel', { bubbles: true }));",
+  ]:
+    page.mouse.move(*middle(page, FIRST))
+    page.mouse.down()
+    expect(html).to_have_attribute("data-nk-press", "")
+    fire(page, FIRST, cancel)
+    expect(html).not_to_have_attribute("data-nk-press", "")
+    page.wait_for_function("() => getComputedStyle(document.body).userSelect !== 'none'")
+    page.mouse.up()
+    # The press was cancelled, so its release is a tap that opens the item: back to the list.
+    page.evaluate("location.hash = '#/teams/invitations'")
+    expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
+
+
+def test_a_second_finger_s_release_keeps_the_mark_and_a_stray_mark_heals_on_the_next_release(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE, route="#/teams/invitations")
+  html = page.locator("html")
+  page.mouse.move(*middle(page, FIRST))
+  page.mouse.down()
+  fire(page, FIRST, "target.dispatchEvent(new PointerEvent('pointerup', { pointerId: 99, isPrimary: false, bubbles: true }));")
+  expect(html).to_have_attribute("data-nk-press", "")
+  page.mouse.up()
+  expect(html).not_to_have_attribute("data-nk-press", "")
+  # A mark left with no press (its release lost) goes at the next release anywhere.
+  page.evaluate("() => document.documentElement.setAttribute('data-nk-press', '')")
+  fire(page, "#teams-filter", "target.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, bubbles: true }));")
+  expect(html).not_to_have_attribute("data-nk-press", "")
+
+
+def test_after_a_long_press_a_tap_on_a_menu_item_runs_it_and_the_next_presses_guard_the_same(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, PHONE, route="#/teams/invitations")
+  long_press_guards(page, expect, FIRST, ".nk-pane-row-name")
+  # The press's own touchend was cancelled above; the tap on an item is not.
+  item = '.nk-menu .nk-menu-item[data-id="resend"]'
+  assert not fire(page, item, "const event = new Event('touchend', { bubbles: true, cancelable: true }); target.dispatchEvent(event); return event.defaultPrevented;")
+  page.locator(item).click()
+  expect(page.locator(".nk-snack")).to_be_visible()
+  assert len(stand.sent("PUT", "/v1/authentication/invitations/inv-1ab2cd")) == 1
+  # A second row, then the first again after its press was let go: the same guards.
+  long_press_guards(page, expect, SECOND, ".nk-pane-row-name")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-menu")).to_have_count(0)
+  long_press_guards(page, expect, FIRST, ".nk-pane-row-name")

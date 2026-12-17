@@ -3514,6 +3514,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#deploy-outside-reach" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        deploy-outside-reach
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#deploy-build" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8197,6 +8208,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#deploy-outside-reach" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        deploy-outside-reach
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#deploy-build" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8354,6 +8376,8 @@
   One command takes a Workload to an Environment</li>
 <li><a href="../../../specs/cli/reefs/delivery.html#deploy-refuses"><code>nereus workload deploy hello</code></a><br>
   deploy never guesses the target</li>
+<li><a href="../../../specs/cli/reefs/delivery.html#deploy-outside-reach"><code>nereus workload deploy web@preview</code></a><br>
+  deploy goes only where the Environment serves the Workload's Project</li>
 <li><a href="../../../specs/cli/reefs/delivery.html#deploy-build"><code>nereus workload deploy hello@dev</code></a><br>
   deploy runs what a Build pushed, by its digest</li>
 <li><a href="../../../specs/cli/reefs/delivery.html#deploy-update"><code>nereus workload deploy hello-dev</code></a><br>
@@ -8404,6 +8428,16 @@ Next steps:
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ deploy needs the target. To deploy hello, run:
   # to the dev Environment
   nereus workload deploy hello@dev --image registry.example.com/hello:a1b2c3d
+</code></pre></div>
+<h3 id="deploy-outside-reach">deploy-outside-reach<a class="headerlink" href="#deploy-outside-reach" title="Permanent link">&para;</a></h3>
+<p>preview serves portal and api; web belongs to website.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>workload<span class="w"> </span>deploy<span class="w"> </span>web@preview<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--image<span class="w"> </span>registry.example.com/web:a1b2c3d
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ workload web belongs to project/website, and environment preview serves project/api, project/portal: a sub-project is served only when it is listed itself. To serve project/website there, add {kind: Project, id: website} to its spec.serves and apply it:
+  nereus environment get preview --output yaml &gt; preview.yaml
+  nereus environment apply --from-file preview.yaml
+Nothing was changed.
 </code></pre></div>
 <h3 id="deploy-build">deploy-build<a class="headerlink" href="#deploy-build" title="Permanent link">&para;</a></h3>
 <p>The image of a Build that succeeded, never a tag that may move.</p>

@@ -195,7 +195,7 @@ team-lead: 8 rules
 REEF            KINDS          VERBS
 environment     environments   list,get,create,apply,delete
 build           builds         list,get,create,apply,delete
-delivery        deliveries     list,get,create,apply,delete
+delivery        deliveries     list,get,create,apply,delete,deploy
 release         releases       list,get,create,apply,delete
 tenancy         projects       list,get
 teams           teams,members  list,get

@@ -8279,6 +8279,10 @@
 <td>A scene whose log matches a known flaky step of <code>scripts/checks/flaky</code> runs once more, one line per flake, each tracked by its issue, the list only shrinking without the owner's word (<a href="https://github.com/getnereus/nereus/issues/3140">#3140</a>)</td>
 <td>The fix of each flake, which drops its line: <a href="https://github.com/getnereus/nereus/issues/3074">#3074</a>, <a href="https://github.com/getnereus/nereus/issues/348">#348</a>, <a href="https://github.com/getnereus/nereus/issues/3161">#3161</a></td>
 </tr>
+<tr>
+<td>Deploying into an Environment asks <code>deploy</code> on environments at the Environment's owner node, which only a binding there with that verb gives (no built-in role holds it but the administrators'), and the reach check and its refusals wait for the feature toggle <code>environment-serves</code> (<a href="https://github.com/getnereus/nereus/issues/3299">#3299</a>, ADR 0041 slice 1)</td>
+<td>The <code>environment-deployer</code> role bound on the Environment itself, written for the served Projects' teams (<a href="https://github.com/getnereus/nereus/issues/3300">#3300</a>), and the toggle switched on</td>
+</tr>
 </tbody>
 </table>
 

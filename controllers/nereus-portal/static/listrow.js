@@ -18,6 +18,9 @@ export const HINT_KEY = "nereus.listRow.hint";
 export const FACTS_KEY = "nereus.listRow.facts";
 
 const SLOP = 10;
+// The page's mark while a row is pressed (#3437): kit.css makes the whole page unselectable under it, since iOS offers the
+// page's own selection ("Select | Select All") when the element under the finger has none.
+export const PRESSING = "data-nk-press";
 const PHONE = "(max-width: 599px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const SVG = "http://www.w3.org/2000/svg";
@@ -153,6 +156,7 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
   const doc = container.ownerDocument;
   const view = doc.defaultView;
   let drag = null;
+  let pressed = false;
   let ate = false;
   let ateTimer = 0;
   let hinted;
@@ -187,6 +191,8 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
       own.run(picked, row);
     }
   };
+  const root = doc.documentElement;
+  const release = () => root.removeAttribute(PRESSING);
   container.addEventListener("pointerdown", (event) => {
     // A second finger while one drags or presses is not a gesture of its own.
     if (drag && !ownPointer(drag, event.pointerId) && event.isPrimary === false) {
@@ -196,16 +202,19 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
       view.clearTimeout(drag.press);
     }
     ate = false;
+    pressed = false;
     drag = null;
     const box = event.target.closest(".nk-swipe");
     if (!box || event.target.closest(".nk-swipe-acts") || (event.pointerType === "mouse" && event.button !== 0)) {
       return;
     }
+    root.setAttribute(PRESSING, "");
     drag = {
       id: event.pointerId, box, x: event.clientX, y: event.clientY, dx: 0, on: false, was: box.hasAttribute("data-open"), width: ACTION_WIDTH * Number(box.dataset.n),
       press: view.setTimeout(() => {
         if (drag && drag.box === box && !drag.on) {
           drag = null;
+          pressed = true;
           swallow();
           actions(box);
         }
@@ -235,6 +244,11 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
     drag.box.style.setProperty("--nk-pull", `${pullOf(dx, drag.width, drag.was)}px`);
   });
   const end = (event) => {
+    // The press's own pointer lets the page go, never a second finger; with no press held any release does, so a mark
+    // whose release was lost heals at the next one.
+    if (!drag || ownPointer(drag, event.pointerId)) {
+      release();
+    }
     if (!ownPointer(drag, event.pointerId)) {
       return;
     }
@@ -252,6 +266,20 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
   };
   view.addEventListener("pointerup", end);
   view.addEventListener("pointercancel", end);
+  // While a row is pressed nothing starts a selection; the touchend of a press that opened the menu is cancelled, so
+  // iOS shows no callout and sends no click.
+  doc.addEventListener("selectstart", (event) => {
+    if (root.hasAttribute(PRESSING)) {
+      event.preventDefault();
+    }
+  });
+  container.addEventListener("touchend", (event) => {
+    if (pressed) {
+      pressed = false;
+      event.preventDefault();
+    }
+  });
+  container.addEventListener("touchcancel", release);
   // The click that ends a swipe or a long press is not the row's; a tap on an open row closes it.
   container.addEventListener("click", (event) => {
     const box = event.target.closest(".nk-swipe");
