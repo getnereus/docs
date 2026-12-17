@@ -1,0 +1,44 @@
+# Every action the official mockup draws, with its issue or the owner's decision to leave it out, checked by
+# scripts/checks/nds-check (#3407). An action is fab:<label> for each fab(...) call and dialog:<kind> for each dialog its
+# dialog() draws, action:<act> for each action of a row, button or stub, soon:<label> for each button marked soon (the
+# header of scripts/checks/nds-check says how each is found). Each line under actions: is issue: <number> or decision: "<why>, owner, <YYYY-MM-DD>"; an action
+# with neither goes under missing:, and fails make checks until its issue is opened or the owner decides.
+# Seeded by hand on 2026-12-17 against the issues, open and closed.
+mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
+actions:
+  fab:Add member: {issue: 3411}
+  fab:New Project: {issue: 3434}
+  fab:New environment: {issue: 3296}
+  fab:New organization: {issue: 3327}
+  fab:New sub-project: {issue: 3434}
+  fab:New team: {issue: 3417}
+  fab:New user: {issue: 3419}
+  action:bindDelete: {issue: 3418}
+  action:envDelete: {issue: 3154}
+  action:lead: {issue: 3293}
+  action:newBinding: {issue: 3418}
+  action:newEnvFor: {issue: 3326}
+  action:openEdit: {issue: 3154}
+  action:openTeam: {issue: 3417}
+  action:removeMember: {issue: 2889}
+  action:resend: {issue: 2892}
+  action:revoke: {issue: 2892}
+  action:uProfile: {issue: 3419}
+  action:unlead: {issue: 3293}
+  action:userDelete: {issue: 3419}
+  action:userState: {issue: 3419}
+  soon:Language: {issue: 789}
+  soon:Settings: {issue: 2951}
+  dialog:add: {issue: 3411}
+  dialog:bindDelete: {issue: 3418}
+  dialog:editEnv: {issue: 3154}
+  dialog:editTeam: {issue: 3417}
+  dialog:newEnv: {issue: 3296}
+  dialog:newTeam: {issue: 3417}
+  dialog:newUser: {issue: 3419}
+  dialog:removeMember: {issue: 2889}
+  dialog:revokeInvite: {issue: 2892}
+  dialog:uProfile: {issue: 3419}
+  dialog:uTeams: {issue: 3419}
+  dialog:userDelete: {issue: 3419}
+missing: []

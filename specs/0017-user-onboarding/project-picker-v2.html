@@ -1407,14 +1407,14 @@ function envsScreen() {
   const shown = all.filter((e) => by(e) && (!q || e.name.includes(q)));
   const chosen = S.sel === false ? null : ENVS.find((e) => e.name === S.sel && all.includes(e)) || shown[0] || all[0];
   const w = listWide();
-  const menu = (e) => kebab(e.name, [["openEdit", "Edit"], ["copyName", "Copy name"], ["envDelete", "Delete"]]);
+  const menu = (e) => kebab(e.name, [["openEdit", "Edit"], ["envDelete", "Delete"]]);
   const attrs = (e) => `tabindex="0" role="button" data-act="pickEnv" data-id="${e.name}" aria-current="${e === chosen && marks()}"`;
   const row = (e) => { const r = runOf(e); return w
     ? `<div class="r w envc" ${attrs(e)}>${itile("cloud")}<span class="r-name">${e.name}</span><span class="cell" title="${e.owner.join(", ")}">${servesWords(e)}</span><span class="cell">${e.expires === "Never" ? "Never" : "in " + e.expires}</span><span>${state(e)}</span>${menu(e)}</div>`
     : `<div class="r envr" ${attrs(e)}>${itile("cloud")}<span class="r-name">${e.name}</span>${state(e)}${menu(e)}<span class="r-meta">${ownerWords(e)} · ${plural(r.work.length, "workload")} · nodes ${r.nodes.join("/")} · ${e.mandate} · ${expWords(e.expires)}${e.owner.length > 1 ? " · " + plural(e.owner.length, "Project") : ""}</span></div>`; };
   const att = all.filter((e) => e.phase === "Needs attention").length, ready = all.filter((e) => e.phase === "Ready").length;
   const words = `${ready} ready${att ? ` · ${att} needs attention` : ""} · ${S.proj ? "that name " + scopePath() : "of getnereus"} · checked 05:37 PM`;
-  const sum = `<span class="dot${att ? " warn" : ""}"></span><b>${att ? "Attention" : "All good"}</b><span class="grow" title="${esc(words)}">${words}</span><button class="ia sm" data-act="soon" data-id="Refresh" aria-label="Refresh" title="Refresh">${ic("refresh")}</button>`;
+  const sum = `<span class="dot${att ? " warn" : ""}"></span><b>${att ? "Attention" : "All good"}</b><span class="grow" title="${esc(words)}">${words}</span>`;
   const chips = STATUS_CHIPS.map(([k, l, f]) => `<button class="chip" data-act="estat" data-id="${k}" aria-pressed="${S.estat === k}"><span>${l}</span><small>${all.filter(f).length}</small></button>`).join("");
   const head = listHead(sum, "eq", "Filter environments", subsChip() + chips + groupChip("envs") + sortChip("envs"));
   const cols = w ? `<div class="cols envc" role="row"><span></span>${colHead("envs", "name")}${colHead("envs", "serves")}${colHead("envs", "expires")}${colHead("envs", "status")}<span></span></div>` : "";
@@ -1468,7 +1468,7 @@ function envItem(e) {
   const r = runOf(e), exp = e.expires === "Never" ? "Never" : "in " + e.expires;
   const head = itemHead({
     tile: itile("cloud", "lg"), title: e.name, after: state(e), line: ownerWords(e),
-    acts: `<button class="ia hide-sm" data-act="copyName" data-id="${e.name}" aria-label="Copy name" title="Copy name">${ic("copy")}</button>` + iconAct("openEdit", e.name, "edit", "Edit") + termIcon([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name) + kebab(`head:${e.name}`, [["openEdit", "Edit"], ["copyName", "Copy name"], ["envDelete", "Delete"]], e.name),
+    acts: iconAct("openEdit", e.name, "edit", "Edit") + termIcon([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name) + kebab(`head:${e.name}`, [["openEdit", "Edit"], ["envDelete", "Delete"]], e.name),
     facts: [["Nereid", e.mandate], ["Kubernetes", r.k8s], ["Nodes ready", r.nodes.join("/")], ["Workloads", r.work.length], ["Supported until", r.until], ["Expires", exp], ["Serves", plural(e.owner.length, "Project")]]
   });
   const notice = r.newest !== r.k8s ? `<div class="notice">↑ Kubernetes ${r.newest} available · ${r.k8s} supported until ${r.until}</div>` : "";
@@ -2768,7 +2768,6 @@ function doAct(e) {
     case "uorgMenu": uorgMenu = !uorgMenu; groupMenu = sortMenu = rowMenu = null; break;
     case "uorg": S.uorg = id; uorgMenu = false; break;
     case "servesAll": if (S.servesAll.has(id)) S.servesAll.delete(id); else S.servesAll.add(id); break;
-    case "copyName": rowMenu = null; if (navigator.clipboard) navigator.clipboard.writeText(id).catch(() => {}); snack(`${id} copied`); break;
     case "rowMenu": rowMenu = rowMenu === id ? null : id; groupMenu = sortMenu = null; break;
     case "lead": { const [t, h] = teamOf(id); t.lead = h; rowMenu = null; snack(`${h} is now the lead of ${t.name}`); break; }
     case "unlead": { const [t, h] = teamOf(id); t.lead = null; rowMenu = null; snack(`${h} is no longer the lead of ${t.name}`); break; }
