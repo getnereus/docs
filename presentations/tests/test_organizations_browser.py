@@ -1,17 +1,19 @@
-"""The Organization and Project screens (#2892, spec 0017 "The PWA, phone and desktop", "Removing and leaving") in the real
-portal (index.html, app.js, organizations.js, kit.css, app.css) on a stand-in API: the Organizations destination from
-/v1/me with its tabs Projects, Teams and Admin access (#3259), the Organization's tree of Projects (folding, Collapse all,
-the filter that keeps the ancestors dimmed, Sort, the list's edge and the detail folded away, kept on the device), a
-Project's detail (the Environments that serve it exactly, its sub-projects, New environment with it chosen, its URL kept
-by a reload, one pane under 748 px), the Organization's own teams, a Project's teams with each team's members and
-pending invitations, and every action end to end with the body the CLI sends: New Project, Invite, Resend, Revoke,
-Remove and Leave, a confirmation cancelled, a refusal shown in the API's words with nothing changed, the last
-administrator's, the actions shown only to who may take them (failing closed), and the in-flight guards. Screenshot
-baselines (#2706) at 390 x 844 and 1440 x 900: the Organization (light and dark, a screen on the Split), the Project with
-members and invitations, a confirmation and a refusal (light); at 1280 x 800 (#2894), the narrowest desktop, the
-Organization, the Project and the bar's context, with the keyboard's path (light); the bar's context (#3292) and its panel
-open, a bottom sheet on a phone and a popover on a desktop (light and dark). NEREUS_UPDATE_BASELINES=1 writes them again
-(docs/agent/decks.md). Skips when there is no browser."""
+"""The Organizations screen (#2892, #3259, #3327; spec 0017 "The PWA, phone and desktop") in the real portal (index.html,
+app.js, organizations.js, kit.css, app.css) on a stand-in API: the list of the person's Organizations from /v1/me, each
+with the person's role and its counts, and its item (Open first and filled, its command, no link cards); New organization
+only to who may create one (can-i at the instance, ADR 0040, failing closed); Open making the Organization's Projects,
+Teams, Environments and Admin access the screen's tabs with their counts, the bar's context the Organization alone; the
+opened Organization's tree of Projects (folding, Collapse all, the filter that keeps the ancestors dimmed, Sort, the
+list's edge and the detail folded away, kept on the device), a Project's and a team's item (the Projects screen's, #3326),
+each Open leading to its own screen and back returning to the tab and item it came from, its URL kept by a reload, one
+pane under 748 px; and New Project end to end with the body the CLI sends, shown only to who may (failing closed). The
+bar's context (#3292) on the Projects screen. Screenshot baselines (#2706) at 390 x 844 and 1440 x 900: the list
+(organizations-list, light and dark, a screen on the Split), an opened Organization's Project (organizations-project,
+light) and its Teams tab (organizations-opened, light); at 1280 x 800 (#2894), the narrowest desktop, the opened
+Organization and the bar's context, with the keyboard's path (light); the bar's context and its panel open, a bottom
+sheet on a phone and a popover on a desktop (light and dark). NEREUS_UPDATE_BASELINES=1 writes them again
+(docs/agent/decks.md). Skips when there is no browser. test_teams_browser.py and test_projects_browser.py reuse this
+stand."""
 import copy
 import http.server
 import json
@@ -45,7 +47,7 @@ ORG, OTHER = "org-4p7k3m9q2x", "org-9z8y7x6w5v"
 PAY, CHECKOUT = "prj-3n6r9t2v5x", "prj-7h2k4m6p8r"
 ADMINS, PAYMENTS, ONCALL, CHECKOUT_TEAM = "team-aaaaaaaaaa", "team-bbbbbbbbbb", "team-cccccccccc", "team-dddddddddd"
 ME = {"sub": "u3", "name": "Dora Lima", "email": "dora@example.com", "user": "dora-lima", "groups": ["nereus-users"], "organizations": [
-  {"id": ORG, "name": "example", "teams": [{"id": ADMINS, "name": "administrators"}, {"id": PAYMENTS, "name": "payments"}]},
+  {"id": ORG, "name": "example", "teams": [{"id": ADMINS, "name": "administrators", "owner": {"kind": "Organization", "id": ORG}}, {"id": PAYMENTS, "name": "payments", "owner": {"kind": "Project", "id": PAY}}]},
 ]}
 PROJECTS = [
   {"metadata": {"name": PAY}, "spec": {"name": "payments", "parent": {"kind": "Organization", "id": ORG}}},
@@ -201,6 +203,12 @@ class Stand:
       self.teams.append({"metadata": {"name": team}, "spec": {"name": body["name"], "owner": {"kind": "Project", "id": made}}})
       self.members[team] = [member(team, "dora-lima", "tech-lead")]
       return 200, {"result": "created", "id": made, "object": {}, "steps": []}
+    if (method, path) == ("POST", "/v1/tenancy/organizations"):
+      made, team = "org-6d6d6d6d6d", "team-gggggggggg"
+      self.teams.append({"metadata": {"name": team}, "spec": {"name": "administrators", "owner": {"kind": "Organization", "id": made}}})
+      self.members[team] = [member(team, "dora-lima")]
+      self.me = {**self.me, "organizations": [*self.me["organizations"], {"id": made, "name": body["name"], "teams": [{"id": team, "name": "administrators", "owner": {"kind": "Organization", "id": made}}]}]}
+      return 200, {"result": "created", "id": made, "object": {}, "steps": []}
     if (method, path) == ("POST", "/v1/authentication/invitations"):
       name = f"inv-new{len(self.invitations)}"
       self.invitations.append({"metadata": {"name": name}, "spec": {**body["spec"], "expiresAt": "2026-12-19T12:00:00Z"}})
@@ -255,25 +263,35 @@ STAND_INS = """(share) => {
 }"""
 
 
-def opened_on(opened, stand, size, route="#/organizations", scheme="light", share=False):
+# The person's Organization opened (#3327): its Projects tab.
+OPENED = f"#/organizations/open/{ORG}"
+
+
+def opened_on(opened, stand, size, route=OPENED, scheme="light", share=False):
   page = opened(stand, size, scheme, NOW, route)
   page.locator("#organizations:not([hidden]) #org-split:not([data-loading])").wait_for()
-  page.locator("#org-rows [data-kind]:not([data-kind=placeholder])").first.wait_for(state="attached")
+  page.locator("#org-rows [data-kind]:not([data-kind=placeholder]), #org-rows .nk-pane-none, #org-admins:not([hidden])").first.wait_for(state="attached")
   page.evaluate(STAND_INS, share)
   return page
 
 
-def team_ready(page, team):
-  page.locator(f'.org-team[data-team="{team}"]').wait_for()
+def context_on(opened, stand, size, scheme="light"):
+  """The bar's context (#3292) on the Projects screen (#3326): on the Organizations screen the bar names the Organization
+  alone (#3327)."""
+  page = opened(stand, size, scheme, NOW, "#/projects")
+  page.locator("#projects:not([hidden]) #projects-split:not([data-loading])").wait_for()
+  page.locator("#projects-rows [data-kind]:not([data-kind=placeholder]), #projects-rows .nk-pane-none").first.wait_for(state="attached")
+  return page
+
+
+def item_ready(page, name):
+  """The item is drawn: its name, then its Open (an Organization's, a Project's or a team's)."""
+  page.locator("#org-name", has_text=name).wait_for()
+  page.locator('#org-one [data-role^="open"]').first.wait_for()
 
 
 def name(step, size, scheme="light"):
   return baseline.split_name(f"organizations-{step}", size, scheme)
-
-
-def row_menu(page, row, entry):
-  row.locator(".org-more").click()
-  page.locator(".nk-menu .nk-menu-item", has_text=entry).click()
 
 
 def still(page):
@@ -282,61 +300,209 @@ def still(page):
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", [PHONE, DESK])
-def test_the_organization_lists_its_own_projects_and_teams_beside_the_chosen_project(still_page, size, scheme):
+def test_the_list_names_each_organization_the_person_s_role_and_its_counts_beside_the_chosen_one(still_page, size, scheme):
+  """#3327: one tab, Organizations; a row per Organization of /v1/me, the person's role and its counts; the item its counts,
+  Open first and filled, its command and one line, no link cards; the bar names the Organization alone."""
   opened, expect = still_page
-  stand = org_stand()
-  page = opened_on(opened, stand, size, scheme=scheme)
-  # The destination opens the person's Organization, from /v1/me.
-  assert page.url.endswith(f"#/organizations/{ORG}")
+  stand = org_stand(me=BOTH)
+  page = opened_on(opened, stand, size, route="#/organizations")
+  assert page.url.endswith("#/organizations")
   expect(page.locator('#tabs [data-tab="organizations"]')).to_have_attribute("aria-current", "page")
-  expect(page.locator("#org-title")).to_have_text("example")
-  names = page.locator("#org-rows .nk-pane-row-name").all_text_contents()
-  # The Projects tab (#3259): this Organization's tree of Projects only; its own teams are on the Teams tab.
-  assert names == TREE
-  assert {"verb": "create", "reef": "tenancy", "kinds": "projects", "owner": {"kind": "organization", "id": ORG}} in stand.sent("POST", "/v1/authorization/can-i")
+  expect(page.locator("#reef-tabs [data-own]")).to_have_count(1)
+  expect(page.locator('#reef-tabs [data-own="organizations"]')).to_be_visible()
+  rows = page.locator("#org-rows [data-kind=organization]")
+  expect(rows.locator(".nk-pane-row-name")).to_have_text(["examplecurrent", "other"])
+  expect(page.locator(f'#org-rows [data-id="{ORG}"] .nk-pane-row-meta')).to_have_text("you are administrator · 5 Projects · 4 teams · 5 Environments")
+  expect(page.locator(f'#org-rows [data-id="{OTHER}"] .nk-pane-row-meta')).to_have_text("you are member · 1 Project · 1 team · 0 Environments")
+  # The bar's context is the Organization alone: nothing here depends on the active Project.
+  expect(page.locator("#context-crumb .context-part")).to_have_count(1)
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("example")
+  # No FAB: can-i at the instance says no (the stand's default), and the screen asked it as the CLI does.
+  assert {"verb": "create", "reef": "tenancy", "kinds": "organizations"} in stand.sent("POST", "/v1/authorization/can-i")
+  expect(page.locator("#shell-fab-zone")).to_be_hidden()
   if size == DESK:
-    # Side by side, the first Project chosen: its teams beside the chosen team's members and invitations.
-    team_ready(page, CHECKOUT_TEAM)
-    expect(page.locator("#org-name")).to_have_text("checkout")
-    pick, panel = page.locator(".org-team-pick").bounding_box(), page.locator(".org-team").bounding_box()
-    assert pick["x"] + pick["width"] <= panel["x"]
+    item_ready(page, "example")
+    expect(page.locator("#org-item-line")).to_have_text("Organization · you are administrator")
+    expect(page.locator("#org-facts dt")).to_have_text(["Projects", "Teams", "Environments"])
+    expect(page.locator("#org-facts dd")).to_have_text(["5", "4", "5"])
+    expect(page.locator("#org-one .projects-actions [data-role]")).to_have_count(1)
+    expect(page.locator('#org-one [data-role="open-org"]')).to_have_attribute("data-variant", "filled")
+    expect(page.locator("#org-main .projects-rule")).to_have_text("Open example to see its Projects, its Teams, its Environments and its Admin access, each in a tab.")
+    expect(page.locator("#org-main .nk-term")).to_contain_text("nereus organization get example")
+    expect(page.locator("#org-main .nk-card")).to_have_count(0)
   else:
     assert page.locator("#org-one").is_hidden() or page.locator("#org-split").get_attribute("data-pane") == "list"
+  assert "example.com" not in page.locator("#organizations").inner_text()
   baseline.assert_no_overflow(page)
   still(page)
   baseline.matches(page, name("list", size, scheme))
 
 
 @pytest.mark.parametrize("size", [PHONE, DESK])
-def test_a_project_shows_its_teams_their_members_and_pending_invitations_never_an_email(still_page, size):
+def test_new_organization_shows_only_to_who_may_create_one_and_opens_the_one_made(still_page, size):
+  """ADR 0040: can-i create tenancy/organizations at the instance; the body `nereus org create` sends; the new one chosen."""
   opened, expect = still_page
   stand = org_stand()
-  page = opened_on(opened, stand, size, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  expect(page.locator("#org-name")).to_have_text("payments")
-  expect(page.locator(".org-team-pick [data-team]")).to_have_count(2)
-  # Members by User name and position, the person marked; an ended access marked Expired.
-  members = page.locator(".org-members [data-member]")
-  expect(members).to_have_count(3)
-  assert [row.locator(".nk-row-title").inner_text() for row in members.all()] == ["bruno", "carla", "dora-lima"]
-  expect(page.locator(f'[data-member="{PAYMENTS}.dora-lima"] .nk-row-line')).to_have_text("tech-lead · you")
-  expect(page.locator(f'[data-member="{PAYMENTS}.carla"] .nk-state')).to_have_text("Expired")
-  # This team's invitations not accepted: pending and expired; the accepted one and the other team's are not here.
-  rows = page.locator(".org-invitations [data-invitation]")
-  assert [row.get_attribute("data-invitation") for row in rows.all()] == ["inv-1ab2cd", "inv-7qk2m4"]
-  expect(page.locator('[data-invitation="inv-7qk2m4"] .nk-state')).to_have_text("Expired")
+  stand.can[("organizations", None)] = (200, {"allowed": True})
+  page = opened_on(opened, stand, size, route="#/organizations")
+  expect(page.locator("#shell-fab-label")).to_have_text("New organization")
+  page.locator("#shell-fab").click()
+  sheet = page.locator(".nk-sheet")
+  expect(sheet.locator(".nk-sheet-title")).to_have_text("New organization")
+  sheet.locator('input[name="name"]').fill("acme")
+  expect(sheet.locator(".nk-term")).to_contain_text("nereus org create acme")
+  sheet.locator('[data-act="ok"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg="#/organizations/organizations/org-6d6d6d6d6d")
+  assert stand.sent("POST", "/v1/tenancy/organizations") == [{"name": "acme", "spec": {}}]
+  expect(page.locator("#org-rows [data-kind=organization] .nk-pane-row-name")).to_have_text(["examplecurrent", "acme"])
+  item_ready(page, "acme")
+  # Opened, on an opened Organization's tabs, the FAB is New Project's own, never New organization.
+  page.locator('#org-one [data-role="open-org"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg="#/organizations/open/org-6d6d6d6d6d")
+  expect(page.locator("#org-rows .nk-pane-none")).to_have_text("No Project yet.")
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_open_makes_the_organization_s_tabs_and_back_returns_to_the_list_with_it_chosen(still_page, size):
+  """#3327: Projects · 5, Teams · 4, Environments · 5 and Admin access; the title its name with the back arrow and
+  "Organization"; back returns to the list, the Organization chosen and its Open focused."""
+  opened, expect = still_page
+  stand = org_stand(me=BOTH)
+  page = opened_on(opened, stand, size, route=f"#/organizations/organizations/{ORG}")
+  item_ready(page, "example")
+  page.locator('#org-one [data-role="open-org"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=OPENED)
+  expect(page.locator("#app-title")).to_have_text("example")
+  expect(page.locator("#app-subtitle")).to_have_text("Organization")
+  expect(page.locator("#app-back")).to_be_visible()
+  expect(page.locator("#app-back")).to_be_focused()
+  attributes = page.locator("#reef-tabs [data-own]")
+  expect(attributes).to_have_count(4)
+  for at, (tab, count) in enumerate([("projects", "5"), ("teams", "4"), ("environments", "5"), ("admins", None)]):
+    expect(attributes.nth(at)).to_have_attribute("data-own", tab)
+    if count:
+      expect(attributes.nth(at).locator(".tab-count")).to_have_text(count)
+  # The bar names the opened Organization alone, the current one now.
+  expect(page.locator("#context-crumb .context-part")).to_have_count(1)
+  expect(page.locator("#org-rows [data-kind=project] .nk-pane-row-name")).to_have_text(TREE)
+  # The Environments tab: its own and its Projects', never another Organization's.
+  page.locator('#reef-tabs [data-own="environments"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/environments")
+  expect(page.locator("#org-rows [data-kind=environment] .nk-pane-row-name")).to_have_text(["api-dev", "checkout-dev", "org-wide", "pay-dev", "shared-qa"])
+  # Admin access: an empty state until #3294, no list.
+  page.locator('#reef-tabs [data-own="admins"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/admin-access")
+  expect(page.locator("#org-admins")).to_be_visible()
+  expect(page.locator("#org-admins .nk-empty-title")).to_have_text("Admin access")
+  page.locator("#app-back").click()
+  page.wait_for_function("(want) => window.location.hash === want", arg="#/organizations/organizations/" + ORG)
+  if size == DESK:
+    expect(page.locator('#org-one [data-role="open-org"]')).to_be_focused()
+    expect(page.locator("#app-back")).to_be_hidden()
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_a_project_and_a_team_open_on_their_screens_and_back_returns_to_the_tab_and_item(still_page, size):
+  """#3327: the opened Organization's rows and items are the Projects screen's: a Project's counts, Open first and
+  filled, its command; a team's lead and members, Open. Each Open goes to its own screen; its back arrow returns here."""
+  opened, expect = still_page
+  stand = org_stand()
+  page = opened_on(opened, stand, size, route=f"{OPENED}/projects/{PAY}")
+  item_ready(page, "payments")
+  expect(page.locator("#org-item-line")).to_have_text("Project of example")
+  expect(page.locator("#org-facts dd")).to_have_text(["2", "2", "3"])
+  expect(page.locator('#org-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
+  expect(page.locator("#org-main .nk-term")).to_contain_text("nereus project get payments")
+  expect(page.locator("#org-main .nk-card")).to_have_count(0)
   assert "example.com" not in page.locator("#organizations").inner_text()
-  # Only the team's own reads: never the instance's Members nor its Users.
-  assert not any(at.startswith(("/v1/teams/members", "/v1/core/users")) for method, at, _ in stand.requests if method == "GET")
-  # Another team of the Project: its own members and invitations.
-  page.locator(f'.org-team-pick [data-team="{ONCALL}"]').click()
-  team_ready(page, ONCALL)
-  assert [row.get_attribute("data-invitation") for row in page.locator(".org-invitations [data-invitation]").all()] == ["inv-3oc4ll"]
-  page.locator(f'.org-team-pick [data-team="{PAYMENTS}"]').click()
-  team_ready(page, PAYMENTS)
   baseline.assert_no_overflow(page)
   still(page)
   baseline.matches(page, name("project", size))
+  page.locator('#org-one [data-role="open"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/open/{PAY}")
+  expect(page.locator('#tabs [data-tab="projects"]')).to_have_attribute("aria-current", "page")
+  expect(page.locator("#app-title")).to_have_text("payments")
+  page.locator("#app-back").click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/projects/{PAY}")
+  expect(page.locator('#tabs [data-tab="organizations"]')).to_have_attribute("aria-current", "page")
+  item_ready(page, "payments")
+  # Back here, the item's Open takes the focus again (#3327).
+  expect(page.locator(f'#org-one [data-role="open"][data-project="{PAY}"]')).to_be_focused()
+  # The Teams tab: every team of the Organization, its own and its Projects', each with where it is, its lead and members.
+  page.locator('#reef-tabs [data-own="teams"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/teams")
+  expect(page.locator("#org-rows [data-kind=team] .nk-pane-row-name")).to_have_text(["administrators", "checkout", "payments", "payments-oncall"])
+  expect(page.locator(f'#org-rows [data-id="{PAYMENTS}"] .nk-pane-row-meta')).to_have_text("payments · Lead dora-lima · 3 members")
+  expect(page.locator(f'#org-rows [data-id="{ADMINS}"] .nk-pane-row-meta')).to_have_text("example · No lead · 1 member")
+  page.locator(f'#org-rows [data-id="{ONCALL}"]').click()
+  item_ready(page, "payments-oncall")
+  expect(page.locator("#org-item-line")).to_have_text("Team of payments")
+  if size == PHONE:
+    baseline.assert_no_overflow(page)
+    still(page)
+    baseline.matches(page, name("opened", size))
+  page.locator('#org-one [data-role="open-team"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/teams/open/{ONCALL}")
+  expect(page.locator('#tabs [data-tab="teams"]')).to_have_attribute("aria-current", "page")
+  page.locator("#app-back").click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/teams/{ONCALL}")
+  item_ready(page, "payments-oncall")
+  expect(page.locator(f'#org-one [data-role="open-team"][data-team="{ONCALL}"]')).to_be_focused()
+
+
+def test_a_step_back_kept_for_one_project_or_team_never_leads_another_back(still_page):
+  """#3327: a Project and a team opened from an Organization, left by the browser's back; another opened later by its
+  link returns to its own screen's list, never to the Organization's old hash."""
+  opened, expect = still_page
+  stand = org_stand()
+  page = opened_on(opened, stand, DESK, route=f"{OPENED}/projects/{PAY}")
+  item_ready(page, "payments")
+  page.locator('#org-one [data-role="open"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/open/{PAY}")
+  page.go_back()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/projects/{PAY}")
+  page.evaluate("(hash) => { window.location.hash = hash; }", f"#/projects/open/{CHECKOUT}")
+  expect(page.locator("#app-title")).to_have_text("checkout")
+  page.locator("#app-back").click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/projects/{CHECKOUT}")
+  page.evaluate("(hash) => { window.location.hash = hash; }", f"{OPENED}/teams/{ONCALL}")
+  item_ready(page, "payments-oncall")
+  page.locator('#org-one [data-role="open-team"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/teams/open/{ONCALL}")
+  page.go_back()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/teams/{ONCALL}")
+  page.evaluate("(hash) => { window.location.hash = hash; }", f"#/teams/open/{PAYMENTS}")
+  expect(page.locator("#app-title")).to_have_text("payments")
+  page.locator("#app-back").click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/teams/teams/{PAYMENTS}")
+
+
+def test_with_no_environment_reef_an_organization_opened_on_its_environments_lands_on_its_projects(still_page):
+  """#3327: an instance that serves no Environments has no Environments tab to land on."""
+  opened, expect = still_page
+  stand = org_stand()
+  stand.reads["/v1/environment/environments"] = (404, {"error": {"code": "ReefMissing", "message": "no environment Reef"}})
+  page = opened(stand, DESK, "light", NOW, f"{OPENED}/environments")
+  # The Projects tab is the opened Organization's own address, with no tab in it.
+  page.wait_for_function("(want) => window.location.hash === want", arg=OPENED)
+  expect(page.locator('#reef-tabs [data-own="projects"]')).to_have_attribute("aria-selected", "true")
+  expect(page.locator('#reef-tabs [data-own="environments"]')).to_have_count(0)
+
+
+@pytest.mark.parametrize("route", [f"#/organizations/open/org-gone000000/teams", "#/organizations/open/constructor"])
+def test_an_organization_the_person_is_not_in_shows_a_snack_and_lands_on_the_list(still_page, route):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(me=BOTH), DESK, route=route)
+  page.wait_for_function("() => window.location.hash === '#/organizations'")
+  expect(page.locator(".nk-snack")).to_contain_text("No Organization")
+  expect(page.locator("#org-rows [data-kind=organization]")).to_have_count(2)
+
+
+def test_the_routes_of_3259_open_the_organization_on_the_same_tab_and_item(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, org_stand(), DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/projects/{PAY}")
+  item_ready(page, "payments")
 
 
 def in_pane(stop, box):
@@ -344,18 +510,18 @@ def in_pane(stop, box):
 
 
 def test_on_the_narrowest_desktop_the_list_sits_beside_the_project_and_the_keyboard_reads_the_list_first(still_page):
-  """#2894: at 1280 px the Organization's Projects and teams beside the chosen Project; Tab goes through the bar, then every
-  control of the list, then the Project's, each focus visible and on screen."""
+  """#2894: at 1280 px an opened Organization's Projects beside the chosen Project; Tab goes through the bar, then every
+  control of the list, then the Project's (its Open first), each focus visible and on screen."""
   opened, expect = still_page
   page = opened_on(opened, Stand(), NARROW_DESK)
-  team_ready(page, CHECKOUT_TEAM)
+  item_ready(page, "checkout")
   expect(page.locator("#org-split")).to_have_attribute("data-panes", "two")
   listed, one = page.locator("#org-list").bounding_box(), page.locator("#org-one").bounding_box()
   assert listed["x"] + listed["width"] <= one["x"] and one["x"] + one["width"] <= NARROW_DESK[0]
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
   # The screen's tabs (#3259), the list's head (refresh, the filter), its rows, the edge, then the Project's.
-  baseline.keys_in_order(stops, "jump-open", "org-refresh", "org-filter", "button kind=project", "org-edge", "org-hide", "org-close", f"button team={CHECKOUT_TEAM}")
+  baseline.keys_in_order(stops, "jump-open", "org-refresh", "org-filter", "button kind=project", "org-edge", "button role=open", "org-hide", "org-close")
   # The list's controls, then the Project's: no stop of the list after the first of the item.
   panes = ["list" if in_pane(stop, listed) else "one" for stop in stops if in_pane(stop, listed) or in_pane(stop, one)]
   assert panes == sorted(panes), panes
@@ -364,41 +530,15 @@ def test_on_the_narrowest_desktop_the_list_sits_beside_the_project_and_the_keybo
   baseline.matches(page, name("list", NARROW_DESK))
 
 
-def test_on_the_narrowest_desktop_a_project_s_teams_sit_beside_members_and_invitations_and_the_keyboard_reads_them_in_order(still_page):
-  """#2894: at 1280 px the Project's teams beside the chosen team's members and pending invitations; Tab goes through the
-  teams, then the members' menus, then the invitations', each focus visible."""
-  opened, expect = still_page
-  page = opened_on(opened, Stand(), NARROW_DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  pick, members, invitations = (page.locator(selector).bounding_box() for selector in (".org-team-pick", ".org-members", ".org-invitations"))
-  assert pick["x"] + pick["width"] <= members["x"] and pick["x"] + pick["width"] <= invitations["x"]
-  assert members["x"] + members["width"] <= NARROW_DESK[0]
-  stops = baseline.tabbed(page)
-  baseline.assert_focus_shows(stops)
-  baseline.keys_in_order(stops, f"button team={PAYMENTS}", f"button team={ONCALL}")
-  chips = [index for index, stop in enumerate(stops) if stop["key"].startswith("button team=")]
-  inside = lambda box: [index for index, stop in enumerate(stops) if in_pane(stop, box)]
-  assert inside(members) and inside(invitations)
-  assert max(chips) < min(inside(members)) and max(inside(members)) < min(inside(invitations))
-  baseline.assert_no_overflow(page)
-  still(page)
-  baseline.matches(page, name("project", NARROW_DESK))
-
-
 def test_on_a_phone_a_tap_opens_the_project_and_the_back_arrow_the_list(still_page):
   opened, expect = still_page
   stand = Stand()
   page = opened_on(opened, stand, PHONE)
   page.locator(f'#org-rows [data-id="{PAY}"]').click()
-  team_ready(page, PAYMENTS)
+  item_ready(page, "payments")
   expect(page.locator("#org-split")).to_have_attribute("data-pane", "item")
   page.locator("#app-back").click()
   expect(page.locator("#org-split")).to_have_attribute("data-pane", "list")
-  # An Organization's own team, on the Teams tab (#3259): the same panel.
-  page.locator('#reef-tabs [data-own="teams"]').click()
-  page.locator(f'#org-rows [data-id="{ADMINS}"]').click()
-  team_ready(page, ADMINS)
-  expect(page.locator("#org-name")).to_have_text("administrators")
 
 
 def test_on_a_phone_the_back_arrow_gives_the_list_back_while_the_reefs_screens_are_still_being_read(still_page):
@@ -415,202 +555,14 @@ def test_on_a_phone_the_back_arrow_gives_the_list_back_while_the_reefs_screens_a
   release.set()
 
 
-def test_invite_sends_the_clis_body_and_shows_the_link_once_with_its_qr_code_on_a_desktop(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  page.locator("#shell-fab").click()
-  page.locator('#shell-fab-items [data-id="invite"]').click()
-  sheet = page.locator(".nk-sheet")
-  # The e-mail first (#3313), typed as one, and sent as spec.email.
-  email = sheet.locator("input").first
-  expect(email).to_have_attribute("name", "email")
-  expect(email).to_have_attribute("type", "email")
-  expect(email).to_have_attribute("autocomplete", "off")
-  email.fill("dana@example.com")
-  sheet.locator('input[name="position"]').fill("developer")
-  expect(sheet.locator(".nk-term")).to_contain_text(f"nereus invitation create --team {PAYMENTS} --email dana@example.com --position developer")
-  sheet.locator('[data-act="ok"]').click()
-  link = f"https://portal.example.com/invitations/accept#{TOKENS[0]}"
-  expect(page.locator(".org-link-text")).to_have_text(link)
-  assert stand.sent("POST", "/v1/authentication/invitations") == [{"spec": {"team": PAYMENTS, "email": "dana@example.com", "position": "developer"}}]
-  # Never shown whole once sent.
-  expect(page.locator("#organizations")).not_to_contain_text("dana@example.com")
-  # The lists read again: the new one is pending.
-  expect(page.locator(".org-invitations [data-invitation]")).to_have_count(3)
-  qr = page.locator(".org-link .org-qr")
-  expect(qr).to_be_visible()
-  assert qr.get_attribute("src").startswith("data:image/svg+xml,")
-  page.locator('.org-link [data-role="copy"]').click()
-  until(page, "() => window.__copied.length === 1")
-  assert page.evaluate("window.__copied") == [link]
-  # The token only in the link's fragment: never in the page's address nor in a request's path.
-  assert TOKENS[0] not in page.url and all(TOKENS[0] not in at for _, at, _ in stand.requests)
-
-
-def test_an_administrators_invite_refused_for_its_open_link_shows_the_apis_message(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  message = "an invitation into the administrators team of an Organization needs --domain or --access-expires: an open link there would make anyone who opens it an administrator. Add one, such as --domain example.com"
-  stand.answers[("POST", "/v1/authentication/invitations")] = (400, {"error": {"code": "Invalid", "message": message}})
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/teams/{ADMINS}")
-  team_ready(page, ADMINS)
-  # On the Teams tab (#3259) Invite is the one action: New Project belongs to the Projects tab.
-  expect(page.locator("#shell-fab-label")).to_have_text("Invite")
-  page.locator("#shell-fab").click()
-  sheet = page.locator(".nk-sheet")
-  expect(sheet.locator(".nk-notice")).to_have_text("An administrators team needs a domain or an access that expires.")
-  sheet.locator('input[name="position"]').fill("developer")
-  sheet.locator('[data-act="ok"]').click()
-  # A 400 keeps the sheet's place: it opens again with what was typed and the API's message in it, none in the panel.
-  expect(page.locator(".nk-sheet .org-refusal")).to_have_text(message)
-  expect(page.locator('.nk-sheet input[name="position"]')).to_have_value("developer")
-  assert page.locator(".org-notice").count() == 0 and page.locator(".org-link").count() == 0
-  # With a domain, it goes.
-  del stand.answers[("POST", "/v1/authentication/invitations")]
-  page.locator('.nk-sheet input[name="domain"]').fill("example.com")
-  page.locator('.nk-sheet [data-act="ok"]').click()
-  expect(page.locator(".org-link")).to_have_count(1)
-  assert stand.sent("POST", "/v1/authentication/invitations")[-1] == {"spec": {"team": ADMINS, "position": "developer", "domain": "example.com"}}
-  assert page.locator(".org-notice").count() == 0 and page.locator(".nk-sheet").count() == 0
-  # A link is dismissed from the screen: gone from the page and from its memory.
-  page.locator('.org-link [data-role="dismiss"]').click()
-  expect(page.locator(".org-link")).to_have_count(0)
-  expect(page.locator(".org-links")).to_have_count(0)
-
-
-def test_resend_makes_a_new_link_for_an_expired_invitation(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  page = opened_on(opened, stand, PHONE, route=f"#/organizations/{ORG}/projects/{PAY}", share=True)
-  team_ready(page, PAYMENTS)
-  row_menu(page, page.locator('[data-invitation="inv-7qk2m4"]'), "Resend")
-  link = f"https://portal.example.com/invitations/accept#{TOKENS[0]}"
-  expect(page.locator(".org-link-text")).to_have_text(link)
-  assert stand.sent("PUT", "/v1/authentication/invitations/inv-7qk2m4") == [{"spec": {}}]
-  expect(page.locator('[data-invitation="inv-7qk2m4"] .nk-state')).to_have_text("Pending")
-  expect(page.locator(".nk-snack-text")).to_have_text("New link made: the old one no longer works")
-  page.locator(".nk-snack-close").click()
-  page.locator('.org-link [data-role="share"]').click()
-  until(page, "() => window.__shared.length === 1")
-  assert page.evaluate("window.__shared")[0]["url"] == link
-
-
-@pytest.mark.parametrize("size", [PHONE, DESK])
-def test_revoke_asks_first_a_cancel_changes_nothing_and_a_yes_deletes_it(still_page, size):
-  opened, expect = still_page
-  stand = Stand()
-  page = opened_on(opened, stand, size, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  row_menu(page, page.locator('[data-invitation="inv-1ab2cd"]'), "Revoke")
-  dialog = page.locator(".nk-dialog")
-  expect(dialog.locator(".nk-dialog-title")).to_have_text("Revoke inv-1ab2cd?")
-  expect(dialog.locator(".nk-term")).to_contain_text("nereus invitation delete inv-1ab2cd")
-  still(page)
-  baseline.matches(page, name("confirm", size))
-  dialog.locator('[data-act="cancel"]').click()
-  expect(dialog).to_have_count(0)
-  assert stand.sent("DELETE", "/v1/authentication/invitations/inv-1ab2cd") == []
-  reads = len(stand.got("/v1/authentication/invitations"))
-  row_menu(page, page.locator('[data-invitation="inv-1ab2cd"]'), "Revoke")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator('[data-invitation="inv-1ab2cd"]')).to_have_count(0)
-  assert len(stand.sent("DELETE", "/v1/authentication/invitations/inv-1ab2cd")) == 1
-  assert len(stand.got("/v1/authentication/invitations")) > reads
-
-
-@pytest.mark.parametrize("refusal", [FORBIDDEN, (409, {"error": {"code": "Refused", "message": "teams/members/team-bbbbbbbbbb.bruno: refused. Nothing was changed."}})])
-def test_a_refused_remove_shows_the_apis_message_and_keeps_the_member(still_page, refusal):
-  opened, expect = still_page
-  stand = Stand()
-  stand.answers[("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")] = refusal
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  row_menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove")
-  expect(page.locator(".nk-dialog-title")).to_have_text("Remove bruno?")
-  expect(page.locator(".nk-dialog .nk-term")).to_contain_text(f"nereus teams member delete bruno --team {PAYMENTS}")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator(".org-notice")).to_have_text(refusal[1]["error"]["message"])
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"]')).to_have_count(1)
-  # Then the API allows it: the member goes once the lists are read again.
-  del stand.answers[("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")]
-  row_menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"]')).to_have_count(0)
-  assert page.locator(".org-notice").count() == 0
-  assert len(stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")) == 2
-
-
-@pytest.mark.parametrize("size", [PHONE, DESK])
-def test_the_last_administrator_who_leaves_is_refused_in_the_apis_words(still_page, size):
-  opened, expect = still_page
-  stand = Stand()
-  stand.answers[("DELETE", f"/v1/teams/teams/{ADMINS}/membership")] = LAST
-  page = opened_on(opened, stand, size, route=f"#/organizations/{ORG}/teams/{ADMINS}")
-  team_ready(page, ADMINS)
-  row_menu(page, page.locator(f'[data-member="{ADMINS}.dora-lima"]'), "Leave")
-  expect(page.locator(".nk-dialog .nk-term")).to_contain_text(f"nereus teams leave {ADMINS}")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator(".org-notice")).to_contain_text("dora-lima is the last administrator of organization/example")
-  expect(page.locator(f'[data-member="{ADMINS}.dora-lima"]')).to_have_count(1)
-  assert stand.sent("DELETE", f"/v1/teams/teams/{ADMINS}/membership") == [None]
-  baseline.assert_no_overflow(page)
-  still(page)
-  baseline.matches(page, name("refusal", size))
-
-
-def test_leave_from_a_team_one_does_not_lead_needs_no_can_i_and_reads_the_lists_again(still_page):
-  opened, expect = still_page
-  stand = Stand(can={})
-  stand.members[ONCALL].append(member(ONCALL, "dora-lima"))
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}/{ONCALL}")
-  team_ready(page, ONCALL)
-  # Not its lead, no administrator: no action on anyone else, no Invite; Leave on the person's own Member.
-  assert page.locator(f'[data-member="{ONCALL}.bruno"] .org-more').count() == 0
-  assert page.locator('[data-invitation="inv-3oc4ll"] .org-more').count() == 0
-  assert page.locator("#shell-fab-zone").is_hidden()
-  row_menu(page, page.locator(f'[data-member="{ONCALL}.dora-lima"]'), "Leave")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator(f'[data-member="{ONCALL}.dora-lima"]')).to_have_count(0)
-  assert stand.sent("DELETE", f"/v1/teams/teams/{ONCALL}/membership") == [None]
-
-
-@pytest.mark.parametrize("can", [
-  (200, {"allowed": True, "bindings": [{"name": "payments-team-lead", "role": "team-lead"}]}),
-  (200, {"allowed": True}),
-  (503, {"error": {"code": "Unavailable", "message": "the authorization reef is down"}}),
-])
-def test_the_actions_hide_on_any_other_answer_of_can_i_failing_closed(still_page, can):
-  opened, expect = still_page
-  stand = Stand(can={("members", PAY): can, ("projects", ORG): can})
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}/{ONCALL}")
-  team_ready(page, ONCALL)
-  assert page.locator(".org-team .org-more").count() == 0
-  # Neither Invite nor New Project (that one needs allowed: true alone, which a refusal or a 503 is not).
-  if can[0] != 200:
-    assert page.locator("#shell-fab-zone").is_hidden()
-  else:
-    expect(page.locator("#shell-fab-label")).to_have_text("New Project")
-
-
-def test_the_tech_lead_manages_the_team_without_any_role(still_page):
-  opened, expect = still_page
-  stand = Stand(can={})
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .org-more')).to_have_count(1)
-  expect(page.locator('[data-invitation="inv-1ab2cd"] .org-more')).to_have_count(1)
-  expect(page.locator("#shell-fab-label")).to_have_text("Invite")
-
-
 def test_new_project_sends_the_clis_body_and_opens_it_once_the_list_is_read_again(still_page):
   opened, expect = still_page
   stand = Stand()
   page = opened_on(opened, stand, DESK)
-  team_ready(page, CHECKOUT_TEAM)
+  item_ready(page, "checkout")
+  # One action: the extended FAB, New Project, acts at once (#3293 moved the team's actions to the Teams screen).
+  expect(page.locator("#shell-fab-label")).to_have_text("New Project")
   page.locator("#shell-fab").click()
-  page.locator('#shell-fab-items [data-id="project"]').click()
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("Bad Name")
   sheet.locator('[data-act="ok"]').click()
@@ -621,32 +573,15 @@ def test_new_project_sends_the_clis_body_and_opens_it_once_the_list_is_read_agai
   sheet.locator('[data-act="ok"]').click()
   expect(page.locator("#org-name")).to_have_text("ledger")
   assert stand.sent("POST", "/v1/tenancy/projects") == [{"name": "ledger", "spec": {"parent": {"kind": "Organization", "id": ORG}}}]
-  assert page.url.endswith(f"#/organizations/{ORG}/projects/prj-5c5c5c5c5c")
+  assert page.url.endswith(f"{OPENED}/projects/prj-5c5c5c5c5c")
 
 
 def test_no_new_project_when_can_i_says_no(still_page):
   opened, expect = still_page
   stand = Stand(can={("projects", ORG): (200, {"allowed": False})})
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/teams/{ADMINS}")
-  team_ready(page, ADMINS)
+  page = opened_on(opened, stand, DESK, route=f"{OPENED}/projects/{PAY}")
+  item_ready(page, "payments")
   assert page.locator("#shell-fab-zone").is_hidden()
-
-
-def test_a_remove_in_flight_makes_one_call_and_its_menu_waits(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  release = stand.hold("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  row_menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .org-more')).to_be_disabled()
-  page.locator(f'[data-member="{PAYMENTS}.bruno"] .org-more').click(force=True)
-  page.wait_for_timeout(300)
-  assert page.locator(".nk-menu").count() == 0
-  assert len(stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")) == 1
-  release.set()
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"]')).to_have_count(0)
 
 
 def test_with_no_organization_in_me_there_is_no_destination(still_page):
@@ -660,10 +595,12 @@ def test_with_no_organization_in_me_there_is_no_destination(still_page):
 
 def test_the_language_pill_redraws_the_screen(still_page):
   opened, expect = still_page
-  page = opened_on(opened, Stand(), DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
+  page = opened_on(opened, Stand(), DESK, route=f"{OPENED}/projects/{PAY}")
+  item_ready(page, "payments")
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
-  expect(page.locator(".org-invitations .nk-card-title")).to_have_text("Convites pendentes · 2")
+  expect(page.locator("#org-facts dt")).to_have_text(["Times", "Subprojetos"])
+  expect(page.locator('#org-one [data-role="open"]')).to_have_text("Abrir")
+  expect(page.locator('#reef-tabs [data-own="projects"]')).to_contain_text("Projetos")
   expect(page.locator('#tabs [data-tab="organizations"] .label')).to_have_text("Organizações")
 
 
@@ -676,101 +613,19 @@ def until(page, check, tries=50):
   pytest.fail(f"never true: {check}")
 
 
-def test_a_load_a_newer_one_overtook_never_puts_old_lists_back(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  reads = len(stand.got(f"/v1/teams/teams/{PAYMENTS}"))
-  # A read of the lists is under way, held on its team's members, when an invitation is revoked and the lists are read again.
-  release = stand.hold_once("GET", f"/v1/teams/teams/{PAYMENTS}")
-  page.locator("#org-refresh").click()
-  until(page, "() => true")
-  for _ in range(50):
-    if len(stand.got(f"/v1/teams/teams/{PAYMENTS}")) > reads:
-      break
-    page.wait_for_timeout(100)
-  row_menu(page, page.locator('[data-invitation="inv-1ab2cd"]'), "Revoke")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator('[data-invitation="inv-1ab2cd"]')).to_have_count(0)
-  release.set()
-  page.wait_for_timeout(500)
-  # Drawn again (another team and back): the revoked invitation is not listed.
-  page.locator(f'.org-team-pick [data-team="{ONCALL}"]').click()
-  team_ready(page, ONCALL)
-  page.locator(f'.org-team-pick [data-team="{PAYMENTS}"]').click()
-  team_ready(page, PAYMENTS)
-  assert [row.get_attribute("data-invitation") for row in page.locator(".org-invitations [data-invitation]").all()] == ["inv-7qk2m4"]
-
-
-def test_a_failed_read_of_the_invitations_says_so_instead_of_none_pending(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  message = "authentication/invitations: the authentication reef is not installed."
-  stand.reads["/v1/authentication/invitations"] = (503, {"error": {"code": "ReefMissing", "message": message}})
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  expect(page.locator(".org-invitations-refusal")).to_have_text(message)
-  assert "No pending invitation" not in page.locator(".org-invitations").inner_text()
-
-
-def test_a_write_with_no_answer_reads_the_lists_again_and_says_so(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  path = f"/v1/teams/members/{PAYMENTS}.bruno"
-  stand.dropped.add(("DELETE", path))
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  row_menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  # The API applied it though the call never came back: the member is gone from the read again, and the notice stays.
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"]')).to_have_count(0)
-  expect(page.locator(".org-notice")).to_contain_text("could not be reached")
-
-
-def test_a_row_stays_busy_until_the_lists_are_read_again(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  read = stand.hold_once("GET", f"/v1/teams/teams/{PAYMENTS}")
-  row_menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  for _ in range(50):
-    if len(stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")) == 1 and not stand.once:
-      break
-    page.wait_for_timeout(100)
-  # The write is done and the re-read is held: the removed row is still listed, and not clickable.
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .org-more')).to_be_disabled()
-  read.set()
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"]')).to_have_count(0)
-
-
-def test_a_read_that_comes_whole_clears_the_old_notice(still_page):
-  opened, expect = still_page
-  stand = Stand()
-  stand.answers[("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")] = FORBIDDEN
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  row_menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator(".org-notice")).to_have_count(1)
-  page.locator("#org-refresh").click()
-  expect(page.locator(".org-notice")).to_have_count(0)
-
-
 def test_new_project_goes_to_the_organization_it_was_opened_for_and_names_it(still_page):
   opened, expect = still_page
   stand = Stand(me={**ME, "organizations": [*ME["organizations"], {"id": OTHER, "name": "other", "teams": []}]})
   page = opened_on(opened, stand, DESK)
-  team_ready(page, CHECKOUT_TEAM)
+  item_ready(page, "checkout")
+  # One action: the extended FAB, New Project, acts at once (#3293 moved the team's actions to the Teams screen).
+  expect(page.locator("#shell-fab-label")).to_have_text("New Project")
   page.locator("#shell-fab").click()
-  page.locator('#shell-fab-items [data-id="project"]').click()
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New Project in example")
   sheet.locator('input[name="name"]').fill("ledger")
   # The route changes to another Organization while the sheet is open.
-  other = f"#/organizations/{OTHER}"
+  other = f"#/organizations/open/{OTHER}"
   page.evaluate(f"() => {{ window.location.hash = '{other}'; }}")
   page.wait_for_timeout(300)
   sheet.locator('[data-act="ok"]').click()
@@ -784,25 +639,17 @@ def test_new_project_goes_to_the_organization_it_was_opened_for_and_names_it(sti
   assert page.url.endswith(other)
 
 
-def test_leave_and_new_project_read_me_again_so_the_context_follows(still_page):
+def test_new_project_reads_me_again_so_the_context_follows(still_page):
+  """Leave reads /v1/me again too, on the Teams screen (#3293, test_teams_browser.py)."""
   opened, expect = still_page
-  both = {**ME, "organizations": [*ME["organizations"], {"id": OTHER, "name": "other", "teams": []}]}
-  stand = Stand(me=both)
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  org_part = page.locator('#context-crumb [data-kind="org"]')
-  expect(org_part.locator(".context-part-arrow")).to_have_count(1)
-  stand.after = lambda method, path: setattr(stand, "me", ME) if method == "DELETE" else None
-  reads = len(stand.got("/v1/me"))
-  row_menu(page, page.locator(f'[data-member="{PAYMENTS}.dora-lima"]'), "Leave")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  # One Organization left: nothing to change, so its part loses its arrow.
-  expect(org_part.locator(".context-part-arrow")).to_have_count(0)
-  assert len(stand.got("/v1/me")) > reads
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route=f"{OPENED}/projects/{PAY}")
+  item_ready(page, "payments")
   # A new Project reads /v1/me and the tree again, so the context's panel lists it.
   reads = len(stand.got("/v1/me"))
+  # One action: the extended FAB, New Project, acts at once (#3293 moved the team's actions to the Teams screen).
+  expect(page.locator("#shell-fab-label")).to_have_text("New Project")
   page.locator("#shell-fab").click()
-  page.locator('#shell-fab-items [data-id="project"]').click()
   page.locator('.nk-sheet input[name="name"]').fill("ledger")
   page.locator('.nk-sheet [data-act="ok"]').click()
   expect(page.locator("#org-name")).to_have_text("ledger")
@@ -886,7 +733,7 @@ def open_panel(page):
 def test_a_person_in_two_organizations_switches_from_the_context_panel(still_page, size):
   opened, expect = still_page
   stand = Stand(me=BOTH)
-  page = opened_on(opened, stand, size)
+  page = context_on(opened, stand, size)
   crumb = page.locator("#context-crumb")
   # The bar names the current Organization, the first of /v1/me, and All Projects, on its top row; no chips on the screen.
   expect(crumb).to_be_visible()
@@ -917,13 +764,13 @@ def test_a_person_in_two_organizations_switches_from_the_context_panel(still_pag
   orgs_found.nth(0).click()
   expect(orgs_found).to_have_count(0)
   expect(panel).to_be_visible()
-  assert page.url.endswith(f"#/organizations/{ORG}")
-  # Picking the other opens its screen, its own Projects, and keeps it in this browser.
+  assert page.url.endswith("#/projects")
+  # Picking the other opens it on the Organizations screen (#3327), its own Projects, and keeps it in this browser.
   panel.locator(".nk-picker-org").click()
   orgs_found.nth(1).click()
   expect(panel).to_have_count(0)
   page.locator("#org-title", has_text="other").wait_for()
-  assert page.url.endswith(f"#/organizations/{OTHER}")
+  assert page.url.endswith(f"#/organizations/open/{OTHER}")
   page.locator("#org-rows .nk-pane-row-name", has_text="elsewhere").wait_for()
   expect(page.locator("#org-rows .nk-pane-row-name")).to_have_text(["elsewhere"])
   expect(org_name).to_have_text("other")
@@ -938,7 +785,7 @@ def test_the_context_panel_drills_into_a_project_and_keeps_the_one_picked(still_
   a line under it. Its baseline (the bar with the panel open) at 390 x 844 and 1440 x 900, light and dark."""
   opened, expect = still_page
   stand = tree_stand()
-  page = opened_on(opened, stand, size, scheme=scheme)
+  page = context_on(opened, stand, size, scheme=scheme)
   panel = open_panel(page)
   # At the roots: All Projects, checked, then the Organization's Projects; payments opens, checkout has none under it.
   rows = panel.locator(".nk-picker-list .nk-pick-choose")
@@ -1066,7 +913,7 @@ def test_a_deep_path_folds_on_a_narrow_desktop_when_it_does_not_fit(still_page, 
   """#3292: from 600 px the whole path shows when it fits; when its parts do not fit, it folds as on a phone."""
   opened, expect = still_page
   stand = tree_stand()
-  page = opened_on(opened, stand, (width, 900))
+  page = context_on(opened, stand, (width, 900))
   panel = open_panel(page)
   page.locator("#context-find").fill("webhooks")
   panel.locator(f'.nk-pick-choose[data-id="{HOOKS}"]').click()
@@ -1083,7 +930,7 @@ def test_the_bar_is_option_g_at_every_width(still_page, width):
   opened, expect = still_page
   stand = tree_stand()
   size = (width, 844)
-  page = opened_on(opened, stand, size)
+  page = context_on(opened, stand, size)
   crumb = page.locator("#context-crumb")
   expect(crumb.locator('[data-kind="org"] .context-part-name')).to_have_text("example")
   expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text("All Projects")
@@ -1126,15 +973,15 @@ def test_the_bar_is_option_g_at_every_width(still_page, width):
   page.locator("#jump-close").click()
   expect(field).to_be_hidden()
   crumb_fits(page, size)
-  # The panel's targets, and its Project details: the active Project's detail on the Organizations screen.
+  # The panel's targets, and its Project details: the active Project's detail on the Projects screen (#3326).
   panel = open_panel(page)
   targets_fit(page)
   details = panel.locator('[data-act="details"]')
   expect(details.locator("b")).to_have_text("payments › payments-api › webhooks")
-  expect(details).to_have_attribute("href", f"#/organizations/{ORG}/projects/{HOOKS}")
+  expect(details).to_have_attribute("href", f"#/projects/projects/{HOOKS}")
   details.click()
   expect(panel).to_have_count(0)
-  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/organizations/{ORG}/projects/{HOOKS}")
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/projects/{HOOKS}")
   # The fullest bar: the Environments (their actions), on a phone with the drawer's menu button, in Portuguese.
   page.evaluate("() => { window.location.hash = '#/environments'; }")
   page.locator("#environments:not([hidden])").wait_for()
@@ -1152,15 +999,15 @@ def test_on_a_phone_with_the_drawer_an_item_keeps_the_account_and_the_keyboard_f
   """#3323 (the review): on a phone with the drawer, an item's bar trades the menu button for the back arrow, so the
   account stays on the bar's top row; Tab walks the context's row, the account, then the back arrow and the search."""
   opened, expect = still_page
-  page = opened_on(opened, Stand(me=BOTH), PHONE)
+  page = context_on(opened, Stand(me=BOTH), PHONE)
   # Once the count chose the menu's mode, or a later choice of the count turns the drawer back into the bar.
   page.locator("#tabs[data-ready]").wait_for(state="attached")
   # Through the portal's own switch, so the drawer's state follows the mode (#3336).
   page.evaluate("() => { window.nereusNav.choose('drawer'); document.getElementById('menu').hidden = false; }")
   expect(page.locator("#menu")).to_be_visible()
   expect(page.locator("#avatar")).to_be_hidden()
-  page.locator(f'#org-rows [data-id="{PAY}"]').click()
-  team_ready(page, PAYMENTS)
+  page.locator(f'#projects-rows [data-id="{PAY}"]').click()
+  page.locator("#projects-name", has_text="payments").wait_for()
   page.locator("#app-bar[data-back]").wait_for()
   expect(page.locator("#app-back")).to_be_visible()
   expect(page.locator("#menu")).to_be_hidden()
@@ -1178,7 +1025,7 @@ def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_rea
   """#2894, #3323: at 1280 px the bar's top row is the context, the path whole; Tab reaches it first, then the search's
   icon, the screen and the account at the menu's foot (the avatar is the phone's)."""
   opened, expect = still_page
-  page = opened_on(opened, Stand(me=BOTH), NARROW_DESK)
+  page = context_on(opened, Stand(me=BOTH), NARROW_DESK)
   crumb = page.locator("#context-crumb")
   expect(crumb).to_be_visible()
   crumb_fits(page, NARROW_DESK)
@@ -1189,7 +1036,7 @@ def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_rea
   still(page)
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
-  baseline.keys_in_order(stops, "button kind=org", "button kind=all", "jump-open", "org-refresh", "menu-account")
+  baseline.keys_in_order(stops, "button kind=org", "button kind=all", "jump-open", "projects-filter", "menu-account")
   crumb.locator('[data-kind="org"]').focus()
   page.keyboard.press("Enter")
   expect(page.locator("#context-panel")).to_be_visible()
@@ -1208,26 +1055,28 @@ def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_rea
 def test_the_current_organization_follows_the_route_and_holds_on_other_screens(still_page):
   opened, expect = still_page
   stand = Stand(me=BOTH)
-  # A link to an Organization makes it current.
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{OTHER}")
+  # A link to an opened Organization makes it current.
+  page = opened_on(opened, stand, DESK, route=f"#/organizations/open/{OTHER}")
   org_name = page.locator('#context-crumb [data-kind="org"] .context-part-name')
   expect(org_name).to_have_text("other")
   # Elsewhere it stays the last one chosen.
   page.evaluate("() => { window.location.hash = '#/profile/profile'; }")
   page.locator("#profile:not([hidden])").wait_for()
   expect(org_name).to_have_text("other")
-  # The destination with no Organization opens the current one, not the first.
+  # The list marks the current one, and opens none (#3327).
   page.evaluate("() => { window.location.hash = '#/organizations'; }")
-  page.locator("#org-title", has_text="other").wait_for()
-  assert page.url.endswith(f"#/organizations/{OTHER}")
-  # A pick from another screen opens the Organization's screen.
+  page.locator(f'#org-rows [data-id="{OTHER}"] .projects-active').wait_for()
+  expect(page.locator("#org-rows .projects-active")).to_have_count(1)
+  assert page.url.endswith("#/organizations")
+  expect(org_name).to_have_text("other")
+  # A pick from another screen opens the Organization on the Organizations screen.
   page.evaluate("() => { window.location.hash = '#/profile/profile'; }")
   page.locator("#profile:not([hidden])").wait_for()
   panel = open_panel(page)
   panel.locator(".nk-picker-org").click()
   panel.locator(".nk-picker-orgs .nk-pick-choose", has_text="example").click()
   page.locator("#org-title", has_text="example").wait_for()
-  assert page.url.endswith(f"#/organizations/{ORG}")
+  assert page.url.endswith(f"#/organizations/open/{ORG}")
 
 
 def test_a_kept_organization_the_person_left_gives_way_to_the_first(still_page):
@@ -1236,15 +1085,15 @@ def test_a_kept_organization_the_person_left_gives_way_to_the_first(still_page):
   page = opened(stand, DESK, "light", NOW, "#/profile/profile")
   page.locator("#profile:not([hidden])").wait_for()
   page.evaluate("() => { window.localStorage.setItem('nereus.organization', 'org-gone000000'); window.location.hash = '#/organizations'; }")
-  page.locator("#org-title", has_text="example").wait_for()
-  assert page.url.endswith(f"#/organizations/{ORG}")
+  page.locator(f'#org-rows [data-id="{ORG}"] .projects-active').wait_for()
+  assert page.url.endswith("#/organizations")
   expect(page.locator('#context-crumb [data-kind="org"] .context-part-name')).to_have_text("example")
   stored(page, "nereus.organization", ORG)
 
 
 def test_a_person_in_one_organization_has_nothing_to_change(still_page):
   opened, expect = still_page
-  page = opened_on(opened, Stand(), PHONE)
+  page = context_on(opened, Stand(), PHONE)
   crumb = page.locator("#context-crumb")
   expect(crumb).to_be_visible()
   expect(crumb.locator(".context-part-arrow")).to_have_count(1)
@@ -1256,22 +1105,6 @@ def test_a_person_in_one_organization_has_nothing_to_change(still_page):
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
   expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text("Todos os Projects")
 
-
-def test_a_link_to_an_organization_the_person_is_not_in_opens_the_current_one(still_page):
-  opened, expect = still_page
-  page = opened_on(opened, Stand(me=BOTH), DESK, route="#/organizations/org-gone000000")
-  # The screen shows the Organization the bar names, and picking the other one works.
-  page.locator("#org-title", has_text="example").wait_for()
-  assert page.url.endswith(f"#/organizations/{ORG}")
-  expect(page.locator('#context-crumb [data-kind="org"] .context-part-name')).to_have_text("example")
-  panel = open_panel(page)
-  panel.locator(".nk-picker-org").click()
-  panel.locator(".nk-picker-orgs .nk-pick-choose", has_text="other").click()
-  page.locator("#org-title", has_text="other").wait_for()
-  assert page.url.endswith(f"#/organizations/{OTHER}")
-
-
-# ---- The Organizations screen (#3259): the tabs Projects, Teams and Admin access, the Projects tree and a Project's detail.
 
 def serving(env, ids):
   """An Environment that serves several Projects (ADR 0041, #3291): spec.serves by id, its owner their nearest common node."""
@@ -1303,20 +1136,15 @@ def screen_fits(page):
   assert not found, "at {}x{} a piece does not fit:\n  ".format(page.viewport_size["width"], page.viewport_size["height"]) + "\n  ".join(found)
 
 
-def test_the_screen_has_the_tabs_projects_teams_and_admin_access_each_with_its_url(still_page):
+def test_an_opened_organization_s_tabs_each_have_their_url_and_a_reload_keeps_it(still_page):
   opened, expect = still_page
   page = opened_on(opened, org_stand(), DESK)
   tabs = page.locator("#reef-tabs [data-own]")
-  expect(tabs).to_have_text(["Projects", "Teams", "Admin access"])
+  expect(tabs).to_have_count(4)
   expect(page.locator('#reef-tabs [data-own="projects"]')).to_have_attribute("aria-selected", "true")
-  # Teams: the Organization's own teams, with their members and invitations, until #3293 lists every team.
-  page.locator('#reef-tabs [data-own="teams"]').click()
-  page.wait_for_url(f"**#/organizations/{ORG}/teams")
-  expect(page.locator("#org-rows .nk-pane-row-name")).to_have_text(["administrators"])
-  team_ready(page, ADMINS)
   # Admin access: an empty state until #3294, the whole width, no list.
   page.locator('#reef-tabs [data-own="admins"]').click()
-  page.wait_for_url(f"**#/organizations/{ORG}/admin-access")
+  page.wait_for_url(f"**{OPENED}/admin-access")
   expect(page.locator("#org-admins")).to_be_visible()
   expect(page.locator("#org-list")).to_be_hidden()
   # A reload keeps the tab.
@@ -1324,7 +1152,7 @@ def test_the_screen_has_the_tabs_projects_teams_and_admin_access_each_with_its_u
   page.locator("#org-admins").wait_for()
   expect(page.locator('#reef-tabs [data-own="admins"]')).to_have_attribute("aria-selected", "true")
   page.locator('#reef-tabs [data-own="projects"]').click()
-  page.wait_for_url(f"**#/organizations/{ORG}")
+  page.wait_for_url(f"**{OPENED}")
   expect(page.locator("#org-rows .nk-pane-row-name")).to_have_text(TREE)
 
 
@@ -1368,44 +1196,34 @@ def test_the_filter_keeps_each_match_s_ancestors_dimmed_and_unfolded(still_page)
   expect(page.locator("#org-rows .nk-pane-row-name")).to_have_text(["checkout", "payments"])
 
 
-def test_a_project_s_detail_lists_the_environments_that_serve_it_exactly_its_teams_and_its_sub_projects(still_page):
+def test_an_environment_s_item_names_the_projects_it_serves_and_opens_on_the_environments_screen(still_page):
+  """#3327: an opened Organization's Environments tab, the Projects screen's item: its facts, the Serves card, and a way to
+  the Environments screen, where its whole detail is."""
   opened, expect = still_page
-  page = opened_on(opened, org_stand(), DESK, route=f"#/organizations/{ORG}/projects/{PAY}")
-  team_ready(page, PAYMENTS)
-  expect(page.locator("#org-name")).to_have_text("payments")
-  # Its own and shared-qa, which serves it by spec.serves; never the sub-project's api-dev nor the Organization's org-wide.
-  expect(page.locator(".org-envs [data-env] .nk-row-title")).to_have_text(["pay-dev", "shared-qa"])
-  expect(page.locator('.org-envs [data-env="shared-qa"] .org-more-projects')).to_have_text("+1 Project")
-  expect(page.locator('.org-envs [data-env="pay-dev"] .org-more-projects')).to_have_count(0)
-  expect(page.locator(".org-team-pick [data-team]")).to_have_count(2)
-  expect(page.locator(".org-subs [data-sub] .nk-row-title")).to_have_text(["ledger", "payments-api"])
-  # A sub-project opens its own detail, in the URL.
-  page.locator(f'.org-subs [data-sub="{LEDGER}"]').click()
-  page.wait_for_url(f"**#/organizations/{ORG}/projects/{LEDGER}")
-  expect(page.locator("#org-name")).to_have_text("ledger")
-  page.go_back()
-  page.locator('.org-envs [data-env="pay-dev"]').click()
-  # An Environment opens on the Environments screen.
-  page.wait_for_url("**#/environments/pay-dev")
+  page = opened_on(opened, org_stand(), DESK, route=f"{OPENED}/environments/shared-qa")
+  page.locator("#org-name", has_text="shared-qa").wait_for()
+  expect(page.locator("#org-item-line")).to_have_text("organization/example")
+  expect(page.locator(".projects-serves .nk-row-title")).to_have_text(["checkout", "payments"])
+  page.locator('#org-one [data-role="env-screen"]').click()
+  page.wait_for_url("**#/environments/shared-qa")
 
 
-def test_a_project_no_environment_serves_offers_new_environment_with_the_project_chosen(still_page):
+def test_a_project_offers_new_environment_with_the_project_chosen(still_page):
   opened, expect = still_page
-  page = opened_on(opened, org_stand(), DESK, route=f"#/organizations/{ORG}/projects/{LEDGER}")
-  empty = page.locator(".org-envs .org-envs-none")
-  expect(empty).to_contain_text("No Environment serves this Project")
-  expect(page.locator(".org-envs [data-env]")).to_have_count(0)
-  empty.locator('[data-role="new-env"]').click()
+  page = opened_on(opened, org_stand(), DESK, route=f"{OPENED}/projects/{LEDGER}")
+  item_ready(page, "ledger")
+  page.locator('#org-one [data-role="new-env"]').click()
   dialog = page.locator(".env-wiz")
-  expect(dialog.locator(f'[data-project="{LEDGER}"]')).to_have_attribute("aria-selected", "true")
-  expect(dialog.locator(f'[data-org="{ORG}"]')).to_have_attribute("aria-selected", "true")
+  # The Serves card starts on the Project (#3296): the Organization comes from it.
+  expect(dialog.locator(".env-srv-row")).to_have_count(1)
+  expect(dialog.locator(f'.env-srv-row[data-project="{LEDGER}"]')).to_contain_text("payments/ledger")
 
 
 def test_the_url_carries_the_project_and_a_reload_keeps_it(still_page):
   opened, expect = still_page
   page = opened_on(opened, org_stand(), DESK)
   page.locator(f'#org-rows [data-id="{API}"]').click()
-  page.wait_for_url(f"**#/organizations/{ORG}/projects/{API}")
+  page.wait_for_url(f"**{OPENED}/projects/{API}")
   expect(page.locator("#org-name")).to_have_text("payments-api")
   expect(page.locator(f'#org-rows [data-id="{API}"]')).to_have_attribute("aria-current", "true")
   page.reload()
@@ -1463,7 +1281,7 @@ def test_the_edge_resizes_the_list_from_280_px_to_half_the_split_kept_on_the_dev
 def test_the_detail_folds_away_and_a_row_chosen_meanwhile_marks_show_details(still_page):
   opened, expect = still_page
   page = opened_on(opened, org_stand(), DESK)
-  team_ready(page, CHECKOUT_TEAM)
+  item_ready(page, "checkout")
   page.locator("#org-hide").click()
   expect(page.locator("#org-one")).to_be_hidden()
   show = page.locator("#org-show")
@@ -1472,7 +1290,7 @@ def test_the_detail_folds_away_and_a_row_chosen_meanwhile_marks_show_details(sti
   expect(show).to_have_attribute("aria-label", "Show details")
   # A row chosen while it is away keeps it away, and a dot says there is something new.
   page.locator(f'#org-rows [data-id="{PAY}"]').click()
-  page.wait_for_url(f"**#/organizations/{ORG}/projects/{PAY}")
+  page.wait_for_url(f"**{OPENED}/projects/{PAY}")
   expect(page.locator("#org-one")).to_be_hidden()
   expect(show).to_have_attribute("data-dot", "")
   # Kept on the device.
@@ -1511,8 +1329,8 @@ def test_the_tree_and_a_project_fit_every_width_in_both_schemes(still_page, widt
   """Every width the portal supports (#3259): the tree and a Project's detail pass neither the window nor a card; the page
   itself never scrolls, the list's rows and the detail scroll each on their own."""
   opened, expect = still_page
-  page = opened_on(opened, org_stand(), (width, 900), route=f"#/organizations/{ORG}/projects/{PAY}", scheme=scheme)
-  team_ready(page, PAYMENTS)
+  page = opened_on(opened, org_stand(), (width, 900), route=f"{OPENED}/projects/{PAY}", scheme=scheme)
+  item_ready(page, "payments")
   screen_fits(page)
   page.wait_for_function("() => document.scrollingElement.scrollHeight <= window.innerHeight + 1")
   for scroller in ("#org-rows", "#org-one"):
@@ -1520,7 +1338,7 @@ def test_the_tree_and_a_project_fit_every_width_in_both_schemes(still_page, widt
 
 
 def test_an_environment_created_from_a_project_shows_in_its_detail_on_coming_back(still_page):
-  """Review of #3259: New environment from a Project's detail reads the lists again, so the Project names it at once."""
+  """Review of #3259: New environment from a Project's item reads the lists again, so the Project counts it at once."""
   opened, expect = still_page
   stand = org_stand()
   made = []
@@ -1535,30 +1353,20 @@ def test_an_environment_created_from_a_project_shows_in_its_detail_on_coming_bac
     return wrote(method, path, body)
 
   stand.wrote = creating
-  page = opened_on(opened, stand, DESK, route=f"#/organizations/{ORG}/projects/{LEDGER}")
-  page.locator('.org-envs [data-role="new-env"]').click()
+  page = opened_on(opened, stand, DESK, route=f"{OPENED}/projects/{LEDGER}")
+  item_ready(page, "ledger")
+  expect(page.locator(f'#org-rows [data-id="{LEDGER}"] .nk-pane-row-meta')).to_have_text("0 Environments · 0 teams")
+  page.locator('#org-one [data-role="new-env"]').click()
   dialog = page.locator(".env-wiz")
-  expect(dialog.locator(f'[data-project="{LEDGER}"]')).to_have_attribute("aria-selected", "true")
-  for _ in range(4):
+  expect(dialog.locator(f'.env-srv-row[data-project="{LEDGER}"]')).to_be_visible()
+  # Four steps to Review, then Create (#3296: five steps).
+  for _ in range(5):
     dialog.locator('[data-act="next"]').click()
   page.wait_for_url("**#/environments/*")
-  page.evaluate(f"() => {{ location.hash = '#/organizations/{ORG}/projects/{LEDGER}'; }}")
-  expect(page.locator(".org-envs [data-env] .nk-row-title")).to_have_text(made)
-
-
-def test_a_project_chosen_by_the_width_or_the_filter_reads_its_teams(still_page):
-  """Review of #3259: with no Project in the URL, the first row chosen when the window widens or the filter changes the
-  list has its teams read: their counts, the members and the Invite action."""
-  opened, expect = still_page
-  page = opened_on(opened, org_stand(), (412, 900))
-  page.set_viewport_size({"width": 1440, "height": 900})
-  expect(page.locator("#org-name")).to_have_text("checkout")
-  expect(page.locator(".org-members .nk-card-title")).to_have_text("Members · 1")
-  expect(page.locator(f'.org-team-pick [data-team="{CHECKOUT_TEAM}"] .nk-chip-count')).to_have_text("1")
-  page.locator("#org-filter").fill("pay")
-  expect(page.locator("#org-name")).to_have_text("payments")
-  expect(page.locator(".org-members .nk-card-title")).to_have_text("Members · 3")
-  expect(page.locator(f'#org-rows [data-id="{PAY}"]')).to_have_attribute("aria-current", "true")
+  page.evaluate(f"() => {{ location.hash = '{OPENED}/projects/{LEDGER}'; }}")
+  expect(page.locator(f'#org-rows [data-id="{LEDGER}"] .nk-pane-row-meta')).to_have_text("1 Environment · 0 teams")
+  page.evaluate(f"() => {{ location.hash = '{OPENED}/environments'; }}")
+  expect(page.locator(f'#org-rows [data-id="{made[0]}"]')).to_have_count(1)
 
 
 def test_new_project_opens_the_project_made_never_a_sub_project_of_the_same_name(still_page):
@@ -1566,10 +1374,11 @@ def test_new_project_opens_the_project_made_never_a_sub_project_of_the_same_name
   opened, expect = still_page
   stand = org_stand()
   page = opened_on(opened, stand, DESK)
+  # One action: the extended FAB, New Project, acts at once (#3293 moved the team's actions to the Teams screen).
+  expect(page.locator("#shell-fab-label")).to_have_text("New Project")
   page.locator("#shell-fab").click()
-  page.locator('#shell-fab-items [data-id="project"]').click()
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("ledger")
   sheet.locator('[data-act="ok"]').click()
-  page.wait_for_url(f"**#/organizations/{ORG}/projects/prj-5c5c5c5c5c")
+  page.wait_for_url(f"**{OPENED}/projects/prj-5c5c5c5c5c")
   expect(page.locator(f'#org-rows [data-id="prj-5c5c5c5c5c"]')).to_have_attribute("aria-current", "true")

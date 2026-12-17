@@ -1674,15 +1674,15 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   expect(page.locator("#env-good-title")).to_have_text("Ready · 2")
   expect(page.locator("#env-attention-title")).to_have_class(re.compile(r"nk-group-title"))
   expect(page.locator("#env-attention .nk-pane-row")).to_have_count(2)
-  expect(page.locator("#env-attention .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291"])
+  expect(page.locator("#env-attention .nk-pane-row-name")).to_have_text(["pr-2291", "shop-dev"])
   # One line a row: owner, Workloads and what needs attention, then nodes, CPU and memory on a row with its health (none,
   # no zeros, on one without), then the time to expiry.
   expect(page.locator("#env-attention .nk-pane-row-meta")).to_have_text(
-    ["project/shop · 4 workloads · 1 needs attention · nodes 2/3 · cpu 88% · mem 41%", "project/shop · 1 workload · 1 needs attention · expires in 2d"])
+    ["project/shop · 1 workload · 1 needs attention · expires in 2d", "project/shop · 4 workloads · 1 needs attention · nodes 2/3 · cpu 88% · mem 41%"])
   # Going up is Attention, never Failing: only the one with a Workload failing says Failing.
-  expect(page.locator("#env-attention .nk-item-state")).to_have_text(["Failing", "Going up"])
-  expect(page.locator("#env-good .nk-pane-row-name")).to_have_text(["staging", "billing-dev"])
-  expect(page.locator("#env-good .nk-pane-row-meta")).to_have_text(["project/shop · 1 workload · nodes 1/1 · cpu 20% · mem 90%", "organization/acme · 0 workloads"])
+  expect(page.locator("#env-attention .nk-item-state")).to_have_text(["Going up", "Failing"])
+  expect(page.locator("#env-good .nk-pane-row-name")).to_have_text(["billing-dev", "staging"])
+  expect(page.locator("#env-good .nk-pane-row-meta")).to_have_text(["organization/acme · 0 workloads", "project/shop · 1 workload · nodes 1/1 · cpu 20% · mem 90%"])
   expect(page.locator("#env-good .nk-item-state")).to_have_text(["Ready", "Ready"])
   expect(page.locator("#env-rows .nk-spark")).to_have_count(0)
   expect(page.locator("#env-fold")).to_have_count(0)
@@ -1709,7 +1709,7 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   page.locator('#tabs [data-tab="status"]').click()
   environments(page)
   expect(page.locator("#env-find")).to_have_value("")
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["pr-2291", "shop-dev", "billing-dev", "staging"])
 
 
 def test_with_every_environment_ready_the_summary_says_all_good_and_has_no_attention_group(portal_page):
@@ -1795,7 +1795,7 @@ def test_nothing_on_the_environments_passes_the_phone_s_edge(portal_page, width,
            for each in ENVIRONMENTS["/v1/environment/environments"][1]["items"]]
   api = desktop_api({**ENVIRONMENTS, "/v1/environment/environments": (200, {"items": timed})})
   page = environments(home(opened([], width=width, locale=locale, api=api)))
-  expect(page.locator("#env-attention .nk-pane-row-meta").first).to_contain_text("mem 41%")
+  expect(page.locator("#env-attention .nk-pane-row-wrap", has_text="shop-dev").locator(".nk-pane-row-meta")).to_contain_text("mem 41%")
   # Since #2945 a row says itself in one line, cut with an ellipsis when it does not fit (the whole of it in its title),
   # as the summary's line is: they are not in the list of what is never cut. The Workloads' table scrolls inside its card.
   edge = """() => ({
@@ -1806,8 +1806,8 @@ def test_nothing_on_the_environments_passes_the_phone_s_edge(portal_page, width,
       .filter((e) => !e.closest('[hidden]') && e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ':' + e.textContent),
   })"""
   assert page.evaluate(edge) == {"scroll": False, "out": [], "cut": []}
-  expect(page.locator("#env-attention .nk-pane-row-meta").first).to_have_attribute("title", re.compile(r"mem 41% · "))
-  page.locator("#env-attention a.nk-pane-row").first.click()
+  expect(page.locator("#env-attention .nk-pane-row-wrap", has_text="shop-dev").locator(".nk-pane-row-meta")).to_have_attribute("title", re.compile(r"mem 41% · "))
+  page.locator("#env-attention a.nk-pane-row", has_text="shop-dev").click()
   expect(page.locator("#env-one")).to_be_visible()
   expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
   assert page.evaluate(edge) == {"scroll": False, "out": [], "cut": []}
@@ -1823,7 +1823,7 @@ def test_expired_environments_are_behind_the_expired_chip_and_a_rejected_one_is_
   expect(page.locator("#env-summary-title")).to_have_text("2 need attention")
   expect(page.locator("#env-summary #env-refresh")).to_be_visible()
   expect(page.locator("#app-bar #env-refresh")).to_have_count(0)
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["pr-2291", "shop-dev", "billing-dev", "staging"])
   expect(page.locator("#env-chips [data-filter] .nk-chip-count")).to_have_text(["4", "2", "2", "2"])
   expect(page.locator("#env-fold")).to_have_count(0)
   expect(page.locator("#env-expired")).to_be_hidden()
@@ -1838,7 +1838,7 @@ def test_expired_environments_are_behind_the_expired_chip_and_a_rejected_one_is_
   expect(page.locator("#env-rows .nk-pane-row-name", has_text="denied")).to_have_count(0)
   page.locator('#env-chips [data-filter="all"]').click()
   expect(page.locator("#env-expired")).to_be_hidden()
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["pr-2291", "shop-dev", "billing-dev", "staging"])
 
 
 def deleting_too():
@@ -1858,17 +1858,17 @@ def test_the_chips_filter_the_list_and_all_shows_every_row_again(portal_page):
   chips = page.locator("#env-chips [data-filter]")
   expect(page.locator("#env-chips [data-filter] .nk-chip-count")).to_have_text(["5", "3", "2", "0"])
   expect(page.locator('#env-chips [data-filter="all"]')).to_have_attribute("aria-pressed", "true")
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "old-pr", "staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["old-pr", "pr-2291", "shop-dev", "billing-dev", "staging"])
   expect(page.locator("#env-attention-title")).to_have_text("Attention · 3")
   expect(page.locator("#env-good-title")).to_have_text("Ready · 2")
-  expect(page.locator("#env-attention .nk-item-state")).to_have_text(["Failing", "Going up", "Deleting"])
+  expect(page.locator("#env-attention .nk-item-state")).to_have_text(["Deleting", "Going up", "Failing"])
   page.locator('#env-chips [data-filter="attention"]').click()
   expect(page.locator('#env-chips [data-filter="attention"]')).to_have_attribute("aria-pressed", "true")
   expect(page.locator('#env-chips [data-filter="all"]')).to_have_attribute("aria-pressed", "false")
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "old-pr"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["old-pr", "pr-2291", "shop-dev"])
   expect(page.locator("#env-good-title")).to_be_hidden()
   page.locator('#env-chips [data-filter="ready"]').click()
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["billing-dev", "staging"])
   expect(page.locator("#env-good-title")).to_have_text("Ready · 2")
   expect(page.locator("#env-attention-title")).to_be_hidden()
   page.locator('#env-chips [data-filter="all"]').click()
@@ -1909,9 +1909,9 @@ def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
   page.stand.api["/v1/environment/environments"] = (200, {"items": [*items, environment("pr-2300", "Pending")]})
   page.locator("#env-refresh").click()
   expect(page.locator("#env-pending")).to_have_text("2 changes")
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "old-pr", "staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["old-pr", "pr-2291", "shop-dev", "billing-dev", "staging"])
   page.locator("#env-pending").click()
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "pr-2300", "staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["pr-2291", "pr-2300", "shop-dev", "billing-dev", "staging"])
   expect(page.locator("#env-pending")).to_have_text("Refresh")
   page.locator('#tabs [data-tab="status"]').click()
   environments(page)
@@ -2725,16 +2725,16 @@ def test_the_selected_environment_looks_like_the_selected_nereid_grey_not_teal(p
 def test_the_desktop_rows_say_each_environment_in_numbers_and_its_item_s_facts_the_version(portal_page):
   opened, expect = portal_page
   page = desk(opened)
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "old-pr", "staging", "billing-dev"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["old-pr", "pr-2291", "shop-dev", "billing-dev", "staging"])
   expect(page.locator("#env-attention-title")).to_have_text("Attention · 3")
   expect(page.locator("#env-good-title")).to_have_text("Ready · 2")
-  shop = page.locator("#env-attention .nk-pane-row").nth(0)
+  shop = page.locator("#env-attention .nk-pane-row").nth(2)
   expect(shop.locator(".nk-pane-row-meta")).to_have_text("project/shop · 4 workloads · 1 needs attention · nodes 2/3 · cpu 88% · mem 41%")
   expect(shop.locator(".nk-item-state")).to_have_text("Failing")
-  staging = page.locator("#env-good .nk-pane-row").nth(0)
+  staging = page.locator("#env-good .nk-pane-row").nth(1)
   expect(staging.locator(".nk-pane-row-meta")).to_have_text("project/shop · 1 workload · nodes 1/1 · cpu 20% · mem 90%")
   # A missing Nereid, health or version is no number and never a zero: the line stops at the Workloads.
-  billing = page.locator("#env-good .nk-pane-row").nth(1)
+  billing = page.locator("#env-good .nk-pane-row").nth(0)
   expect(billing.locator(".nk-pane-row-meta")).to_have_text("organization/acme · 0 workloads")
   expect(page.locator("#env-rows .nk-spark")).to_have_count(0)
   # The version is one of the item's facts (a line under its name before #2945) and its upgrade a notice of its header.
@@ -2812,7 +2812,7 @@ def test_the_desktop_list_s_head_has_the_summary_the_filter_field_and_the_chips_
   page.locator("#env-find").press("Escape")
   expect(page.locator("#env-find")).to_have_value("")
   page.locator('#env-chips [data-filter="attention"]').click()
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "old-pr"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["old-pr", "pr-2291", "shop-dev"])
 
 
 def test_the_desktop_says_live_in_the_status_bar_and_manual_s_changes_at_the_bottom_of_the_list(portal_page):
@@ -2838,7 +2838,7 @@ def test_the_desktop_keeps_the_expired_ones_behind_their_chip_and_dims_them(port
   opened, expect = portal_page
   page = desk(opened, api=desktop_api(expired_and_rejected()))
   names = page.locator("#env-rows .nk-pane-row-name")
-  expect(names).to_have_text(["shop-dev", "pr-2291", "staging", "billing-dev"])
+  expect(names).to_have_text(["pr-2291", "shop-dev", "billing-dev", "staging"])
   expect(page.locator("#env-fold")).to_have_count(0)
   chip = page.locator('#env-chips [data-filter="expired"]')
   expect(chip).to_have_text("Expired2")
@@ -2859,7 +2859,7 @@ def test_a_phone_has_no_table_and_keeps_its_list_alone(portal_page, width):
   opened, expect = portal_page
   page = environments(home(opened([], width=width, api=desktop_api())))
   expect(page.locator("#env-table")).to_have_count(0)
-  expect(page.locator("#env-attention .nk-pane-row-name")).to_have_text(["shop-dev", "pr-2291", "old-pr"])
+  expect(page.locator("#env-attention .nk-pane-row-name")).to_have_text(["old-pr", "pr-2291", "shop-dev"])
   expect(page.locator("#env-one")).to_be_hidden()
   expect(page.locator("#env-find")).to_be_visible()
   expect(page.locator("#env-wall-open")).to_be_hidden()

@@ -36,6 +36,7 @@ The last run of each check and scene on the machine that built this page.
 | `action-ratchet` | every portal action in its place: no screen's own FAB, no menu outside the kit's, no screen's button in the top bar, against an allowlist that only shrinks (#3153) | `action-ratchet.json` |
 | `oneshot-ratchet` | no browser test asserts on a value read once from the page (`count()`, `evaluate`, `text_content`...), which fails under load: it waits with `expect()` or `wait_for_function`, against an allowlist that only shrinks (#2263) | `oneshot-ratchet.json` |
 | `css-floor` | no CSS feature newer than the portal's browser floor (Safari 15.4) in the portal's and the Reefs' stylesheets, against an allowlist that only shrinks (#3046) | `css-floor.json` |
+| `project-field` | no free-text Project field in a portal form: a form takes its Projects from the context panel's pick (`context.js`'s `chooseMany`, the Serves card), with no allowlist (#3295) | `project-field.json` |
 | `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
 | `denylist` | no name from the denylist each person keeps outside the repository (`--denylist` or `NEREUS_DENYLIST`) in the tracked files; skipped with a warning when there is none (#3068) | `denylist.json` |
 

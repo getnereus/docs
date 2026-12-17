@@ -1,0 +1,229 @@
+"""The Projects screen (#3326, spec 0017; the mockup docs/specs/0017-user-onboarding/project-picker.html) in the real portal
+(index.html, app.js, projects.js, kit.css, app.css) on the Organizations' stand-in API (test_organizations_browser.py): the
+menu's Work group with Organizations, Projects and Teams in that order; the tree the context reaches (the whole
+Organization with no active Project, the active one and what is under it with one); a Project's item (its counts, Open
+first and filled, Make active when it is not the active one, its command); Open making the Project's Environments, Teams
+and Sub-projects the screen's tabs with their counts, the title and "Project of <organization> · in <path>"; a sub-project
+opened over it, and back returning to the tab and the item it came from, with the focus on Open; Open never changing the
+bar's context; an Environment's and a team's item; and a link to a Project the tree does not hold. Screenshot baselines
+(#2706) at 390 x 844 and 1440 x 900, light and dark: the Projects tab (projects-list) and a Project opened on a phone
+(projects-opened). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md). Skips when there is no browser."""
+import pathlib
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  import importlib.machinery
+  import importlib.util
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+org = load("organizations_browser", HERE / "test_organizations_browser.py")
+baseline = org.baseline
+still_page = baseline.still_page
+NOW, PHONE, DESK = org.NOW, org.PHONE, org.DESK
+ORG, PAY, CHECKOUT = org.ORG, org.PAY, org.CHECKOUT
+API, HOOKS, LEDGER = org.API, org.HOOKS, org.LEDGER
+PAYMENTS, ONCALL = org.PAYMENTS, org.ONCALL
+
+
+def opened_on(opened, stand, size, route="#/projects", scheme="light"):
+  page = opened(stand, size, scheme, NOW, route)
+  page.locator("#projects:not([hidden]) #projects-split:not([data-loading])").wait_for()
+  page.locator("#projects-rows [data-kind]:not([data-kind=placeholder]), #projects-rows .nk-pane-none").first.wait_for(state="attached")
+  page.evaluate(org.STAND_INS, False)
+  return page
+
+
+def attributes_are(expect, locator, attribute, wanted):
+  """Each match's attribute, in order, retried until the page gets there (never a one-shot read, #2263)."""
+  expect(locator).to_have_count(len(wanted))
+  for at, value in enumerate(wanted):
+    expect(locator.nth(at)).to_have_attribute(attribute, value)
+
+
+def rows_are(expect, page, wanted):
+  attributes_are(expect, page.locator("#projects-rows [data-kind]"), "data-id", wanted)
+
+
+def name(step, size, scheme="light"):
+  return baseline.split_name(f"projects-{step}", size, scheme)
+
+
+def still(page):
+  page.evaluate("document.activeElement && document.activeElement.blur()")
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_the_projects_tree_the_context_reaches_and_a_project_s_item(still_page, size, scheme):
+  opened, expect = still_page
+  stand = org.org_stand()
+  page = opened_on(opened, stand, size, scheme=scheme)
+  expect(page.locator('#tabs [data-tab="projects"]')).to_have_attribute("aria-current", "page")
+  # The menu's Work group (#3326): Organizations, Projects, Teams, in that order.
+  attributes_are(expect, page.locator('#tabs [data-tab="organizations"], #tabs [data-tab="projects"], #tabs [data-tab="teams"]'), "data-tab", ["organizations", "projects", "teams"])
+  # One tab, Projects, declared to the shell.
+  attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["projects"])
+  # The whole Organization with no active Project: the tree by name, children under their parent.
+  rows_are(expect, page, [CHECKOUT, PAY, LEDGER, API, HOOKS])
+  expect(page.locator(f'#projects-rows [data-id="{PAY}"] .nk-pane-row-meta')).to_have_text("3 sub-projects · 2 Environments · 2 teams")
+  expect(page.locator("#projects-fold-all")).to_have_text("Collapse all")
+  expect(page.locator("#projects-sort")).to_contain_text("Sort: Name")
+  page.locator(f'#projects-rows [data-id="{PAY}"]').click()
+  if size == PHONE:
+    expect(page.locator("#projects-split")).to_have_attribute("data-pane", "item")
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}")
+  expect(page.locator("#projects-name")).to_have_text("payments")
+  expect(page.locator("#projects-item-line")).to_have_text("Project of example")
+  # Open first and filled, then Make active (not the active one), then New environment; the facts and one line.
+  attributes_are(expect, page.locator("#projects-one .projects-actions > *"), "data-role", ["open", "activate", "new-env"])
+  expect(page.locator('#projects-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
+  expect(page.locator("#projects-facts dt")).to_have_text(["Environments", "Teams", "Sub-projects"])
+  expect(page.locator("#projects-facts dd")).to_have_text(["2", "2", "3"])
+  expect(page.locator(".projects-rule")).to_have_text("Open payments to see its Environments, its Teams and its Sub-projects, each in a tab.")
+  expect(page.locator("#projects-main .nk-term")).to_contain_text("nereus project get payments")
+  # No link cards on a Project's item.
+  expect(page.locator("#projects-main .nk-card")).to_have_count(0)
+  baseline.assert_no_overflow(page)
+  if size == DESK:
+    still(page)
+    baseline.matches(page, name("list", size, scheme))
+  else:
+    # The list is the phone's baseline: the arrow gives it back.
+    page.locator("#app-back").click()
+    expect(page.locator("#projects-split")).to_have_attribute("data-pane", "list")
+    still(page)
+    baseline.matches(page, name("list", size, scheme))
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_open_makes_the_project_s_tabs_a_sub_project_opens_over_it_and_back_returns(still_page, size, scheme):
+  opened, expect = still_page
+  stand = org.org_stand()
+  page = opened_on(opened, stand, size, route=f"#/projects/projects/{PAY}", scheme=scheme)
+  page.locator('#projects-one [data-role="open"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}")
+  # The Project's own tabs, each with its count; the title is the Project's with the back arrow and its line.
+  attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["environments", "teams", "sub-projects"])
+  expect(page.locator('#reef-tabs [data-own="environments"] .tab-count')).to_have_text("2")
+  expect(page.locator('#reef-tabs [data-own="teams"] .tab-count')).to_have_text("2")
+  expect(page.locator('#reef-tabs [data-own="sub-projects"] .tab-count')).to_have_text("2")
+  expect(page.locator("#app-title")).to_have_text("payments")
+  expect(page.locator("#app-subtitle")).to_have_text("Project of example")
+  expect(page.locator("#app-back")).to_be_focused()
+  # Environments: those that name it exactly (its own and one that serves it with another), never one under it.
+  rows_are(expect, page, ["pay-dev", "shared-qa"])
+  expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-pane-row-meta')).to_have_text("organization/example +1 · Ready")
+  if size == PHONE:
+    page.locator('#projects-rows [data-id="shared-qa"]').click()
+    expect(page.locator("#projects-split")).to_have_attribute("data-pane", "item")
+    baseline.assert_no_overflow(page)
+    still(page)
+    baseline.matches(page, name("opened", size, scheme))
+    # On a phone the arrow gives the list back first, then leaves the Project.
+    page.locator("#app-back").click()
+    expect(page.locator("#projects-split")).to_have_attribute("data-pane", "list")
+  # Teams: its own, with their lead and members.
+  page.locator('#reef-tabs [data-own="teams"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/teams")
+  rows_are(expect, page, [PAYMENTS, ONCALL])
+  expect(page.locator(f'#projects-rows [data-id="{PAYMENTS}"] .nk-pane-row-meta')).to_have_text("Lead dora-lima · 3 members")
+  # Sub-projects: its children, each with Open; one opens over it.
+  page.locator('#reef-tabs [data-own="sub-projects"]').click()
+  rows_are(expect, page, [LEDGER, API])
+  # Side by side the first is chosen: a tap on another chooses it; on a phone a tap opens it on its own pane.
+  page.locator(f'#projects-rows [data-id="{API}"]').click()
+  expect(page.locator("#projects-name")).to_have_text("payments-api")
+  page.locator(f'#projects-one [data-role="open"][data-project="{API}"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/projects/open/{API}")
+  expect(page.locator("#app-title")).to_have_text("payments-api")
+  expect(page.locator("#app-subtitle")).to_have_text("Project of example · in payments")
+  rows_are(expect, page, ["api-dev"])
+  expect(page.locator('#reef-tabs [data-own="sub-projects"] .tab-count')).to_have_text("1")
+  # Back: to the tab and the item it came from, then to the Projects tab with the Project chosen, Open focused.
+  page.locator("#app-back").click()
+  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/sub-projects/{API}")
+  expect(page.locator("#app-title")).to_have_text("payments")
+  if size == DESK:
+    expect(page.locator(f'#projects-one [data-role="open"][data-project="{API}"]')).to_be_focused()
+  else:
+    page.locator("#app-back").click()
+  page.locator("#app-back").click()
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}")
+  attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["projects"])
+  if size == DESK:
+    expect(page.locator(f'#projects-one [data-role="open"][data-project="{PAY}"]')).to_be_focused()
+  # Open changed nothing in the bar's context: no active Project.
+  expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("All Projects")
+
+
+def test_make_active_scopes_the_tree_under_the_project_and_open_does_not(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  page = opened_on(opened, stand, DESK, route=f"#/projects/projects/{API}")
+  page.locator('#projects-one [data-role="activate"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("payments-api")
+  # The bar names it, the tree is the active one and what is under it, its tag says so and Make active is gone.
+  expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("payments-api")
+  rows_are(expect, page, [API, HOOKS])
+  expect(page.locator(f'#projects-rows [data-id="{API}"] .projects-active')).to_have_text("active")
+  expect(page.locator('#projects-one [data-role="activate"]')).to_have_count(0)
+  expect(page.locator("#projects-head .projects-active")).to_have_text("active")
+  # Open another: the context stays.
+  page.locator(f'#projects-rows [data-id="{HOOKS}"]').click()
+  page.locator(f'#projects-one [data-role="open"][data-project="{HOOKS}"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/projects/open/{HOOKS}")
+  expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("payments-api")
+
+
+def test_an_environment_s_and_a_team_s_item_in_an_opened_project(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  page = opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/environments/shared-qa")
+  expect(page.locator("#projects-name")).to_have_text("shared-qa")
+  expect(page.locator("#projects-facts dd")).to_have_text(["vcluster", "Ready", "—", "2 Projects"])
+  expect(page.locator(".projects-serves .nk-row-title")).to_have_text(["checkout", "payments"])
+  expect(page.locator("#projects-main .nk-term")).to_contain_text("nereus environment get shared-qa")
+  page.locator('#projects-one [data-role="env-screen"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/environments/shared-qa")
+  page.go_back()
+  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/environments/shared-qa")
+  expect(page.locator("#projects")).to_be_visible()
+  expect(page.locator("#projects-name")).to_have_text("shared-qa")
+  page.locator('#reef-tabs [data-own="teams"]').click()
+  # Side by side the first team is chosen already (a tap on it would leave nothing chosen).
+  expect(page.locator("#projects-name")).to_have_text("payments")
+  expect(page.locator("#projects-facts dd")).to_have_text(["dora-lima", "3", "payments"])
+  expect(page.locator("#projects-main .nk-term")).to_contain_text(f"nereus teams get {PAYMENTS}")
+  # Open on a team opens it on the Teams screen (#3293).
+  page.locator('#projects-one [data-role="open-team"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/teams/open/{PAYMENTS}")
+  expect(page.locator('#tabs [data-tab="teams"]')).to_have_attribute("aria-current", "page")
+
+
+def test_a_link_to_a_project_the_tree_does_not_hold_lands_on_the_projects_tab(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  page = opened(stand, DESK, "light", NOW, "#/projects/open/constructor")
+  expect(page.locator(".nk-snack")).to_contain_text("No Project constructor here")
+  expect(page).to_have_url(f"{stand.url}/#/projects")
+  rows_are(expect, page, [CHECKOUT, PAY, LEDGER, API, HOOKS])
+
+
+def test_with_no_environment_reef_an_opened_project_lands_on_its_teams(still_page):
+  """#3326: Open lands on the Environments tab; an instance that serves none has no such tab, so the teams."""
+  opened, expect = still_page
+  stand = org.org_stand()
+  stand.reads["/v1/environment/environments"] = (404, {"error": {"code": "ReefMissing", "message": "no environment Reef"}})
+  page = opened(stand, DESK, "light", NOW, f"#/projects/open/{PAY}")
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/open/{PAY}/teams")
+  expect(page.locator('#reef-tabs [data-own="teams"]')).to_have_attribute("aria-selected", "true")
+  expect(page.locator('#reef-tabs [data-own="environments"]')).to_have_count(0)

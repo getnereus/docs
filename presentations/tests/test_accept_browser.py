@@ -442,7 +442,7 @@ def test_accepted_the_team_opens_under_its_project_made_active_and_the_link_leav
   baseline.assert_no_overflow(page)
   page.evaluate("document.activeElement.blur()")
   baseline.matches(page, baseline.split_name("accept-done", (390, 844), "light"))
-  with page.expect_navigation(url=f"{stand.url}/#/organizations/org-x/projects/prj-x/tea-x"):
+  with page.expect_navigation(url=f"{stand.url}/#/teams/open/tea-x"):
     page.locator("#accept-open").click()
   assert json.loads(page.evaluate("localStorage.getItem('nereus.project')")) == {"org-x": "prj-x"}
   assert all(TOKEN not in at for _, at, _, _ in stand.requests)

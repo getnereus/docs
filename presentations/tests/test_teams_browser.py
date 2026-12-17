@@ -1,0 +1,532 @@
+"""The Teams screen (#3293, spec 0017; the mockup docs/specs/0017-user-onboarding/project-picker.html) in the real portal
+(index.html, app.js, teams.js, kit.css, app.css) on the Organizations' stand-in API (test_organizations_browser.py): the
+Teams destination beside the Organizations, the teams the context reaches with the admin team first and its chip, a
+team's item (Lead, Members, Project, Open, its command), Open making the team's Members, Invitations and Access the
+screen's tabs with their counts, the title and "Team of <node>", back returning to the tab, the item and the filter it
+came from with the focus on Open; the people across the teams with Make lead and Remove from team; the invitations with
+Resend and Revoke, never an e-mail; the bindings; the one Add, searching the Users or, refused that route (#3381), asking
+for a handle, and inviting by e-mail for at most 30 days, each with the body and the command of the CLI; the actions shown
+only to who may take them (failing closed); and the Organizations' old team routes landing here. Screenshot baselines
+(#2706) at 390 x 844 and 1440 x 900, light and dark: the Teams tab (teams-list) and a team opened on a phone
+(teams-opened). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md). Skips when there is no browser."""
+import copy
+import pathlib
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  import importlib.machinery
+  import importlib.util
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+org = load("organizations_browser", HERE / "test_organizations_browser.py")
+baseline = org.baseline
+still_page = baseline.still_page
+NOW, PHONE, DESK = org.NOW, org.PHONE, org.DESK
+ORG, PAY = org.ORG, org.PAY
+ADMINS, PAYMENTS, ONCALL, CHECKOUT_TEAM = org.ADMINS, org.PAYMENTS, org.ONCALL, org.CHECKOUT_TEAM
+BINDINGS = [
+  {"metadata": {"name": "example-administrators"}, "spec": {"role": "administrator", "team": ADMINS, "owner": {"kind": "Organization", "id": ORG}}},
+  {"metadata": {"name": "payments-developers"}, "spec": {"role": "developer", "team": PAYMENTS, "owner": {"kind": "Project", "id": PAY}}},
+  {"metadata": {"name": "payments-leads"}, "spec": {"role": "team-lead", "team": PAYMENTS, "position": "tech-lead", "owner": {"kind": "Project", "id": PAY}}},
+]
+USERS = [{"metadata": {"name": name}, "spec": {"email": f"{name}@example.com"}} for name in ("ana", "bruno", "carla", "dora-lima", "eli")]
+FORBIDDEN_USERS = (403, {"error": {"code": "Forbidden", "message": "only an administrator of the instance may list the Users"}})
+
+
+class Stand(org.Stand):
+  """The Organizations' stand, with the bindings, the Users (an administrator's answer, or a test's refusal) and a PUT of
+  a Member, as teams_routes applies it."""
+
+  def __init__(self, users=True, **kwargs):
+    super().__init__(**kwargs)
+    self.reads["/v1/authorization/bindings"] = (200, {"items": copy.deepcopy(BINDINGS)})
+    self.reads["/v1/core/users"] = (200, {"items": copy.deepcopy(USERS)}) if users else FORBIDDEN_USERS
+
+  def wrote(self, method, path, body):
+    if method == "PUT" and path.startswith("/v1/teams/members/"):
+      name = path.rsplit("/", 1)[1]
+      team = name.partition(".")[0]
+      kept = [each for each in self.members.get(team, []) if each["metadata"]["name"] != name]
+      self.members[team] = [*kept, {"metadata": {"name": name}, "spec": body["spec"]}]
+      return 200, {"result": "configured" if len(kept) < len(self.members[team]) - 1 or not body.get("mustNotExist") else "created", "object": {}}
+    return super().wrote(method, path, body)
+
+
+def opened_on(opened, stand, size, route="#/teams", scheme="light"):
+  page = opened(stand, size, scheme, NOW, route)
+  page.locator("#teams:not([hidden]) #teams-split:not([data-loading])").wait_for()
+  page.locator("#teams-rows [data-kind]:not([data-kind=placeholder]), #teams-rows .nk-pane-none").first.wait_for(state="attached")
+  page.evaluate(org.STAND_INS, False)
+  return page
+
+
+def attributes_are(expect, locator, attribute, wanted):
+  """Each match's attribute, in order, retried until the page gets there (never a one-shot read, #2263)."""
+  expect(locator).to_have_count(len(wanted))
+  for at, value in enumerate(wanted):
+    expect(locator.nth(at)).to_have_attribute(attribute, value)
+
+
+def ids(page):
+  return [row.get_attribute("data-id") for row in page.locator("#teams-rows [data-kind]").all()]
+
+
+def name(step, size, scheme="light"):
+  return baseline.split_name(f"teams-{step}", size, scheme)
+
+
+def still(page):
+  page.evaluate("document.activeElement && document.activeElement.blur()")
+
+
+def menu(page, row, entry):
+  row.locator(".teams-more").click()
+  page.locator(".nk-menu .nk-menu-item", has_text=entry).click()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_the_teams_the_context_reaches_the_admin_team_first_with_its_chip(still_page, size, scheme):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, size, scheme=scheme)
+  expect(page.locator('#tabs [data-tab="teams"]')).to_have_attribute("aria-current", "page")
+  # The screen's tabs, declared to the shell.
+  attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["teams", "members", "invitations", "access"])
+  # Every team of the Organization (its own and its Projects'), the admin team first, then by name; never another's.
+  assert ids(page) == [ADMINS, CHECKOUT_TEAM, PAYMENTS, ONCALL]
+  expect(page.locator(f'#teams-rows [data-id="{ADMINS}"] .teams-admin')).to_have_text("admin of example")
+  expect(page.locator(f'#teams-rows [data-id="{PAYMENTS}"] .nk-pane-row-meta')).to_have_text("Lead dora-lima · 3 members · Team of payments")
+  expect(page.locator(f'#teams-rows [data-id="{PAYMENTS}"] .teams-admin')).to_have_count(0)
+  if size == DESK:
+    # Side by side, the first team chosen: its facts, Open (the kit's filled button), the admin line and its command.
+    expect(page.locator("#teams-name")).to_have_text("administrators")
+    expect(page.locator('#teams-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
+    expect(page.locator(".teams-admin-line")).to_have_text("Members of this team are administrators of example. Admin access")
+    # The command behind the item header's terminal glyph (#3295), in the "CLI command" modal; Escape gives the focus back.
+    expect(page.locator("#teams-main .nk-term")).to_have_count(0)
+    glyph = page.locator('#teams-one [data-act="cli"]')
+    expect(glyph).to_have_attribute("aria-label", "Show CLI command")
+    glyph.click()
+    modal = page.locator(".nk-cli")
+    expect(modal.locator(".nk-cli-title")).to_have_text("CLI command")
+    expect(modal.locator(".nk-cli-hint")).to_have_text("The portal shows the same as this command.")
+    expect(modal.locator(".nk-term pre")).to_have_text(f"$ nereus teams get {ADMINS}")
+    page.keyboard.press("Escape")
+    expect(modal).to_have_count(0)
+    expect(glyph).to_be_focused()
+  expect(page.locator("#teams")).not_to_contain_text("@example.com")
+  baseline.assert_no_overflow(page)
+  still(page)
+  baseline.matches(page, name("list", size, scheme))
+
+
+def test_group_by_lead_puts_no_lead_last_and_the_admin_team_first_in_its_group(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  stand.members[ADMINS] = [org.member(ADMINS, "dora-lima", "owner")]
+  page = opened_on(opened, stand, DESK)
+  page.locator("#teams-group").click()
+  page.locator(".nk-menu .nk-menu-item", has_text="Lead").click()
+  titles = page.locator("#teams-rows .nk-group-title").all_text_contents()
+  assert titles == ["bruno · 1", "carla · 1", "dora-lima · 1", "No lead · 1"], titles
+  assert ids(page) == [ONCALL, CHECKOUT_TEAM, PAYMENTS, ADMINS]
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_open_makes_the_team_s_tabs_and_back_returns_to_the_tab_the_item_and_the_filter(still_page, size, scheme):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, size, scheme=scheme)
+  page.locator("#teams-filter").fill("pay")
+  # Side by side the first row shown is chosen already; on a phone a tap opens it.
+  if size == PHONE:
+    page.locator(f'#teams-rows [data-id="{PAYMENTS}"]').click()
+  expect(page.locator("#teams-name")).to_have_text("payments")
+  page.locator('#teams-one [data-role="open"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/teams/open/{PAYMENTS}")
+  # The team's own tabs, each with its count; the title is the team's with the back arrow and "Team of <node>".
+  expect(page.locator('#reef-tabs [data-own="members"] .tab-count')).to_have_text("3")
+  expect(page.locator('#reef-tabs [data-own="invitations"] .tab-count')).to_have_text("2")
+  expect(page.locator('#reef-tabs [data-own="access"] .tab-count')).to_have_text("2")
+  expect(page.locator("#reef-tabs [data-own]")).to_have_count(3)
+  expect(page.locator("#app-title")).to_have_text("payments")
+  expect(page.locator("#app-subtitle")).to_have_text("Team of payments")
+  expect(page.locator("#app-back")).to_be_focused()
+  # The lead first, then the others by name.
+  assert ids(page) == ["dora-lima", "bruno", "carla"]
+  if size == PHONE:
+    page.locator('#teams-rows [data-id="bruno"]').click()
+    expect(page.locator("#teams-split")).to_have_attribute("data-pane", "item")
+    baseline.assert_no_overflow(page)
+    still(page)
+    baseline.matches(page, name("opened", size, scheme))
+    # On a phone the arrow gives the list back first, then leaves the team.
+    page.locator("#app-back").click()
+    expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
+  page.locator('#reef-tabs [data-own="access"]').click()
+  expect(page.locator('#teams-rows [data-kind="binding"]')).to_have_count(2)
+  assert sorted(ids(page)) == ["payments-developers", "payments-leads"]
+  page.locator("#app-back").click()
+  expect(page).to_have_url(f"{stand.url}/#/teams/teams/{PAYMENTS}")
+  expect(page.locator("#teams-filter")).to_have_value("pay")
+  expect(page.locator('#teams-rows [data-kind="team"]')).to_have_count(2)
+  assert ids(page) == [PAYMENTS, ONCALL]
+  if size == DESK:
+    expect(page.locator(f'#teams-one [data-role="open"][data-team="{PAYMENTS}"]')).to_be_focused()
+
+
+def test_the_members_tab_lists_each_person_once_and_makes_or_removes_the_lead_and_removes_with_a_confirm(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route="#/teams/members/bruno")
+  assert ids(page) == ["bruno", "carla", "dora-lima"]
+  expect(page.locator("#teams-name")).to_have_text("bruno")
+  rows = page.locator("#teams-main [data-member]")
+  attributes_are(expect, rows, "data-member", [f"{PAYMENTS}.bruno", f"{ONCALL}.bruno"])
+  menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Make lead")
+  until_sent = lambda: stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")
+  page.locator(".nk-snack").wait_for()
+  assert until_sent() == [{"spec": {"team": PAYMENTS, "user": "bruno", "kind": "person", "position": "tech-lead"}, "mustNotExist": False}]
+  menu(page, page.locator(f'[data-member="{ONCALL}.bruno"]'), "Remove as lead")
+  expect(page.locator(".nk-snack")).to_contain_text("Lead removed")
+  assert stand.sent("PUT", f"/v1/teams/members/{ONCALL}.bruno") == [{"spec": {"team": ONCALL, "user": "bruno", "kind": "person"}, "mustNotExist": False}]
+  # Remove asks first, with the command; Cancel sends nothing.
+  menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
+  expect(page.locator(".nk-dialog .nk-term")).to_contain_text(f"nereus teams member delete bruno --team {PAYMENTS}")
+  page.locator('.nk-dialog [data-act="cancel"]').click()
+  assert stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno") == []
+  menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"]')).to_have_count(0)
+  assert stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno") == [None]
+
+
+def test_add_searches_the_users_and_sends_the_clis_body(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}")
+  expect(page.locator("#shell-fab-label")).to_have_text("Add")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  ok = dialog.locator('[data-act="ok"]')
+  expect(ok).to_be_disabled()
+  search = dialog.locator('input[name="user"]')
+  expect(search).to_be_enabled()
+  search.fill("an")
+  # Never one in the team already: dora-lima is (and bruno and carla).
+  attributes_are(expect, dialog.locator("[data-user]"), "data-user", ["ana"])
+  expect(ok).to_be_disabled()
+  expect(ok).to_have_attribute("title", "Pick a User in the list")
+  dialog.locator('[data-user="ana"]').click()
+  dialog.locator('input[name="position"]').fill("backend")
+  # The labelled button opens the CLI command over the form (#3295): Copy says Copied and announces it, Escape closes
+  # only the modal, and the focus goes back to the button.
+  show = dialog.locator('[data-act="cli"]')
+  expect(show).to_have_text("Show CLI command")
+  show.click()
+  modal = page.locator(".nk-cli")
+  expect(modal.locator(".nk-term pre")).to_have_text(f"$ nereus teams member create ana --team {PAYMENTS} --position backend")
+  expect(modal.locator(".nk-cli-hint")).to_have_text("The portal runs the same as this command.")
+  expect(modal.locator('[data-act="copy"]')).to_be_focused()
+  modal.locator('[data-act="copy"]').click()
+  expect(modal.locator('[data-act="copy"]')).to_have_text("Copied")
+  expect(modal.locator('[role="status"]')).to_have_text("Copied")
+  page.wait_for_function("(want) => JSON.stringify(window.__copied) === JSON.stringify(want)", arg=[f"nereus teams member create ana --team {PAYMENTS} --position backend"])
+  page.keyboard.press("Escape")
+  expect(modal).to_have_count(0)
+  expect(dialog).to_be_visible()
+  expect(show).to_be_focused()
+  expect(ok).to_be_enabled()
+  ok.click()
+  expect(page.locator(".nk-snack")).to_contain_text("ana added to payments")
+  assert stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.ana") == [{"spec": {"team": PAYMENTS, "user": "ana", "kind": "person", "position": "backend"}, "mustNotExist": True}]
+  expect(page.locator('#reef-tabs [data-own="members"] .tab-count')).to_have_text("4")
+
+
+def test_a_second_escape_while_the_cli_modal_leaves_never_closes_the_sheet_under_it(still_page):
+  """The CLI command's 150 ms way out (motion on): the box keeps Escape and Tab until it is gone (#3295)."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), DESK, route=f"#/teams/open/{PAYMENTS}")
+  page.emulate_media(reduced_motion="no-preference")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  show = dialog.locator('[data-act="cli"]')
+  show.click()
+  expect(page.locator('.nk-cli [data-act="copy"]')).to_be_focused()
+  page.keyboard.press("Escape")
+  page.keyboard.press("Escape")
+  page.keyboard.press("Tab")
+  expect(page.locator(".nk-cli")).to_have_count(0)
+  expect(dialog).to_be_visible()
+  expect(show).to_be_focused()
+
+
+def test_add_without_the_users_route_asks_for_a_handle_and_shows_a_refusal_in_the_api_s_words(still_page):
+  opened, expect = still_page
+  stand = Stand(users=False)
+  stand.answers[("PUT", f"/v1/teams/members/{PAYMENTS}.nobody")] = (404, {"error": {"code": "NotFound", "message": "teams/payments/members/nobody: the user nobody does not exist: see 'nereus user list'"}})
+  page = opened_on(opened, stand, DESK, route="#/teams/members")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  handle = dialog.locator('input[name="handle"]')
+  expect(handle).to_be_visible()
+  expect(dialog.locator('input[name="user"]')).to_be_hidden()
+  # From the Members tab the team is chosen among the teams shown.
+  dialog.locator(f'[data-team="{PAYMENTS}"]').click()
+  ok = dialog.locator('[data-act="ok"]')
+  expect(ok).to_be_disabled()
+  handle.fill("nobody")
+  ok.click()
+  expect(dialog.locator(".nk-notice[role=alert]").first).to_contain_text("the user nobody does not exist")
+  handle.fill("eli")
+  ok.click()
+  expect(dialog).to_have_count(0)
+  assert stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.eli") == [{"spec": {"team": PAYMENTS, "user": "eli", "kind": "person"}, "mustNotExist": True}]
+
+
+def test_invite_by_email_refuses_a_link_over_30_days_and_shows_the_link_once(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  dialog.locator('input[name="user"]').fill("dana@example.com")
+  expect(dialog.locator(".teams-miss")).to_contain_text("No User matches")
+  ok = dialog.locator('[data-act="ok"]')
+  expect(ok).to_have_text("Invite by e-mail")
+  ok.click()
+  expect(dialog.locator('input[name="email"]')).to_have_value("dana@example.com")
+  # 7d by default; no Never; a custom span over 30 days is refused.
+  expect(dialog.locator('[data-expiry="7d"]')).to_have_attribute("aria-pressed", "true")
+  attributes_are(expect, dialog.locator("[data-expiry]"), "data-expiry", ["1h", "4h", "1d", "7d", "30d", "custom"])
+  dialog.locator('[data-expiry="custom"]').click()
+  dialog.locator('input[name="custom"]').fill("31d")
+  expect(dialog.locator(".teams-expiry-error")).to_have_text("An invitation lasts 30 days at most.")
+  expect(ok).to_be_disabled()
+  dialog.locator('[data-expiry="30d"]').click()
+  dialog.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text(f"nereus invitation create --team {PAYMENTS} --email dana@example.com --invitation-expires 30d")
+  page.locator('.nk-cli [data-act="close"]').click()
+  expect(page.locator(".nk-cli")).to_have_count(0)
+  expect(ok).to_be_enabled()
+  ok.click()
+  link = f"https://portal.example.com/invitations/accept#{org.TOKENS[0]}"
+  expect(page.locator(".teams-link-text")).to_have_text(link)
+  assert stand.sent("POST", "/v1/authentication/invitations") == [{"spec": {"team": PAYMENTS, "email": "dana@example.com", "invitationExpires": "30d"}}]
+  expect(page).to_have_url(f"{stand.url}/#/teams/open/{PAYMENTS}/invitations/inv-new4")
+  expect(page.locator("#teams")).not_to_contain_text("dana@example.com")
+  assert org.TOKENS[0] not in page.url and all(org.TOKENS[0] not in at for _, at, _ in stand.requests)
+
+
+def test_resend_and_revoke_an_invitation_never_showing_its_email(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-7qk2m4")
+  assert ids(page) == ["inv-1ab2cd", "inv-3oc4ll", "inv-7qk2m4"]
+  expect(page.locator("#teams-note")).to_have_text("An invitation lasts 30 days at most.")
+  expect(page.locator("#teams-one .nk-state")).to_have_text("Expired")
+  page.locator('#teams-one [data-role="resend"]').click()
+  expect(page.locator(".teams-link-text")).to_have_text(f"https://portal.example.com/invitations/accept#{org.TOKENS[0]}")
+  assert stand.sent("PUT", "/v1/authentication/invitations/inv-7qk2m4") == [{"spec": {}}]
+  page.locator('#teams-one [data-role="revoke"]').click()
+  expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation delete inv-7qk2m4")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator('#teams-rows [data-id="inv-7qk2m4"]')).to_have_count(0)
+  expect(page.locator("#teams")).not_to_contain_text("@example.com")
+
+
+def test_the_actions_hide_on_any_other_answer_of_can_i_failing_closed(still_page):
+  opened, expect = still_page
+  stand = Stand(can={})
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{CHECKOUT_TEAM}")
+  expect(page.locator("#teams-name")).to_have_text("carla")
+  expect(page.locator("#shell-fab")).to_be_hidden()
+  expect(page.locator("#teams-main .teams-more")).to_have_count(0)
+  # The tech-lead manages their own team without any role.
+  page.goto(f"{stand.url}/#/teams/open/{PAYMENTS}/members/bruno")
+  page.locator("#teams-main .teams-more").first.wait_for()
+  expect(page.locator("#shell-fab")).to_be_visible()
+
+
+@pytest.mark.parametrize("route", [f"#/organizations/{ORG}/teams/{ADMINS}", f"#/organizations/{ORG}/projects/{PAY}/{PAYMENTS}"])
+def test_the_organizations_old_team_routes_land_on_the_teams_screen_with_the_team_opened(still_page, route):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, DESK, "light", NOW, route)
+  team = route.rsplit("/", 1)[1]
+  expect(page).to_have_url(f"{stand.url}/#/teams/open/{team}")
+  page.locator("#teams:not([hidden]) #teams-split:not([data-loading])").wait_for()
+  expect(page.locator('#tabs [data-tab="teams"]')).to_have_attribute("aria-current", "page")
+
+
+@pytest.mark.parametrize("refusal", [org.FORBIDDEN, (409, {"error": {"code": "Refused", "message": f"teams/members/{PAYMENTS}.bruno: refused. Nothing was changed."}})])
+def test_a_refused_remove_shows_the_api_s_message_and_keeps_the_member(still_page, refusal):
+  opened, expect = still_page
+  stand = Stand()
+  stand.answers[("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")] = refusal
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members/bruno")
+  menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator("#teams-main .teams-notice[role=alert]")).to_have_text(refusal[1]["error"]["message"])
+  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"]')).to_have_count(1)
+
+
+def test_the_last_administrator_who_leaves_is_refused_in_the_api_s_words(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  stand.answers[("DELETE", f"/v1/teams/teams/{ADMINS}/membership")] = org.LAST
+  page = opened_on(opened, stand, DESK, route="#/teams/members/dora-lima")
+  menu(page, page.locator(f'[data-member="{ADMINS}.dora-lima"]'), "Leave team")
+  expect(page.locator(".nk-dialog .nk-term")).to_contain_text(f"nereus teams leave {ADMINS}")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator("#teams-main .teams-notice[role=alert]")).to_contain_text("dora-lima is the last administrator of organization/example")
+  assert stand.sent("DELETE", f"/v1/teams/teams/{ADMINS}/membership") == [None]
+
+
+def test_leave_reads_me_again_so_the_context_follows(still_page):
+  opened, expect = still_page
+  stand = Stand(me=org.BOTH)
+  page = opened_on(opened, stand, DESK, route="#/teams/members/dora-lima")
+  org_part = page.locator('#context-crumb [data-kind="org"]')
+  expect(org_part.locator(".context-part-arrow")).to_have_count(1)
+  stand.after = lambda method, path: setattr(stand, "me", org.ME) if method == "DELETE" else None
+  reads = len(stand.got("/v1/me"))
+  menu(page, page.locator(f'[data-member="{PAYMENTS}.dora-lima"]'), "Leave team")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  # One Organization left: nothing to change, so its part loses its arrow.
+  expect(org_part.locator(".context-part-arrow")).to_have_count(0)
+  assert len(stand.got("/v1/me")) > reads
+
+
+def test_a_failed_read_of_the_invitations_or_the_bindings_says_so_instead_of_none(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  stand.reads["/v1/authentication/invitations"] = (503, {"error": {"code": "ReefMissing", "message": "the authentication reef is not installed"}})
+  stand.reads["/v1/authorization/bindings"] = (403, {"error": {"code": "Forbidden", "message": "only an administrator may list the bindings"}})
+  page = opened_on(opened, stand, DESK, route="#/teams/invitations")
+  expect(page.locator("#teams-list-notice")).to_have_text("the authentication reef is not installed")
+  page.locator('#reef-tabs [data-own="access"]').click()
+  expect(page.locator("#teams-list-notice")).to_have_text("only an administrator may list the bindings")
+
+
+def test_a_lead_change_in_flight_makes_one_call_and_its_menu_waits(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  release = stand.hold("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members/bruno")
+  menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Make lead")
+  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_be_disabled()
+  page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more').click(force=True)
+  release.set()
+  expect(page.locator(".nk-snack")).to_contain_text("Lead made")
+  assert len(stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")) == 1
+
+
+def test_a_team_opened_outside_the_teams_read_reads_its_members_and_its_actions(still_page):
+  """Review of #3293: with checkout the active Project, payments opened by a link (a Project's chip, a bookmark, an old
+  route) is read before it shows: its members, its counts and its Add, never an empty team with no actions."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, DESK, "light", NOW, "#/profile/profile")
+  page.locator("#profile:not([hidden])").wait_for()
+  page.evaluate(f"window.localStorage.setItem('nereus.project', JSON.stringify({{'{ORG}': '{org.CHECKOUT}'}}))")
+  page.reload()
+  page.evaluate("() => { window.location.hash = '#/teams'; }")
+  expect(page.locator("#teams-rows [data-kind=team]")).to_have_count(1)
+  expect(page.locator(f'#teams-rows [data-id="{CHECKOUT_TEAM}"]')).to_have_count(1)
+  page.evaluate(f"() => {{ window.location.hash = '#/teams/open/{PAYMENTS}/members/bruno'; }}")
+  expect(page.locator("#app-title")).to_have_text("payments")
+  expect(page.locator('#reef-tabs [data-own="members"] .tab-count')).to_have_text("3")
+  expect(page.locator("#shell-fab-label")).to_have_text("Add")
+  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_have_count(1)
+
+
+def test_a_team_that_does_not_exist_lands_on_the_teams_tab_and_says_so(still_page):
+  """Review of #3293: an unknown team in the URL is no dead end: the Teams tab, the URL replaced, a snack naming it."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, DESK, "light", NOW, "#/teams/open/team-zzzzzzzzzz")
+  expect(page).to_have_url(f"{stand.url}/#/teams")
+  expect(page.locator(".nk-snack")).to_contain_text("No team team-zzzzzzzzzz here")
+  attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["teams", "members", "invitations", "access"])
+  expect(page.locator("#app-back")).to_be_hidden()
+
+
+def test_the_menu_s_teams_leaves_an_opened_team_for_the_teams_tab(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/invitations")
+  expect(page.locator("#app-title")).to_have_text("payments")
+  page.locator('#tabs [data-tab="teams"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/teams")
+  attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["teams", "members", "invitations", "access"])
+  expect(page.locator("#app-back")).to_be_hidden()
+
+
+@pytest.mark.parametrize("route", [f"#/organizations/{ORG}/teams/", f"#/organizations/{ORG}/teams/{PAYMENTS}/invitations"])
+def test_an_old_route_with_a_trailing_slash_or_a_tab_lands_on_the_teams_screen(still_page, route):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, DESK, "light", NOW, route)
+  expect(page).to_have_url(f"{stand.url}/" + ("#/teams" if route.endswith("/") else f"#/teams/open/{PAYMENTS}/invitations"))
+
+
+def test_an_old_route_of_an_organization_me_does_not_list_switches_to_none(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened(stand, DESK, "light", NOW, f"#/organizations/org-zzzzzzzzzz/teams/{PAYMENTS}")
+  expect(page).to_have_url(f"{stand.url}/#/teams/open/{PAYMENTS}")
+  expect(page.locator("#app-title")).to_have_text("payments")
+  # The Organization /v1/me does not list is never kept as the current one.
+  stored = page.evaluate("window.localStorage.getItem('nereus.organization')")
+  assert stored != "org-zzzzzzzzzz"
+
+
+def test_add_shows_a_member_already_in_the_team_disabled_and_never_offers_an_invitation_for_them(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  dialog.locator('input[name="user"]').fill("bruno")
+  row = dialog.locator('[data-user="bruno"]')
+  expect(row).to_be_disabled()
+  expect(row).to_contain_text("Already in payments")
+  expect(dialog.locator(".teams-miss")).to_be_hidden()
+  ok = dialog.locator('[data-act="ok"]')
+  expect(ok).to_have_text("Add")
+  expect(ok).to_be_disabled()
+
+
+def test_add_in_flight_holds_the_dialog_still_and_the_snack_names_the_user_sent(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  release = stand.hold("PUT", f"/v1/teams/members/{PAYMENTS}.ana")
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  dialog.locator('input[name="user"]').fill("ana")
+  dialog.locator('[data-user="ana"]').click()
+  dialog.locator('[data-act="ok"]').click()
+  for each in ('[data-act="cancel"]', '[data-act="close"]', 'input[name="position"]', '.teams-picked button'):
+    expect(dialog.locator(each)).to_be_disabled()
+  expect(dialog.locator('[data-act="ok"]')).to_be_disabled()
+  release.set()
+  expect(page.locator(".nk-snack")).to_contain_text("ana added to payments")
+  assert len(stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.ana")) == 1
+
+
+def test_the_teams_tab_names_its_chips_group_for_what_it_does(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), DESK)
+  expect(page.locator("#teams-chips")).to_have_attribute("aria-label", "Group by and sort")

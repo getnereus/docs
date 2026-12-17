@@ -130,16 +130,15 @@ def test_edit_shows_the_edited_object_and_sends_it(portal_page):
   expect(sheet.locator(".nk-sheet-title")).to_have_text("Edit staging")
   expect(sheet.locator('[name="name"]')).to_have_attribute("readonly", "")
   expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply --from-file staging.yaml")
-  sheet.locator('[name="project"]').fill("web")
-  expect(sheet.locator(".env-yaml")).to_contain_text("    name: web")
-  sheet.locator('[name="project"]').fill("")
-  sheet.locator('[data-act="ok"]').click()
-  expect(sheet.locator('.nk-field:has([name="project"])')).to_have_attribute("data-invalid", "")
-  sheet.locator('[name="project"]').fill("nereus/web")
+  # The Projects are the Serves card of New environment (#3296), never a text box: it starts on the Project it serves.
+  # Choosing others in the context panel: test_portal_environment_edit_browser.py.
+  expect(sheet.locator('[name="project"]')).to_have_count(0)
+  expect(sheet.locator(".env-srv-row .env-srv-path")).to_have_text(["shop"])
+  expect(sheet.locator(".env-yaml")).to_contain_text("    name: shop")
   sheet.locator('[data-act="ok"]').click()
   expect(snack(page)).to_contain_text("environments/staging configured")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
-  assert sent[-1]["spec"]["owner"] == {"kind": "Project", "name": "web"}
+  assert sent[-1]["spec"]["owner"] == {"kind": "Project", "name": "shop"}
   assert sent[-1]["spec"]["expires"] == "12h"
 
 
@@ -278,11 +277,10 @@ def test_an_edit_of_an_expired_environment_saves_its_project_with_the_expiry_unt
   picked(page, "Edit")
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-expiry-read")).to_contain_text("passed")
-  sheet.locator('[name="project"]').fill("web")
   sheet.locator('[data-act="ok"]').click()
   expect(snack(page)).to_contain_text("environments/staging configured")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
-  assert sent[-1]["spec"] == {"owner": {"kind": "Project", "name": "web"}, "expires": "2h"}
+  assert sent[-1]["spec"] == {"owner": {"kind": "Project", "name": "shop"}, "expires": "2h"}
 
 
 def fab_box(page):

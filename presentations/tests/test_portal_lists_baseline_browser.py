@@ -47,8 +47,8 @@ def lists_page():
   with sync_api.sync_playwright() as playwright:
     browser = navigation.chromium(playwright)
 
-    def opened(size, scheme, status=None, detail=None, api=None, start=""):
-      stand = navigation.Stand([], status, None, detail, (), api)
+    def opened(size, scheme, status=None, detail=None, api=None, start="", person=None):
+      stand = navigation.Stand([], status, person, detail, (), api)
       stands.append(stand)
       context = browser.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=1, color_scheme=scheme,
                                     locale="en-US", timezone_id="UTC", reduced_motion="reduce")
@@ -130,8 +130,8 @@ def test_the_environments_list_matches_its_baseline(lists_page, size, scheme):
   page = navigation.environments(navigation.home(opened(size, scheme, api=environments_api())))
   expect(page.locator("#env-attention-title")).to_have_text("Attention · 2")
   # The health and the version come after the rows: wait for the numbers on the first row of each group.
-  expect(page.locator("#env-attention .nk-pane-row-meta").first).to_contain_text("mem 41%")
-  expect(page.locator("#env-good .nk-pane-row-meta").first).to_contain_text("mem 90%")
+  expect(page.locator("#env-attention .nk-pane-row-wrap", has_text="shop-dev").locator(".nk-pane-row-meta")).to_contain_text("mem 41%")
+  expect(page.locator("#env-good .nk-pane-row-wrap", has_text="staging").locator(".nk-pane-row-meta")).to_contain_text("mem 90%")
   if size[0] >= 1280:
     # The Split (#2945): the first row's Environment opens beside the list, with its Kubernetes version among its facts.
     expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
@@ -149,30 +149,39 @@ def test_a_phone_s_environment_passes_neither_the_window_nor_its_cards(lists_pag
   baseline.assert_no_overflow(page)
 
 
-# New environment (#3201): the dialog of steps at each step, on the Split's size and the phone's.
+# New environment (#3201; five steps since #3296): the dialog at each step, on the Split's size and the phone's. A person
+# in acme, so the context holds its Projects; Change ticks shop and web in the context panel's multi mode.
 CREATE_SIZES = [(390, 844), (1440, 900)]
 
 
+def create_module():
+  return load("portal_environment_create", HERE / "test_portal_environment_create_browser.py")
+
+
 def create_api():
-  create = load("portal_environment_create", HERE / "test_portal_environment_create_browser.py")
-  return {**environments_api(), **{key: value for key, value in create.stand().items() if key.startswith(("/v1/tenancy/", "/v1/core/"))}}
+  return {**environments_api(), **create_module().stand()}
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", CREATE_SIZES)
 def test_the_new_environment_dialog_matches_its_baselines(lists_page, size, scheme):
   opened, expect = lists_page
-  page = navigation.environments(navigation.home(opened(size, scheme, api=create_api())))
+  page = navigation.environments(navigation.home(opened(size, scheme, api=create_api(), person=create_module().PERSON)))
   page.locator("#shell-fab").click()
   page.locator("#shell-fab-items .nk-fab-menu-item", has_text="New environment").click()
   dialog = page.locator("dialog.env-wiz")
-  expect(dialog.locator('[data-org="org-acme"]')).to_be_visible()
-  baseline.matches(page, name_of("environments-create-project", size, scheme))
-  dialog.locator('[data-org="org-acme"]').click()
-  dialog.locator('[data-project="p-shop"]').click()
+  expect(dialog.locator(".env-srv-foot [data-act='change']")).to_be_enabled()
   page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
-  baseline.matches(page, name_of("environments-create-project-chosen", size, scheme))
-  for step in ("details", "expiry", "review"):
+  baseline.matches(page, name_of("environments-create-projects", size, scheme))
+  dialog.locator(".env-srv-foot [data-act='change']").click()
+  panel = page.locator('#context-panel[data-for="many"]')
+  for project in ("p-shop", "p-web"):
+    panel.locator(f'.nk-pick-choose[data-id="{project}"]').click()
+  panel.locator(".nk-picker-done").click()
+  expect(dialog.locator(".env-srv-row")).to_have_count(2)
+  page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
+  baseline.matches(page, name_of("environments-create-projects-chosen", size, scheme))
+  for step in ("mandate", "name", "expiry", "review"):
     dialog.locator('[data-act="next"]').click()
     page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
     baseline.matches(page, name_of(f"environments-create-{step}", size, scheme))
@@ -185,7 +194,7 @@ def test_the_new_environment_dialog_matches_its_baselines(lists_page, size, sche
 def test_environments_with_nothing_chosen_match_their_baselines(lists_page, scheme):
   opened, expect = lists_page
   page = navigation.environments(navigation.home(opened((1440, 900), scheme, api=environments_api())))
-  expect(page.locator("#env-attention .nk-pane-row-meta").first).to_contain_text("mem 41%")
+  expect(page.locator("#env-attention .nk-pane-row-wrap", has_text="shop-dev").locator(".nk-pane-row-meta")).to_contain_text("mem 41%")
   page.locator("#env-close").click()
   expect(page.locator("#env-nothing h2")).to_be_visible()
   expect(page.locator("#env-nothing h2")).to_have_text("Pick an environment")

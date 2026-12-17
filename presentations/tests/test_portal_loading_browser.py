@@ -123,11 +123,11 @@ def test_the_frame_s_boxes_are_at_the_same_place_and_size_before_and_after_the_d
   # The status bar says the mode at once (#2948), with no time of a read yet.
   expect(page.locator("#shell-live-text")).to_have_text("Live")
   expect(page.locator("#shell-updated")).to_be_hidden()
-  # Every piece is drawn: four rows in two groups, the item's header with its five facts, the health's four tiles, the
-  # Workloads' table, the details and what it serves (#3291).
+  # Every piece is drawn: four rows in two groups, the item's header with its seven facts (Expires and Serves since
+  # #3297), the health's four tiles, the Workloads' table, the details and what it serves (#3291).
   expect(page.locator("#env-rows .nk-pane-row")).to_have_count(4)
   expect(page.locator("#env-head")).to_be_visible()
-  expect(page.locator("#env-facts dd")).to_have_count(5)
+  expect(page.locator("#env-facts dd")).to_have_count(7)
   expect(page.locator("#env-health-tiles .nk-tile")).to_have_count(4)
   expect(page.locator("#wl-body tr")).to_have_count(3)
   # The words are not shown, a shimmer runs where they will be, and a meter is empty.
@@ -144,7 +144,7 @@ def test_the_frame_s_boxes_are_at_the_same_place_and_size_before_and_after_the_d
   held.release("list")
   expect(frame).not_to_have_attribute("data-loading", "")
   expect(frame).not_to_have_attribute("aria-busy", "true")
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text([FIRST, "nereus", "staging", "docs"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text([FIRST, "docs", "nereus", "staging"])
   for part in ("#env-rows", "#env-chips", "#env-one"):
     expect(page.locator(part)).not_to_have_attribute("aria-hidden", "true")
     expect(page.locator(part)).not_to_have_attribute("inert", "")
@@ -175,7 +175,7 @@ def test_a_phone_draws_the_list_s_rows_at_once_and_the_item_waits_for_its_signal
   assert len(before) == 7
   held.release("list")
   expect(page.locator("#env-split")).not_to_have_attribute("data-loading", "")
-  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text([FIRST, "nereus", "staging", "docs"])
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text([FIRST, "docs", "nereus", "staging"])
   same(before, boxes(page))
   # A tap opens the item: it waits for its signals with its header and its cards already there.
   page.locator(f'#env-rows a.nk-pane-row[href="#/environments/{FIRST}"]').click()

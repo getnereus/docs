@@ -1,9 +1,12 @@
-"""Environments' New environment dialog (#3201, for #3154), in the real portal (index.html, app.js, actions.js, expiry.js,
-kit.css, app.css) on a stand-in API: the FAB's New environment opens a dialog of four steps on a track (full screen on a
-phone); a step opens only once those before it are done; changing the Organization clears the project; on a phone a
-chosen list folds into one line with Change; the review shows a card per step and the command; Create sends what
-`nereus environment create` would (PUT, mustNotExist, no --mandate for the default); Escape and Cancel send nothing.
-Skips when there is no browser."""
+"""Environments' New environment dialog (#3201; five steps since #3296), in the real portal (index.html, app.js,
+env-create.js, context.js, expiry.js, actions.js, kit.css, app.css) on the stand-in API of test_organizations_browser.py:
+five steps, one thing each (Projects, Mandate, Name, Expiry, Review), the Organization from the context; the Serves card
+starts on the active Project and its Change opens the context panel in its multi mode, where "Select with sub-projects"
+ticks a Project and those under it; the name is suggested from the first Project and the Mandate until the person types,
+and checked as typed; the Expiry chips 1h, 4h, 1d, 7d, Never and Custom; the Review's cards with Edit, and the command;
+Create sends what `nereus environment create --project a --project b` would. On a phone the dialog is the whole window
+and its track one line. Skips when there is no browser."""
+import copy
 import pathlib
 
 import pytest
@@ -20,324 +23,304 @@ def load(name, path):
   return module
 
 
-actions = load("portal_environment_actions", HERE / "test_portal_environment_actions_browser.py")
-navigation = actions.navigation
-portal_page = navigation.portal_page
+org = load("organizations_browser", HERE / "test_organizations_browser.py")
+navigation = org.navigation
+still_page = org.still_page
+ORG, PAY, CHECKOUT, API, LEDGER, HOOKS, NOW = org.ORG, org.PAY, org.CHECKOUT, org.API, org.LEDGER, org.HOOKS, org.NOW
+PHONE, DESK = org.PHONE, org.DESK
+ENV = "/v1/environment/environments"
 
-ENV = actions.ENV
+# The tenancy and the Mandates of the lists' baselines (test_portal_lists_baseline_browser.py): acme's shop and web, and
+# a person in acme, so the context holds its Projects.
 ORGANIZATIONS = [{"kind": "Organization", "metadata": {"name": f"org-{name}"}, "spec": {"name": name}} for name in ("acme", "globex")]
-PROJECTS = [{"kind": "Project", "metadata": {"name": f"p-{name}"}, "spec": {"name": name, "parent": {"kind": "Organization", "id": f"org-{org}"}}}
-            for name, org in (("shop", "acme"), ("web", "acme"), ("gates", "globex"))]
+PROJECTS = [{"kind": "Project", "metadata": {"name": f"p-{name}"}, "spec": {"name": name, "parent": {"kind": "Organization", "id": f"org-{place}"}}}
+            for name, place in (("shop", "acme"), ("web", "acme"), ("gates", "globex"))]
 MANDATES = [
   {"kind": "Mandate", "metadata": {"name": "vcluster"}, "spec": {"reef": "environment", "nereid": "vcluster", "default": True}},
   {"kind": "Mandate", "metadata": {"name": "local"}, "spec": {"reef": "environment", "nereid": "k3d"}},
   {"kind": "Mandate", "metadata": {"name": "pg"}, "spec": {"reef": "database", "nereid": "cloudnative-pg", "default": True}},
 ]
+PERSON = {**navigation.ANA, "organizations": [{"id": "org-acme", "name": "acme", "teams": []}]}
 
 
-def stand(base=None):
-  """The Environments' writable stand, the tenancy's lists, the Mandates, and a create of shop-1 or core-9 answered."""
-  found = actions.writable(base)
-  created = {f"PUT {ENV}/{name}": (200, {"result": "created"}) for name in ("shop-1", "gates-1", "core-9")}
-  return {**found, **created, "/v1/tenancy/organizations": (200, {"items": ORGANIZATIONS}), "/v1/tenancy/projects": (200, {"items": PROJECTS}),
+def stand():
+  """The lists' baselines' reads: the tenancy's Organizations and Projects, and the Mandates."""
+  return {"/v1/tenancy/organizations": (200, {"items": ORGANIZATIONS}), "/v1/tenancy/projects": (200, {"items": PROJECTS}),
           "/v1/core/mandates": (200, {"items": MANDATES})}
 
 
-def opened_dialog(page, expect):
+def wizard_stand(extra=0):
+  """org_stand (payments with ledger, payments-api and webhooks under it, checkout, and their Environments), two Mandates,
+  extra root Projects, and a create of any name answered."""
+  found = org.org_stand()
+  found.reads["/v1/core/mandates"] = (200, {"items": copy.deepcopy(MANDATES)})
+  found.projects.extend({"metadata": {"name": f"prj-x{at:09d}"}, "spec": {"name": f"team-{at:02d}", "parent": {"kind": "Organization", "id": ORG}}} for at in range(extra))
+  for name in ("payments-vcluster-1", "payments-local-1", "web-1", "wide-1"):
+    found.answers[("PUT", f"{ENV}/{name}")] = (200, {"result": "created"})
+  return found
+
+
+def opened_wizard(still_page, size=DESK, scheme="light", active=PAY, extra=0):
+  """The Environments screen with a Project made active from the context panel (none for None), and the dialog open."""
+  opened, expect = still_page
+  found = wizard_stand(extra)
+  page = opened(found, size, scheme, NOW, "#/environments")
+  expect(page.locator("#environments .nk-pane-row-name").first).to_be_visible()
+  if active:
+    panel = org.open_panel(page)
+    panel.locator(f'.nk-pick-choose[data-id="{active}"]').click()
+    expect(panel).to_have_count(0)
   page.locator("#shell-fab").click()
   page.locator("#shell-fab-items .nk-fab-menu-item", has_text="New environment").click()
   dialog = page.locator("dialog.env-wiz")
-  expect(dialog).to_be_visible()
-  expect(dialog.locator('[data-org="org-acme"]')).to_be_visible()
-  return dialog
-
-
-def desktop(opened, scheme="dark"):
-  return navigation.environments(navigation.home(opened([], width=1440, height=900, scheme=scheme, api=stand())))
-
-
-def phone(opened, scheme="dark"):
-  return navigation.environments(navigation.home(opened([], width=390, height=844, scheme=scheme, api=stand())))
-
-
-def still(dialog):
-  """The dialog's box once its opening animation is over, polled from Python (the portal's CSP refuses
-  wait_for_function's string)."""
-  for _ in range(40):
-    if dialog.evaluate("box => box.getAnimations().length") == 0:
-      break
-    dialog.page.wait_for_timeout(50)
-  return dialog.bounding_box()
-
-
-def markers(dialog):
-  return dialog.locator(".env-track button[data-step]")
-
-
-def states(dialog):
-  return markers(dialog).evaluate_all("(each) => each.map((one) => one.dataset.st)")
+  expect(dialog.locator(".env-srv-foot [data-act='change']")).to_be_enabled()
+  return page, dialog, found
 
 
 def next_button(dialog):
   return dialog.locator('[data-act="next"]')
 
 
-def puts(page):
-  return [(key, body) for key, body in page.stand.bodies if key.startswith("PUT ")]
+def puts(found):
+  return [(path, body) for method, path, body in found.requests if method == "PUT"]
 
 
-def test_create_through_the_dialog_sends_what_the_cli_would(portal_page):
-  opened, expect = portal_page
-  page = desktop(opened)
-  dialog = opened_dialog(page, expect)
+def many_panel(page):
+  return page.locator('#context-panel[data-for="many"]')
+
+
+def test_two_projects_from_the_wizard_send_what_the_cli_would(still_page):
+  page, dialog, found = opened_wizard(still_page)
+  expect = still_page[1]
   expect(dialog).to_have_attribute("aria-label", "New environment")
-  expect(dialog.locator(".env-track-t")).to_have_text(["Organization and project", "Environment", "Expiry", "Review"])
-  expect(dialog.locator(".env-track-v")).to_have_text(["Now", "Not yet", "Not yet", "Not yet"])
-  expect(dialog.locator('[data-list="project"]')).to_contain_text("Pick an Organization to see its projects")
-  dialog.locator('[data-org="org-acme"]').click()
-  expect(dialog.locator('[data-list="project"] [data-project]')).to_have_count(2)
-  dialog.locator('[data-project="p-shop"]').click()
-  expect(dialog.locator('[data-project="p-shop"]')).to_have_attribute("aria-selected", "true")
+  expect(dialog.locator(".env-track-t")).to_have_text(["Projects", "Mandate", "Name", "Expiry", "Review"])
+  expect(dialog.locator(".env-track-v")).to_have_text(["Now", "Not yet", "Not yet", "Not yet", "Not yet"])
+  # The Serves card starts on the active Project.
+  card = dialog.locator(".env-srv-card")
+  expect(card.locator(".env-srv-title")).to_have_text("1 Project")
+  expect(card.locator(".env-srv-row")).to_have_count(1)
+  expect(card.locator(f'.env-srv-row[data-project="{PAY}"]')).to_contain_text("payments")
+  expect(card.locator(".env-srv-tag")).to_have_text("active")
+  # Change: the context panel in its multi mode, a box per row, over the dialog.
+  dialog.locator(".env-srv-foot [data-act='change']").click()
+  panel = many_panel(page)
+  expect(panel.locator(".nk-sheet-title")).to_have_text("Projects it serves")
+  expect(panel.locator(".nk-picker-scope")).to_contain_text("A sub-project is served only when ticked. The active Project stays payments.")
+  expect(panel.locator(f'.nk-pick-choose[data-id="{PAY}"]')).to_have_attribute("role", "checkbox")
+  expect(panel.locator(f'.nk-pick-choose[data-id="{PAY}"]')).to_have_attribute("aria-checked", "true")
+  panel.locator(f'.nk-pick-choose[data-id="{CHECKOUT}"]').click()
+  expect(panel.locator(f'.nk-pick-choose[data-id="{CHECKOUT}"]')).to_have_attribute("aria-checked", "true")
+  expect(panel.locator(f'.nk-pick-choose[data-id="{CHECKOUT}"]')).to_be_focused()
+  expect(panel.locator(".nk-picker-done")).to_have_text("Done · 2 selected")
+  # Each tick draws the card under it.
+  expect(card.locator(".env-srv-title")).to_have_text("2 Projects")
+  panel.locator(".nk-picker-done").click()
+  expect(panel).to_have_count(0)
+  expect(dialog).to_be_visible()
+  expect(card.locator(".env-srv-line")).to_have_text("checkout, payments")
+  # The active Project stays as it was.
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("payments")
   next_button(dialog).click()
-  # Environment: the name suggested from the Project, the Mandates as cards with the default chosen, and no region.
-  expect(dialog.locator('input[name="name"]')).to_have_value("shop-1")
-  expect(dialog.locator(".env-kinds button[data-mandate]")).to_have_count(2)
-  expect(dialog.locator('.env-kinds [data-mandate="vcluster"]')).to_have_attribute("aria-pressed", "true")
-  expect(dialog.locator('.env-kinds [data-mandate="vcluster"]')).to_contain_text("vcluster (default)")
-  expect(dialog.locator('.env-kinds [data-mandate="local"]')).to_contain_text("Nereid k3d")
-  expect(dialog.locator(".env-region")).to_contain_text("no region to choose")
+  expect(dialog.locator('[data-mandate="vcluster"]')).to_have_attribute("aria-pressed", "true")
+  expect(dialog.locator('[data-mandate="vcluster"]')).to_contain_text("vcluster (default)")
   next_button(dialog).click()
-  expect(dialog.locator('input[name="expires"]')).to_have_value("4h")
+  expect(dialog.locator('input[name="name"]')).to_have_value("payments-vcluster-1")
   next_button(dialog).click()
-  # Review: a card per step, each with a pencil back to it, then the command; Next says Create.
-  expect(dialog.locator(".env-rv-card h3")).to_have_text(["1Organization and project", "2Environment", "3Expiry"])
-  expect(dialog.locator(".env-rv-card")).to_contain_text(["acme", "shop-1", "4h"])
-  term = dialog.locator(".nk-term pre")
-  expect(term).to_contain_text("nereus environment create shop-1")
-  expect(term).to_contain_text("--project acme/shop")
-  expect(term).to_contain_text("--expires 4h")
-  expect(term).not_to_contain_text("--mandate")
-  expect(dialog.locator(".env-track-v")).to_have_text(["acme/shop", "shop-1", "4h", "Now"])
+  expect(dialog.locator('[data-expiry="4h"]')).to_have_attribute("aria-pressed", "true")
+  next_button(dialog).click()
+  # Review: a card per step, each with Edit; the command behind its button.
+  expect(dialog.locator(".env-rv-card h4")).to_have_text(["Projects", "Mandate", "Name", "Expiry"])
+  expect(dialog.locator(".env-rv-card").nth(0)).to_contain_text("payments, checkout")
+  expect(dialog.locator(".env-rv-card").nth(0)).to_contain_text("example")
+  expect(dialog.locator(".env-track-v")).to_have_text(["2 Projects", "vcluster", "payments-vcluster-1", "4h", "Now"])
+  dialog.locator(".env-rv-cli [data-act='cli']").click()
+  command = page.locator(".nk-cli pre")
+  expect(command).to_contain_text("nereus environment create payments-vcluster-1")
+  expect(command).to_contain_text("--project example/payments")
+  expect(command).to_contain_text("--project example/checkout")
+  expect(command).to_contain_text("--expires 4h")
+  expect(command).not_to_contain_text("--mandate")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
+  expect(dialog).to_be_visible()
   expect(next_button(dialog)).to_have_text("Create")
   next_button(dialog).click()
   expect(dialog).to_have_count(0)
-  expect(actions.snack(page)).to_contain_text("shop-1 created")
-  assert puts(page)[-1] == (f"PUT {ENV}/shop-1", {"spec": {"owner": {"kind": "Project", "id": "p-shop"}, "expires": "4h"}, "mustNotExist": True})
+  assert puts(found)[-1] == (f"{ENV}/payments-vcluster-1", {"spec": {"serves": [{"kind": "Project", "id": PAY}, {"kind": "Project", "id": CHECKOUT}], "expires": "4h"}, "mustNotExist": True})
 
 
-def test_a_step_opens_only_once_those_before_it_are_done(portal_page):
-  opened, expect = portal_page
-  page = desktop(opened)
-  dialog = opened_dialog(page, expect)
-  assert states(dialog) == ["cur", "locked", "locked", "locked"]
-  expect(markers(dialog).nth(1)).to_be_disabled()
+def test_select_with_sub_projects_ticks_a_project_and_those_under_it(still_page):
+  page, dialog, _ = opened_wizard(still_page)
+  expect = still_page[1]
+  dialog.locator(".env-srv-foot [data-act='change']").click()
+  panel = many_panel(page)
+  subs = panel.locator(f'.nk-pick-subs[data-subs="{PAY}"]')
+  expect(subs).to_have_text("Select with sub-projects · 4")
+  subs.click()
+  expect(subs).to_have_text("Clear with sub-projects · 4")
+  expect(subs).to_be_focused()
+  expect(panel.locator(".nk-picker-done")).to_have_text("Done · 4 selected")
+  panel.locator(".nk-picker-done").click()
+  card = dialog.locator(".env-srv-card")
+  expect(card.locator(".env-srv-title")).to_have_text("4 Projects")
+  expect(card.locator(".env-srv-line")).to_have_text("payments (4)")
+  # The first three, and Show all in place up to ten.
+  expect(card.locator(".env-srv-row")).to_have_count(3)
+  card.locator("[data-act='all']").click()
+  expect(card.locator(".env-srv-row")).to_have_count(4)
+  expect(card.locator("[data-act='all']")).to_have_text("Show fewer")
+  expect(card.locator(".env-srv-row .env-srv-path")).to_have_text(["payments", "payments/ledger", "payments/payments-api", "payments/payments-api/webhooks"])
+  # Clear with sub-projects takes them all away again, and Next waits for one.
+  dialog.locator(".env-srv-foot [data-act='change']").click()
+  panel.locator(f'.nk-pick-subs[data-subs="{PAY}"]').click()
+  expect(panel.locator(".nk-picker-done")).to_have_text("Done · 0 selected")
+  panel.locator(".nk-picker-done").click()
+  expect(card.locator(".env-srv-note")).to_have_text("None yet: choose at least one")
+  expect(dialog.locator(".env-srv-foot [data-act='change']")).to_have_text("Choose Projects")
   expect(next_button(dialog)).to_be_disabled()
-  dialog.locator('[data-org="org-acme"]').click()
-  expect(next_button(dialog)).to_be_disabled()
-  dialog.locator('[data-project="p-web"]').click()
-  expect(next_button(dialog)).to_be_enabled()
-  assert states(dialog) == ["cur", "open", "locked", "locked"]
-  markers(dialog).nth(1).click()
+
+
+def test_the_name_follows_the_choices_until_typed_and_is_checked_as_typed(still_page):
+  page, dialog, _ = opened_wizard(still_page)
+  expect = still_page[1]
+  for _ in range(2):
+    next_button(dialog).click()
   name = dialog.locator('input[name="name"]')
-  name.fill("staging")
-  expect(dialog.locator(".env-name-err")).to_have_text("staging already exists: pick another name.")
-  expect(next_button(dialog)).to_be_disabled()
-  assert states(dialog) == ["done", "cur", "locked", "locked"]
-  name.fill("Web_1")
-  expect(dialog.locator(".env-name-err")).to_contain_text("Lowercase letters")
-  name.fill("web-9")
-  expect(dialog.locator(".env-name-err")).to_have_text("")
-  # The expiry starts on 4h, ready: Review opens too.
-  assert states(dialog) == ["done", "cur", "open", "open"]
-  # A done step is a tap back to it.
-  markers(dialog).nth(0).click()
-  expect(dialog.locator('[data-project="p-web"]')).to_have_attribute("aria-selected", "true")
-
-
-def test_changing_the_organization_clears_the_project(portal_page):
-  opened, expect = portal_page
-  page = desktop(opened)
-  dialog = opened_dialog(page, expect)
-  dialog.locator('[data-org="org-acme"]').click()
-  dialog.locator('[data-project="p-shop"]').click()
+  expect(name).to_have_value("payments-vcluster-1")
+  expect(name).to_be_focused()
+  # Back to the Mandate: another one changes the name, while nobody typed it.
+  dialog.locator('.env-track [data-step="1"]').click()
+  dialog.locator('[data-mandate="local"]').click()
+  expect(dialog.locator(".env-track-v").nth(2)).to_have_text("payments-local-1")
+  next_button(dialog).click()
+  expect(name).to_have_value("payments-local-1")
+  said = dialog.locator(".env-name-said")
+  for bad, why in (("Web_1", "Lowercase letters, digits and hyphens, starting with a letter and ending with a letter or a digit."),
+                   ("web-", "Lowercase letters, digits and hyphens, starting with a letter and ending with a letter or a digit."),
+                   ("a" * 42, "At most 41 characters."), ("pay-dev", "pay-dev already exists: pick another name."), ("", "A name is needed.")):
+    name.fill(bad)
+    expect(said).to_have_text(why)
+    expect(name).to_have_attribute("aria-invalid", "true")
+    expect(next_button(dialog)).to_be_disabled()
+  name.fill("web-1")
+  expect(said).to_have_text("Lowercase letters, digits and hyphens")
   expect(next_button(dialog)).to_be_enabled()
-  dialog.locator('[data-org="org-globex"]').click()
-  expect(dialog.locator('[data-list="project"] [aria-selected="true"]')).to_have_count(0)
-  expect(dialog.locator('[data-list="project"] [data-project] b')).to_have_text(["gates"])
-  expect(next_button(dialog)).to_be_disabled()
-  assert states(dialog) == ["cur", "locked", "locked", "locked"]
-  # The search narrows a list.
-  dialog.locator('input[data-find="org"]').fill("acm")
-  expect(dialog.locator('[data-list="org"] [data-org]')).to_have_count(1)
+  # Typed, it no longer follows the Mandate.
+  dialog.locator('.env-track [data-step="1"]').click()
+  dialog.locator('[data-mandate="vcluster"]').click()
+  next_button(dialog).click()
+  expect(name).to_have_value("web-1")
 
 
-def test_a_chosen_mandate_and_no_expiry_go_into_the_command_and_the_body(portal_page):
-  opened, expect = portal_page
-  page = desktop(opened)
-  dialog = opened_dialog(page, expect)
-  dialog.locator('[data-org="org-globex"]').click()
-  dialog.locator('[data-project="p-gates"]').click()
+def test_the_expiry_chips_and_custom(still_page):
+  page, dialog, found = opened_wizard(still_page)
+  expect = still_page[1]
+  for _ in range(3):
+    next_button(dialog).click()
+  chips = dialog.locator(".nk-expiry-chips [data-expiry]")
+  expect(chips).to_have_text(["1h", "4h", "1d", "7d", "Never", "Custom"])
+  expect(dialog.locator(".nk-expiry-custom")).to_be_hidden()
+  # Custom shows the field, prefilled with the value chosen.
+  dialog.locator('[data-expiry="1d"]').click()
+  dialog.locator('[data-expiry="custom"]').click()
+  typed = dialog.locator('input[name="expires"]')
+  expect(typed).to_be_visible()
+  expect(typed).to_have_value("1d")
+  expect(typed).to_be_focused()
+  said = dialog.locator(".nk-expiry-said")
+  typed.fill("2w")
+  expect(said).to_have_text("Expires in 2 weeks, sent as 14d.")
+  for bad, why in (("12", "A number needs its unit: m, h, d or w."), ("3y", '"y" is not a unit: use m, h, d or w.'), ("0h", "A number from 1 to 9999.")):
+    typed.fill(bad)
+    expect(said).to_have_text(why)
+    expect(typed).to_have_attribute("aria-invalid", "true")
+    expect(next_button(dialog)).to_be_disabled()
+  typed.fill("2w")
+  expect(dialog.locator(".env-track-v").nth(3)).to_have_text("Now")
   next_button(dialog).click()
-  dialog.locator('.env-kinds [data-mandate="local"]').click()
-  expect(dialog.locator('.env-kinds [data-mandate="local"]')).to_have_attribute("aria-pressed", "true")
+  expect(dialog.locator(".env-rv-card").nth(3)).to_contain_text("2w, sent as 14d")
+  expect(dialog.locator(".env-track-v").nth(3)).to_have_text("2w")
+  # Edit on a card goes back to its step; Never sends no --expires.
+  dialog.locator('.env-rv-card [data-step="3"]').click()
+  dialog.locator('[data-expiry="never"]').click()
+  expect(dialog.locator(".nk-expiry-custom")).to_be_hidden()
   next_button(dialog).click()
-  dialog.locator('.nk-expiry-presets [data-preset="never"]').click()
-  expect(dialog.locator(".env-track-v").nth(2)).to_have_text("Now")
+  expect(dialog.locator(".env-rv-card").nth(3)).to_contain_text("Never")
   next_button(dialog).click()
-  term = dialog.locator(".nk-term pre")
-  expect(term).to_contain_text("--mandate local")
-  expect(term).not_to_contain_text("--expires")
-  expect(dialog.locator(".env-track-v").nth(2)).to_have_text("Never")
-  # The pencil goes back to its step.
-  dialog.locator('.env-rv-card [data-step="1"]').click()
-  expect(dialog.locator('input[name="name"]')).to_have_value("gates-1")
-  next_button(dialog).click()
-  next_button(dialog).click()
-  next_button(dialog).click()
-  expect(actions.snack(page)).to_contain_text("gates-1 created")
-  assert puts(page)[-1] == (f"PUT {ENV}/gates-1", {"spec": {"owner": {"kind": "Project", "id": "p-gates"}, "mandate": "local"}, "mustNotExist": True})
+  expect(dialog).to_have_count(0)
+  assert puts(found)[-1] == (f"{ENV}/payments-vcluster-1", {"spec": {"owner": {"kind": "Project", "id": PAY}}, "mustNotExist": True})
 
 
-def test_escape_and_cancel_send_nothing(portal_page):
-  opened, expect = portal_page
-  page = desktop(opened)
-  dialog = opened_dialog(page, expect)
-  dialog.locator('[data-org="org-acme"]').click()
+def test_escape_and_the_close_send_nothing(still_page):
+  page, dialog, found = opened_wizard(still_page)
+  expect = still_page[1]
   page.keyboard.press("Escape")
   expect(dialog).to_have_count(0)
-  expect(page.locator("#env-rows")).to_be_visible()
-  dialog = opened_dialog(page, expect)
-  expect(dialog.locator('[data-project]')).to_have_count(0)
-  dialog.locator('[data-act="cancel"]').click()
-  expect(dialog).to_have_count(0)
-  dialog = opened_dialog(page, expect)
+  page.locator("#shell-fab").click()
+  page.locator("#shell-fab-items .nk-fab-menu-item", has_text="New environment").click()
   dialog.locator('[data-act="close"]').click()
   expect(dialog).to_have_count(0)
-  assert puts(page) == []
+  assert puts(found) == []
 
 
-def test_a_refused_create_keeps_the_dialog_and_says_why(portal_page):
-  opened, expect = portal_page
-  api = {**stand(), f"PUT {ENV}/shop-1": (409, {"error": {"message": "environments/shop-1 already exists."}})}
-  page = navigation.environments(navigation.home(opened([], width=1440, height=900, api=api)))
-  dialog = opened_dialog(page, expect)
-  dialog.locator('[data-org="org-acme"]').click()
-  dialog.locator('[data-project="p-shop"]').click()
+def test_with_no_active_project_the_card_asks_for_one(still_page):
+  page, dialog, _ = opened_wizard(still_page, active=None)
+  expect = still_page[1]
+  expect(dialog.locator(".env-srv-title")).to_have_text("No Project")
+  expect(dialog.locator(".env-srv-note")).to_have_text("None yet: choose at least one")
+  expect(next_button(dialog)).to_be_disabled()
+  expect(dialog.locator('.env-track [data-step="1"]')).to_be_disabled()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_a_phone_s_dialog_is_the_whole_window_and_its_track_one_line(still_page, scheme):
+  page, dialog, found = opened_wizard(still_page, PHONE, scheme)
+  expect = still_page[1]
+  expect(dialog.locator(".env-track")).to_be_hidden()
+  compact = dialog.locator(".env-track-c")
+  expect(compact.locator(".env-track-where")).to_have_text("Step 1 of 5 · Projects")
+  expect(compact.locator("small")).to_have_text("Then Mandate, Name, Expiry, Review")
+  expect(compact.locator(".env-track-segs i[data-done]")).to_have_count(1)
+  box = dialog.bounding_box()
+  assert (box["x"], box["y"], box["width"], box["height"]) == (0, 0, 390, 844)
+  dialog.locator(".env-srv-foot [data-act='change']").click()
+  panel = many_panel(page)
+  panel.locator(f'.nk-pick-choose[data-id="{CHECKOUT}"]').click()
+  panel.locator(".nk-picker-done").click()
+  next_button(dialog).click()
+  expect(compact.locator(".env-track-where")).to_have_text("Step 2 of 5 · Mandate")
+  expect(compact.locator("small")).to_have_text("2 Projects")
+  for _ in range(3):
+    next_button(dialog).click()
+  expect(compact.locator("small")).to_have_text("2 Projects · vcluster · payments-vcluster-1 · 4h")
+  expect(next_button(dialog)).to_be_in_viewport()
+  next_button(dialog).click()
+  expect(dialog).to_have_count(0)
+  assert puts(found)[-1][1]["spec"]["serves"] == [{"kind": "Project", "id": PAY}, {"kind": "Project", "id": CHECKOUT}]
+
+
+@pytest.mark.parametrize("size, width", [((1440, 900), 876), ((800, 900), 560), ((700, 844), 560)])
+def test_the_dialog_s_width_and_its_head_and_actions_that_hold_still(still_page, size, width):
+  page, dialog, _ = opened_wizard(still_page, size, extra=12)
+  expect = still_page[1]
+  # 15 Projects ticked: the card shows three and sends the rest to the panel; Create stays in sight.
+  dialog.locator(".env-srv-foot [data-act='change']").click()
+  panel = many_panel(page)
+  ids = panel.locator('.nk-picker-rows > .nk-pick > .nk-pick-choose[aria-checked="false"]').evaluate_all("(each) => each.map((one) => one.dataset.id)")
+  for id in ids:
+    panel.locator(f'.nk-pick-choose[data-id="{id}"]').click()
+  expect(panel.locator(".nk-picker-done")).to_have_text("Done · 14 selected")
+  panel.locator(".nk-picker-done").click()
+  more = dialog.locator(".env-srv-more")
+  expect(more).to_have_text("+11 more · Show all 14")
+  assert round(dialog.bounding_box()["width"]) == width
   for _ in range(4):
     next_button(dialog).click()
-  expect(dialog.locator(".env-wiz-error")).to_have_text("environments/shop-1 already exists.")
-  expect(dialog).to_be_visible()
-
-
-@pytest.mark.parametrize("scheme", ["dark", "light"])
-def test_a_phone_folds_a_chosen_list_into_one_line_with_change(portal_page, scheme):
-  opened, expect = portal_page
-  page = phone(opened, scheme)
-  dialog = opened_dialog(page, expect)
-  box = still(dialog)
-  assert (box["x"], box["y"], box["width"], box["height"]) == (0, 0, 390, 844)
-  expect(dialog.locator(".env-track-t")).to_have_text(["Project", "Details", "Expiry", "Review"])
-  navigation.shot(page, f"environments-create-project-phone-{scheme}")
-  dialog.locator('[data-org="org-acme"]').click()
-  fold = dialog.locator('.env-fold[data-fold="org"]')
-  expect(fold).to_contain_text("acme")
-  expect(dialog.locator('input[data-find="org"]')).to_have_count(0)
-  dialog.locator('[data-project="p-shop"]').click()
-  expect(dialog.locator('.env-fold[data-fold="project"]')).to_contain_text("acme/shop")
-  navigation.shot(page, f"environments-create-folded-phone-{scheme}")
-  fold.locator('[data-reopen="org"]').click()
-  expect(dialog.locator('input[data-find="org"]')).to_be_focused()
-  expect(dialog.locator('.env-fold[data-fold="project"]')).to_be_visible()
-  dialog.locator('[data-org="org-acme"]').click()
-  for step in ("details", "expiry", "review"):
-    next_button(dialog).click()
-    navigation.shot(page, f"environments-create-{step}-phone-{scheme}")
-  expect(next_button(dialog)).to_be_in_viewport()
-
-
-@pytest.mark.parametrize("scheme", ["dark", "light"])
-def test_the_desktop_dialog_at_each_step(portal_page, scheme):
-  opened, expect = portal_page
-  page = desktop(opened, scheme)
-  dialog = opened_dialog(page, expect)
-  box = still(dialog)
-  assert box["width"] >= 1200 and box["height"] >= 780
-  navigation.shot(page, f"environments-create-project-desktop-{scheme}")
-  dialog.locator('[data-org="org-acme"]').click()
-  dialog.locator('[data-project="p-shop"]').click()
-  # On a desktop the lists stay side by side: nothing folds.
-  expect(dialog.locator(".env-fold")).to_have_count(0)
-  for step in ("details", "expiry", "review"):
-    next_button(dialog).click()
-    navigation.shot(page, f"environments-create-{step}-desktop-{scheme}")
-
-
-# Found by the Fable review of #3201.
-def to_expiry(page, expect):
-  dialog = opened_dialog(page, expect)
-  dialog.locator('[data-org="org-acme"]').click()
-  dialog.locator('[data-project="p-shop"]').click()
-  next_button(dialog).click()
-  next_button(dialog).click()
-  expect(dialog.locator('input[name="expires"]')).to_be_visible()
-  return dialog
-
-
-def test_a_double_click_on_next_at_expiry_reaches_review_and_creates_nothing(portal_page):
-  opened, expect = portal_page
-  page = desktop(opened)
-  dialog = to_expiry(page, expect)
-  next_button(dialog).dblclick()
-  expect(next_button(dialog)).to_have_text("Create")
-  expect(dialog).to_be_visible()
-  assert puts(page) == []
-  # Reached by keyboard, Review holds the focus on its pane: a held Enter does not create.
-  markers(dialog).nth(2).click()
-  dialog.locator('input[name="expires"]').focus()
-  next_button(dialog).focus()
-  page.keyboard.press("Enter")
-  expect(next_button(dialog)).to_have_text("Create")
-  expect(dialog.locator(".env-wiz-pane")).to_be_focused()
-  page.keyboard.press("Enter")
-  assert puts(page) == []
-
-
-def test_a_cleared_name_stays_cleared_and_a_mandate_keeps_the_focus(portal_page):
-  opened, expect = portal_page
-  page = desktop(opened)
-  dialog = to_expiry(page, expect)
-  markers(dialog).nth(1).click()
-  dialog.locator('input[name="name"]').fill("")
-  local = dialog.locator('.env-kinds [data-mandate="local"]')
-  local.focus()
-  page.keyboard.press("Enter")
-  expect(local).to_have_attribute("aria-pressed", "true")
-  expect(local).to_be_focused()
-  expect(dialog.locator('input[name="name"]')).to_have_value("")
-  expect(next_button(dialog)).to_be_disabled()
-
-
-# #3256: the current marker is the primary fill with no ring, the expiry field is about 16ch wide and takes any positive
-# span, the Review's command spans its cards and its pane shows no focus ring, Region says where it runs.
-def test_the_dialog_s_marker_expiry_field_review_and_region(portal_page):
-  opened, expect = portal_page
-  page = desktop(opened)
-  dialog = to_expiry(page, expect)
-  current = dialog.locator('.env-track [data-st="cur"] .env-track-dot')
-  assert current.evaluate("dot => getComputedStyle(dot).boxShadow") == "none"
-  label = dialog.locator('.env-track [data-st="cur"] .env-track-t')
-  assert label.evaluate("t => getComputedStyle(t).color") == current.evaluate("dot => getComputedStyle(dot).backgroundColor")
-  expect(dialog.locator(".env-wiz-lead")).to_contain_text("extended later from the item's menu.")
-  expires = dialog.locator('input[name="expires"]')
-  assert expires.bounding_box()["width"] <= 200
-  expires.fill("3m")
-  expect(dialog.locator(".nk-expiry-read")).to_contain_text("--expires 3m")
-  expect(next_button(dialog)).to_be_enabled()
-  next_button(dialog).click()
-  expect(dialog.locator(".nk-term pre")).to_contain_text("--expires 3m")
-  expect(dialog.locator(".env-rv-card").nth(1)).to_contain_text("Where the Nereid runs")
-  term, cards = dialog.locator(".nk-term").bounding_box(), dialog.locator(".env-rv-cards").bounding_box()
-  assert term["x"] == cards["x"] and term["width"] <= cards["width"]
   pane = dialog.locator(".env-wiz-pane")
-  expect(pane).to_be_focused()
-  assert pane.evaluate("p => getComputedStyle(p).outlineStyle") == "none"
+  assert pane.evaluate("p => getComputedStyle(p).overflowY") == "auto"
+  assert pane.evaluate("p => getComputedStyle(p).scrollbarGutter") == "stable"
+  expect(next_button(dialog)).to_be_in_viewport()
+  expect(dialog.locator(".env-wiz-head")).to_be_in_viewport()
+  dialog.locator('.env-rv-card [data-step="0"]').click()
+  more.click()
+  expect(many_panel(page)).to_be_visible()
