@@ -1,0 +1,339 @@
+
+/* Tokens. The deck is dark first; light comes from the system or the theme button. */
+:root {
+  --bg: #0f1115; --card: #171a20; --line: #2a2e36;
+  --text: #e6e6e6; --muted: #9aa0a6; --faint: #5f6368;
+  --hl: #e5c07b; --sub: #a8c0dc; --link: #4FA3D9; --behind: #f5a524; --ahead: #2fbf71;
+  --cx-reef: #1D9E75; --cx-nereid: #7F77DD; --cx-mandate: #D85A30; --cx-secret: #BA7517;
+  --cx-order: #BA7517; --cx-pr: #1D9E75; --cx-agent: #7F77DD; --cx-raw: #9aa0a6; --cx-human: #D85A30; --cx-handoff: #4FA3D9;
+  --fs: 16px;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f6f7f9; --card: #ffffff; --line: #dfe2e7;
+    --text: #1b1d22; --muted: #5b616b; --faint: #8a9099;
+    --hl: #9a6700; --sub: #3d5a80; --link: #0b62a8; --cx-raw: #6b7280; --behind: #a15c00; --ahead: #13794a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f6f7f9; --card: #ffffff; --line: #dfe2e7;
+  --text: #1b1d22; --muted: #5b616b; --faint: #8a9099;
+  --hl: #9a6700; --sub: #3d5a80; --link: #0b62a8; --cx-raw: #6b7280; --behind: #a15c00; --ahead: #13794a;
+  color-scheme: light;
+}
+@media (min-width: 900px) { :root { --fs: 19px; } }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--fs); line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+
+/* The top bar: the deck's name, the theme, the language and the counter. */
+.topbar { position: fixed; top: 0; left: 0; right: 0; height: calc(36px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; display: flex; align-items: center; gap: 6px; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 4; }
+.dk { flex: 1 1000 auto; min-width: 0; margin-right: auto; font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { position: relative; flex: none; height: 20px; display: flex; align-items: center; background: transparent; color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 0 9px; font: 500 10.5px/1 var(--mono); letter-spacing: .03em; opacity: .75; white-space: nowrap; }
+button.pill { cursor: pointer; }
+#themeBtn { font-size: 14px; padding: 0 7px; }
+#langBtn { gap: 4px; }
+#langBtn span { opacity: .55; }
+html[data-lang="en"] #langBtn [data-l="en"], html[data-lang="pt"] #langBtn [data-l="pt"] { opacity: 1; color: var(--hl); font-weight: 700; }
+button.pill::after { content: ''; position: absolute; inset: -12px -3px; }
+button.pill:hover, button.pill:focus-visible { opacity: 1; color: var(--muted); border-color: var(--muted); }
+
+/* One slide at a time, vertically centred; every hidden step keeps its place, so nothing jumps. */
+.slide { display: none; min-height: 100vh; min-height: 100svh; max-width: 760px; margin: 0 auto; padding: calc(50px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 118px max(16px, env(safe-area-inset-left, 0px)); flex-direction: column; justify-content: center; }
+.slide.on { display: flex; }
+@media (min-width: 900px) { .slide { max-width: 880px; } }
+.slide > [lang] { display: contents; }
+html[data-lang="en"] .slide > [lang="pt"], html[data-lang="pt"] .slide > [lang="en"] { display: none; }
+.slide > template { display: none; }
+
+/* Text: a spaced uppercase label, a big title with one amber word, the subtitle. */
+.kicker { font-size: .8em; font-weight: 700; text-transform: uppercase; letter-spacing: .3em; color: var(--muted); margin-bottom: .6em; overflow-wrap: anywhere; }
+.tag { display: inline-block; margin-left: 1em; padding: .1em .7em; border: 1px solid var(--line); border-radius: 999px; font: 500 .85em/1.4 var(--mono); letter-spacing: .03em; text-transform: none; color: var(--faint); vertical-align: middle; }
+.tag.built { border-color: var(--muted); color: var(--muted); }
+h1, h2 { font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: clamp(1.9em, 4.2vw, 3.4em); line-height: 1.1; margin: .3em 0 .2em; }
+h2 { font-size: clamp(1.55em, 3vw, 2.5em); line-height: 1.15; margin: .25em 0 .5em; }
+h1 em, h2 em, .sub em { font-style: italic; font-weight: inherit; color: var(--hl); }
+.lead { color: var(--muted); font-size: 1.05em; margin: 0 0 .4em; }
+.mono { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
+.slide a { color: var(--link); }
+.cover h1 { font-size: clamp(2.2em, 5vw, 4.2em); }
+.cover .sub { font-size: clamp(1.15em, 2.3vw, 2em); line-height: 1.3; color: var(--sub); margin: .4em 0 0; }
+/* The source of a slide sits at the bottom, above the bar. */
+.src { position: fixed; left: 50%; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(848px, calc(100vw - 32px)); margin: 0; padding: 8px 0 6px; border-top: 1px solid var(--line); background: var(--bg); font-size: .8em; color: var(--muted); z-index: 3; }
+
+/* One discreet colour per concept, the same from start to end. */
+.cx-reef { color: var(--cx-reef); } .cx-nereid { color: var(--cx-nereid); }
+.cx-mandate { color: var(--cx-mandate); } .cx-secret { color: var(--cx-secret); }
+.cx-order { color: var(--cx-order); } .cx-pr { color: var(--cx-pr); } .cx-agent { color: var(--cx-agent); }
+.cx-raw { color: var(--cx-raw); } .cx-human { color: var(--cx-human); } .cx-handoff { color: var(--cx-handoff); }
+
+/* Steps: revealed one at a time; the previous one dims. */
+.st { visibility: hidden; transition: opacity .3s; }
+.st.on { visibility: visible; }
+.st.on:not(.cur) { opacity: .42; }
+.cover .st.on, .slide.clr .st.on, .lead.st.on { opacity: 1; }
+ul.plain { list-style: none; padding: 0; margin: 20px 0 0; }
+ul.plain li { padding: 6px 0 6px 1.2em; text-indent: -1.2em; line-height: 1.4; overflow-wrap: anywhere; }
+ul.plain li.sub { margin-left: 1.2em; }
+ul.plain li::before { content: "–"; display: inline-block; width: 1.2em; text-indent: 0; color: var(--faint); }
+@media (min-width: 900px) { ul.plain { font-size: 1.25em; } ul.plain li { padding: 8px 0 8px 1.2em; } }
+
+/* A poll (#1722): the question, its options still, and the place of the live state a session fills. */
+.poll { margin: 12px 0 0; }
+html[data-lang="en"] .poll [lang="pt"], html[data-lang="pt"] .poll [lang="en"] { display: none; }
+.poll .pq { font-size: 1.3em; font-weight: 700; line-height: 1.25; margin: 0 0 .6em; overflow-wrap: anywhere; text-wrap: balance; }
+.poll .po { list-style: none; padding: 0; margin: 0; }
+.poll .choice li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0 0 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; overflow-wrap: anywhere; }
+.poll .choice b { flex: none; width: 1.6em; text-align: center; font-family: var(--mono); color: var(--muted); }
+.poll .choice span { flex: 1 1 auto; min-width: 0; position: relative; z-index: 1; }
+.poll .scale { display: flex; flex-wrap: wrap; gap: 8px; }
+.poll .scale li { position: relative; flex: 1 0 40px; max-width: 72px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+.poll .scale b { position: relative; z-index: 1; font-family: var(--mono); }
+/* A scale's votes under its value (#1918), smaller and apart: never read as one number with it ("41"). */
+.poll .scale output { font-size: .75em; line-height: 1; }
+.poll .po i { position: absolute; left: 0; bottom: 0; top: 0; width: 0; background: var(--line); background: color-mix(in srgb, var(--hl) 28%, transparent); }
+/* A bar's width once the poll closes (#1722): its share of the most voted option in steps of 5, as data-w (0 to 100), so the
+   screens that draw it never write a style (the portal's policy). */
+.poll .po i[data-w='5'] { width: 5%; }
+.poll .po i[data-w='10'] { width: 10%; }
+.poll .po i[data-w='15'] { width: 15%; }
+.poll .po i[data-w='20'] { width: 20%; }
+.poll .po i[data-w='25'] { width: 25%; }
+.poll .po i[data-w='30'] { width: 30%; }
+.poll .po i[data-w='35'] { width: 35%; }
+.poll .po i[data-w='40'] { width: 40%; }
+.poll .po i[data-w='45'] { width: 45%; }
+.poll .po i[data-w='50'] { width: 50%; }
+.poll .po i[data-w='55'] { width: 55%; }
+.poll .po i[data-w='60'] { width: 60%; }
+.poll .po i[data-w='65'] { width: 65%; }
+.poll .po i[data-w='70'] { width: 70%; }
+.poll .po i[data-w='75'] { width: 75%; }
+.poll .po i[data-w='80'] { width: 80%; }
+.poll .po i[data-w='85'] { width: 85%; }
+.poll .po i[data-w='90'] { width: 90%; }
+.poll .po i[data-w='95'] { width: 95%; }
+.poll .po i[data-w='100'] { width: 100%; }
+.poll .po output { position: relative; z-index: 1; flex: none; font-family: var(--mono); color: var(--muted); }
+.poll .po output:empty { display: none; }
+.poll .text { color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; padding: 12px; }
+.poll .pt { margin: 12px 0 0; font-family: var(--mono); font-size: .85em; color: var(--muted); }
+/* The live line (#1918): the clock and the count, each whole, side by side while they fit, never wrapped in columns. */
+.poll .pl { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 4px; margin: 8px 0 0; font-family: var(--mono); font-size: .85em; }
+.poll .pl output { white-space: nowrap; }
+/* The time past the poll's seconds, on the speaker's stage only (#1917). */
+.poll .pl .poll-over { color: var(--behind); font-weight: 700; }
+.poll .pl[hidden] { display: none; }
+
+/* Terminal and code: always dark, in both themes, in the fixed palette of the terminal. */
+.term, .code { margin: 16px 0 0; background: #070b14; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-family: var(--mono); font-size: .82em; line-height: 1.6; }
+.term .bar, .code .bar { display: flex; align-items: center; gap: 8px; background: #111827; color: #6b7a8d; font-size: .85em; padding: 6px 12px; }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; }
+.dots i:nth-child(1) { background: #ff5f57; } .dots i:nth-child(2) { background: #febc2e; } .dots i:nth-child(3) { background: #28c840; }
+.term pre, .code pre { margin: 0; padding: 12px 0; color: #9fb3c8; font: inherit; overflow-x: auto; }
+.term .ln, .code .ln { display: block; padding: 0 14px; white-space: pre; }
+/* Comments and output wrap: a terminal never scrolls sideways; a command keeps its lines. */
+.term .ln.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-ps { color: #4a9ef4; font-weight: 700; }
+.t-bin { color: #9fb3c8; }
+.t-grp { color: #c3a6ff; }
+.t-verb { color: #ffffff; font-weight: 700; }
+.t-val { color: #e5c07b; }
+.t-opt { color: #7cc4ff; }
+.t-ok { color: #7ee787; }
+.t-bad { color: #ff5f57; }
+.t-label { color: #ffffff; font-weight: 700; }
+.t-c { color: #5b6b7f; }
+.term .cx-reef, .term .cx-nereid, .term .cx-mandate, .term .cx-secret { font-weight: 600; }
+.grp.wait, .ln.wait { visibility: hidden; }
+/* The toolbar (#2361): a discreet ⋯ in the bar; a tap shows copy, A−/A+ and narrow/widen, which fold back on their own.
+   The font and the width are one setting for every terminal of the deck (--term-scale, --term-extra on :root). */
+:root { --term-scale: 1; --term-extra: 0px; }
+.term { position: relative; left: 50%; transform: translateX(-50%); width: clamp(min(260px, calc(100vw - 32px)), calc(100% + var(--term-extra)), calc(100vw - 32px)); font-size: calc(.82em * var(--term-scale)); }
+.term .bar { min-height: 34px; padding-top: 2px; padding-bottom: 2px; }
+.term .tt { margin-left: auto; display: flex; align-items: center; gap: 4px; font: 12px/1 system-ui, sans-serif; }
+.term .tt > :not(.more) { display: none; }
+.term .tt.open > button { display: inline-flex; }
+.term .tt.open > .sep { display: block; width: 1px; height: 18px; background: #1f2937; margin: 0 4px; }
+.term .tt button { position: relative; min-width: 32px; height: 28px; padding: 0 6px; align-items: center; justify-content: center; background: transparent; color: #9fb3c8; border: 1px solid #2b3647; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+.term .tt .more { display: inline-flex; border-color: transparent; color: #6b7a8d; font-size: 16px; letter-spacing: 1px; }
+.term .tt.open .more { color: #ffffff; border-color: #2b3647; }
+/* A touch target of 44px around each button, without growing the bar. */
+.term .tt button::before { content: ""; position: absolute; inset: -8px -2px; }
+.term .tt button:hover, .term .tt button:focus-visible { color: #ffffff; border-color: #4a9ef4; outline: none; }
+.term .tt button[aria-disabled="true"] { opacity: .35; }
+.term .tt button.done { color: #7ee787; border-color: #7ee787; }
+.term .tt svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.term .tt.open > button:not(.more) { animation: tt-in .15s ease-out; }
+@keyframes tt-in { from { opacity: 0; transform: translateX(6px); } }
+/* An open toolbar keeps whole on a narrow terminal: the window title goes first, then the dots.
+   Each terminal's data-width lists the widths it passes (300, 560), never a container query, absent from iPadOS 15 (#3046). */
+.term:where([data-width]:not([data-width~="560"])) .bar:has(.tt.open) .cwd { display: none; }
+.term:where([data-width]:not([data-width~="300"])) .bar:has(.tt.open) .dots { display: none; }
+.term:where([data-width]:not([data-width~="300"])) .tt.open { margin: 0 auto; }
+.ln.fresh { animation: rowin .3s ease-out both; }
+.caret { color: #9fb3c8; animation: blink 1s steps(1) infinite; }
+.key { display: inline-grid; place-items: center; margin-left: 10px; min-width: 30px; height: 22px; padding: 0 6px; font: 600 14px/1 var(--mono); color: #e6e6e6; background: #1c2433; border: 1px solid #4a5a72; border-bottom-width: 3px; border-radius: 6px; cursor: pointer; vertical-align: middle; animation: popin .25s ease-out both; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes rowin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes popin { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+
+/* Code frames: the repository's own file, focused lines bright, the others dim. */
+.code .ln.dim { opacity: .35; }
+.code .ln.focus { background: #13233d; }
+.code .no { color: #4b5668; display: inline-block; width: 2.4em; text-align: right; margin-right: 1em; user-select: none; }
+.code .k { color: #9cdcfe; } .code .s { color: #ce9178; } .code .p { color: #dcdcaa; font-weight: bold; } .code .c { color: #6a9955; } .code .n { color: #b5cea8; }
+
+/* Diagrams: parts shown, dimmed, or revealed one per step. */
+.diagram { margin: 16px 0 0; }
+.diagram svg { width: 100%; height: auto; max-height: 52vh; display: block; }
+.diagram .part-hidden { visibility: hidden; }
+.diagram .part-dim { opacity: .32; }
+/* A part with details: a tip under the mouse, the details in an overlay on a click. */
+.diagram .part-detail { cursor: pointer; outline: none; }
+.diagram .part-detail:hover rect, .diagram .part-detail:focus-visible rect { stroke: var(--text); stroke-width: 3; }
+.tipv { position: fixed; z-index: 8; display: none; max-width: 320px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 15px; line-height: 1.35; pointer-events: none; }
+.tipv.open { display: block; }
+.pv .pc { position: relative; width: min(560px, 100%); max-height: 80vh; overflow: auto; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 28px; }
+.pv .pc h3 { margin: 0 44px .6em 0; font-size: 1.25em; }
+.pv .pc p { margin: 0; line-height: 1.45; }
+.qv.pv .x { color: var(--text); }
+
+/* References: a list, one slide per source, and the QR code in an overlay with its link. */
+ul.refs { list-style: none; padding: 0; margin: 16px 0 0; }
+ul.refs li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+ul.refs a { color: var(--text); text-decoration: none; }
+ul.refs small { color: var(--muted); }
+.url { display: flex; align-items: center; gap: 12px; margin: 22px 0 0; font: .8em var(--mono); overflow-wrap: anywhere; min-width: 0; }
+.url a { min-width: 0; }
+.qb { flex: none; margin-left: auto; width: 44px; height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+.url .qb { margin-left: 0; }
+/* Show a source's QR code to the room (#1875): only on the speaker's deck in the portal (data-mode="drive"), under the source's
+   QR code and address; a pill as tall as a finger, its label on one line at 340 px in both languages. */
+.room { display: none; margin: 14px 0 0; }
+html[data-mode="drive"] .room { display: block; }
+.room button { max-width: 100%; min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font: 600 .9rem/1.2 var(--sans); white-space: nowrap; cursor: pointer; }
+.room button:hover, .room button:focus-visible { border-color: var(--muted); }
+.room button[aria-pressed="true"] { background: var(--link); border-color: var(--link); color: #fff; }
+.qb svg, .qv .qi svg { width: 100%; height: 100%; display: block; }
+.np .qb { display: inline-flex; vertical-align: middle; margin-left: 8px; width: 30px; height: 30px; padding: 3px; }
+.qv { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; padding: 16px; }
+.qv.open { display: flex; }
+.qc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; background: #fff; color: #111; border-radius: 14px; padding: 44px 24px 20px; box-shadow: 0 12px 40px rgba(0,0,0,.45); max-width: 100%; }
+.qv .qi { width: min(80vw, 58vh, 520px); aspect-ratio: 1; }
+.qv .qu { font-size: 16px; text-align: center; word-break: break-all; max-width: min(80vw, 520px); color: #0b57d0; padding: 10px 4px; min-height: 44px; }
+.qv .x { position: absolute; top: 4px; right: 10px; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #111; font-size: 30px; cursor: pointer; }
+
+/* Notes: a panel over the slide; a click outside closes it. */
+.np { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); width: min(680px, calc(100vw - 32px)); max-height: min(60vh, 520px); display: none; flex-direction: column; z-index: 8; background: var(--card); color: var(--text); border: 1px solid var(--muted); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45), 0 14px 40px rgba(0,0,0,.5); }
+.np.open { display: flex; }
+.np .hd { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.np .hd b { flex: 1; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.np .hd button { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px; min-width: 44px; min-height: 36px; font-size: 14px; cursor: pointer; }
+.np .hd .x { border: 0; font-size: 22px; }
+.np .bd { overflow-y: auto; padding: 12px 16px 16px; line-height: 1.5; font-size: var(--nfs, 18px); }
+.np .bd p, .np .bd ul { margin: 0 0 .8em; }
+.np .bd a { color: var(--link); overflow-wrap: anywhere; }
+.np .bd code { font-family: var(--mono); font-size: .9em; color: var(--hl); }
+
+/* The slide index: the counter opens it; one entry per slide under its act's title, the current one marked (#1450). */
+#num { cursor: pointer; }
+#num[aria-expanded="true"] { opacity: 1; color: var(--hl); border-color: var(--hl); }
+body:has(.ix.open) .topbar { z-index: 9; }
+.ix { position: fixed; left: 50%; top: calc(44px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 120px); max-height: calc(100svh - 120px - env(safe-area-inset-top, 0px)); display: none; flex-direction: column; z-index: 8; background: var(--card); color: var(--text); border: 1px solid var(--muted); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45), 0 14px 40px rgba(0,0,0,.5); }
+.ix.open { display: flex; }
+.ix .hd { display: flex; align-items: center; padding: 0 0 0 16px; border-bottom: 1px solid var(--line); }
+.ix .hd b { flex: 1; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ix .x { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--text); font-size: 22px; cursor: pointer; }
+.ix ol { list-style: none; margin: 0; padding: 0 0 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ix .ixa { padding: 14px 16px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .2em; color: var(--faint); overflow-wrap: anywhere; }
+.ix a { display: flex; gap: 12px; align-items: baseline; min-height: 44px; padding: 8px 16px 8px 13px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; overflow-wrap: anywhere; }
+.ix a:hover { background: var(--line); background: color-mix(in srgb, var(--line) 55%, transparent); }
+.ix a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.ix a[aria-current] { border-left-color: var(--hl); background: var(--line); background: color-mix(in srgb, var(--hl) 12%, transparent); }
+.ix .ixn { flex: none; min-width: 2.2ch; text-align: right; font: 500 12px/1.4 var(--mono); color: var(--faint); }
+.ix a[aria-current] .ixn { color: var(--hl); }
+.ix .ixt { min-width: 0; font-size: 15px; line-height: 1.35; }
+.ix .ixt > span { display: block; }
+.ix small { display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+.ix em { font-style: italic; color: var(--hl); }
+html[data-lang="en"] .ix [lang="pt"], html[data-lang="pt"] .ix [lang="en"] { display: none; }
+
+/* The bar: home, previous, A−, A+, notes, references, next. */
+nav.bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 5px; justify-content: center; align-items: center; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--bg); background: color-mix(in srgb, var(--bg) 92%, transparent); border-top: 1px solid var(--line); z-index: 5; }
+nav.bar button { position: relative; background: transparent; color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font: 12px/1.2 var(--sans); white-space: nowrap; cursor: pointer; flex: none; transition: color .2s, border-color .2s; }
+nav.bar button::after { content: ''; position: absolute; inset: -9px -2px; }
+nav.bar button:hover, nav.bar button:focus-visible, nav.bar button[aria-pressed="true"] { color: var(--muted); border-color: var(--muted); }
+nav.bar .dt { display: none; }
+/* A narrow view (a phone, the deck in a frame): the bars keep every control on one line, each whole; the deck's name
+   gives way first, then the clock, then the pills and the buttons come closer. */
+@media (max-width: 440px) {
+  .topbar { padding-left: 8px; padding-right: 8px; gap: 4px; }
+  .pill { padding: 0 6px; }
+  #themeBtn, #motionBtn { padding: 0 5px; }
+  nav.bar { gap: 4px; padding-left: 4px; padding-right: 4px; }
+  nav.bar button { padding: 4px 8px; }
+}
+button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* The navigation pad: ▲ back one step, ▼ next step, ◀ ▶ slides; drag it by its edge. */
+.joy { position: fixed; right: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); width: 112px; height: 112px; z-index: 6; opacity: .9; transition: opacity .6s; border-radius: 50%; background: var(--card); background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0,0,0,.18); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.joy.drag { cursor: grabbing; opacity: 1; transition: none; }
+.joy.dim { opacity: .22; }
+.joy button { position: absolute; width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+.joy .u { left: 40px; top: 4px; } .joy .d { left: 40px; bottom: 4px; } .joy .l { left: 4px; top: 40px; } .joy .r { right: 4px; top: 40px; }
+.joy .ctr { position: absolute; left: 30px; top: 37px; width: 52px; height: 38px; overflow: hidden; }
+.joy .ctr button { position: static; width: 50%; height: 100%; border-radius: 0; float: left; }
+.joy button:active { background: rgba(127,127,127,.2); }
+.joy .grip { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--line); pointer-events: none; }
+.joy .grip.tl { left: 22px; top: 22px; } .joy .grip.tr { right: 22px; top: 22px; }
+.joy .grip.bl { left: 22px; bottom: 22px; } .joy .grip.br { right: 22px; bottom: 22px; }
+@media (hover: hover) and (pointer: fine) { .joy { display: none; } nav.bar .dt { display: inline-block; } }
+
+@media (prefers-reduced-motion: reduce) { .caret, .key, .ln.fresh, .term .tt.open > button { animation: none; } .st, .joy, nav.bar button { transition: none; } }
+html.still .caret, html.still .key, html.still .ln.fresh { animation: none; }
+html.still .st, html.still .joy, html.still nav.bar button { transition: none; }
+#motionBtn[aria-pressed="false"] { text-decoration: line-through; }
+/* The talk's clock sits in the bottom bar, left of the controls, away from a phone's front camera at the top (#1712): the
+   time spent against the part's, and the pace against the rehearsal (#1711) as a short mark, amber behind, green ahead.
+   The whole line (what is left, the steps to go) is its title and what a screen reader says. */
+.clock { flex: 0 1 auto; min-width: 0; min-height: 20px; display: inline-flex; align-items: center; gap: 8px; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.clock.over > span { color: var(--hl); }
+.clock[hidden], .pace[hidden], .gauge[hidden], nav.bar .end[hidden], nav.bar .turn[hidden] { display: none; }
+/* On the last step Next does nothing: End takes its place, so the bar keeps its width on a phone. */
+nav.bar:has(#endBtn:not([hidden])) #nextBtn { display: none; }
+/* End is a finish, not a cancel: a green check, its word (in the host's language) in title and aria-label. */
+nav.bar .end { color: var(--ahead); border-color: var(--ahead); border-color: color-mix(in srgb, var(--ahead) 60%, transparent); font-weight: 700; }
+nav.bar .end:hover, nav.bar .end:focus-visible { color: var(--bg); background: var(--ahead); border-color: var(--ahead); }
+/* The room's turn (#1882): the host offers the slide's poll or the rating in full screen, next to End; on a phone it takes
+   the place of A− and A+ while it shows, so the bar keeps its width. */
+nav.bar .turn { color: var(--hl); border-color: var(--hl); border-color: color-mix(in srgb, var(--hl) 60%, transparent); font-weight: 700; }
+nav.bar .turn:hover, nav.bar .turn:focus-visible { color: var(--bg); background: var(--hl); border-color: var(--hl); }
+@media (max-width: 480px) { nav.bar:has(#turnBtn:not([hidden])) :is(#zoomOut, #zoomIn) { display: none; } }
+.pace { flex: none; padding: 3px 6px; border-radius: 999px; font: inherit; color: var(--muted); border: 1px solid var(--line); }
+.pace.behind { color: var(--behind); border-color: var(--behind); border-color: color-mix(in srgb, var(--behind) 55%, transparent); background: var(--card); background: color-mix(in srgb, var(--behind) 12%, transparent); }
+.pace.ahead { color: var(--ahead); border-color: var(--ahead); border-color: color-mix(in srgb, var(--ahead) 55%, transparent); background: var(--card); background: color-mix(in srgb, var(--ahead) 12%, transparent); }
+/* The room's pace thermometer in full screen (#1922): the host's counts as two arrows ("▲ 2  ▼ 1", its spaces kept) after
+   the pace's mark, so the clock's row keeps one line on a phone; the last to give way, cut short, its sentence as the title
+   and label. */
+.gauge { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; padding: 3px 6px; border-radius: 999px; font: 500 12px/1 var(--sans); color: var(--muted); border: 1px dashed var(--line); }
+/* A narrow view has no room beside the controls: the clock takes a row of its own on top of the bar, and what sits above
+   the bar (the source, the pad, the slide's end) moves up by that row. */
+@media (max-width: 900px) {
+  nav.bar { flex-wrap: wrap; row-gap: 6px; }
+  .clock { position: static; transform: none; flex: 1 0 100%; justify-content: center; padding: 0 0 2px; }
+  html.timed .src { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+  html.timed .joy { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  html.timed .slide { padding-bottom: 144px; }
+}
+html[data-mode="follow"] .joy, html[data-mode="follow"] .term .key,
+html[data-mode="follow"] #homeBtn, html[data-mode="follow"] #prevBtn, html[data-mode="follow"] #nextBtn, html[data-mode="follow"] #restartBtn,
+html[data-mode="follow"] #clearBtn, html[data-mode="follow"] #notesBtn, html[data-mode="follow"] #refsBtn { display: none; }
+html[data-mode="follow"] #num { pointer-events: none; }
+html[data-mode="follow"] nav.bar { justify-content: center; }

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>List row · Nereus Design System</title>
+  <!-- The NDS's list row (#3406): the portal's own stylesheets and module, never a copy. Opened with ?theme=light|dark it
+       is the live row; with no theme it shows it four times: light and dark, at 390 px and on a desktop. -->
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <style>
+    body { display: block; min-height: 0; padding: 0; }
+    .nds-head { padding: 16px 20px 8px; }
+    .nds-head h1 { margin: 0; font: 600 22px/28px system-ui, sans-serif; }
+    .nds-head p { margin: 4px 0 0; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 14px; }
+    .nds-gallery { display: grid; gap: 16px; padding: 8px 20px 24px; }
+    .nds-gallery figure { margin: 0; }
+    .nds-gallery figcaption { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; }
+    .nds-scroll { overflow-x: auto; }
+    .nds-gallery iframe { display: block; height: 620px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-phone { width: 390px; max-width: 100%; }
+    .nds-desk { width: 1280px; }
+    .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 1100px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo .nk-pane-rows { padding: 0; overflow: visible; }
+    .nds-panels { display: flex; gap: 8px; }
+    @media (min-width: 748px) { .nds-demo { grid-template-columns: 340px minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { factsFold, panelButton, setPanel, swipeList, swipeRow } from "../../../controllers/nereus-portal/static/listrow.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { snack } from "../../../controllers/nereus-portal/static/actions.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = new URLSearchParams(location.search).get("theme");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "List row"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-17"));
+
+    if (!theme) {
+      // The gallery: the live row four times, light and dark, at 390 px and on a desktop.
+      const gallery = h("div", "nds-gallery");
+      for (const [scheme, size] of [["light", "phone"], ["dark", "phone"], ["light", "desk"], ["dark", "desk"]]) {
+        const figure = h("figure");
+        const frame = h("iframe", `nds-${size}`);
+        frame.src = `?theme=${scheme}`;
+        frame.title = `${scheme}, ${size === "phone" ? "390 px" : "desktop"}`;
+        const scroll = h("div", "nds-scroll");
+        scroll.append(frame);
+        figure.append(h("figcaption", "", frame.title), scroll);
+        gallery.append(figure);
+      }
+      main.append(head, gallery);
+    } else {
+      doc.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+      const demo = h("div", "nds-demo");
+      // The list: closed rows with their actions, the second one chosen, the last one with none the person may do.
+      const rows = h("div", "nk-pane-rows");
+      const done = (id, from) => snack(from, `${id === "edit" ? "Edit" : "Delete"}: ${from.closest(".nk-swipe").dataset.key}`);
+      const teams = [["payments", "Lead user-a · 3 members"], ["checkout", "Lead user-b · 2 members"], ["platform", "No lead · 4 members"], ["observers", "You may not change it"]];
+      for (const [at, [name, meta]] of teams.entries()) {
+        const row = h("button", "nk-pane-row");
+        row.type = "button";
+        row.dataset.id = name;
+        if (at === 1) row.setAttribute("aria-current", "true");
+        const tile = h("span", "nk-pane-row-tile");
+        tile.append(icon(doc, "groups"));
+        row.append(tile, h("span", "nk-pane-row-name", name), h("span", "nk-pane-row-meta", meta));
+        const actions = at === 3 ? [] : [{ id: "edit", label: "Edit", icon: "edit" }, { id: "delete", label: "Delete", icon: "delete", danger: true }];
+        rows.append(swipeRow(doc, row, actions, done));
+      }
+      const list = h("section");
+      list.append(h("h2", "", "Swipe a row left on a phone, hover it on a desktop, or press it long"), rows);
+      // The chosen item's facts, folded on one pane; the two panel buttons.
+      const item = h("section", "nk-item-head");
+      const facts = h("dl", "nk-facts");
+      facts.id = "nds-facts";
+      for (const [label, value] of [["Lead", "user-b"], ["Members", "2"], ["Project", "example / checkout"]]) {
+        const fact = h("div");
+        fact.append(h("dt", "", label), h("dd", "", value));
+        facts.append(fact);
+      }
+      const panels = h("div", "nds-panels");
+      for (const side of ["left", "right"]) {
+        const button = panelButton(doc, side, { controls: "nds-facts", label: `The ${side} panel` });
+        button.addEventListener("click", () => setPanel(button, button.getAttribute("aria-expanded") !== "true", `The ${side} panel`));
+        panels.append(button);
+      }
+      item.append(h("h2", "", "checkout"), facts, h("h2", "", "The panel button, left and right"), panels);
+      demo.append(list, item);
+      main.append(head, demo);
+      const fold = factsFold(doc, facts);
+      const onePane = matchMedia("(max-width: 747px)");
+      fold.set(onePane.matches);
+      onePane.addEventListener("change", () => fold.set(onePane.matches));
+      swipeList(rows).hint("nds");
+    }
+  </script>
+</body>
+</html>

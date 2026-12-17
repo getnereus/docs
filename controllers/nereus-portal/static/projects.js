@@ -1,0 +1,1159 @@
+// The Projects screen (#3326, step 5a of journey #3289; spec 0017; the mockup docs/specs/0017-user-onboarding/project-picker.html,
+// projItem and the opened Project's tabs), reached from the menu's Projects, shown when GET /v1/me lists an Organization. A
+// Split of the portal's own (kit.css .nk-split, split.js) under the tabs it declares to the shell:
+// - Projects: the tree the top bar's context reaches (GET /v1/tenancy/projects): the active Project and everything under
+//   it, or the whole Organization with none; a filter that keeps each match's ancestors dimmed, Collapse all and Sort
+//   (organizations.js treeRows). A Project's item: its counts (Environments, Teams, Sub-projects), Open (filled, first),
+//   Make active when it is not the active one, New environment for it and its command; no link cards, one line.
+// - Open on a Project makes its Environments (those that name it, ADR 0041: spec.serves, else a Project owner), its own
+//   Teams and its Sub-projects (its children, each with Open) the screen's tabs, each with its count; the title is the
+//   Project's name with the shell's back arrow and "Project of <organization> · in <path>". A sub-project opens over it,
+//   and back returns to the tab, the item and the filter it came from. Open never makes the Project active (owner,
+//   2026-12-16): Make active stays its own action, and the top bar's context does not change.
+// Routes: #/projects[/projects/<project>] and #/projects/open/<project>[/<tab>[/<item>]].
+//
+// The screen reads only (GET): New environment hands over to the Environments' own dialog (deps.newEnvironment), Make
+// active to the bar's context (deps.activate), and a team's Open to the Teams screen (#3293). The list's width and the
+// tree's order are the Organizations' (organizations.js), kept on the device through deps.kept.
+//
+// The pure part runs in node (test_projects.mjs); projectsScreen draws the section. Every text through textContent.
+
+import { asked, messageOf } from "./onboard.js";
+import {
+  PROJECTS, READ_FOR, SORTS, TEAMS, countsOf, lettersOf, organizationsOf, pathOf, readRequest, refId, servedBy, sortOf, teamHashOf, teamsOf,
+  treeOf, treeRows,
+} from "./organizations.js";
+import { dayOf, leadOf, membersOf, nodePathOf, pickOf, teamRequest } from "./teams.js";
+
+export const ENVIRONMENTS = "/v1/environment/environments";
+export const TABS = ["projects"];
+export const OPEN_TABS = ["environments", "teams", "sub-projects"];
+// An id in a route: a Project's or a team's id (prj-..., team-...), or a NAME of one made before ids.
+const ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
+// An Environment's name in a route.
+const ITEM_MOST = 253;
+
+const TEXTS = {
+  en: {
+    projects: "Projects",
+    list: "The list",
+    item: "The chosen item",
+    widen: "Use the whole width",
+    narrow: "Show the list again",
+    close: "Close",
+    back: "Back",
+    tabProjects: "Projects",
+    tabs: { environments: "Environments", teams: "Teams", "sub-projects": "Sub-projects" },
+    filter: { projects: "Filter Projects", environments: "Filter environments", teams: "Filter teams", "sub-projects": "Filter sub-projects" },
+    collapseAll: "Collapse all",
+    expandAll: "Expand all",
+    expandOne: (name) => `Expand ${name}`,
+    collapseOne: (name) => `Collapse ${name}`,
+    noMatch: (typed) => `Nothing matches “${typed}”`,
+    none: {
+      projects: () => "No Project yet.",
+      environments: (name) => `No Environment names ${name}.`,
+      teams: (name) => `${name} has no team of its own.`,
+      "sub-projects": (name) => `${name} has no sub-project.`,
+    },
+    sortBy: "Sort by",
+    sortChip: (field) => `Sort: ${field}`,
+    sortLabel: (field, dir) => `Sort: ${field}, ${dir}`,
+    fields: { name: "Name", subs: "Sub-projects", envs: "Environments", teams: "Teams" },
+    dirs: { asc: "ascending", desc: "descending" },
+    dirNames: { asc: "Ascending", desc: "Descending" },
+    subCount: (n) => `${n} ${n === 1 ? "sub-project" : "sub-projects"}`,
+    envCount: (n) => `${n} ${n === 1 ? "Environment" : "Environments"}`,
+    teamCount: (n) => `${n} ${n === 1 ? "team" : "teams"}`,
+    memberCount: (n) => `${n} ${n === 1 ? "member" : "members"}`,
+    projectCount: (n) => `${n} ${n === 1 ? "Project" : "Projects"}`,
+    projectOf: (organization, parent) => `Project of ${organization}${parent ? ` · in ${parent}` : ""}`,
+    active: "active",
+    open: "Open",
+    openTitle: (name) => `Open ${name}: its Environments, Teams and Sub-projects`,
+    openLine: (name) => `Open ${name} to see its Environments, its Teams and its Sub-projects, each in a tab.`,
+    makeActive: "Make active",
+    makeActiveTitle: (name) => `Make ${name} the active Project`,
+    newEnvironment: "New environment",
+    newEnvironmentFor: (name) => `New environment for ${name}`,
+    environments: "Environments",
+    teams: "Teams",
+    subProjects: "Sub-projects",
+    lead: "Lead",
+    noLead: "No lead",
+    leadOf: (user) => `Lead ${user}`,
+    members: "Members",
+    project: "Project",
+    teamOf: (path) => `Team of ${path}`,
+    openTeamTitle: (name) => `Open ${name} on the Teams screen`,
+    nereid: "Nereid",
+    state: "State",
+    expires: "Expires",
+    serves: "Serves",
+    servesTitle: (n) => `Serves · ${n}`,
+    envOnScreen: "Show on the Environments screen",
+    nothingTitle: (scope) => scope,
+    nothingLine: {
+      projects: "Choose a Project to see its counts, open it or make it the active one.",
+      environments: "Choose an Environment to see what it is and the Projects it serves.",
+      teams: "Choose a team to see its lead and members, or open it on the Teams screen.",
+      "sub-projects": "Choose a sub-project to see its counts or open it.",
+    },
+    projectGone: (id) => `No Project ${id} here: it was deleted, or the Organization does not hold it`,
+    unreachable: "The API could not be reached: check the connection and try again.",
+    late: "The API did not answer in time: try again.",
+  },
+  "pt-BR": {
+    projects: "Projetos",
+    list: "A lista",
+    item: "O item escolhido",
+    widen: "Usar a largura toda",
+    narrow: "Mostrar a lista de novo",
+    close: "Fechar",
+    back: "Voltar",
+    tabProjects: "Projetos",
+    tabs: { environments: "Environments", teams: "Times", "sub-projects": "Subprojetos" },
+    filter: { projects: "Filtrar Projetos", environments: "Filtrar environments", teams: "Filtrar times", "sub-projects": "Filtrar subprojetos" },
+    collapseAll: "Recolher tudo",
+    expandAll: "Expandir tudo",
+    expandOne: (name) => `Expandir ${name}`,
+    collapseOne: (name) => `Recolher ${name}`,
+    noMatch: (typed) => `Nada corresponde a “${typed}”`,
+    none: {
+      projects: () => "Nenhum Projeto ainda.",
+      environments: (name) => `Nenhum Environment nomeia ${name}.`,
+      teams: (name) => `${name} não tem time próprio.`,
+      "sub-projects": (name) => `${name} não tem subprojeto.`,
+    },
+    sortBy: "Ordenar por",
+    sortChip: (field) => `Ordem: ${field}`,
+    sortLabel: (field, dir) => `Ordem: ${field}, ${dir}`,
+    fields: { name: "Nome", subs: "Subprojetos", envs: "Environments", teams: "Times" },
+    dirs: { asc: "crescente", desc: "decrescente" },
+    dirNames: { asc: "Crescente", desc: "Decrescente" },
+    subCount: (n) => `${n} ${n === 1 ? "subprojeto" : "subprojetos"}`,
+    envCount: (n) => `${n} ${n === 1 ? "Environment" : "Environments"}`,
+    teamCount: (n) => `${n} ${n === 1 ? "time" : "times"}`,
+    memberCount: (n) => `${n} ${n === 1 ? "membro" : "membros"}`,
+    projectCount: (n) => `${n} ${n === 1 ? "Projeto" : "Projetos"}`,
+    projectOf: (organization, parent) => `Projeto de ${organization}${parent ? ` · em ${parent}` : ""}`,
+    active: "ativo",
+    open: "Abrir",
+    openTitle: (name) => `Abrir ${name}: os Environments, os Times e os Subprojetos dele`,
+    openLine: (name) => `Abra ${name} para ver os Environments, os Times e os Subprojetos dele, cada um numa aba.`,
+    makeActive: "Tornar ativo",
+    makeActiveTitle: (name) => `Tornar ${name} o Projeto ativo`,
+    newEnvironment: "Novo environment",
+    newEnvironmentFor: (name) => `Novo environment para ${name}`,
+    environments: "Environments",
+    teams: "Times",
+    subProjects: "Subprojetos",
+    lead: "Líder",
+    noLead: "Sem líder",
+    leadOf: (user) => `Líder ${user}`,
+    members: "Membros",
+    project: "Projeto",
+    teamOf: (path) => `Time de ${path}`,
+    openTeamTitle: (name) => `Abrir ${name} na tela Times`,
+    nereid: "Nereid",
+    state: "Estado",
+    expires: "Expira",
+    serves: "Serve",
+    servesTitle: (n) => `Serve · ${n}`,
+    envOnScreen: "Mostrar na tela Environments",
+    nothingTitle: (scope) => scope,
+    nothingLine: {
+      projects: "Escolha um Projeto para ver os números dele, abri-lo ou torná-lo o ativo.",
+      environments: "Escolha um Environment para ver o que ele é e os Projetos que serve.",
+      teams: "Escolha um time para ver o líder e os membros, ou abri-lo na tela Times.",
+      "sub-projects": "Escolha um subprojeto para ver os números dele ou abri-lo.",
+    },
+    projectGone: (id) => `Nenhum Projeto ${id} aqui: foi apagado, ou a Organization não o tem`,
+    unreachable: "Não foi possível falar com a API: confira a conexão e tente de novo.",
+    late: "A API não respondeu a tempo: tente de novo.",
+  },
+};
+
+export function textOf(lang) {
+  return Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en;
+}
+
+// ---- Routes: #/projects (the Projects tab), #/projects/projects/<project> (one chosen) and
+// #/projects/open/<project>[/<tab>[/<item>]] (an opened Project, on Environments unless another tab is given). A route is
+// { tab, item, project }: item the chosen row's id on its tab (a Project's or a team's id, an Environment's name),
+// project the opened one.
+
+const decoded = (parts) => parts.map((part) => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return null;
+  }
+});
+const goodItem = (value) => typeof value === "string" && value.length > 0 && value.length <= ITEM_MOST;
+
+export function routeOf(hash) {
+  const parts = String(hash || "").replace(/^#\/?/, "").split("/");
+  if (parts[0] !== "projects") {
+    return null;
+  }
+  const ids = decoded(parts.slice(1));
+  if (ids.includes(null)) {
+    return null;
+  }
+  const at = (tab, item = null, project = null) => ({ tab, item, project });
+  if (ids.length === 0 || (ids.length === 1 && ids[0] === "")) {
+    return at("projects");
+  }
+  if (ids[0] === "open") {
+    const [, project, tab = "environments", item] = ids;
+    if (!project || !ID.test(project) || !OPEN_TABS.includes(tab) || ids.length > 4 || (ids.length === 4 && !goodItem(item))) {
+      return null;
+    }
+    return at(tab, item || null, project);
+  }
+  const [tab, item] = ids;
+  if (!TABS.includes(tab) || ids.length > 2 || (ids.length === 2 && !ID.test(item))) {
+    return null;
+  }
+  return at(tab, item || null);
+}
+
+export function hashOf({ tab = null, item = null, project = null } = {}) {
+  const tail = item ? `/${encodeURIComponent(item)}` : "";
+  if (project) {
+    const shown = OPEN_TABS.includes(tab) ? tab : "environments";
+    return `#/projects/open/${encodeURIComponent(project)}${shown !== "environments" || item ? `/${shown}${tail}` : ""}`;
+  }
+  return item ? `#/projects/projects${tail}` : "#/projects";
+}
+
+// ---- What the screen shows, from the lists the API answers.
+
+const idOf = (item) => String((item && item.metadata && item.metadata.name) || "");
+const byName = (a, b) => a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id);
+const sameKind = (ref, kind) => Boolean(ref) && typeof ref.kind === "string" && ref.kind.toLowerCase() === kind;
+
+// The tree the top bar's context reaches: the active Project and every Project under it, the active one at the top
+// (parent null); with none, or one the tree no longer lists, the whole Organization (organizations.js treeOf).
+export function scopeOf(tree, active) {
+  if (!active || !tree.some((node) => node.id === active)) {
+    return tree;
+  }
+  const kept = new Set([active]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const node of tree) {
+      if (!kept.has(node.id) && kept.has(node.parent)) {
+        kept.add(node.id);
+        grew = true;
+      }
+    }
+  }
+  return tree.filter((node) => kept.has(node.id)).map((node) => (node.id === active ? { ...node, parent: null } : node));
+}
+
+// A Project's children, by name.
+export function childrenOf(tree, id) {
+  return tree.filter((node) => node.parent === id).sort(byName);
+}
+
+// A Project's own teams (whose owner is it), by name.
+export function teamsOfProject(items, project) {
+  return teamsOf(items, "Project", project).sort(byName);
+}
+
+// The Environments that name a Project (ADR 0041: spec.serves, else a Project owner; no inheritance), never a rejected
+// one, by name: { name, phase, nereid, owner (project/<path>, organization/<name> for the current Organization, else the
+// owner's kind and id), serves (the Projects' ids), expiresAt }. organization: the current one, { id, name }.
+export function envRowsOf(items, project, tree, organization = null) {
+  return (Array.isArray(items) ? items : [])
+    .filter((item) => idOf(item) && ((item.status || {}).phase !== "Rejected") && servedBy(item).includes(project))
+    .map((item) => envRowOf(item, tree, organization))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
+// One Environment's row (envRowsOf's), also an opened Organization's (#3327, organizations.js).
+export function envRowOf(item, tree, organization = null) {
+  const ownerText = (owner) => {
+    if (!owner || typeof owner !== "object") {
+      return "";
+    }
+    const kind = String(owner.kind || "").toLowerCase();
+    const id = refId(owner);
+    const path = kind === "project" ? pathOf(tree, id) : [];
+    const name = kind === "organization" && organization && organization.id === id ? organization.name : "";
+    return `${kind}/${path.length ? path.join("/") : name || id}`;
+  };
+  const status = item.status || {};
+  return {
+    name: idOf(item), phase: String(status.phase || "Pending"), nereid: String(status.nereid || ""), owner: ownerText((item.spec || {}).owner),
+    serves: servedBy(item), expiresAt: typeof status.expiresAt === "string" ? status.expiresAt : "",
+  };
+}
+
+// The tab an opened Project shows: its Environments only on an instance that serves them, else its teams (#3326).
+export function tabShown(tab, envsServed) {
+  return tab === "environments" && !envsServed ? "teams" : tab;
+}
+
+// The hash an opened Project's back arrow returns to (#3326, #3327): the last step kept, when it was kept for that same
+// Project; else (a link, or a step left over for another Project) the Projects tab with it chosen.
+export function backOf(from, project) {
+  const top = from.length ? from[from.length - 1] : null;
+  return top && top.id === project ? top.hash : hashOf({ item: project });
+}
+
+// An opened Project's tabs, each with its count; no Environments tab on an instance that serves none (count null).
+export function openTabs(counts, words) {
+  return OPEN_TABS.filter((id) => id !== "environments" || counts.environments !== null).map((id) => ({ id, label: words.tabs[id], count: counts[id] }));
+}
+
+// The CLI's command of each view: the nearest existing command where the CLI lacks a flag (#3289): `nereus teams list`
+// takes --owner, and `nereus project list` has no --parent. path is the Project's path of NAMEs (payments/payments-api).
+export function commandOf(action, { path = "", name = "" } = {}) {
+  const commands = {
+    project: `nereus project get ${path}`,
+    environments: `nereus environment list --project ${path}`,
+    teams: `nereus teams list --owner project/${path}`,
+    "sub-projects": "nereus project list",
+    environment: `nereus environment get ${name}`,
+    team: `nereus teams get ${name}`,
+  };
+  return Object.hasOwn(commands, action) ? commands[action] : "";
+}
+
+// The FAB: New environment on an opened Project's Environments tab, when the instance serves them.
+export function fabOf({ tab, project, environments }, words) {
+  return project && tab === "environments" && environments ? [{ id: "environment", label: words.newEnvironment, icon: "add" }] : [];
+}
+
+// An Environment's state in the tone of its phase: Ready, on its way, or needing attention.
+const phaseTone = (phase) => (phase === "Ready" ? "ok" : !phase || ["Pending", "Progressing", "Provisioning", "Deleting"].includes(phase) ? "neutral" : "error");
+
+// The view's settings kept on the device, shared with the Organizations' Projects tab (#3259): the tree's order.
+export const KEPT = { sort: "nereus.organizations.sort" };
+
+// The rows and items an opened Project and an opened Organization (#3327, organizations.js) draw alike: a row of a list,
+// a Project's, an Environment's and a team's item. nodes: the item's tile, itemName, itemTags, line, ownActions, facts and
+// main. at() answers what they read now: tree, orgName, counts (countsOf's), active (the active Project's id), envsServed,
+// activate and newEnvironment (whether each is offered), members(team) and read(team) (a team's members, its read).
+export function itemsOf(deps, nodes, at) {
+  const { doc, kit } = deps;
+  const { tile, itemName, itemTags, line, ownActions, facts, main } = nodes;
+  const h = (tag, className, text) => {
+    const node = doc.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = text;
+    }
+    return node;
+  };
+  const iconButton = (id, icon) => {
+    const button = h("button", "nk-icon-action");
+    button.type = "button";
+    if (id) {
+      button.id = id;
+    }
+    button.append(deps.icon(icon));
+    return button;
+  };
+  const rowButton = (id, kind, tileNode, name, meta, current, extra = null) => {
+    const row = h("button", "nk-pane-row");
+    row.type = "button";
+    row.dataset.kind = kind;
+    row.dataset.id = id;
+    if (current) {
+      row.setAttribute("aria-current", "true");
+    }
+    const rowTile = h("span", "nk-pane-row-tile");
+    rowTile.append(tileNode);
+    const nameNode = h("span", "nk-pane-row-name", name);
+    if (extra) {
+      nameNode.append(extra);
+    }
+    const metaNode = h("span", "nk-pane-row-meta", meta);
+    metaNode.title = meta;
+    row.append(rowTile, nameNode, metaNode);
+    return row;
+  };
+  const letters = (name) => h("span", "", lettersOf(name));
+  const activeTag = (words) => h("span", "projects-active", words.active);
+  const fact = (label, value) => {
+    const box = h("div");
+    box.append(h("dt", "", label), h("dd", "", value));
+    return box;
+  };
+  const filled = (text, role) => {
+    const button = h("button", "nk-button", text);
+    button.type = "button";
+    button.dataset.variant = "filled";
+    button.dataset.role = role;
+    return button;
+  };
+  const outlined = (text, role) => {
+    const button = h("button", "nk-button", text);
+    button.type = "button";
+    button.dataset.role = role;
+    return button;
+  };
+
+  // A Project's line in a list: its sub-projects (when it has any), its Environments (once read) and its teams.
+  const projectMeta = (words, numbers) => [
+    ...(numbers.subs ? [words.subCount(numbers.subs)] : []),
+    ...(numbers.envs === null ? [] : [words.envCount(numbers.envs)]),
+    words.teamCount(numbers.teams),
+  ].join(" · ");
+
+  function projectItem(project, words) {
+    const { tree, orgName, counts, active } = at();
+    const numbers = counts.get(project.id);
+    const isActive = project.id === active;
+    tile.replaceChildren(lettersOf(project.name));
+    itemName.textContent = project.name;
+    itemTags.replaceChildren(...(isActive ? [activeTag(words)] : []));
+    line.textContent = words.projectOf(orgName, pathOf(tree, project.id).slice(0, -1).join(" › "));
+    // Open first, filled; Make active only when it is not the active one; New environment for it.
+    const open = filled(words.open, "open");
+    open.dataset.project = project.id;
+    open.title = words.openTitle(project.name);
+    const parts = [open];
+    if (!isActive && at().activate) {
+      const activate = outlined(words.makeActive, "activate");
+      activate.dataset.project = project.id;
+      activate.title = words.makeActiveTitle(project.name);
+      parts.push(activate);
+    }
+    if (at().newEnvironment && at().envsServed) {
+      const made = iconButton(null, "add");
+      made.dataset.role = "new-env";
+      made.dataset.project = project.id;
+      made.setAttribute("aria-label", words.newEnvironmentFor(project.name));
+      made.title = words.newEnvironmentFor(project.name);
+      parts.push(made);
+    }
+    ownActions.replaceChildren(...parts);
+    facts.replaceChildren(
+      ...(at().envsServed ? [fact(words.environments, numbers.envs === null ? "—" : String(numbers.envs))] : []),
+      fact(words.teams, String(numbers.teams)),
+      fact(words.subProjects, String(numbers.subs)),
+    );
+    main.replaceChildren(h("p", "muted projects-rule", words.openLine(project.name)), kit.terminal(doc, commandOf("project", { path: pathOf(tree, project.id).join("/") })));
+  }
+
+  function environmentItem(env, words) {
+    const { tree } = at();
+    const byId = (id) => tree.find((node) => node.id === id) || null;
+    tile.replaceChildren(deps.icon("cloud"));
+    itemName.textContent = env.name;
+    const mark = h("span", "projects-state", env.phase);
+    mark.dataset.tone = phaseTone(env.phase);
+    itemTags.replaceChildren(mark);
+    line.textContent = env.owner;
+    ownActions.replaceChildren();
+    facts.replaceChildren(
+      fact(words.nereid, env.nereid || "—"),
+      fact(words.state, env.phase),
+      fact(words.expires, dayOf(env.expiresAt) || "—"),
+      fact(words.serves, words.projectCount(env.serves.length)),
+    );
+    const card = h("section", "nk-card projects-serves");
+    card.append(h("h3", "nk-card-title", words.servesTitle(env.serves.length)));
+    const listed = h("ul", "nk-list");
+    for (const id of env.serves) {
+      const node = byId(id);
+      const name = node ? node.name : id;
+      const item = h("li");
+      const row = h("div", "nk-row");
+      const rowIcon = h("span", "nk-row-icon projects-letters", lettersOf(name));
+      const text = h("span", "nk-row-text");
+      text.append(h("span", "nk-row-title", name));
+      const parents = node ? pathOf(tree, id).slice(0, -1).join(" › ") : "";
+      if (parents) {
+        text.append(h("span", "nk-row-line", parents));
+      }
+      row.append(rowIcon, text);
+      item.append(row);
+      listed.append(item);
+    }
+    card.append(listed);
+    // Its whole detail (its Workloads, its health) is the Environments screen's: a way there, under the card.
+    const shown = outlined(words.envOnScreen, "env-screen");
+    shown.dataset.env = env.name;
+    const more = h("p", "projects-more");
+    more.append(shown);
+    main.replaceChildren(card, more, kit.terminal(doc, commandOf("environment", { name: env.name })));
+  }
+
+  function teamItem(team, words) {
+    const { tree, orgName, members: membersOfTeam, read: readOf } = at();
+    const members = membersOfTeam(team);
+    const read = readOf(team);
+    const lead = leadOf(members);
+    tile.replaceChildren(deps.icon("groups"));
+    itemName.textContent = team.name;
+    itemTags.replaceChildren();
+    // A team of the Organization itself (an opened Organization's, #3327) is the Organization's.
+    const where = nodePathOf(team.owner, tree, orgName);
+    line.textContent = words.teamOf(where);
+    const open = filled(words.open, "open-team");
+    open.dataset.team = team.id;
+    open.title = words.openTeamTitle(team.name);
+    ownActions.replaceChildren(open);
+    facts.replaceChildren(fact(words.lead, lead || words.noLead), fact(words.members, String(members.length)), fact(words.project, where));
+    const parts = [];
+    if (read && !read.ok) {
+      const notice = h("p", "nk-notice", read.message);
+      notice.dataset.tone = "error";
+      notice.setAttribute("role", "alert");
+      parts.push(notice);
+    }
+    parts.push(kit.terminal(doc, commandOf("team", { name: team.id })));
+    main.replaceChildren(...parts);
+  }
+
+  return { rowButton, letters, activeTag, fact, filled, outlined, projectMeta, projectItem, environmentItem, teamItem };
+}
+
+// Draws the section and answers { open(route), redraw(), rescope(), declared(), tab(id), act(id), openFrom(id, from),
+// back() }. deps: doc, section, split (split.js), kit (actions.js: menu, terminal, snack), icon(name), lang(), fetcher, token(), me() (GET
+// /v1/me's answer now), current() (the bar's current Organization: its id or null), project() (the active Project's id or
+// null), activate(id) (makes a Project the active one), anchor() (the shell's FAB), changed() (the shell draws its path
+// and FAB again), focusBack() (the focus to the shell's back arrow), kept ({ get(key), set(key, value or null) }) and
+// newEnvironment(project, anchor) (the Environments' New environment, the Project chosen; a promise of whether one was made).
+export function projectsScreen(deps) {
+  const { doc, section, split, kit } = deps;
+  const kept = deps.kept || { get: () => null, set: () => {} };
+  const h = (tag, className, text) => {
+    const node = doc.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = text;
+    }
+    return node;
+  };
+  const iconButton = (id, icon) => {
+    const button = h("button", "nk-icon-action");
+    button.type = "button";
+    if (id) {
+      button.id = id;
+    }
+    button.append(deps.icon(icon));
+    return button;
+  };
+  const t = () => textOf(deps.lang());
+  const fresh = () => ({ tree: null, teams: null, envs: null, envsServed: false, envsRefusal: null, listRefusal: null, reads: new Map() });
+  const state = {
+    route: { tab: "projects", item: null, project: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0,
+    // from: the steps back returns to, the last one first, each { id: the Project opened, hash: where from }; focusOpen:
+    // the Project whose Open takes the focus after back; loading: the Organization a read in flight is for.
+    closed: new Set(), from: [], focusOpen: null, focusBack: false, notice: null, loading: null,
+    ui: { query: new Map(), folded: new Set(), sort: sortOf(kept.get(KEPT.sort)) },
+  };
+  let pick = null;
+
+  // ---- The frame, drawn once.
+  const frameNode = h("div", "nk-split");
+  frameNode.id = "projects-split";
+  frameNode.dataset.pane = "list";
+  const list = h("section", "nk-pane-list");
+  list.id = "projects-list";
+  const head = h("div", "nk-pane-head");
+  const listNotice = h("p", "nk-notice");
+  listNotice.id = "projects-list-notice";
+  listNotice.dataset.tone = "error";
+  listNotice.setAttribute("role", "alert");
+  const find = h("label", "nk-find");
+  find.setAttribute("role", "search");
+  const findIcon = h("span", "nk-find-icon");
+  findIcon.setAttribute("aria-hidden", "true");
+  findIcon.append(deps.icon("search"));
+  const filter = h("input");
+  filter.id = "projects-filter";
+  filter.type = "search";
+  filter.autocomplete = "off";
+  filter.spellcheck = false;
+  find.append(findIcon, filter);
+  const chips = h("div", "nk-chips");
+  chips.id = "projects-chips";
+  chips.setAttribute("role", "group");
+  const foldAll = h("button", "nk-chip");
+  foldAll.type = "button";
+  foldAll.id = "projects-fold-all";
+  const sortChip = h("button", "nk-chip projects-sort");
+  sortChip.type = "button";
+  sortChip.id = "projects-sort";
+  sortChip.setAttribute("aria-haspopup", "menu");
+  chips.append(foldAll, sortChip);
+  head.append(listNotice, find, chips);
+  const rows = h("div", "nk-pane-rows");
+  rows.id = "projects-rows";
+  list.append(head, rows);
+
+  const one = h("section", "nk-pane-item");
+  one.id = "projects-one";
+  const nothing = h("div", "nk-nothing");
+  nothing.id = "projects-nothing";
+  const nothingIcon = h("span", "nk-nothing-icon");
+  nothingIcon.setAttribute("aria-hidden", "true");
+  nothingIcon.append(deps.icon("account-tree"));
+  const nothingTitle = h("h2");
+  const nothingLine = h("p");
+  nothing.append(nothingIcon, nothingTitle, nothingLine);
+  const itemHead = h("header", "nk-item-head");
+  itemHead.id = "projects-head";
+  const top = h("div", "nk-item-top");
+  const tile = h("span", "nk-item-tile");
+  tile.setAttribute("aria-hidden", "true");
+  const titles = h("div", "nk-item-titles");
+  const title = h("h2", "nk-item-title");
+  const itemName = h("span");
+  itemName.id = "projects-name";
+  const itemTags = h("span", "projects-tags");
+  title.append(itemName, itemTags);
+  const line = h("p", "nk-item-line");
+  line.id = "projects-item-line";
+  titles.append(title, line);
+  const actions = h("div", "nk-item-actions");
+  const ownActions = h("span", "projects-actions");
+  const widen = iconButton(null, "fullscreen");
+  widen.classList.add("nk-item-widen");
+  widen.setAttribute("data-split-widen", "");
+  widen.append(deps.icon("fullscreen-exit"));
+  const close = iconButton("projects-close", "close");
+  close.setAttribute("data-split-close", "");
+  actions.append(ownActions, widen, close);
+  top.append(tile, titles, actions);
+  const facts = h("dl", "nk-facts");
+  facts.id = "projects-facts";
+  itemHead.append(top, facts);
+  const body = h("div", "nk-item-body");
+  const main = h("div", "nk-item-main");
+  main.id = "projects-main";
+  body.append(main);
+  one.append(nothing, itemHead, body);
+  frameNode.append(list, one);
+  section.replaceChildren(frameNode);
+
+  const frame = split.splitFrame(frameNode, {
+    words: () => ({ widen: t().widen, narrow: t().narrow }),
+    onClose: () => closeItem(),
+    onLayout: () => draw(),
+  });
+
+  const go = (hash) => {
+    if (doc.defaultView.location.hash === hash) {
+      draw();
+    } else {
+      doc.defaultView.location.hash = hash;
+    }
+  };
+  const viewKey = () => `${state.route.project || ""}/${state.route.tab}`;
+  const closeItem = () => {
+    state.closed.add(viewKey());
+    go(hashOf({ tab: state.route.tab, project: state.route.project }));
+  };
+  const anchor = (fallback) => (fallback && fallback.isConnected ? fallback : (deps.anchor && deps.anchor()) || section);
+
+  // ---- What the screen shows, from the lists read.
+  const token = () => deps.token();
+  const ask = (sent, wait = READ_FOR) => asked(deps.fetcher, sent, wait);
+  const orgName = () => (organizationsOf(deps.me()).find((each) => each.id === state.org) || { name: state.org || "" }).name;
+  const tree = () => state.data.tree || [];
+  const scoped = () => scopeOf(tree(), state.project);
+  const byId = (id) => tree().find((node) => node.id === id) || null;
+  const opened = () => (state.route.project ? byId(state.route.project) : null);
+  const counts = () => countsOf(tree(), state.data.envs, state.data.teams);
+  const scopedCounts = () => countsOf(scoped(), state.data.envs, state.data.teams);
+  const query = () => state.ui.query.get(viewKey()) || "";
+  const teamsHere = () => (opened() && state.data.teams ? teamsOfProject(state.data.teams, opened().id) : []);
+  const envsHere = () => (opened() && state.data.envs ? envRowsOf(state.data.envs, opened().id, tree(), { id: state.org, name: orgName() }) : []);
+  const kidsHere = () => (opened() ? childrenOf(tree(), opened().id) : []);
+  const membersOfTeam = (team) => {
+    const read = state.data.reads.get(team.id);
+    return read && read.ok ? read.members : [];
+  };
+  const matches = (typed, ...texts) => !typed || texts.some((each) => String(each || "").toLowerCase().includes(typed));
+
+  // The rows of the tab shown, filtered, each { id, ... }: the tree's rows on the Projects tab (a Project the filter hides
+  // still opens by its URL).
+  function rowsNow() {
+    const typed = query().trim().toLowerCase();
+    const tab = state.route.tab;
+    if (!state.route.project) {
+      const shown = treeRows(scoped(), { query: typed, folded: state.ui.folded, sort: state.ui.sort, counts: scopedCounts() });
+      return [...shown.map((row) => ({ id: row.id, project: byId(row.id), row })), ...scoped().filter((node) => !shown.some((row) => row.id === node.id)).map((node) => ({ id: node.id, project: node, hidden: true }))];
+    }
+    if (tab === "environments") {
+      return envsHere().filter((env) => matches(typed, env.name, env.owner, env.phase)).map((env) => ({ id: env.name, env }));
+    }
+    if (tab === "teams") {
+      return teamsHere().filter((team) => matches(typed, team.name, leadOf(membersOfTeam(team)))).map((team) => ({ id: team.id, team }));
+    }
+    const numbers = counts();
+    const kids = kidsHere().filter((kid) => matches(typed, kid.name));
+    const sorter = (a, b) => {
+      const sign = state.ui.sort.dir === "desc" ? -1 : 1;
+      if (state.ui.sort.key === "name") {
+        return sign * byName(a, b);
+      }
+      const value = (node) => ((numbers.get(node.id) || {})[state.ui.sort.key] ?? -1);
+      return sign * (value(a) - value(b)) || byName(a, b);
+    };
+    return kids.sort(sorter).map((kid) => ({ id: kid.id, project: kid }));
+  }
+
+  const choose = () => {
+    if (!state.data.tree) {
+      return null;
+    }
+    const found = rowsNow();
+    const ids = found.filter((each) => !each.hidden || each.id === state.route.item).map((each) => each.id);
+    const id = pickOf(ids, state.route.item, !state.closed.has(viewKey()) && frame.first());
+    return id ? found.find((each) => each.id === id) : null;
+  };
+
+  // ---- Reading.
+  // An opened Project's teams' members (their lead and count), each read once per load.
+  async function readTeams(data, gen) {
+    const project = opened();
+    if (!project || !data.teams) {
+      return;
+    }
+    const wanted = teamsOfProject(data.teams, project.id).filter((team) => !data.reads.has(team.id));
+    for (const team of wanted) {
+      data.reads.set(team.id, null);
+    }
+    await Promise.all(wanted.map(async (team) => {
+      const found = await ask(teamRequest(team.id, token()));
+      if (gen === state.gen) {
+        data.reads.set(team.id, found.ok ? { ok: true, members: membersOf(found.body) } : { ok: false, message: messageOf(found, t()) });
+      }
+    }));
+    if (gen === state.gen && wanted.length) {
+      draw();
+    }
+  }
+
+  // Reads everything the screen shows; the skeleton only on its first read. A read that a newer one overtook is dropped.
+  async function load({ skeleton = false } = {}) {
+    const gen = ++state.gen;
+    const org = state.org;
+    state.loading = org;
+    if (skeleton) {
+      state.data = fresh();
+      state.loaded = false;
+      split.loading(frameNode, true);
+      draw();
+    }
+    const [projectsFound, teamsFound, envsFound] = await Promise.all([
+      ask(readRequest(PROJECTS, token())),
+      ask(readRequest(TEAMS, token())),
+      ask(readRequest(ENVIRONMENTS, token())),
+    ]);
+    if (gen !== state.gen) {
+      return;
+    }
+    state.loading = null;
+    const data = fresh();
+    const words = t();
+    const refused = [projectsFound, teamsFound].find((found) => !found.ok);
+    data.tree = projectsFound.ok ? treeOf(projectsFound.body.items, org) : [];
+    data.teams = teamsFound.ok && Array.isArray(teamsFound.body.items) ? teamsFound.body.items : [];
+    data.listRefusal = refused ? messageOf(refused, words) : null;
+    // The Environments: an instance that serves no environment Reef (404, ReefMissing) shows none; any other failure says
+    // so on the Environments tab, never as none.
+    const missing = envsFound.status === 404 || Boolean(envsFound.body && envsFound.body.error && envsFound.body.error.code === "ReefMissing");
+    data.envs = envsFound.ok && Array.isArray(envsFound.body.items) ? envsFound.body.items : null;
+    data.envsServed = Boolean(data.envs) || !missing;
+    data.envsRefusal = data.envs || missing ? null : messageOf(envsFound, words);
+    state.data = data;
+    state.loaded = true;
+    if (!settled()) {
+      draw();
+    }
+    split.loading(frameNode, false);
+    readTeams(data, gen);
+  }
+
+  // A Project opened that the tree does not hold (deleted, or a link from elsewhere): the Projects tab, said in a snack.
+  // One opened on an Environments tab the instance does not serve: its teams (#3326).
+  function settled() {
+    if (!state.route.project || !state.loaded) {
+      return false;
+    }
+    if (opened()) {
+      const tab = tabShown(state.route.tab, state.data.envsServed);
+      if (tab === state.route.tab) {
+        return false;
+      }
+      state.route = { tab, item: null, project: state.route.project };
+      doc.defaultView.history.replaceState(null, "", hashOf(state.route));
+      draw();
+      return true;
+    }
+    const gone = state.route.project;
+    state.route = { tab: "projects", item: null, project: null };
+    state.from = [];
+    state.focusOpen = null;
+    doc.defaultView.history.replaceState(null, "", hashOf({}));
+    draw();
+    kit.snack(anchor(null), t().projectGone(gone));
+    return true;
+  }
+
+  // ---- Drawing: the rows and items an opened Organization draws alike (itemsOf, #3327).
+  const items = itemsOf(deps, { tile, itemName, itemTags, line, ownActions, facts, main }, () => ({
+    tree: tree(), orgName: orgName(), counts: counts(), active: state.project, envsServed: state.data.envsServed, activate: Boolean(deps.activate),
+    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: (team) => state.data.reads.get(team.id),
+  }));
+  const { rowButton, letters, activeTag, projectMeta, projectItem, environmentItem, teamItem } = items;
+
+  function drawList(words) {
+    const tab = state.route.tab;
+    const message = state.notice || state.data.listRefusal || (state.route.project && tab === "environments" ? state.data.envsRefusal : null);
+    listNotice.textContent = message || "";
+    listNotice.hidden = !message;
+    filter.placeholder = words.filter[tab];
+    filter.setAttribute("aria-label", words.filter[tab]);
+    filter.value = query();
+    // Collapse all belongs to the tree, Sort to the tree and the sub-projects.
+    const isTree = !state.route.project;
+    chips.hidden = !isTree && tab !== "sub-projects";
+    foldAll.hidden = !isTree;
+    chips.setAttribute("aria-label", words.sortBy);
+    foldAll.textContent = state.ui.folded.size ? words.expandAll : words.collapseAll;
+    const field = words.fields[state.ui.sort.key];
+    sortChip.replaceChildren(h("span", "", words.sortChip(field)), deps.icon(state.ui.sort.dir === "asc" ? "arrow-upward" : "arrow-downward"));
+    sortChip.setAttribute("aria-label", words.sortLabel(field, words.dirs[state.ui.sort.dir]));
+    sortChip.title = sortChip.getAttribute("aria-label");
+    if (!state.data.tree) {
+      // The skeleton's rows: placeholder words, every box at its size.
+      rows.replaceChildren(...["payments", "checkout", "platform"].map((name) => {
+        const row = rowButton(name, "placeholder", letters(name), name, words.teamCount(1), false);
+        row.setAttribute("aria-hidden", "true");
+        row.inert = true;
+        return row;
+      }));
+      return;
+    }
+    const chosen = pick ? pick.id : null;
+    const typed = query().trim();
+    const found = rowsNow().filter((each) => !each.hidden);
+    const nodes = [];
+    if (isTree) {
+      const numbers = scopedCounts();
+      for (const each of found) {
+        const node = h("div", "org-node");
+        node.dataset.node = each.id;
+        node.dataset.depth = String(each.row.depth);
+        node.style.setProperty("--org-depth", String(each.row.depth));
+        let twisty;
+        if (each.row.kids) {
+          twisty = h("button", "org-twisty");
+          twisty.type = "button";
+          twisty.setAttribute("aria-expanded", String(each.row.open));
+          const label = each.row.open ? words.collapseOne(each.row.name) : words.expandOne(each.row.name);
+          twisty.setAttribute("aria-label", label);
+          twisty.title = label;
+          twisty.disabled = Boolean(typed);
+          twisty.append(deps.icon("expand-more"));
+        } else {
+          twisty = h("span", "org-twisty");
+          twisty.setAttribute("aria-hidden", "true");
+        }
+        const row = rowButton(each.id, "project", letters(each.row.name), each.row.name, projectMeta(words, numbers.get(each.id)), each.id === chosen, each.id === state.project ? activeTag(words) : null);
+        if (!each.row.match) {
+          row.setAttribute("data-dim", "");
+        }
+        node.append(twisty, row);
+        nodes.push(node);
+      }
+    } else if (state.route.tab === "environments") {
+      for (const each of found) {
+        const env = each.env;
+        const others = env.serves.filter((id) => id !== opened().id).length;
+        const meta = [`${env.owner}${others ? ` +${others}` : ""}`, env.phase].join(" · ");
+        const row = rowButton(env.name, "environment", deps.icon("cloud"), env.name, meta, env.name === chosen);
+        row.dataset.tone = phaseTone(env.phase);
+        nodes.push(row);
+      }
+    } else if (state.route.tab === "teams") {
+      for (const each of found) {
+        const members = membersOfTeam(each.team);
+        const lead = leadOf(members);
+        const meta = [lead ? words.leadOf(lead) : words.noLead, words.memberCount(members.length)].join(" · ");
+        nodes.push(rowButton(each.id, "team", deps.icon("groups"), each.team.name, meta, each.id === chosen));
+      }
+    } else {
+      const numbers = counts();
+      for (const each of found) {
+        nodes.push(rowButton(each.id, "project", letters(each.project.name), each.project.name, projectMeta(words, numbers.get(each.id)), each.id === chosen, each.id === state.project ? activeTag(words) : null));
+      }
+    }
+    if (!found.length) {
+      const name = opened() ? opened().name : "";
+      nodes.push(h("p", "nk-pane-none", typed ? words.noMatch(typed) : words.none[tab](name)));
+    }
+    rows.replaceChildren(...nodes);
+  }
+
+  function drawItem(words) {
+    list.setAttribute("aria-label", words.list);
+    one.setAttribute("aria-label", words.item);
+    close.setAttribute("aria-label", words.close);
+    close.title = words.close;
+    nothing.hidden = Boolean(pick);
+    itemHead.hidden = !pick;
+    body.hidden = !pick;
+    if (!pick) {
+      nothingTitle.textContent = words.nothingTitle(opened() ? opened().name : orgName());
+      nothingLine.textContent = words.nothingLine[state.route.project ? state.route.tab : "projects"];
+      return;
+    }
+    if (pick.env) {
+      environmentItem(pick.env, words);
+    } else if (pick.team) {
+      teamItem(pick.team, words);
+    } else {
+      projectItem(pick.project, words);
+    }
+  }
+
+  function draw() {
+    const words = t();
+    pick = choose();
+    frameNode.dataset.tab = state.route.project ? state.route.tab : "projects";
+    frame.set({ chosen: Boolean(pick) });
+    drawList(words);
+    drawItem(words);
+    if (deps.changed) {
+      deps.changed();
+    }
+    // Focus after Open goes to the shell's back arrow, once the shell shows it; after back, to the item's Open.
+    if (state.focusBack && opened() && deps.focusBack) {
+      state.focusBack = false;
+      deps.focusBack();
+    }
+    if (state.focusOpen && state.loaded) {
+      const target = one.querySelector(`[data-role="open"][data-project="${CSS.escape(state.focusOpen)}"]`);
+      state.focusOpen = null;
+      if (target) {
+        target.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  // ---- Events.
+  // Open: back returns to this tab, its item and its filter (kept per view in state.ui.query).
+  const openProject = (id) => {
+    state.from.push({ id, hash: hashOf({ tab: state.route.tab, project: state.route.project, item: state.route.item || (pick ? pick.id : null) }) });
+    state.notice = null;
+    state.focusBack = true;
+    go(hashOf({ project: id }));
+  };
+  rows.addEventListener("click", (event) => {
+    const twisty = event.target.closest("button.org-twisty");
+    if (twisty) {
+      const id = twisty.closest("[data-node]").dataset.node;
+      if (state.ui.folded.has(id)) {
+        state.ui.folded.delete(id);
+      } else {
+        state.ui.folded.add(id);
+      }
+      draw();
+      return;
+    }
+    const row = event.target.closest("[data-kind]");
+    if (!row || row.dataset.kind === "placeholder") {
+      return;
+    }
+    // A click on the chosen row leaves nothing chosen, as on every Split.
+    if (pick && pick.id === row.dataset.id && frame.two()) {
+      closeItem();
+      return;
+    }
+    state.closed.delete(viewKey());
+    split.settle(one);
+    go(hashOf({ tab: state.route.tab, project: state.route.project, item: row.dataset.id }));
+  });
+  filter.addEventListener("input", () => {
+    state.ui.query.set(viewKey(), filter.value);
+    draw();
+  });
+  foldAll.addEventListener("click", () => {
+    if (state.ui.folded.size) {
+      state.ui.folded.clear();
+    } else {
+      state.ui.folded = new Set(scoped().filter((node) => scoped().some((each) => each.parent === node.id)).map((node) => node.id));
+    }
+    draw();
+  });
+  sortChip.addEventListener("click", async () => {
+    const words = t();
+    const now = state.ui.sort;
+    const picked = await kit.menu(sortChip, [
+      SORTS.map((key) => ({ id: key, label: words.fields[key], checked: now.key === key })),
+      ["asc", "desc"].map((dir) => ({ id: dir, label: words.dirNames[dir], checked: now.dir === dir })),
+    ]);
+    if (!picked) {
+      return;
+    }
+    // The field chosen again reverses the order; another field starts ascending.
+    state.ui.sort = picked === "asc" || picked === "desc" ? { key: now.key, dir: picked } : { key: picked, dir: picked === now.key && now.dir === "asc" ? "desc" : "asc" };
+    kept.set(KEPT.sort, `${state.ui.sort.key}:${state.ui.sort.dir}`);
+    draw();
+  });
+  const newEnvironment = (project, from) => {
+    if (deps.newEnvironment && project) {
+      // Once one is created the lists are read again, so the Project names it when the screen comes back.
+      Promise.resolve(deps.newEnvironment(project, from)).then((made) => made && state.org && load(), () => {});
+    }
+  };
+  one.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-role]");
+    if (!target || !one.contains(target)) {
+      return;
+    }
+    const role = target.dataset.role;
+    if (role === "open") {
+      openProject(target.dataset.project);
+    } else if (role === "activate" && deps.activate) {
+      deps.activate(target.dataset.project);
+    } else if (role === "new-env") {
+      newEnvironment(target.dataset.project, target);
+    } else if (role === "open-team") {
+      doc.defaultView.location.hash = teamHashOf(target.dataset.team);
+    } else if (role === "env-screen") {
+      doc.defaultView.location.hash = `#/environments/${encodeURIComponent(target.dataset.env)}`;
+    }
+  });
+
+  const view = {
+    // The route asked for: the first time, or another Organization, reads everything with the skeleton.
+    open(route) {
+      const org = deps.current ? deps.current() : null;
+      const project = deps.project ? deps.project() : null;
+      // Back by the browser to where the arrow would lead: that step is spent.
+      if (state.from.length && state.from[state.from.length - 1].hash === hashOf(route)) {
+        state.from.pop();
+      }
+      // A step kept for another Project (left by the browser's back or the menu, #3327) never leads this one back.
+      if (!route.project || (state.from.length && state.from[state.from.length - 1].id !== route.project)) {
+        state.from = [];
+      }
+      state.route = route;
+      if (route.item) {
+        state.closed.delete(viewKey());
+      }
+      // The same Organization still being read: the read in flight draws the route once it answers.
+      if (org === state.org && !state.data.tree && state.loading === org) {
+        state.project = project;
+        return;
+      }
+      if (org !== state.org || !state.data.tree) {
+        state.org = org;
+        state.project = project;
+        state.notice = null;
+        state.ui.query.clear();
+        state.ui.folded.clear();
+        if (org) {
+          load({ skeleton: true });
+        }
+        return;
+      }
+      state.project = project;
+      if (!settled()) {
+        draw();
+        readTeams(state.data, state.gen);
+      }
+    },
+    redraw: () => !section.hidden && state.org && draw(),
+    // The context moved: another Organization reads everything again; another active Project scopes the tree again.
+    rescope() {
+      const org = deps.current ? deps.current() : null;
+      const project = deps.project ? deps.project() : null;
+      if (org === state.org && project === state.project) {
+        return;
+      }
+      const other = org !== state.org;
+      state.org = org;
+      state.project = project;
+      if (other) {
+        // A read in flight is for the Organization before: dropped, so it never writes its tree here (#3326).
+        state.gen += 1;
+        state.loading = null;
+        state.loaded = false;
+        state.data = fresh();
+        if (org && !section.hidden) {
+          load({ skeleton: true });
+        }
+        return;
+      }
+      if (!section.hidden && state.data.tree) {
+        draw();
+      }
+    },
+    // What the screen declares to the shell: its tabs (an opened Project's, with their counts), the opened Project or the
+    // item as the title with the back arrow, and the FAB's New environment.
+    declared() {
+      const words = t();
+      const project = opened();
+      const tabs = project
+        ? openTabs({ environments: state.data.envsServed ? envsHere().length : null, teams: teamsHere().length, "sub-projects": kidsHere().length }, words)
+        : [{ id: "projects", label: words.tabProjects }];
+      const name = pick ? (pick.env ? pick.env.name : pick.team ? pick.team.name : pick.project.name) : "";
+      return {
+        title: project ? project.name : name,
+        line: project ? words.projectOf(orgName(), pathOf(tree(), project.id).slice(0, -1).join(" › ")) : "",
+        back: project ? words.back : "",
+        arrow: Boolean(project) || (Boolean(pick) && !frame.two()),
+        tabs,
+        tab: state.route.tab,
+        actions: fabOf({ tab: state.route.tab, project: state.route.project, environments: state.data.envsServed && Boolean(deps.newEnvironment) }, words),
+        live: null,
+      };
+    },
+    tab(id) {
+      if ((state.route.project ? OPEN_TABS : TABS).includes(id)) {
+        state.notice = null;
+        go(hashOf({ tab: id, project: state.route.project }));
+      }
+    },
+    act(id) {
+      if (id === "environment" && opened()) {
+        newEnvironment(opened().id, null);
+      }
+    },
+    // Open from another screen (an opened Organization's Projects tab, #3327): the back arrow returns to the hash from.
+    openFrom(id, from) {
+      state.from = [{ id, hash: from }];
+      state.notice = null;
+      state.focusBack = true;
+      go(hashOf({ project: id }));
+    },
+    // The shell's back arrow: an item on one pane gives its list back; an opened Project returns to where it was opened,
+    // else (a link) to the Projects tab with it chosen.
+    back() {
+      if (pick && !frame.two()) {
+        closeItem();
+        return;
+      }
+      if (state.route.project) {
+        const project = state.route.project;
+        const to = backOf(state.from, project);
+        state.from = state.from.length && state.from[state.from.length - 1].id === project ? state.from.slice(0, -1) : [];
+        // Back on this screen, the Project's Open takes the focus; another screen (an Organization's) focuses its own.
+        if (to.startsWith("#/projects")) {
+          state.focusOpen = project;
+        }
+        go(to);
+      }
+    },
+  };
+  return view;
+}

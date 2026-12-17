@@ -1,0 +1,5864 @@
+/* The portal's palettes (spec 0008): dark is the login theme's (#598), light its mirror. The device chooses, unless the
+   person chose light or dark (#2357): theme.js sets data-theme on <html>, so each light block is written twice. */
+:root {
+  --page: #000;
+  --card: #0c0c0c;
+  --line: #262626;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+  --primary-bg: #fff;
+  --primary-text: #000;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --page: #fafafa;
+    --card: #fff;
+    --line: #e5e5e5;
+    --text: #0a0a0a;
+    --muted: #525252;
+    --primary-bg: #000;
+    --primary-text: #fff;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --page: #fafafa;
+  --card: #fff;
+  --line: #e5e5e5;
+  --text: #0a0a0a;
+  --muted: #525252;
+  --primary-bg: #000;
+  --primary-text: #fff;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 32px 24px;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* The mark is white (docs/assets/logo/honeycomb-mark.svg): black on the light palette. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .logo {
+    filter: invert(1);
+  }
+}
+
+:root[data-theme="light"] .logo {
+  filter: invert(1);
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0 0 24px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+dl {
+  margin: 0 0 16px;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+dd {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.primary {
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  border: 1px solid var(--primary-bg);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* The invitation's accept screen (#2890, the mockup of #3372): the sign-in card's frame, the same on a phone and centred on
+   a desktop, with the kit's pieces (.nk-pairs, .nk-notice, .nk-field, .nk-button); the invitation's box, the account's
+   line and the actions' column are its own, as no other screen has them. Colours are the Material tokens only. */
+.accept h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.accept-say {
+  margin: -8px 0 16px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* The invitation: the team and its path from the root on a tile, then the position and who invited. */
+.accept-card {
+  margin: 0 0 16px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-low, var(--card));
+}
+
+.accept-head,
+.accept-who {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: center;
+}
+
+.accept-head {
+  padding: 10px 0;
+}
+
+.accept-names {
+  min-width: 0;
+}
+
+.accept-names b,
+.accept-names small {
+  display: block;
+}
+
+#accept-team {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#accept-path {
+  color: var(--md-sys-color-on-surface-variant, var(--muted));
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+#accept-path b {
+  display: inline;
+  color: var(--md-sys-color-on-surface, var(--text));
+  font-weight: 600;
+}
+
+.accept-tile,
+.accept-avatar {
+  display: grid;
+  place-items: center;
+  background: var(--md-sys-color-surface-container-highest, var(--line));
+  color: var(--md-sys-color-on-surface, var(--text));
+}
+
+.accept-tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.accept-tile svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.accept-icon-done,
+.accept-card[data-done] .accept-icon-team {
+  display: none;
+}
+
+.accept-card[data-done] .accept-icon-done {
+  display: block;
+}
+
+.accept-card[data-done] .accept-tile {
+  background: var(--md-sys-color-secondary-container, var(--line));
+  color: var(--md-sys-color-on-secondary-container, var(--text));
+}
+
+/* The rows under a line each, as the mockup's: the kit's pairs with no gap between rows, the line on both cells. */
+.accept .nk-pairs {
+  gap: 0;
+  margin: 0;
+}
+
+.accept .nk-pairs dt,
+.accept .nk-pairs dd {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--md-sys-color-outline-variant, var(--line));
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.accept .nk-pairs dd {
+  padding-left: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Who signed in: the account the acceptance would use, so a phone signed in as someone else shows it. */
+.accept-who {
+  grid-template-columns: 36px minmax(0, 1fr);
+  margin: 0 0 16px;
+  padding: 0 4px;
+}
+
+.accept-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+#accept-who-name,
+#accept-who-mail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#accept-who-name {
+  font-weight: 600;
+}
+
+#accept-who-name b {
+  display: inline;
+}
+
+#accept-who-mail {
+  color: var(--md-sys-color-on-surface-variant, var(--muted));
+  font-size: 12px;
+}
+
+.accept .nk-notice {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+.accept .nk-field {
+  margin-bottom: 16px;
+}
+
+/* The card's actions in one column, each as wide as the card, on a phone and on a desktop: the kit's buttons keep their
+   own size (#3243), so the card says so itself. */
+.accept-form,
+.accept-acts {
+  display: grid;
+  gap: 10px;
+}
+
+.accept-form:not([hidden]) + .accept-acts {
+  margin-top: 10px;
+}
+
+.accept-form .nk-button,
+.accept-acts .nk-button {
+  width: 100%;
+}
+
+/* The corner's PT | EN and theme sit above the card, outside it, as on the login theme's pages (#3315): while the accept
+   screen shows, the page keeps room for them at its top (and as much at its bottom, so a short card stays centred), and
+   the switch scrolls with the page, never over a card taller than the window. */
+body:has(#accept:not([hidden])) {
+  padding-top: calc(max(14px, env(safe-area-inset-top)) + 44px);
+  padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 42px);
+}
+
+body:has(#accept:not([hidden])) .lang {
+  position: absolute;
+}
+
+/* The home with no Organization and the create-an-Organization flow (#2891): the kit's pieces (.nk-empty, .nk-card,
+   .nk-pairs, .nk-notice, .nk-button) in the sign-in card's frame on a phone, one column, a step at a time; from 1280 px
+   the card opens to the kit's .nk-desk, the empty state beside the account and the form's three parts side by side. */
+.onboard-desk {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+}
+
+.onboard .nk-empty {
+  padding: 8px 0 0;
+}
+
+.onboard .nk-empty-title {
+  margin-bottom: 0;
+}
+
+.onboard-ask {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 24px;
+  text-align: left;
+}
+
+.onboard-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px 4px 4px 16px;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--line));
+  border-radius: var(--md-sys-shape-corner-medium, 12px);
+}
+
+.onboard .onboard-user .nk-button {
+  margin-top: 0;
+}
+
+.onboard-user code,
+.onboard-link-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 500 15px/22px ui-monospace, monospace;
+}
+
+.onboard .nk-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+}
+
+.onboard .nk-button {
+  width: auto;
+  flex: none;
+}
+
+.onboard-account .nk-pairs {
+  margin: 0 0 16px;
+}
+
+.onboard-account .nk-pairs dd {
+  margin: 0;
+}
+
+.onboard-account .nk-card-title {
+  margin-bottom: 12px;
+}
+
+.onboard-form {
+  display: grid;
+  gap: 16px;
+}
+
+.onboard-part {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  margin: 0;
+}
+
+.onboard-part .nk-card-title {
+  margin: 0;
+}
+
+.onboard-part p {
+  margin: 0;
+}
+
+.onboard-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--md-sys-shape-corner-full, 12px);
+  background: var(--md-sys-color-primary-container, var(--line));
+  color: var(--md-sys-color-on-primary-container, var(--text));
+  font-size: 13px;
+}
+
+.onboard-part:not([aria-current]) .onboard-number {
+  background: var(--md-sys-color-surface-container-highest, var(--line));
+  color: var(--md-sys-color-on-surface-variant, var(--muted));
+}
+
+.onboard-field {
+  display: grid;
+  gap: 6px;
+}
+
+.onboard-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--md-sys-color-outline, var(--line));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface, var(--text));
+  font: inherit;
+}
+
+.onboard-field input:disabled {
+  color: var(--md-sys-color-on-surface-variant, var(--muted));
+}
+
+.onboard-field input:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, var(--text));
+  outline-offset: 1px;
+}
+
+.onboard-links {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboard-links:empty {
+  display: none;
+}
+
+.onboard-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.onboard-link-text {
+  flex-basis: 100%;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.onboard-qr {
+  display: block;
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+}
+
+.onboard-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (min-width: 1280px) {
+  body:has(#onboard:not([hidden])) .card {
+    max-width: 1440px;
+    border: 0;
+    background: none;
+  }
+
+  .onboard-desk {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+    gap: 24px;
+  }
+
+  .onboard[data-step="empty"] .nk-empty {
+    padding: 48px 40px;
+    border: 1px solid var(--md-sys-color-outline-variant, var(--line));
+    border-radius: var(--md-sys-shape-corner-large, 16px);
+  }
+
+  .onboard-ask {
+    max-width: 420px;
+  }
+
+  .onboard-form {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .onboard-form > .onboard-refused,
+  .onboard-form > .onboard-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The PT | EN switch (#789), the login theme's (#598): a pill at the top right, the current language filled. */
+.lang {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: 14px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.lang button {
+  width: auto;
+  min-height: 0;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .03em;
+  cursor: pointer;
+}
+
+.lang button:hover,
+.lang button:focus-visible {
+  color: var(--text);
+}
+
+.lang button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--page);
+}
+
+/* The theme (#2357): one button after PT | EN that cycles automatic, light and dark, showing the mark of the choice. */
+.lang .theme-cycle {
+  margin-left: 2px;
+  border-left: 1px solid var(--line);
+  border-radius: 0 999px 999px 0;
+  font-size: 13px;
+}
+
+/* BEGIN m3-tokens: generated by controllers/nereus-portal/m3-tokens, do not edit by hand (#1837) */
+/* The theme a reef's screen reads (ADR 0022): custom properties of :root cross its shadow boundary. The
+   Material 3 roles over the portal's palette of today (#1836): dark by default, light under the device's scheme
+   or the person's choice (#2357). */
+:root {
+  --nereus-bg: var(--nereus-surface-container-low);
+  --nereus-fg: var(--nereus-on-surface);
+  --nereus-muted: var(--nereus-on-surface-variant);
+  --nereus-accent: var(--nereus-primary);
+  --nereus-border: var(--nereus-outline-variant);
+  --nereus-radius: 12px;
+  --nereus-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nereus-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --nereus-title-large: 400 22px/28px var(--nereus-font);
+  --nereus-body-large: 400 16px/24px var(--nereus-font);
+  --nereus-body-medium: 400 14px/20px var(--nereus-font);
+  --nereus-label-large: 500 14px/20px var(--nereus-font);
+  --nereus-label-medium: 500 12px/16px var(--nereus-font);
+  --nereus-shape-small: 8px;
+  --nereus-shape-medium: 12px;
+  --nereus-shape-large: 16px;
+  --nereus-shape-extra-large: 28px;
+  --nereus-surface: var(--page);
+  --nereus-surface-container-low: var(--card);
+  --nereus-outline-variant: var(--line);
+  --nereus-on-surface: var(--text);
+  --nereus-on-surface-variant: var(--muted);
+  --nereus-primary: var(--primary-bg);
+  --nereus-on-primary: var(--primary-text);
+  --nereus-surface-container: #181818;
+  --nereus-surface-container-high: #1f1f1f;
+  --nereus-surface-container-highest: #2a2a2a;
+  --nereus-outline: #919191;
+  --nereus-primary-container: #3b3b3b;
+  --nereus-on-primary-container: var(--text);
+  --nereus-secondary-container: #474747;
+  --nereus-on-secondary-container: var(--text);
+  --nereus-tertiary-container: #303030;
+  --nereus-on-tertiary-container: var(--text);
+  --nereus-error-container: #8c1d18;
+  --nereus-on-error-container: #f9dedc;
+  --nereus-error: #f2b8b5;
+  --nereus-warning: #e09a3a;
+  --nereus-success: #5cc27e;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --nereus-surface-container: #f3f3f3;
+    --nereus-surface-container-high: #eeeeee;
+    --nereus-surface-container-highest: #e8e8e8;
+    --nereus-outline: #777777;
+    --nereus-primary-container: #e2e2e2;
+    --nereus-secondary-container: #d4d4d4;
+    --nereus-tertiary-container: #e8e8e8;
+    --nereus-error-container: #f9dedc;
+    --nereus-on-error-container: #410e0b;
+    --nereus-error: #b3261e;
+    --nereus-warning: #b06a0f;
+    --nereus-success: #1f7a3a;
+  }
+}
+
+:root[data-theme="light"] {
+  --nereus-surface-container: #f3f3f3;
+  --nereus-surface-container-high: #eeeeee;
+  --nereus-surface-container-highest: #e8e8e8;
+  --nereus-outline: #777777;
+  --nereus-primary-container: #e2e2e2;
+  --nereus-secondary-container: #d4d4d4;
+  --nereus-tertiary-container: #e8e8e8;
+  --nereus-error-container: #f9dedc;
+  --nereus-on-error-container: #410e0b;
+  --nereus-error: #b3261e;
+  --nereus-warning: #b06a0f;
+  --nereus-success: #1f7a3a;
+}
+/* END m3-tokens */
+
+/* Material 3 colour roles, shape and motion for the screens that follow it (#2656): the scheme Material Theme Builder exports for
+   a teal seed (#006A6A), as --md-sys-* properties, which cross a reef screen's shadow boundary like the --nereus-* ones. The
+   monochrome palette and the --nereus-* roles above are untouched, so a screen that does not read these looks as before. Dark
+   by default, light under the device's scheme or the person's choice (#2357), as the roles above. */
+:root {
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 999px;
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-short4: 200ms;
+  --md-sys-motion-duration-medium1: 250ms;
+  --md-sys-motion-duration-medium2: 300ms;
+  --md-sys-motion-duration-medium4: 400ms;
+  --md-sys-motion-duration-long2: 500ms;
+}
+
+:root {
+  --md-sys-color-primary: #4CDADA;
+  --md-sys-color-on-primary: #003737;
+  --md-sys-color-primary-container: #004F4F;
+  --md-sys-color-on-primary-container: #6FF7F6;
+  --md-sys-color-secondary: #B0CCCB;
+  --md-sys-color-on-secondary: #1B3534;
+  --md-sys-color-secondary-container: #324B4B;
+  --md-sys-color-on-secondary-container: #CCE8E7;
+  --md-sys-color-tertiary: #B3C8E8;
+  --md-sys-color-on-tertiary: #1C314B;
+  --md-sys-color-tertiary-container: #334863;
+  --md-sys-color-on-tertiary-container: #D3E4FF;
+  --md-sys-color-error: #FFB4AB;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000A;
+  --md-sys-color-on-error-container: #FFDAD6;
+  --md-sys-color-surface: #0E1514;
+  --md-sys-color-on-surface: #DDE4E3;
+  --md-sys-color-surface-variant: #3F4948;
+  --md-sys-color-on-surface-variant: #BEC9C8;
+  --md-sys-color-surface-container-lowest: #090F0F;
+  --md-sys-color-surface-container-low: #161D1C;
+  --md-sys-color-surface-container: #1A2121;
+  --md-sys-color-surface-container-high: #252B2B;
+  --md-sys-color-surface-container-highest: #2F3636;
+  --md-sys-color-outline: #889392;
+  --md-sys-color-outline-variant: #3F4948;
+  --md-sys-color-inverse-surface: #DDE4E3;
+  --md-sys-color-inverse-on-surface: #2B3231;
+  --md-sys-color-inverse-primary: #006A6A;
+  --md-sys-color-scrim: #000000;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --md-sys-color-primary: #006A6A;
+    --md-sys-color-on-primary: #FFFFFF;
+    --md-sys-color-primary-container: #6FF7F6;
+    --md-sys-color-on-primary-container: #002020;
+    --md-sys-color-secondary: #4A6363;
+    --md-sys-color-on-secondary: #FFFFFF;
+    --md-sys-color-secondary-container: #CCE8E7;
+    --md-sys-color-on-secondary-container: #051F1F;
+    --md-sys-color-tertiary: #4B607C;
+    --md-sys-color-on-tertiary: #FFFFFF;
+    --md-sys-color-tertiary-container: #D3E4FF;
+    --md-sys-color-on-tertiary-container: #041C35;
+    --md-sys-color-error: #BA1A1A;
+    --md-sys-color-on-error: #FFFFFF;
+    --md-sys-color-error-container: #FFDAD6;
+    --md-sys-color-on-error-container: #410002;
+    --md-sys-color-surface: #F4FAFA;
+    --md-sys-color-on-surface: #161D1D;
+    --md-sys-color-surface-variant: #DAE5E4;
+    --md-sys-color-on-surface-variant: #3F4948;
+    --md-sys-color-surface-container-lowest: #FFFFFF;
+    --md-sys-color-surface-container-low: #EEF5F4;
+    --md-sys-color-surface-container: #E8EFEE;
+    --md-sys-color-surface-container-high: #E3E9E9;
+    --md-sys-color-surface-container-highest: #DDE4E3;
+    --md-sys-color-outline: #6F7978;
+    --md-sys-color-outline-variant: #BEC9C8;
+    --md-sys-color-inverse-surface: #2B3231;
+    --md-sys-color-inverse-on-surface: #ECF2F1;
+    --md-sys-color-inverse-primary: #4CDADA;
+    --md-sys-color-scrim: #000000;
+  }
+}
+
+:root[data-theme="light"] {
+  --md-sys-color-primary: #006A6A;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #6FF7F6;
+  --md-sys-color-on-primary-container: #002020;
+  --md-sys-color-secondary: #4A6363;
+  --md-sys-color-on-secondary: #FFFFFF;
+  --md-sys-color-secondary-container: #CCE8E7;
+  --md-sys-color-on-secondary-container: #051F1F;
+  --md-sys-color-tertiary: #4B607C;
+  --md-sys-color-on-tertiary: #FFFFFF;
+  --md-sys-color-tertiary-container: #D3E4FF;
+  --md-sys-color-on-tertiary-container: #041C35;
+  --md-sys-color-error: #BA1A1A;
+  --md-sys-color-on-error: #FFFFFF;
+  --md-sys-color-error-container: #FFDAD6;
+  --md-sys-color-on-error-container: #410002;
+  --md-sys-color-surface: #F4FAFA;
+  --md-sys-color-on-surface: #161D1D;
+  --md-sys-color-surface-variant: #DAE5E4;
+  --md-sys-color-on-surface-variant: #3F4948;
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-surface-container-low: #EEF5F4;
+  --md-sys-color-surface-container: #E8EFEE;
+  --md-sys-color-surface-container-high: #E3E9E9;
+  --md-sys-color-surface-container-highest: #DDE4E3;
+  --md-sys-color-outline: #6F7978;
+  --md-sys-color-outline-variant: #BEC9C8;
+  --md-sys-color-inverse-surface: #2B3231;
+  --md-sys-color-inverse-on-surface: #ECF2F1;
+  --md-sys-color-inverse-primary: #4CDADA;
+  --md-sys-color-scrim: #000000;
+}
+
+/* Signed in, the portal is an app in a shell (#1846, #2944): the window is one grid of the menu, a thin top bar that says
+   where the person is, a row for a screen's tabs, the content and one status bar; the content scrolls in its own area,
+   never the page. The window's width alone gives the menu's place: under 600 px a bar at the bottom (or a drawer, with
+   more than five destinations), from 600 px a rail at the side, from 1200 px pinned open or folded to the rail, the
+   person's choice (html[data-menu], nav.js). The sign-in, signed-out and failure states keep the centered card; the wall
+   and a screen that asks for the whole view have no menu and no bars. */
+body:has(#app-bar:not([hidden])) {
+  /* The room the shell takes at the window's bottom (the status line, and the bar on a phone): what a reef's screen adds
+     under a piece it floats there (the kit's .nk-fab, a snackbar); a custom property reaches a shadow root. */
+  --nereus-shell-bottom: 90px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "top" "tabs" "body" "foot" "nav";
+  align-items: stretch;
+  justify-content: normal;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body:has(#app-bar:not([hidden])) .card {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+body:has(#app-bar:not([hidden])) .card {
+  grid-area: body;
+  min-width: 0;
+  min-height: 0;
+  /* Room for the shell's FAB under the last thing on the screen (#3237): it scrolls above the FAB, never under it. */
+  padding: 0 16px var(--nereus-fab-room, 0px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+body:has(#app-bar:not([hidden])) .mark {
+  display: none;
+}
+
+/* The top bar (#3323, option G of docs/specs/0017-user-onboarding/project-picker.html), at every width: the context's path
+   on a 48 px row of its own (a drawer's menu button before it, the avatar after it on a phone); under it the screen's name,
+   large, on a 56 px row with the screen's actions and the search as an icon, which opens the field over that row (jump.js). */
+.app-bar {
+  position: relative;
+  z-index: 5;
+  grid-area: top;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--nereus-outline-variant);
+  background: var(--nereus-surface);
+}
+
+.app-path,
+.app-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 4px 0 12px;
+}
+
+.app-path {
+  height: 48px;
+}
+
+.app-head {
+  position: relative;
+  height: 56px;
+  padding-left: 16px;
+}
+
+/* The path (#2944): the screen's name; with an item chosen, the item under its screen on a phone and "screen / item" from
+   600 px. It takes the room the actions and the search leave. */
+.app-titles {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.app-title {
+  margin: 0;
+  overflow: hidden;
+  font: 600 24px/32px var(--nereus-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-titles:has(.app-subtitle:not([hidden])) .app-title {
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.app-subtitle {
+  margin: 0;
+  overflow: hidden;
+  color: var(--nereus-on-surface-variant);
+  font: 400 12px/16px var(--nereus-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-sep {
+  display: none;
+}
+
+/* The navigation (#1838, #2944, Material 3 on the --nereus-* roles): the home, the Environments and one destination per reef.
+   Each destination is a 48 px target or more: an icon in its indicator over an 11 px name (the bar, the rail), or a row
+   (the pinned menu, the drawer). nav.js sets the remembered mode and choice on <html> before the first paint (#2943), so
+   the menu does not change place on load. */
+.tabs {
+  grid-area: nav;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  background: var(--nereus-surface);
+}
+
+/* The menu shows only once its destinations and groups are laid out (#2943): until then it keeps its room, unseen. */
+.tabs:not([data-ready]) {
+  visibility: hidden;
+}
+
+/* A menu that changes place (the bar turned into the drawer, the window resized) is there at once: app.js marks it for the
+   two frames of the change, so the drawer's close is never seen on load. */
+html[data-nav] .tabs[data-moving] {
+  transition: none;
+}
+
+/* In the bar each destination takes its label's width and the row's spare space shares out evenly, so a long label
+   (Apresentações) is never cut at 340 px (docs/agent/decks.md, Screens on a phone). */
+.tabs :is(button[data-tab], .menu-settings) {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--nereus-on-surface-variant);
+  font: 500 11px/16px var(--nereus-font);
+}
+
+.tabs .indicator {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+}
+
+.tabs :is(button[data-tab], .menu-settings):hover .indicator {
+  background: var(--nereus-surface-container-high);
+}
+
+/* The count a screen reports (#2666, badge.js): a small number on the destination's icon, in the primary colour as the
+   pattern draws it (#2944), hidden at zero, popping when it changes. */
+.tabs .count {
+  position: absolute;
+  top: -4px;
+  left: calc(50% + 8px);
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font: 700 10px/16px var(--nereus-font);
+  text-align: center;
+  pointer-events: none;
+}
+
+.tabs .count[hidden] {
+  display: none;
+}
+
+.tabs .count.pop {
+  animation: count-pop 240ms ease-out;
+}
+
+@keyframes count-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs .count.pop {
+    animation: none;
+  }
+}
+
+.tabs svg,
+.menu svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.tabs .label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabs button[aria-current="page"] {
+  color: var(--nereus-on-surface);
+  font-weight: 700;
+}
+
+.tabs button[aria-current="page"] .indicator {
+  background: var(--nereus-secondary-container);
+  color: var(--nereus-on-secondary-container);
+}
+
+.tabs button:focus-visible {
+  outline: 2px solid var(--nereus-primary);
+  outline-offset: -2px;
+}
+
+/* The menu's head (the product's mark, its name and the instance, the button that pins or folds), its groups' headings
+   and dividers, and its foot (Settings, the account): each shows where the menu's form has it, below. */
+.drawer-head,
+.drawer-group,
+.drawer-divider,
+.menu-foot,
+.menu-product,
+.menu-pin,
+.menu-who {
+  display: none;
+}
+
+.menu-mark {
+  flex: none;
+}
+
+.menu-product {
+  flex: 1;
+  min-width: 0;
+}
+
+.drawer-product {
+  overflow: hidden;
+  color: var(--nereus-on-surface);
+  font: 600 15px/20px var(--nereus-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-instance {
+  overflow: hidden;
+  color: var(--nereus-on-surface-variant);
+  font: 400 12px/16px var(--nereus-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabs .menu-pin {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--nereus-on-surface-variant);
+}
+
+.tabs .menu-pin svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tabs .menu-pin:hover,
+.tabs .menu-account:hover {
+  background: var(--nereus-surface-container-high);
+}
+
+.tabs .menu-account {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--nereus-outline-variant);
+  border-radius: 0;
+  background: none;
+  color: var(--nereus-on-surface);
+  font: 400 12px/16px var(--nereus-font);
+  text-align: left;
+}
+
+.menu-who {
+  min-width: 0;
+}
+
+.menu-who b,
+.menu-who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-who b {
+  font: 600 14px/18px var(--nereus-font);
+}
+
+.menu-who span {
+  color: var(--nereus-on-surface-variant);
+}
+
+.tabs .menu-account[aria-current="page"] .avatar-face {
+  outline: 2px solid var(--nereus-primary);
+  outline-offset: 2px;
+}
+
+/* The modal navigation drawer's button, the top bar's first item on a phone with more than five destinations. */
+.menu {
+  display: none;
+}
+
+/* A reef's screen showing one item (#2730): the back arrow is the title row's first item; a phone's menu button gives way. */
+.app-bar .app-back {
+  flex: none;
+  margin: 0 0 0 -12px;
+  color: var(--md-sys-color-on-surface, var(--nereus-on-surface));
+}
+
+.app-back[hidden],
+#app-bar[data-back] .menu {
+  display: none;
+}
+
+/* Under 600 px: a 64 px bar at the bottom, under the status line; with more than five destinations a modal drawer behind
+   the menu button, off screen until it opens, over a scrim. */
+@media (max-width: 599px) {
+  .tabs {
+    min-height: calc(64px + env(safe-area-inset-bottom));
+    padding: 0 0 env(safe-area-inset-bottom);
+    border-top: 1px solid var(--nereus-outline-variant);
+  }
+
+  html[data-nav="drawer"] body:has(#app-bar:not([hidden])) {
+    --nereus-shell-bottom: 26px;
+  }
+
+  html[data-nav="drawer"] .menu:not([hidden]) {
+    display: flex;
+    flex: none;
+    margin: 0 0 0 -12px;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 24px;
+    background: none;
+    color: var(--nereus-on-surface-variant);
+  }
+
+  html[data-nav="drawer"] .tabs {
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    flex-direction: column;
+    align-items: stretch;
+    width: min(320px, 85vw);
+    min-height: 0;
+    padding: max(12px, env(safe-area-inset-top)) 12px 12px;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 0 16px 16px 0;
+    background: var(--nereus-surface-container-low);
+    transform: translateX(-105%);
+    transition: transform 250ms ease;
+  }
+
+  html[data-nav="drawer"] .tabs[data-open] {
+    transform: none;
+  }
+
+  html[data-nav="drawer"] .tabs button[data-tab] {
+    flex: none;
+    flex-direction: row;
+    gap: 12px;
+    width: 100%;
+    height: 56px;
+    padding: 0 16px;
+    border-radius: 28px;
+    font: var(--nereus-label-large);
+  }
+
+  html[data-nav="drawer"] .tabs .indicator {
+    position: static;
+    width: auto;
+    height: auto;
+    background: none;
+  }
+
+  /* The drawer's header and groups (#2709): the product and the instance on top, then Platform, Work and You, each a
+     heading, with a divider between groups. The bar has none of them. */
+  html[data-nav="drawer"] .tabs .drawer-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 16px 20px;
+  }
+
+  html[data-nav="drawer"] .tabs .menu-product {
+    display: block;
+  }
+
+  html[data-nav="drawer"] .tabs .drawer-product {
+    font: 600 22px/28px var(--nereus-font);
+  }
+
+  html[data-nav="drawer"] .tabs .drawer-instance {
+    margin-top: 2px;
+    font: var(--nereus-body-medium);
+  }
+
+  html[data-nav="drawer"] .tabs .drawer-group {
+    display: block;
+    margin: 0;
+    padding: 8px 16px;
+    color: var(--nereus-on-surface-variant);
+    font: var(--nereus-label-large);
+  }
+
+  html[data-nav="drawer"] .tabs .drawer-divider {
+    display: block;
+    flex: none;
+    height: 1px;
+    margin: 8px 16px;
+    border: 0;
+    background: var(--nereus-outline-variant);
+  }
+
+  /* A destination's count sits at the end of its row, not on the icon. */
+  html[data-nav="drawer"] .tabs .count {
+    top: 20px;
+    right: 24px;
+    left: auto;
+  }
+
+  html[data-nav="drawer"] .tabs button[aria-current="page"] {
+    background: var(--nereus-secondary-container);
+    color: var(--nereus-on-secondary-container);
+  }
+
+  /* The drawer's foot (#3040), as the menu's from 600 px (the mockup's .nav-foot): Settings, a row as a destination's, then
+     the account with the person's name and e-mail, at the drawer's bottom. */
+  html[data-nav="drawer"] .tabs .menu-foot {
+    display: block;
+    flex: none;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  html[data-nav="drawer"] .tabs .menu-settings {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 56px;
+    margin-bottom: 8px;
+    padding: 0 16px;
+    border-radius: 28px;
+    font: var(--nereus-label-large);
+  }
+
+  html[data-nav="drawer"] .tabs .menu-account {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  html[data-nav="drawer"] .tabs .menu-who {
+    display: block;
+  }
+
+  /* With the drawer the account is at its foot, as from 600 px: the bar's top row keeps its room for the context (#3323).
+     An item's bar trades the menu button for the back arrow, so the account stays on the bar there. */
+  html[data-nav="drawer"] #app-bar:not([data-back]):has(.menu:not([hidden])) .avatar {
+    display: none;
+  }
+}
+
+/* From 600 px: the menu at the side, a 92 px rail that keeps a thin divider between groups, with Settings and the
+   account at its foot; the status bar runs across the window under it. */
+@media (min-width: 600px) {
+  body:has(#app-bar:not([hidden])) {
+    --nereus-shell-bottom: 30px;
+    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "nav top" "nav tabs" "nav body" "foot foot";
+  }
+
+  .app-path {
+    padding: 0 12px 0 16px;
+  }
+
+  .app-head {
+    padding-right: 12px;
+  }
+
+  .app-bar .avatar {
+    display: none;
+  }
+
+  /* With no context to show (no Organization in /v1/me), the path's row holds nothing from 600 px. */
+  .app-path:has(> .context-crumb[hidden]) {
+    display: none;
+  }
+
+  .app-titles {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-titles:has(.app-subtitle:not([hidden])) .app-title {
+    font-size: 24px;
+    line-height: 32px;
+  }
+
+  .app-subtitle {
+    flex: none;
+    order: -2;
+    font: 400 24px/32px var(--nereus-font);
+  }
+
+  .app-titles:has(.app-subtitle:not([hidden])) .app-sep {
+    display: block;
+    order: -1;
+    color: var(--nereus-on-surface-variant);
+    font: 400 24px/32px var(--nereus-font);
+  }
+
+  .tabs {
+    flex-direction: column;
+    align-items: stretch;
+    padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-right: 1px solid var(--nereus-outline-variant);
+    scrollbar-width: none;
+  }
+
+  .tabs :is(button[data-tab], .menu-settings) {
+    flex: none;
+    width: 100%;
+  }
+
+  .tabs .drawer-head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 14px;
+  }
+
+  .tabs .drawer-divider {
+    display: block;
+    flex: none;
+    height: 1px;
+    margin: 6px 0;
+    border: 0;
+    background: var(--nereus-outline-variant);
+  }
+
+  .tabs .menu-foot {
+    display: block;
+    flex: none;
+    margin-top: auto;
+    padding-top: 6px;
+  }
+}
+
+/* From 1200 px the button at the menu's top pins it open (244 px: rows, the groups named, the instance beside the mark,
+   the person's name and e-mail at the foot) or folds it to the rail; the choice is the device's (nav.js). */
+@media (min-width: 1200px) {
+  html[data-menu="pinned"] body:has(#app-bar:not([hidden])) {
+    grid-template-columns: 244px minmax(0, 1fr);
+  }
+
+  .tabs .menu-pin {
+    display: flex;
+  }
+
+  html[data-menu="rail"] .tabs .drawer-head {
+    padding: 12px 14px 4px;
+  }
+
+  html[data-menu="pinned"] .tabs .drawer-head {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+
+  html[data-menu="pinned"] .tabs :is(.menu-product, .menu-who, .drawer-group) {
+    display: block;
+  }
+
+  html[data-menu="pinned"] .tabs .drawer-group {
+    margin: 0;
+    padding: 14px 16px 4px;
+    color: var(--nereus-on-surface-variant);
+    font: 400 12px/16px var(--nereus-font);
+  }
+
+  html[data-menu="pinned"] .tabs .drawer-divider {
+    display: none;
+  }
+
+  html[data-menu="pinned"] .tabs :is(button[data-tab], .menu-settings) {
+    flex-direction: row;
+    gap: 12px;
+    width: calc(100% - 16px);
+    min-height: 40px;
+    margin: 1px 8px;
+    padding: 0 12px 0 8px;
+    border-radius: 20px;
+    font: 500 14px/20px var(--nereus-font);
+  }
+
+  html[data-menu="pinned"] .tabs .indicator {
+    position: static;
+    width: 28px;
+    background: none;
+  }
+
+  html[data-menu="pinned"] .tabs :is(button[data-tab], .menu-settings):hover {
+    background: var(--nereus-surface-container-high);
+  }
+
+  html[data-menu="pinned"] .tabs button[aria-current="page"] {
+    background: var(--nereus-secondary-container);
+    color: var(--nereus-on-secondary-container);
+  }
+
+  html[data-menu="pinned"] .tabs button[aria-current="page"] .indicator {
+    background: none;
+    color: inherit;
+  }
+
+  html[data-menu="pinned"] .tabs .count {
+    top: 12px;
+    right: 12px;
+    left: auto;
+  }
+
+  html[data-menu="pinned"] .tabs .menu-account {
+    justify-content: flex-start;
+    padding: 12px 14px;
+  }
+
+  html[data-menu="pinned"] .tabs .menu-foot {
+    padding-top: 6px;
+  }
+}
+
+@media (min-width: 600px) and (prefers-reduced-motion: no-preference) {
+  body:has(#app-bar:not([hidden])) {
+    transition: grid-template-columns 180ms ease;
+  }
+}
+
+.scrim {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background: rgb(0 0 0 / 40%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav="drawer"] .tabs {
+    transition: none;
+  }
+}
+
+/* The status bar (#2944), one line across the window: Live and the time of the last update at the left; the instance,
+   the language and the theme at the right, each opening Settings. 30 px; on a phone 26 px, just above the bottom bar and
+   never at the top centre (the front camera, docs/agent/decks.md), with the left part only. */
+.status-bar {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 14px;
+  border-top: 1px solid var(--nereus-outline-variant);
+  background: var(--nereus-surface);
+  color: var(--nereus-on-surface-variant);
+  font: 400 12px/16px var(--nereus-font);
+  white-space: nowrap;
+}
+
+.status-bar .status-live {
+  gap: 6px;
+  width: auto;
+  min-height: 0;
+  /* The chip's padding, for its hover, stays out of the line: the dot sits where the text of the bar starts. */
+  margin: 0 -8px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--nereus-on-surface);
+  font: inherit;
+  font-weight: inherit;
+}
+
+/* The shell's FAB (#3153), the kit's .nk-fab-menu: its buttons keep their own size, not the page's full-width button. */
+.shell-fab button {
+  width: auto;
+  min-height: 0;
+}
+
+.shell-fab[hidden] {
+  display: none;
+}
+
+/* Material 3: the modal drawer and its scrim sit above all content, the FAB included (#3253). */
+body:has(.tabs[data-open]) .shell-fab {
+  z-index: 10;
+}
+
+/* While the shell shows its FAB, the room it takes from the content's end (#3237): its 56 px, the 24 px under it and 16 px
+   over it. The content area and the kit's panes (a shadow root inherits it) keep it free at their end. */
+body:has(#shell-fab-zone:not([hidden])) {
+  --nereus-fab-room: 96px;
+}
+
+/* On Environments the chip opens Live or Manual (#3153); elsewhere it only says the state. */
+.status-bar .status-live:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.status-bar .status-live:not(:disabled) {
+  cursor: pointer;
+}
+
+.status-bar .status-live:not(:disabled):hover,
+.status-bar .status-live:focus-visible {
+  background: var(--nereus-surface-container-high, var(--nereus-surface-container));
+}
+
+.status-updated {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-end {
+  display: none;
+}
+
+.status-end button {
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  height: 28px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-end button:hover {
+  color: var(--nereus-on-surface);
+  text-decoration: underline;
+}
+
+/* With no bar under it (the drawer on a phone, the menu at the side), the status bar keeps clear of the device's own edge. */
+@media (max-width: 599px) {
+  html[data-nav="drawer"] .status-bar {
+    height: calc(26px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (min-width: 600px) {
+  .status-bar {
+    height: calc(30px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .status-end {
+    display: flex;
+    gap: 16px;
+    min-width: 0;
+    margin-left: auto;
+  }
+}
+
+/* The tabs row (#2944), 42 px under the top bar: a screen's own tabs at the left, each as wide as its name, never
+   stretched across the window. Today it holds the screens of a reef with several (Presentations); how a screen declares
+   its own tabs is #2948. */
+.reef-tabs {
+  grid-area: tabs;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  height: 42px;
+  margin: 0;
+  padding: 0 16px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--nereus-outline-variant);
+  background: var(--nereus-surface);
+  scrollbar-width: none;
+}
+
+.reef-tabs[hidden] {
+  display: none;
+}
+
+.reef-tabs button {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 48px;
+  min-height: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-label-large);
+  white-space: nowrap;
+}
+
+.reef-tabs button[hidden] {
+  display: none;
+}
+
+/* A screen's own tabs (#2948) take the row: the one screen of its reef is not a tab beside them. */
+.reef-tabs:has([data-own]) [data-screen] {
+  display: none;
+}
+
+/* Four tabs of an opened Organization (#3327) pass a phone's width: the row scrolls sideways, as the kit's scrollable
+   tabs, its height its tabs'. Only on the Organizations screen: the Teams screen's four tabs keep their row. */
+body:has(#organizations:not([hidden])) .reef-tabs:has(> [data-own] ~ [data-own] ~ [data-own] ~ [data-own]) {
+  height: auto;
+  min-height: 42px;
+}
+
+body:has(#organizations:not([hidden])) .reef-tabs:has(> [data-own] ~ [data-own] ~ [data-own] ~ [data-own]) button {
+  height: auto;
+  min-height: 42px;
+}
+
+/* A tab's count (#2948), beside its name: a small pill in the primary colour, as a destination's count. */
+.reef-tabs .tab-count {
+  box-sizing: border-box;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--md-sys-color-primary, var(--nereus-primary));
+  color: var(--md-sys-color-on-primary, var(--nereus-on-primary));
+  font: 700 10px/16px var(--nereus-font);
+  text-align: center;
+}
+
+/* The same tabs as the kit's .nk-tabs (#2709): the selected one in the primary colour, underlined. */
+.reef-tabs button[aria-selected="true"] {
+  color: var(--md-sys-color-primary, var(--nereus-primary));
+  font-weight: 600;
+}
+
+.reef-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--md-sys-color-primary, var(--nereus-primary));
+}
+
+/* A reef's screen showing one item (a Session, #1761) asks for the whole view with nereus-focus: the shell steps aside
+   (the menu, the bars), the page scrolls again and the card gives its frame to the screen, until the screen goes back to
+   its list, as a phone app hides its tabs inside a detail. */
+body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) {
+  --nereus-shell-bottom: 0px;
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  overflow: visible;
+}
+
+body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) :is(.lang, .mark, #app-bar, #tabs, #menu, #reef-tabs, #status-bar) {
+  display: none;
+}
+
+body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) .card {
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+/* The error line of a screen that did not load (ADR 0012): one row per field. */
+.problem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.problem dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What to do is the row the eye should find first (#2330). */
+.problem .fix {
+  font-weight: 700;
+}
+
+/* The avatar (#2024): in the top bar on a phone, where it opens the account; from 600 px the account is at the menu's foot. */
+.avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-height: 48px;
+  height: 48px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+/* The face of the avatar (#2024): 32 px in the top app bar inside a 48 px target, larger in the profile's You card (#2952). */
+.avatar-face {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--nereus-primary-container);
+  color: var(--nereus-on-primary-container);
+  font: var(--nereus-label-medium);
+}
+
+.avatar-large {
+  width: 40px;
+  height: 40px;
+  font: var(--nereus-label-large);
+}
+
+/* Signed in, the language is a setting of Settings (#2951); the corner PT | EN switch stays for the sign-in states. */
+body:has(#app-bar:not([hidden])) .lang {
+  display: none;
+}
+
+/* The home screen (#740, Material 3): a summary card with the worst state, then the rows, problems first. Colour only in
+   the states: green Ready, amber needs attention, grey Waiting; the rest is the portal's black and white. The pull to
+   refresh keeps Chrome's own pull from reloading the page while the home screen shows. */
+html:has(#status:not([hidden])),
+html:has(#status:not([hidden])) body,
+html:has(#status:not([hidden])) .card {
+  overscroll-behavior-y: contain;
+}
+
+#status,
+#environments {
+  --level: var(--nereus-on-surface-variant);
+  padding: 8px 0 16px;
+}
+
+[data-level="ready"] {
+  --level: var(--nereus-success);
+}
+
+[data-level="waiting"] {
+  --level: var(--nereus-on-surface-variant);
+}
+
+[data-level="attention"] {
+  --level: var(--nereus-warning);
+}
+
+#status h2,
+#status h3 {
+  margin: 0;
+}
+
+.icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-height: 48px;
+  margin: -8px -8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--nereus-on-surface-variant);
+}
+
+.icon-button svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.icon-button:hover {
+  background: var(--nereus-surface-container-high);
+}
+
+.row-detail {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0 4px 12px 60px;
+  font: var(--nereus-body-medium);
+}
+
+.row-detail dt {
+  color: var(--nereus-on-surface-variant);
+  font: inherit;
+}
+
+.row-detail dd {
+  margin: 0;
+}
+
+.text-button {
+  width: auto;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--nereus-on-surface);
+  font: var(--nereus-label-large);
+}
+
+.status-empty,
+.status-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  margin: 32px auto 0;
+  text-align: center;
+}
+
+.status-empty p,
+.status-error p {
+  margin: 0;
+}
+
+.status-empty h2,
+.status-error h2 {
+  font: var(--nereus-title-large);
+}
+
+.empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--nereus-surface-container-high);
+}
+
+.empty-icon svg {
+  width: 36px;
+  height: 36px;
+  fill: currentColor;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--nereus-shape-medium);
+  background: var(--nereus-surface-container);
+  text-align: left;
+}
+
+.command code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  font: 14px/1.5 var(--nereus-font-mono);
+  white-space: nowrap;
+}
+
+.command .icon-button {
+  margin: 0;
+}
+
+.command .icon-button[data-copied] {
+  color: var(--nereus-success);
+}
+
+.link-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.small {
+  font-size: 12px;
+}
+
+/* The pull's indicator: hidden above the screen, it follows the finger and turns when letting go would reload. */
+.pull {
+  position: fixed;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top) + 16px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border-radius: 50%;
+  background: var(--nereus-surface-container-highest);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pull[data-pulling] {
+  opacity: 1;
+}
+
+.pull-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--nereus-on-surface-variant);
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+.pull[data-ready] .pull-spinner {
+  border-color: var(--nereus-on-surface);
+  border-top-color: transparent;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.status-grid mark,
+#wl-grid mark {
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.no-metrics {
+  margin: 12px 0 0;
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-body-medium);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pull[data-ready] .pull-spinner {
+    animation: none;
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--nereus-outline);
+  border-radius: 999px;
+}
+
+.segmented button {
+  width: auto;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-label-large);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--nereus-secondary-container);
+  color: var(--nereus-on-secondary-container);
+}
+
+/* A Nereid's numbers (#2176, spec 0013's Detail), the item of Status on the kit's Split (#2947): the kit's header (the
+   Nereid, its state, its reefs, the facts and the range at their right), then the six charts as cards, three in a row, two
+   under a 1300 px window and one on a phone, a card each for the pods and the Reefs' kinds, and Details in the side column.
+   A chart takes the Nereid's state colour (--level, set by the pane's data-level, as the rows' state); the errors' card
+   turns red above zero. */
+#nereid {
+  --chart: var(--level, var(--nereus-on-surface-variant));
+}
+
+.detail-plots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1299px) {
+  .detail-plots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .detail-plots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.detail-ranges {
+  display: inline-flex;
+}
+
+.detail-ranges button {
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 14px;
+}
+
+#nereid .nk-facts {
+  align-items: end;
+}
+
+.detail-error,
+.detail-none {
+  margin: 0;
+  padding: 24px;
+}
+
+.detail-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--nereus-shape-large);
+  background: var(--nereus-surface-container);
+}
+
+.detail-card[data-failing] {
+  --chart: var(--nereus-error);
+}
+
+.detail-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-label-medium);
+}
+
+.detail-label,
+.detail-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-label {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.detail-hint {
+  flex: none;
+}
+
+.detail-value {
+  margin: 4px 0 6px;
+  overflow: hidden;
+  font: 400 24px/32px var(--nereus-font);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-note {
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-label-medium);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.detail-note[data-missing] {
+  font-style: italic;
+}
+
+.detail-value[data-failing] {
+  color: var(--nereus-error);
+}
+
+.detail-value[data-missing] {
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-body-medium);
+  line-height: 32px;
+}
+
+.detail-chart {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: auto;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--chart);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-area {
+  fill: var(--chart);
+  opacity: 0.14;
+}
+
+/* The desktop's charts (#1815): from 1280 px each card's chart is an Apache ECharts one (app.js, desktopCharts), its
+   colours read from these tokens; its tooltip is the portal's own element, placed above the point, on the side away
+   from the card's edge. The cards stand in one grid of three columns, the rest of the screen under them at full width. */
+.detail-plot {
+  position: relative;
+  height: 168px;
+  margin-top: auto;
+}
+
+.detail-echart {
+  position: absolute;
+  inset: 0;
+}
+
+.detail-tip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border: 1px solid var(--nereus-outline-variant);
+  border-radius: var(--nereus-shape-small);
+  background: var(--nereus-surface-container-highest);
+  color: var(--nereus-on-surface);
+  font: var(--nereus-label-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(8px, calc(-100% - 8px));
+}
+
+.detail-tip[data-side="left"] {
+  transform: translate(calc(-100% - 8px), calc(-100% - 8px));
+}
+
+.detail-tip[hidden] {
+  display: none;
+}
+
+.detail-tip-time {
+  color: var(--nereus-on-surface-variant);
+}
+
+.detail-meters,
+.detail-pods {
+  margin: 8px 0 0;
+  padding: 4px 14px;
+  border-radius: var(--nereus-shape-large);
+  background: var(--nereus-surface-container);
+  list-style: none;
+}
+
+.detail-meter {
+  padding: 8px 0;
+}
+
+.meter-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: var(--nereus-body-medium);
+}
+
+.meter-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nereus-on-surface-variant);
+  font: 400 13px/20px var(--nereus-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meter {
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--nereus-surface-container-highest);
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--nereus-success);
+}
+
+.meter[data-level="warning"] .meter-fill {
+  background: var(--nereus-warning);
+}
+
+.meter[data-level="error"] .meter-fill {
+  background: var(--nereus-error);
+}
+
+.pod:last-child {
+  border-bottom: 0;
+}
+
+.detail-bad {
+  color: var(--nereus-error);
+}
+
+.detail-missing {
+  color: var(--nereus-on-surface-variant);
+}
+
+.pod {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--nereus-outline-variant);
+}
+
+.pod-name {
+  overflow: hidden;
+  font: 400 13px/20px var(--nereus-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pod-meta,
+.pod-none {
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-body-medium);
+  overflow-wrap: anywhere;
+}
+
+.pod-reason[data-oom] {
+  color: var(--nereus-error);
+}
+
+/* A Nereid's Reefs and kinds (#2417): Material 3's expandable list, one group per Reef, closed by default; the summary
+is a 56 px list item with a trailing chevron that turns when open, each kind a two-line item with its count at the end. */
+.detail-kinds {
+  margin-top: 8px;
+}
+
+.kind-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kind-group {
+  border-radius: var(--nereus-shape-large);
+  background: var(--nereus-surface-container);
+}
+
+.kind-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: var(--nereus-shape-large);
+  cursor: pointer;
+  list-style: none;
+}
+
+.kind-summary::-webkit-details-marker {
+  display: none;
+}
+
+.kind-summary:focus-visible {
+  outline: 2px solid var(--nereus-primary);
+  outline-offset: -2px;
+}
+
+.kind-summary-text,
+.kind-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kind-reef {
+  font: var(--nereus-body-large);
+}
+
+.kind-chevron {
+  display: inline-flex;
+  color: var(--nereus-on-surface-variant);
+  transition: transform 0.2s;
+}
+
+.kind-chevron svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.kind-group[open] .kind-chevron {
+  transform: rotate(180deg);
+}
+
+.kind-list {
+  margin: 0;
+  padding: 0 14px 4px;
+  list-style: none;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--nereus-outline-variant);
+}
+
+.kind-name {
+  font: var(--nereus-body-medium);
+}
+
+.kind-resource {
+  overflow: hidden;
+  color: var(--nereus-on-surface-variant);
+  font: 400 13px/20px var(--nereus-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind-count {
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-body-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kind-chevron {
+    transition: none;
+  }
+}
+
+#nereid[aria-busy="true"] .nk-live-dot {
+  background: var(--nereus-on-surface-variant);
+}
+
+/* The Environments (#2304, spec 0014) on the kit's Split frame (#2945): the frame fills the content's area, under the top
+   bar and over the status bar, and each pane scrolls on its own, never the page. Everything in it is the kit's; what stays
+   here is the screen's own place in the shell and Manual's button. */
+body:has(#app-bar:not([hidden])) .card:has(> #environments:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#environments:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+#env-split {
+  flex: 1;
+}
+
+/* The Serves card (ADR 0041, #3291): the kit's rows, tighter in the side column, each with its Project's two-letter tile. */
+#env-serves .env-serves-rule {
+  margin: 0;
+  color: var(--nk-mono-muted);
+  font: 13px/18px system-ui, sans-serif;
+}
+
+/* The full card (#3297): the title with Edit at its end, the rows grouped by top-level Project, two lines each. */
+#env-serves .env-serves-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#env-serves .env-serves-head .nk-card-title {
+  min-width: 0;
+  margin: 0;
+}
+
+#env-serves .env-serves-edit {
+  flex: none;
+  margin: 0 -12px 0 0;
+}
+
+#env-serves .env-serves-group {
+  margin: 8px 0 0;
+  color: var(--nk-mono-muted);
+  font: 500 12px/16px system-ui, sans-serif;
+}
+
+#env-serves .nk-row-text {
+  min-width: 0;
+}
+
+#env-serves .nk-row-title,
+#env-serves .nk-row-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#env-serves .nk-row {
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+}
+
+#env-serves .nk-row-title,
+#env-serves .nk-row-line {
+  display: block;
+}
+
+#env-serves .nk-row-title {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+#env-serves .nk-row-line {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+#env-serves .nk-fold {
+  margin: 0 0 0 -12px;
+}
+
+#env-serves .env-serves-rows:not([hidden]) ~ .env-serves-rule {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+#env-serves [hidden] {
+  display: none;
+}
+
+#env-list .status-error,
+#env-list .status-empty {
+  margin: 0;
+  padding: 24px 16px;
+}
+
+#env-summary[aria-busy="true"] {
+  opacity: .7;
+}
+
+#env-list .env-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--nk-full);
+  background: var(--nk-container-high);
+  color: var(--nk-on-surface);
+  font: 500 13px/18px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+#env-list .env-pending[data-pending="true"] {
+  background: var(--nk-primary-container);
+  color: var(--nk-on-primary-container);
+}
+
+#env-list .env-pending[hidden] {
+  display: none;
+}
+
+#env-list .env-pending svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* A reef's screen that is one of the kit's frames (#2948: it sets data-frame on its element, "split" today) gets the
+   whole content area, with no padding and no scroll of the area's own: each pane of the frame scrolls, as the
+   Environments' does. */
+body:has(#app-bar:not([hidden])) .card:has(> #screen:not([hidden]) > [data-panel]:not([hidden]) > [data-frame]) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#screen:not([hidden]):has(> [data-panel]:not([hidden]) > [data-frame]),
+#screen > [data-panel]:not([hidden]):has(> [data-frame]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+#screen > [data-panel] > [data-frame] {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The screen's actions in the top app bar, on the Environments only: the Wall (a desktop's) and a menu with Live or Manual. */
+.app-actions {
+  position: relative;
+  display: none;
+  flex: none;
+  align-items: center;
+  margin: 0;
+}
+
+body:has(#environments:not([hidden])) .app-actions {
+  display: flex;
+}
+
+/* The context (#3292): the breadcrumb of the current Organization (#2893) and the active Project, `org / … / project`, on
+   the bar's top row (#3323). Each part is a 44 px target that opens the context panel (context.js, the kit's popover); a
+   parent makes that Project the active one. A path that does not fit folds to `org / … / project` (context.js); the parts
+   give way before the path does, each cut with an ellipsis, the current Project last; on a phone the Organization keeps
+   no icon. */
+.context-crumb {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--nereus-body-large, 400 15px/20px system-ui, sans-serif);
+}
+
+.context-crumb[hidden] {
+  display: none;
+}
+
+.context-part {
+  display: inline-flex;
+  flex: 0 5 auto;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.context-part[data-kind="org"] {
+  flex-shrink: 2.5;
+}
+
+.context-part[data-kind="fold"] {
+  flex: none;
+  justify-content: center;
+}
+
+.context-part[aria-current="true"] {
+  /* 1, never less: a factor under 1, alone once the others reach their 44 px, takes only that share of the overflow. */
+  flex-shrink: 1;
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
+}
+
+.context-part:hover,
+.context-part[aria-expanded="true"] {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.context-part:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.context-part-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-part-icon,
+.context-part-arrow {
+  display: flex;
+  flex: none;
+}
+
+.context-part svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.context-sep {
+  flex: none;
+  padding: 0 1px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+@media (max-width: 599px) {
+  .context-part-icon {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .context-part-icon {
+    margin-right: 4px;
+  }
+}
+
+.app-actions .icon-button {
+  margin: 0;
+  text-decoration: none;
+}
+
+.app-actions .icon-button svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+@media (max-width: 1279px) {
+  #env-wall-open {
+    display: none;
+  }
+}
+
+/* The Environments wall (#2738, spec 0014's glass wall): over the whole window, a fixed 1600 x 900 canvas that app.js
+   scales and centres; large type for a TV seen from across a room. */
+#env-list .env-wall-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 1px solid var(--nk-outline);
+  border-radius: var(--nk-full);
+  color: var(--nk-primary);
+  font: 500 14px/20px system-ui, sans-serif;
+  text-decoration: none;
+}
+
+#env-list .env-wall-open svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+@media (max-width: 1279px) {
+  #env-list .env-wall-open {
+    display: none;
+  }
+}
+
+.env-wall {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: var(--nk-surface);
+  color: var(--nk-on-surface);
+}
+
+.env-wall[hidden] {
+  display: none;
+}
+
+.env-wall .wall-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 1600px;
+  height: 900px;
+  padding: 18px 28px 22px;
+  transform-origin: 0 0;
+}
+
+.env-wall .wall-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.env-wall .wall-head b {
+  flex: none;
+  font: 500 30px/40px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.env-wall .wall-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--nk-outline-variant);
+}
+
+.env-wall .wall-tabs [role="tab"] {
+  position: relative;
+  width: auto;
+  min-height: 48px;
+  padding: 8px 18px 10px;
+  border: 0;
+  background: none;
+  color: var(--nk-on-surface-variant);
+  font: 19px/26px system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.env-wall .wall-tabs [aria-selected="true"] {
+  color: var(--nk-on-surface);
+  font-weight: 500;
+}
+
+.env-wall .wall-tabs [aria-selected="true"]::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--nk-primary);
+  content: "";
+}
+
+.env-wall .wall-clock {
+  margin-left: auto;
+  color: var(--nk-on-surface-variant);
+  font: 28px/36px ui-monospace, "Roboto Mono", monospace;
+}
+
+.env-wall .wall-full {
+  width: 56px;
+  height: 56px;
+  color: var(--nk-on-surface-variant);
+}
+
+.env-wall .wall-full svg {
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+}
+
+/* The wall's Settings (#2741): the header's filter chip and paused note, the rotation's line under the active tab, and a
+   translucent side sheet on the left of the canvas (the wall blurred behind it), collapsible to a slim rail. Material 3
+   switches and segmented buttons, the kit's tokens only. */
+.env-wall .wall-tabs {
+  position: relative;
+}
+
+.env-wall .wall-tab-progress {
+  position: absolute;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--nk-tertiary);
+  transform-origin: 0 50%;
+}
+
+.env-wall .wall-filter-chip {
+  margin-left: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--nk-outline-variant);
+  border-radius: var(--nk-small, 8px);
+  color: var(--nk-on-surface-variant);
+  font: 17px/24px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.env-wall .wall-paused {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--nk-warn);
+  font: 17px/24px system-ui, sans-serif;
+}
+
+.env-wall .wall-paused button {
+  width: auto;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--nk-outline);
+  border-radius: 999px;
+  background: none;
+  color: var(--nk-primary);
+  font: 500 15px/20px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.env-wall .wall-sheet {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 460px;
+  border-right: 1px solid var(--nk-outline-variant);
+  border-radius: 0 var(--nk-large, 16px) var(--nk-large, 16px) 0;
+  background: var(--nk-container);
+  background: color-mix(in srgb, var(--nk-container) 78%, transparent);
+  color: var(--nk-on-surface);
+  backdrop-filter: blur(18px);
+}
+
+.env-wall .wall-sheet[hidden] {
+  display: none;
+}
+
+.env-wall .wall-sheet.in {
+  animation: wall-sheet-in 220ms ease-out;
+}
+
+@keyframes wall-sheet-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+
+.env-wall .wall-sheet[data-rail="true"] {
+  width: 64px;
+}
+
+.env-wall .wall-sheet[data-rail="true"] h2,
+.env-wall .wall-sheet[data-rail="true"] #wall-sheet-close,
+.env-wall .wall-sheet[data-rail="true"] .wall-sheet-body {
+  display: none;
+}
+
+.env-wall .wall-sheet-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 12px 8px 24px;
+}
+
+.env-wall .wall-sheet[data-rail="true"] .wall-sheet-top {
+  padding: 16px 4px;
+}
+
+.env-wall .wall-sheet h2 {
+  flex: 1;
+  margin: 0;
+  font: 500 24px/32px system-ui, sans-serif;
+}
+
+.env-wall .wall-sheet .icon-button svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.env-wall .wall-sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 24px 24px;
+}
+
+.env-wall .wall-sheet section + section {
+  margin-top: 16px;
+  border-top: 1px solid var(--nk-outline-variant);
+}
+
+.env-wall .wall-sheet h3 {
+  margin: 20px 0 8px;
+  color: var(--nk-primary);
+  font: 500 15px/20px system-ui, sans-serif;
+}
+
+.env-wall .wall-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 52px;
+  font: 16px/22px system-ui, sans-serif;
+}
+
+.env-wall .wall-set > span,
+.env-wall .wall-set > label {
+  flex: 1 1 160px;
+}
+
+.env-wall .wall-select {
+  min-width: 190px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--nk-outline);
+  border-radius: var(--nk-small, 8px);
+  background: var(--nk-container-high);
+  color: var(--nk-on-surface);
+  font: 15px/20px system-ui, sans-serif;
+}
+
+.env-wall .wall-switch {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 52px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--nk-outline);
+  border-radius: 999px;
+  background: var(--nk-container-high);
+  cursor: pointer;
+}
+
+.env-wall .wall-switch::after {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--nk-outline);
+  content: "";
+  transition: transform 150ms ease, width 150ms ease, height 150ms ease;
+}
+
+.env-wall .wall-switch[aria-checked="true"] {
+  border-color: var(--nk-primary);
+  background: var(--nk-primary);
+}
+
+.env-wall .wall-switch[aria-checked="true"]::after {
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  background: var(--nk-on-primary);
+  transform: translateX(20px);
+}
+
+.env-wall .wall-sheet button:focus-visible,
+.env-wall .wall-sheet select:focus-visible,
+.env-wall .wall-head button:focus-visible {
+  outline: 3px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+.env-wall .wall-set-ladder {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding-top: 12px;
+}
+
+.env-wall .wall-set-ladder > span {
+  flex: none;
+}
+
+.env-wall .wall-ladder {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.env-wall .wall-ladder-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 4px;
+  border-radius: var(--nk-small, 8px);
+}
+
+.env-wall .wall-ladder-item:hover {
+  background: var(--md-sys-color-surface-container-high, var(--nk-container));
+  background: color-mix(in srgb, var(--nk-on-surface) 6%, transparent);
+}
+
+.env-wall .wall-ladder-grip {
+  display: inline-flex;
+  color: var(--nk-on-surface-variant);
+  cursor: grab;
+}
+
+.env-wall .wall-ladder-grip svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.env-wall .wall-ladder-name {
+  flex: 1;
+}
+
+.env-wall .wall-ladder-move {
+  width: 40px;
+  min-width: 0;
+  height: 40px;
+  min-height: 0;
+  color: var(--nk-on-surface-variant);
+}
+
+.env-wall .wall-ladder-move:disabled {
+  opacity: 0.38;
+}
+
+.env-wall .wall-text-button {
+  align-self: flex-start;
+  width: auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--nk-primary);
+  font: 500 15px/20px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .env-wall .wall-sheet.in {
+    animation: none;
+  }
+}
+
+.env-wall .wall-overview {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.env-wall .wall-overview[hidden],
+.env-wall .wall-soon[hidden],
+.env-wall .wall-more[hidden] {
+  display: none;
+}
+
+.env-wall .wall-numbers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.env-wall .wall-number {
+  min-width: 0;
+  padding: 10px 16px;
+  border-radius: var(--nk-large);
+  background: var(--nk-container);
+}
+
+.env-wall .wall-number b {
+  display: block;
+  overflow: hidden;
+  font: 500 44px/50px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.env-wall .wall-number span {
+  display: block;
+  overflow: hidden;
+  color: var(--nk-on-surface-variant);
+  font: 16px/22px system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-wall [data-tone="ok"] b {
+  color: var(--nk-primary);
+}
+
+.env-wall [data-tone="info"] b {
+  color: var(--nk-tertiary);
+}
+
+.env-wall [data-tone="warn"] b {
+  color: var(--nk-warn);
+}
+
+.env-wall [data-tone="error"] b {
+  color: var(--nk-error);
+}
+
+.env-wall .wall-tiles {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The grid follows the tiles app.js shows (#2815): data-cols and data-rows, never an empty slot. */
+.env-wall .wall-tiles[data-cols="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.env-wall .wall-tiles[data-cols="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.env-wall .wall-tiles[data-cols="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.env-wall .wall-tiles[data-rows="1"] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.env-wall .wall-tiles li {
+  min-width: 0;
+  min-height: 0;
+}
+
+.env-wall .wall-tile {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 6px;
+  height: 100%;
+  padding: 14px 16px;
+  border-left: 6px solid var(--nk-primary);
+  border-radius: var(--nk-large);
+  background: var(--nk-container);
+  color: inherit;
+  text-decoration: none;
+}
+
+.env-wall .wall-tile:hover {
+  background: var(--nk-container-high);
+}
+
+.env-wall .wall-tile[data-state="up"] {
+  border-left-color: var(--nk-tertiary);
+}
+
+.env-wall .wall-tile[data-state="deleting"] {
+  border-left-color: var(--nk-warn);
+}
+
+.env-wall .wall-tile[data-state="failing"] {
+  border-left-color: var(--nk-error);
+}
+
+/* #2940: a pressure is the warn tone, never the error red. */
+.env-wall .wall-tile[data-state="pressure"] {
+  border-left-color: var(--nk-warn);
+}
+
+.env-wall .wall-tile-name {
+  overflow: hidden;
+  font: 500 24px/32px system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-wall .wall-tile-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--nk-on-surface-variant);
+  font: 15px/22px system-ui, sans-serif;
+}
+
+.env-wall .wall-chip {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: var(--nk-full);
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+  font-size: 14px;
+}
+
+.env-wall [data-state="failing"] .wall-chip {
+  background: var(--nk-error-container);
+  color: var(--nk-on-error-container);
+}
+
+.env-wall [data-state="pressure"] .wall-chip {
+  background: var(--nk-warn);
+  color: var(--nk-surface);
+}
+
+.env-wall .wall-tile-who {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-wall .wall-tile-none {
+  grid-row: 3;
+  align-self: center;
+  color: var(--nk-on-surface-variant);
+  font: 20px/28px system-ui, sans-serif;
+  text-align: center;
+}
+
+.env-wall .wall-tile-meter {
+  grid-row: 3;
+  align-self: end;
+  overflow: hidden;
+  color: var(--nk-on-surface-variant);
+  font: 16px/22px ui-monospace, "Roboto Mono", monospace;
+  white-space: nowrap;
+}
+
+.env-wall .wall-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 28px;
+  grid-row: 4;
+  min-width: 0;
+  font: 30px/38px ui-monospace, "Roboto Mono", monospace;
+}
+
+.env-wall .wall-stat {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.env-wall .wall-stat b {
+  display: block;
+  font-weight: 500;
+}
+
+.env-wall .wall-stat small {
+  display: block;
+  color: var(--nk-on-surface-variant);
+  font: 15px/20px system-ui, sans-serif;
+}
+
+.env-wall .wall-stats em {
+  flex-basis: 100%;
+  overflow: hidden;
+  color: var(--nk-error);
+  font: normal 20px/26px ui-monospace, "Roboto Mono", monospace;
+  text-overflow: ellipsis;
+}
+
+/* The tile's size (#2815) follows how many tiles the grid has: xl and l say four numbers, m two, s one line and one number. */
+.env-wall .wall-tiles[data-size="xl"] .wall-tile-name {
+  font-size: 44px;
+  line-height: 56px;
+}
+
+.env-wall .wall-tiles[data-size="xl"] .wall-tile-line {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.env-wall .wall-tiles[data-size="xl"] .wall-chip {
+  font-size: 20px;
+}
+
+.env-wall .wall-tiles[data-size="xl"] .wall-stats {
+  gap: 8px 72px;
+  font-size: 64px;
+  line-height: 76px;
+}
+
+.env-wall .wall-tiles[data-size="xl"] .wall-stat small {
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.env-wall .wall-tiles[data-size="xl"] .wall-stats em,
+.env-wall .wall-tiles[data-size="xl"] .wall-tile-none {
+  font-size: 28px;
+  line-height: 36px;
+}
+
+.env-wall .wall-tiles[data-size="l"] .wall-tile-name {
+  font-size: 34px;
+  line-height: 44px;
+}
+
+.env-wall .wall-tiles[data-size="l"] .wall-tile-line {
+  font-size: 18px;
+}
+
+.env-wall .wall-tiles[data-size="l"] .wall-stats {
+  gap: 8px 40px;
+  font-size: 46px;
+  line-height: 56px;
+}
+
+.env-wall .wall-tiles[data-size="l"] .wall-tile-none {
+  font-size: 24px;
+}
+
+.env-wall .wall-tiles[data-size="s"] .wall-tile-name {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.env-wall .wall-tiles[data-size="s"] .wall-stats {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.env-wall .wall-more {
+  position: absolute;
+  right: 0;
+  bottom: -20px;
+  margin: 0;
+  color: var(--nk-on-surface-variant);
+  font: 17px/20px system-ui, sans-serif;
+}
+
+.env-wall .wall-soon {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  margin: 0;
+  color: var(--nk-on-surface-variant);
+  font: 26px/34px system-ui, sans-serif;
+}
+
+/* The wall's Live tab (#2739): the main shot alone, from the director's pick, and its lower third, a caption that slides in
+   once when it is created. The canvas is 1600 x 900, so these sizes are the TV's. */
+.env-wall .wall-live {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.env-wall .wall-live[hidden],
+.env-wall .wall-shot[hidden],
+.env-wall .wall-live-none[hidden],
+.env-wall .wall-live-note[hidden] {
+  display: none;
+}
+
+.env-wall .wall-live-none {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  margin: 0;
+  color: var(--nk-on-surface-variant);
+  font: 26px/34px system-ui, sans-serif;
+}
+
+.env-wall .wall-live-note {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+  padding: 2px 14px;
+  border-radius: var(--nk-full);
+  background: var(--nk-error-container);
+  color: var(--nk-on-error-container);
+  font: 17px/24px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 26px 34px 120px;
+  overflow: hidden;
+  border-top: 8px solid var(--nk-primary);
+  border-radius: 22px;
+  background: var(--nk-container);
+}
+
+.env-wall .wall-shot[data-state="up"] {
+  border-top-color: var(--nk-tertiary);
+}
+
+.env-wall .wall-shot[data-state="deleting"] {
+  border-top-color: var(--nk-warn);
+}
+
+.env-wall .wall-shot[data-state="failing"] {
+  border-top-color: var(--nk-error);
+}
+
+.env-wall .wall-shot[data-state="pressure"] {
+  border-top-color: var(--nk-warn);
+}
+
+.env-wall .wall-shot.cut {
+  animation: wall-cut-in 0.6s ease-out;
+}
+
+@keyframes wall-cut-in {
+  from {
+    opacity: 0.15;
+  }
+}
+
+.env-wall .wall-shot-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  font: 500 56px/64px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot-line svg {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  fill: var(--nk-on-surface-variant);
+}
+
+.env-wall .wall-shot-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.env-wall .wall-shot .wall-chip {
+  padding: 4px 16px;
+  font: 22px/30px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot-who {
+  margin-top: -8px;
+  color: var(--nk-on-surface-variant);
+  font: 22px/30px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot-hl {
+  font: 44px/52px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot-hl small {
+  display: block;
+  color: var(--nk-on-surface-variant);
+  font: 22px/30px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot-stats {
+  display: flex;
+  align-items: flex-end;
+  gap: 56px;
+  margin-top: 6px;
+}
+
+.env-wall .wall-shot-stat b {
+  display: block;
+  font: 500 48px/56px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot-stat small {
+  color: var(--nk-on-surface-variant);
+  font: 19px/26px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot-stat[data-bad="true"] b {
+  color: var(--nk-error);
+}
+
+.env-wall .wall-shot-events {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--nk-outline-variant);
+}
+
+.env-wall .wall-shot-event {
+  display: flex;
+  gap: 18px;
+  color: var(--nk-on-surface-variant);
+  font: 21px/30px system-ui, sans-serif;
+}
+
+.env-wall .wall-shot-event time {
+  color: var(--nk-on-surface);
+  font-family: ui-monospace, "Roboto Mono", monospace;
+}
+
+.env-wall .wall-shot-event[data-tone="error"] {
+  color: var(--nk-error);
+}
+
+.env-wall .wall-l3 {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  display: flex;
+  align-items: stretch;
+  max-width: 88%;
+  overflow: hidden;
+  border-radius: 0 14px 14px 0;
+  background: var(--nk-surface);
+  font: 30px/40px system-ui, sans-serif;
+}
+
+.env-wall .wall-l3.in {
+  animation: wall-l3-in 0.5s ease-out;
+}
+
+@keyframes wall-l3-in {
+  from {
+    transform: translateX(-105%);
+  }
+}
+
+.env-wall .wall-l3-tag {
+  display: flex;
+  align-items: center;
+  padding: 14px 22px;
+  background: var(--nk-tertiary);
+  color: var(--nk-surface);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.env-wall .wall-l3[data-tone="ok"] .wall-l3-tag {
+  background: var(--nk-primary);
+  color: var(--nk-on-primary);
+}
+
+.env-wall .wall-l3[data-tone="error"] .wall-l3-tag {
+  background: var(--nk-error);
+  color: var(--nk-on-error);
+}
+
+.env-wall .wall-l3[data-tone="warn"] .wall-l3-tag {
+  background: var(--nk-warn);
+  color: var(--nk-surface);
+}
+
+.env-wall .wall-l3[data-tone="mute"] .wall-l3-tag {
+  background: var(--nk-outline-variant);
+  color: var(--nk-on-surface);
+}
+
+.env-wall .wall-l3-msg {
+  min-width: 0;
+  padding: 14px 24px;
+  overflow-wrap: anywhere;
+}
+
+.env-wall .wall-l3 .wall-l3-msg b {
+  color: var(--nk-on-surface);
+}
+
+/* The right column (#2740): the shots that left the main shot, beside it, as wide as its edge says (200 to 820 px). The
+   cards share the height; each drops details by its data-fit (static/app.js) until it fits, so nothing is cut in half. The
+   controls (pins, bring-to-main, the edge, the count) show only on hover or focus: a wall nobody touches shows none. */
+.env-wall .wall-live {
+  gap: 0;
+}
+
+.env-wall .wall-edge {
+  position: relative;
+  flex: none;
+  width: 22px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.env-wall .wall-edge::after {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  width: 6px;
+  height: 80px;
+  border-radius: var(--nk-full);
+  background: var(--nk-outline);
+  content: "";
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+.env-wall .wall-live:hover .wall-edge::after,
+.env-wall .wall-edge:focus::after {
+  opacity: 1;
+}
+
+.env-wall .wall-edge[hidden],
+.env-wall .wall-column[hidden],
+.env-wall .wall-count[hidden],
+.env-wall .wall-card [hidden] {
+  display: none;
+}
+
+.env-wall .wall-column {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.env-wall .wall-card,
+.env-wall .wall-ghost {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 14px 18px;
+  overflow: hidden;
+  border-top: 5px solid var(--nk-primary);
+  border-radius: 16px;
+  background: var(--nk-container);
+}
+
+.env-wall .wall-ghost {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.env-wall .wall-card > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.env-wall .wall-card[data-state="up"] {
+  border-top-color: var(--nk-tertiary);
+}
+
+.env-wall .wall-card[data-state="deleting"],
+.env-wall .wall-card[data-state="removed"] {
+  border-top-color: var(--nk-warn);
+}
+
+.env-wall .wall-card[data-state="failing"] {
+  border-top-color: var(--nk-error);
+}
+
+.env-wall .wall-card[data-state="pressure"] {
+  border-top-color: var(--nk-warn);
+}
+
+.env-wall .wall-card[data-pinned="true"] {
+  box-shadow: inset 0 0 0 2px var(--nk-secondary);
+}
+
+.env-wall .wall-card-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-right: 76px;
+  font: 500 24px/30px system-ui, sans-serif;
+}
+
+.env-wall .wall-card-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.env-wall .wall-card-who,
+.env-wall .wall-card-small {
+  color: var(--nk-on-surface-variant);
+  font: 16px/22px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.env-wall .wall-card-hl {
+  font: 20px/26px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.env-wall .wall-card-tag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--nk-on-surface-variant);
+  font: 16px/22px system-ui, sans-serif;
+}
+
+.env-wall .wall-card-tag b {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+  font-weight: 600;
+}
+
+.env-wall .wall-card-tag span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.env-wall .wall-card-tag[data-tone="ok"] b {
+  background: var(--nk-primary);
+  color: var(--nk-on-primary);
+}
+
+.env-wall .wall-card-tag[data-tone="error"] b {
+  background: var(--nk-error);
+  color: var(--nk-on-error);
+}
+
+.env-wall .wall-card-tag[data-tone="warn"] b {
+  background: var(--nk-warn);
+  color: var(--nk-surface);
+}
+
+.env-wall .wall-card-tag[data-tone="mute"] b {
+  background: var(--nk-outline-variant);
+  color: var(--nk-on-surface);
+}
+
+.env-wall .wall-card-events .wall-shot-event {
+  gap: 10px;
+  font: 15px/21px system-ui, sans-serif;
+}
+
+.env-wall .wall-card-events .wall-shot-event span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-wall .wall-card:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .wall-card-events,
+.env-wall .wall-card:is([data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .wall-card-small,
+.env-wall .wall-card:is([data-fit="3"], [data-fit="4"], [data-fit="5"]) .wall-card-who,
+.env-wall .wall-card:is([data-fit="4"], [data-fit="5"]) .wall-card-tag,
+.env-wall .wall-card[data-fit="5"] .wall-card-hl {
+  display: none;
+}
+
+/* Level 1 (a column under 320 px): a smaller name and chip, so a name breaks at its hyphens on two lines at most. */
+.env-wall .wall-column[data-level="1"] .wall-card {
+  padding: 10px 12px;
+}
+
+.env-wall .wall-column[data-level="1"] .wall-card-line {
+  font: 500 18px/23px system-ui, sans-serif;
+}
+
+.env-wall .wall-column[data-level="1"] .wall-chip {
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+/* A main shot made narrow by a wide column: a smaller name, numbers and lower third, so the lower third stays below the
+   numbers. The shot's data-width is written by split.js's measure (#3046: no container query on iPadOS 15). */
+.env-wall :where(.wall-shot[data-width]:not([data-width~="1000"])) .wall-shot-line {
+  font: 500 40px/48px system-ui, sans-serif;
+}
+
+.env-wall :where(.wall-shot[data-width]:not([data-width~="1000"])) .wall-shot-hl {
+  font: 34px/42px system-ui, sans-serif;
+}
+
+.env-wall :where(.wall-shot[data-width]:not([data-width~="1000"])) .wall-shot-stat b {
+  font: 500 36px/44px system-ui, sans-serif;
+}
+
+.env-wall :where(.wall-shot[data-width]:not([data-width~="1000"])) .wall-l3 {
+  font: 22px/30px system-ui, sans-serif;
+}
+
+.env-wall :where(.wall-shot[data-width]:not([data-width~="1000"])) .wall-l3-tag {
+  padding: 10px 16px;
+}
+
+.env-wall :where(.wall-shot[data-width]:not([data-width~="1000"])) .wall-l3-msg {
+  padding: 10px 18px;
+}
+
+.env-wall .wall-ctl {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nk-full);
+  background: var(--nk-surface);
+  color: var(--nk-on-surface);
+  font: 500 22px/1 system-ui, sans-serif;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.env-wall .wall-ctl svg {
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+}
+
+.env-wall .wall-ctl[aria-pressed="true"] {
+  background: var(--nk-secondary);
+  color: var(--nk-on-secondary);
+}
+
+.env-wall .wall-ctl[hidden] {
+  display: none;
+}
+
+.env-wall .wall-card:hover .wall-ctl,
+.env-wall .wall-shot:hover .wall-pin,
+.env-wall .wall-live:hover .wall-count .wall-ctl,
+.env-wall .wall-ctl:focus {
+  opacity: 1;
+}
+
+.env-wall .wall-card-pin,
+.env-wall .wall-card-bring,
+.env-wall .wall-pin {
+  position: absolute;
+  top: 10px;
+  z-index: 1;
+}
+
+.env-wall .wall-card-pin {
+  right: 52px;
+}
+
+.env-wall .wall-card-bring {
+  right: 12px;
+}
+
+.env-wall .wall-pin {
+  top: 22px;
+  right: 22px;
+  width: 44px;
+  height: 44px;
+}
+
+.env-wall .wall-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .env-wall .wall-l3.in,
+  .env-wall .wall-shot.cut {
+    animation: none;
+  }
+}
+
+/* Status on the kit's Split frame (#2947): like the Environments, the frame fills the content's area and each pane
+   scrolls on its own; a Workload's numbers (#2305) take the whole area in their own frame, with no close or whole-width
+   button. On the home the top bar's actions hold the wall (#2738) once the Environments are served, not their menu. */
+body:has(#app-bar:not([hidden])) .card:has(> #status:not([hidden])),
+body:has(#app-bar:not([hidden])) .card:has(> #workload:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#status:not([hidden]),
+#workload:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+#status-split,
+#workload-split {
+  flex: 1;
+}
+
+#status-list .status-error,
+#status-list .status-empty {
+  margin: 0;
+  padding: 24px 16px;
+}
+
+#summary[aria-busy="true"] {
+  opacity: .7;
+}
+
+#workload-split :is([data-split-widen], [data-split-close]) {
+  display: none !important;
+}
+
+body:has(#status:not([hidden])):has(#tabs [data-tab="environments"]) .app-actions {
+  display: flex;
+}
+
+/* A chart's card (the mockup's): its label and hint in a small line, the value, the chart under it. */
+#detail-plots .detail-card {
+  padding: 12px;
+  border: 1px solid var(--nereus-outline-variant);
+  border-radius: var(--nereus-shape-medium);
+  background: var(--nereus-surface-container-low, var(--nereus-surface-container));
+}
+
+#detail-plots .detail-card-head {
+  justify-content: flex-start;
+  gap: 6px;
+  color: var(--nereus-on-surface-variant);
+  font-size: 12px;
+}
+
+#detail-plots .detail-value {
+  margin: 0 0 4px;
+  font: 600 18px/26px var(--nereus-font);
+}
+
+#detail-plots .detail-chart {
+  height: 90px;
+  margin-top: auto;
+}
+
+#detail-plots .detail-plot {
+  height: 120px;
+}
+
+#detail-pods-card .detail-meters,
+#detail-pods-card .detail-pods {
+  margin: 0;
+  padding: 0;
+}
+
+#detail-pods-card :is(.detail-meters, .detail-pods) {
+  border-radius: 0;
+  background: none;
+}
+
+/* The arrival (#2946): a meter is empty under the skeleton and fills as the numbers arrive; a chart's line, drawn in its
+   own units so its length is the kit's pathLength, draws itself (kit.css's .nk-draw). */
+#nereid[data-loading] .meter-fill {
+  width: 0 !important;
+}
+
+#nereid .chart-line.nk-draw {
+  vector-effect: none;
+  stroke-width: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #nereid .meter-fill {
+    transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s;
+  }
+}
+
+/* Settings (#2951): the core's Split, or a Reef's settings tab in its panel, fills the content area as the Environments'
+   frame does; each pane scrolls on its own. A Reef's screen that is no frame scrolls in its panel. */
+body:has(#app-bar:not([hidden])) .card:has(> #settings:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#settings:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+#set-split {
+  flex: 1;
+}
+
+#set-split[hidden],
+#set-reefs:not(:has(> [data-panel]:not([hidden]))) {
+  display: none !important;
+}
+
+#set-reefs,
+#set-reefs > [data-panel]:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+#set-reefs > [data-panel] {
+  overflow: auto;
+}
+
+#set-reefs > [data-panel] > * {
+  flex: 1;
+  min-width: 0;
+}
+
+#set-reefs > [data-panel]:has(> [data-frame]) {
+  overflow: hidden;
+}
+
+#set-control .segmented {
+  flex: none;
+}
+
+/* Your profile (#2952): the page in place of the account sheet fills the content area as Settings does. Profile is cards in as
+   many columns as fit, 340 px at least (the mockup's form), scrolling on their own; a Reef's tab (Devices, a frame of the kit's
+   Split) fills the area. The terminal keeps the fixed palette of every terminal on a rendered surface, in both themes
+   (docs/agent/decks.md, "Commands on screen"). */
+body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#profile:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.profile-cards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  align-content: start;
+  align-items: start;
+  gap: 20px;
+  box-sizing: border-box;
+  max-width: 1240px;
+  padding: 20px 24px 32px;
+  overflow: auto;
+}
+
+.profile-cards[hidden],
+.profile-reefs:not(:has(> [data-panel]:not([hidden]))) {
+  display: none !important;
+}
+
+.profile-reefs,
+.profile-reefs > [data-panel]:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.profile-reefs > [data-panel] {
+  overflow: auto;
+}
+
+.profile-reefs > [data-panel] > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-reefs > [data-panel]:has(> [data-frame]) {
+  overflow: hidden;
+}
+
+.profile-card .nk-setting {
+  padding: 10px 0;
+  border-top: 1px solid var(--md-sys-color-outline-variant, #3f4948);
+}
+
+.profile-card .nk-card-title + .nk-setting {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.profile-card .nk-setting-label {
+  font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
+}
+
+.profile-card .nk-setting-line {
+  font: var(--nereus-body-small, 12px/16px system-ui, sans-serif);
+}
+
+.profile-card .nk-setting .nk-button {
+  flex: none;
+  width: auto;
+  min-height: 40px;
+  font-weight: 500;
+}
+
+.profile-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.profile-face.avatar-large {
+  width: 64px;
+  height: 64px;
+  background: var(--md-sys-color-surface-container-highest, #2f3636);
+  color: var(--md-sys-color-on-surface, #dde4e3);
+  font: 600 22px/28px system-ui, sans-serif;
+}
+
+.profile-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.profile-name {
+  font: 600 20px/28px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.profile-email,
+.profile-none {
+  color: var(--md-sys-color-on-surface-variant, #bec9c8);
+  overflow-wrap: anywhere;
+}
+
+/* The role and the groups wrap, as the mockup's tags: none hides behind a scroll. */
+.nk-chips.profile-chips {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  overflow: visible;
+}
+
+.profile-chips .nk-chip {
+  cursor: default;
+}
+
+.profile-chips .profile-role {
+  border-color: var(--md-sys-color-primary, #4cdada);
+  color: var(--md-sys-color-primary, #4cdada);
+}
+
+.profile-term {
+  margin: 4px 0 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #070b14;
+  color: #9fb3c8;
+  font: 13px/1.6 var(--nereus-mono, ui-monospace, monospace);
+}
+
+.profile-term-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
+  background: #111827;
+  font-size: 12px;
+}
+
+.profile-term-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #374151;
+}
+
+.profile-term-bar span {
+  margin-left: 6px;
+}
+
+.profile-term-copy {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #9fb3c8;
+  place-items: center;
+  cursor: pointer;
+}
+
+.profile-term-copy svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.profile-term-copy[data-copied] {
+  color: #7ee787;
+}
+
+.profile-term pre {
+  margin: 0;
+  padding: 12px 14px;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile-term .term-c {
+  color: #6b7f95;
+}
+
+.profile-term .term-p {
+  color: #4a9ef4;
+  font-weight: 700;
+}
+
+.profile-term .term-v {
+  color: #fff;
+  font-weight: 700;
+}
+
+.profile-term .term-a {
+  color: #e5c07b;
+}
+
+/* From 600 px the gear at the menu's foot opens Settings: the More card's Settings line is a phone's way there. */
+@media (min-width: 600px) {
+  #profile-settings {
+    display: none;
+  }
+
+  #profile-more:not(:has(#profile-devices)) {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .profile-cards {
+    gap: 12px;
+    padding: 12px;
+  }
+}
+
+/* Search or jump to (#2953, the redesign #2942; option G, #3323): an icon at the end of the title's row at every width; a
+   tap or Ctrl K puts the field over that row (data-jump on the bar, jump.js), with the shortcut's name from 1200 px and a
+   button that closes it, as Esc does. Its results hang under the row, a row per result (an icon, a name and where it is),
+   the one the arrows are on marked. */
+.app-search {
+  position: static;
+  display: flex;
+  flex: none;
+}
+
+.jump {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background: var(--nereus-surface-container);
+  color: var(--nereus-on-surface-variant);
+}
+
+.jump:focus-within {
+  outline: 2px solid var(--nereus-primary);
+  outline-offset: -2px;
+}
+
+.jump-icon {
+  display: flex;
+  flex: none;
+}
+
+.jump-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.jump input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--nereus-on-surface);
+  font: var(--nereus-body-medium);
+  text-overflow: ellipsis;
+}
+
+.jump input::placeholder {
+  color: var(--nereus-on-surface-variant);
+  opacity: 1;
+}
+
+.jump-key {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--nereus-outline-variant);
+  border-radius: 4px;
+  font: 11px/16px var(--nereus-font-mono);
+}
+
+.app-search .jump-open,
+.app-search .jump-close {
+  display: flex;
+  flex: none;
+  margin: 0;
+}
+
+.app-search .jump-close {
+  display: none;
+}
+
+.app-bar[data-jump] .jump {
+  position: absolute;
+  z-index: 6;
+  top: 6px;
+  right: 8px;
+  left: 8px;
+  display: flex;
+  height: 44px;
+  padding-right: 0;
+  border-radius: 22px;
+}
+
+.app-bar[data-jump] .jump-close {
+  display: flex;
+  width: 44px;
+  min-height: 44px;
+}
+
+.app-bar[data-jump] .jump-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.jump-results {
+  position: absolute;
+  z-index: 6;
+  top: 100%;
+  right: 8px;
+  left: 8px;
+  max-height: min(420px, 70vh);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--nereus-outline-variant);
+  border-radius: var(--nereus-shape-medium);
+  background: var(--nereus-surface-container-high);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--nereus-on-surface) 18%, transparent);
+}
+
+.jump-results[hidden],
+.jump-list[hidden],
+.jump-none[hidden] {
+  display: none;
+}
+
+.jump-option {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: var(--nereus-on-surface);
+  cursor: pointer;
+}
+
+.jump-option:hover {
+  background: var(--nereus-surface-container-highest);
+}
+
+.jump-option[aria-selected="true"] {
+  background: var(--nereus-secondary-container);
+  color: var(--nereus-on-secondary-container);
+}
+
+.jump-option-icon {
+  display: flex;
+  grid-row: 1 / span 2;
+  color: var(--nereus-on-surface-variant);
+}
+
+.jump-option[aria-selected="true"] .jump-option-icon,
+.jump-option[aria-selected="true"] .jump-option-line {
+  color: inherit;
+}
+
+.jump-option-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.jump-option-name,
+.jump-option-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jump-option-name {
+  font: 600 14px/20px var(--nereus-font);
+}
+
+.jump-option-line {
+  color: var(--nereus-on-surface-variant);
+  font: 400 12px/16px var(--nereus-font);
+}
+
+.jump-none {
+  margin: 0;
+  padding: 12px 10px;
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-body-medium);
+}
+
+@media (max-width: 1199px) {
+  .jump-key {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .jump-results {
+    right: auto;
+    width: min(640px, calc(100% - 16px));
+  }
+}
+
+/* The Environments' sheets (#3200): the edited object as YAML, the events, and the expiry field's line, presets and help. */
+.env-yaml {
+  margin: 0 0 8px;
+  padding: 12px;
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  font: 13px/1.5 var(--nereus-mono, ui-monospace, monospace);
+  white-space: pre-wrap;
+}
+
+.env-events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.env-events li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.nk-expiry-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.nk-expiry-read[data-level="error"] {
+  color: var(--md-sys-color-error);
+}
+
+.nk-expiry-read code {
+  font-family: var(--nereus-mono, ui-monospace, monospace);
+}
+
+.nk-expiry-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* The page's own button rule (the whole width, 48 px) would stack the presets one per line. */
+.nk-expiry-presets .nk-chip {
+  width: auto;
+  min-height: 0;
+}
+
+.nk-expiry-help {
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.nk-expiry-help summary {
+  cursor: pointer;
+  color: var(--md-sys-color-primary);
+}
+
+.nk-expiry-help td {
+  padding: 2px 12px 2px 0;
+}
+
+/* New environment (#3201; five steps since #3296, the mockup docs/specs/0017-user-onboarding/project-picker.html): the
+   whole window on a phone, a centred dialog from 600 px, min(876px, 100vw - 80px) wide from 900 px. Its head (close,
+   title, the track) and its actions hold still; only the pane scrolls, with a thin scrollbar, a stable gutter and a
+   shadow on the edge scrolled away from (data-lift-top, data-lift-end). The track stays here until a second screen
+   needs one (the kit's rule, owner 2026-12-12). */
+.env-wiz {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--nk-container-high);
+  color: var(--nk-on-surface);
+  font: 400 14px/20px system-ui, sans-serif;
+  overflow: hidden;
+  animation: nk-pop 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.env-wiz[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.env-wiz::backdrop {
+  background: rgb(0 0 0 / 32%);
+}
+
+.env-wiz button {
+  width: auto;
+  min-height: 0;
+}
+
+.env-wiz-top,
+.env-wiz-foot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  background: var(--nk-container-high);
+  transition: box-shadow 150ms;
+}
+
+.env-wiz[data-lift-top] .env-wiz-top {
+  box-shadow: 0 1px 0 var(--nk-outline-variant), 0 6px 10px -6px var(--md-sys-color-shadow, #000);
+}
+
+.env-wiz[data-lift-end] .env-wiz-foot {
+  box-shadow: 0 -1px 0 var(--nk-outline-variant), 0 -6px 10px -6px var(--md-sys-color-shadow, #000);
+}
+
+.env-wiz-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 0 8px;
+}
+
+.env-wiz-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 4px;
+  overflow: hidden;
+  font: 400 22px/28px system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-wiz-head .nk-icon-action {
+  width: 48px;
+  height: 48px;
+}
+
+.env-wiz-head .nk-icon-action svg {
+  width: 24px;
+  height: 24px;
+  fill: var(--nk-on-surface-variant);
+}
+
+/* The track: a bar per step, its name, and what was chosen under it. */
+.env-track {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px 8px;
+}
+
+.env-track button {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--nk-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.env-track button:disabled {
+  cursor: default;
+}
+
+.env-track-bar {
+  display: block;
+  height: 4px;
+  margin-bottom: 6px;
+  border-radius: 2px;
+  background: var(--nk-container-highest, var(--nk-outline-variant));
+}
+
+.env-track [data-st="done"] .env-track-bar,
+.env-track [data-st="cur"] .env-track-bar {
+  background: var(--nk-primary);
+}
+
+.env-track-t,
+.env-track-v {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-track-t {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.env-track [data-st="cur"] .env-track-t {
+  color: var(--nk-primary);
+}
+
+.env-track-v {
+  color: var(--nk-on-surface-variant);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* Under 600 px: one line over five segments, and the choices so far. */
+.env-track-c {
+  display: none;
+  padding: 8px 16px 8px;
+}
+
+.env-track-segs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.env-track-segs i {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--nk-container-highest, var(--nk-outline-variant));
+}
+
+.env-track-segs i[data-done] {
+  background: var(--nk-primary);
+}
+
+.env-track-where {
+  display: block;
+  font-size: 14px;
+}
+
+.env-track-where span {
+  color: var(--nk-primary);
+}
+
+.env-track-c small {
+  display: block;
+  overflow: hidden;
+  color: var(--nk-on-surface-variant);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-wiz-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--nk-outline) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+/* The pane takes the focus on Review only so Create never does (env-create.js's focusStep): no ring on it. */
+.env-wiz-pane:focus {
+  outline: none;
+}
+
+.env-wiz-h {
+  margin: 12px 0;
+  font: 400 22px/28px system-ui, sans-serif;
+}
+
+.env-wiz-lead {
+  max-width: 64ch;
+  margin: -4px 0 12px;
+  color: var(--nk-on-surface-variant);
+}
+
+.env-wiz-wait {
+  padding: 16px 12px;
+  color: var(--nk-on-surface-variant);
+}
+
+.env-wiz-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+.env-wiz-gap {
+  flex: 1;
+}
+
+.env-wiz-error {
+  order: -1;
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--nk-error);
+}
+
+.env-wiz-error:empty {
+  display: none;
+}
+
+.env-wiz-foot .nk-button {
+  min-height: 40px;
+}
+
+.env-wiz-foot .nk-button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* Projects: the Serves card, the Projects chosen by name. */
+.env-wiz-serves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.env-wiz-serves-label,
+.env-kinds-label {
+  margin: 0 0 0 4px;
+  color: var(--nk-on-surface-variant);
+  font-size: 13px;
+}
+
+.env-srv-card {
+  overflow: hidden;
+  border: 1px solid var(--nk-primary);
+  border-radius: var(--nk-medium, 12px);
+  background: var(--nk-container-lowest);
+}
+
+.env-srv-card[data-missing] {
+  border-color: var(--nk-outline-variant);
+}
+
+.env-srv-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+}
+
+.env-srv-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--nk-secondary-container);
+}
+
+.env-srv-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-on-secondary-container);
+}
+
+.env-srv-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.env-srv-title,
+.env-srv-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-srv-title {
+  font-weight: 600;
+}
+
+.env-srv-line {
+  color: var(--nk-on-surface-variant);
+  font-size: 12px;
+}
+
+.env-srv-body {
+  padding: 0 0 0 62px;
+}
+
+.env-srv-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-right: 12px;
+  border-top: 1px solid var(--nk-outline-variant);
+}
+
+.env-srv-row .nk-pick-tile {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.env-srv-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-srv-tag {
+  padding: 2px 8px;
+  border-radius: var(--nk-small, 8px);
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+  font-size: 12px;
+}
+
+.env-srv-note {
+  margin: 0;
+  padding: 0 14px 8px 0;
+  color: var(--nk-on-surface-variant);
+  font-size: 13px;
+}
+
+.env-srv-more {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nk-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.env-srv-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 6px 4px;
+  border-top: 1px solid var(--nk-outline-variant);
+}
+
+.env-srv-foot .nk-button {
+  min-height: 40px;
+}
+
+/* Edit Environment's Serves card (#3296): the Projects that stop deploying there once saved, and one kept at least. */
+.env-srv-warn,
+.env-srv-missing {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: var(--nk-small, 8px);
+  font-size: 13px;
+}
+
+.env-srv-warn {
+  background: rgba(255, 185, 92, .14);
+  background: color-mix(in srgb, var(--nk-warn) 14%, transparent);
+  color: var(--nk-on-surface);
+}
+
+.env-srv-missing {
+  color: var(--nk-mono-error, var(--nk-error));
+}
+
+.env-srv-warn[hidden],
+.env-srv-missing[hidden] {
+  display: none;
+}
+
+/* Mandate: a card per Mandate. */
+.env-kinds {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.env-kinds button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--nk-outline-variant);
+  border-radius: var(--nk-medium, 12px);
+  background: var(--nk-container-lowest);
+  color: var(--nk-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.env-kinds button[aria-pressed="true"] {
+  border-color: var(--nk-primary);
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+}
+
+.env-kind-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.env-kind-text b,
+.env-kind-text small {
+  display: block;
+}
+
+.env-kind-text small {
+  color: var(--nk-on-surface-variant);
+  font-weight: 400;
+}
+
+/* Name: the help line, or the error in its place. */
+.env-name-said {
+  margin: 4px 0 0 14px;
+  color: var(--nk-on-surface-variant);
+  font-size: 12px;
+}
+
+.env-name-said[data-level="error"] {
+  color: var(--nk-error);
+}
+
+/* Expiry: the chips, and Custom's field. */
+.nk-expiry-chips .nk-chips {
+  flex-wrap: wrap;
+  padding: 0;
+  overflow: visible;
+}
+
+.nk-expiry-chips .nk-chip {
+  min-width: 60px;
+  min-height: 40px;
+  justify-content: center;
+}
+
+.nk-expiry-custom {
+  margin-top: 16px;
+}
+
+.nk-expiry-custom[hidden] {
+  display: none;
+}
+
+.nk-expiry-said {
+  margin: 4px 0 0 14px;
+  color: var(--nk-on-surface-variant);
+  font-size: 12px;
+}
+
+.nk-expiry-said[data-level="error"] {
+  color: var(--nk-error);
+}
+
+/* Review: a card per step, each with Edit back to it, then the command. */
+.env-rv-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.env-rv-card {
+  padding: 4px 0 6px;
+  border: 1px solid var(--nk-outline-variant);
+  border-radius: var(--nk-medium, 12px);
+  background: var(--nk-container-lowest);
+}
+
+.env-rv-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 2px 14px;
+}
+
+.env-rv-card h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.env-rv-card header .nk-button {
+  min-height: 36px;
+}
+
+.env-rv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.env-rv-row span {
+  color: var(--nk-on-surface-variant);
+}
+
+.env-rv-row b {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  text-align: right;
+}
+
+@media (min-width: 600px) {
+  .env-wiz {
+    inset: 0;
+    width: min(560px, calc(100vw - 48px));
+    height: fit-content;
+    max-height: calc(100vh - 48px);
+    margin: auto;
+    border-radius: var(--nk-extra-large, 28px);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
+  }
+
+  .env-wiz-head {
+    padding: 8px 16px 0;
+  }
+
+  .env-track,
+  .env-wiz-pane {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+
+  .env-wiz-foot {
+    padding: 16px 32px 24px;
+  }
+
+  .env-wiz-form,
+  .env-kinds,
+  .nk-expiry-chips {
+    max-width: 520px;
+  }
+
+  .env-rv-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .env-wiz {
+    width: min(876px, calc(100vw - 80px));
+    max-height: calc(100vh - 56px);
+  }
+}
+
+@media (max-width: 599px) {
+  .env-track {
+    display: none;
+  }
+
+  .env-track-c {
+    display: block;
+  }
+}
+
+/* The Organizations (#2892, organizations.js) and the Teams (#3293, teams.js): the core's Split fills the content area as
+   Settings' does; each pane scrolls on its own. */
+body:has(#app-bar:not([hidden])) .card:has(> #organizations:not([hidden])),
+body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#organizations:not([hidden]),
+#teams:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+#org-split,
+#teams-split {
+  flex: 1;
+}
+
+#org-list-notice[hidden] {
+  display: none;
+}
+
+#org-list-notice {
+  margin: 8px 16px 0;
+}
+
+.org-fields {
+  display: grid;
+  gap: 16px;
+}
+
+/* ---- The Organizations screen (#3259): the tabs Projects, Teams and Admin access, the Projects tree and a Project's
+   detail. Kept in one block, after the screen's first rules, so it moves as one piece. */
+
+/* An item's actions (Open, Make active, New environment, then the pane's) take a line of their own when the item is too
+   narrow for them beside its name (#3327), 8 px under it. */
+#org-split .nk-item-top {
+  row-gap: 8px;
+}
+
+/* The list's width beside the detail, from its edge (organizations.js writes --org-list); the edge draws the line. */
+#org-split[data-panes="two"] > .nk-pane-list {
+  width: var(--org-list, 340px);
+  border-right: 0;
+  transition: width .2s ease;
+}
+
+#org-split[data-dragging] > .nk-pane-list {
+  transition: none;
+}
+
+.org-edge {
+  position: relative;
+  flex: none;
+  width: 7px;
+  outline: 0;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.org-edge[hidden],
+#org-split[data-panes="one"] > .org-edge {
+  display: none;
+}
+
+.org-edge::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: var(--nk-mono-line);
+}
+
+.org-edge:hover::before,
+.org-edge:focus-visible::before,
+#org-split[data-dragging] > .org-edge::before {
+  left: 2px;
+  width: 3px;
+  background: var(--md-sys-color-primary, var(--nk-primary));
+}
+
+.org-edge:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--md-sys-color-primary, var(--nk-primary));
+}
+
+/* The detail folded away: the list takes the Split, the detail's column goes to nothing. */
+#org-split[data-panes="two"][data-details-off] > .nk-pane-list {
+  width: 100%;
+}
+
+#org-split[data-panes="two"][data-details-off] > .nk-pane-item {
+  flex: 0 0 0;
+  overflow: hidden;
+}
+
+/* Admin access (#3294): a person keeps a round avatar, in the row and in the detail; under the rows, the note that links
+   the teams giving administrator and the line about who is not listed. */
+#org-rows .nk-pane-row[data-kind="admin"] .nk-pane-row-tile,
+#org-split[data-tab="admins"] .nk-item-tile {
+  border-radius: 50%;
+}
+
+/* A person's sources on a phone: each title and line on its own line, the line wrapping, never past the window. */
+#org-main .nk-row-title,
+#org-main .nk-row-line {
+  display: block;
+}
+
+#org-main .nk-row-line {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#org-main a.nk-row {
+  color: inherit;
+  text-decoration: none;
+}
+
+#org-main a.nk-row .nk-row-title {
+  color: var(--md-sys-color-primary, var(--nk-primary));
+}
+
+.org-admins-note {
+  margin: 16px 16px 0;
+  color: var(--md-sys-color-on-surface-variant, var(--nk-mono-muted));
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* The panel glyph that folds the detail away and brings it back, with a dot for a row chosen meanwhile. */
+.org-pane-button {
+  position: relative;
+}
+
+.org-pane-button[hidden] {
+  display: none;
+}
+
+#org-show[data-dot]::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary, var(--nk-primary));
+}
+
+.nk-pane-head .org-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.org-sort svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* The tree: a twisty, then the row, indented by its depth. */
+.org-node {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: calc(var(--org-depth, 0) * 18px);
+}
+
+.org-node > .nk-pane-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.org-twisty {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--nk-mono-muted);
+  cursor: pointer;
+}
+
+.org-twisty:hover:not(:disabled) {
+  background: var(--nk-mono-container);
+}
+
+.org-twisty:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+.org-twisty svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  transition: transform .2s ease;
+}
+
+.org-twisty[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+#org-split .nk-find:focus-within {
+  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
+  outline-offset: -2px;
+}
+
+.org-twisty:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
+  outline-offset: -2px;
+}
+
+#org-split .nk-pane-row-tile,
+#org-split .nk-item-tile {
+  font: 600 13px/1 system-ui, sans-serif;
+}
+
+/* A Project's detail: its Environments, its teams and its sub-projects, each row a button. */
+.org-env,
+.org-sub {
+  border-radius: var(--md-sys-shape-corner-medium, 12px);
+}
+
+.org-env:hover,
+.org-sub:hover {
+  background: var(--nk-mono-container);
+}
+
+.org-env:focus-visible,
+.org-sub:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
+  outline-offset: -2px;
+}
+
+.org-env :is(.nk-row-title, .nk-row-line),
+.org-sub :is(.nk-row-title, .nk-row-line) {
+  display: block;
+}
+
+.org-env .nk-row-end,
+.org-sub .nk-row-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nk-mono-muted);
+}
+
+.org-env .nk-row-end svg,
+.org-sub .nk-row-end svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.org-letters {
+  font: 600 13px/1 system-ui, sans-serif;
+}
+
+.org-more-projects {
+  color: var(--md-sys-color-primary, var(--nk-primary));
+}
+
+.org-envs-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0 4px;
+}
+
+.org-envs-none p {
+  color: var(--nk-mono-muted);
+}
+
+.org-rule {
+  margin: 8px 0 0 !important;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+}
+
+.org-team-card .org-team-pick {
+  margin-top: 8px;
+  padding: 0;
+}
+
+.org-team-pick a.nk-chip {
+  text-decoration: none;
+}
+
+#org-main {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #org-split[data-panes="two"] > .nk-pane-list,
+  .org-twisty svg {
+    transition: none;
+  }
+}
+
+/* ---- The Teams screen (#3293, teams.js): the admin chip, the item's own actions, the links of a fact, the Add dialog. */
+#teams-list-notice[hidden],
+.teams-note[hidden] {
+  display: none;
+}
+
+#teams-list-notice,
+.teams-note {
+  margin: 8px 16px 0;
+}
+
+.teams-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--nk-outline));
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+  font: var(--nereus-label-small, 500 11px/18px system-ui, sans-serif);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.teams-admin svg,
+.teams-admin-line svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  flex: none;
+}
+
+.teams-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+}
+
+.teams-tags .teams-admin {
+  margin-left: 0;
+}
+
+.teams-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.teams-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--md-sys-color-primary, var(--nk-primary));
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.teams-link:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
+  outline-offset: 2px;
+}
+
+.teams-admin-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+}
+
+#teams-main {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+#teams-main .nk-row-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.teams-notice {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.teams-rule {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.teams-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.teams-link-text {
+  flex-basis: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 500 13px/18px ui-monospace, monospace;
+}
+
+.teams-qr {
+  display: block;
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+}
+
+.teams-form {
+  display: grid;
+  gap: 16px;
+}
+
+.teams-form [hidden] {
+  display: none;
+}
+
+.teams-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.teams-field .nk-chips {
+  flex-wrap: wrap;
+  padding: 0;
+}
+
+.teams-found {
+  display: grid;
+  gap: 4px;
+}
+
+.teams-user,
+.teams-picked {
+  width: 100%;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--nk-outline));
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.teams-user {
+  cursor: pointer;
+}
+
+.teams-user:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
+  outline-offset: -2px;
+}
+
+.teams-user :is(.nk-row-title, .nk-row-line),
+.teams-picked :is(.nk-row-title, .nk-row-line) {
+  display: block;
+}
+
+.teams-miss {
+  margin: 0;
+}
+
+/* The Add form's Show CLI command (#3295): the kit's .nk-cli-button, which opens the CLI command over the form. */
+.teams-cli {
+  margin: 0;
+}
+
+/* ---- The Projects screen (#3326, projects.js): the tree the context reaches and an opened Project's tabs. Its own block,
+   so it moves as one piece; the tree's rows and twisties are the Organizations' (.org-node, .org-twisty). */
+body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#projects:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+#projects-split {
+  flex: 1;
+}
+
+#projects-list-notice {
+  margin: 8px 16px 0;
+}
+
+#projects-split .nk-find:focus-within {
+  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
+  outline-offset: -2px;
+}
+
+#projects-split .nk-pane-row-tile,
+#projects-split .nk-item-tile,
+.projects-letters {
+  font: 600 13px/1 system-ui, sans-serif;
+}
+
+.projects-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.projects-sort svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.projects-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+}
+
+/* The active Project's tag and an Environment's state: a small chip beside the name. */
+.projects-active,
+.projects-state {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+  background: var(--md-sys-color-secondary-container, var(--nk-mono-container));
+  color: var(--md-sys-color-on-secondary-container, var(--nk-on-surface-variant));
+  font: var(--nereus-label-small, 500 11px/18px system-ui, sans-serif);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.projects-tags .projects-active,
+.projects-tags .projects-state {
+  margin-left: 0;
+}
+
+.projects-state[data-tone="error"] {
+  background: var(--md-sys-color-error-container, var(--nk-mono-container));
+  color: var(--md-sys-color-on-error-container, var(--nk-on-surface-variant));
+}
+
+.projects-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.projects-rule {
+  margin: 0;
+}
+
+.projects-serves .nk-row-text > span {
+  display: block;
+}
+
+.projects-more {
+  margin: 0;
+}
+
+/* The Environments list's Group by and Sort (#3297): the chips' arrow, and the wide list's column titles over cells. */
+#env-chips .env-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#env-chips .env-sort svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+#env-rows .env-cols,
+#env-rows .nk-pane-row[data-wide] {
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.3fr) 96px 120px;
+  gap: 2px 14px;
+}
+
+#env-rows .env-cols {
+  display: grid;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 48px 0 8px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  color: var(--nk-mono-muted);
+  font: 600 12px/16px system-ui, sans-serif;
+}
+
+#env-rows .env-cols[hidden] {
+  display: none;
+}
+
+#env-rows .env-col {
+  min-width: 0;
+}
+
+#env-rows .env-col-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 32px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#env-rows .env-col-sort svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  opacity: 0;
+}
+
+#env-rows .env-col-sort:hover svg,
+#env-rows .env-col-sort:focus-visible svg {
+  opacity: .4;
+}
+
+#env-rows [aria-sort] > .env-col-sort {
+  color: var(--nk-mono-text);
+}
+
+#env-rows [aria-sort] > .env-col-sort svg {
+  opacity: 1;
+  fill: var(--md-sys-color-primary, var(--nk-primary));
+}
+
+#env-rows .nk-pane-row[data-wide] .nk-pane-row-tile {
+  grid-row: auto;
+}
+
+#env-rows .nk-pane-row[data-wide] .env-cell {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,3576 @@
+/* The portal's kit (#2705, #2703): the pieces a reef's screen composes instead of drawing its own, so every screen shares
+   one look. A screen links it inside its shadow root from the URL the portal gives it (element.kit, versioned by the
+   portal, so a new kit reaches the phone at once). Only the portal's tokens: --md-sys-color-*, --md-sys-shape-* and the
+   --nereus-* type scale; each fallback is the dark scheme, for a screen shown by an older portal. A piece joins the kit
+   when two screens use it.
+
+   The pieces:
+   - .nk-tabs > .nk-tab (role tab, aria-selected), with an optional .nk-badge: underlined primary tabs.
+   - .nk-section: a section's title over its rows.
+   - .nk-list > .nk-row: a 40 px icon (.nk-row-icon), a title and a line (.nk-row-text), and at the end a state and a
+     time (.nk-row-end, .nk-state with data-tone ok, warn, error or neutral). A row that opens something is a button.
+   - .nk-chips > .nk-chip (aria-pressed): filter chips, on one line that scrolls sideways on a narrow phone.
+   - .nk-summary: a tone icon, a title and a line.
+   - .nk-empty: an icon, a title, a sentence on what will happen, and an action.
+   - .nk-fold: "Show N expired" and the like, a text button that opens folded rows.
+   - .nk-button (outlined), .nk-button[data-variant="text"], .nk-fab: the actions.
+   - .nk-setting: a settings row, a label and a line, with a control at the end, or under the label when the row is too
+     narrow for both (#3040).
+   - .nk-summary[data-form="card"]: the summary as a card of the Nereids' monochrome roles (#2874), a grid of the state icon
+     (.nk-summary-icon, a bare glyph in the state's --level), .nk-summary-text (.nk-summary-title, .nk-summary-counts,
+     .nk-summary-chips of .nk-chip-state, .nk-summary-checked) and a round .nk-summary-action (refresh) at the end.
+   - .nk-chips[data-form="inline"] > .nk-chip: the filter chips of a toolbar, in a row with a search; an optional
+     .nk-chip-count inside a chip says how many it holds.
+   - .nk-search > .nk-search-open, .nk-search-text, .nk-search-clear: a round search that opens into a field across its row;
+     .nk-icon-button: a round outlined 40 px icon button beside it (the view toggle).
+   - .nk-rows > .nk-card-row: a list of rows (two columns from 840 px), each a .nk-card-row-head (a link or a div) of a
+     .nk-card-row-icon, a .nk-card-row-text (.nk-headline over .nk-supporting) and a .nk-chip-state (data-level), then
+     under the text a .nk-mono-line of numbers (.nk-mono-errors[data-failing] in red) and a .nk-spark (an svg of
+     .nk-spark-area and .nk-spark-line, in the --level colour).
+   - .nk-chip-state: a state chip, outlined in its --level colour.
+   - .nk-detail-head: a detail screen's head, a .nk-detail-head-icon, .nk-detail-head-titles (h2 over .nk-supporting) and a state chip.
+   - .nk-live-bar: a footer, a .nk-live (with a pulsing .nk-live-dot) and the time of the last update.
+   - .nk-group-title: the title of a group of rows.
+   - .nk-split: the Split frame (#2945), a list at the left and the chosen item at the right, on the frame's own width
+     (its attributes, never a container query, #3046): under 748 px one pane, the one data-pane names (list or item); from
+     748 px the list is a 340 px column beside the item, and data-wide folds it away so the item takes the whole width.
+     split.js writes data-pane, data-panes (one or two), data-wide and data-width (the widths reached, 600 748 1008 1256),
+     and wires the item's two buttons and Escape; its measure(element, steps) writes data-width on any other element. A Reef's screen imports it from
+     element.split, which the portal sets beside element.kit, and sets data-frame="split" on its host to be given the
+     whole content area (#2948). Such a screen draws no tabs, no main action and no "updated" line: it declares them
+     in its nereus-heading event (tabs and tab, action, live; ADR 0038's amendment) and the shell draws them, calling
+     element.tab(id) and element.act(id). In the .nk-side column a card's .nk-tiles stay two in a row.
+   - .nk-pane-list: the list's pane, with its own scroll: .nk-pane-head (.nk-pane-summary, one line of a .nk-dot in the
+     tone, a bold title, .nk-pane-summary-line and a refresh .nk-icon-action; .nk-find, the filter field; .nk-chips), then
+     .nk-pane-rows of .nk-group-title groups of .nk-pane-row (a button or a link, aria-current when chosen:
+     .nk-pane-row-tile, .nk-pane-row-name, a .nk-item-state and .nk-pane-row-meta, one line), .nk-pane-none when nothing
+     matches, and an optional .nk-pane-foot.
+   - .nk-item-state (data-tone ok, warn, error or neutral): a state, a dot and a word.
+   - .nk-pane-item: the item's pane, with its own scroll. .nk-item-head stays while the rest scrolls: .nk-item-top (the
+     .nk-item-tile, .nk-item-titles of .nk-item-title and .nk-item-line, .nk-item-actions ending with .nk-item-widen
+     [data-split-widen] and the close button [data-split-close], both .nk-icon-action, under the name when it would keep
+     less than 150 px, #3396), then .nk-facts (a div per fact,
+     dt over dd, wrapping; an optional .nk-facts-end for a control of the whole item), then optional .nk-notice lines
+     (data-tone warn, neutral or error).
+   - .nk-item-body: .nk-item-main and, from a frame of 1256 px, a 320 px .nk-side; inside, .nk-card (.nk-card-title),
+     .nk-tiles of .nk-tile (.nk-tile-label, .nk-tile-value, an optional .nk-tile-note and .nk-meter of .nk-meter-fill),
+     .nk-table (in a .nk-table-scroll, with .nk-table-link and .nk-table-note; in a card the box reaches the card's edges and
+     scrolls sideways with a shade at a hidden edge, #3036) and .nk-pairs (dt at the left, dd at the right).
+   - .nk-nothing: nothing chosen, in the item's pane: .nk-nothing-icon, a title, one sentence and up to three .nk-tile.
+   - data-loading (#2946): one attribute on a frame (a .nk-split, one of its panes, a card) turns the skeleton on: every
+     word of the frame is hidden and the Split's text pieces, a .nk-button and any .nk-skeleton box shimmer in their place,
+     the dots and sparklines are hidden and a meter is empty. The screen draws its pieces first, with placeholder words of a
+     typical length, so each box is at its final size; removing the attribute plays the arrival: the words fade in, a
+     .nk-meter-fill fills, a .nk-grow (a bar, a chart's area) grows from its base, a .nk-draw (a line with pathLength="1")
+     draws itself, and split.js's loading(frame, false) counts up every [data-count-up] number. data-settle on a pane
+     (split.js's settle) fades its pieces in when a row is chosen; rows, chips and tabs change colour smoothly. Under
+     prefers-reduced-motion the placeholder is flat and nothing moves.
+   - .nk-desk: the desktop's frame (#2816, #2814), from a window of 1280 px: the content stops at 1440 px and is centred, with a 24 px
+     gutter, so a table or a list-detail split inside it never stretches across a 2048 px screen. Kept after #2948 for a
+     screen's body without the Split (Approvals falls back to it when split.js cannot be imported).
+   - data-density="compact" on a .nk-split (#2951): shorter rows and smaller tiles, the Density of Settings; split.js
+     writes it on every frame it wires from what prefs.js keeps on <html>.
+   - .nk-switch: a setting's switch (#2951), a button with role="switch" and aria-checked, a knob that slides to the end
+     when on; Settings and a Reef's settings tab (Notifications) draw it.
+   - .nk-button[data-tone="error"] (#2952): the outlined button of an action that ends something, Sign out; the profile and
+     its Devices tab draw it. A .nk-notice inside a .nk-card keeps to the card, with rounded corners.
+   - .nk-fab-menu (#3153, Material 3 Expressive's FAB menu): the shell's corner at the bottom right, a .nk-fab-menu-items
+     (role menu) of .nk-fab-menu-item pills over its .nk-fab; data-open turns the plus into a close and raises the pills.
+     A .nk-fab[data-folded] is the 56 x 56 plus alone, its label in its tooltip: an item is open. The shell draws it from
+     the actions a screen declares; a screen draws no FAB of its own.
+   - .nk-menu (#3153, Material 3 Expressive's menu): .nk-menu-group boxes of .nk-menu-item entries (an icon and a label;
+     aria-checked for a radio such as Live or Manual), the destructive entries last, in red ([data-danger]). actions.js's
+     menu(anchor, groups) draws it for an item's header and its rows' ⋮.
+   - .nk-dialog (#3153): the delete confirmation, a modal <dialog role="alertdialog"> of a .nk-dialog-icon, a
+     .nk-dialog-title ("Delete trial-env-1702?"), .nk-dialog-text lines on what goes with the item, the command as a
+     .nk-term, and .nk-dialog-actions: Cancel beside a .nk-button[data-variant="filled"][data-tone="error"] that repeats
+     the verb. actions.js's confirm(anchor, {verb, name, what, command}) draws it.
+   - .nk-sheet (#3153): a modal side sheet, 400 px at the window's right, the whole window under 600 px: a .nk-sheet-head
+     (.nk-sheet-title and a close), the screen's .nk-sheet-body with the command under "Runs" (.nk-sheet-runs), and
+     .nk-sheet-actions. actions.js's sheet(anchor, {title, body, verb, command, save}) draws it.
+   - .nk-snack (#3153): the snackbar, one line in the action's own verb ("Environment deleted", actions.js's doneText),
+     an optional .nk-snack-action (Undo) and a .nk-snack-close, above the shell's status bar. actions.js's snack.
+   - .nk-term (#3153): the terminal, in the decks' fixed palette, dark in either scheme: a .nk-term-bar of three dots,
+     where it runs and .nk-term-copy ("Copied" for 2 s, data-done), over a pre of .nk-term-prompt, -cli, -group, -verb,
+     -name and -opt. actions.js's terminal(doc, command). These four join the kit ahead of their second use, for #3154
+     and #3155 (ADR 0038's amendment).
+   - .nk-field (#3200): a label over its input, white (surface-container-lowest) so it reads as editable; [data-required]
+     puts a red asterisk after the label, .nk-field-optional says why an optional one may stay empty, .nk-field-help a
+     line under it, and [data-invalid] a 2 px red border and its .nk-field-error. A read-only input is transparent with a
+     dashed border. .nk-field-legend is the one "* required" line of a sheet or a step. actions.js's field(doc, spec),
+     legend(doc) and checked(root). Joins ahead of its second use, for #3201 and #3155 (ADR 0038's amendment).
+   - .nk-sheet[data-form="popover"] (#3292): the popover, a bottom sheet under 600 px (.nk-sheet-handle on top) and a
+     400 px popover its script places under its anchor from 600 px, over no scrim; drawn with actions.js's modal. Inside,
+     .nk-picker, one choice in a tree: .nk-picker-org (the Organization's line, a button with .nk-picker-org-trail
+     "Change" for a person in several; an a.nk-picker-org links the chosen node's detail, #3323), .nk-find.nk-picker-find (the search), .nk-picker-recent (a history icon beside
+     .nk-chips of the recent choices), .nk-picker-head (an Up .nk-icon-action and .nk-picker-title) and .nk-picker-rows
+     of .nk-pick: a .nk-pick-choose (role radio, aria-checked: .nk-pick-radio, .nk-pick-tile of two letters in a rounded
+     square, .nk-pick-text of .nk-pick-title and .nk-pick-line) and a .nk-pick-drill to open a node with children; the
+     opened node is the first row, [data-self], a line under it. The context panel draws it (context.js); it joins ahead
+     of its second use, the Projects an Environment serves (#3296).
+     Its multi mode (#3296), .nk-sheet[data-for="many"]: .nk-picker-scope on top, a box to tick per row, .nk-pick-subs
+     under a Project with children and Done in .nk-picker-foot; context.js's chooseMany, for the Serves card of New
+     environment and Edit Environment. make project-field refuses a text box for a Project.
+   - .nk-cli (#3295): the "CLI command" modal, a bottom sheet under 600 px (.nk-cli-handle on top) and a centred dialog
+     from 600 px: .nk-cli-head (.nk-cli-title, .nk-cli-hint), .nk-cli-body with the .nk-term, which scrolls inside only
+     when it does not fit, and .nk-cli-actions (Close, Copy, a .nk-cli-said that announces "Copied"); [data-in] once
+     shown, 200 ms in and 150 ms out. .nk-cli-button opens it: the terminal glyph (.nk-cli-glyph) and "Show CLI command"
+     in a form, the glyph alone as a .nk-icon-action in an item's header. actions.js's commandButton(doc, command,
+     {compact, words}) and commandModal(anchor, command, words).
+   - .nk-swipe (#3406, the NDS's list row, nds/components/list-row): a row and its .nk-swipe-acts (.nk-swipe-act, the
+     destructive last, [data-danger]); on a phone a swipe slides the row left and uncovers them ([data-open]), the hint
+     ([data-hint]) shows their edge once; from 600 px they show over the row's end on hover or focus. listrow.js's
+     swipeRow(doc, row, actions, run) and swipeList(container).
+   - .nk-panel-button (#3406, item 16): the button of a panel beside the content, [data-side] left (the menu) or right
+     (the details), its glyph's strip filled, its arrow turned and the button pressed while aria-expanded is true.
+     listrow.js's panelButton(doc, side) or panelGlyph(doc).
+   - .nk-facts-toggle (#3406): "Details" and the facts' names, folding an item's .nk-facts on one pane; listrow.js's
+     factsFold(doc, facts). */
+
+:host,
+:root {
+  --nk-surface: var(--md-sys-color-surface, #0e1514);
+  --nk-container: var(--md-sys-color-surface-container, #1a2121);
+  --nk-container-high: var(--md-sys-color-surface-container-high, #252b2b);
+  --nk-on-surface: var(--md-sys-color-on-surface, #dde4e3);
+  --nk-on-surface-variant: var(--md-sys-color-on-surface-variant, #bec9c8);
+  --nk-primary: var(--md-sys-color-primary, #4cdada);
+  --nk-on-primary: var(--md-sys-color-on-primary, #003737);
+  --nk-primary-container: var(--md-sys-color-primary-container, #004f4f);
+  --nk-on-primary-container: var(--md-sys-color-on-primary-container, #6ff7f6);
+  /* The filled button's colours (#3371): the portal's sign-in button, white on dark and black on light. */
+  --nk-filled: var(--primary-bg, #fff);
+  --nk-on-filled: var(--primary-text, #000);
+  --nk-secondary-container: var(--md-sys-color-secondary-container, #324b4b);
+  --nk-on-secondary-container: var(--md-sys-color-on-secondary-container, #cce8e7);
+  --nk-tertiary: var(--md-sys-color-tertiary, #b1cbe6);
+  --nk-error: var(--md-sys-color-error, #ffb4ab);
+  --nk-on-error: var(--md-sys-color-on-error, #690005);
+  --nk-error-container: var(--md-sys-color-error-container, #93000a);
+  --nk-on-error-container: var(--md-sys-color-on-error-container, #ffdad6);
+  --nk-outline: var(--md-sys-color-outline, #889392);
+  --nk-outline-variant: var(--md-sys-color-outline-variant, #3f4948);
+  --nk-warn: var(--nereus-warning, #ffb95c);
+  --nk-full: var(--md-sys-shape-corner-full, 999px);
+  --nk-large: var(--md-sys-shape-corner-large, 16px);
+  --nk-small: var(--md-sys-shape-corner-small, 8px);
+  --nk-medium: var(--md-sys-shape-corner-medium, 12px);
+  --nk-extra-large: var(--md-sys-shape-corner-extra-large, 28px);
+  --nk-container-low: var(--md-sys-color-surface-container-low, #161d1c);
+  --nk-container-lowest: var(--md-sys-color-surface-container-lowest, #090f0f);
+  --nk-inverse-surface: var(--md-sys-color-inverse-surface, #dde4e3);
+  --nk-inverse-on-surface: var(--md-sys-color-inverse-on-surface, #2b3231);
+  --nk-inverse-primary: var(--md-sys-color-inverse-primary, #006a6a);
+  /* The terminal's palette, the decks' own, dark in either scheme (#3153): a page may set --nereus-term-*. */
+  --nk-term-bg: var(--nereus-term-bg, #070b14);
+  --nk-term-bar: var(--nereus-term-bar, #111827);
+  --nk-term-line: var(--nereus-term-line, #1f2937);
+  --nk-term-dot: var(--nereus-term-dot, #374151);
+  --nk-term-text: var(--nereus-term-text, #9fb3c8);
+  --nk-term-bright: var(--nereus-term-bright, #fff);
+  --nk-term-opt: var(--nereus-term-opt, #7cc4ff);
+  --nk-term-done: var(--nereus-term-done, #7ee787);
+  --nk-term-prompt: var(--nereus-term-prompt, #4a9ef4);
+  --nk-term-group: var(--nereus-term-group, #c3a6ff);
+  --nk-term-name: var(--nereus-term-name, #e5c07b);
+  /* The Nereids' own monochrome roles (the --nereus-* ones the portal sets), for the pieces of its home and details. */
+  --nk-mono-surface: var(--nereus-surface, var(--nk-surface));
+  --nk-mono-low: var(--nereus-surface-container-low, var(--md-sys-color-surface-container-low, #161d1c));
+  --nk-mono-container: var(--nereus-surface-container, var(--nk-container));
+  --nk-mono-high: var(--nereus-surface-container-high, var(--nk-container-high));
+  --nk-mono-highest: var(--nereus-surface-container-highest, var(--md-sys-color-surface-container-highest, #2f3636));
+  --nk-mono-outline: var(--nereus-outline, var(--nk-outline));
+  --nk-mono-line: var(--nereus-outline-variant, var(--nk-outline-variant));
+  --nk-mono-text: var(--nereus-on-surface, var(--nk-on-surface));
+  --nk-mono-muted: var(--nereus-on-surface-variant, var(--nk-on-surface-variant));
+  --nk-mono-pick: var(--nereus-secondary-container, var(--nk-secondary-container));
+  --nk-mono-on-pick: var(--nereus-on-secondary-container, var(--nk-on-secondary-container));
+  --nk-mono-error: var(--nereus-error, var(--nk-error));
+  --nk-mono-ok: var(--nereus-success, #5cc27e);
+  --nk-mono-font: var(--nereus-font-mono, ui-monospace, monospace);
+}
+
+/* The kit's buttons keep their own size where the portal draws them in its document (#3243): app.css sets every button
+   full width and 48 px tall, which stretched Environments' snackbar close until its text ran one letter per line. One
+   class's weight beats app.css's `button`; each piece's own rule below comes later and sets its size over this. Only in a
+   document (`body`): inside a reef's shadow root its own sheet's sizes stand (decks.css's 48 px buttons). */
+:where(body button):is([class^="nk-"], [class*=" nk-"]) {
+  width: auto;
+  min-height: 0;
+}
+
+/* Tabs: as wide as the screen, each label whole, the selected one underlined in the primary colour. */
+.nk-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--nk-outline-variant);
+}
+
+.nk-tab {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--nk-on-surface-variant);
+  font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nk-tab[aria-selected="true"] {
+  color: var(--nk-primary);
+  font-weight: 600;
+}
+
+.nk-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 20%;
+  bottom: 0;
+  left: 20%;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--nk-primary);
+}
+
+.nk-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: var(--nk-full);
+  background: var(--nk-error);
+  color: var(--nk-on-error);
+  font: 700 11px/16px system-ui, sans-serif;
+}
+
+.nk-badge[hidden] {
+  display: none;
+}
+
+/* A section's title. */
+.nk-section {
+  margin: 0;
+  padding: 20px 16px 4px;
+  color: var(--nk-on-surface-variant);
+  font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif);
+}
+
+/* Rows: one line of a list, a hairline between rows. */
+.nk-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-list > li + li {
+  border-top: 1px solid var(--nk-container);
+}
+
+.nk-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--nk-on-surface);
+  font: inherit;
+  text-align: left;
+}
+
+button.nk-row {
+  cursor: pointer;
+}
+
+.nk-row[data-dim] {
+  opacity: .72;
+}
+
+.nk-row-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--nk-full);
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+}
+
+.nk-row-icon[data-tone="live"] {
+  background: var(--nk-primary-container);
+  color: var(--nk-on-primary-container);
+}
+
+.nk-row-icon[data-tone="error"] {
+  background: var(--nk-error-container);
+  color: var(--nk-on-error-container);
+}
+
+.nk-row-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nk-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-row-title,
+.nk-row-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-row-title {
+  font: var(--nereus-body-large, 500 16px/24px system-ui, sans-serif);
+  font-weight: 500;
+}
+
+.nk-row-line {
+  color: var(--nk-on-surface-variant);
+  font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
+}
+
+.nk-row-line[data-tone="error"] {
+  color: var(--nk-error);
+}
+
+.nk-row-end {
+  flex: none;
+  text-align: right;
+}
+
+.nk-row-time {
+  color: var(--nk-on-surface-variant);
+  font: var(--nereus-body-small, 12px/16px system-ui, sans-serif);
+}
+
+.nk-state {
+  color: var(--nk-on-surface-variant);
+  font: 600 12px/16px system-ui, sans-serif;
+}
+
+.nk-state[data-tone="ok"] {
+  color: var(--nk-primary);
+}
+
+.nk-state[data-tone="warn"] {
+  color: var(--nk-warn);
+}
+
+.nk-state[data-tone="error"] {
+  color: var(--nk-error);
+}
+
+.nk-row-end > * + * {
+  margin-top: 4px;
+}
+
+/* Filter chips: one line that scrolls sideways when it does not fit (a 360 px phone), with no scrollbar drawn; touch and
+   the trackpad still scroll it. A chip never shrinks or wraps its label. The scroll clips what passes the padding, so the
+   bottom padding (6px) holds the focus ring (3px plus 2px offset). */
+.nk-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 12px 16px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.nk-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.nk-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  white-space: nowrap;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--nk-outline);
+  border-radius: var(--nk-small);
+  background: none;
+  color: var(--nk-on-surface-variant);
+  font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.nk-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+}
+
+/* The summary at the top of a screen: a tone icon, a title and one line. */
+.nk-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 16px 0;
+  padding: 14px 16px;
+  border-radius: var(--nk-large);
+  background: var(--nk-container);
+}
+
+.nk-summary-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--nk-full);
+  background: var(--nk-primary-container);
+  color: var(--nk-on-primary-container);
+}
+
+.nk-summary-icon[data-tone="warn"] {
+  background: var(--nk-container-high);
+  color: var(--nk-warn);
+}
+
+.nk-summary-icon[data-tone="error"] {
+  background: var(--nk-error-container);
+  color: var(--nk-on-error-container);
+}
+
+.nk-summary-title {
+  margin: 0;
+  font: 600 16px/24px system-ui, sans-serif;
+}
+
+.nk-summary-line {
+  margin: 2px 0 0;
+  color: var(--nk-on-surface-variant);
+  font: 13px/18px system-ui, sans-serif;
+}
+
+/* The empty state: what will happen here, and where to go meanwhile. */
+.nk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64px 40px;
+  text-align: center;
+}
+
+.nk-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--nk-full);
+  background: var(--nk-container);
+  color: var(--nk-primary);
+}
+
+.nk-empty-icon svg {
+  width: 48px;
+  height: 48px;
+}
+
+.nk-empty-title {
+  margin: 24px 0 0;
+  font: 500 22px/28px system-ui, sans-serif;
+}
+
+.nk-empty-text {
+  max-width: 280px;
+  margin: 8px 0 0;
+  color: var(--nk-on-surface-variant);
+  font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
+}
+
+.nk-empty .nk-button {
+  margin-top: 24px;
+}
+
+/* Folded rows behind a text button: "Show 2 expired". */
+.nk-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin: 4px 16px 0 60px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--nk-full);
+  background: none;
+  color: var(--nk-primary);
+  font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif);
+  cursor: pointer;
+}
+
+/* Buttons. */
+.nk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--nk-outline);
+  border-radius: var(--nk-full);
+  background: none;
+  color: var(--nk-primary);
+  font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.nk-button[data-variant="text"] {
+  padding: 0 12px;
+  border-color: transparent;
+}
+
+.nk-button[data-variant="text"][data-tone="error"] {
+  color: var(--nk-error);
+}
+
+.nk-button[data-variant="filled"] {
+  border-color: transparent;
+  background: var(--nk-filled);
+  color: var(--nk-on-filled);
+}
+
+.nk-fab {
+  position: fixed;
+  right: 16px;
+  /* Over the portal's shell (#2944): --nereus-shell-bottom is the room its status line (and a phone's bar) takes. */
+  bottom: calc(24px + var(--nereus-shell-bottom, 0px) + env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: var(--nk-large);
+  background: var(--nk-primary-container);
+  color: var(--nk-on-primary-container);
+  font: 600 15px/20px system-ui, sans-serif;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 40%);
+  cursor: pointer;
+}
+
+.nk-fab svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: currentColor;
+  transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* The FAB folded to its plus while an item is open (#3153): its label is its tooltip. */
+.nk-fab[data-folded] {
+  width: 56px;
+  padding: 0;
+  justify-content: center;
+}
+
+.nk-fab[data-folded] .nk-fab-label {
+  display: none;
+}
+
+/* The FAB menu (#3153): the corner holds the pills over the FAB; it floats over the shell as .nk-fab does. */
+.nk-fab-menu {
+  position: fixed;
+  z-index: 40;
+  right: 16px;
+  /* Raised over a snackbar that would meet it (#3253, --nk-snack-room set by actions.js's snack). */
+  bottom: calc(24px + var(--nereus-shell-bottom, 0px) + var(--nk-snack-room, 0px) + env(safe-area-inset-bottom));
+  transition: bottom 200ms cubic-bezier(0.2, 0, 0, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.nk-fab-menu > * {
+  pointer-events: auto;
+}
+
+.nk-fab-menu .nk-fab {
+  position: static;
+}
+
+.nk-fab-menu[data-open] .nk-fab {
+  width: 56px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--nk-full);
+  background: var(--nk-primary);
+  color: var(--nk-on-primary);
+}
+
+.nk-fab-menu[data-open] .nk-fab svg {
+  transform: rotate(135deg);
+}
+
+.nk-fab-menu[data-open] .nk-fab-label {
+  display: none;
+}
+
+.nk-fab-menu-items {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.nk-fab-menu-items[hidden] {
+  display: none;
+}
+
+.nk-fab-menu-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 24px 0 16px;
+  border: 0;
+  border-radius: var(--nk-full);
+  background: var(--nk-primary-container);
+  color: var(--nk-on-primary-container);
+  font: 500 15px/20px system-ui, sans-serif;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+  cursor: pointer;
+  animation: nk-rise 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.nk-fab-menu-item svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: currentColor;
+}
+
+.nk-fab-menu-item:nth-last-child(2) {
+  animation-delay: 40ms;
+}
+
+.nk-fab-menu-item:nth-last-child(3) {
+  animation-delay: 80ms;
+}
+
+@keyframes nk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+}
+
+/* The kit's menu (#3153): groups of entries, the destructive one last, in red. actions.js places it under its anchor. */
+.nk-menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 232px;
+  display: grid;
+  gap: 2px;
+  animation: nk-pop 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nk-menu-group {
+  display: grid;
+  padding: 4px;
+  border-radius: var(--nk-large);
+  background: var(--nk-container-high);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 14%), 0 1px 2px rgb(0 0 0 / 12%);
+}
+
+.nk-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--nk-on-surface);
+  font: 400 14px/20px system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nk-menu-item svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: var(--nk-on-surface-variant);
+}
+
+.nk-menu-item:hover,
+.nk-menu-item:focus-visible {
+  outline: none;
+  background: var(--nk-container);
+}
+
+.nk-menu-item[aria-checked="true"] {
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+}
+
+.nk-menu-item[data-danger],
+.nk-menu-item[data-danger] svg {
+  color: var(--nk-error);
+  fill: var(--nk-error);
+}
+
+.nk-menu-item[data-danger]:hover,
+.nk-menu-item[data-danger]:focus-visible {
+  background: var(--nk-error-container);
+  color: var(--nk-on-error-container);
+}
+
+@keyframes nk-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.nk-button[data-variant="filled"][data-tone="error"] {
+  background: var(--nk-error);
+  color: var(--nk-on-error);
+}
+
+/* The delete confirmation (#3153): a modal <dialog>, centred over a scrim, Cancel beside the verb in red. */
+.nk-dialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: var(--nk-extra-large);
+  background: var(--nk-container-high);
+  color: var(--nk-on-surface);
+  font: 400 14px/20px system-ui, sans-serif;
+  animation: nk-pop 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nk-dialog::backdrop,
+.nk-sheet::backdrop {
+  background: rgb(0 0 0 / 32%);
+}
+
+.nk-dialog-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.nk-dialog-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: var(--nk-error);
+}
+
+.nk-dialog-title {
+  margin: 0 0 16px;
+  font: 400 24px/32px system-ui, sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.nk-dialog-text {
+  margin: 0 0 12px;
+  color: var(--nk-on-surface-variant);
+}
+
+.nk-dialog .nk-term {
+  margin-top: 4px;
+}
+
+.nk-dialog-actions,
+.nk-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+/* A side sheet (#3153): modal, 400 px at the window's right; under 600 px the whole window. */
+.nk-sheet {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 400px;
+  max-width: 100vw;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  border-left: 1px solid var(--nk-outline-variant);
+  border-radius: var(--nk-large) 0 0 var(--nk-large);
+  background: var(--nk-container-low);
+  color: var(--nk-on-surface);
+  font: 400 14px/20px system-ui, sans-serif;
+  box-shadow: -12px 0 32px -20px rgb(0 0 0 / 40%);
+  animation: nk-slide 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nk-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 599px) {
+  .nk-sheet {
+    width: 100vw;
+    border: 0;
+    border-radius: 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes nk-slide {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+.nk-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.nk-sheet-title {
+  flex: 1;
+  margin: 0;
+  font: 400 22px/28px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nk-sheet-head .nk-icon-action svg {
+  width: 24px;
+  height: 24px;
+  fill: var(--nk-on-surface-variant);
+}
+
+.nk-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.nk-sheet-runs {
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--nk-on-surface-variant);
+}
+
+.nk-sheet-runs .nk-term {
+  margin-top: 6px;
+}
+
+.nk-sheet-actions {
+  margin-top: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--nk-outline-variant);
+}
+
+/* The popover (#3292, the context panel of docs/specs/0017-user-onboarding/project-picker.html): a sheet in another form.
+   Under 600 px a bottom sheet over the scrim, its handle on top, its top corners rounded, at most 85% of the window;
+   from 600 px a 400 px popover over no scrim, which its script places under its anchor (above it when the room below is
+   short). Inside, .nk-picker: one choice among a tree's nodes (the active Project; the Projects an Environment serves, #3296). */
+.nk-sheet[data-form="popover"] {
+  inset: auto 0 0 0;
+  width: 100vw;
+  height: auto;
+  max-height: 85vh;
+  padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: var(--nk-extra-large) var(--nk-extra-large) 0 0;
+  background: var(--nk-container-low);
+  box-shadow: none;
+  animation: nk-sheet-up 250ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes nk-sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+.nk-sheet-handle {
+  flex: none;
+  width: 32px;
+  height: 4px;
+  margin: 10px auto 2px;
+  border-radius: 2px;
+  background: var(--nk-outline);
+}
+
+.nk-sheet[data-form="popover"] .nk-sheet-head {
+  margin: 0;
+  padding: 0 4px 0 20px;
+}
+
+.nk-sheet[data-form="popover"] .nk-icon-action {
+  width: 44px;
+  height: 44px;
+}
+
+@media (min-width: 600px) {
+  .nk-sheet[data-form="popover"] {
+    inset: auto;
+    width: 400px;
+    max-width: calc(100vw - 32px);
+    max-height: 70vh;
+    padding: 4px 0 8px;
+    border: 1px solid var(--nk-outline-variant);
+    border-radius: var(--nk-large);
+    box-shadow: 0 10px 28px -12px var(--md-sys-color-scrim, #000);
+    animation: nk-pop 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .nk-sheet[data-form="popover"]::backdrop {
+    background: transparent;
+  }
+
+  .nk-sheet[data-form="popover"] .nk-sheet-handle {
+    display: none;
+  }
+}
+
+/* The picker (#3292): the Organization's line (a button with "Change" for a person in several), the search, the recent
+   choices as chips, the list's head (Up and where it stands) and the .nk-pick rows: a radio, a node's tile (a rounded
+   square of its two letters), its title and line, and a drill button when it has children. The opened node is the
+   first row ([data-self]), a line under it, its radio in its children's column. Every target is 44 px. */
+.nk-picker {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4px;
+}
+
+.nk-picker-org {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  min-height: 52px;
+  margin: 4px 16px 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--nk-medium);
+  background: var(--nk-container);
+  color: var(--nk-on-surface);
+  font: inherit;
+  text-align: left;
+}
+
+button.nk-picker-org,
+a.nk-picker-org {
+  cursor: pointer;
+}
+
+a.nk-picker-org {
+  text-decoration: none;
+}
+
+button.nk-picker-org:hover,
+a.nk-picker-org:hover {
+  background: var(--nk-container-high);
+}
+
+.nk-picker-org-icon {
+  display: flex;
+  flex: none;
+}
+
+.nk-picker-org svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-on-surface-variant);
+}
+
+.nk-picker-org-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-picker-org-text small {
+  display: block;
+  color: var(--nk-on-surface-variant);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.nk-picker-org-text b {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-picker-org-trail {
+  flex: none;
+  color: var(--nk-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nk-picker-find {
+  height: 44px;
+  margin: 6px 16px;
+  border-color: var(--nk-outline-variant);
+  border-radius: var(--nk-small);
+  background: var(--nk-surface);
+}
+
+.nk-picker-recent {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: 0 0 0 16px;
+  color: var(--nk-on-surface-variant);
+}
+
+.nk-picker-recent-icon {
+  display: flex;
+}
+
+.nk-picker-recent-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-picker-recent .nk-chips {
+  padding: 6px 16px 6px 4px;
+}
+
+.nk-picker-recent .nk-chip {
+  height: 44px;
+  font-size: 13px;
+}
+
+.nk-picker-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 8px 0 12px;
+}
+
+.nk-picker-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 8px;
+  overflow: hidden;
+  color: var(--nk-on-surface-variant);
+  font: 600 14px/20px system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-picker-none {
+  margin: 8px 20px;
+  color: var(--nk-on-surface-variant);
+}
+
+.nk-pick {
+  display: flex;
+  align-items: stretch;
+  min-height: 56px;
+}
+
+.nk-pick[data-self] {
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--nk-outline-variant);
+}
+
+.nk-pick-choose {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 8px 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--nk-on-surface);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nk-pick-choose:hover,
+.nk-pick-drill:hover {
+  background: var(--nk-container);
+}
+
+.nk-pick-choose:focus-visible,
+.nk-pick-drill:focus-visible,
+.nk-picker-org:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -2px;
+}
+
+.nk-pick-radio {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--nk-outline);
+  border-radius: 50%;
+}
+
+.nk-pick-choose[aria-checked="true"] .nk-pick-radio {
+  border-color: var(--nk-primary);
+}
+
+.nk-pick-choose[aria-checked="true"] .nk-pick-radio::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nk-primary);
+}
+
+.nk-pick-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+  font: 700 12px/1 system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.nk-pick-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-pick-title,
+.nk-pick-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-pick-title {
+  font-weight: 600;
+}
+
+.nk-pick-line {
+  color: var(--nk-on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.nk-pick-line b {
+  color: var(--nk-primary);
+  font-weight: 600;
+}
+
+.nk-pick-drill {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  min-height: 0;
+  border: 0;
+  border-left: 1px solid var(--nk-outline-variant);
+  border-radius: 0;
+  background: none;
+  color: var(--nk-on-surface-variant);
+  cursor: pointer;
+}
+
+.nk-pick-drill svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+/* A row with its ⋮ (#3200): the link and, beside it at its end, a button that opens the item's menu. */
+.nk-pane-row-wrap {
+  position: relative;
+}
+
+.nk-pane-row-wrap > .nk-pane-row {
+  padding-right: 48px;
+}
+
+.nk-pane-row-more {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+
+/* A count that applies its chip's filter is a button (#3200), drawn as the tile it is. */
+button.nk-tile {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.nk-tile:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+/* The kit's fields (#3200): a label over a white input; the required ones starred, the refused ones in red. */
+.nk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 16px;
+}
+
+.nk-field-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--nk-on-surface);
+}
+
+.nk-field[data-required] .nk-field-label::after {
+  content: "*";
+  margin-left: 2px;
+  color: var(--nk-error);
+}
+
+.nk-field-optional,
+.nk-field-help {
+  font-size: 12px;
+  color: var(--nk-on-surface-variant);
+}
+
+.nk-field-input {
+  --nk-field-bg: var(--nk-container-lowest);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--nk-outline);
+  border-radius: var(--nk-small);
+  background: var(--nk-field-bg);
+  color: var(--nk-on-surface);
+  font: inherit;
+  font-size: 16px;
+}
+
+.nk-field-input:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -1px;
+  border-color: var(--nk-primary);
+}
+
+.nk-field-input[readonly] {
+  background: transparent;
+  border-style: dashed;
+  color: var(--nk-on-surface-variant);
+}
+
+.nk-field[data-invalid] .nk-field-input {
+  border: 2px solid var(--nk-error);
+}
+
+.nk-field-error {
+  font-size: 12px;
+  color: var(--nk-error);
+}
+
+.nk-field-legend {
+  margin: 0 0 16px;
+  font-size: 12px;
+  color: var(--nk-on-surface-variant);
+}
+
+.nk-field-star {
+  color: var(--nk-error);
+}
+
+.nk-dialog .nk-field {
+  margin: 16px 0 0;
+}
+
+/* The snackbar (#3153): one line in the action's own verb, above the shell's status bar (and a phone's bar). */
+.nk-snack {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 60;
+  /* Centred by its margins, not a transform: the arrival's scale would replace a translate. */
+  left: 0;
+  right: 0;
+  bottom: calc(16px + var(--nereus-shell-bottom, 0px) + env(safe-area-inset-bottom));
+  width: max-content;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: min(300px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  min-height: 48px;
+  padding: 6px 4px 6px 16px;
+  border-radius: 4px;
+  background: var(--nk-inverse-surface);
+  color: var(--nk-inverse-on-surface);
+  font: 400 14px/20px system-ui, sans-serif;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+  animation: nk-pop 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nk-snack-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.nk-snack-action,
+.nk-snack-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--nk-full);
+  background: none;
+  color: var(--nk-inverse-primary);
+  font: 500 14px/20px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nk-snack-close svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-inverse-on-surface);
+}
+
+.nk-snack-action:focus-visible,
+.nk-snack-close:focus-visible {
+  outline: 2px solid var(--nk-inverse-primary);
+  outline-offset: 1px;
+}
+
+/* The terminal (#3153): the decks' fixed palette, dark in either scheme, Copy in its title bar. */
+.nk-term {
+  overflow: hidden;
+  border: 1px solid var(--nk-term-line);
+  border-radius: 12px;
+  background: var(--nk-term-bg);
+  color: var(--nk-term-text);
+}
+
+.nk-term-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 4px 0 12px;
+  background: var(--nk-term-bar);
+  font: 12px/16px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.nk-term-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--nk-term-dot);
+}
+
+.nk-term-where {
+  flex: 1;
+  margin-left: 8px;
+}
+
+.nk-term-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--nk-term-text);
+  font: 500 12px/16px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nk-term-copy:hover {
+  background: var(--nk-term-line);
+  color: var(--nk-term-bright);
+}
+
+.nk-term-copy:focus-visible {
+  outline: 2px solid var(--nk-term-opt);
+  outline-offset: 1px;
+}
+
+.nk-term-copy svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.nk-term-copy[data-done] {
+  color: var(--nk-term-done);
+}
+
+.nk-term pre {
+  margin: 0;
+  padding: 12px 16px 14px;
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nk-term-prompt {
+  color: var(--nk-term-prompt);
+  font-weight: 700;
+  /* Left out of a copy by hand, when the clipboard refused and the command is selected. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.nk-term-cli {
+  color: var(--nk-term-text);
+}
+
+.nk-term-group {
+  color: var(--nk-term-group);
+}
+
+.nk-term-verb {
+  color: var(--nk-term-bright);
+  font-weight: 700;
+}
+
+.nk-term-name {
+  color: var(--nk-term-name);
+}
+
+.nk-term-opt {
+  color: var(--nk-term-opt);
+}
+
+/* A settings row: a label and its line, a control at the end. */
+.nk-setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 10px 16px;
+}
+
+.nk-setting-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-setting-label {
+  font: var(--nereus-body-large, 16px/24px system-ui, sans-serif);
+}
+
+.nk-setting-line {
+  color: var(--nk-on-surface-variant);
+  font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
+}
+
+.nk-divider {
+  height: 1px;
+  margin: 8px 0;
+  border: 0;
+  background: var(--nk-container);
+}
+
+/* The Nereids' list pattern (#2874): the home's summary card, filter chips, search, rows with a sparkline, the detail's head
+   and its live footer, in the Nereids' monochrome roles (--nk-mono-*), so the Environments' lists and the Workloads share them. */
+.nk-summary[data-form="card"] {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--nk-large);
+  background: var(--nk-mono-container);
+}
+
+.nk-summary[data-form="card"] .nk-summary-icon {
+  display: block;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+
+.nk-summary[data-form="card"] .nk-summary-icon svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  fill: var(--level);
+}
+
+.nk-summary[data-form="card"] .nk-summary-title {
+  font: var(--nereus-title-large, 400 22px/28px system-ui, sans-serif);
+}
+
+.nk-summary-counts,
+.nk-summary-checked {
+  margin: 4px 0 0;
+  color: var(--nk-mono-muted);
+  font: var(--nereus-body-medium, 400 14px/20px system-ui, sans-serif);
+}
+
+.nk-summary-chips {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (min-width: 600px) {
+  .nk-summary-counts {
+    display: none;
+  }
+
+  .nk-summary-chips {
+    display: flex;
+  }
+}
+
+.nk-summary-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-height: 48px;
+  margin: -8px -8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--nk-mono-muted);
+}
+
+.nk-summary-action svg {
+  width: 24px;
+  height: 24px;
+  fill: currentcolor;
+}
+
+.nk-summary-action:hover {
+  background: var(--nk-mono-high);
+}
+
+.nk-summary[aria-busy="true"] .nk-summary-action svg {
+  animation: nk-spin 1s linear infinite;
+}
+
+@keyframes nk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A state chip: outlined in the --level colour of its row, card or screen. */
+.nk-chip-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--level);
+  border-radius: var(--nk-small);
+  color: var(--level);
+  font: var(--nereus-label-medium, 500 12px/16px system-ui, sans-serif);
+  white-space: nowrap;
+}
+
+/* Filter chips of a toolbar: in a row with a search and a toggle, so they never scroll or wrap on their own; the pressed
+   one fills with the pick colour. Under 360 px the chips' padding narrows, so three of them keep the row's 6 px from the
+   search (#2319: at 340 px in pt-BR the chips ran 6 px past their box and Prontos touched the magnifier). */
+.nk-chips[data-form="inline"] {
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.nk-chips[data-form="inline"] .nk-chip {
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border-color: var(--nk-mono-outline);
+  color: var(--nk-mono-muted);
+}
+
+@media (max-width: 359px) {
+  .nk-chips[data-form="inline"] .nk-chip {
+    padding: 0 8px;
+  }
+}
+
+.nk-chips[data-form="inline"] .nk-chip[aria-pressed="true"] {
+  border-color: var(--nk-mono-pick);
+  background: var(--nk-mono-pick);
+  color: var(--nk-mono-on-pick);
+}
+
+.nk-chips[data-form="inline"] .nk-chip:focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: 2px;
+}
+
+.nk-chip-count {
+  font: var(--nereus-label-medium, 500 12px/16px system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  opacity: .8;
+}
+
+/* The search by name (#2303, spec 0014) and the view toggle: two 40 px round outlined icon buttons at the end of the
+   row, so chips, search and toggle fit 340 px. The magnifier expands into a filled field across the row (the chips hide
+   while it is open), animated, instant under prefers-reduced-motion; closed with text it would stay filled, but it never
+   closes with text. */
+.nk-search,
+.nk-icon-button {
+  flex: none;
+  height: 40px;
+  border: 1px solid var(--nk-mono-outline);
+  border-radius: 20px;
+  background: none;
+  color: var(--nk-mono-muted);
+}
+
+.nk-search {
+  display: flex;
+  align-items: center;
+  width: 40px;
+  margin-left: auto;
+  overflow: hidden;
+  transition: width 0.22s ease, background-color 0.22s ease;
+}
+
+.nk-search button,
+.nk-icon-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+.nk-search button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.nk-search svg,
+.nk-icon-button svg {
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+}
+
+.nk-search input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--nk-mono-text);
+  font: var(--nereus-body-large, 400 16px/24px system-ui, sans-serif);
+}
+
+.nk-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.nk-search .nk-search-clear {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-search {
+    transition: none;
+  }
+}
+
+/* The title of a group of rows. */
+.nk-group-title {
+  margin: 24px 0 4px !important;
+  color: var(--nk-mono-muted);
+  font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif);
+}
+
+/* Rows: an icon, a headline over a supporting line, a state chip, and under the text a line of numbers and a sparkline. */
+.nk-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 840px) {
+  .nk-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0 24px;
+  }
+}
+
+.nk-rows mark {
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nk-card-row-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 72px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: var(--nk-medium);
+  background: none;
+  color: var(--nk-mono-text);
+  font: var(--nereus-body-large, 400 16px/24px system-ui, sans-serif);
+  text-align: left;
+}
+
+a.nk-card-row-head {
+  text-decoration: none;
+}
+
+a.nk-card-row-head:hover {
+  background: var(--nk-mono-low);
+}
+
+.nk-card-row-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--nk-medium);
+  background: var(--nk-mono-highest);
+}
+
+.nk-card-row-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: currentcolor;
+}
+
+.nk-card-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nk-headline,
+.nk-supporting {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-supporting {
+  color: var(--nk-mono-muted);
+  font: var(--nereus-body-medium, 400 14px/20px system-ui, sans-serif);
+}
+
+.nk-card-row-head .nk-mono-line,
+.nk-card-row-head .nk-spark {
+  grid-column: 2 / -1;
+}
+
+.nk-mono-line {
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+  color: var(--nk-mono-muted);
+  font: 400 13px/18px var(--nk-mono-font);
+  white-space: nowrap;
+}
+
+/* Under 360 px the line's gaps narrow, so 1.2k/s  100% 5xx  p95 12.5s still fits 340 px in both languages (#2308). */
+@media (max-width: 359px) {
+  .nk-mono-line {
+    gap: 6px;
+  }
+}
+
+.nk-mono-errors[data-failing] {
+  color: var(--nk-mono-error);
+}
+
+.nk-spark {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin-top: 4px;
+}
+
+.nk-spark-line {
+  fill: none;
+  stroke: var(--level);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.nk-spark-area {
+  fill: var(--level);
+  opacity: 0.14;
+}
+
+/* A detail screen's head: the icon, the title over a supporting line, the state chip. */
+.nk-detail-head {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+
+.nk-detail-head-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--nk-large);
+}
+
+.nk-detail-head-titles {
+  min-width: 0;
+}
+
+.nk-detail-head-titles h2 {
+  overflow: hidden;
+  font: var(--nereus-title-large, 400 22px/28px system-ui, sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-detail-head-titles .nk-supporting {
+  margin: 0;
+}
+
+/* The live footer of a detail screen: "Live" with a pulsing dot, and when it was updated. */
+.nk-live-bar {
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-muted);
+  font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif);
+}
+
+.nk-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nk-mono-text);
+}
+
+.nk-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nk-mono-ok);
+  animation: nk-pulse 2s ease-in-out infinite;
+}
+
+@keyframes nk-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-live-dot {
+    animation: none;
+  }
+}
+
+.nk-tab:focus-visible,
+.nk-row:focus-visible,
+.nk-chip:focus-visible,
+.nk-fold:focus-visible,
+.nk-button:focus-visible,
+.nk-fab:focus-visible,
+.nk-fab-menu-item:focus-visible {
+  outline: 3px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* The Split frame (#2945): a list at the left, the chosen item at the right. The frame's own width decides, never the
+   window's: a screen in a narrower slot still adapts. Under 748 px (a window of 840 px less the shell's 92 px rail) it
+   shows one pane, the one data-pane names; from 748 px (data-panes="two") the list is a 340 px column beside the item, and
+   data-wide folds it away. split.js writes the attributes, data-width too: the frame's widths reached, which the rules
+   read in place of container queries, absent from the WebKit of iPadOS 15 (#3046). */
+.nk-split {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  color: var(--nk-mono-text);
+  font: var(--nereus-body-medium, 400 14px/20px system-ui, sans-serif);
+}
+
+/* The frame's own reset, before its pieces so a piece's margin wins; what is hidden stays hidden whatever a piece's display. */
+.nk-split :where(h2, h3, p, dl, dd) {
+  margin: 0;
+}
+
+.nk-split [hidden] {
+  display: none !important;
+}
+
+.nk-pane-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--nk-mono-low);
+}
+
+.nk-pane-item {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--nk-mono-surface);
+}
+
+/* The whole-width button is there only side by side. */
+.nk-icon-action.nk-item-widen {
+  display: none;
+}
+
+.nk-split:where([data-panes="one"])[data-pane="list"] > .nk-pane-item,
+.nk-split:where([data-panes="one"])[data-pane="item"] > .nk-pane-list {
+  display: none;
+}
+
+:where(.nk-split[data-panes="two"]) .nk-pane-list {
+  width: 340px;
+  border-right: 1px solid var(--nk-mono-line);
+}
+
+.nk-split:where([data-panes="two"])[data-wide] > .nk-pane-list {
+  display: none;
+}
+
+:where(.nk-split[data-panes="two"]) .nk-icon-action.nk-item-widen {
+  display: grid;
+}
+
+/* A round 36 px icon button of the Split: the summary's refresh, the item's whole width and close. */
+.nk-icon-action {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nk-full);
+  background: none;
+  color: var(--nk-mono-muted);
+  cursor: pointer;
+}
+
+.nk-icon-action:hover,
+.nk-icon-action[aria-pressed="true"] {
+  background: var(--nk-mono-high);
+  color: var(--nk-mono-text);
+}
+
+.nk-icon-action svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-icon-action[aria-busy="true"] {
+  opacity: .6;
+}
+
+/* The whole-width button holds its two glyphs: the first folds the list away, the second brings it back. */
+.nk-item-widen[aria-pressed="false"] svg + svg,
+.nk-item-widen[aria-pressed="true"] svg:first-child {
+  display: none;
+}
+
+/* The list's head: the one-line summary with refresh, the filter field, the chips. */
+.nk-pane-head {
+  display: grid;
+  flex: none;
+  gap: 10px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--nk-mono-line);
+}
+
+.nk-pane-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+}
+
+.nk-pane-summary b {
+  color: var(--nk-mono-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nk-pane-summary-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-pane-summary .nk-icon-action {
+  margin: -8px -6px -8px 0;
+}
+
+.nk-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nk-mono-ok);
+}
+
+.nk-dot[data-tone="warn"] {
+  background: var(--nk-warn);
+}
+
+.nk-dot[data-tone="error"] {
+  background: var(--nk-mono-error);
+}
+
+.nk-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: var(--nk-small);
+  background: var(--nk-mono-surface);
+  color: var(--nk-mono-muted);
+}
+
+.nk-find:focus-within {
+  border-color: var(--nk-primary);
+}
+
+.nk-find-icon {
+  display: grid;
+  flex: none;
+}
+
+.nk-find svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-find input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--nk-mono-text);
+  font: inherit;
+}
+
+/* A search field shows the kit's magnifying glass alone. The WebKit of iPadOS 15 keeps its native search look, glass
+   included, under an author's border and background (later engines drop it), so the look goes away by name (#3046). */
+.nk-find input,
+.nk-search input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.nk-find input::-webkit-search-decoration,
+.nk-search input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+.nk-pane-head .nk-chips {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  overflow: visible;
+}
+
+.nk-pane-head .nk-chip {
+  width: auto;
+  height: 28px;
+  min-height: 0;
+  padding: 0 9px;
+  border-color: var(--nk-mono-line);
+  color: var(--nk-mono-muted);
+  font: 400 13px/18px system-ui, sans-serif;
+}
+
+.nk-pane-head .nk-chip .nk-chip-count {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.nk-pane-head .nk-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--nk-mono-pick);
+  color: var(--nk-mono-on-pick);
+}
+
+/* The list's rows, in groups, with their own scroll. A row is a button or a link: an icon tile, a name, a state at the end
+   and one line under them; the chosen one is marked aria-current. */
+.nk-pane-rows {
+  flex: 1;
+  min-height: 0;
+  /* The shell's FAB room (#3237): the last row scrolls above the FAB. */
+  padding: 6px 8px calc(12px + var(--nereus-fab-room, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.nk-pane-rows .nk-group-title {
+  margin: 10px 8px 4px !important;
+  font: 500 12px/16px system-ui, sans-serif;
+}
+
+.nk-pane-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--nk-mono-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nk-pane-row:hover {
+  background: var(--nk-mono-container);
+}
+
+.nk-pane-row[aria-current="true"] {
+  background: var(--nk-mono-pick);
+  color: var(--nk-mono-on-pick);
+}
+
+.nk-pane-row[data-dim] {
+  opacity: .6;
+}
+
+.nk-pane-row-tile,
+.nk-item-tile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--nk-mono-highest);
+  color: var(--nk-mono-text);
+}
+
+.nk-pane-row-tile {
+  grid-row: span 2;
+}
+
+.nk-pane-row-tile svg,
+.nk-item-tile svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-pane-row-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-pane-row-name mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.nk-pane-row-meta {
+  grid-column: 2 / 4;
+  overflow: hidden;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-pane-row[aria-current="true"] .nk-pane-row-meta {
+  color: inherit;
+  opacity: .85;
+}
+
+/* A state: a dot and a word in its tone. */
+.nk-item-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--nk-mono-muted);
+  font: 400 12px/16px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.nk-item-state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.nk-item-state[data-tone="ok"] {
+  color: var(--nk-mono-ok);
+}
+
+.nk-item-state[data-tone="warn"] {
+  color: var(--nk-warn);
+}
+
+.nk-item-state[data-tone="error"] {
+  color: var(--nk-mono-error);
+}
+
+.nk-pane-none {
+  padding: 24px 12px;
+  color: var(--nk-mono-muted);
+  text-align: center;
+}
+
+.nk-pane-foot {
+  flex: none;
+  padding: 8px 14px;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+/* The item's header stays while its body scrolls: the tile, the name with its state over a supporting line, the actions at
+   the right ending with the whole-width and the close buttons; then the facts, label over value; then the notices. */
+.nk-item-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 16px 24px 0;
+  border-bottom: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-surface);
+}
+
+/* The actions sit beside the name while the name keeps 150 px; else they take a line of their own under it
+   (#3396): a name squeezed to one letter per line was a phone's. The name's basis, never 0, is what lets the line wrap. */
+.nk-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.nk-item-tile {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--nk-medium);
+}
+
+.nk-item-titles {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.nk-item-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font: 600 22px/1.2 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nk-item-line {
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.nk-item-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.nk-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  padding: 14px 0;
+}
+
+.nk-facts > div {
+  min-width: 0;
+}
+
+.nk-facts dt {
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+}
+
+.nk-facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.nk-facts > .nk-facts-end {
+  align-self: end;
+  margin-left: auto;
+}
+
+.nk-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -24px;
+  padding: 8px 24px;
+  background: rgba(255, 185, 92, .14);
+  background: color-mix(in srgb, var(--nk-warn) 14%, transparent);
+  color: var(--nk-mono-text);
+  font-size: 13px;
+}
+
+.nk-notice[data-tone="neutral"] {
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-muted);
+}
+
+.nk-notice[data-tone="error"] {
+  background: var(--md-sys-color-error-container, var(--nk-mono-container));
+  background: color-mix(in srgb, var(--nk-mono-error) 14%, transparent);
+}
+
+.nk-notice + .nk-notice {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+/* The item's body: a main column and, on a very wide frame, a 320 px side column for details and numbers; inside, cards,
+   tiles and a table. */
+.nk-item-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px 24px 32px;
+}
+
+.nk-item-main,
+.nk-side {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+.nk-card {
+  --nk-card-pad: 16px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--nk-card-pad);
+  border: 1px solid var(--nk-mono-line);
+  border-radius: var(--nk-medium);
+  background: var(--nk-mono-low);
+}
+
+.nk-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0 0 12px;
+  font: 600 15px/20px system-ui, sans-serif;
+}
+
+.nk-card-title-note {
+  color: var(--nk-mono-muted);
+  font-weight: 400;
+}
+
+.nk-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.nk-tile {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--nk-mono-surface);
+}
+
+.nk-tile-label {
+  display: block;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+}
+
+.nk-tile-value {
+  font: 600 20px/28px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.nk-tile-value[data-missing] {
+  color: var(--nk-mono-muted);
+  font-weight: 400;
+}
+
+.nk-tile-value[data-level="warning"] {
+  color: var(--nk-warn);
+}
+
+.nk-tile-value[data-level="error"] {
+  color: var(--nk-mono-error);
+}
+
+.nk-tile-note {
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+}
+
+.nk-meter {
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--nk-mono-highest);
+}
+
+.nk-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--nk-mono-ok);
+}
+
+.nk-meter[data-level="warning"] .nk-meter-fill {
+  background: var(--nk-warn);
+}
+
+.nk-meter[data-level="error"] .nk-meter-fill {
+  background: var(--nk-mono-error);
+}
+
+/* A table is a piece inside a card, never a frame; its box scrolls sideways when its columns do not fit. */
+.nk-table-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* In a card (#3036) the box reaches the card's edges, so columns that do not fit are cut at the card's border, never inside
+   its padding, and a shade marks each edge where columns are hidden: two covers in the card's color travel with the table
+   (local) and hide the shades (scroll) once that edge is reached. The page itself never scrolls sideways. */
+.nk-card > .nk-table-scroll {
+  margin: 0 calc(-1 * var(--nk-card-pad));
+  padding: 0 var(--nk-card-pad);
+  background:
+    linear-gradient(to right, var(--nk-mono-low) var(--nk-card-pad), transparent) left / calc(2 * var(--nk-card-pad)) 100% no-repeat local,
+    linear-gradient(to left, var(--nk-mono-low) var(--nk-card-pad), transparent) right / calc(2 * var(--nk-card-pad)) 100% no-repeat local,
+    linear-gradient(to right, rgb(0 0 0 / 45%), transparent) left / 12px 100% no-repeat scroll,
+    linear-gradient(to left, rgb(0 0 0 / 45%), transparent) right / 12px 100% no-repeat scroll;
+}
+
+.nk-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.nk-table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.nk-table td {
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  vertical-align: middle;
+}
+
+.nk-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* The first column names the row: it stays on one line, and the scroll holds what does not fit. */
+.nk-table td:first-child {
+  white-space: nowrap;
+}
+
+.nk-table-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nk-table-link:hover {
+  text-decoration: underline;
+}
+
+.nk-table-note {
+  display: block;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+}
+
+.nk-table .nk-mono-line {
+  white-space: nowrap;
+}
+
+.nk-table-spark {
+  width: 96px;
+}
+
+.nk-table-spark .nk-spark {
+  width: 96px;
+  margin: 0;
+}
+
+/* Pairs: a label at the left, its value at the right (the side column's details). */
+.nk-pairs {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+}
+
+.nk-pairs dt {
+  color: var(--nk-mono-muted);
+}
+
+.nk-pairs dd {
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+/* Nothing chosen: the item's pane says so and shows the list's numbers, so the space is not empty. */
+.nk-nothing {
+  display: grid;
+  box-sizing: border-box;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: 100%;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.nk-nothing-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--nk-mono-highest);
+  color: var(--nk-mono-muted);
+}
+
+.nk-nothing-icon svg {
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+}
+
+.nk-nothing h2 {
+  margin: 6px 0 0;
+  font: 600 20px/28px system-ui, sans-serif;
+}
+
+.nk-nothing p {
+  max-width: 44ch;
+  color: var(--nk-mono-muted);
+}
+
+.nk-nothing .nk-tiles {
+  grid-template-columns: repeat(3, minmax(96px, 1fr));
+  margin-top: 18px;
+  text-align: left;
+}
+
+.nk-nothing .nk-tile {
+  border: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-low);
+}
+
+/* The frame's own widths, from its data-width (split.js). From 1008 px (a window of 1100 px) the tiles sit four in a row;
+   from 1256 px (a window of 1500 px with the menu pinned) the item's body gets its side column; under 600 px the header
+   scrolls with the body and the paddings narrow. */
+:where(.nk-split[data-width~="1008"]) .nk-card > .nk-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* In the 320 px side column a card's tiles stay two in a row (#2948: the numbers of Approvals). */
+:where(.nk-split[data-width~="1008"]) .nk-side .nk-card > .nk-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:where(.nk-split[data-width~="1256"]) .nk-item-body {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+:where(.nk-split[data-width]:not([data-width~="600"])) .nk-item-head {
+  position: static;
+  padding: 14px 16px 0;
+}
+
+:where(.nk-split[data-width]:not([data-width~="600"])) .nk-notice {
+  margin: 0 -16px;
+  padding: 8px 16px;
+}
+
+:where(.nk-split[data-width]:not([data-width~="600"])) .nk-item-body {
+  padding: 16px 16px 24px;
+}
+
+.nk-icon-action:focus-visible,
+.nk-pane-row:focus-visible,
+.nk-table-link:focus-visible,
+.nk-table-scroll:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+/* The desktop's frame: the content up to 1440 px, centred. It sits inside the portal's own padding (the 96 px rail), so at 1280 px it
+   is as wide as the window leaves it and never wider than its box. */
+.nk-desk {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Loading in place and the arrival (#2946). One attribute on a frame, data-loading, turns the skeleton on: the frame's
+   pieces are drawn at once with placeholder words, so every box is at its final size, the words are hidden and a shimmer
+   runs where they will be; nothing is empty and nothing jumps when the data arrives. Removing the attribute plays the
+   arrival. The shimmer's place is animated, so nothing but its image and size is forced. */
+[data-loading] * {
+  color: transparent !important;
+  transition: none !important;
+}
+
+[data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+  border-color: transparent !important;
+  border-radius: 6px;
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, var(--nk-mono-high) 25%, var(--nk-mono-highest) 50%, var(--nk-mono-high) 75%) !important;
+  background-size: 200% 100% !important;
+  box-shadow: none !important;
+  animation: nk-shimmer 1.3s linear infinite;
+}
+
+@keyframes nk-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* A state or a button inside a table's cell is part of the cell's bar, and the cells keep a gap between their bars. */
+[data-loading] .nk-table :is(.nk-item-state, .nk-button) {
+  background-image: none !important;
+  animation: none;
+}
+
+[data-loading] :is(.nk-table th, .nk-table td) {
+  background-clip: content-box;
+}
+
+/* What is no word: a dot, a sparkline and an icon are hidden, a meter is empty, a bar is at its base and a line not drawn. */
+[data-loading] .nk-dot,
+[data-loading] .nk-item-state::before,
+[data-loading] .nk-spark,
+[data-loading] .nk-chip-count {
+  opacity: 0;
+}
+
+[data-loading] .nk-meter-fill {
+  width: 0 !important;
+}
+
+[data-loading] .nk-grow {
+  opacity: 0;
+  transform: scaleY(0.05);
+}
+
+[data-loading] .nk-draw {
+  stroke-dashoffset: 1;
+}
+
+.nk-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+.nk-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+/* The arrival, and a choice that answers at once: words fade in, a meter fills, a bar grows from its base (each a little
+   after the one before), a line draws itself; a pane settles when a row is chosen; rows, chips and tabs change colour
+   smoothly. With reduced motion none of it is declared, and the placeholder is flat. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-pane-row-tile, .nk-item-tile, .nk-icon-action, .nk-item-state, .nk-item-title, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+    transition: color 0.3s ease;
+  }
+
+  .nk-pane-row,
+  .nk-chip,
+  .nk-tab {
+    transition: background-color 0.15s ease, color 0.3s ease;
+  }
+
+  .nk-dot,
+  .nk-item-state::before,
+  .nk-spark,
+  .nk-chip-count {
+    transition: opacity 0.3s ease;
+  }
+
+  .nk-meter-fill {
+    transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s;
+  }
+
+  .nk-grow {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s ease;
+  }
+
+  .nk-grow:nth-child(2) {
+    transition-delay: 0.06s;
+  }
+
+  .nk-grow:nth-child(3) {
+    transition-delay: 0.12s;
+  }
+
+  .nk-grow:nth-child(4) {
+    transition-delay: 0.18s;
+  }
+
+  .nk-grow:nth-child(5) {
+    transition-delay: 0.24s;
+  }
+
+  .nk-grow:nth-child(6) {
+    transition-delay: 0.3s;
+  }
+
+  .nk-grow:nth-child(n + 7) {
+    transition-delay: 0.36s;
+  }
+
+  .nk-draw {
+    transition: stroke-dashoffset 0.9s ease 0.15s;
+  }
+
+  [data-settle] > * {
+    animation: nk-settle 0.22s ease;
+  }
+}
+
+@keyframes nk-settle {
+  from {
+    opacity: 0.35;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+    background-color: var(--nk-mono-high) !important;
+    background-image: none !important;
+  }
+
+  [data-loading] .nk-table :is(.nk-item-state, .nk-button) {
+    background-color: transparent !important;
+  }
+}
+
+/* Settings (#2951): the row height every Split follows, and the switch a setting's item shows. */
+.nk-split[data-density="compact"] .nk-pane-row {
+  padding-block: 4px;
+}
+
+.nk-split[data-density="compact"] .nk-pane-row-tile {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.nk-split[data-density="compact"] .nk-pane-row-tile svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nk-split[data-density="compact"] .nk-pane-rows .nk-group-title {
+  margin: 6px 8px 2px !important;
+}
+
+.nk-switch {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--nk-mono-outline);
+  border-radius: var(--nk-full);
+  background: var(--nk-mono-highest);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.nk-switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--nk-mono-outline);
+  transform: translateY(-50%);
+  transition: left 0.2s ease, background-color 0.2s ease;
+}
+
+.nk-switch[aria-checked="true"] {
+  border-color: var(--nk-primary);
+  background: var(--nk-primary);
+}
+
+.nk-switch[aria-checked="true"]::after {
+  left: 20px;
+  background: var(--nk-on-primary);
+}
+
+.nk-switch:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Under the skeleton (#2946) a switch has no state to show yet. */
+[data-loading] .nk-switch {
+  visibility: hidden;
+}
+
+.nk-switch:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-switch,
+  .nk-switch::after {
+    transition: none;
+  }
+}
+
+/* The outlined error button (#2952): Sign out in the profile and in its Devices tab. */
+.nk-button[data-tone="error"]:not([data-variant]) {
+  border-color: var(--nk-error);
+  color: var(--nk-error);
+}
+
+/* A notice inside a card (#2952) keeps to the card instead of reaching the pane's edges. */
+.nk-card > .nk-notice {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--nk-small);
+}
+
+/* A settings row on a narrow container (#3040): the text keeps room for a few words, and a control too wide to sit beside
+   it (a segmented choice on a phone) goes under the label instead of squeezing it to a word per line. */
+.nk-setting {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+
+.nk-setting > .nk-setting-text {
+  flex-basis: 10em;
+}
+
+.nk-picker-scope {
+  margin: 0;
+  padding: 0 24px 12px;
+  color: var(--nk-on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The picker's multi mode (#3296), .nk-sheet[data-for="many"]: the Projects an Environment serves. A box to tick on each
+   row (role checkbox), .nk-pick-subs under a Project with children ("Select with sub-projects · N"), and
+   .nk-picker-foot with Done, which stays under the list. */
+.nk-sheet[data-for="many"] .nk-pick-radio {
+  border-radius: 4px;
+}
+
+.nk-sheet[data-for="many"] .nk-pick-choose[aria-checked="true"] .nk-pick-radio {
+  border-color: var(--nk-primary);
+  background: var(--nk-primary);
+}
+
+.nk-sheet[data-for="many"] .nk-pick-choose[aria-checked="true"] .nk-pick-radio::after {
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid var(--nk-on-primary);
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  background: none;
+  transform: rotate(45deg);
+}
+
+.nk-pick-subs {
+  display: block;
+  min-height: 36px;
+  margin: -6px 0 4px 52px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--nk-full, 999px);
+  background: none;
+  color: var(--nk-primary);
+  font: 600 13px/20px system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nk-pick-subs:hover {
+  background: var(--nk-container);
+}
+
+.nk-pick-subs:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -2px;
+}
+
+.nk-picker-foot {
+  flex: none;
+  padding: 12px 16px 4px;
+  border-top: 1px solid var(--nk-outline-variant);
+}
+
+.nk-picker-foot .nk-picker-done {
+  width: 100%;
+}
+
+/* The CLI command (#3295): its button, the terminal glyph, outlined and low in emphasis, and its modal. */
+.nk-cli-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--nk-outline-variant);
+  border-radius: var(--nk-small);
+  background: none;
+  color: var(--nk-on-surface-variant);
+  font: 600 13px/16px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nk-cli-button.nk-icon-action {
+  display: grid;
+  padding: 0;
+  border: 0;
+}
+
+.nk-cli-button:hover {
+  background: var(--nk-container);
+  color: var(--nk-on-surface);
+}
+
+.nk-cli-button:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+.nk-cli-glyph {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nk-cli {
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85vh;
+  margin: 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border: 0;
+  border-radius: var(--nk-extra-large) var(--nk-extra-large) 0 0;
+  background: var(--nk-container-high);
+  color: var(--nk-on-surface);
+  font: 400 14px/20px system-ui, sans-serif;
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: 50% 100%;
+  transition: opacity 150ms cubic-bezier(0.3, 0, 0.8, 0.15), transform 150ms cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+
+.nk-cli:not([open]) {
+  display: none;
+}
+
+.nk-cli[data-in] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 200ms cubic-bezier(0.05, 0.7, 0.1, 1), transform 200ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+.nk-cli::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.nk-cli-handle {
+  flex: none;
+  width: 32px;
+  height: 4px;
+  margin: 12px auto 0;
+  border-radius: 2px;
+  background: var(--nk-outline);
+}
+
+.nk-cli-head {
+  flex: none;
+  padding: 16px 24px 12px;
+}
+
+.nk-cli-title {
+  margin: 0;
+  font: 400 22px/28px system-ui, sans-serif;
+}
+
+.nk-cli-hint {
+  margin: 4px 0 0;
+  color: var(--nk-on-surface-variant);
+}
+
+.nk-cli-body {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 24px;
+}
+
+.nk-cli-body .nk-term {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.nk-cli-body .nk-term-bar {
+  flex: none;
+}
+
+.nk-cli-body .nk-term pre {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nk-cli-body .nk-term pre:focus-visible {
+  outline: 2px solid var(--nk-term-opt);
+  outline-offset: -2px;
+}
+
+.nk-cli-actions {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 24px;
+}
+
+.nk-cli-actions .nk-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nk-cli-actions svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.nk-cli-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (min-width: 600px) {
+  .nk-cli {
+    inset: 50% auto auto 50%;
+    width: fit-content;
+    min-width: min(480px, calc(100vw - 48px));
+    max-width: min(900px, calc(100vw - 48px));
+    padding-bottom: 0;
+    border-radius: var(--nk-extra-large);
+    transform: translate(-50%, -50%) scale(0.96);
+    transform-origin: 50% 50%;
+  }
+
+  .nk-cli[data-in] {
+    transform: translate(-50%, -50%);
+  }
+
+  .nk-cli-handle {
+    display: none;
+  }
+
+  .nk-cli-head {
+    padding-top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-cli {
+    transition: none;
+  }
+}
+
+/* The NDS's list row (#3406, nds/components/list-row; the mockup docs/specs/0017-user-onboarding/project-picker-v2.html,
+   items 14 and 17, gesture B). On a phone a swipe to the left slides the whole row and uncovers its actions under its
+   end, as mail apps do: --nk-pull is how far the row is pulled (listrow.js sets it while the finger moves), and the
+   actions, in place at the end, are uncovered by as much. The row is clipped sideways, so nothing scrolls. */
+.nk-swipe {
+  position: relative;
+  touch-action: pan-y;
+  overflow: hidden;
+  border-radius: 10px;
+  /* The long press opens the menu, never a text selection or iOS's callout. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.nk-swipe[data-n="1"] {
+  --nk-swipe-width: 76px;
+}
+
+.nk-swipe[data-n="2"] {
+  --nk-swipe-width: 152px;
+}
+
+.nk-swipe[data-n="3"] {
+  --nk-swipe-width: 228px;
+}
+
+.nk-swipe[data-open] {
+  --nk-pull: var(--nk-swipe-width);
+}
+
+.nk-swipe > :first-child {
+  transform: translateX(calc(-1 * var(--nk-pull, 0px)));
+  transition: transform 180ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.nk-swipe-acts {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  width: var(--nk-pull, 0px);
+  overflow: hidden;
+  border-radius: 0 10px 10px 0;
+  transition: width 180ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.nk-swipe[data-drag] > :first-child,
+.nk-swipe[data-drag] .nk-swipe-acts {
+  transition: none;
+}
+
+.nk-swipe-act {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 76px;
+  padding: 0;
+  border: 0;
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+  font: 600 12px/16px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nk-swipe-act[data-danger] {
+  background: var(--nk-error);
+  color: var(--nk-on-error);
+}
+
+.nk-swipe-act svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-swipe-act:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -2px;
+}
+
+/* Item 17: the swipe hint. The first row moves a little to the left, shows the edge of its actions and comes back. */
+.nk-swipe[data-hint] > :first-child {
+  animation: nk-swipe-hint-row 600ms cubic-bezier(.4, 0, .2, 1) 400ms;
+}
+
+.nk-swipe[data-hint] .nk-swipe-acts {
+  animation: nk-swipe-hint-acts 600ms cubic-bezier(.4, 0, .2, 1) 400ms;
+}
+
+@keyframes nk-swipe-hint-row {
+  0%, 100% { transform: none; }
+  35%, 60% { transform: translateX(-36px); }
+}
+
+@keyframes nk-swipe-hint-acts {
+  0%, 100% { width: 0; }
+  35%, 60% { width: 36px; }
+}
+
+/* From 600 px the actions show over the row's end on hover or focus, round, their words in their tooltips. */
+@media (min-width: 600px) {
+  .nk-swipe {
+    overflow: visible;
+  }
+
+  .nk-swipe > :first-child {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+
+  .nk-swipe .nk-swipe-acts {
+    top: 50%;
+    bottom: auto;
+    z-index: 2;
+    gap: 4px;
+    width: auto;
+    padding-right: 8px;
+    overflow: visible;
+    visibility: hidden;
+    transform: translateY(-50%);
+    transition: none;
+    animation: none;
+  }
+
+  .nk-swipe:hover .nk-swipe-acts,
+  .nk-swipe:focus-within .nk-swipe-acts {
+    visibility: visible;
+  }
+
+  .nk-swipe-act {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--nk-outline-variant);
+    border-radius: 50%;
+    background: var(--nk-surface);
+    color: var(--nk-on-surface-variant);
+  }
+
+  .nk-swipe-act[data-danger] {
+    background: var(--nk-surface);
+    color: var(--nk-error);
+  }
+
+  .nk-swipe-act span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The panel button (#3406, item 16): one piece for the two panels beside the content. Shown, its strip fills from its
+   side, the arrow turns to point where the panel goes and the button is pressed; the left one is the right one mirrored.
+   Its base weighs nothing, so the page that places it (the shell's menu, which hides its pin under 1200 px) wins. */
+:where(.nk-panel-button) {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--nk-on-surface-variant);
+  cursor: pointer;
+}
+
+:where(.nk-panel-button):hover {
+  background: var(--nk-container-high);
+}
+
+.nk-panel-button[aria-expanded="true"] {
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+}
+
+.nk-panel-button:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+.nk-panel-glyph {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+/* Each part says its own paint, so a rule of the page on its svg (a menu's fill) never fills the frame. */
+.nk-panel-glyph > * {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nk-panel-button[data-side="left"] .nk-panel-glyph {
+  transform: scaleX(-1);
+}
+
+.nk-panel-glyph > .nk-panel-strip {
+  fill: currentColor;
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: right center;
+  transform: scaleX(0);
+}
+
+.nk-panel-divider {
+  transform-box: fill-box;
+  transform: translateX(5.2px);
+  opacity: 0;
+}
+
+.nk-panel-arrow {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.nk-panel-strip,
+.nk-panel-divider,
+.nk-panel-arrow {
+  transition: transform 260ms cubic-bezier(.2, .8, .2, 1), opacity 260ms;
+}
+
+.nk-panel-button[aria-expanded="true"] .nk-panel-strip {
+  transform: scaleX(1);
+}
+
+.nk-panel-button[aria-expanded="true"] .nk-panel-divider {
+  transform: none;
+  opacity: 1;
+}
+
+.nk-panel-button[aria-expanded="true"] .nk-panel-arrow {
+  transform: rotate(180deg);
+}
+
+/* An item's facts on one pane (#3406): folded behind "Details" and their names, until the person opens them. */
+.nk-facts[hidden],
+.nk-facts-toggle[hidden] {
+  display: none;
+}
+
+.nk-facts-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nk-mono-muted);
+  font: 400 13px/18px system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nk-facts-toggle svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  transition: transform 160ms;
+}
+
+.nk-facts-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.nk-facts-toggle b {
+  flex: none;
+  color: var(--nk-mono-text);
+  font-weight: 600;
+}
+
+.nk-facts-toggle small {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-facts-toggle:not([hidden]) + .nk-facts {
+  padding-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-swipe > :first-child,
+  .nk-swipe-acts,
+  .nk-panel-strip,
+  .nk-panel-divider,
+  .nk-panel-arrow,
+  .nk-facts-toggle svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -344,6 +344,22 @@ def test_invite_by_email_refuses_a_link_over_30_days_and_shows_the_link_once(sti
   assert org.TOKENS[0] not in page.url and all(org.TOKENS[0] not in at for _, at, _ in stand.requests)
 
 
+def test_the_invitation_s_e_mail_typed_key_by_key_keeps_its_caret_and_its_order(still_page):
+  """Item 8 of the phone review on #3405: the e-mail field, checked on every key, is never drawn again under the person
+  typing, so the caret stays at the end and the text comes out in order."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), DESK, route=f"#/teams/open/{PAYMENTS}")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  dialog.locator('input[name="user"]').press_sequentially("nobody")
+  dialog.locator('[data-act="ok"]').click()
+  email = dialog.locator('input[name="email"]')
+  expect(email).to_be_focused()
+  email.press_sequentially("dana@example.com")
+  expect(email).to_have_value("dana@example.com")
+  expect(dialog.locator('input[name="user"]')).to_have_value("nobody")
+
+
 def test_resend_and_revoke_an_invitation_named_by_the_e_mail_the_api_answers(still_page):
   """#3401: a pending invitation names the e-mail it was sent to, as the API answers it (whole, the owner's decision of
   2026-12-17), in its row and first in its details; one that names no e-mail keeps its id."""
@@ -449,9 +465,78 @@ def test_a_lead_change_in_flight_makes_one_call_and_its_menu_waits(still_page):
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Make lead")
   expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_be_disabled()
   page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more').click(force=True)
+  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_have_attribute("aria-busy", "true")
   release.set()
   expect(page.locator(".nk-snack")).to_contain_text("Lead made")
+  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).not_to_have_attribute("aria-busy", "true")
   assert len(stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")) == 1
+
+
+def test_resend_in_flight_is_busy_a_second_click_sends_nothing_and_it_comes_back(still_page):
+  """#3397: a double click on Resend against a slow route sends one request; the button is busy (disabled, aria-busy)
+  while it runs, also when the screen draws it again, and comes back after the answer."""
+  opened, expect = still_page
+  stand = Stand()
+  path = "/v1/authentication/invitations/inv-7qk2m4"
+  release = stand.hold("PUT", path)
+  page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-7qk2m4")
+  resend = page.locator('#teams-one [data-role="resend"]')
+  resend.dblclick()
+  expect(resend).to_have_attribute("aria-busy", "true")
+  expect(resend).to_be_disabled()
+  resend.click(force=True)
+  release.set()
+  expect(page.locator(".nk-snack")).to_contain_text("New link made")
+  expect(resend).not_to_have_attribute("aria-busy", "true")
+  expect(resend).to_be_enabled()
+  assert len(stand.sent("PUT", path)) == 1
+
+
+def test_a_cancelled_revoke_or_remove_gives_the_focus_back_to_its_button_never_busy(still_page):
+  """#3397, the Fable review: the button turns busy once the person confirms, never while the confirmation is only open,
+  so Cancel gives the focus back to an enabled button."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-7qk2m4")
+  revoke = page.locator('#teams-one [data-role="revoke"]')
+  revoke.click()
+  expect(revoke).not_to_have_attribute("aria-busy", "true")
+  page.locator('.nk-dialog [data-act="cancel"]').click()
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  expect(revoke).to_be_focused()
+  expect(revoke).to_be_enabled()
+  expect(revoke).not_to_have_attribute("aria-busy", "true")
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members/bruno")
+  more = page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')
+  menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
+  page.locator('.nk-dialog [data-act="cancel"]').click()
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  expect(more).to_be_focused()
+  expect(more).to_be_enabled()
+  expect(more).not_to_have_attribute("aria-busy", "true")
+  assert stand.sent("DELETE", "/v1/authentication/invitations/inv-7qk2m4") == []
+
+
+def test_a_refused_revoke_in_flight_is_busy_sends_one_request_and_comes_back(still_page):
+  """#3397: Revoke, confirmed, stays busy while its slow call runs, a second click sends nothing, and after a refusal it
+  is enabled again."""
+  opened, expect = still_page
+  stand = Stand()
+  path = "/v1/authentication/invitations/inv-7qk2m4"
+  stand.answers[("DELETE", path)] = org.FORBIDDEN
+  release = stand.hold("DELETE", path)
+  page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-7qk2m4")
+  revoke = page.locator('#teams-one [data-role="revoke"]')
+  revoke.click()
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(revoke).to_have_attribute("aria-busy", "true")
+  expect(revoke).to_be_disabled()
+  revoke.click(force=True)
+  release.set()
+  expect(page.locator("#teams-main .teams-notice[role=alert]")).to_have_text(org.FORBIDDEN[1]["error"]["message"])
+  expect(revoke).not_to_have_attribute("aria-busy", "true")
+  expect(revoke).to_be_enabled()
+  assert len(stand.sent("DELETE", path)) == 1
 
 
 def test_a_team_opened_outside_the_teams_read_reads_its_members_and_its_actions(still_page):
@@ -543,6 +628,7 @@ def test_add_in_flight_holds_the_dialog_still_and_the_snack_names_the_user_sent(
   for each in ('[data-act="cancel"]', '[data-act="close"]', 'input[name="position"]', '.teams-picked button'):
     expect(dialog.locator(each)).to_be_disabled()
   expect(dialog.locator('[data-act="ok"]')).to_be_disabled()
+  expect(dialog.locator('[data-act="ok"]')).to_have_attribute("aria-busy", "true")
   release.set()
   expect(page.locator(".nk-snack")).to_contain_text("ana added to payments")
   assert len(stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.ana")) == 1

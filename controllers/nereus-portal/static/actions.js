@@ -1,0 +1,1007 @@
+// The portal's actions (#3153, ADR 0038 amended, the mockup docs/specs/portal-pattern/actions.html): one place for each
+// kind of action. Creating starts from the FAB at the bottom right, which the shell draws from the actions a screen
+// declares (fabOf); changing and deleting live on the item, in its header and its rows' ⋮, as the kit's menu (menu):
+// Material 3 Expressive's groups, the destructive entries last, in red, in a group of their own. kit.css draws both
+// (.nk-fab-menu, .nk-menu); this file decides what they hold and how the menu behaves.
+import { icon } from "./icons.js";
+
+const LABEL_MOST = 40;
+const ID_MOST = 64;
+
+const text = (value, most) => (typeof value === "string" ? value.trim().slice(0, most) : "");
+
+// The shell's FAB for a screen's declared actions (screens.js declared(): a list of {id, label, icon}) and whether an
+// item is open: none; one, the extended FAB with its label, a pick acting at once; or a menu, the FAB "Create" whose
+// entries rise as pills. With an item open it folds to its plus, its label kept as the tooltip.
+export function fabOf(actions, itemOpen) {
+  const entries = Array.isArray(actions) ? actions : [];
+  if (!entries.length) {
+    return { kind: "none", folded: false, entries: [] };
+  }
+  return { kind: entries.length === 1 ? "one" : "menu", folded: Boolean(itemOpen), entries };
+}
+
+// A menu's groups as kit.menu draws them: each entry {id, label, icon, danger, checked}, checked true or false for an
+// entry of a radio group (Live or Manual) and null otherwise; each id once; an empty group dropped; every destructive
+// entry moved to one last group, whatever group it came in.
+export function groupsOf(groups) {
+  const seen = new Set();
+  const kept = [];
+  const danger = [];
+  for (const group of Array.isArray(groups) ? groups : []) {
+    const entries = [];
+    for (const each of Array.isArray(group) ? group : []) {
+      const id = text(each && each.id, ID_MOST);
+      const label = text(each && each.label, LABEL_MOST);
+      if (!id || !label || seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+      const entry = { id, label, icon: text(each.icon, LABEL_MOST), danger: each.danger === true, checked: typeof each.checked === "boolean" ? each.checked : null };
+      (entry.danger ? danger : entries).push(entry);
+    }
+    if (entries.length) {
+      kept.push(entries);
+    }
+  }
+  return danger.length ? [...kept, danger] : kept;
+}
+
+// The menu open now, at most one in a document: opening another closes it.
+let shown = null;
+
+// Opens the kit's menu under its anchor (a ⋮, a chip), aligned to its right edge and above it when there is no room
+// under it, in the anchor's own root (a Reef's shadow root or the page). The first entry takes the focus; the arrows,
+// Home and End move it; Escape, Tab or a click elsewhere closes it and gives the focus back. Resolves with the id
+// picked, or null when the menu closed with no pick.
+export function menu(anchor, groups) {
+  if (shown) {
+    shown.close(null);
+  }
+  const doc = anchor.ownerDocument;
+  const root = anchor.getRootNode();
+  const host = root.nodeType === 11 ? root : doc.body;
+  const sheet = doc.createElement("div");
+  sheet.className = "nk-menu";
+  sheet.setAttribute("role", "menu");
+  const label = anchor.getAttribute("aria-label") || anchor.textContent.trim();
+  if (label) {
+    sheet.setAttribute("aria-label", label);
+  }
+  const items = [];
+  for (const group of groupsOf(groups)) {
+    const box = doc.createElement("div");
+    box.className = "nk-menu-group";
+    box.setAttribute("role", "group");
+    for (const entry of group) {
+      const item = doc.createElement("button");
+      item.type = "button";
+      item.className = "nk-menu-item";
+      item.dataset.id = entry.id;
+      item.setAttribute("role", entry.checked === null ? "menuitem" : "menuitemradio");
+      if (entry.checked !== null) {
+        item.setAttribute("aria-checked", String(entry.checked));
+      }
+      if (entry.danger) {
+        item.dataset.danger = "";
+      }
+      if (entry.icon) {
+        item.append(icon(doc, entry.icon));
+      }
+      const words = doc.createElement("span");
+      words.textContent = entry.label;
+      item.append(words);
+      items.push(item);
+      box.append(item);
+    }
+    sheet.append(box);
+  }
+  return new Promise((resolve) => {
+    const outside = (event) => {
+      if (!event.composedPath().includes(sheet) && !event.composedPath().includes(anchor)) {
+        close(null);
+      }
+    };
+    const close = (id, focus = true) => {
+      if (shown !== state) {
+        return;
+      }
+      shown = null;
+      sheet.remove();
+      doc.removeEventListener("click", outside, true);
+      anchor.setAttribute("aria-expanded", "false");
+      if (focus) {
+        anchor.focus();
+      }
+      resolve(id);
+    };
+    const state = { close, anchor };
+    shown = state;
+    sheet.addEventListener("click", (event) => {
+      const item = event.target.closest(".nk-menu-item");
+      if (item) {
+        close(item.dataset.id);
+      }
+    });
+    sheet.addEventListener("keydown", (event) => {
+      const at = items.indexOf(root.activeElement || doc.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+      if (to !== undefined) {
+        event.preventDefault();
+        items[(to + items.length) % items.length].focus();
+      } else if (event.key === "Escape") {
+        // The menu's own Escape: whatever is behind it (a Split's whole width) stays as it is.
+        event.preventDefault();
+        event.stopPropagation();
+        close(null);
+      } else if (event.key === "Tab") {
+        close(null, false);
+      }
+    });
+    host.append(sheet);
+    place(sheet, anchor);
+    anchor.setAttribute("aria-expanded", "true");
+    doc.addEventListener("click", outside, true);
+    const first = items.find((item) => item.getAttribute("aria-checked") === "true") || items[0];
+    if (first) {
+      first.focus();
+    }
+  });
+}
+
+// Under the anchor, its right edge on the anchor's; above it when the window has no room under it; never off the window.
+function place(sheet, anchor) {
+  const view = anchor.ownerDocument.defaultView;
+  const at = anchor.getBoundingClientRect();
+  const width = sheet.offsetWidth;
+  const height = sheet.offsetHeight;
+  const below = at.bottom + 4 + height <= view.innerHeight - 8;
+  const top = below ? at.bottom + 4 : Math.max(8, at.top - 4 - height);
+  const left = Math.min(Math.max(8, at.right - width), view.innerWidth - width - 8);
+  sheet.style.top = `${top}px`;
+  sheet.style.left = `${Math.max(8, left)}px`;
+}
+
+// ---------- The busy button (#3397): one request per click ----------
+// Every button that sends a request goes through busy (or busyClick): the click disables the button and marks it
+// aria-busy until the request ends, with success or failure, and a second click while it runs sends nothing. The
+// pressed and running animation is the NDS component's (kit.css's [aria-busy]); this only stops the double request.
+
+const running = new WeakMap();
+// Requests in flight by key, each with the buttons drawn for it: a row redrawn by the live refresh is a new button.
+const flying = new Map();
+
+const press = (button) => {
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+};
+
+// Whether the request of key is in flight. A screen calls it when it draws a button, passing the button: a busy one is
+// drawn busy (disabled, aria-busy) and comes back with the request.
+export function isBusy(key, button) {
+  const flight = flying.get(key);
+  if (flight && button) {
+    press(button);
+    flight.buttons.add(button);
+  }
+  return Boolean(flight);
+}
+
+// Runs run() for a click on button. A button (or, with key, any button of that key) already running returns the request
+// in flight, with no new one. The button comes back (enabled as it was before, no aria-busy) once the request ends, and a
+// failure is thrown again to the caller. run(hold): a handler that calls hold() leaves the button disabled (a Save with
+// nothing left to save). A button the handler changed meanwhile (enabled again) is left as it set it.
+export async function busy(button, run, { key } = {}) {
+  const flight = key === undefined ? null : flying.get(key);
+  if (flight) {
+    press(button);
+    flight.buttons.add(button);
+    return flight.sent;
+  }
+  if (running.has(button)) {
+    return running.get(button);
+  }
+  const wasDisabled = button.disabled;
+  press(button);
+  let held = false;
+  const buttons = new Set([button]);
+  // In flight before run starts: a screen that draws again before its first await draws the button busy.
+  const started = { sent: null, buttons };
+  if (key !== undefined) {
+    flying.set(key, started);
+  }
+  const sent = (async () => run(() => {
+    held = true;
+  }))();
+  started.sent = sent;
+  running.set(button, sent);
+  try {
+    return await sent;
+  } finally {
+    running.delete(button);
+    if (key !== undefined) {
+      flying.delete(key);
+    }
+    for (const each of buttons) {
+      const stillBusy = each.getAttribute("aria-busy") === "true" && each.disabled === true;
+      each.removeAttribute("aria-busy");
+      if (stillBusy) {
+        each.disabled = held || (each === button ? wasDisabled : false);
+      }
+    }
+  }
+}
+
+// A click listener for button that runs handler(event) through busy; a failure is logged, the button comes back.
+export function busyClick(button, handler, options) {
+  button.addEventListener("click", (event) => busy(button, (hold) => handler(event, hold), options).catch((error) => console.error(error)));
+}
+
+// ---------- The item's dialogs (#3153, PR 2): the confirmation, the side sheet, the snackbar and the terminal ----------
+// The mockup's .dialog, .sheet, .snack and .term, as kit.css's .nk-dialog, .nk-sheet, .nk-snack and .nk-term. Like menu,
+// each is drawn in its anchor's root (a Reef's shadow root or the page), so the kit linked there styles it.
+
+const NAME_MOST = 120;
+const LINE_MOST = 400;
+
+const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+// The delete confirmation's words: the item's name in the title, what goes with it, the command it runs, and a button
+// that repeats the verb ("Delete", never "OK"). With typeName (a delete that takes other things along, #3200), the name
+// to type before the button wakes. A confirmation with no verb or no name asks about nothing: refused.
+export function confirmOf(spec) {
+  const verb = text(spec && spec.verb, LABEL_MOST).toLowerCase();
+  if (!verb) {
+    throw new Error("a confirmation needs its verb");
+  }
+  const name = text(spec.name, NAME_MOST);
+  if (!name) {
+    throw new Error("a confirmation needs the item's name");
+  }
+  const what = Array.isArray(spec.what) ? spec.what : [spec.what];
+  return {
+    title: `${capital(verb)} ${name}?`,
+    lines: what.map((line) => text(line, LINE_MOST)).filter(Boolean),
+    command: typeof spec.command === "string" ? spec.command.trim() : "",
+    button: capital(verb),
+    typeName: spec.typeName ? name : "",
+    typeLabel: spec.typeName ? `Type ${name} to confirm` : "",
+  };
+}
+
+const PAST = { run: "ran", set: "set", stop: "stopped", put: "put" };
+
+// What the snackbar says once an action is done: the thing and the action's own verb ("Environment deleted").
+export function doneText(noun, verb) {
+  const word = text(verb, LABEL_MOST).toLowerCase();
+  let past = PAST[word];
+  if (!past) {
+    if (word.endsWith("e")) {
+      past = `${word}d`;
+    } else if (/[^aeiou]y$/.test(word)) {
+      past = `${word.slice(0, -1)}ied`;
+    } else {
+      past = `${word}ed`;
+    }
+  }
+  return `${text(noun, NAME_MOST)} ${past}`;
+}
+
+// A command's tokens as the decks colour them, one list of [kind, text] per line: the prompt, the CLI, its group and
+// verb, then names and options; a continued line's option takes its value as a name. Joined, less the prompt, the
+// tokens are the command as typed, which is what Copy copies.
+export function tokensOf(command) {
+  const typed = typeof command === "string" ? command.trim() : "";
+  if (!typed) {
+    return [];
+  }
+  return typed.split("\n").map((line, at) => {
+    const out = at === 0 ? [["prompt", "$ "]] : [];
+    const parts = line.split(/(\s+)/);
+    let word = 0;
+    let option = false;
+    for (const part of parts) {
+      if (!part) {
+        continue;
+      }
+      if (/^\s+$/.test(part)) {
+        out.push(["plain", part]);
+        continue;
+      }
+      let kind;
+      if (at === 0 && word < 3) {
+        kind = ["cli", "group", "verb"][word];
+      } else if (part === "\\") {
+        kind = "plain";
+      } else if (part.startsWith("--")) {
+        kind = "opt";
+      } else {
+        kind = at === 0 || option ? "name" : "plain";
+      }
+      option = kind === "opt";
+      word += 1;
+      out.push([kind, part]);
+    }
+    return out;
+  });
+}
+
+const COPIED_MS = 2000;
+
+// The terminal: the decks' palette, three dots and where it runs in its title bar, and Copy, which says "Copied" for two
+// seconds once the command is on the clipboard. When the clipboard refuses, the command is selected for a copy by hand,
+// and the button says so: it never says "Copied" for what was not.
+export function terminal(doc, command, where = "~") {
+  const { box, bar, pre } = termOf(doc, command, where);
+  const copy = doc.createElement("button");
+  copy.type = "button";
+  copy.className = "nk-term-copy";
+  const word = doc.createElement("b");
+  word.textContent = "Copy";
+  copy.append(icon(doc, "copy"), word);
+  bar.append(copy);
+  let timer = null;
+  const say = (words, done) => {
+    word.textContent = words;
+    copy.toggleAttribute("data-done", done);
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      word.textContent = "Copy";
+      copy.removeAttribute("data-done");
+    }, COPIED_MS);
+  };
+  copy.addEventListener("click", () => {
+    const typed = command.trim();
+    const refused = () => {
+      const range = doc.createRange();
+      range.selectNodeContents(pre);
+      const chosen = doc.defaultView.getSelection();
+      chosen.removeAllRanges();
+      chosen.addRange(range);
+      say("Selected", false);
+    };
+    const board = doc.defaultView.navigator.clipboard;
+    if (!board) {
+      refused();
+      return;
+    }
+    board.writeText(typed).then(() => say("Copied", true), refused);
+  });
+  return box;
+}
+
+// ---------- The CLI command (#3295, the mockup docs/specs/0017-user-onboarding/project-picker.html) ----------
+// A form and an item show the command the CLI runs for them behind one button, the terminal glyph (>_ in a rounded
+// square, outlined, low emphasis): "Show CLI command" beside it in a form, the glyph alone in an item's header. It opens
+// the "CLI command" modal: the whole command in the terminal, scrolling inside only when it does not fit, Copy ("Copied"
+// for 2 s, announced) and Close; Escape and the scrim close it, the focus stays inside and goes back to the button. A
+// bottom sheet under 600 px, a centred dialog above, over the form that opened it; 200 ms in, 150 ms out, none under
+// reduced motion (kit.css's .nk-cli).
+
+export const COMMAND_WORDS = {
+  show: "Show CLI command",
+  title: "CLI command",
+  runs: "The portal runs the same as this command.",
+  shows: "The portal shows the same as this command.",
+  command: "The command",
+  copy: "Copy",
+  copied: "Copied",
+  selected: "Selected",
+  close: "Close",
+};
+
+// The CLI's verbs: the first of them among a command's words, before its first flag, is its verb; a word after it is a
+// value (a member named get, a file named list) and never decides.
+const VERBS = new Set(["get", "list", "create", "delete", "apply", "update", "leave", "kubeconfig", "add", "remove", "set", "edit", "patch", "approve", "reject", "login", "logout"]);
+
+// Whether the modal says the portal shows (a get or a list) or runs (any other verb) the same as the command.
+export function readsOnly(command) {
+  const words = String(command || "").split("\n")[0].trim().split(/\s+/).slice(1);
+  const ending = words.findIndex((word) => word.startsWith("-"));
+  const verb = (ending < 0 ? words : words.slice(0, ending)).find((word) => VERBS.has(word));
+  return verb === "get" || verb === "list";
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+
+// The terminal glyph: a rounded square with >_ inside, drawn with the DOM (the CSP stays default-src 'self').
+function cliGlyph(doc) {
+  const svg = doc.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "nk-cli-glyph");
+  const shape = (tag, attributes) => {
+    const node = doc.createElementNS(SVG, tag);
+    for (const [key, value] of Object.entries(attributes)) {
+      node.setAttribute(key, value);
+    }
+    svg.append(node);
+  };
+  // Stroked on the shapes themselves: a container's svg { fill } (an item's header) never fills the square.
+  const line = { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" };
+  shape("rect", { x: "3", y: "4", width: "18", height: "16", rx: "3", ...line });
+  shape("path", { d: "M7.5 9.5 10 12l-2.5 2.5M12 15h4.5", ...line });
+  return svg;
+}
+
+function termOf(doc, command, where) {
+  const box = doc.createElement("div");
+  box.className = "nk-term";
+  const bar = doc.createElement("div");
+  bar.className = "nk-term-bar";
+  for (let dot = 0; dot < 3; dot += 1) {
+    bar.append(doc.createElement("i"));
+  }
+  const place = doc.createElement("span");
+  place.className = "nk-term-where";
+  place.textContent = where;
+  bar.append(place);
+  const pre = doc.createElement("pre");
+  tokensOf(command).forEach((line, at) => {
+    if (at) {
+      pre.append("\n");
+    }
+    for (const [kind, part] of line) {
+      if (kind === "plain") {
+        pre.append(part);
+      } else {
+        const span = doc.createElement("span");
+        span.className = `nk-term-${kind}`;
+        span.textContent = part;
+        pre.append(span);
+      }
+    }
+  });
+  box.append(bar, pre);
+  return { box, bar, pre };
+}
+
+// The "CLI command" modal for a command, opened from anchor. words: COMMAND_WORDS's, in the screen's language. Resolves
+// once it closes.
+export function commandModal(anchor, command, words = {}) {
+  const doc = anchor.ownerDocument;
+  const said = { ...COMMAND_WORDS, ...words };
+  const typed = typeof command === "string" ? command.trim() : "";
+  // Copied's way back to Copy: cleared once the modal closes, so it never writes into a box that is gone.
+  let timer = null;
+  const shown = modal(anchor, (box, close) => {
+    box.className = "nk-cli";
+    box.dataset.leave = "150";
+    box.setAttribute("role", "dialog");
+    const id = `nk-cli-${Date.now().toString(36)}`;
+    box.setAttribute("aria-labelledby", `${id}-title`);
+    box.setAttribute("aria-describedby", `${id}-hint`);
+    const handle = doc.createElement("div");
+    handle.className = "nk-cli-handle";
+    handle.setAttribute("aria-hidden", "true");
+    const head = doc.createElement("header");
+    head.className = "nk-cli-head";
+    const title = doc.createElement("h2");
+    title.className = "nk-cli-title";
+    title.id = `${id}-title`;
+    title.textContent = said.title;
+    const hint = doc.createElement("p");
+    hint.className = "nk-cli-hint";
+    hint.id = `${id}-hint`;
+    hint.textContent = readsOnly(typed) ? said.shows : said.runs;
+    head.append(title, hint);
+    const body = doc.createElement("div");
+    body.className = "nk-cli-body";
+    const term = termOf(doc, typed, "~");
+    term.pre.tabIndex = 0;
+    term.pre.setAttribute("aria-label", said.command);
+    body.append(term.box);
+    const foot = doc.createElement("footer");
+    foot.className = "nk-cli-actions";
+    const shut = actionButton(doc, said.close, "close", "outlined");
+    const copy = actionButton(doc, "", "copy", "filled");
+    const word = doc.createElement("span");
+    word.textContent = said.copy;
+    copy.append(icon(doc, "copy"), word);
+    const status = doc.createElement("span");
+    status.className = "nk-cli-said";
+    status.setAttribute("role", "status");
+    foot.append(shut, copy, status);
+    box.append(handle, head, body, foot);
+    const say = (words, done) => {
+      word.textContent = words;
+      status.textContent = words;
+      copy.toggleAttribute("data-done", done);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        word.textContent = said.copy;
+        status.textContent = "";
+        copy.removeAttribute("data-done");
+      }, COPIED_MS);
+    };
+    // A clipboard that refuses: the command is selected for a copy by hand, and the button says so, never "Copied".
+    const refused = () => {
+      const range = doc.createRange();
+      range.selectNodeContents(term.pre);
+      const chosen = doc.defaultView.getSelection();
+      chosen.removeAllRanges();
+      chosen.addRange(range);
+      say(said.selected, false);
+    };
+    copy.addEventListener("click", () => {
+      const board = doc.defaultView.navigator.clipboard;
+      if (!board) {
+        refused();
+        return;
+      }
+      board.writeText(typed).then(() => say(said.copied, true), refused);
+    });
+    shut.addEventListener("click", () => close(false));
+    doc.defaultView.requestAnimationFrame(() => box.setAttribute("data-in", ""));
+    return copy;
+  });
+  return shown.then((answer) => {
+    clearTimeout(timer);
+    return answer;
+  });
+}
+
+// The button that opens it: labelled in a form, the glyph alone (compact) in an item's header. command: the text, or a
+// function that answers it when the button is pressed (a form's command follows its fields).
+export function commandButton(doc, command, { compact = false, words = {} } = {}) {
+  const said = { ...COMMAND_WORDS, ...words };
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = compact ? "nk-icon-action nk-cli-button" : "nk-cli-button";
+  button.dataset.act = "cli";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.title = said.show;
+  button.append(cliGlyph(doc));
+  if (compact) {
+    button.setAttribute("aria-label", said.show);
+  } else {
+    const label = doc.createElement("span");
+    label.textContent = said.show;
+    button.append(label);
+  }
+  button.addEventListener("click", () => {
+    commandModal(button, typeof command === "function" ? command() : command, said);
+  });
+  return button;
+}
+
+// The modals open now, the last on top: a modal opened from another (the CLI command over a form, #3295, the context
+// panel's multi mode over a sheet, #3296) takes Escape and Tab while it is open, and the one under it gets them back
+// once it closes.
+const modals = [];
+
+// A modal <dialog> in the anchor's root: the rest of the page out of reach, and Tab going round inside it. Escape is its
+// own (a Split behind it keeps its whole width), a click on the scrim closes it, and on closing the focus
+// goes back to the anchor. Resolves with what close was given. Exported for a screen's own large dialog (Environments'
+// New environment, #3201): build(box, close) fills the <dialog> and returns what takes the focus first. A box with
+// data-leave (a number of ms) stays that long after it closes, without data-in, for its way out (none under reduced motion).
+export function modal(anchor, build) {
+  const doc = anchor.ownerDocument;
+  const root = anchor.getRootNode();
+  const host = root.nodeType === 11 ? root : doc.body;
+  const box = doc.createElement("dialog");
+  return new Promise((resolve) => {
+    let open = true;
+    let gone = null;
+    const close = (answer) => {
+      if (!open) {
+        return;
+      }
+      open = false;
+      if (gone) {
+        gone.disconnect();
+      }
+      // The box keeps its place on modals and its keys until it is gone: during its way out an Escape or a Tab is
+      // swallowed, never given to what is under it (#3295).
+      const finish = () => {
+        const at = modals.indexOf(box);
+        if (at >= 0) {
+          modals.splice(at, 1);
+        }
+        doc.removeEventListener("keydown", keys, true);
+        if (box.open) {
+          box.close();
+        }
+        box.remove();
+        if (anchor.isConnected) {
+          anchor.focus();
+        }
+      };
+      // Its way out: the box stays modal while it leaves, and the focus goes back once it is gone.
+      const leave = Number(box.dataset.leave) || 0;
+      const still = doc.defaultView.matchMedia && doc.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (leave && !still && box.isConnected) {
+        box.removeAttribute("data-in");
+        box.inert = true;
+        setTimeout(finish, leave);
+      } else {
+        finish();
+      }
+      resolve(answer);
+    };
+    const first = build(box, close);
+    // On the document, in capture: Escape and Tab are the modal's even when the focus fell to the page (a click on its
+    // text, Safari's click that focuses no button), and a Split behind it never sees the Escape.
+    const keys = (event) => {
+      if (modals[modals.length - 1] !== box) {
+        return;
+      }
+      if (!open) {
+        if (event.key === "Escape" || event.key === "Tab") {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close(false);
+      } else if (event.key === "Tab") {
+        // The browser would let Tab leave a modal for its own bar: the focus goes round inside it.
+        const stops = [...box.querySelectorAll("button, input, select, textarea, summary, [href], [tabindex]:not([tabindex='-1'])")].filter((each) => !each.disabled && each.getClientRects().length);
+        const at = stops.indexOf(root.activeElement || doc.activeElement);
+        const last = stops.length - 1;
+        if (stops.length && (event.shiftKey ? at <= 0 : at === last || at < 0)) {
+          event.preventDefault();
+          stops[event.shiftKey ? last : 0].focus();
+        }
+      }
+    };
+    doc.addEventListener("keydown", keys, true);
+    box.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      close(false);
+    });
+    // The scrim: a press and its release both outside the box (a drag that selects text and ends outside closes nothing).
+    const outside = (event) => {
+      const at = box.getBoundingClientRect();
+      return event.target === box && (event.clientX < at.left || event.clientX > at.right || event.clientY < at.top || event.clientY > at.bottom);
+    };
+    let pressed = false;
+    box.addEventListener("mousedown", (event) => {
+      pressed = outside(event);
+    });
+    box.addEventListener("click", (event) => {
+      if (pressed && outside(event)) {
+        close(false);
+      }
+      pressed = false;
+    });
+    host.append(box);
+    // A screen that draws itself again takes the box away: the promise answers no rather than never.
+    gone = new doc.defaultView.MutationObserver(() => {
+      if (!box.isConnected) {
+        close(false);
+      }
+    });
+    gone.observe(host, { childList: true, subtree: true });
+    modals.push(box);
+    box.showModal();
+    if (first) {
+      first.focus();
+    }
+  });
+}
+
+function actionButton(doc, label, act, variant, tone) {
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = "nk-button";
+  button.dataset.act = act;
+  button.dataset.variant = variant;
+  if (tone) {
+    button.dataset.tone = tone;
+  }
+  button.textContent = label;
+  return button;
+}
+
+// The delete confirmation (.nk-dialog): an icon, "Delete <name>?", what goes with it, the command it runs, and Cancel
+// beside a red button that repeats the verb. Cancel holds the focus first, so Enter never deletes by accident. Resolves
+// true when confirmed, false otherwise.
+export function confirm(anchor, spec) {
+  const said = confirmOf(spec);
+  const doc = anchor.ownerDocument;
+  return modal(anchor, (box, close) => {
+    box.className = "nk-dialog";
+    box.setAttribute("role", "alertdialog");
+    const title = doc.createElement("h2");
+    title.className = "nk-dialog-title";
+    title.id = `nk-dialog-${Date.now().toString(36)}`;
+    title.textContent = said.title;
+    box.setAttribute("aria-labelledby", title.id);
+    const mark = doc.createElement("span");
+    mark.className = "nk-dialog-icon";
+    mark.append(icon(doc, "delete"));
+    box.append(mark, title);
+    for (const line of said.lines) {
+      const p = doc.createElement("p");
+      p.className = "nk-dialog-text";
+      p.textContent = line;
+      box.append(p);
+    }
+    if (said.command) {
+      box.append(terminal(doc, said.command));
+    }
+    // The name to type: the button sleeps until it is exact, and Enter in the field confirms then.
+    let typed = null;
+    if (said.typeName) {
+      const named = field(doc, { name: "confirm-name", label: said.typeLabel });
+      typed = named.querySelector("input");
+      typed.dataset.act = "name";
+      typed.autocomplete = "off";
+      typed.spellcheck = false;
+      box.append(named);
+    }
+    const actions = doc.createElement("div");
+    actions.className = "nk-dialog-actions";
+    const cancel = actionButton(doc, "Cancel", "cancel", "text");
+    cancel.className = "nk-button cancel";
+    const ok = actionButton(doc, said.button, "ok", "filled", "error");
+    actions.append(cancel, ok);
+    box.append(actions);
+    cancel.addEventListener("click", () => close(false));
+    ok.addEventListener("click", () => close(true));
+    if (typed) {
+      const right = () => typed.value.trim() === said.typeName;
+      ok.disabled = true;
+      typed.addEventListener("input", () => {
+        ok.disabled = !right();
+      });
+      typed.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && right()) {
+          event.preventDefault();
+          close(true);
+        }
+      });
+      return typed;
+    }
+    return cancel;
+  });
+}
+
+let fields = 0;
+
+// A field of the kit (.nk-field, #3200): its label (a red asterisk after it when required), the input, a line of help or
+// why an optional one may stay empty, and its message when refused. A read-only field is drawn as one: transparent, with
+// a dashed border. Returns the label element; its input is inside.
+export function field(doc, { name, label, value = "", required = false, readonly = false, help = "", optional = "", placeholder = "" } = {}) {
+  const box = doc.createElement("label");
+  box.className = "nk-field";
+  box.toggleAttribute("data-required", Boolean(required));
+  const words = doc.createElement("span");
+  words.className = "nk-field-label";
+  words.textContent = text(label, LABEL_MOST);
+  box.append(words);
+  if (optional) {
+    const why = doc.createElement("span");
+    why.className = "nk-field-optional";
+    why.textContent = text(optional, LINE_MOST);
+    box.append(why);
+  }
+  const input = doc.createElement("input");
+  input.className = "nk-field-input";
+  input.name = name || "";
+  input.value = value;
+  input.readOnly = Boolean(readonly);
+  input.required = Boolean(required);
+  if (placeholder) {
+    input.placeholder = placeholder;
+  }
+  fields += 1;
+  const id = `nk-field-${fields}`;
+  const error = doc.createElement("span");
+  error.className = "nk-field-error";
+  error.id = `${id}-error`;
+  error.hidden = true;
+  const described = [error.id];
+  box.append(input);
+  if (help) {
+    const line = doc.createElement("span");
+    line.className = "nk-field-help";
+    line.id = `${id}-help`;
+    line.textContent = text(help, LINE_MOST);
+    box.append(line);
+    described.unshift(line.id);
+  }
+  box.append(error);
+  input.setAttribute("aria-describedby", described.join(" "));
+  // Typed again, a refused field is mended at once.
+  input.addEventListener("input", () => {
+    if (box.hasAttribute("data-invalid") && input.value.trim()) {
+      mark(box, "");
+    }
+  });
+  return box;
+}
+
+function mark(box, message) {
+  const input = box.querySelector(".nk-field-input");
+  const error = box.querySelector(".nk-field-error");
+  box.toggleAttribute("data-invalid", Boolean(message));
+  input.setAttribute("aria-invalid", String(Boolean(message)));
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+// The one "* required" legend of a sheet or a step.
+export function legend(doc) {
+  const line = doc.createElement("p");
+  line.className = "nk-field-legend";
+  const star = doc.createElement("span");
+  star.className = "nk-field-star";
+  star.textContent = "*";
+  line.append(star, " required");
+  return line;
+}
+
+// Whether every required field of root is filled: each empty one is marked with its message, and the focus goes to the
+// first. A sheet's save returns it, so Save refuses.
+export function checked(root) {
+  const empty = [...root.querySelectorAll(".nk-field[data-required]")].filter((box) => !box.querySelector(".nk-field-input").value.trim());
+  for (const box of root.querySelectorAll(".nk-field[data-required]")) {
+    mark(box, empty.includes(box) ? `${box.querySelector(".nk-field-label").textContent} is required.` : "");
+  }
+  if (empty.length) {
+    empty[0].querySelector(".nk-field-input").focus();
+  }
+  return empty.length === 0;
+}
+
+// A side sheet (.nk-sheet) for a change to the item: its title and a close, the screen's body (its fields), the command
+// it runs under "Runs" (a function of the body, drawn again on every input), and Cancel beside the verb. save(), when
+// given, may return false to keep the sheet open (a required field is empty). On a desktop it slides in at the right; on
+// a phone it takes the whole window. Resolves true once saved, false when closed.
+export function sheet(anchor, { title, body, verb = "Save", command, save } = {}) {
+  const doc = anchor.ownerDocument;
+  const name = text(title, NAME_MOST);
+  return modal(anchor, (box, close) => {
+    box.className = "nk-sheet";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", name);
+    const head = doc.createElement("header");
+    head.className = "nk-sheet-head";
+    const heading = doc.createElement("h2");
+    heading.className = "nk-sheet-title";
+    heading.textContent = name;
+    const shut = doc.createElement("button");
+    shut.type = "button";
+    shut.className = "nk-icon-action";
+    shut.dataset.act = "close";
+    shut.setAttribute("aria-label", "Close");
+    shut.append(icon(doc, "close"));
+    head.append(heading, shut);
+    const content = doc.createElement("div");
+    content.className = "nk-sheet-body";
+    if (body) {
+      content.append(body);
+    }
+    const runs = doc.createElement("div");
+    runs.className = "nk-sheet-runs";
+    let shown = null;
+    const drawn = () => {
+      const typed = typeof command === "function" ? command(body) : command;
+      if (typed === shown) {
+        return;
+      }
+      shown = typed;
+      if (typeof typed === "string" && typed.trim()) {
+        const label = doc.createElement("span");
+        label.textContent = "Runs";
+        runs.replaceChildren(label, terminal(doc, typed));
+      } else {
+        runs.replaceChildren();
+      }
+    };
+    drawn();
+    content.append(runs);
+    box.addEventListener("input", drawn);
+    box.addEventListener("change", drawn);
+    const actions = doc.createElement("footer");
+    actions.className = "nk-sheet-actions";
+    const cancel = actionButton(doc, "Cancel", "cancel", "text");
+    const ok = actionButton(doc, text(verb, LABEL_MOST) || "Save", "ok", "filled");
+    actions.append(cancel, ok);
+    box.append(head, content, actions);
+    shut.addEventListener("click", () => close(false));
+    cancel.addEventListener("click", () => close(false));
+    ok.addEventListener("click", () => {
+      if (!save || save(body) !== false) {
+        close(true);
+      }
+    });
+    return content.querySelector("input:not([readonly]), select, textarea") || shut;
+  });
+}
+
+// The snackbar shown now, at most one in a document: a new one replaces it, which then resolves null.
+let snacked = null;
+let snackBar = null;
+
+// Material 3: a snackbar sits above the FAB, which rises while it shows (#3253), only when the two would meet. Checked
+// when the snackbar shows and when a FAB appears under one (a delete that goes back to the list, where the FAB is).
+export function snackRoom(doc) {
+  const fab = doc.querySelector(".nk-fab-menu:not([hidden])");
+  const bar = snackBar && snackBar.isConnected ? snackBar : null;
+  if (bar && fab && fab.getBoundingClientRect().left < bar.getBoundingClientRect().right) {
+    doc.documentElement.style.setProperty("--nk-snack-room", `${bar.offsetHeight + 8}px`);
+  } else {
+    doc.documentElement.style.removeProperty("--nk-snack-room");
+  }
+}
+
+// The snackbar (.nk-snack): one line that says what was done in the action's own verb (doneText), an optional action
+// (Undo) and a close, above the status bar. It goes by itself after timeout ms. Resolves with the action's label when
+// it is picked, null otherwise.
+export function snack(anchor, words, { action, timeout = 5000 } = {}) {
+  if (snacked) {
+    snacked(null);
+  }
+  const doc = anchor.ownerDocument;
+  const root = anchor.getRootNode();
+  const host = root.nodeType === 11 ? root : doc.body;
+  const bar = doc.createElement("div");
+  bar.className = "nk-snack";
+  bar.setAttribute("role", "status");
+  const line = doc.createElement("span");
+  line.className = "nk-snack-text";
+  bar.append(line);
+  const label = text(action, LABEL_MOST);
+  let undo = null;
+  if (label) {
+    undo = doc.createElement("button");
+    undo.type = "button";
+    undo.className = "nk-snack-action";
+    undo.dataset.act = "action";
+    undo.textContent = label;
+    bar.append(undo);
+  }
+  const shut = doc.createElement("button");
+  shut.type = "button";
+  shut.className = "nk-snack-close";
+  shut.dataset.act = "close";
+  shut.setAttribute("aria-label", "Dismiss");
+  shut.append(icon(doc, "close"));
+  bar.append(shut);
+  return new Promise((resolve) => {
+    let timer = null;
+    const done = (answer) => {
+      if (snacked !== done) {
+        return;
+      }
+      snacked = null;
+      snackBar = null;
+      clearTimeout(timer);
+      doc.documentElement.style.removeProperty("--nk-snack-room");
+      const held = bar.contains(root.activeElement || doc.activeElement);
+      bar.remove();
+      if (held && anchor.isConnected) {
+        anchor.focus();
+      }
+      resolve(answer);
+    };
+    snacked = done;
+    if (undo) {
+      undo.addEventListener("click", () => done(label));
+    }
+    shut.addEventListener("click", () => done(null));
+    // It waits while pointed at or focused, and goes after the whole timeout once left.
+    const wait = () => clearTimeout(timer);
+    const go = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => done(null), timeout);
+    };
+    bar.addEventListener("pointerenter", wait);
+    bar.addEventListener("pointerleave", go);
+    bar.addEventListener("focusin", wait);
+    bar.addEventListener("focusout", go);
+    host.append(bar);
+    snackBar = bar;
+    snackRoom(doc);
+    doc.defaultView.requestAnimationFrame(() => {
+      line.textContent = text(words, LINE_MOST);
+    });
+    go();
+  });
+}

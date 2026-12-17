@@ -1,0 +1,591 @@
+/* The public follow page (#1697, #1760): the deck engine's own look (deck.css) does the rest; this file only places the
+   loading or reconnecting mark and the projector's full-screen button over it. No inline style anywhere: the look changes
+   by classes on <body>. */
+.status {
+  position: fixed;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  z-index: 20;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #f5f5f5;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.status:empty {
+  display: none;
+}
+
+.full {
+  position: fixed;
+  right: 12px;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #f5f5f5;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.full[hidden] {
+  display: none;
+}
+
+/* The questions (#1709): at the end of the talk's time, a mark at the bottom, big enough to read on the wall. */
+.questions {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 20;
+  margin: 0;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #f5f5f5;
+  font: 600 clamp(18px, 3vw, 40px)/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.questions[hidden] {
+  display: none;
+}
+
+/* The projector's QR code (#1715): a card at the right edge with a QR code of min(35vh, 30vw), big enough to scan from the
+   back of a room, and the short code under it in proportion, on the title slide and at the turn to the questions. While
+   it shows (`sharing` on <body>), the slide's column moves left by the card's width, so the card never covers its text.
+   White under the code in both themes, as scanners need. */
+:root {
+  --share-qr: min(35vh, 30vw);
+  --share-gap: 1.5vw;
+}
+
+.share {
+  position: fixed;
+  right: var(--share-gap);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  box-sizing: border-box;
+  width: calc(var(--share-qr) + 24px);
+  margin: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  text-align: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.share[hidden] {
+  display: none;
+}
+
+body.sharing .slide {
+  margin-right: calc(var(--share-qr) + 24px + 2 * var(--share-gap));
+}
+
+.share-qr {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.share-text {
+  margin: 0 0 4px;
+  font-size: calc(var(--share-qr) * 0.075);
+  line-height: 1.3;
+}
+
+/* A reference shown to the room (#1875): its address in place of the short code, small and wrapped, never cut. */
+.share.ref .share-code {
+  font-size: calc(var(--share-qr) * 0.065);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  font-variant-numeric: normal;
+}
+
+.share-code {
+  margin: 4px 0 0;
+  font-size: calc(var(--share-qr) * 0.22);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+/* The question (#1716): a phone's box at the bottom at the questions' turn; the questions' mark moves to the top then, so
+   neither covers the other. Sized for 340 to 412 px, in both languages. */
+body.asking:not(.projector) .questions {
+  top: 44px;
+  bottom: auto;
+  font-size: 16px;
+}
+
+.ask {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 21;
+  box-sizing: border-box;
+  width: min(100%, 560px);
+  margin: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  background: #141418;
+  color: #f5f5f5;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.ask[hidden] {
+  display: none;
+}
+
+.ask-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.ask-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  resize: none;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  /* 16px at least, or a phone zooms the page when the box takes the focus. */
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.ask-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* What happened (#2770): a line of its own above the count and Send, on whole lines at 340 px, never squeezed beside them. */
+.ask-status {
+  flex: 1 1 100%;
+  order: -1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ask-status:empty {
+  display: none;
+}
+
+.ask-count {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.ask-count.over {
+  color: #ffb4a9;
+  opacity: 1;
+}
+
+.ask-send {
+  flex: none;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #f5f5f5;
+  color: #141418;
+  font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+}
+
+.ask-send:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* The feedback (#1717): the question box's sheet with a row of five ratings, each a big touch target (at least 48 px), that
+   share the row and shrink from 412 down to 340 px. */
+.rate-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rate-star {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: 600 20px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-star.chosen {
+  border-color: #f5f5f5;
+  background: #f5f5f5;
+  color: #141418;
+}
+
+/* Once sent, the rating may be put away (#1907): Done folds the sheet to one line of thanks, under the pace buttons' row
+   (at most 60 px of the 64 they leave), and a tap on it opens the sheet again to change the answer. */
+.rate-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rate-head .ask-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.rate-done {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+}
+
+.rate-done[hidden],
+.rate-again[hidden],
+.rate.folded > :not(.rate-again) {
+  display: none;
+}
+
+.rate.folded {
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+.rate-again {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: 14px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+}
+
+/* Question slides (#1722): while a poll is open a phone taps an option on the slide itself (each one at least 44 px high,
+   from the engine); the chosen one is outlined. The sheet below says what happened, one line for a tap; for a text poll it
+   holds the box. It sits above the question box, and the projector never shows it. */
+.poll.poll-answering li[data-option] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.poll li[data-option].chosen {
+  border-color: var(--hl);
+  box-shadow: inset 0 0 0 2px var(--hl);
+}
+
+.poll-box {
+  z-index: 22;
+}
+
+.poll-box.tap .ask-label,
+.poll-box.tap .ask-text,
+.poll-box.tap .ask-count,
+.poll-box.tap .ask-send {
+  display: none;
+}
+
+.poll-box.tap .ask-row {
+  margin-top: 0;
+  min-height: 24px;
+}
+
+body.projector .poll-box {
+  display: none;
+}
+
+/* The room's pace thermometer (#1723): a phone's two buttons in a row of their own above the engine's bottom bar, each half the
+   row and 44 px high; the tapped one is marked until its tap fades. While it shows, follow.js marks <body> `pacing` and the
+   slide's stage and its source line end one row (`--pace-row`) above the engine's own places (deck.css: 118 and 52 px, 144 and
+   78 px with the talk's clock on a narrow screen), so nothing of the slide is under the buttons (#2770); off, ended or on the
+   projector the stage takes the height back. The engine's style stays the renderer's, byte for byte. Never on the projector.
+   Sized for 340 to 412 px, in both languages: the labels wrap rather than push the row wider. */
+body.pacing {
+  --pace-row: 60px;
+}
+
+body.pacing .slide {
+  padding-bottom: calc(118px + var(--pace-row));
+}
+
+body.pacing .src {
+  bottom: calc(52px + var(--pace-row) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 900px) {
+  html.timed body.pacing .slide {
+    padding-bottom: calc(144px + var(--pace-row));
+  }
+
+  html.timed body.pacing .src {
+    bottom: calc(78px + var(--pace-row) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.thermometer {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  max-width: 536px;
+  margin: 0 auto;
+}
+
+@media (max-width: 900px) {
+  html.timed .thermometer {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.thermometer[hidden],
+body.projector .thermometer {
+  display: none;
+}
+
+.thermometer-vote {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #f5f5f5;
+  font: 600 15px/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.thermometer-vote.chosen {
+  border-color: #f5f5f5;
+  background: #f5f5f5;
+  color: #111;
+}
+
+/* The room's word cloud (#2790): while the speaker publishes it, a phone's panel over the slide (above the engine's bar, under
+   the pace buttons and the sheets), words sized w1 to w5 by their count, and under them how many the speaker removed. Done puts
+   it away and the cloud icon beside the rating's folded line opens it again. The projector's layer is the whole screen in the
+   deck's own colors (the biggest words brightest), with the QR code and the follow link at the bottom; `cloud-asked` on <body>
+   is what shows it, and the share card steps aside, as the layer carries its own invitation. Tokens only, no color of its own. */
+.cloud {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 140px;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+}
+
+.cloud[hidden] {
+  display: none;
+}
+
+.cloud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cloud-title {
+  margin: 0;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.cloud-close {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+}
+
+.cloud-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 16px 0;
+  list-style: none;
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.cloud-words .w1 { font-size: 16px; color: var(--faint); }
+.cloud-words .w2 { font-size: 22px; color: var(--muted); }
+.cloud-words .w3 { font-size: 30px; color: var(--sub); }
+.cloud-words .w4 { font-size: 40px; font-weight: 600; color: var(--text); }
+.cloud-words .w5 { font-size: 52px; font-weight: 700; color: var(--hl); }
+
+.cloud-removed {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.cloud-removed:empty {
+  display: none;
+}
+
+.cloud-invite {
+  display: none;
+}
+
+.cloud-open {
+  position: fixed;
+  right: max(12px, calc(50% - 268px));
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  z-index: 23;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cloud-open svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.cloud-open[hidden],
+body.sheet-open .cloud-open,
+body.projector .cloud-open {
+  display: none;
+}
+
+/* Beside the rating's folded line, on its row. */
+body.sheet-folded .cloud-open {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+body.sheet-folded .rate-again {
+  padding-right: 56px;
+}
+
+body.pacing:not(.sheet-folded) .cloud-open {
+  bottom: calc(60px + var(--pace-row) + env(safe-area-inset-bottom, 0px));
+}
+
+body.projector .cloud {
+  z-index: 25;
+  padding: 3vh 4vw 3vh;
+  display: none;
+}
+
+body.projector.cloud-asked .cloud {
+  display: flex;
+}
+
+body.projector.cloud-asked .share {
+  display: none;
+}
+
+body.projector.cloud-asked.sharing .slide {
+  margin-right: 0;
+}
+
+body.projector .cloud-head {
+  display: none;
+}
+
+body.projector .cloud-words {
+  gap: 1vh 2.5vw;
+}
+
+body.projector .cloud-words .w1 { font-size: 4vh; }
+body.projector .cloud-words .w2 { font-size: 6vh; }
+body.projector .cloud-words .w3 { font-size: 9vh; }
+body.projector .cloud-words .w4 { font-size: 13vh; }
+body.projector .cloud-words .w5 { font-size: 18vh; }
+
+body.projector .cloud-removed {
+  font-size: 3vh;
+}
+
+body.projector .cloud-invite {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2vw;
+  padding-top: 2vh;
+}
+
+/* The image is white with its own quiet zone (follow-qr.js), in both themes, as scanners need. */
+.cloud-qr {
+  width: 14vh;
+  height: 14vh;
+}
+
+.cloud-link {
+  margin: 0;
+  font-size: 3.4vh;
+  color: var(--text);
+}

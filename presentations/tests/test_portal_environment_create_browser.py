@@ -149,6 +149,28 @@ def test_two_projects_from_the_wizard_send_what_the_cli_would(still_page):
   assert puts(found)[-1] == (f"{ENV}/payments-vcluster-1", {"spec": {"serves": [{"kind": "Project", "id": PAY}, {"kind": "Project", "id": CHECKOUT}], "expires": "4h"}, "mustNotExist": True})
 
 
+def test_create_in_flight_is_busy_a_second_click_sends_nothing_and_a_refusal_brings_it_back(still_page):
+  """#3397: Create is disabled with aria-busy while its slow PUT runs, a second click sends nothing, and after a refusal
+  it is enabled again with the API's words."""
+  page, dialog, found = opened_wizard(still_page)
+  expect = still_page[1]
+  path = f"{ENV}/payments-vcluster-1"
+  found.answers[("PUT", path)] = (409, {"error": {"code": "Conflict", "message": "environments/payments-vcluster-1: exists. Nothing was changed."}})
+  release = found.hold("PUT", path)
+  for _ in range(4):
+    next_button(dialog).click()
+  expect(next_button(dialog)).to_have_text("Create")
+  next_button(dialog).click()
+  expect(next_button(dialog)).to_have_attribute("aria-busy", "true")
+  expect(next_button(dialog)).to_be_disabled()
+  next_button(dialog).click(force=True)
+  release.set()
+  expect(dialog.locator(".env-wiz-error")).to_contain_text("exists")
+  expect(next_button(dialog)).not_to_have_attribute("aria-busy", "true")
+  expect(next_button(dialog)).to_be_enabled()
+  assert [at for at, _ in puts(found)] == [path]
+
+
 def test_select_with_sub_projects_ticks_a_project_and_those_under_it(still_page):
   page, dialog, _ = opened_wizard(still_page)
   expect = still_page[1]
