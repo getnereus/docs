@@ -8246,7 +8246,7 @@
 </ul>
 <h2 id="anti-goals">Anti-goals<a class="headerlink" href="#anti-goals" title="Permanent link">&para;</a></h2>
 <ul>
-<li>An e-mail in a command's output, a path, a log line or an event (the personal-data pillar, #1679). A person is a <code>User</code> or a team. The one exception is an invitation's optional <code>--email</code> (#3122): typed once, kept in the Invitation's spec alone, shown masked.</li>
+<li>An e-mail in a command's output, a path, a log line or an event (the personal-data pillar, #1679). A person is a <code>User</code> or a team. The one exception is an invitation's optional <code>--email</code> (#3122): typed once, kept in the Invitation's spec alone, shown whole to who may read the invitation (#3401, until a real protection exists).</li>
 <li>A second list of members: no Keycloak group, no per-person binding as the way in.</li>
 <li>A portal screen with logic the CLI does not reach: every step is an API route, and MCP reaches it (ADR 0029).</li>
 </ul>
@@ -8330,7 +8330,7 @@
 <tr>
 <td><code>--email &lt;e-mail&gt;</code></td>
 <td>none</td>
-<td>The one person it is for (#3122): only a sign-in of this verified e-mail accepts it, and with <code>googleSignup=invite</code> the keycloak Nereid lets it sign in with Google while the invitation is pending. Kept in <code>spec.email</code> alone, in lower case; the CLI and the API show it masked (<code>d***@example.com</code>), never whole; the link, the list, a refusal and the logs never carry it.</td>
+<td>The one person it is for (#3122): only a sign-in of this verified e-mail accepts it, and with <code>googleSignup=invite</code> the keycloak Nereid lets it sign in with Google while the invitation is pending. Kept in <code>spec.email</code> alone, in lower case; the CLI and the API show it whole to who may read the invitation (#3401, the owner's decision of 2026-12-17, until a real protection exists); the link, the CLI's list, a refusal and the logs never carry it.</td>
 </tr>
 <tr>
 <td><code>--invitation-expires &lt;duration&gt;</code></td>

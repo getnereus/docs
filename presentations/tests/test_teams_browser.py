@@ -111,6 +111,9 @@ def test_the_teams_the_context_reaches_the_admin_team_first_with_its_chip(still_
     expect(page.locator("#teams-name")).to_have_text("administrators")
     expect(page.locator('#teams-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
     expect(page.locator(".teams-admin-line")).to_have_text("Members of this team are administrators of example. Admin access")
+    # The owner's row names its kind (#3403): an Organization's team says Organization, never Project.
+    expect(page.locator("#teams-facts dt").nth(2)).to_have_text("Organization")
+    expect(page.locator("#teams-facts dd").nth(2)).to_have_text("example")
     # The command behind the item header's terminal glyph (#3295), in the "CLI command" modal; Escape gives the focus back.
     expect(page.locator("#teams-main .nk-term")).to_have_count(0)
     glyph = page.locator('#teams-one [data-act="cli"]')
@@ -127,6 +130,12 @@ def test_the_teams_the_context_reaches_the_admin_team_first_with_its_chip(still_
   baseline.assert_no_overflow(page)
   still(page)
   baseline.matches(page, name("list", size, scheme))
+  if size == DESK:
+    # A Project's team says Project, with the Project's name (#3403).
+    page.locator(f'#teams-rows [data-id="{PAYMENTS}"]').click()
+    expect(page.locator("#teams-name")).to_have_text("payments")
+    expect(page.locator("#teams-facts dt").nth(2)).to_have_text("Project")
+    expect(page.locator("#teams-facts dd").nth(2)).to_have_text("payments")
 
 
 def test_group_by_lead_puts_no_lead_last_and_the_admin_team_first_in_its_group(still_page):
@@ -173,9 +182,12 @@ def test_open_makes_the_team_s_tabs_and_back_returns_to_the_tab_the_item_and_the
     # On a phone the arrow gives the list back first, then leaves the team.
     page.locator("#app-back").click()
     expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
+  expect(page.locator("#shell-fab-label")).to_have_text("Add")
   page.locator('#reef-tabs [data-own="access"]').click()
   expect(page.locator('#teams-rows [data-kind="binding"]')).to_have_count(2)
   assert sorted(ids(page)) == ["payments-developers", "payments-leads"]
+  # Access gives the team no member (#3398): no FAB until New binding exists.
+  expect(page.locator("#shell-fab")).to_be_hidden()
   page.locator("#app-back").click()
   expect(page).to_have_url(f"{stand.url}/#/teams/teams/{PAYMENTS}")
   expect(page.locator("#teams-filter")).to_have_value("pay")
@@ -304,6 +316,11 @@ def test_invite_by_email_refuses_a_link_over_30_days_and_shows_the_link_once(sti
   expect(dialog.locator(".teams-miss")).to_contain_text("No User matches")
   ok = dialog.locator('[data-act="ok"]')
   expect(ok).to_have_text("Invite by e-mail")
+  # The sheet shows the command of the button offered, with the e-mail typed (#3400).
+  dialog.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term pre")).to_have_text(f"$ nereus invitation create --team {PAYMENTS} --email dana@example.com --invitation-expires 7d")
+  page.locator('.nk-cli [data-act="close"]').click()
+  expect(page.locator(".nk-cli")).to_have_count(0)
   ok.click()
   expect(dialog.locator('input[name="email"]')).to_have_value("dana@example.com")
   # 7d by default; no Never; a custom span over 30 days is refused.
@@ -324,15 +341,19 @@ def test_invite_by_email_refuses_a_link_over_30_days_and_shows_the_link_once(sti
   expect(page.locator(".teams-link-text")).to_have_text(link)
   assert stand.sent("POST", "/v1/authentication/invitations") == [{"spec": {"team": PAYMENTS, "email": "dana@example.com", "invitationExpires": "30d"}}]
   expect(page).to_have_url(f"{stand.url}/#/teams/open/{PAYMENTS}/invitations/inv-new4")
-  expect(page.locator("#teams")).not_to_contain_text("dana@example.com")
   assert org.TOKENS[0] not in page.url and all(org.TOKENS[0] not in at for _, at, _ in stand.requests)
 
 
-def test_resend_and_revoke_an_invitation_never_showing_its_email(still_page):
+def test_resend_and_revoke_an_invitation_named_by_the_e_mail_the_api_answers(still_page):
+  """#3401: a pending invitation names the e-mail it was sent to, as the API answers it (whole, the owner's decision of
+  2026-12-17), in its row and first in its details; one that names no e-mail keeps its id."""
   opened, expect = still_page
   stand = Stand()
   page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-7qk2m4")
   assert ids(page) == ["inv-1ab2cd", "inv-3oc4ll", "inv-7qk2m4"]
+  expect(page.locator('#teams-rows [data-id="inv-1ab2cd"] .nk-pane-row-name')).to_have_text("eli@example.com")
+  expect(page.locator('#teams-rows [data-id="inv-1ab2cd"] .nk-pane-row-meta')).to_contain_text("inv-1ab2cd")
+  expect(page.locator('#teams-rows [data-id="inv-7qk2m4"] .nk-pane-row-name')).to_have_text("inv-7qk2m4")
   expect(page.locator("#teams-note")).to_have_text("An invitation lasts 30 days at most.")
   expect(page.locator("#teams-one .nk-state")).to_have_text("Expired")
   page.locator('#teams-one [data-role="resend"]').click()
@@ -342,7 +363,8 @@ def test_resend_and_revoke_an_invitation_never_showing_its_email(still_page):
   expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation delete inv-7qk2m4")
   page.locator('.nk-dialog [data-act="ok"]').click()
   expect(page.locator('#teams-rows [data-id="inv-7qk2m4"]')).to_have_count(0)
-  expect(page.locator("#teams")).not_to_contain_text("@example.com")
+  page.locator('#teams-rows [data-id="inv-1ab2cd"]').click()
+  expect(page.locator("#teams-name")).to_have_text("eli@example.com")
 
 
 def test_the_actions_hide_on_any_other_answer_of_can_i_failing_closed(still_page):

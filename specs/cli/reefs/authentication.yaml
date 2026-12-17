@@ -496,7 +496,7 @@ slides:
           output: |-
             ✓ authentication/invitations/inv-8wd4ne created
             team:     payments (on project/acme/payments)
-            for:      d***@example.com
+            for:      dora@example.com
             link:     https://portal.example.com/v1/authentication/invitations/accept#Qm2rT...
             expires:  in 7d (2026-12-18 09:40)
             access:   lasting
@@ -533,7 +533,7 @@ slides:
 
       **The link names the portal's public host** (#3334): the API answers `acceptUrl`, the portal Mandate's `publicUrl` and the accept path, on `create` and `apply`, and the CLI prints it with the token after `#`. With no `publicUrl`, the link keeps this CLI's API address, which may open only on this machine, and a `note:` line says how to set it.
 
-      **For one person, by e-mail** (#3122): `--email` keeps the e-mail in the Invitation's spec alone, so only a sign-in of that verified e-mail accepts it, and on an instance with `googleSignup=invite` (the default) the keycloak Nereid lets that e-mail sign in with Google while the invitation is pending. Revoked or expired, the sign-in is refused again, unless the person already accepted. The output, `get` and the API show it masked (`d***@example.com`); the link, the list and the logs never carry it.
+      **For one person, by e-mail** (#3122): `--email` keeps the e-mail in the Invitation's spec alone, so only a sign-in of that verified e-mail accepts it, and on an instance with `googleSignup=invite` (the default) the keycloak Nereid lets that e-mail sign in with Google while the invitation is pending. Revoked or expired, the sign-in is refused again, unless the person already accepted. The output, `get` and the API show it whole to who may read the invitation (#3401, until a real protection exists); the link, the list and the logs never carry it.
     pt:
       topic: "invitation create"
       message: "Um convite é um link para um time, e não nomeia ninguém"
@@ -545,7 +545,7 @@ slides:
 
         **O link nomeia o host público do portal** (#3334): a API responde `acceptUrl`, o `publicUrl` do Mandate do portal e o caminho do aceite, no `create` e no `apply`, e a CLI o imprime com o token depois do `#`. Sem `publicUrl`, o link fica com o endereço da API desta CLI, que pode abrir só nesta máquina, e uma linha `note:` diz como defini-lo.
 
-        **Para uma pessoa, por e-mail** (#3122): o `--email` guarda o e-mail só no spec do Invitation, então só um login com esse e-mail verificado o aceita, e numa instância com `googleSignup=invite` (o padrão) o Nereid keycloak deixa esse e-mail entrar com Google enquanto o convite está pendente. Revogado ou expirado, o login volta a ser recusado, a menos que a pessoa já tenha aceitado. A saída, o `get` e a API o mostram mascarado (`d***@example.com`); o link, a lista e os logs nunca o levam.
+        **Para uma pessoa, por e-mail** (#3122): o `--email` guarda o e-mail só no spec do Invitation, então só um login com esse e-mail verificado o aceita, e numa instância com `googleSignup=invite` (o padrão) o Nereid keycloak deixa esse e-mail entrar com Google enquanto o convite está pendente. Revogado ou expirado, o login volta a ser recusado, a menos que a pessoa já tenha aceitado. A saída, o `get` e a API o mostram inteiro para quem pode ler o convite (#3401, até existir uma proteção real); o link, a lista e os logs nunca o levam.
 
   - name: invitation-accept
     act: invitation

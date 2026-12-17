@@ -75,7 +75,7 @@ MEMBERS = {
   CHECKOUT_TEAM: [member(CHECKOUT_TEAM, "carla", "tech-lead")],
 }
 INVITATIONS = [
-  {"metadata": {"name": "inv-1ab2cd"}, "spec": {"team": PAYMENTS, "position": "developer", "email": "e***@example.com", "expiresAt": "2026-12-19T12:00:00Z"}},
+  {"metadata": {"name": "inv-1ab2cd"}, "spec": {"team": PAYMENTS, "position": "developer", "email": "eli@example.com", "expiresAt": "2026-12-19T12:00:00Z"}},
   {"metadata": {"name": "inv-7qk2m4"}, "spec": {"team": PAYMENTS, "expiresAt": "2026-12-10T12:00:00Z"}},
   {"metadata": {"name": "inv-9xx9xx"}, "spec": {"team": PAYMENTS, "expiresAt": "2026-12-19T12:00:00Z"}, "status": {"acceptedAt": "2026-12-11T09:00:00Z"}},
   {"metadata": {"name": "inv-3oc4ll"}, "spec": {"team": ONCALL, "expiresAt": "2026-12-19T12:00:00Z"}},
