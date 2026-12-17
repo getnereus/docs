@@ -9,7 +9,7 @@ each Open leading to its own screen and back returning to the tab and item it ca
 pane under 748 px; and New Project end to end with the body the CLI sends, shown only to who may (failing closed). The
 bar's context (#3292) on the Projects screen. Screenshot baselines (#2706) at 390 x 844 and 1440 x 900: the list
 (organizations-list, light and dark, a screen on the Split), an opened Organization's Project (organizations-project,
-light) and its Teams tab (organizations-opened, light); at 1280 x 800 (#2894), the narrowest desktop, the opened
+light), its Teams tab (organizations-opened, light) and its Admin access (organizations-admins, light, and its list on a phone, organizations-admins-list, #3294); at 1280 x 800 (#2894), the narrowest desktop, the opened
 Organization and the bar's context, with the keyboard's path (light); the bar's context and its panel open, a bottom
 sheet on a phone and a popover on a desktop (light and dark). NEREUS_UPDATE_BASELINES=1 writes them again
 (docs/agent/decks.md). Skips when there is no browser. test_teams_browser.py and test_projects_browser.py reuse this
@@ -270,7 +270,7 @@ OPENED = f"#/organizations/open/{ORG}"
 def opened_on(opened, stand, size, route=OPENED, scheme="light", share=False):
   page = opened(stand, size, scheme, NOW, route)
   page.locator("#organizations:not([hidden]) #org-split:not([data-loading])").wait_for()
-  page.locator("#org-rows [data-kind]:not([data-kind=placeholder]), #org-rows .nk-pane-none, #org-admins:not([hidden])").first.wait_for(state="attached")
+  page.locator("#org-rows [data-kind]:not([data-kind=placeholder]), #org-rows .nk-pane-none").first.wait_for(state="attached")
   page.evaluate(STAND_INS, share)
   return page
 
@@ -389,11 +389,10 @@ def test_open_makes_the_organization_s_tabs_and_back_returns_to_the_list_with_it
   page.locator('#reef-tabs [data-own="environments"]').click()
   page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/environments")
   expect(page.locator("#org-rows [data-kind=environment] .nk-pane-row-name")).to_have_text(["api-dev", "checkout-dev", "org-wide", "pay-dev", "shared-qa"])
-  # Admin access: an empty state until #3294, no list.
+  # Admin access (#3294): the stand answers no holders, so one line in the list, never an empty list.
   page.locator('#reef-tabs [data-own="admins"]').click()
   page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/admin-access")
-  expect(page.locator("#org-admins")).to_be_visible()
-  expect(page.locator("#org-admins .nk-empty-title")).to_have_text("Admin access")
+  expect(page.locator("#org-rows .nk-pane-none")).to_be_visible()
   page.locator("#app-back").click()
   page.wait_for_function("(want) => window.location.hash === want", arg="#/organizations/organizations/" + ORG)
   if size == DESK:
@@ -1142,14 +1141,13 @@ def test_an_opened_organization_s_tabs_each_have_their_url_and_a_reload_keeps_it
   tabs = page.locator("#reef-tabs [data-own]")
   expect(tabs).to_have_count(4)
   expect(page.locator('#reef-tabs [data-own="projects"]')).to_have_attribute("aria-selected", "true")
-  # Admin access: an empty state until #3294, the whole width, no list.
+  # Admin access (#3294): a list as the other tabs, its line while the stand answers no holders.
   page.locator('#reef-tabs [data-own="admins"]').click()
   page.wait_for_url(f"**{OPENED}/admin-access")
-  expect(page.locator("#org-admins")).to_be_visible()
-  expect(page.locator("#org-list")).to_be_hidden()
+  expect(page.locator("#org-rows .nk-pane-none")).to_be_visible()
   # A reload keeps the tab.
   page.reload()
-  page.locator("#org-admins").wait_for()
+  page.locator("#org-rows .nk-pane-none").wait_for()
   expect(page.locator('#reef-tabs [data-own="admins"]')).to_have_attribute("aria-selected", "true")
   page.locator('#reef-tabs [data-own="projects"]').click()
   page.wait_for_url(f"**{OPENED}")
@@ -1382,3 +1380,77 @@ def test_new_project_opens_the_project_made_never_a_sub_project_of_the_same_name
   sheet.locator('[data-act="ok"]').click()
   page.wait_for_url(f"**{OPENED}/projects/prj-5c5c5c5c5c")
   expect(page.locator(f'#org-rows [data-id="prj-5c5c5c5c5c"]')).to_have_attribute("aria-current", "true")
+
+
+HOLDERS = "/v1/authorization/holders"
+HELD = {
+  "role": "administrator", "owner": {"kind": "Organization", "id": ORG, "name": "example"},
+  "items": [
+    {"user": "ana", "you": False, "sources": [{"binding": "example-administrators", "at": "node", "team": {"id": ADMINS, "name": "administrators"}, "position": None}]},
+    {"user": "carla", "you": False, "sources": [{"at": "installation"}]},
+    {"user": "dora-lima", "you": True, "sources": [{"binding": "dora-admin", "at": "node", "team": None, "position": None}]},
+  ],
+  "teams": [{"id": ADMINS, "name": "administrators"}],
+}
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_admin_access_lists_who_holds_administrator_and_what_gives_it_read_only(still_page, size):
+  """#3294: one row per person from GET /v1/authorization/holders with a round avatar, "you" on the person's own row,
+  via what; the count; the note linking the teams that give administrator (the Organization's own into its Teams tab)
+  and the line about nereus-admins; no write anywhere."""
+  opened, expect = still_page
+  stand = org_stand()
+  stand.reads[HOLDERS] = (200, HELD)
+  page = opened_on(opened, stand, size, route=f"{OPENED}/admin-access")
+  rows = page.locator("#org-rows [data-kind=admin]")
+  expect(rows).to_have_count(3)
+  for at, user in enumerate(["ana", "carla", "dora-lima"]):
+    expect(rows.nth(at)).to_have_attribute("data-id", user)
+  expect(rows.nth(2).locator(".projects-active")).to_have_text("you")
+  expect(rows.locator(".projects-active")).to_have_count(1)
+  expect(rows.nth(0).locator(".nk-pane-row-meta")).to_have_text("via team administrators")
+  expect(rows.nth(1).locator(".nk-pane-row-meta")).to_have_text("the whole installation")
+  expect(rows.nth(0).locator(".nk-pane-row-tile")).to_have_css("border-top-left-radius", "50%")
+  expect(page.locator("#org-line")).to_have_text("3 people · through 1 team")
+  note = page.locator("#org-rows .org-admins-note").first
+  expect(note).to_contain_text("To add an administrator, add them to a team that has administrator on example:")
+  expect(note.locator("a")).to_have_attribute("href", f"{OPENED}/teams/{ADMINS}")
+  expect(page.locator("#org-rows .org-admins-note").nth(1)).to_contain_text("(nereus-admins)")
+  assert any(path.startswith(f"{HOLDERS}?role=administrator&owner=organization%2F{ORG}") for method, path, _ in stand.requests if method == "GET")
+  assert not [each for each in stand.requests if each[0] != "GET" and "/v1/" in each[1] and "can-i" not in each[1]]
+  screen_fits(page)
+  if size == PHONE:
+    still(page)
+    baseline.matches(page, name("admins-list", size))
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_admin_access_opens_a_person_s_detail_listing_each_source_a_team_linking_to_it(still_page, size):
+  opened, expect = still_page
+  stand = org_stand()
+  stand.reads[HOLDERS] = (200, HELD)
+  page = opened_on(opened, stand, size, route=f"{OPENED}/admin-access")
+  # On a desktop the first person, ana, is chosen already (a click on the chosen row would close it); on a phone, a tap.
+  if size == PHONE:
+    page.locator('#org-rows [data-kind=admin][data-id="ana"]').click()
+    page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/admin-access/ana")
+  expect(page.locator("#org-name")).to_have_text("ana")
+  expect(page.locator("#org-item-line")).to_have_text("Administrator of example · via team administrators")
+  source = page.locator("#org-main .nk-list a.nk-row")
+  expect(source.locator(".nk-row-title")).to_have_text("administrators")
+  expect(source.locator(".nk-row-line")).to_have_text("binding example-administrators")
+  expect(source).to_have_attribute("href", f"{OPENED}/teams/{ADMINS}")
+  expect(page.locator("#org-main .nk-term")).to_contain_text("nereus authorization binding list --role administrator --organization example --by-user")
+  screen_fits(page)
+  still(page)
+  baseline.matches(page, name("admins", size))
+
+
+def test_admin_access_refused_says_who_sees_it_never_an_empty_list(still_page):
+  opened, expect = still_page
+  stand = org_stand()
+  stand.reads[HOLDERS] = (403, {"error": {"code": "Forbidden", "message": "authorization/holders: dora-lima may not list authorization/bindings"}})
+  page = opened_on(opened, stand, DESK, route=f"{OPENED}/admin-access")
+  expect(page.locator("#org-rows .nk-pane-none")).to_have_text("Only who may list the Organization's bindings and members sees its Admin access.")
+  expect(page.locator("#org-rows [data-kind=admin]")).to_have_count(0)
