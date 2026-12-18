@@ -12304,7 +12304,7 @@ The last run of each check and scene on the machine that built this page.
 
 ## make checks
 
-The browser tests are no part of it (#3451): `make test-integration` (the old `make deck-test`; the deck renderer and the follow page, in headless Chromium) runs when `scripts/checks/which` names it, and records `test-integration.json` itself.
+The integration level is no part of it (#3451, #3452): `make test-integration-kube` and `make test-integration-browser` (the old `make deck-test`) run when `scripts/checks/which` names them, each recording itself; `make test-integration` runs both.
 
 | Check | What it checks | Record |
 |---|---|---|

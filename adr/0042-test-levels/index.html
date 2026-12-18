@@ -8152,8 +8152,8 @@
 </tr>
 <tr>
 <td>integration</td>
-<td><code>make test-integration</code></td>
-<td>pieces work together: the screens in headless Chromium against a stubbed API; the API and its CRDs against a real kube-apiserver and etcd, with no controllers (#3452)</td>
+<td><code>make test-integration</code>, which runs its two parts: <code>make test-integration-kube</code> and <code>make test-integration-browser</code></td>
+<td>pieces work together: the CLI and its CRDs against a real kube-apiserver and etcd, with no controllers (the kube part, #3452); the screens in headless Chromium against a stubbed API (the browser part)</td>
 <td>headless Chromium; kube-apiserver and etcd</td>
 <td>8 minutes</td>
 <td>by path (<code>scripts/checks/which</code>, #3451: <code>deck-test</code> left <code>make checks</code>)</td>
@@ -8193,7 +8193,7 @@
 <p><strong>Real tools run in two modes.</strong> The full test, <code>make test-e2e-&lt;name&gt;</code>, on a throwaway cluster, only on the owner's word, typically when a tool changes. And continual read-only fitness functions in <code>k3d-nereus</code>: a red alerts and opens an issue, never blocks. Each level's time budget is itself a fitness function. Journey #3472 defines and shows them. Real tools has no time budget.</p>
 <p><strong>Names.</strong> The level names stay in English. The repository's docs and scripts once called the real-tools scenes "integration scenes" and <code>scene-core</code> "Core"; they now say "real tools" and <code>scene-core</code>, and "integration" is only the level of the table. <code>scripts/checks/checks layers</code> still calls the levels "layers".</p>
 <p><strong>The batch</strong> is <code>scripts/merge/batch</code>: origin/main plus the ready branches, tested together before the merge.</p>
-<p><strong>The old names stay as aliases while they are in use:</strong> <code>make deck-test</code> says it is now <code>make test-integration</code> and runs it; its recorded history (<code>deck-test.jsonl</code>) counts under <code>test-integration</code>, so the medians survive the rename. The aliases are removed by a closing issue once no doc, skill or session prompt names the old name.</p>
+<p><strong>The old names stay as aliases while they are in use:</strong> <code>make deck-test</code> says it is now <code>make test-integration-browser</code> and runs it; its recorded history (<code>deck-test.jsonl</code>, and <code>test-integration.jsonl</code> from before the level split in two) counts under <code>test-integration-browser</code>, so the medians survive the rename. The aliases are removed by a closing issue once no doc, skill or session prompt names the old name.</p>
 <h2 id="prior-art">Prior art<a class="headerlink" href="#prior-art" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Ham Vocke, <a href="https://martinfowler.com/articles/practical-test-pyramid.html">The Practical Test Pyramid</a> (martinfowler.com, 2018): "Push your tests as far down the test pyramid as you can"; a higher-level test that finds an error with no lower-level test failing asks for a lower-level test; pipeline stages follow speed and scope.</li>

@@ -19,7 +19,7 @@ The levels had no shared names, so a budget had nowhere to be written and a chec
 |---|---|---|---|---|---|
 | static | `make static` | the code and the docs are well formed: lint, the ratchets, the docs build | nothing | 1 minute | every pull request |
 | unit | `make test` (alias `make test-unit`) | one piece of code does what it says | no cluster, browser, network or sleep | 10 minutes | every pull request |
-| integration | `make test-integration` | pieces work together: the screens in headless Chromium against a stubbed API; the API and its CRDs against a real kube-apiserver and etcd, with no controllers (#3452) | headless Chromium; kube-apiserver and etcd | 8 minutes | by path (`scripts/checks/which`, #3451: `deck-test` left `make checks`) |
+| integration | `make test-integration`, which runs its two parts: `make test-integration-kube` and `make test-integration-browser` | pieces work together: the CLI and its CRDs against a real kube-apiserver and etcd, with no controllers (the kube part, #3452); the screens in headless Chromium against a stubbed API (the browser part) | headless Chromium; kube-apiserver and etcd | 8 minutes | by path (`scripts/checks/which`, #3451: `deck-test` left `make checks`) |
 | contract | `make test-contract` (target, #3453) | a Reef and its Nereid keep the platform's contract: conformance, and each Reef's phase with its reference Nereid; a Nereid against a fake of its tool (`make contract NEREID=`) | a k3d cluster with reference Nereids, or a fake | 10 minutes | the Reef's phases on a pull request; all of them in the batch (target, after #3453: `scene-core` splits into contract and end-to-end) |
 | end-to-end | `make test-e2e` (target, #3453) | the journeys work across the platform: `init`, `upgrade`, `images`, the gate, the presentations | a k3d cluster | 15 minutes | the batch (target, after #3453: `scene-core` splits into contract and end-to-end) |
 | real tools | `make test-e2e-<name>` (target, #3465) | a real Nereid does its work against the real tool, on a throwaway k3d cluster; the continual read-only checks run in `k3d-nereus` | a k3d cluster with the real tools | none | on the owner's word, never a pull request's gate (true since #3475) |
@@ -42,7 +42,7 @@ A path no row covers asks for `make scene-core` today, the broadest scene. After
 
 **The batch** is `scripts/merge/batch`: origin/main plus the ready branches, tested together before the merge.
 
-**The old names stay as aliases while they are in use:** `make deck-test` says it is now `make test-integration` and runs it; its recorded history (`deck-test.jsonl`) counts under `test-integration`, so the medians survive the rename. The aliases are removed by a closing issue once no doc, skill or session prompt names the old name.
+**The old names stay as aliases while they are in use:** `make deck-test` says it is now `make test-integration-browser` and runs it; its recorded history (`deck-test.jsonl`, and `test-integration.jsonl` from before the level split in two) counts under `test-integration-browser`, so the medians survive the rename. The aliases are removed by a closing issue once no doc, skill or session prompt names the old name.
 
 ## Prior art
 
