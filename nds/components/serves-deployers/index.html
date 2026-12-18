@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serves card with deployers · Nereus Design System</title>
+  <!-- The NDS's Serves card with deployers (#3444): the portal's own stylesheets and module, never a copy. Opened with
+       ?theme=light|dark it is the live card; with no theme it shows it four times: light and dark, at 390 px and on a desktop. -->
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <style>
+    body { display: block; min-height: 0; padding: 0; }
+    .nds-banner { margin: 0; padding: 8px 20px; background: var(--md-sys-color-tertiary-container, #4d3d00); color: var(--md-sys-color-on-surface, #e0e3e2); font-size: 13px; }
+    .nds-head { padding: 16px 20px 8px; }
+    .nds-head h1 { margin: 0; font: 600 22px/28px system-ui, sans-serif; }
+    .nds-head p { margin: 4px 0 0; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 14px; }
+    .nds-gallery { display: grid; gap: 16px; padding: 8px 20px 24px; }
+    .nds-gallery figure { margin: 0; }
+    .nds-gallery figcaption { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; }
+    .nds-scroll { overflow-x: auto; }
+    .nds-gallery iframe { display: block; height: 520px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-phone { width: 390px; max-width: 100%; }
+    .nds-desk { width: 1280px; }
+    .nds-demo { max-width: 420px; padding: 16px; }
+  </style>
+</head>
+<body>
+  <p class="nds-banner">Proposed: awaiting the owner's approval</p>
+  <main id="nds"></main>
+  <script type="module">
+    import { deployersView, servesCard } from "../../../controllers/nereus-portal/static/environments.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = new URLSearchParams(location.search).get("theme");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Screen · Beta · 0.1.0 · proposed by wanda on 2026-12-18"));
+
+    if (!theme) {
+      const gallery = h("div", "nds-gallery");
+      for (const [scheme, size] of [["light", "phone"], ["dark", "phone"], ["light", "desk"], ["dark", "desk"]]) {
+        const figure = h("figure");
+        const frame = h("iframe", `nds-${size}`);
+        frame.src = `?theme=${scheme}`;
+        frame.title = `${scheme}, ${size === "phone" ? "390 px" : "desktop"}`;
+        const scroll = h("div", "nds-scroll");
+        scroll.append(frame);
+        figure.append(h("figcaption", "", frame.title), scroll);
+        gallery.append(figure);
+      }
+      main.append(head, gallery);
+    } else {
+      doc.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+      const org = { kind: "Organization", id: "org-example" };
+      const project = (id, name, parent) => ({ metadata: { name: id }, spec: { name, parent: parent ? { kind: "Project", id: parent } : org } });
+      const projects = [project("prj-shop", "shop"), project("prj-cart", "cart", "prj-shop"), project("prj-web", "web"), project("prj-docs", "docs", "prj-web")];
+      const item = { metadata: { name: "shop-dev" }, spec: { owner: org, serves: ["prj-shop", "prj-cart", "prj-web", "prj-docs"].map((id) => ({ kind: "Project", id })) } };
+      const answer = [
+        { project: "prj-shop", state: "bound" }, { project: "prj-cart", state: "removed" },
+        { project: "prj-web", state: "notBound", reason: "the team web does not exist" }, { project: "prj-docs", state: "notBound", reason: "the team docs does not exist" },
+      ];
+      const card = servesCard(item, projects, true);
+      const view = deployersView(answer, projects);
+      const section = h("section", "nk-card env-serves");
+      section.id = "env-serves";
+      const top = h("div", "env-serves-head");
+      top.append(h("h3", "nk-card-title", "Serves · 4 Projects"), h("button", "nk-fold env-serves-edit", "Edit"));
+      const stuck = h("div", "env-serves-stuck");
+      stuck.append(h("p", "env-serves-stuck-title", `${view.stuck.length} Projects served cannot deploy here yet:`),
+        ...view.stuck.map((each) => h("p", "env-serves-stuck-line", `${each.path}: ${each.reason}`)), h("button", "nk-fold env-serves-bind", "Bind again"));
+      const rows = h("div", "env-serves-rows");
+      for (const group of card.groups) {
+        const list = h("ul", "nk-list");
+        for (const row of group.rows) {
+          const line = h("div", "nk-row");
+          const text = h("span", "nk-row-text");
+          text.append(h("span", "nk-row-title", row.name), h("span", "nk-row-line", row.parents.length ? row.parents.join(" › ") : "root Project"));
+          line.append(h("span", "nk-pick-tile", row.letters), text);
+          const tag = view.tags[row.id];
+          const words = { bound: "Deploys", notBound: "Can't deploy", removed: "Removed" }[tag.state];
+          const chip = h("span", "nk-chip-state env-deploy", words);
+          chip.dataset.deploy = tag.state;
+          chip.title = tag.state === "notBound" ? tag.reason : tag.state === "bound" ? "its team may deploy here" : "the right to deploy was removed by hand; not given again while it stays served";
+          line.append(chip);
+          const li = h("li");
+          li.append(line);
+          list.append(li);
+        }
+        rows.append(h("h4", "env-serves-group", `${group.root} · ${group.count}`), list);
+      }
+      const rule = h("p", "env-serves-rule", "Only the Projects it names: a sub-project is served only when it is named too. ");
+      rule.append(h("b", "", "Deploys"), ": the Project's team may deploy here, and nothing else (the role environment-deployer, a binding on this Environment).");
+      section.append(top, stuck, rows, rule);
+      const demo = h("div", "nds-demo");
+      demo.append(section);
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

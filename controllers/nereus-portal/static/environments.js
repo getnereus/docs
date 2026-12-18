@@ -678,6 +678,22 @@ export function servesCard(item, projects, open = false) {
   };
 }
 
+// What the API says each served Project's team may do on an Environment (#3444, GET /v1/environment/environments/<name>'s
+// "deployers": a row {project, state: bound | removed | notBound, reason}): tags: by Project id, {state, reason}; stuck:
+// the notBound ones, in the Serves card's order, each {id, path ("core/api"), reason}. null (no authorization or teams
+// Reef) or any other answer: no tag and nothing stuck, so the card shows neither.
+export function deployersView(deployers, projects) {
+  const tags = {};
+  for (const each of Array.isArray(deployers) ? deployers : []) {
+    if (each && each.project && ["bound", "removed", "notBound"].includes(each.state)) {
+      tags[each.project] = { state: each.state, reason: String(each.reason || "") };
+    }
+  }
+  const lost = Object.keys(tags).filter((id) => tags[id].state === "notBound");
+  const stuck = servesView(lost, projects, { open: true }).groups.flatMap((group) => group.rows.map((row) => ({ id: row.id, path: row.path.join("/"), reason: tags[row.id].reason })));
+  return { tags, stuck };
+}
+
 // The Projects that stop deploying to an Environment an edit changes (#3296, the mockup's Edit warning): those it served
 // and the ids ticked now leave out, by their path ("core/api"; an id the person's tree does not hold, by its id).
 export function servesStopped(item, ids, projects) {

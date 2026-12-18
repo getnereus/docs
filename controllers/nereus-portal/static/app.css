@@ -2519,6 +2519,51 @@ body:has(#app-bar:not([hidden])) .card:has(> #environments:not([hidden])) {
   border-top: 1px solid var(--nk-mono-line);
 }
 
+/* Whether each served Project's team may deploy here (#3444): a state chip at the end of the row, and a warning box
+   above the rows with the reason of each one that cannot, and Bind again. */
+#env-serves .env-deploy {
+  --level: var(--nk-mono-ok);
+  min-height: 24px;
+  margin-left: auto;
+  padding: 0 8px;
+}
+
+#env-serves .env-deploy[data-deploy="notBound"] {
+  --level: var(--nk-mono-error);
+}
+
+#env-serves .env-deploy[data-deploy="removed"] {
+  --level: var(--nk-mono-muted);
+  border-color: var(--nk-mono-line);
+}
+
+#env-serves .env-serves-stuck {
+  margin: 8px 0;
+  padding: 12px 14px;
+  border-radius: var(--nk-small, 8px);
+  background: rgba(255, 185, 92, .14);
+  background: color-mix(in srgb, var(--nk-warn) 14%, transparent);
+  color: var(--nk-on-surface);
+  font-size: 14px;
+}
+
+#env-serves .env-serves-stuck p {
+  margin: 0;
+}
+
+#env-serves .env-serves-stuck-title {
+  font-weight: 700;
+}
+
+#env-serves .env-serves-stuck-line {
+  overflow-wrap: anywhere;
+}
+
+#env-serves .env-serves-bind {
+  min-height: 36px;
+  margin: 8px 0 0 -12px;
+}
+
 #env-serves [hidden] {
   display: none;
 }

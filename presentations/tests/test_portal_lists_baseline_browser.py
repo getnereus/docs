@@ -114,13 +114,22 @@ EXPIRES = "2026-11-27T08:30:00Z"
 
 
 def environments_api():
+  # shop-dev serves three Projects (#3444): one whose team may deploy, one whose team does not exist yet, one removed by hand.
+  org = {"kind": "Organization", "id": "org-acme"}
+  served = {**navigation.environment("shop-dev"), "spec": {"owner": org, "serves": [{"kind": "Project", "id": f"prj-{each}"} for each in ("shop", "cart", "web")]}}
+  tree = [{"metadata": {"name": f"prj-{each}"}, "spec": {"name": each, "parent": org}} for each in ("shop", "cart", "web")]
+  deployers = [{"project": "prj-shop", "name": "shop", "state": "bound", "binding": "b1", "team": "shop"},
+               {"project": "prj-cart", "name": "cart", "state": "notBound", "reason": "the team cart does not exist", "then": "apply again once it does"},
+               {"project": "prj-web", "name": "web", "state": "removed"}]
   items = [
-    navigation.environment("shop-dev"),
+    served,
     navigation.environment("pr-2291", "Progressing", expiresAt=EXPIRES, message="the vcluster starts"),
     navigation.environment("staging"),
     navigation.environment("billing-dev", owner=("Organization", "acme")),
   ]
-  return navigation.desktop_api({**navigation.ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items})})
+  return navigation.desktop_api({**navigation.ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items}),
+                                 "/v1/environment/environments/shop-dev": (200, {"object": served, "deployers": deployers}),
+                                 "/v1/tenancy/projects": (200, {"items": tree})})
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
@@ -136,6 +145,7 @@ def test_the_environments_list_matches_its_baseline(lists_page, size, scheme):
     # The Split (#2945): the first row's Environment opens beside the list, with its Kubernetes version among its facts.
     expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
     expect(page.locator("#wl-title")).to_be_visible()
+    expect(page.locator("#env-serves .env-deploy")).to_have_text(["Can't deploy", "Deploys", "Removed"])
   baseline.matches(page, name_of("environments-list", size, scheme))
 
 
@@ -167,6 +177,9 @@ def create_api():
 def test_the_new_environment_dialog_matches_its_baselines(lists_page, size, scheme):
   opened, expect = lists_page
   page = navigation.environments(navigation.home(opened(size, scheme, api=create_api(), person=create_module().PERSON)))
+  if size[0] >= 1280:
+    # The item opens beside the list: its tags are read before the dialog's pictures.
+    expect(page.locator("#env-serves .env-deploy")).to_have_text(["Can't deploy", "Deploys", "Removed"])
   page.locator("#shell-fab").click()
   page.locator("#shell-fab-items .nk-fab-menu-item", has_text="New environment").click()
   dialog = page.locator("dialog.env-wiz")
@@ -220,6 +233,23 @@ def test_a_phone_s_environment_item_matches_its_baseline(lists_page, scheme):
   page = navigation.environments(navigation.home(opened((390, 844), scheme, api=environments_api())))
   page.locator("#env-attention a.nk-pane-row", has_text="shop-dev").click()
   expect(page.locator("#wl-table tbody tr")).to_have_count(4)
+  expect(page.locator("#env-serves .env-deploy")).to_have_text(["Can't deploy", "Deploys", "Removed"])
   expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
   page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
   baseline.matches(page, name_of("environments-item", (390, 844), scheme))
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [(390, 844), (1440, 900)])
+def test_the_serves_card_with_its_deployers_matches_its_baseline(lists_page, size, scheme):
+  """#3444: the card below the fold, scrolled into the window, with a tag on each row and the warning above them."""
+  opened, expect = lists_page
+  page = navigation.environments(navigation.home(opened(size, scheme, api=environments_api())))
+  if size[0] < 600:
+    page.locator("#env-attention a.nk-pane-row", has_text="shop-dev").click()
+  expect(page.locator("#env-serves .env-deploy")).to_have_text(["Can't deploy", "Deploys", "Removed"])
+  expect(page.locator("#env-serves-stuck .env-serves-bind")).to_be_visible()
+  expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
+  page.locator("#env-serves").scroll_into_view_if_needed()
+  page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
+  baseline.matches(page, name_of("environments-serves", size, scheme))

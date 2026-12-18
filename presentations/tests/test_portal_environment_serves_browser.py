@@ -68,6 +68,33 @@ def opened(open_page, width=1440, height=900, scheme="dark", name="shop-dev"):
   return page
 
 
+def deployers(*states):
+  """GET /v1/environment/environments/shop-dev as the API answers it (#3300): the object and one row per served Project."""
+  names = {"prj-cli": "cli", "prj-reefs": "reefs", "prj-triton": "triton", "prj-hidden": "hidden", "prj-website": "website", "prj-docs": "docs"}
+  rows = []
+  for project_id, state in zip(["prj-cli", "prj-reefs", "prj-triton", "prj-hidden", "prj-website", "prj-docs"], states):
+    row = {"project": project_id, "name": names[project_id], "state": state}
+    if state == "notBound":
+      row.update(reason=f"the team {names[project_id]} does not exist", then="apply again once it does")
+    elif state == "bound":
+      row.update(binding="env-deployer-x", team=names[project_id])
+    rows.append(row)
+  return rows
+
+
+def with_deployers(api, rows):
+  """The stand's api with the one Environment read, its spec the list's; rows None is an instance without the reefs."""
+  object_ = fresh(next(each for each in api[ENV][1]["items"] if each["metadata"]["name"] == "shop-dev"))
+  return {**api, f"{ENV}/shop-dev": (200, {"object": object_, "deployers": rows})}
+
+
+def fresh(item):
+  """The Environment as the one read answers it, its spec newer than the list's: one more Project served and a field the
+  list has not (an apply from the CLI meanwhile), so a PUT that carries it was built from that read and not the list."""
+  spec = item["spec"]
+  return {**item, "spec": {**spec, "serves": [*spec["serves"], {"kind": "Project", "id": "prj-fresh"}], "fromCli": "applied meanwhile"}}
+
+
 def card(page):
   return page.locator("#env-serves")
 
@@ -159,3 +186,108 @@ def test_the_card_stays_inside_the_window_at_every_width(portal_page, width, sch
     pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
     page.screenshot(path=f"{folder}/serves-{width}-{scheme}.png")
     card(page).screenshot(path=f"{folder}/serves-card-{width}-{scheme}.png")
+
+
+def deploy_stand(open_page, rows, width=1440, height=900, scheme="light"):
+  api = with_deployers(serving(), rows)
+  page = navigation.environments(navigation.home(open_page([], width=width, height=height, scheme=scheme, api=api)))
+  # The item by its route, whatever the width opens first.
+  page.evaluate("() => { window.location.hash = '#/environments/shop-dev'; }")
+  page.locator("#env-name").filter(has_text="shop-dev").wait_for()
+  return page
+
+
+def test_each_served_row_ends_with_whether_its_team_may_deploy_and_the_warning_names_who_cannot(portal_page):
+  open_page, expect = portal_page
+  # Sorted rows: cli, reefs, triton, prj-hidden, website (the first five), docs.
+  page = deploy_stand(open_page, deployers("bound", "removed", "bound", "bound", "notBound", "notBound"))
+  tags = page.locator("#env-serves-rows .nk-row .env-deploy")
+  expect(tags).to_have_text(["Deploys", "Removed", "Deploys", "Deploys", "Can't deploy"])
+  expect(tags.nth(0)).to_have_attribute("title", "its team may deploy here")
+  expect(tags.nth(1)).to_have_attribute("title", "the right to deploy was removed by hand; not given again while it stays served")
+  expect(tags.nth(4)).to_have_attribute("title", "the team website does not exist")
+  expect(page.locator("#env-serves-stuck .env-serves-stuck-title")).to_have_text("2 Projects served cannot deploy here yet:")
+  expect(page.locator("#env-serves-stuck .env-serves-stuck-line")).to_have_text(["website: the team website does not exist", "website/docs: the team docs does not exist"])
+  expect(page.locator("#env-serves-bind")).to_have_text("Bind again")
+  expect(page.locator("#env-serves-rule")).to_contain_text("Deploys: the Project's team may deploy here, and nothing else")
+
+
+def test_without_deployers_the_card_shows_no_tag_and_no_warning(portal_page):
+  open_page, expect = portal_page
+  page = deploy_stand(open_page, None)
+  expect(page.locator("#env-serves-rows .nk-row")).to_have_count(5)
+  expect(page.locator("#env-serves .env-deploy")).to_have_count(0)
+  expect(page.locator("#env-serves-stuck")).to_be_hidden()
+  expect(page.locator("#env-serves-rule")).to_have_text("Only the Projects it names: a sub-project is served only when it is named too.")
+
+
+def test_bind_again_applies_the_read_spec_and_turns_cannot_deploy_into_deploys(portal_page):
+  open_page, expect = portal_page
+  page = deploy_stand(open_page, deployers("bound", "bound", "bound", "bound", "notBound", "bound"))
+  expect(page.locator("#env-serves-rows .env-deploy").last).to_have_text("Can't deploy")
+  expect(page.locator("#env-serves-stuck .env-serves-stuck-title")).to_have_text("1 Project served cannot deploy here yet:")
+  # The team exists now: the apply binds it, and the next read says so.
+  page.stand.api[f"PUT {ENV}/shop-dev"] = (200, {"result": "configured"})
+  page.stand.api[f"{ENV}/shop-dev"] = with_deployers(serving(), deployers("bound", "bound", "bound", "bound", "bound", "bound"))[f"{ENV}/shop-dev"]
+  page.locator("#env-serves-bind").click()
+  expect(page.locator(".nk-snack")).to_have_text("Bound: website's team may deploy into shop-dev")
+  expect(page.locator("#env-serves-rows .env-deploy")).to_have_text(["Deploys"] * 5)
+  expect(page.locator("#env-serves-stuck")).to_be_hidden()
+  # The spec sent is the one just read, never the list's.
+  sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/shop-dev"]
+  assert sent == [{"spec": page.stand.api[f"{ENV}/shop-dev"][1]["object"]["spec"]}], sent
+  assert sent[0]["spec"]["fromCli"] == "applied meanwhile"
+
+
+def test_bind_again_shows_the_api_s_refusal(portal_page):
+  open_page, expect = portal_page
+  page = deploy_stand(open_page, deployers("bound", "bound", "bound", "bound", "notBound", "bound"))
+  page.stand.api[f"PUT {ENV}/shop-dev"] = (403, {"error": {"code": 403, "message": "you may not apply environments/shop-dev"}})
+  page.locator("#env-serves-bind").click()
+  expect(page.locator(".nk-snack")).to_contain_text("you may not apply")
+  expect(page.locator("#env-serves-rows .env-deploy").last).to_have_text("Can't deploy")
+
+
+def test_edit_saves_the_spec_the_one_read_answers_never_the_list_s(portal_page):
+  open_page, expect = portal_page
+  page = deploy_stand(open_page, deployers("bound", "bound", "bound", "bound", "bound", "bound"))
+  page.stand.api[f"PUT {ENV}/shop-dev"] = (200, {"result": "configured"})
+  page.locator("#env-serves-edit").click()
+  sheet = page.locator(".nk-sheet")
+  expect(sheet).to_be_visible()
+  sheet.locator('[data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("environments/shop-dev configured")
+  sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/shop-dev"]
+  assert len(sent) == 1 and sent[0]["spec"]["fromCli"] == "applied meanwhile", sent
+
+
+def test_bind_again_is_disabled_while_it_runs_and_the_focus_comes_back_to_it(portal_page):
+  open_page, expect = portal_page
+  stuck = deployers("bound", "bound", "bound", "bound", "notBound", "bound")
+  page = deploy_stand(open_page, stuck)
+  # The PUT answers late, so the button is seen while the bind runs; the apply leaves it still not bound.
+  page.stand.api[f"PUT {ENV}/shop-dev"] = (200, {"result": "unchanged"})
+  button = page.locator("#env-serves-bind")
+  held = []
+  page.route(f"**{ENV}/shop-dev", lambda route: held.append(route) if route.request.method == "PUT" else route.fallback())
+  button.click()
+  expect(button).to_be_disabled()
+  # A draw meanwhile (the list's poll, the fold) keeps the very button, disabled, and sends no second PUT.
+  page.locator("#env-serves-fold").click()
+  expect(page.locator("#env-serves-rows .nk-row-title")).to_have_count(6)
+  expect(page.locator("#env-serves-bind")).to_be_disabled()
+  assert [key for key, _ in page.stand.bodies if key.startswith("PUT")] == []
+  expect(button).to_be_disabled()
+  # The PUT is on its way once the bind's first read is answered: wait for it, then let it through.
+  for _ in range(100):
+    if held:
+      break
+    page.wait_for_timeout(50)
+  assert len(held) == 1, "the PUT never left the portal"
+  # The fold took the focus; with it on the body again (what a click on the disabled button leaves), it returns to the button.
+  page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
+  held[0].fallback()
+  expect(page.locator(".nk-snack")).to_contain_text("Nothing bound yet: 1 still cannot deploy into shop-dev")
+  expect(button).to_be_enabled()
+  expect(button).to_be_focused()
+  assert len([key for key, _ in page.stand.bodies if key.startswith("PUT")]) == 1

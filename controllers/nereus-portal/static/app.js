@@ -273,6 +273,18 @@ const TEXTS = {
     servesEdit: "Edit",
     servesGroup: "{root} · {n}",
     servesStopped: "Stop deploying here once saved: {list}.",
+    deployYes: "Deploys",
+    deployYesWhy: "its team may deploy here",
+    deployNo: "Can't deploy",
+    deployGone: "Removed",
+    deployGoneWhy: "the right to deploy was removed by hand; not given again while it stays served",
+    deployStuckOne: "1 Project served cannot deploy here yet:",
+    deployStuckMany: "{n} Projects served cannot deploy here yet:",
+    deployBind: "Bind again",
+    deployBound: "Bound: {p}'s team may deploy into {env}",
+    deployStill: "Nothing bound yet: {n} still cannot deploy into {env}",
+    deployStillOne: "Nothing bound yet: 1 still cannot deploy into {env}",
+    deployRule: "the Project's team may deploy here, and nothing else (the role environment-deployer, a binding on this Environment).",
     servesNeeded: "It served Projects: keep one at least, or delete it.",
     servesNoneYet: "None yet: choose at least one",
     servesNoneKept: "None: it may stay with none",
@@ -706,6 +718,18 @@ const TEXTS = {
     servesEdit: "Editar",
     servesGroup: "{root} · {n}",
     servesStopped: "Deixam de implantar aqui ao salvar: {list}.",
+    deployYes: "Implanta",
+    deployYesWhy: "o time dele pode implantar aqui",
+    deployNo: "Não implanta",
+    deployGone: "Removido",
+    deployGoneWhy: "o direito de implantar foi removido à mão; não é dado de novo enquanto ele continuar atendido",
+    deployStuckOne: "1 Project atendido ainda não pode implantar aqui:",
+    deployStuckMany: "{n} Projects atendidos ainda não podem implantar aqui:",
+    deployBind: "Vincular de novo",
+    deployBound: "Vinculado: o time de {p} pode implantar em {env}",
+    deployStill: "Nada vinculado ainda: {n} ainda não podem implantar em {env}",
+    deployStillOne: "Nada vinculado ainda: 1 ainda não pode implantar em {env}",
+    deployRule: "o time do Project pode implantar aqui, e nada mais (o papel environment-deployer, um vínculo neste Environment).",
     servesNeeded: "Ele atendia Projects: mantenha pelo menos um, ou apague-o.",
     servesNoneYet: "Nenhum ainda: escolha pelo menos um",
     servesNoneKept: "Nenhum: pode continuar sem nenhum",
@@ -2360,7 +2384,7 @@ function environmentsScreen(session, icons, home, envs, split) {
   const storage = () => window.localStorage;
   // cpu: the signals route's "workloads" of the Environment shown (#2305), null while none (no metrics, a failure).
   // closed: the person left nothing chosen (the close button, a click on the chosen row), so a wide frame picks no first item.
-  const state = { environments: null, workloads: [], cpu: null, healths: {}, versions: {}, error: null, checked: null, loading: false, name: null, picked: null, shown: null, missing: false, closed: false, placeholder: false, signalling: false, projects: null, servesOpen: new Set() };
+  const state = { environments: null, workloads: [], cpu: null, healths: {}, versions: {}, error: null, checked: null, loading: false, name: null, picked: null, shown: null, missing: false, closed: false, placeholder: false, signalling: false, projects: null, servesOpen: new Set(), deployers: null, deployersFor: null, deployersGen: 0, binding: null };
   // placeholder: the skeleton is being drawn (#2946); signalling: the signals of what is shown were asked and not answered yet.
   // ReefMissing: the instance does not serve the environment reef.
   // manual: Manual updates, kept per device; frozen: the answers on screen in Manual ({environments, workloads}), null in Live.
@@ -2768,9 +2792,28 @@ function environmentsScreen(session, icons, home, envs, split) {
     }
     const open = state.servesOpen.has(item.metadata.name);
     const card = envs.servesCard(item, state.projects, open);
+    // What the API says of each Project's team (#3444): none while the one Environment is not read, or without the reefs.
+    const read = state.deployers && state.deployers.name === item.metadata.name ? state.deployers.rows : null;
+    const deployers = envs.deployersView(read, state.projects);
     const counted = card.count === 1 ? say("servesOne") : card.count ? say("servesMany", { n: card.count }) : say("servesNone");
     document.getElementById("env-serves-title").textContent = say("servesTitle", { n: counted });
     document.getElementById("env-serves-edit").dataset.name = item.metadata.name;
+    const stuck = document.getElementById("env-serves-stuck");
+    stuck.hidden = !deployers.stuck.length;
+    // Drawn again only when what it says changes, so a poll's draw keeps the button, its focus and the live region quiet.
+    const key = JSON.stringify([item.metadata.name, deployers.stuck, say("deployBind")]);
+    if (stuck.dataset.key !== key) {
+      stuck.dataset.key = key;
+      stuck.replaceChildren(...(deployers.stuck.length ? [
+        element("p", "env-serves-stuck-title", say(deployers.stuck.length === 1 ? "deployStuckOne" : "deployStuckMany", { n: deployers.stuck.length })),
+        ...deployers.stuck.map((each) => element("p", "env-serves-stuck-line", `${each.path}: ${each.reason}`)),
+        Object.assign(element("button", "nk-fold env-serves-bind", say("deployBind")), { type: "button", id: "env-serves-bind", onclick: () => bindAgain(item.metadata.name) }),
+      ] : []));
+    }
+    const bind = document.getElementById("env-serves-bind");
+    if (bind) {
+      bind.disabled = Boolean(state.binding);
+    }
     const rows = document.getElementById("env-serves-rows");
     rows.hidden = !card.count;
     const lines = [];
@@ -2789,6 +2832,10 @@ function environmentsScreen(session, icons, home, envs, split) {
         text.append(path);
         line.title = [...row.parents, row.name].join(" › ");
         line.append(element("span", "nk-pick-tile", row.letters), text);
+        const deploy = deployers.tags[row.id];
+        if (deploy) {
+          line.append(deployTag(deploy));
+        }
         li.append(line);
         return li;
       }));
@@ -2803,7 +2850,80 @@ function environmentsScreen(session, icons, home, envs, split) {
     fold.textContent = card.fold ? (card.fold.open ? say("servesFewer") : say("servesAll", { n: card.fold.count })) : "";
     fold.setAttribute("aria-expanded", String(Boolean(card.fold && card.fold.open)));
     fold.dataset.name = item.metadata.name;
-    document.getElementById("env-serves-rule").textContent = card.why ? say({ organization: "servesOrganization", nobody: "servesNobody" }[card.why] || "servesOther") : say("servesRule");
+    const rule = document.getElementById("env-serves-rule");
+    rule.textContent = card.why ? say({ organization: "servesOrganization", nobody: "servesNobody" }[card.why] || "servesOther") : say("servesRule");
+    if (read && !card.why) {
+      rule.append(" ", element("b", "", say("deployYes")), `: ${say("deployRule")}`);
+    }
+  };
+  // One tag at the end of a served row (#3444): Deploys, Can't deploy (titled with the API's reason) or Removed.
+  const deployTag = ({ state: kind, reason }) => {
+    const tag = element("span", "nk-chip-state env-deploy", say({ bound: "deployYes", notBound: "deployNo", removed: "deployGone" }[kind]));
+    tag.dataset.deploy = kind;
+    tag.title = { bound: say("deployYesWhy"), notBound: reason, removed: say("deployGoneWhy") }[kind];
+    return tag;
+  };
+  // The one Environment, for what the list does not carry (#3444): the answer's "deployers"; a failed read shows the card
+  // without tags. Asked once per Environment and per load.
+  const readDeployers = async (name) => {
+    state.deployersFor = name;
+    state.deployersGen += 1;
+    const mine = state.deployersGen;
+    let rows = null;
+    try {
+      const answer = await ask(envPath(name));
+      rows = Array.isArray(answer.deployers) ? answer.deployers : null;
+    } catch {
+      rows = null;
+    }
+    // An answer of an older read (before a bind, or of another Environment) is dropped.
+    if (state.deployersGen === mine && state.deployersFor === name) {
+      state.deployers = rows === null ? null : { name, rows };
+      draw();
+    }
+  };
+  // Bind again: apply the Environment again, unchanged, as `nereus environment apply` does; the API writes only what is
+  // missing. The snack names each Project that turned bound. One at a time: the button stays disabled while it runs.
+  const bindAgain = async (name) => {
+    if (state.binding) {
+      return;
+    }
+    state.binding = name;
+    state.deployersGen += 1;
+    const mine = state.deployersGen;
+    draw();
+    try {
+      const { snack } = await kit();
+      const now = await ask(envPath(name));
+      const spec = now && now.object && now.object.spec;
+      if (!spec) {
+        throw new Error(`${envPath(name)}: no spec`);
+      }
+      // The ones the person saw cannot deploy, or the ones the fresh read says cannot, whichever the card held.
+      const seen = state.deployers && state.deployers.name === name ? state.deployers.rows : null;
+      const lost = [...new Map([...envs.deployersView(seen, state.projects).stuck, ...envs.deployersView(now.deployers, state.projects).stuck].map((each) => [each.id, each])).values()];
+      await sent("PUT", envPath(name), { spec });
+      const after = await ask(envPath(name));
+      const bound = envs.deployersView(after.deployers, state.projects).tags;
+      if (state.deployersGen === mine && state.deployersFor === name) {
+        state.deployers = { name, rows: Array.isArray(after.deployers) ? after.deployers : null };
+      }
+      const turned = lost.filter((each) => bound[each.id] && bound[each.id].state === "bound");
+      snack(here(), turned.length ? turned.map((each) => say("deployBound", { p: each.path, env: name })).join("; ") : say(lost.length === 1 ? "deployStillOne" : "deployStill", { n: lost.length, env: name }));
+    } catch (failure) {
+      (await kit()).snack(here(), failure.message);
+    } finally {
+      const kept = document.activeElement;
+      state.binding = null;
+      draw();
+      // The focus comes back only from where the bind left it: never pulled from a control the person moved to.
+      const mine_ = !kept || kept === document.body || kept.id === "env-serves-bind";
+      if (mine_ && document.getElementById("env-name").textContent === name) {
+        const again = document.getElementById("env-serves-bind");
+        const target = again && !again.hidden ? again : document.getElementById("env-serves-edit");
+        target.focus();
+      }
+    }
   };
   document.getElementById("env-serves-edit").addEventListener("click", (event) => {
     edit(event.currentTarget, event.currentTarget.dataset.name, null);
@@ -2908,6 +3028,9 @@ function environmentsScreen(session, icons, home, envs, split) {
       [say("factSupported"), k8s && k8s.until], [say("detailExpires"), row.expires && say("inTime", { t: row.expires })],
     ].flatMap(([label, value]) => [element("dt", "", label), element("dd", "", value || "—")]) : []));
     drawServes(known ? objectOf(name) : null);
+    if (known && state.deployersFor !== name && state.binding !== name) {
+      readDeployers(name);
+    }
     // The Workloads, a table: the ones that need attention first.
     document.getElementById("wl-rows").hidden = !known;
     document.getElementById("wl-title").textContent = say("workloadsTitle", { n: workloads.length });
@@ -3067,7 +3190,7 @@ function environmentsScreen(session, icons, home, envs, split) {
     }
     try {
       const now = await ask(envPath(name));
-      const answer = await sent("PUT", envPath(name), { spec: edited((now && now.spec) || spec) });
+      const answer = await sent("PUT", envPath(name), { spec: edited((now && now.object && now.object.spec) || spec) });
       snack(here(), `environments/${name} ${answer.result || "configured"}`);
       reloaded();
     } catch (failure) {
@@ -4287,6 +4410,7 @@ function environmentsScreen(session, icons, home, envs, split) {
       return;
     }
     state.loading = true;
+    state.deployersFor = null;
     draw();
     try {
       const [environments, workloads] = await Promise.all([ask("/v1/environment/environments"), ask("/v1/environment/workloads")]);

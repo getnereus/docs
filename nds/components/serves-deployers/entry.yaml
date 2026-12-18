@@ -1,0 +1,24 @@
+# The NDS's Serves card with deployers (#3444): the Environment item's Serves card with, per served Project, whether its team may deploy there, and Bind again.
+name: serves-deployers
+title: Serves card with deployers
+kind: screen
+maturity: Beta
+version: 0.1.0
+proposed:
+  by: wanda
+  date: 2026-12-18
+mockup: docs/specs/0017-user-onboarding/deployers-portal.html
+modules:
+  - controllers/nereus-portal/static/environments.js
+  - controllers/nereus-portal/static/app.js
+  - controllers/nereus-portal/static/app.css
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  The Environment's Serves card (the Projects it serves, grouped by top-level Project) ends each row with a tag read from
+  the API's deployers: Deploys (outlined in the ok color), Can't deploy (outlined in the error color, titled with the
+  API's reason) or Removed (quiet, the right was removed by hand). When one Project cannot deploy, a warning box tops the
+  card with the count, each Project's reason and a text button, Bind again, which applies the Environment again unchanged
+  and answers with a snack. Without the authorization or teams Reef the API answers no deployers and the card shows
+  neither tags nor warning.
+used-by:
+  - controllers/nereus-portal/static/app.js
