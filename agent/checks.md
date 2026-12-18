@@ -75,6 +75,8 @@ Run what `scripts/checks/which` prints (#1378), all locally:
   test-contract  pass in 9m10s
   ```
 
+- **A flaky line closes with a test** (owner, 2026-12-18, #3455): the PR that closes its issue removes the line and adds a unit, integration or contract test that fails on the cause. `flake --check` refuses a removal without one (an edited line is a removal plus an addition); the exception is the trailer `Flake-without-test: owner <YYYY-MM-DD> #<issue>`. A check moved down is deleted from the scene in the same PR.
+
 - **A feature toggle:** beside each scene, `which` says whether a toggle may stand in for it (`toggle: yes`, an API behaviour that merges with its feature off and runs the scene after) or names the path that keeps it (`toggle: no (<path>)`, #2539). Every design says whether its change uses a toggle.
 - **The records:** each check and scene writes `docs/checks/<name>.json`, which git ignores so branches never conflict on it (#2539). Paste `scripts/checks/checks pr` into the PR's description, which carries the times (#1093). A record counts for the branch by its commit or, on a clean checkout with no untracked file git does not ignore, by its tree (its row says `(same tree)`): squashing or rebasing into commits of the same tree after the gate keeps the records, a change to the tree needs the checks again (#2734).
 
