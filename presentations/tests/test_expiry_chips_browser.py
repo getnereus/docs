@@ -79,6 +79,17 @@ def test_the_nds_page_shows_both_lists_their_chips_and_labels_and_a_press_sets_a
     environment.locator('[data-expiry="custom"]').click()
     expect(environment.locator('[data-expiry="custom"]')).to_have_attribute("aria-pressed", "true")
     expect(environment.locator(".nk-expiry-custom input")).to_be_visible()
+    # After Never, Custom opens empty with no error; typing then erasing shows it (#3466).
+    environment.locator('[data-expiry="never"]').click()
+    environment.locator('[data-expiry="custom"]').click()
+    field = environment.locator(".nk-expiry-custom")
+    expect(field.locator("input")).to_have_value("")
+    expect(environment.locator(".nk-expiry-said")).to_have_text("")
+    expect(field).not_to_have_attribute("data-invalid", "")
+    field.locator("input").press_sequentially("3")
+    field.locator("input").press("Backspace")
+    expect(environment.locator(".nk-expiry-said")).to_have_text("A duration is needed.")
+    expect(field).to_have_attribute("data-invalid", "")
     # Both lists wrap flush as in the portal (#3438): no kit padding, wrapping on more than one line.
     for list_ in (environment, invitation):
       page.wait_for_function("(row) => { const style = getComputedStyle(row); return style.paddingLeft === '0px' && style.flexWrap === 'wrap'; }", arg=list_.locator(".nk-chips").element_handle())

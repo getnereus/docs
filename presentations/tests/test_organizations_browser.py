@@ -449,6 +449,60 @@ def test_a_project_and_a_team_open_on_their_screens_and_back_returns_to_the_tab_
   expect(page.locator(f'#org-one [data-role="open-team"][data-team="{ONCALL}"]')).to_be_focused()
 
 
+# An opened Organization's item, its Open, a read of the screen it opens and that screen's frame. The Teams screen alone
+# reads the invitations; the Projects screen's reads are the Organizations' own, so a hold is armed with nothing in flight.
+LEFT = [("projects", PAY, "open", "/v1/environment/environments", "#projects-split"), ("teams", ONCALL, "open-team", "/v1/authentication/invitations", "#teams-split")]
+
+
+def left_while_reading(opened, expect, stand, kind, item, role, read, gone=False):
+  """The item's Open pressed with a read of its screen held, then the browser's back: the Organization again, the item's
+  Open focused, the screen left still reading. With gone, the item is deleted before its screen reads the lists."""
+  page = opened_on(opened, stand, DESK, route=f"{OPENED}/{kind}/{item}")
+  page.locator(f'#org-one [data-role="{role}"]').wait_for()
+  page.wait_for_load_state("networkidle")
+  late = stand.hold_once("GET", read)
+  if gone:
+    rows = stand.projects if kind == "projects" else stand.teams
+    rows[:] = [each for each in rows if each["metadata"]["name"] != item]
+  page.locator(f'#org-one [data-role="{role}"]').click()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/{kind}/open/{item}")
+  page.go_back()
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/{kind}/{item}")
+  again = page.locator(f'#org-one [data-role="{role}"][data-{"project" if kind == "projects" else "team"}="{item}"]')
+  expect(again).to_be_focused()
+  return page, late, again
+
+
+@pytest.mark.parametrize("kind, item, role, read, frame", LEFT, ids=["project", "team"])
+def test_a_screen_left_while_it_reads_never_takes_the_focus_from_the_item_s_open(still_page, kind, item, role, read, frame):
+  """#3471: a Project's and a team's screen give the focus to the shell's back arrow once they have read what they
+  show. Left before that (the browser's back), the screen draws its late answer hidden, and the arrow, which the opened
+  Organization shows too, never takes the focus the item's Open got back."""
+  opened, expect = still_page
+  stand = org_stand()
+  page, late, again = left_while_reading(opened, expect, stand, kind, item, role, read)
+  expect(page.locator(frame)).to_have_attribute("data-loading", "")
+  late.set()
+  # The screen left ends its loading as it draws what it read.
+  expect(page.locator(frame)).not_to_have_attribute("data-loading", "")
+  expect(again).to_be_focused()
+
+
+@pytest.mark.parametrize("kind, item, role, read, frame", LEFT, ids=["project", "team"])
+def test_a_screen_left_while_it_reads_an_item_gone_keeps_the_address_and_says_nothing(still_page, kind, item, role, read, frame):
+  """#3471: the late answer no longer lists the Project or the team opened. The screen left, hidden, neither replaces
+  the address (a reload would land on it) nor shows its snack over the Organization, and takes no focus."""
+  opened, expect = still_page
+  stand = org_stand()
+  page, late, again = left_while_reading(opened, expect, stand, kind, item, role, read, gone=True)
+  expect(page.locator(frame)).to_have_attribute("data-loading", "")
+  late.set()
+  expect(page.locator(frame)).not_to_have_attribute("data-loading", "")
+  expect(page).to_have_url(f"{stand.url}/{OPENED}/{kind}/{item}")
+  expect(page.locator(".nk-snack")).to_have_count(0)
+  expect(again).to_be_focused()
+
+
 def test_a_step_back_kept_for_one_project_or_team_never_leads_another_back(still_page):
   """#3327: a Project and a team opened from an Organization, left by the browser's back; another opened later by its
   link returns to its own screen's list, never to the Organization's old hash."""

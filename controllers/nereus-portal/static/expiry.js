@@ -290,7 +290,8 @@ export function customExpiry(text) {
 // checked as typed, its error under it. Returns the element and read(), what customExpiry reads of the value now. Every
 // change sends an input event, so the dialog draws its track and its Next again.
 export function expiryChips(doc, { value = "4h", field } = {}) {
-  const state = { value, custom: !EXPIRY_CHIPS.includes(value) };
+  // quiet: Custom opened empty after Never shows no error until the person types in it (#3466).
+  const state = { value, custom: !EXPIRY_CHIPS.includes(value), quiet: false };
   const box = doc.createElement("div");
   box.className = "nk-expiry-chips";
   const chips = expiryChipRow(doc, EXPIRY_CHIPS);
@@ -312,18 +313,25 @@ export function expiryChips(doc, { value = "4h", field } = {}) {
     }
     typed.hidden = !state.custom;
     const now = read();
-    said.textContent = now.error || now.words;
-    said.dataset.level = now.error ? "error" : "ok";
-    typed.toggleAttribute("data-invalid", Boolean(now.error));
-    input.setAttribute("aria-invalid", String(Boolean(now.error)));
+    const shown = Boolean(now.error) && !state.quiet;
+    said.textContent = state.quiet ? "" : now.error || now.words;
+    said.dataset.level = shown ? "error" : "ok";
+    typed.toggleAttribute("data-invalid", shown);
+    input.setAttribute("aria-invalid", String(shown));
   };
   const changed = () => box.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
   chips.addEventListener("click", (event) => {
     const button = event.target.closest("[data-expiry]");
     if (!button) return;
     if (button.dataset.expiry === "custom") {
+      // After the Never chip, Custom opens empty with its placeholder: Never is its own chip, not a duration to edit; a "never"
+      // typed in Custom stays on a second press (#3466).
+      if (!state.custom && state.value === "never") {
+        state.value = "";
+        state.quiet = true;
+      }
       state.custom = true;
-      input.value = state.value === "never" ? "never" : state.value;
+      input.value = state.value;
       draw();
       changed();
       input.focus();
@@ -331,12 +339,14 @@ export function expiryChips(doc, { value = "4h", field } = {}) {
       return;
     }
     state.custom = false;
+    state.quiet = false;
     state.value = button.dataset.expiry;
     draw();
     changed();
   });
   input.addEventListener("input", () => {
     state.value = input.value;
+    state.quiet = false;
     draw();
   });
   input.value = state.custom ? value : "";

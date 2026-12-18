@@ -792,7 +792,10 @@ export function projectsScreen(deps) {
         return false;
       }
       state.route = { tab, item: null, project: state.route.project };
-      doc.defaultView.history.replaceState(null, "", hashOf(state.route));
+      // A screen left while it read (#3471): hidden, it keeps the address of the screen shown.
+      if (!section.hidden) {
+        doc.defaultView.history.replaceState(null, "", hashOf(state.route));
+      }
       draw();
       return true;
     }
@@ -800,6 +803,12 @@ export function projectsScreen(deps) {
     state.route = { tab: "projects", item: null, project: null };
     state.from = [];
     state.focusOpen = null;
+    // Hidden, it says nothing over the screen shown either, and gives up the focus it had pending (#3471).
+    if (section.hidden) {
+      state.focusBack = false;
+      draw();
+      return true;
+    }
     doc.defaultView.history.replaceState(null, "", hashOf({}));
     draw();
     kit.snack(anchor(null), t().projectGone(gone));
@@ -934,10 +943,14 @@ export function projectsScreen(deps) {
     if (deps.changed) {
       deps.changed();
     }
-    // Focus after Open goes to the shell's back arrow, once the shell shows it; after back, to the item's Open.
+    // Focus after Open goes to the shell's back arrow, once the shell shows it; after back, to the item's Open. A
+    // screen left before it drew what it read gives the arrow up: hidden, it never takes the focus from the screen
+    // shown, whose own arrow the shell's is by now (#3471).
     if (state.focusBack && opened() && deps.focusBack) {
       state.focusBack = false;
-      deps.focusBack();
+      if (!section.hidden) {
+        deps.focusBack();
+      }
     }
     if (state.focusOpen && state.loaded) {
       const target = one.querySelector(`[data-role="open"][data-project="${CSS.escape(state.focusOpen)}"]`);

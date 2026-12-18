@@ -1124,6 +1124,13 @@ export function teamsScreen(deps) {
     state.route = { tab: "teams", item: null, team: null };
     state.from = null;
     state.focusOpen = null;
+    // A screen left while it read (#3471): hidden, it keeps the address of the screen shown, says nothing over it and
+    // gives up the focus it had pending.
+    if (section.hidden) {
+      state.focusBack = false;
+      draw();
+      return true;
+    }
     doc.defaultView.history.replaceState(null, "", hashOf({}));
     draw();
     kit.snack(anchor(null), t().teamGone(gone));
@@ -1972,10 +1979,14 @@ export function teamsScreen(deps) {
     if (deps.changed) {
       deps.changed();
     }
-    // Focus after Open goes to the shell's back arrow, once the shell shows it; after back, to the item's Open.
+    // Focus after Open goes to the shell's back arrow, once the shell shows it; after back, to the item's Open. A
+    // screen left before it drew what it read gives the arrow up: hidden, it never takes the focus from the screen
+    // shown, whose own arrow the shell's is by now (#3471).
     if (state.focusBack && opened() && deps.focusBack) {
       state.focusBack = false;
-      deps.focusBack();
+      if (!section.hidden) {
+        deps.focusBack();
+      }
     }
     // One try once the lists are read: a team not in the list (filtered out, or gone) leaves nothing pending for later.
     if (state.focusOpen && state.loaded && !state.route.team) {
