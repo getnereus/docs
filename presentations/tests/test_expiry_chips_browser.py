@@ -1,7 +1,7 @@
 """The NDS's expiry chips (#3438, nds/components/expiry-chips; the mockup docs/specs/0017-user-onboarding/project-picker-v2.html):
 the page served as the docs site serves it shows both lists drawn by expiry.js's one drawer (an Environment's: 1h, 4h, 1d,
 7d, Never, Custom; an invitation's: 1h, 4h, 1d, 7d, 30d, Custom), each chip carrying its id in data-expiry, a press sets
-aria-pressed, Custom shows the duration field in the Environment's list, and the page says it is proposed. Skips when there
+aria-pressed, Custom shows the duration field in the Environment's list, and the page says the owner approved it. Skips when there
 is no browser."""
 import functools
 import http.server
@@ -109,15 +109,16 @@ def test_the_nds_page_shows_both_lists_their_chips_and_labels_and_a_press_sets_a
     # Both lists wrap flush as in the portal (#3438): no kit padding, wrapping on more than one line.
     for list_ in (environment, invitation):
       page.wait_for_function("(row) => { const style = getComputedStyle(row); return style.paddingLeft === '0px' && style.flexWrap === 'wrap'; }", arg=list_.locator(".nk-chips").element_handle())
-    # The page says it is proposed, not approved.
-    expect(page.locator("#nds-proposed")).to_have_text("Proposed: awaiting the owner's approval")
+    # The page says the owner approved it (2026-12-18), with no proposal banner.
+    expect(page.locator(".nds-head p")).to_have_text("Component · Beta · 0.1.0 · approved by the owner on 2026-12-18")
+    expect(page.locator("#nds-proposed")).to_have_count(0)
   finally:
     browser.close()
     playwright.stop()
   assert errors == []
 
 
-def test_the_nds_gallery_shows_the_page_four_times_and_says_it_is_proposed(nds_url):
+def test_the_nds_gallery_shows_the_page_four_times_and_says_it_is_approved(nds_url):
   pytest.importorskip("playwright")
   from playwright import sync_api
   expect = sync_api.expect
@@ -128,7 +129,8 @@ def test_the_nds_gallery_shows_the_page_four_times_and_says_it_is_proposed(nds_u
     gallery.on("pageerror", lambda error: errors.append(str(error)))
     gallery.goto(nds_url)
     expect(gallery.locator("iframe")).to_have_count(4)
-    expect(gallery.locator("#nds-proposed")).to_have_text("Proposed: awaiting the owner's approval")
+    expect(gallery.locator(".nds-head p")).to_have_text("Component · Beta · 0.1.0 · approved by the owner on 2026-12-18")
+    expect(gallery.locator("#nds-proposed")).to_have_count(0)
     frame = gallery.frame_locator("iframe").first
     expect(frame.locator("#nds-invitation [data-expiry]")).to_have_count(6)
     browser.close()

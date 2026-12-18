@@ -1,11 +1,11 @@
-# The NDS's expiry chips (#3438): the one row of chips New environment, Edit Environment and the invitation draw, proposed to the owner on the published /nds/ page.
+# The NDS's expiry chips (#3438): the one row of chips New environment, Edit Environment and the invitation draw, approved by the owner on the published /nds/ page (2026-12-18).
 name: expiry-chips
 title: Expiry chips
 kind: component
 maturity: Beta
 version: 0.1.0
-proposed:
-  by: wanda
+approved:
+  by: owner
   date: 2026-12-18
 mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
 modules:
