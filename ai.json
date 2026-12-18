@@ -210,6 +210,11 @@
       "md": "adr/0041-environment-reach.md",
       "title": "Environment reach"
     },
+    "adr/0042-test-levels/": {
+      "goal": "Status: Proposed",
+      "md": "adr/0042-test-levels.md",
+      "title": "Test levels"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",
