@@ -443,34 +443,39 @@ slides:
     topic: "role list"
     status: built
     issue: 897
-    message: "Three built-in roles, two examples to edit"
+    message: "Four built-in roles, two examples to edit"
     accent: "two examples"
     terminal:
       steps:
         - comment: "The roles of this instance"
           run: "nereus authorization role list"
           output: |-
-            NAME           RULES                                                             BUILT IN
-            administrator  *:*:*                                                             yes
-            developer      environment:environments:list,get,create,apply,delete and 5 more  -
-            requester      *:*:list,get and 1 more                                           -
-            team-lead      environment:environments:list,get,create,apply,delete and 7 more  -
-            viewer         *:*:list,get                                                      -
+            NAME                  RULES                                                             BUILT IN
+            administrator         *:*:*                                                             yes
+            developer             environment:environments:list,get,create,apply,delete and 5 more  -
+            environment-deployer  environment:environments:deploy                                   -
+            requester             *:*:list,get and 1 more                                           -
+            team-lead             environment:environments:list,get,create,apply,delete and 7 more  -
+            viewer                *:*:list,get                                                      -
     dependsOn: [nereid-apply]
     notes: |-
       **`administrator` is built in and locked**, applied with the Reef (`nereus reef apply authorization`), with every verb on every kind of every Reef, present and future (#1306, How teams, roles and Users relate).
 
       **`developer` and `team-lead` are built in and editable** (ADR 0040, #2887): the API creates either one when it is missing as an Organization or a Project is created, and never applies over one that exists. A developer works with environments, builds, deliveries and releases and reads its Project and teams; a team lead also brings people into the team and takes them out. Who ships them for good is ADR 0040's open question, and `role list` does not mark them yet.
 
+      **`environment-deployer` comes with the Reef too, editable** (#3300, ADR 0041): its one rule, `environment:environments:deploy`, is the right to deploy into an Environment. Creating an Environment binds it on the Environment itself for the team of each Project it serves; `developer` holds no deploy on Environments. A role of that name with another shape gets no binding.
+
       **`viewer` and `requester` are examples in `reefs/authorization/samples/`,** applied with `nereus authorization role apply --path`, each a YAML file to edit or to copy: a viewer reads everything; a requester reads everything and only asks for environments (`request`), which a Gate holds.
     pt:
       topic: "role list"
-      message: "Três papéis embutidos, dois exemplos para editar"
+      message: "Quatro papéis embutidos, dois exemplos para editar"
       accent: "dois exemplos"
       notes: |-
         **`administrator` é embutido e travado**, aplicado com o Reef (`nereus reef apply authorization`), com todo verbo em todo kind de todo Reef, presente e futuro (#1306, How teams, roles and Users relate).
 
         **`developer` e `team-lead` são embutidos e editáveis** (ADR 0040, #2887): a API cria cada um quando falta, ao criar uma Organization ou um Project, e nunca aplica por cima de um que existe. Um developer trabalha com ambientes, builds, deliveries e releases e lê o seu Project e os seus times; um team lead também traz pessoas para o time e as tira. Quem os entrega de vez é uma questão aberta do ADR 0040, e o `role list` ainda não os marca.
+
+        **`environment-deployer` também vem com o Reef, editável** (#3300, ADR 0041): a sua única regra, `environment:environments:deploy`, é o direito de fazer deploy num Environment. Criar um Environment o vincula no próprio Environment para o time de cada Project que ele atende; o `developer` não tem deploy em Environments. Um papel com esse nome e outra forma não ganha binding.
 
         **`viewer` e `requester` são exemplos em `reefs/authorization/samples/`,** aplicados com `nereus authorization role apply --path`, cada um um arquivo YAML para editar ou copiar: um viewer lê tudo; um requester lê tudo e só pede ambientes (`request`), que um Gate segura.
 

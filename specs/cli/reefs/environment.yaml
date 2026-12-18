@@ -227,11 +227,31 @@ slides:
           options: ["--project portal", "--project website"]
           output: |-
             ✓ environment/environments/web-staging created (mandate: vcluster, nereid: vcluster)
+              ✓ portal's team may deploy here (binding web-staging-prj-4k2m9x7q1b-deployer-1a2b3c4d5e)
+              ✗ website's team may not deploy here yet: the team website does not exist
 
             Next steps:
 
+              nereus teams create website --project website
+              nereus environment get web-staging --output yaml > web-staging.yaml
+              nereus environment apply --from-file web-staging.yaml
               nereus environment get web-staging --watch
               nereus environment kubeconfig web-staging
+        - comment: "Each Project it serves, and whether its team may deploy there"
+          run: "nereus environment get web-staging"
+          output: |-
+            ENVIRONMENT  ORGANIZATION  PROJECT  SERVES           NEREID    STATUS  SIZE   EXPIRES
+            web-staging  acme          -        portal, website  vcluster  Ready   small  -
+
+            Mandate:  vcluster
+            Context:  vcluster_web-staging
+            Secret:   nereus-system/vc-web-staging
+            Expires:  -
+            Message:  -
+
+            Serves   Deploy
+            portal   ✓ team portal (binding web-staging-prj-4k2m9x7q1b-deployer-1a2b3c4d5e)
+            website  ✗ served, not bound: the team website does not exist; apply again once it does
         - comment: "The environments that serve one Project"
           run: "nereus environment list"
           options: ["--project website"]
@@ -243,6 +263,8 @@ slides:
       **`--project` repeats** (ADR 0041, #3291): one is the owner, as before; two or more go to `spec.serves`, each by its id, and the Nereus API makes `spec.owner` their nearest common node, where the right to create it is checked. A person never writes that owner apart from the list: `--owner` with two `--project` is refused, and so is an owner other than the one computed.
 
       **Behind the API's toggle `environment-serves`, off by default:** while it is off, a write with `spec.serves` is refused with the command that switches it on. An empty `spec.serves` is refused too.
+
+      **Each served Project's team may deploy there** (#3300, ADR 0041): every apply binds `environment-deployer` on the Environment for the team of each Project it serves and has not bound yet, and records it. One it cannot bind yet (no team, a role changed by hand, a write that failed) is told, never an error: the next apply binds it. A binding removed by hand is not written again.
     pt:
       topic: "--project, repetido"
       message: "Um ambiente, compartilhado por alguns Projects"
@@ -251,6 +273,8 @@ slides:
         **`--project` se repete** (ADR 0041, #3291): um é o dono, como antes; dois ou mais vão para o `spec.serves`, cada um pelo seu id, e a API do Nereus faz do `spec.owner` o nó comum mais próximo deles, onde o direito de criá-lo é conferido. Ninguém escreve esse dono à parte da lista: `--owner` com dois `--project` é recusado, e também um dono diferente do calculado.
 
         **Atrás do toggle `environment-serves` da API, desligado por padrão:** enquanto ele está desligado, uma escrita com `spec.serves` é recusada com o comando que o liga. Um `spec.serves` vazio também é recusado.
+
+        **O time de cada Project servido pode fazer deploy ali** (#3300, ADR 0041): todo apply grava o `environment-deployer` no Environment para o time de cada Project que ele serve e ainda não ligou, e registra isso. Um que ainda não dá para ligar (sem time, um role mudado à mão, uma escrita que falhou) é avisado, nunca um erro: o apply seguinte o liga. Um binding removido à mão não é gravado de novo.
 
   - name: events
     act: environment

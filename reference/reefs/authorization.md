@@ -13,7 +13,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus user enable bruno`](../../specs/cli/reefs/authorization.html#user-enable) Enable a User, with everything it had
 - [`nereus machine create owner-laptop`](../../specs/cli/reefs/authorization.html#machine-create) A machine is a key pair its person registers
 - [`nereus machine list`](../../specs/cli/reefs/authorization.html#machine-list) Every machine, and the User who answers for it
-- [`nereus authorization role list`](../../specs/cli/reefs/authorization.html#role-list) Three built-in roles, two examples to edit
+- [`nereus authorization role list`](../../specs/cli/reefs/authorization.html#role-list) Four built-in roles, two examples to edit
 - [`nereus authorization role get team-lead`](../../specs/cli/reefs/authorization.html#role-get) A role is a list of rules: Reef, kinds, verbs
 - [`nereus authorization role create release-manager`](../../specs/cli/reefs/authorization.html#role-create) A new role takes the words the CLI already uses
 - [`nereus authorization role delete administrator`](../../specs/cli/reefs/authorization.html#role-delete) The administrator role cannot be deleted
@@ -174,12 +174,13 @@ nereus authorization role list
 ```
 
 ``` { .text .output title="output" }
-NAME           RULES                                                             BUILT IN
-administrator  *:*:*                                                             yes
-developer      environment:environments:list,get,create,apply,delete and 5 more  -
-requester      *:*:list,get and 1 more                                           -
-team-lead      environment:environments:list,get,create,apply,delete and 7 more  -
-viewer         *:*:list,get                                                      -
+NAME                  RULES                                                             BUILT IN
+administrator         *:*:*                                                             yes
+developer             environment:environments:list,get,create,apply,delete and 5 more  -
+environment-deployer  environment:environments:deploy                                   -
+requester             *:*:list,get and 1 more                                           -
+team-lead             environment:environments:list,get,create,apply,delete and 7 more  -
+viewer                *:*:list,get                                                      -
 ```
 
 ### role-get

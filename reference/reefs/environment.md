@@ -98,9 +98,14 @@ nereus environment create web-staging \
 
 ``` { .text .output title="output" }
 ✓ environment/environments/web-staging created (mandate: vcluster, nereid: vcluster)
+  ✓ portal's team may deploy here (binding web-staging-prj-4k2m9x7q1b-deployer-1a2b3c4d5e)
+  ✗ website's team may not deploy here yet: the team website does not exist
 
 Next steps:
 
+  nereus teams create website --project website
+  nereus environment get web-staging --output yaml > web-staging.yaml
+  nereus environment apply --from-file web-staging.yaml
   nereus environment get web-staging --watch
   nereus environment kubeconfig web-staging
 ```

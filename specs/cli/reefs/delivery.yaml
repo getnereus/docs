@@ -189,7 +189,7 @@ slides:
     notes: |-
       **The reach check** (ADR 0041, #3299), on with the feature toggle `environment-serves`: a deploy, or a Delivery created by name, is refused unless the Workload's Project is exactly one the Environment serves, never climbing the tree. A Workload no Project owns is refused too, `NotAProject`. Off, nothing is refused and `nereus delivery list --outside-reach` lists what would be.
 
-      **Deploying asks two rights:** `deploy` on deliveries at the Workload's Project, which the built-in `developer` holds, and `deploy` on environments at the Environment's owner, so the people who deploy need not manage the Environment. Dropping a Project from `spec.serves` while its Deliveries run there is refused, listing them.
+      **Deploying asks two rights:** `deploy` on deliveries at the Workload's Project, which the built-in `developer` holds, and `deploy` on environments on the Environment itself (#3300), which the `environment-deployer` binding an Environment writes for each served Project's team gives, so the people who deploy need not manage the Environment. Dropping a Project from `spec.serves` while its Deliveries run there is refused, listing them.
     pt:
       topic: "workload deploy · fora do alcance"
       message: "O deploy só vai aonde o Environment atende o Project do Workload"
@@ -197,7 +197,7 @@ slides:
       notes: |-
         **A checagem de alcance** (ADR 0041, #3299), ligada pelo feature toggle `environment-serves`: um deploy, ou uma Delivery criada pelo nome, é recusado a não ser que o Project do Workload seja exatamente um dos que o Environment atende, sem subir a árvore. Um Workload que nenhum Project possui também é recusado, `NotAProject`. Desligada, nada é recusado e o `nereus delivery list --outside-reach` lista o que seria.
 
-        **Implantar pede dois direitos:** `deploy` em deliveries no Project do Workload, que o `developer` embutido tem, e `deploy` em environments no dono do Environment, para quem implanta não precisar gerenciar o Environment. Tirar um Project do `spec.serves` enquanto Deliveries dele rodam lá é recusado, listando-as.
+        **Implantar pede dois direitos:** `deploy` em deliveries no Project do Workload, que o `developer` embutido tem, e `deploy` em environments no próprio Environment (#3300), que o binding `environment-deployer` escrito pelo Environment para o time de cada Project atendido dá, para quem implanta não precisar gerenciar o Environment. Tirar um Project do `spec.serves` enquanto Deliveries dele rodam lá é recusado, listando-as.
 
   - name: deploy-build
     act: deploy
