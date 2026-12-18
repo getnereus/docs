@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Expiry chips · Nereus Design System</title>
-  <!-- The NDS's expiry chips (#3438): the portal's own stylesheets and module, never a copy. Opened with ?theme=light|dark it
+  <!-- The NDS's expiry chips (#3438, #3476): the portal's own stylesheets and module, never a copy. Opened with ?theme=light|dark it
        is the live pair of lists; with no theme it shows it four times: light and dark, at 390 px and on a desktop. -->
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
@@ -28,7 +28,7 @@
 <body>
   <main id="nds"></main>
   <script type="module">
-    import { INVITE_CHIPS, expiryChipRow, expiryChips } from "../../../controllers/nereus-portal/static/expiry.js";
+    import { INVITE_CHIPS, expiryChips, inviteExpiry } from "../../../controllers/nereus-portal/static/expiry.js";
     import { field } from "../../../controllers/nereus-portal/static/actions.js";
 
     const doc = document;
@@ -68,20 +68,17 @@
       const environment = h("section");
       environment.id = "nds-environment";
       environment.append(h("h2", "", "An Environment: 1h, 4h, 1d, 7d, Never and Custom"), expiryChips(doc, { value: "4h", field }).element);
-      // The invitation's list: the chips, one pressed; its Custom field belongs to the invitation's dialog.
+      // The invitation's list: the same component with its chips, its words and its check (30 days at most, mixed spans).
       const invitation = h("section");
       invitation.id = "nds-invitation";
-      const row = expiryChipRow(doc, INVITE_CHIPS, { label: "Invitation expiry" });
-      const press = (id) => { for (const chip of row.children) chip.setAttribute("aria-pressed", String(chip.dataset.expiry === id)); };
-      row.addEventListener("click", (event) => {
-        const chip = event.target.closest("[data-expiry]");
-        if (chip) press(chip.dataset.expiry);
-      });
-      press("7d");
-      // The portal's own wrapper (teams.js): the same flush, wrapping row as in the invitation's dialog.
-      const wrap = h("div", "teams-field");
-      wrap.append(row);
-      invitation.append(h("h2", "", "An invitation: 1h, 4h, 1d, 7d, 30d and Custom"), wrap);
+      const words = { most: "An invitation lasts 30 days at most.", shape: "Write a span such as 12h or 2d." };
+      invitation.append(h("h2", "", "An invitation: 1h, 4h, 1d, 7d, 30d and Custom"), expiryChips(doc, {
+        value: "7d",
+        field,
+        chips: INVITE_CHIPS,
+        read: inviteExpiry(words),
+        words: { label: "Invitation expiry", fieldLabel: "Custom span", placeholder: "12h", hint: "Numbers with m, h or d, such as 12h or 2d12h" },
+      }).element);
       demo.append(environment, invitation);
       main.append(head, banner, demo);
     }

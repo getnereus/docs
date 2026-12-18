@@ -90,6 +90,22 @@ def test_the_nds_page_shows_both_lists_their_chips_and_labels_and_a_press_sets_a
     field.locator("input").press("Backspace")
     expect(environment.locator(".nk-expiry-said")).to_have_text("A duration is needed.")
     expect(field).to_have_attribute("data-invalid", "")
+    # The invitation's Custom shows its field as in the portal, with its check and its 30-day limit (#3476).
+    custom = invitation.locator(".nk-expiry-custom")
+    expect(custom).to_be_hidden()
+    invitation.locator('[data-expiry="custom"]').click()
+    expect(custom.locator("input")).to_be_visible()
+    expect(custom.locator("input")).to_have_attribute("placeholder", "12h")
+    expect(custom).to_contain_text("Custom span")
+    custom.locator("input").fill("2d12h")
+    expect(invitation.locator(".nk-expiry-said")).to_have_text("")
+    custom.locator("input").fill("31d")
+    expect(invitation.locator(".nk-expiry-said")).to_have_text("An invitation lasts 30 days at most.")
+    expect(custom).to_have_attribute("data-invalid", "")
+    custom.locator("input").fill("2w")
+    expect(invitation.locator(".nk-expiry-said")).to_have_text("Write a span such as 12h or 2d.")
+    # The invitation's chips are the Environment's size.
+    page.wait_for_function("([a, b]) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.height === y.height && x.height >= 40; }", arg=[invitation.locator('[data-expiry="1h"]').element_handle(), environment.locator('[data-expiry="1h"]').element_handle()])
     # Both lists wrap flush as in the portal (#3438): no kit padding, wrapping on more than one line.
     for list_ in (environment, invitation):
       page.wait_for_function("(row) => { const style = getComputedStyle(row); return style.paddingLeft === '0px' && style.flexWrap === 'wrap'; }", arg=list_.locator(".nk-chips").element_handle())

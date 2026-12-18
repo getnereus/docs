@@ -286,16 +286,44 @@ export function customExpiry(text) {
   return { cli, label: `${count}${unit}`, words: `Expires in ${plural(count, CUSTOM_UNITS[unit])}${weeks ? `, sent as ${cli}` : ""}.` };
 }
 
+// The invitation's span (`nereus invitation create --invitation-expires`): numbers with s, m, h or d, mixed as in 2d12h,
+// more than nothing, at most 30 days. No Never: an invitation always expires. The code is "shape" or "most" (#3476 moved
+// it here from teams.js, unchanged).
+const INVITE_SPAN = /^(\d+[smhd])+$/;
+const INVITE_SECONDS = { s: 1, m: 60, h: 3600, d: 86400 };
+const INVITE_MOST = 30 * 86400;
+
+export function inviteExpiryOf(text) {
+  const typed = String(text || "").trim();
+  if (!INVITE_SPAN.test(typed)) {
+    return { error: "shape" };
+  }
+  const total = [...typed.matchAll(/(\d+)([smhd])/g)].reduce((sum, [, amount, unit]) => sum + Number(amount) * INVITE_SECONDS[unit], 0);
+  if (total <= 0) {
+    return { error: "shape" };
+  }
+  return total > INVITE_MOST ? { error: "most" } : { cli: typed };
+}
+
+// The invitation's reader for expiryChips (#3476): inviteExpiryOf with its errors turned into the screen's own words.
+export const inviteExpiry = (words) => (text) => {
+  const read = inviteExpiryOf(text);
+  return read.error ? { error: words[read.error], cli: "" } : read;
+};
+
 // The chips and Custom (#3296): a chip chooses at once; Custom shows the kit's field, prefilled with the value chosen and
-// checked as typed, its error under it. Returns the element and read(), what customExpiry reads of the value now. Every
-// change sends an input event, so the dialog draws its track and its Next again.
-export function expiryChips(doc, { value = "4h", field } = {}) {
+// checked as typed, its error under it. Returns the element and read(), what the reader makes of the value now. Every
+// change sends an input event, so the dialog draws its track and its Next again. One component for the Environment
+// (the defaults) and the invitation (#3476): each gives only what differs. chips: the list; read: the reader, returning
+// {cli, error, words?}; words: the Custom field's label, placeholder and hint, the group's name and Custom's word.
+export function expiryChips(doc, { value = "4h", field, chips: list = EXPIRY_CHIPS, read: reader = customExpiry, words = {} } = {}) {
+  const { label, custom, fieldLabel = "Or type a duration", placeholder = "90m, 3h, 2d, 2w", hint } = words;
   // quiet: Custom opened empty after Never shows no error until the person types in it (#3466).
-  const state = { value, custom: !EXPIRY_CHIPS.includes(value), quiet: false };
+  const state = { value, custom: !list.includes(value), quiet: false };
   const box = doc.createElement("div");
   box.className = "nk-expiry-chips";
-  const chips = expiryChipRow(doc, EXPIRY_CHIPS);
-  const typed = field(doc, { name: "expires", label: "Or type a duration", placeholder: "90m, 3h, 2d, 2w" });
+  const chips = expiryChipRow(doc, list, { label, custom });
+  const typed = field(doc, { name: "expires", label: fieldLabel, placeholder, help: hint });
   typed.classList.add("nk-expiry-custom");
   const input = typed.querySelector("input");
   input.autocomplete = "off";
@@ -305,7 +333,7 @@ export function expiryChips(doc, { value = "4h", field } = {}) {
   said.setAttribute("aria-live", "polite");
   typed.querySelector(".nk-field-error").before(said);
   box.append(chips, typed);
-  const read = () => customExpiry(state.value);
+  const read = () => reader(state.value);
   const draw = () => {
     for (const each of chips.children) {
       const id = each.dataset.expiry;
@@ -314,7 +342,7 @@ export function expiryChips(doc, { value = "4h", field } = {}) {
     typed.hidden = !state.custom;
     const now = read();
     const shown = Boolean(now.error) && !state.quiet;
-    said.textContent = state.quiet ? "" : now.error || now.words;
+    said.textContent = state.quiet ? "" : now.error || now.words || "";
     said.dataset.level = shown ? "error" : "ok";
     typed.toggleAttribute("data-invalid", shown);
     input.setAttribute("aria-invalid", String(shown));

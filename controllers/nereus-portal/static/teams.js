@@ -31,7 +31,7 @@
 //
 // The pure part runs in node (test_teams.mjs); teamsScreen draws the section. Every text through textContent.
 
-import { INVITE_CHIPS, expiryChipRow } from "./expiry.js";
+import { INVITE_CHIPS, expiryChips, inviteExpiry, inviteExpiryOf } from "./expiry.js";
 import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, linkOf, messageOf, shareOrCopy } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, swipeList, swipeRow } from "./listrow.js";
@@ -635,26 +635,10 @@ export function peopleOf(teams, reads) {
 
 // ---- The Add dialog's rules.
 
-// The link's expiry (`nereus invitation create --invitation-expires`): numbers with m, h or d (the CLI's s too), more than
-// nothing, at most 30 days. No Never: an invitation always expires. Its chips are expiry.js's one list (#3413).
-export { INVITE_CHIPS };
+// The link's expiry (`nereus invitation create --invitation-expires`): its chips, its check and its component are
+// expiry.js's, shared with New environment's (#3413, #3476); here its default.
+export { INVITE_CHIPS, inviteExpiryOf };
 export const INVITE_DEFAULT = "7d";
-const SPAN = /^(\d+[smhd])+$/;
-const SECONDS = { s: 1, m: 60, h: 3600, d: 86400 };
-const MOST = 30 * 86400;
-
-export function inviteExpiryOf(text) {
-  const typed = String(text || "").trim();
-  if (!SPAN.test(typed)) {
-    return { error: "shape" };
-  }
-  const total = [...typed.matchAll(/(\d+)([smhd])/g)].reduce((sum, [, amount, unit]) => sum + Number(amount) * SECONDS[unit], 0);
-  if (total <= 0) {
-    return { error: "shape" };
-  }
-  return total > MOST ? { error: "most" } : { cli: typed };
-}
-
 export const handleOk = (text) => ID.test(String(text || ""));
 export const emailOk = (text) => /^[^@\s<>"'&]+@[^@\s<>"'&]+\.[a-z]{2,}$/i.test(String(text || "").trim());
 
@@ -1264,7 +1248,7 @@ export function teamsScreen(deps) {
   function add(from, { team = null, user = "" } = {}) {
     const words = t();
     const choices = team ? [team] : addable();
-    const f = { team: team || (choices.length === 1 ? choices[0] : null), pick: user, handle: "", query: "", inviting: false, users: null, search: true, custom: false, expiry: INVITE_DEFAULT, busy: false, refusal: "" };
+    const f = { team: team || (choices.length === 1 ? choices[0] : null), pick: user, handle: "", query: "", inviting: false, users: null, search: true, busy: false, refusal: "" };
     const fixedUser = Boolean(user);
     return kit.modal(anchor(from), (box, done) => {
       box.className = "nk-sheet teams-add";
@@ -1334,15 +1318,15 @@ export function teamsScreen(deps) {
       email.autocomplete = "off";
       const emailHelp = emailField.querySelector(".nk-field-help") || h("span");
       const expiryBox = h("div", "teams-field");
-      const expiryChips = expiryChipRow(doc, INVITE_CHIPS, { label: words.expiresIn, custom: words.custom });
-      const customField = kit.field(doc, { name: "custom", label: words.customLabel, placeholder: "12h", help: words.customHint });
-      const custom = customField.querySelector("input");
-      custom.autocomplete = "off";
-      custom.spellcheck = false;
-      const expiryError = h("p", "nk-notice teams-expiry-error");
-      expiryError.dataset.tone = "error";
-      expiryError.setAttribute("role", "alert");
-      expiryBox.append(h("span", "nk-field-label", words.expiresIn), expiryChips, customField, expiryError);
+      // The chips, Custom and its field are expiry.js's one component, with the invitation's list, words and reader (#3476).
+      const expiryPicker = expiryChips(doc, {
+        value: INVITE_DEFAULT,
+        field: kit.field,
+        chips: INVITE_CHIPS,
+        read: inviteExpiry({ most: words.inviteMost, shape: words.shape }),
+        words: { label: words.expiresIn, custom: words.custom, fieldLabel: words.customLabel, placeholder: "12h", hint: words.customHint },
+      });
+      expiryBox.append(h("span", "nk-field-label", words.expiresIn), expiryPicker.element);
       // The position, for both paths.
       const positionField = kit.field(doc, { name: "position", label: words.position, optional: words.optional, placeholder: TECH_LEAD, help: words.positionHint });
       const position = positionField.querySelector("input");
@@ -1374,7 +1358,7 @@ export function teamsScreen(deps) {
       const taken = () => (f.team ? membersOfTeam(f.team).map((each) => each.user) : []);
       const found = () => (f.users ? foundUsers(f.users, f.query, taken()) : []);
       const user = () => addUserOf({ users: f.users, search: f.search, query: f.query, taken: taken(), pick: f.pick, handle: handle.value });
-      const expiry = () => inviteExpiryOf(f.custom ? custom.value : f.expiry);
+      const expiry = () => expiryPicker.read();
       const fields = () => ({ email: email.value, position: position.value, invitationExpires: expiry().cli || "" });
       const command = () => addCommandOf({ team: teamId(), inviting: f.inviting, users: f.users, search: f.search, query: f.query, taken: taken(), pick: f.pick, handle: handle.value, fields: fields(), position: position.value });
       // What the main button does now: add, invite-mode, invite, or nothing (disabled).
@@ -1439,16 +1423,9 @@ export function teamsScreen(deps) {
         emailField.toggleAttribute("data-invalid", Boolean(badEmail));
         positionField.hidden = !(f.inviting || f.pick || !f.search);
         expiryBox.hidden = !f.inviting;
-        for (const chip of expiryChips.querySelectorAll("[data-expiry]")) {
-          chip.setAttribute("aria-pressed", String(chip.dataset.expiry === "custom" ? f.custom : !f.custom && chip.dataset.expiry === f.expiry));
-        }
-        customField.hidden = !f.custom;
-        const problem = f.inviting && f.custom && custom.value.trim() ? expiry().error : null;
-        expiryError.textContent = problem === "most" ? words.inviteMost : problem === "shape" ? words.shape : "";
-        expiryError.hidden = !problem;
         backButton.hidden = !f.inviting;
         // While a call is in flight nothing changes what was sent: the fields, Change, Back, Cancel and the close wait.
-        for (const node of [search, handle, email, custom, position, change, backButton, cancel, shut, inviteLink, cliToggle, ...teamChips.querySelectorAll("button"), ...expiryChips.querySelectorAll("button")]) {
+        for (const node of [search, handle, email, position, change, backButton, cancel, shut, inviteLink, cliToggle, ...teamChips.querySelectorAll("button"), ...expiryPicker.element.querySelectorAll("button, input")]) {
           node.disabled = f.busy || (node === search && !f.users);
         }
         const act = mainAct();
@@ -1540,25 +1517,13 @@ export function teamsScreen(deps) {
           position.focus();
         }
       });
-      expiryChips.addEventListener("click", (event) => {
-        const chip = event.target.closest("[data-expiry]");
-        if (!chip) {
-          return;
-        }
-        f.custom = chip.dataset.expiry === "custom";
-        if (!f.custom) {
-          f.expiry = chip.dataset.expiry;
-        }
-        sync();
-        if (f.custom) {
-          custom.focus();
-        }
-      });
+      // The component sends an input event on every change: the command and the button read it again.
+      expiryPicker.element.addEventListener("input", sync);
       search.addEventListener("input", () => {
         f.query = search.value;
         sync();
       });
-      for (const input of [handle, email, custom, position]) {
+      for (const input of [handle, email, position]) {
         input.addEventListener("input", sync);
       }
       // The Users, read once per dialog: a refusal (only an administrator of the instance reads them today, #3381) or a
