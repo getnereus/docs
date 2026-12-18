@@ -1,11 +1,11 @@
-# The NDS's Serves card with deployers (#3444): the Environment item's Serves card with, per served Project, whether its team may deploy there, and Bind again.
+# The NDS's Serves card with deployers (#3444): the Environment item's Serves card with, per served Project, whether its team may deploy there, and Bind again, approved by the owner on the published /nds/ page (2026-12-18).
 name: serves-deployers
 title: Serves card with deployers
 kind: screen
 maturity: Beta
 version: 0.1.0
-proposed:
-  by: wanda
+approved:
+  by: owner
   date: 2026-12-18
 mockup: docs/specs/0017-user-onboarding/deployers-portal.html
 modules:

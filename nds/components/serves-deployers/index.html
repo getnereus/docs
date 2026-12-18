@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <style>
     body { display: block; min-height: 0; padding: 0; }
-    .nds-banner { margin: 0; padding: 8px 20px; background: var(--md-sys-color-tertiary-container, #4d3d00); color: var(--md-sys-color-on-surface, #e0e3e2); font-size: 13px; }
     .nds-head { padding: 16px 20px 8px; }
     .nds-head h1 { margin: 0; font: 600 22px/28px system-ui, sans-serif; }
     .nds-head p { margin: 4px 0 0; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 14px; }
@@ -25,7 +24,6 @@
   </style>
 </head>
 <body>
-  <p class="nds-banner">Proposed: awaiting the owner's approval</p>
   <main id="nds"></main>
   <script type="module">
     import { deployersView, servesCard } from "../../../controllers/nereus-portal/static/environments.js";
@@ -41,7 +39,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Screen · Beta · 0.1.0 · proposed by wanda on 2026-12-18"));
+    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Screen · Beta · 0.1.0 · approved by the owner on 2026-12-18"));
 
     if (!theme) {
       const gallery = h("div", "nds-gallery");

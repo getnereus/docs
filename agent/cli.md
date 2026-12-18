@@ -6,7 +6,7 @@ The target CLI, from the owner's voice session of 2026-10-25 (raw data in Drive 
 
 A new command, or a change to one, goes into its Reef's deck first, and the issue that builds it points to the slide (`reefs/edge.html#domain-get`). The get-started, release and edge decks in `docs/walkthrough/decks/` link each step to its command's slide; the engine refuses a link to a slide that does not exist.
 
-`make decks` renders them all; `make deck-test` checks them and fails when an HTML is stale. The Reefs not ported yet keep their commands in this page and in the walkthroughs.
+`make decks` renders them all; `make test-integration` (the old `make deck-test`) checks them and fails when an HTML is stale. The Reefs not ported yet keep their commands in this page and in the walkthroughs.
 
 ## The words
 

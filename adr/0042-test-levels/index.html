@@ -8156,7 +8156,7 @@
 <td>pieces work together: the screens in headless Chromium against a stubbed API; the API and its CRDs against a real kube-apiserver and etcd, with no controllers (#3452)</td>
 <td>headless Chromium; kube-apiserver and etcd</td>
 <td>8 minutes</td>
-<td>by path (target, after #3451: <code>deck-test</code> leaves <code>make checks</code>)</td>
+<td>by path (<code>scripts/checks/which</code>, #3451: <code>deck-test</code> left <code>make checks</code>)</td>
 </tr>
 <tr>
 <td>contract</td>
@@ -8213,7 +8213,7 @@
 </ul>
 <h2 id="migration">Migration<a class="headerlink" href="#migration" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The integration level stays in <code>make checks</code> until #3451 moves it by path.</li>
+<li>The integration level left <code>make checks</code> in #3451: <code>scripts/checks/which</code> asks for it by path.</li>
 <li><code>make test-contract</code> and <code>make test-e2e</code> are born when <code>scene-core</code> splits (#3453); until then a level may have no target yet.</li>
 <li>The real-tools scenes become <code>make test-e2e-&lt;name&gt;</code> in a second step (#3465).</li>
 </ul>

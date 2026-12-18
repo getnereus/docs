@@ -12304,11 +12304,12 @@ The last run of each check and scene on the machine that built this page.
 
 ## make checks
 
+The browser tests are no part of it (#3451): `make test-integration` (the old `make deck-test`; the deck renderer and the follow page, in headless Chromium) runs when `scripts/checks/which` names it, and records `test-integration.json` itself.
+
 | Check | What it checks | Record |
 |---|---|---|
 | `lint` | ruff on the CLI, the Python scripts, the sessions sketch and nereid-sdk: pycodestyle, pyflakes, complexity at most 10 | `lint.json` |
 | `test` | the unit tests of the CLI, the Nereids, the API, the hooks and the scripts, after `nereid-check` and `cli-check` | `test.json` |
-| `test-integration` | the deck renderer and the follow page, in headless Chromium (`make deck-test` is its old name) | `test-integration.json` |
 | `docs-build` | the docs lint, then a strict build of the site | `docs-build.json` |
 | `shellcheck` | shellcheck on every bash script of the repository | `shellcheck.json` |
 | `kubeconfig-ban` | no kubeconfig access in the CLI outside `nereus init`, against an allowlist that only shrinks | `kubeconfig-ban.json` |

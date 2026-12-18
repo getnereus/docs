@@ -19,7 +19,7 @@ The levels had no shared names, so a budget had nowhere to be written and a chec
 |---|---|---|---|---|---|
 | static | `make static` | the code and the docs are well formed: lint, the ratchets, the docs build | nothing | 1 minute | every pull request |
 | unit | `make test` (alias `make test-unit`) | one piece of code does what it says | no cluster, browser, network or sleep | 10 minutes | every pull request |
-| integration | `make test-integration` | pieces work together: the screens in headless Chromium against a stubbed API; the API and its CRDs against a real kube-apiserver and etcd, with no controllers (#3452) | headless Chromium; kube-apiserver and etcd | 8 minutes | by path (target, after #3451: `deck-test` leaves `make checks`) |
+| integration | `make test-integration` | pieces work together: the screens in headless Chromium against a stubbed API; the API and its CRDs against a real kube-apiserver and etcd, with no controllers (#3452) | headless Chromium; kube-apiserver and etcd | 8 minutes | by path (`scripts/checks/which`, #3451: `deck-test` left `make checks`) |
 | contract | `make test-contract` (target, #3453) | a Reef and its Nereid keep the platform's contract: conformance, and each Reef's phase with its reference Nereid; a Nereid against a fake of its tool (`make contract NEREID=`) | a k3d cluster with reference Nereids, or a fake | 10 minutes | the Reef's phases on a pull request; all of them in the batch (target, after #3453: `scene-core` splits into contract and end-to-end) |
 | end-to-end | `make test-e2e` (target, #3453) | the journeys work across the platform: `init`, `upgrade`, `images`, the gate, the presentations | a k3d cluster | 15 minutes | the batch (target, after #3453: `scene-core` splits into contract and end-to-end) |
 | real tools | `make test-e2e-<name>` (target, #3465) | a real Nereid does its work against the real tool, on a throwaway k3d cluster; the continual read-only checks run in `k3d-nereus` | a k3d cluster with the real tools | none | on the owner's word, never a pull request's gate (true since #3475) |
@@ -63,7 +63,7 @@ A path no row covers asks for `make scene-core` today, the broadest scene. After
 
 ## Migration
 
-- The integration level stays in `make checks` until #3451 moves it by path.
+- The integration level left `make checks` in #3451: `scripts/checks/which` asks for it by path.
 - `make test-contract` and `make test-e2e` are born when `scene-core` splits (#3453); until then a level may have no target yet.
 - The real-tools scenes become `make test-e2e-<name>` in a second step (#3465).
 
