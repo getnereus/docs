@@ -891,7 +891,7 @@ export function objectYaml(name, spec) {
 // The kubeconfig has no route in the API (it is read from its Secret with the person's own credentials): the button
 // copies the command that prints it (owner, 2026-12-12).
 export function kubeconfigCommand(name) {
-  return `nereus environment kubeconfig ${name}`;
+  return `nereus environment credentials ${name}`;
 }
 
 // The pane with nothing chosen: Ready, Attention (going up and deleting included), a newer Kubernetes, and Expired.

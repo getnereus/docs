@@ -3617,10 +3617,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#kubeconfig" class="md-nav__link">
+  <a href="#credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
-        kubeconfig
+        credentials
       
     </span>
   </a>
@@ -8216,10 +8216,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#kubeconfig" class="md-nav__link">
+  <a href="#credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
-        kubeconfig
+        credentials
       
     </span>
   </a>
@@ -8302,8 +8302,8 @@
   One environment, shared by a few Projects</li>
 <li><a href="../../../specs/cli/reefs/environment.html#events"><code>nereus environment events</code></a><br>
   What happened to the environments in the last minutes, one line each</li>
-<li><a href="../../../specs/cli/reefs/environment.html#kubeconfig"><code>nereus environment kubeconfig a &gt; a.kubeconfig</code></a><br>
-  Its kubeconfig, read with your own credentials</li>
+<li><a href="../../../specs/cli/reefs/environment.html#credentials"><code>nereus environment credentials a &gt; a.kubeconfig</code></a><br>
+  Its kubeconfig, served by the Nereus API</li>
 <li><a href="../../../specs/cli/reefs/environment.html#delete"><code>nereus environment delete a</code></a><br>
   Deleting it removes the vcluster, then its namespace</li>
 <li><a href="../../../specs/cli/reefs/environment.html#expires"><code>nereus environment create c</code></a><br>
@@ -8334,7 +8334,6 @@ Next steps:
 Next steps:
 
   nereus environment get a --watch
-  nereus environment kubeconfig a
 </code></pre></div>
 <h3 id="size">size<a class="headerlink" href="#size" title="Permanent link">&para;</a></h3>
 <p>A Mandate whose Environments are of size platform.</p>
@@ -8373,7 +8372,6 @@ Next steps:
   nereus environment get web-staging --output yaml &gt; web-staging.yaml
   nereus environment apply --from-file web-staging.yaml
   nereus environment get web-staging --watch
-  nereus environment kubeconfig web-staging
 </code></pre></div>
 <h3 id="events">events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>environment<span class="w"> </span>events<span class="w"> </span><span class="se">\</span>
@@ -8384,7 +8382,7 @@ Next steps:
 10:05:46  scene-idp-ploto    ready      in 2m38s
 10:06:10  scene-helm-oxossi  deleting   after 8m40s
 </code></pre></div>
-<h3 id="kubeconfig">kubeconfig<a class="headerlink" href="#kubeconfig" title="Permanent link">&para;</a></h3>
+<h3 id="credentials">credentials<a class="headerlink" href="#credentials" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>namespaces<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--kubeconfig<span class="w"> </span>a.kubeconfig
 </code></pre></div>
@@ -8419,7 +8417,6 @@ Next steps:
 Next steps:
 
   nereus environment get c --watch
-  nereus environment kubeconfig c
 </code></pre></div>
 <h3 id="nereus">nereus<a class="headerlink" href="#nereus" title="Permanent link">&para;</a></h3>
 <p>The CLI's first setup registers the kept k3d cluster; vcluster stays the default.</p>

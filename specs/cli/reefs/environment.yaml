@@ -46,7 +46,7 @@ slides:
       - "**spec:** `owner` (an Organization or a Project), `region`, `expires` (`30m`, `4h`, `3d`) and `mandate`, never a technology"
       - "**status:** written by its Nereid: `phase`, `expiresAt`, `kubernetes.context` and the Secret of its kubeconfig"
     notes: |-
-      **Environment lives in `environment.getnereus.dev/v1alpha1`**, in the namespace Nereus runs in, and is the Reef's default kind: `nereus environment create` is `nereus environment environment create`. It takes `create`, `apply`, `list`, `get` and `delete` (ADR 0013, command conventions), and `kubeconfig`.
+      **Environment lives in `environment.getnereus.dev/v1alpha1`**, in the namespace Nereus runs in, and is the Reef's default kind: `nereus environment create` is `nereus environment environment create`. It takes `create`, `apply`, `list`, `get` and `delete` (ADR 0013, command conventions), and `credentials`.
 
       **The person names the Reef, never the Tool** (ADR 0002): the Mandate (`--mandate`, or the Reef's default) says which Nereid makes it, a vcluster for the vcluster Nereid. The kubeconfig is never in the Environment: its status names the Secret that holds it (ADR 0005, one writer per field).
     pt:
@@ -57,7 +57,7 @@ slides:
         - "**spec:** `owner` (uma Organization ou um Project), `region`, `expires` (`30m`, `4h`, `3d`) e `mandate`, nunca uma tecnologia"
         - "**status:** escrito pela sua Nereid: `phase`, `expiresAt`, `kubernetes.context` e o Secret do seu kubeconfig"
       notes: |-
-        **Environment vive em `environment.getnereus.dev/v1alpha1`**, no namespace onde o Nereus roda, e é o kind padrão do Reef: `nereus environment create` é `nereus environment environment create`. Ele aceita `create`, `apply`, `list`, `get` e `delete` (ADR 0013, convenções de comando), e `kubeconfig`.
+        **Environment vive em `environment.getnereus.dev/v1alpha1`**, no namespace onde o Nereus roda, e é o kind padrão do Reef: `nereus environment create` é `nereus environment environment create`. Ele aceita `create`, `apply`, `list`, `get` e `delete` (ADR 0013, convenções de comando), e `credentials`.
 
         **A pessoa nomeia o Reef, nunca a Tool** (ADR 0002): o Mandate (`--mandate`, ou o padrão do Reef) diz qual Nereid o faz, um vcluster para a Nereid vcluster. O kubeconfig nunca fica no Environment: o seu status nomeia o Secret que o guarda (ADR 0005, um escritor por campo).
 
@@ -121,7 +121,6 @@ slides:
             Next steps:
 
               nereus environment get a --watch
-              nereus environment kubeconfig a
     dependsOn: [setup]
     notes: |-
       **The vcluster Nereid makes a namespace `env-vcluster-a`, labelled with the Environment, and a Release of the vcluster chart 0.37.5 into it.** It checks the chart's archive against its pinned SHA-256 before it writes anything, and the images are pinned by digest. An existing namespace or release object it did not make is never overwritten: the Environment fails instead.
@@ -166,7 +165,6 @@ slides:
             Next steps:
 
               nereus environment get spike --watch
-              nereus environment kubeconfig spike
         - comment: "Its size, beside its state"
           run: "nereus environment list"
           output: |-
@@ -236,7 +234,6 @@ slides:
               nereus environment get web-staging --output yaml > web-staging.yaml
               nereus environment apply --from-file web-staging.yaml
               nereus environment get web-staging --watch
-              nereus environment kubeconfig web-staging
         - comment: "Each Project it serves, and whether its team may deploy there"
           run: "nereus environment get web-staging"
           output: |-
@@ -302,16 +299,16 @@ slides:
       notes: |-
         **O feed que a aba Live do portal lê** (#2739), com o nome do `kubectl events`: `--since` é `30s`, `10m` ou `2h` (no máximo `2h`, padrão `10m`), `--output json` imprime os eventos no formato do ADR 0035, os mais novos primeiro. Os eventos vêm dos Environments que o cluster guarda: `requested` da hora de criação, `ready` e `failed` da condição Ready (uma falha mostra o código do motivo, nunca a mensagem da condição), `deleting` da hora da exclusão. Pela Nereus API (`GET /v1/environment/events`) aparece também `deleted`, lembrado por duas horas pela API; no kubeconfig não há memória, então não aparece.
 
-  - name: kubeconfig
+  - name: credentials
     act: environment
-    topic: "kubeconfig"
+    topic: "credentials"
     status: built
-    message: "Its kubeconfig, read with your own credentials"
-    accent: "your own credentials"
+    message: "Its kubeconfig, served by the Nereus API"
+    accent: "served by the Nereus API"
     terminal:
       steps:
         - comment: "From the Secret its Nereid named in the status"
-          run: "nereus environment kubeconfig a > a.kubeconfig"
+          run: "nereus environment credentials a > a.kubeconfig"
         - comment: "The vcluster's API server, through a port-forward for now"
           run: "kubectl port-forward service/env-a 8443:443 &"
           options: ["--namespace env-vcluster-a"]
@@ -325,17 +322,17 @@ slides:
             kube-system       Active   42s
     dependsOn: [create]
     notes: |-
-      **The kubeconfig is the one vcluster writes, in the Secret `vc-a` of the namespace `env-vcluster-a`** (the Nereid in its name, #645), read by the CLI with the person's kubeconfig; it names the server `https://localhost:8443`, so a port-forward to the vcluster's service reaches it. A stand-in: the edge Reef publishes it as a Route later (#470 (the cloudflare Nereid)).
+      **The kubeconfig is the one vcluster writes, in the Secret `vc-a` of the namespace `env-vcluster-a`** (the Nereid in its name, #645), read by the Nereus API with its own ServiceAccount (`GET /v1/environment/environments/<name>/credentials`, #3440), never with your kubeconfig; it names the server `https://localhost:8443`, so a port-forward to the vcluster's service reaches it. A stand-in: the edge Reef publishes it as a Route later (#470 (the cloudflare Nereid)).
 
-      **The CLI reads only that Secret, and checks what it prints** (#633): a status naming another Secret is refused before anything is read, and the Secret's kubeconfig is never printed as it is: a fresh one named `env-<name>` is built from only the https server and CA of its one cluster and the token or client certificate of its one user, so nothing kubectl would act on with your rights (`exec`, `tokenFile`, a proxy, a context naming your own user) reaches the output; one that cannot be rebuilt is refused.
+      **The API asks the verb `connect` on Environments at the Environment's owner, which only the built-in administrator role names, not developer or team-lead** (nereus-admins, or a role that grants it on purpose). **It reads only that Secret, and checks what it hands back** (#633): a status naming another Secret is refused before anything is read, and the Secret's kubeconfig is never printed as it is: a fresh one named `env-<name>` is built from only the https server and CA of its one cluster and the token or client certificate of its one user, so nothing kubectl would act on with your rights (`exec`, `tokenFile`, a proxy, a context naming your own user) reaches the output; one that cannot be rebuilt is refused.
     pt:
-      topic: "kubeconfig"
-      message: "O seu kubeconfig, lido com as suas próprias credenciais"
-      accent: "as suas próprias credenciais"
+      topic: "credentials"
+      message: "O seu kubeconfig, servido pela Nereus API"
+      accent: "servido pela Nereus API"
       notes: |-
-        **O kubeconfig é o que o vcluster escreve, no Secret `vc-a` do namespace `env-vcluster-a`** (a Nereid no nome, #645), lido pelo CLI com o kubeconfig da pessoa; ele aponta para o servidor `https://localhost:8443`, então um port-forward para o service do vcluster o alcança. Um stand-in: o Reef edge o publica como uma Route depois (#470 (a Nereid cloudflare)).
+        **O kubeconfig é o que o vcluster escreve, no Secret `vc-a` do namespace `env-vcluster-a`** (a Nereid no nome, #645), lido pela Nereus API com a sua própria ServiceAccount (`GET /v1/environment/environments/<name>/credentials`, #3440), nunca com o kubeconfig da pessoa; ele aponta para o servidor `https://localhost:8443`, então um port-forward para o service do vcluster o alcança. Um stand-in: o Reef edge o publica como uma Route depois (#470 (a Nereid cloudflare)).
 
-        **O CLI lê só esse Secret, e confere o que imprime** (#633): um status que nomeia outro Secret é recusado antes de qualquer leitura, e o kubeconfig do Secret nunca é impresso como está: um novo, chamado `env-<name>`, é montado só com o servidor https e a CA do seu único cluster e o token ou o certificado do seu único usuário, então nada sobre o que o kubectl agiria com os seus direitos (`exec`, `tokenFile`, um proxy, um contexto que nomeia o seu próprio usuário) chega à saída; um que não dá para remontar é recusado.
+        **A API pede o verbo `connect` em Environments no dono do Environment, que só o role built-in administrator nomeia, não o developer nem o team-lead** (nereus-admins, ou um role que o concede de propósito). **Ela lê só esse Secret, e confere o que devolve** (#633): um status que nomeia outro Secret é recusado antes de qualquer leitura, e o kubeconfig do Secret nunca é impresso como está: um novo, chamado `env-<name>`, é montado só com o servidor https e a CA do seu único cluster e o token ou o certificado do seu único usuário, então nada sobre o que o kubectl agiria com os seus direitos (`exec`, `tokenFile`, um proxy, um contexto que nomeia o seu próprio usuário) chega à saída; um que não dá para remontar é recusado.
 
   - name: delete
     act: environment
@@ -384,7 +381,6 @@ slides:
             Next steps:
 
               nereus environment get c --watch
-              nereus environment kubeconfig c
         - comment: "A minute later"
           run: "nereus environment list"
           output: |-

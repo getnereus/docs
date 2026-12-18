@@ -175,7 +175,7 @@ nereus authorization role list
 
 ``` { .text .output title="output" }
 NAME                  RULES                                                             BUILT IN
-administrator         *:*:*                                                             yes
+administrator         *:*:* and 1 more                                                  yes
 developer             environment:environments:list,get,create,apply,delete and 5 more  -
 environment-deployer  environment:environments:deploy                                   -
 requester             *:*:list,get and 1 more                                           -

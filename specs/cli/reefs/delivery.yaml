@@ -462,7 +462,7 @@ slides:
     notes: |-
       **The argument rule** (ADR 0020): `@` looks up the pair; without it, the Delivery's name, then a Workload with a single Environment. When both match different targets, the error lists the candidates.
 
-      **It reads inside the Environment, with the Environment's own kubeconfig over a port-forward: a declared Stand-in,** until the group moves behind the Nereus API (ADR 0018).
+      **The Nereus API reads inside the Environment and streams the lines** (#1517), with the Environment's own kubeconfig read by the API and its vcluster's Service by its name in the cluster: no kubeconfig of yours and no port-forward (#3440).
     pt:
       topic: "workload logs"
       message: "O workload logs lê uma Delivery pelo nome ou pelo par"
@@ -470,7 +470,7 @@ slides:
       notes: |-
         **A regra do argumento** (ADR 0020): `@` procura o par; sem ele, o nome da Delivery, depois um Workload com um só Environment. Quando os dois apontam para destinos diferentes, o erro lista os candidatos.
 
-        **Ele lê dentro do Environment, com o kubeconfig do próprio Environment por um port-forward: um Stand-in declarado,** até o grupo passar para trás da Nereus API (ADR 0018).
+        **A Nereus API lê dentro do Environment e transmite as linhas** (#1517), com o kubeconfig do próprio Environment lido pela API e o Service do seu vcluster pelo nome no cluster: sem o seu kubeconfig e sem port-forward (#3440).
 
   - name: delivery-apply
     act: manage

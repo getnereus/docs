@@ -146,7 +146,7 @@ type node
     define can: granted or can from parent
 
 condition rule_matches(reef: string, kind: string, verb: string, rule_reef: string, rule_kind: string, rule_verb: string) {
-  (rule_reef == "*" || rule_reef == reef) && (rule_kind == "*" || rule_kind == kind) && (rule_verb == "*" || rule_verb == verb)
+  (rule_reef == "*" || rule_reef == reef) && (rule_kind == "*" || rule_kind == kind) && ((rule_verb == "*" && verb != "connect") || rule_verb == verb)
 }
 ```
 
@@ -411,7 +411,7 @@ Each with the better solution it leads to.
 - **Groups mirrored to or from an identity provider:** a Nereid writes Keycloak groups from the teams (#1306: an output, never the source).
 - **No escalation on bindings:** today whoever may create bindings at a node may grant any role there; later, only what they hold themselves, as Kubernetes RBAC's `escalate` and `bind`.
 - **The model test in `make checks`:** `make authorization-model-test` needs Docker, which `make checks` does not use today.
-- **`nereus environment kubeconfig`** still reads the kubeconfig (#1638); serving a virtual cluster's credentials through the API is its own decision.
+- **`nereus environment credentials`** goes through the API (#3440), behind the verb `connect` on Environments at the Environment's owner, which only the built-in administrator role names (developer and team-lead do not): serving a virtual cluster's credentials is a right granted on purpose.
 
 ## Progress log
 

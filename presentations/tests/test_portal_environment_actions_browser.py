@@ -225,7 +225,7 @@ def test_copy_kubeconfig_copies_the_command(portal_page):
   page.context.grant_permissions(["clipboard-read", "clipboard-write"])
   page.locator("#env-kubeconfig").click()
   expect(snack(page)).to_contain_text("Command copied")
-  assert page.evaluate("navigator.clipboard.readText()") == "nereus environment kubeconfig shop-dev"
+  assert page.evaluate("navigator.clipboard.readText()") == "nereus environment credentials shop-dev"
 
 
 def test_apply_a_file_copies_its_command(portal_page):

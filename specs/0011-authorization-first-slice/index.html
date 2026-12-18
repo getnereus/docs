@@ -8658,7 +8658,7 @@ type node
     define can: granted or can from parent
 
 condition rule_matches(reef: string, kind: string, verb: string, rule_reef: string, rule_kind: string, rule_verb: string) {
-  (rule_reef == "*" || rule_reef == reef) &amp;&amp; (rule_kind == "*" || rule_kind == kind) &amp;&amp; (rule_verb == "*" || rule_verb == verb)
+  (rule_reef == "*" || rule_reef == reef) &amp;&amp; (rule_kind == "*" || rule_kind == kind) &amp;&amp; ((rule_verb == "*" &amp;&amp; verb != "connect") || rule_verb == verb)
 }
 </code></pre></div>
 <p>The question is always one check: <code>user:&lt;name&gt;</code> <code>can</code> on <code>node:&lt;kind&gt;/&lt;name&gt;</code> (or on <code>instance:nereus</code> when the object has no owner), with the context <code>{reef, kind, verb}</code>.</p>
@@ -8979,7 +8979,7 @@ condition rule_matches(reef: string, kind: string, verb: string, rule_reef: stri
 <li><strong>Groups mirrored to or from an identity provider:</strong> a Nereid writes Keycloak groups from the teams (#1306: an output, never the source).</li>
 <li><strong>No escalation on bindings:</strong> today whoever may create bindings at a node may grant any role there; later, only what they hold themselves, as Kubernetes RBAC's <code>escalate</code> and <code>bind</code>.</li>
 <li><strong>The model test in <code>make checks</code>:</strong> <code>make authorization-model-test</code> needs Docker, which <code>make checks</code> does not use today.</li>
-<li><strong><code>nereus environment kubeconfig</code></strong> still reads the kubeconfig (#1638); serving a virtual cluster's credentials through the API is its own decision.</li>
+<li><strong><code>nereus environment credentials</code></strong> goes through the API (#3440), behind the verb <code>connect</code> on Environments at the Environment's owner, which only the built-in administrator role names (developer and team-lead do not): serving a virtual cluster's credentials is a right granted on purpose.</li>
 </ul>
 <h2 id="progress-log">Progress log<a class="headerlink" href="#progress-log" title="Permanent link">&para;</a></h2>
 <p>One line per task when its PR merges, and one per decision the plan did not cover. Newest last.</p>

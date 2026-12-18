@@ -26,8 +26,9 @@ nereus environment create dev \
 Next steps:
 
   nereus environment get dev --watch
-  nereus environment kubeconfig dev
 ```
+
+`nereus environment credentials dev` prints the credentials of its virtual cluster, and needs the `administrator` role or a role that grants the `connect` verb on Environments: the built-in `developer` and `team-lead` roles do not.
 
 ### 2. Say what runs
 

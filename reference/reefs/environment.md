@@ -10,7 +10,7 @@ Every command of the environment Reef: an environment per agent, made by a Nerei
 - [`nereus environment list`](../../specs/cli/reefs/environment.html#list) Two agents, two environments, and the time each one has left
 - [`nereus environment create web-staging`](../../specs/cli/reefs/environment.html#serves) One environment, shared by a few Projects
 - [`nereus environment events`](../../specs/cli/reefs/environment.html#events) What happened to the environments in the last minutes, one line each
-- [`nereus environment kubeconfig a > a.kubeconfig`](../../specs/cli/reefs/environment.html#kubeconfig) Its kubeconfig, read with your own credentials
+- [`nereus environment credentials a > a.kubeconfig`](../../specs/cli/reefs/environment.html#credentials) Its kubeconfig, served by the Nereus API
 - [`nereus environment delete a`](../../specs/cli/reefs/environment.html#delete) Deleting it removes the vcluster, then its namespace
 - [`nereus environment create c`](../../specs/cli/reefs/environment.html#expires) At its expiry, its Nereid removes it by itself
 - [`nereus environment create nereus`](../../specs/cli/reefs/environment.html#nereus) The kept cluster is the environment nereus, made through its own Mandate
@@ -50,7 +50,6 @@ nereus environment create a \
 Next steps:
 
   nereus environment get a --watch
-  nereus environment kubeconfig a
 ```
 
 ### size
@@ -107,7 +106,6 @@ Next steps:
   nereus environment get web-staging --output yaml > web-staging.yaml
   nereus environment apply --from-file web-staging.yaml
   nereus environment get web-staging --watch
-  nereus environment kubeconfig web-staging
 ```
 
 ### events
@@ -124,7 +122,7 @@ TIME      ENVIRONMENT        EVENT      DETAIL
 10:06:10  scene-helm-oxossi  deleting   after 8m40s
 ```
 
-### kubeconfig
+### credentials
 
 ```bash
 kubectl get namespaces \
@@ -175,7 +173,6 @@ nereus environment create c \
 Next steps:
 
   nereus environment get c --watch
-  nereus environment kubeconfig c
 ```
 
 ### nereus
