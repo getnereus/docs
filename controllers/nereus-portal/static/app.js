@@ -1039,6 +1039,11 @@ function menuReady() {
 // the account sheet's segmented button) and the theme shown, given to each reef's screen as its theme attribute.
 const theme = window.nereusTheme;
 const THEME_TEXTS = { auto: "themeAuto", light: "themeLight", dark: "themeDark" };
+const GLYPHS = ["auto", "light", "dark"];
+const themeOf = (id) => theme.themes.find((item) => item.id === id);
+// A theme with no glyph of its own wears the glyph of its base; one with no words of its own is named by its name.
+const glyphOf = (choice) => (GLYPHS.includes(choice) ? choice : (themeOf(choice) || theme.themes[0]).base);
+const themeText = (choice) => (THEME_TEXTS[choice] ? say(THEME_TEXTS[choice]) : `${say("theme")}: ${(themeOf(choice) || {}).name}`);
 
 function themed() {
   const choice = theme.choice();
@@ -1046,15 +1051,17 @@ function themed() {
     option.setAttribute("aria-pressed", String(option.dataset.themeChoice === choice));
   }
   for (const cycle of document.querySelectorAll("[data-theme-cycle]")) {
-    cycle.setAttribute("aria-label", say(THEME_TEXTS[choice]));
+    cycle.setAttribute("aria-label", themeText(choice));
     for (const glyph of cycle.querySelectorAll("[data-theme-glyph]")) {
-      glyph.hidden = glyph.dataset.themeGlyph !== choice;
+      glyph.hidden = glyph.dataset.themeGlyph !== glyphOf(choice);
     }
   }
   // The status bar names the theme shown, as the pattern does (#2944): the choice is in Settings (#2951).
-  document.getElementById("shell-theme").textContent = say(theme.shown() === "light" ? "themeShownLight" : "themeShownDark");
+  const shown = theme.shown();
+  document.getElementById("shell-theme").textContent = shown === "light" ? say("themeShownLight") : shown === "dark" ? say("themeShownDark") : themeOf(shown).name;
+  // A reef's screen draws for a base scheme, light or dark, whatever the theme shown is called.
   for (const element of mounted) {
-    element.setAttribute("theme", theme.shown());
+    element.setAttribute("theme", theme.base());
   }
 }
 
@@ -1792,7 +1799,7 @@ async function reefScreens(session, icons) {
       retitle();
       drawLive();
     };
-    const deps = { doc: document, importer: (url) => import(url), registry: customElements, api, lang: language, theme: theme.shown(), nav: nav.mode(), signin, resume, count, heading };
+    const deps = { doc: document, importer: (url) => import(url), registry: customElements, api, lang: language, theme: theme.base(), nav: nav.mode(), signin, resume, count, heading };
     loader.open(item, panel, deps).then((element) => element && mounted.push(element));
   };
   allScreens = loader.screens(await response.json());
@@ -5767,7 +5774,7 @@ async function start() {
     split,
     icon: (name) => icons.icon(document, name),
     lang: () => language,
-    values: () => ({ theme: theme.choice(), language, menu: nav.menu(), density: prefs.get("density"), first: prefs.get("first"), clock: prefs.get("clock"), live: prefs.get("live") }),
+    values: () => ({ theme: theme.choice(), themes: theme.themes, language, menu: nav.menu(), density: prefs.get("density"), first: prefs.get("first"), clock: prefs.get("clock"), live: prefs.get("live") }),
     set: (id, value) => {
       if (id === "theme") {
         theme.choose(value);

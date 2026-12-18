@@ -24,7 +24,7 @@ WIDTHS = (340, 360, 390, 412)
 LANGS = ("en", "pt")
 HOST_HTML = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Host</title><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/host.css">
+<title>Host</title><script src="/theme.js"></script><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/host.css">
 <script type="module" src="/host.js"></script></head><body></body></html>
 """
 # The portal's frame around a screen, in short: 8px around a focused one (app.css), 16px around the list's card.
@@ -81,7 +81,7 @@ class Stand:
                    check=True, capture_output=True)
     deck = (directory / "deck.html").read_bytes()
     self.slides = [{"name": f"s{n}", "title": f"Slide {n + 1}", "message": ""} for n in range(ro.deck_steps(deck.decode()))] if engine else SLIDES
-    files = {f"/{name}": portal.STATIC / name for name in ("app.css", "kit.css", "present.html", "present.js", "follow.js", "follow.css", "deck.css", "deck.js")}
+    files = {f"/{name}": portal.STATIC / name for name in ("app.css", "theme.js", "themes/light.css", "themes/dark.css", "kit.css", "present.html", "present.js", "follow.js", "follow.css", "deck.css", "deck.js")}
     files.update({f"/{path.name}": path for path in LEAGORE_UI.iterdir()})
     pages = {"/host.html": ("text/html; charset=utf-8", HOST_HTML), "/host.js": ("text/javascript; charset=utf-8", HOST_JS),
              "/host.css": ("text/css; charset=utf-8", HOST_CSS)}
@@ -337,6 +337,25 @@ def test_the_stage_keeps_the_engine_under_an_app_bar_that_fits_every_phone(tmp_p
           page.wait_for_timeout(300)
           page.screenshot(path=str(shots() / f"drive-stage-1280x800-{scheme}.png"))
           page.context.close()
+      browser.close()
+  finally:
+    stand.close()
+
+
+@pytest.mark.parametrize("scheme,page_colour", [("dark", "rgb(0, 0, 0)"), ("light", "rgb(250, 250, 250)")])
+def test_the_host_carries_the_portal_s_palette_in_each_scheme(tmp_path, scheme, page_colour):
+  """The host links app.css and theme.js as the portal does (#3467): the colours come from the theme shown."""
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  stand = Stand(tmp_path)
+  try:
+    with sync_api.sync_playwright() as playwright:
+      browser = chromium(playwright)
+      page, errors = phone(playwright, browser, "en")
+      opened(page, stand, "en", 390, scheme=scheme)
+      sync_api.expect(page.locator("html")).to_have_attribute("data-theme-shown", scheme)
+      sync_api.expect(page.locator("html")).to_have_css("--nereus-surface", "#000" if scheme == "dark" else "#fafafa")
+      sync_api.expect(page.locator("body")).to_have_css("background-color", page_colour)
       browser.close()
   finally:
     stand.close()

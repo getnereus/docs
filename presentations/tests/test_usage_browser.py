@@ -15,7 +15,7 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 UI = REPO / "controllers" / "reference" / "ui"
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/app.css"></head><body style="margin:0">
+<script src="/theme.js"></script><link rel="stylesheet" href="/app.css"></head><body style="margin:0">
 <script type="module">
 import "/ui/usage.js";
 const element = document.createElement("nereus-usage");
@@ -61,8 +61,9 @@ def serve(window):
       path = self.path.split("?")[0]
       if path == "/":
         self.send("text/html", PAGE.encode())
-      elif path == "/app.css":
-        self.send("text/css", (REPO / "controllers" / "nereus-portal" / "static" / "app.css").read_bytes())
+      elif path in ("/app.css", "/theme.js") or path.startswith("/themes/"):
+        static = REPO / "controllers" / "nereus-portal" / "static"
+        self.send("text/javascript" if path.endswith(".js") else "text/css", (static / path[1:]).read_bytes())
       elif path.startswith("/ui/") and (UI / path[4:]).is_file():
         self.send("text/javascript" if path.endswith(".js") else "text/css", (UI / path[4:]).read_bytes())
       elif path.startswith("/answer"):
@@ -188,3 +189,14 @@ def test_the_mark_of_a_replace_stays_inside_the_chart(usage_page, replaced_at):
   assert found["text"] == "↓ 1", found
   mark, chart = found["mark"], found["chart"]
   assert chart["left"] <= mark["left"] and mark["right"] <= chart["right"] and chart["top"] <= mark["top"] and mark["bottom"] <= chart["bottom"], found
+
+
+@pytest.mark.parametrize("scheme,page_colour", [("dark", "rgb(0, 0, 0)"), ("light", "rgb(250, 250, 250)")])
+def test_the_host_carries_the_portal_s_palette_in_each_scheme(usage_page, scheme, page_colour):
+  """The host links app.css and theme.js as the portal does (#3467): the colours come from the theme shown, so a host that
+  loses them fails here and not silently."""
+  from playwright import sync_api
+  page = usage_page(week(), scheme=scheme)
+  sync_api.expect(page.locator("html")).to_have_attribute("data-theme-shown", scheme)
+  sync_api.expect(page.locator("html")).to_have_css("--nereus-surface", "#000" if scheme == "dark" else "#fafafa")
+  sync_api.expect(page.locator("body")).to_have_css("background-color", page_colour)

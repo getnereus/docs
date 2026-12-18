@@ -1,0 +1,16 @@
+/* The look the NDS entry pages share (#3467): the page's head, the gallery of frames and the theme picker. */
+body { display: block; min-height: 0; padding: 0; }
+.nds-head { padding: 16px 20px 8px; }
+.nds-head h1 { margin: 0; font: 600 22px/28px system-ui, sans-serif; }
+.nds-head p { margin: 4px 0 0; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 14px; }
+.nds-picker { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 20px 0; }
+.nds-picker button { padding: 6px 14px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 999px; background: none; color: var(--md-sys-color-on-surface, #dde4e3); font: 500 13px/20px system-ui, sans-serif; cursor: pointer; }
+.nds-picker button[aria-pressed="true"] { background: var(--md-sys-color-secondary-container, #cce8e7); color: var(--md-sys-color-on-secondary-container, #051f1f); }
+.nds-gallery { display: grid; gap: 16px; padding: 8px 20px 24px; }
+.nds-gallery figure { margin: 0; }
+.nds-gallery figure[hidden] { display: none; }
+.nds-gallery figcaption { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; }
+.nds-scroll { overflow-x: auto; }
+.nds-gallery iframe { display: block; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+.nds-phone { width: 390px; max-width: 100%; }
+.nds-desk { width: 1280px; }

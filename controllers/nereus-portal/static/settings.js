@@ -74,7 +74,10 @@ const DEFAULTS = { theme: "auto", menu: "pinned", density: "comfortable", first:
 // A tab's slug, as screens.js names a Reef's tab in a route.
 const slug = (tab) => String(tab).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
-// The rows of General from the values now: { theme, language, menu, density, first, clock, live }.
+// A theme's label: the portal's own words for the ones it has (Light, Dark), else the theme's name in the language, else its name.
+const themeName = (theme, language, t) => t.options[theme.id] || (theme.names && theme.names[language]) || theme.name;
+
+// The rows of General from the values now: { theme, themes, language, menu, density, first, clock, live }.
 export function generalItems(values, t) {
   const choice = (id, group, options, chosen) => ({
     id, group: t.groups[group], name: t.names[id], line: t.lines[id], scope: "device",
@@ -87,10 +90,12 @@ export function generalItems(values, t) {
     value: on ? t.on : t.off, control: { type: "switch", on }, changed: !on,
   });
   const words = (keys) => keys.map((key) => [key, t.options[key]]);
+  // Automatic and each theme of the list (theme.js, #3467): values.themes is window.nereusTheme.themes.
+  const themes = values.themes || [];
   // The clock with none chosen is the language's own: 24 hours in pt-BR, 12 in English.
   const clock = values.clock || (values.language === "pt-BR" ? "24" : "12");
   return [
-    choice("theme", "appearance", words(["auto", "light", "dark"]), values.theme),
+    choice("theme", "appearance", [["auto", t.options.auto], ...themes.map((theme) => [theme.id, themeName(theme, values.language, t)])], values.theme),
     choice("language", "appearance", LANGUAGES, values.language),
     choice("menu", "appearance", words(["pinned", "rail"]), values.menu),
     choice("density", "lists", words(["comfortable", "compact"]), values.density),
