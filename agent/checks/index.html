@@ -8126,7 +8126,7 @@
 <tr>
 <td>Core</td>
 <td>the API, the Reefs, the Mandates, thetis, the CLI, conformance, with a reference Nereid in place of every tool, and the Reefs no tool serves (catalog, tenancy)</td>
-<td><code>make scene-core</code> (about 6 minutes)</td>
+<td><code>make scene-core</code> (its median: <code>scripts/checks/checks layers</code>)</td>
 <td>before a PR that touches a cluster</td>
 </tr>
 <tr>
@@ -8213,6 +8213,12 @@ scene-core  pass in 38m10s
 </ul>
 <p>Relay both lines as printed; never compute or estimate a comparison yourself. A run outside <code>record</code> (a contract) reports only its time.</p>
 <p>The history lives outside git, one <code>&lt;name&gt;.jsonl</code> per check under <code>~/.local/state/nereus/checks/</code>: <code>scripts/checks/checks history &lt;name&gt; --last 5</code> shows it, <code>scripts/checks/checks import</code> seeds it from the records git holds. A scene's line keeps the time of each of its phases (<code>parts</code>: name, <code>ms</code>, <code>waitMs</code>, <code>result</code>, #2269): scene-core names each Reef's phase after the Reef.</p>
+<p>Each line also keeps the machine's load average at the start (<code>load</code>) and, for a red pytest run, the tests it names as failed (<code>failures</code>, #3449). <code>scripts/checks/checks layers</code> shows one row per test layer of journey #3448: its checks, the sum of their medians over the last 20 passing runs, its budget, and its reds on runs with a tree, a flake when the tree also passed, a stopped run in none. Read times there, never from prose.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>scripts/checks/checks<span class="w"> </span>layers
+<span class="go">layer        checks                       median  budget  red (same tree)         runs</span>
+<span class="go">unit         test                         8m58s   10m     1 flaky, 45 real /235   1085</span>
+<span class="go">contract     catalog-check scene-core     30m12s  10m     3 flaky, 2 real /144    649  over budget</span>
+</code></pre></div>
 <h2 id="ratchets-reference-nereids-and-fakes">Ratchets, reference Nereids and fakes<a class="headerlink" href="#ratchets-reference-nereids-and-fakes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>A check's exceptions live in a ratchet</strong> (owner, 2026-11-16, <a href="../../vision/">vision</a>): when a new check finds what exists today, its exceptions go to an allowlist that only shrinks (the check fails on a new line or a higher count, compared with <code>origin/main</code>), and the change that fixes one lowers it in the same PR. Never add an exception to get a change through; fix it or ask the owner. The personal-data check (#1680) is the exception: its ratchet only warns until there is an audit trail (owner, 2026-11-16). Credit: <a href="https://qntm.org/ratchet">Ratchets in software development</a> (qntm, 2021).</li>

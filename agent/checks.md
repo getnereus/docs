@@ -9,7 +9,7 @@ Installing the real tools makes a check slow, so the everyday checks use none (o
 | Level | What it proves | Command | When |
 |---|---|---|---|
 | Unit | functions, CLI parsing, the reference Nereids' code | `make checks` | before every PR |
-| Core | the API, the Reefs, the Mandates, thetis, the CLI, conformance, with a reference Nereid in place of every tool, and the Reefs no tool serves (catalog, tenancy) | `make scene-core` (about 6 minutes) | before a PR that touches a cluster |
+| Core | the API, the Reefs, the Mandates, thetis, the CLI, conformance, with a reference Nereid in place of every tool, and the Reefs no tool serves (catalog, tenancy) | `make scene-core` (its median: `scripts/checks/checks layers`) | before a PR that touches a cluster |
 | Contract | a tool's Nereid against a fake of its tool's API, no cluster | `make contract NEREID=<name>` (`openbao` today, #1422) | only when the owner asks |
 | Integration | the real tools together: `make scene`, `make scene-idp`, `make scene-helm`, each Reef's scene (`make help` marks them) | `make scene-<name>` | only on the owner's word |
 
@@ -84,6 +84,15 @@ Every run through `scripts/checks/checks record` (each check of `make checks`, e
 Relay both lines as printed; never compute or estimate a comparison yourself. A run outside `record` (a contract) reports only its time.
 
 The history lives outside git, one `<name>.jsonl` per check under `~/.local/state/nereus/checks/`: `scripts/checks/checks history <name> --last 5` shows it, `scripts/checks/checks import` seeds it from the records git holds. A scene's line keeps the time of each of its phases (`parts`: name, `ms`, `waitMs`, `result`, #2269): scene-core names each Reef's phase after the Reef.
+
+Each line also keeps the machine's load average at the start (`load`) and, for a red pytest run, the tests it names as failed (`failures`, #3449). `scripts/checks/checks layers` shows one row per test layer of journey #3448: its checks, the sum of their medians over the last 20 passing runs, its budget, and its reds on runs with a tree, a flake when the tree also passed, a stopped run in none. Read times there, never from prose.
+
+```console
+$ scripts/checks/checks layers
+layer        checks                       median  budget  red (same tree)         runs
+unit         test                         8m58s   10m     1 flaky, 45 real /235   1085
+contract     catalog-check scene-core     30m12s  10m     3 flaky, 2 real /144    649  over budget
+```
 
 ## Ratchets, reference Nereids and fakes
 
