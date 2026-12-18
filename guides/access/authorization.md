@@ -68,7 +68,7 @@ Next steps:
 
 [`nereus authorization role list`](../../specs/cli/reefs/authorization.html#role-list) shows the roles: `administrator` is built in and cannot change; `developer`, `team-lead` and `environment-deployer` are built in and editable; `viewer` and `requester` are examples to edit. [`nereus authorization binding create`](../../specs/cli/reefs/authorization.html#binding-team) makes every member a developer of the Project.
 
-`environment-deployer` holds `deploy` on Environments: every apply of an Environment binds it on the Environment itself for the team of each Project it serves and has not bound yet (#3300). [`nereus environment get`](../../specs/cli/reefs/environment.html) shows which teams may deploy there, and why one may not yet.
+`environment-deployer` holds `deploy` on Environments: every apply of an Environment binds it on the Environment itself for the team of each Project it serves and has not bound yet (#3300), and unbinds each Project it no longer serves (#3446). [`nereus environment get`](../../specs/cli/reefs/environment.html) shows which teams may deploy there, and why one may not yet.
 
 ```bash
 nereus authorization binding create payments-developers \
