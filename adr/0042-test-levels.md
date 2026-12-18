@@ -1,7 +1,7 @@
 # 0042. Test levels: static, unit, integration, contract, end-to-end and real tools, each with a proof, a need, a budget and a make target
 
 !!! note "In short"
-    The suite is a pyramid by time and cost. Six levels, from the base up: static (`make static`), unit (`make test`), integration (`make test-integration`), contract (`make test-contract`), end-to-end (`make test-e2e`) and real tools (`make test-e2e-<name>`). A check lives at the lowest level that proves it, each level has a time budget that is a ratchet and only goes down, and the slow levels run only where a change reaches them.
+    The suite is a pyramid by time and cost. Six levels, from the base up: static (`make static`), unit (`make test`), integration (`make test-integration`), contract (`make test-contract`), end-to-end (`make test-e2e`) and real tools (`make test-e2e-<name>`). A check lives at the lowest level that proves it, each level has a time budget, and a level over it raises an alert for the owner to prioritise, never a block. The slow levels run only where a change reaches them.
 
 **Status:** Proposed
 
@@ -19,18 +19,28 @@ The levels had no shared names, so a budget had nowhere to be written and a chec
 |---|---|---|---|---|---|
 | static | `make static` | the code and the docs are well formed: lint, the ratchets, the docs build | nothing | 1 minute | every pull request |
 | unit | `make test` (alias `make test-unit`) | one piece of code does what it says | no cluster, browser, network or sleep | 10 minutes | every pull request |
-| integration | `make test-integration` | pieces work together: the screens in headless Chromium against a stubbed API; the API and its CRDs against a real kube-apiserver and etcd, with no controllers (#3452) | headless Chromium; kube-apiserver and etcd | 8 minutes | by path |
-| contract | `make test-contract` | a Reef and its Nereid keep the platform's contract: conformance, and each Reef's phase with its reference Nereid; a Nereid against a fake of its tool (`make contract NEREID=`) | a k3d cluster with reference Nereids, or a fake | 10 minutes | the Reef's phases on a pull request, all of them in the batch |
-| end-to-end | `make test-e2e` | the journeys work across the platform: `init`, `upgrade`, `images`, the gate, the presentations | a k3d cluster | 15 minutes | the batch |
-| real tools | `make test-e2e-<name>` | a real Nereid does its work against the real tool in `k3d-nereus` | a k3d cluster with the real tools | none | after the merge, on the owner's word, never a pull request's gate |
+| integration | `make test-integration` | pieces work together: the screens in headless Chromium against a stubbed API; the API and its CRDs against a real kube-apiserver and etcd, with no controllers (#3452) | headless Chromium; kube-apiserver and etcd | 8 minutes | by path (target, after #3451: `deck-test` leaves `make checks`) |
+| contract | `make test-contract` (target, #3453) | a Reef and its Nereid keep the platform's contract: conformance, and each Reef's phase with its reference Nereid; a Nereid against a fake of its tool (`make contract NEREID=`) | a k3d cluster with reference Nereids, or a fake | 10 minutes | the Reef's phases on a pull request; all of them in the batch (target, after #3453: `scene-core` splits into contract and end-to-end) |
+| end-to-end | `make test-e2e` (target, #3453) | the journeys work across the platform: `init`, `upgrade`, `images`, the gate, the presentations | a k3d cluster | 15 minutes | the batch (target, after #3453: `scene-core` splits into contract and end-to-end) |
+| real tools | `make test-e2e-<name>` (target, #3465) | a real Nereid does its work against the real tool, on a throwaway k3d cluster; the continual read-only checks run in `k3d-nereus` | a k3d cluster with the real tools | none | on the owner's word, never a pull request's gate (true since #3475) |
 
-`make checks` keeps its name: what every pull request runs, its help naming the levels it runs: static, unit and integration. The integration level stays in `make checks` until #3451 (`deck-test` leaving `make checks`) moves it by path. Its checks keep their own names, each recorded in `docs/checks/<name>.json`; `make static` runs the static ones of `make checks` in their order.
+`make checks` keeps its name: what every pull request runs, its help naming the levels it runs: static, unit and integration. Its checks keep their own names, each recorded in `docs/checks/<name>.json`; `make static` runs the static ones of `make checks` in their order.
 
 **A check lives at the lowest level that proves it.** A test that a lower level could prove is moved down and deleted from the level above in the same change. When a higher-level test finds an error and no lower-level test fails, a lower-level test is written first.
 
-**A budget is a ratchet that only goes down.** `scripts/checks/checks layers` shows each level's median over the last passing runs against its budget and its reds on the same tree, so a level over budget is visible and a flake is told from a real red. A level that exceeds its budget gets a cut, not a larger number.
+**A level over its time budget raises an alert and opens an issue for the owner to prioritise, never a block:** an urgent delivery may matter more than cutting a test's time.
 
-**The slow levels run only where a change reaches them.** `scripts/checks/paths` maps a changed path to the scenes and the phases it reads; a path no row covers asks for the broadest level.
+The time is the median of the last passing runs (`scripts/checks/checks layers`), read with the machine's load in mind. The budgets were set near today's medians, so the alert is a prompt to look, not a verdict. The same command shows each level's reds on the same tree, so a flake is told from a real red. The issue opener is a step of journey #3472 (the health of Nereus at a glance).
+
+**The slow levels run only where a change reaches them.** A row of `scripts/checks/paths` maps a path to a Reef or a component, and the level decides where it runs: on the pull request, in the batch or after the merge.
+
+A path no row covers asks for `make scene-core` today, the broadest scene. After #3453 the batch runs every contract phase as a safety net, as Google's TAP does: the affected tests before the merge, everything after. Fine-grained phase selection is to be re-weighed once contract fits its budget.
+
+**Real tools run in two modes.** The full test, `make test-e2e-<name>`, on a throwaway cluster, only on the owner's word, typically when a tool changes. And continual read-only fitness functions in `k3d-nereus`: a red alerts and opens an issue, never blocks. Each level's time budget is itself a fitness function. Journey #3472 defines and shows them. Real tools has no time budget.
+
+**Names.** The level names stay in English. The repository's docs and scripts once called the real-tools scenes "integration scenes" and `scene-core` "Core"; they now say "real tools" and `scene-core`, and "integration" is only the level of the table. `scripts/checks/checks layers` still calls the levels "layers".
+
+**The batch** is `scripts/merge/batch`: origin/main plus the ready branches, tested together before the merge.
 
 **The old names stay as aliases while they are in use:** `make deck-test` says it is now `make test-integration` and runs it; its recorded history (`deck-test.jsonl`) counts under `test-integration`, so the medians survive the rename. The aliases are removed by a closing issue once no doc, skill or session prompt names the old name.
 
@@ -42,13 +52,19 @@ The levels had no shared names, so a budget had nowhere to be written and a chec
 - Fabio Pereira, [Introducing the Software Testing Cupcake (Anti-Pattern)](https://www.thoughtworks.com/insights/blog/introducing-software-testing-cupcake-anti-pattern) (Thoughtworks, 2014): test a feature at the level closest to the code.
 - Gayathri Mohan, [Seven guiding principles in testing](https://www.thoughtworks.com/insights/blog/testing/seven-guiding-principles-testing) (Thoughtworks, 2021): the test pyramid should produce faster feedback.
 - Marcos Brizeno, [Write better tests in 5 steps](https://www.thoughtworks.com/insights/blog/write-better-tests-5-steps) (Thoughtworks, 2014): an unreliable test is rewritten at a lower level or quarantined, never just re-run.
+- Neal Ford, Rebecca Parsons and Patrick Kua, *Building Evolutionary Architectures* (O'Reilly): the fitness function, an automated check of an architectural characteristic, here the time budget of a level and the read-only checks of the real tools.
 - Kubernetes' make targets (`make test`, `make test-integration`, `make test-e2e`), and its `test/integration` (an API server and etcd, no controllers); controller-runtime's envtest; Google's test sizes (*Software Engineering at Google*, ch. 11).
 
 ## Consequences
 
 - The targets read the same as Kubernetes' and the pyramid's, so a contributor finds a level without learning our words.
 - Each level has one place for its budget and one rule for where a check belongs, so the cuts of journey #3448 (the integration level against envtest, scene-core split into contract and end-to-end, `deck-test` leaving `make checks`) have a name to land on.
-- The real-tools scenes become `make test-e2e-<name>` in a second step (#3465); `make test-contract` and `make test-e2e` are born when scene-core splits (#3453). Until then a level may have no target yet.
 - Two names work for a while, and the history of the old one is read under the new.
+
+## Migration
+
+- The integration level stays in `make checks` until #3451 moves it by path.
+- `make test-contract` and `make test-e2e` are born when `scene-core` splits (#3453); until then a level may have no target yet.
+- The real-tools scenes become `make test-e2e-<name>` in a second step (#3465).
 
 *Origin: the owner, 2026-12-18, journey #3448 (the tests follow the test pyramid) and #3210 (the names of the check targets and the test kinds); the table and the choices are the comment of that day on #3210; raw data in Drive `#pontos/raw/2026-12-18/`.*

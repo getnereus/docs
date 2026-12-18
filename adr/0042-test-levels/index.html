@@ -6108,6 +6108,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migration
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8069,6 +8080,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migration
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8092,7 +8114,7 @@
 <h1 id="0042-test-levels-static-unit-integration-contract-end-to-end-and-real-tools-each-with-a-proof-a-need-a-budget-and-a-make-target">0042. Test levels: static, unit, integration, contract, end-to-end and real tools, each with a proof, a need, a budget and a make target<a class="headerlink" href="#0042-test-levels-static-unit-integration-contract-end-to-end-and-real-tools-each-with-a-proof-a-need-a-budget-and-a-make-target" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>The suite is a pyramid by time and cost. Six levels, from the base up: static (<code>make static</code>), unit (<code>make test</code>), integration (<code>make test-integration</code>), contract (<code>make test-contract</code>), end-to-end (<code>make test-e2e</code>) and real tools (<code>make test-e2e-&lt;name&gt;</code>). A check lives at the lowest level that proves it, each level has a time budget that is a ratchet and only goes down, and the slow levels run only where a change reaches them.</p>
+<p>The suite is a pyramid by time and cost. Six levels, from the base up: static (<code>make static</code>), unit (<code>make test</code>), integration (<code>make test-integration</code>), contract (<code>make test-contract</code>), end-to-end (<code>make test-e2e</code>) and real tools (<code>make test-e2e-&lt;name&gt;</code>). A check lives at the lowest level that proves it, each level has a time budget, and a level over it raises an alert for the owner to prioritise, never a block. The slow levels run only where a change reaches them.</p>
 </div>
 <p><strong>Status:</strong> Proposed</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
@@ -8134,38 +8156,43 @@
 <td>pieces work together: the screens in headless Chromium against a stubbed API; the API and its CRDs against a real kube-apiserver and etcd, with no controllers (#3452)</td>
 <td>headless Chromium; kube-apiserver and etcd</td>
 <td>8 minutes</td>
-<td>by path</td>
+<td>by path (target, after #3451: <code>deck-test</code> leaves <code>make checks</code>)</td>
 </tr>
 <tr>
 <td>contract</td>
-<td><code>make test-contract</code></td>
+<td><code>make test-contract</code> (target, #3453)</td>
 <td>a Reef and its Nereid keep the platform's contract: conformance, and each Reef's phase with its reference Nereid; a Nereid against a fake of its tool (<code>make contract NEREID=</code>)</td>
 <td>a k3d cluster with reference Nereids, or a fake</td>
 <td>10 minutes</td>
-<td>the Reef's phases on a pull request, all of them in the batch</td>
+<td>the Reef's phases on a pull request; all of them in the batch (target, after #3453: <code>scene-core</code> splits into contract and end-to-end)</td>
 </tr>
 <tr>
 <td>end-to-end</td>
-<td><code>make test-e2e</code></td>
+<td><code>make test-e2e</code> (target, #3453)</td>
 <td>the journeys work across the platform: <code>init</code>, <code>upgrade</code>, <code>images</code>, the gate, the presentations</td>
 <td>a k3d cluster</td>
 <td>15 minutes</td>
-<td>the batch</td>
+<td>the batch (target, after #3453: <code>scene-core</code> splits into contract and end-to-end)</td>
 </tr>
 <tr>
 <td>real tools</td>
-<td><code>make test-e2e-&lt;name&gt;</code></td>
-<td>a real Nereid does its work against the real tool in <code>k3d-nereus</code></td>
+<td><code>make test-e2e-&lt;name&gt;</code> (target, #3465)</td>
+<td>a real Nereid does its work against the real tool, on a throwaway k3d cluster; the continual read-only checks run in <code>k3d-nereus</code></td>
 <td>a k3d cluster with the real tools</td>
 <td>none</td>
-<td>after the merge, on the owner's word, never a pull request's gate</td>
+<td>on the owner's word, never a pull request's gate (true since #3475)</td>
 </tr>
 </tbody>
 </table>
-<p><code>make checks</code> keeps its name: what every pull request runs, its help naming the levels it runs: static, unit and integration. The integration level stays in <code>make checks</code> until #3451 (<code>deck-test</code> leaving <code>make checks</code>) moves it by path. Its checks keep their own names, each recorded in <code>docs/checks/&lt;name&gt;.json</code>; <code>make static</code> runs the static ones of <code>make checks</code> in their order.</p>
+<p><code>make checks</code> keeps its name: what every pull request runs, its help naming the levels it runs: static, unit and integration. Its checks keep their own names, each recorded in <code>docs/checks/&lt;name&gt;.json</code>; <code>make static</code> runs the static ones of <code>make checks</code> in their order.</p>
 <p><strong>A check lives at the lowest level that proves it.</strong> A test that a lower level could prove is moved down and deleted from the level above in the same change. When a higher-level test finds an error and no lower-level test fails, a lower-level test is written first.</p>
-<p><strong>A budget is a ratchet that only goes down.</strong> <code>scripts/checks/checks layers</code> shows each level's median over the last passing runs against its budget and its reds on the same tree, so a level over budget is visible and a flake is told from a real red. A level that exceeds its budget gets a cut, not a larger number.</p>
-<p><strong>The slow levels run only where a change reaches them.</strong> <code>scripts/checks/paths</code> maps a changed path to the scenes and the phases it reads; a path no row covers asks for the broadest level.</p>
+<p><strong>A level over its time budget raises an alert and opens an issue for the owner to prioritise, never a block:</strong> an urgent delivery may matter more than cutting a test's time.</p>
+<p>The time is the median of the last passing runs (<code>scripts/checks/checks layers</code>), read with the machine's load in mind. The budgets were set near today's medians, so the alert is a prompt to look, not a verdict. The same command shows each level's reds on the same tree, so a flake is told from a real red. The issue opener is a step of journey #3472 (the health of Nereus at a glance).</p>
+<p><strong>The slow levels run only where a change reaches them.</strong> A row of <code>scripts/checks/paths</code> maps a path to a Reef or a component, and the level decides where it runs: on the pull request, in the batch or after the merge.</p>
+<p>A path no row covers asks for <code>make scene-core</code> today, the broadest scene. After #3453 the batch runs every contract phase as a safety net, as Google's TAP does: the affected tests before the merge, everything after. Fine-grained phase selection is to be re-weighed once contract fits its budget.</p>
+<p><strong>Real tools run in two modes.</strong> The full test, <code>make test-e2e-&lt;name&gt;</code>, on a throwaway cluster, only on the owner's word, typically when a tool changes. And continual read-only fitness functions in <code>k3d-nereus</code>: a red alerts and opens an issue, never blocks. Each level's time budget is itself a fitness function. Journey #3472 defines and shows them. Real tools has no time budget.</p>
+<p><strong>Names.</strong> The level names stay in English. The repository's docs and scripts once called the real-tools scenes "integration scenes" and <code>scene-core</code> "Core"; they now say "real tools" and <code>scene-core</code>, and "integration" is only the level of the table. <code>scripts/checks/checks layers</code> still calls the levels "layers".</p>
+<p><strong>The batch</strong> is <code>scripts/merge/batch</code>: origin/main plus the ready branches, tested together before the merge.</p>
 <p><strong>The old names stay as aliases while they are in use:</strong> <code>make deck-test</code> says it is now <code>make test-integration</code> and runs it; its recorded history (<code>deck-test.jsonl</code>) counts under <code>test-integration</code>, so the medians survive the rename. The aliases are removed by a closing issue once no doc, skill or session prompt names the old name.</p>
 <h2 id="prior-art">Prior art<a class="headerlink" href="#prior-art" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8175,14 +8202,20 @@
 <li>Fabio Pereira, <a href="https://www.thoughtworks.com/insights/blog/introducing-software-testing-cupcake-anti-pattern">Introducing the Software Testing Cupcake (Anti-Pattern)</a> (Thoughtworks, 2014): test a feature at the level closest to the code.</li>
 <li>Gayathri Mohan, <a href="https://www.thoughtworks.com/insights/blog/testing/seven-guiding-principles-testing">Seven guiding principles in testing</a> (Thoughtworks, 2021): the test pyramid should produce faster feedback.</li>
 <li>Marcos Brizeno, <a href="https://www.thoughtworks.com/insights/blog/write-better-tests-5-steps">Write better tests in 5 steps</a> (Thoughtworks, 2014): an unreliable test is rewritten at a lower level or quarantined, never just re-run.</li>
+<li>Neal Ford, Rebecca Parsons and Patrick Kua, <em>Building Evolutionary Architectures</em> (O'Reilly): the fitness function, an automated check of an architectural characteristic, here the time budget of a level and the read-only checks of the real tools.</li>
 <li>Kubernetes' make targets (<code>make test</code>, <code>make test-integration</code>, <code>make test-e2e</code>), and its <code>test/integration</code> (an API server and etcd, no controllers); controller-runtime's envtest; Google's test sizes (<em>Software Engineering at Google</em>, ch. 11).</li>
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The targets read the same as Kubernetes' and the pyramid's, so a contributor finds a level without learning our words.</li>
 <li>Each level has one place for its budget and one rule for where a check belongs, so the cuts of journey #3448 (the integration level against envtest, scene-core split into contract and end-to-end, <code>deck-test</code> leaving <code>make checks</code>) have a name to land on.</li>
-<li>The real-tools scenes become <code>make test-e2e-&lt;name&gt;</code> in a second step (#3465); <code>make test-contract</code> and <code>make test-e2e</code> are born when scene-core splits (#3453). Until then a level may have no target yet.</li>
 <li>Two names work for a while, and the history of the old one is read under the new.</li>
+</ul>
+<h2 id="migration">Migration<a class="headerlink" href="#migration" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The integration level stays in <code>make checks</code> until #3451 moves it by path.</li>
+<li><code>make test-contract</code> and <code>make test-e2e</code> are born when <code>scene-core</code> splits (#3453); until then a level may have no target yet.</li>
+<li>The real-tools scenes become <code>make test-e2e-&lt;name&gt;</code> in a second step (#3465).</li>
 </ul>
 <p><em>Origin: the owner, 2026-12-18, journey #3448 (the tests follow the test pyramid) and #3210 (the names of the check targets and the test kinds); the table and the choices are the comment of that day on #3210; raw data in Drive <code>#pontos/raw/2026-12-18/</code>.</em></p>
 
