@@ -4557,15 +4557,18 @@ body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
   font-family: var(--nereus-mono, ui-monospace, monospace);
 }
 
-.nk-expiry-presets {
+.nk-chips.nk-expiry-presets {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 4px;
+  /* Flush with the field, not the kit's padded, sideways-scrolling row (#3438). */
+  padding: 0;
+  overflow: visible;
 }
 
 /* The page's own button rule (the whole width, 48 px) would stack the presets one per line. */
-.nk-expiry-presets .nk-chip {
+.nk-chips.nk-expiry-presets .nk-chip {
   width: auto;
   min-height: 0;
 }

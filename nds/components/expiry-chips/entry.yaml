@@ -1,0 +1,23 @@
+# The NDS's expiry chips (#3438): the one row of chips New environment, Edit Environment and the invitation draw, proposed to the owner on the published /nds/ page.
+name: expiry-chips
+title: Expiry chips
+kind: component
+maturity: Beta
+version: 0.1.0
+proposed:
+  by: wanda
+  date: 2026-12-18
+mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
+modules:
+  - controllers/nereus-portal/static/expiry.js
+  - controllers/nereus-portal/static/actions.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  One row of chips for how long something lives, drawn by one function with one attribute (data-expiry) in the three
+  places. An Environment's list is 1h, 4h, 1d, 7d and Never; an invitation's is 1h, 4h, 1d, 7d and 30d, since it always
+  expires within 30 days. Custom follows each: in New environment it opens a field for a duration, in the invitation its own
+  field. A chip is pressed (aria-pressed) until another is chosen.
+used-by:
+  - controllers/nereus-portal/static/teams.js
+  - controllers/nereus-portal/static/env-create.js
+  - controllers/nereus-portal/static/app.js

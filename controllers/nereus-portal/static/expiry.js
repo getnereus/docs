@@ -21,6 +21,25 @@ const SPANS = ["1h", "4h", "1d", "7d"];
 export const EXPIRY_CHIPS = [...SPANS, "never"];
 export const INVITE_CHIPS = [...SPANS, "30d"];
 
+// The chip drawer (#3438): the one row of chips New environment, Edit Environment and the invitation draw, so none keeps its
+// own markup. One button per chip, then Custom; every button carries its id in data-expiry, the one attribute all three
+// read. label: the group's name; custom: the word on Custom (a screen in another language passes its own).
+export function expiryChipRow(doc, chips, { label = "Expiry", custom = "Custom" } = {}) {
+  const row = doc.createElement("div");
+  row.className = "nk-chips";
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", label);
+  for (const id of [...chips, "custom"]) {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.className = "nk-chip";
+    button.dataset.expiry = id;
+    button.textContent = id === "never" ? "Never" : id === "custom" ? custom : id;
+    row.append(button);
+  }
+  return row;
+}
+
 // The chip a typed value lights, by its meaning (24h lights 1d, 1w lights 7d, none lights Never): "custom" for any other
 // span, a date (its time left changes by the minute) or what is not a span.
 const DATED = /^(\d{4})-|^tomorrow$/;
@@ -172,16 +191,8 @@ export function expiryField(doc, { value = "", since = null, field } = {}) {
   const line = doc.createElement("span");
   line.className = "nk-expiry-read";
   line.setAttribute("aria-live", "polite");
-  const presets = doc.createElement("span");
-  presets.className = "nk-expiry-presets";
-  for (const preset of [...EXPIRY_CHIPS, "custom"]) {
-    const button = doc.createElement("button");
-    button.type = "button";
-    button.className = "nk-chip";
-    button.dataset.preset = preset;
-    button.textContent = preset === "never" ? "Never" : preset === "custom" ? "Custom" : preset;
-    presets.append(button);
-  }
+  const presets = expiryChipRow(doc, EXPIRY_CHIPS);
+  presets.classList.add("nk-expiry-presets");
   const help = doc.createElement("details");
   help.className = "nk-expiry-help";
   const summary = doc.createElement("summary");
@@ -224,16 +235,16 @@ export function expiryField(doc, { value = "", since = null, field } = {}) {
     // Custom is pressed once tapped, until a chip is, and for a value no chip means, as in New environment.
     const chosen = custom ? "custom" : chipOf(input.value);
     for (const button of presets.children) {
-      button.setAttribute("aria-pressed", String(button.dataset.preset === chosen));
+      button.setAttribute("aria-pressed", String(button.dataset.expiry === chosen));
     }
   };
   let custom = false;
   // A click on a preset or on the fix lands on the label, which would focus the input: only the button acts. Custom keeps
   // the text and selects it, to type over.
   box.addEventListener("click", (event) => {
-    const preset = event.target.closest("[data-preset]");
+    const preset = event.target.closest("[data-expiry]");
     const fix = event.target.closest("[data-fix]");
-    if (preset && preset.dataset.preset === "custom") {
+    if (preset && preset.dataset.expiry === "custom") {
       event.preventDefault();
       custom = true;
       draw();
@@ -244,7 +255,7 @@ export function expiryField(doc, { value = "", since = null, field } = {}) {
     if (preset || fix) {
       event.preventDefault();
       custom = false;
-      fill(preset ? (preset.dataset.preset === "never" ? "" : preset.dataset.preset) : fix.dataset.fix);
+      fill(preset ? (preset.dataset.expiry === "never" ? "" : preset.dataset.expiry) : fix.dataset.fix);
     }
   });
   input.addEventListener("input", draw);
@@ -282,19 +293,7 @@ export function expiryChips(doc, { value = "4h", field } = {}) {
   const state = { value, custom: !EXPIRY_CHIPS.includes(value) };
   const box = doc.createElement("div");
   box.className = "nk-expiry-chips";
-  const chips = doc.createElement("div");
-  chips.className = "nk-chips";
-  chips.setAttribute("role", "group");
-  chips.setAttribute("aria-label", "Expiry");
-  const chip = (id, words) => {
-    const button = doc.createElement("button");
-    button.type = "button";
-    button.className = "nk-chip";
-    button.dataset.expiry = id;
-    button.textContent = words;
-    return button;
-  };
-  chips.append(...EXPIRY_CHIPS.map((each) => chip(each, each === "never" ? "Never" : each)), chip("custom", "Custom"));
+  const chips = expiryChipRow(doc, EXPIRY_CHIPS);
   const typed = field(doc, { name: "expires", label: "Or type a duration", placeholder: "90m, 3h, 2d, 2w" });
   typed.classList.add("nk-expiry-custom");
   const input = typed.querySelector("input");

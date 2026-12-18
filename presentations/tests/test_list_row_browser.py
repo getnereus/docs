@@ -9,6 +9,7 @@ browser."""
 import functools
 import http.server
 import pathlib
+import re
 import threading
 
 import pytest
@@ -298,6 +299,21 @@ def test_a_second_finger_s_release_keeps_the_mark_and_a_stray_mark_heals_on_the_
   page.evaluate("() => document.documentElement.setAttribute('data-nk-press', '')")
   fire(page, "#teams-filter", "target.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, bubbles: true }));")
   expect(html).not_to_have_attribute("data-nk-press", "")
+
+
+def test_a_long_press_released_long_after_the_menu_opened_does_not_open_the_row_3458(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE, route="#/teams/invitations")
+  text = page.locator(f"{FIRST} .nk-pane-row-name")
+  box = text.bounding_box()
+  page.mouse.move(box["x"] + 4, box["y"] + box["height"] / 2)
+  page.mouse.down()
+  expect(page.locator(".nk-menu .nk-menu-item").first).to_be_visible()
+  # The hold itself: the release comes well past the 400 ms the click used to be swallowed for (#3458).
+  page.wait_for_timeout(700)
+  page.mouse.up()
+  expect(page.locator(".nk-menu .nk-menu-item").first).to_be_visible()
+  expect(page).to_have_url(re.compile(r"#/teams/invitations$"))
 
 
 def test_after_a_long_press_a_tap_on_a_menu_item_runs_it_and_the_next_presses_guard_the_same(still_page):

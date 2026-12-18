@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expiry chips · Nereus Design System</title>
+  <!-- The NDS's expiry chips (#3438): the portal's own stylesheets and module, never a copy. Opened with ?theme=light|dark it
+       is the live pair of lists; with no theme it shows it four times: light and dark, at 390 px and on a desktop. -->
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <style>
+    body { display: block; min-height: 0; padding: 0; }
+    .nds-head { padding: 16px 20px 8px; }
+    .nds-head h1 { margin: 0; font: 600 22px/28px system-ui, sans-serif; }
+    .nds-head p { margin: 4px 0 0; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 14px; }
+    .nds-banner { margin: 8px 20px 0; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--md-sys-color-tertiary, #e9c46a); font: 600 14px/20px system-ui, sans-serif; }
+    .nds-gallery { display: grid; gap: 16px; padding: 8px 20px 24px; }
+    .nds-gallery figure { margin: 0; }
+    .nds-gallery figcaption { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; }
+    .nds-scroll { overflow-x: auto; }
+    .nds-gallery iframe { display: block; height: 420px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-phone { width: 390px; max-width: 100%; }
+    .nds-desk { width: 1280px; }
+    .nds-demo { display: grid; gap: 24px; max-width: 760px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { INVITE_CHIPS, expiryChipRow, expiryChips } from "../../../controllers/nereus-portal/static/expiry.js";
+    import { field } from "../../../controllers/nereus-portal/static/actions.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = new URLSearchParams(location.search).get("theme");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Expiry chips"), h("p", "", "Component · Beta · 0.1.0 · proposed by wanda on 2026-12-18"));
+    const banner = h("p", "nds-banner", "Proposed: awaiting the owner's approval");
+    banner.id = "nds-proposed";
+    banner.setAttribute("role", "status");
+
+    if (!theme) {
+      // The gallery: the live lists four times, light and dark, at 390 px and on a desktop.
+      const gallery = h("div", "nds-gallery");
+      for (const [scheme, size] of [["light", "phone"], ["dark", "phone"], ["light", "desk"], ["dark", "desk"]]) {
+        const figure = h("figure");
+        const frame = h("iframe", `nds-${size}`);
+        frame.src = `?theme=${scheme}`;
+        frame.title = `${scheme}, ${size === "phone" ? "390 px" : "desktop"}`;
+        const scroll = h("div", "nds-scroll");
+        scroll.append(frame);
+        figure.append(h("figcaption", "", frame.title), scroll);
+        gallery.append(figure);
+      }
+      main.append(head, banner, gallery);
+    } else {
+      doc.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+      const demo = h("div", "nds-demo");
+      // The Environment's list (New environment's step, Edit Environment's field): chips, and Custom's duration field.
+      const environment = h("section");
+      environment.id = "nds-environment";
+      environment.append(h("h2", "", "An Environment: 1h, 4h, 1d, 7d, Never and Custom"), expiryChips(doc, { value: "4h", field }).element);
+      // The invitation's list: the chips, one pressed; its Custom field belongs to the invitation's dialog.
+      const invitation = h("section");
+      invitation.id = "nds-invitation";
+      const row = expiryChipRow(doc, INVITE_CHIPS, { label: "Invitation expiry" });
+      const press = (id) => { for (const chip of row.children) chip.setAttribute("aria-pressed", String(chip.dataset.expiry === id)); };
+      row.addEventListener("click", (event) => {
+        const chip = event.target.closest("[data-expiry]");
+        if (chip) press(chip.dataset.expiry);
+      });
+      press("7d");
+      // The portal's own wrapper (teams.js): the same flush, wrapping row as in the invitation's dialog.
+      const wrap = h("div", "teams-field");
+      wrap.append(row);
+      invitation.append(h("h2", "", "An invitation: 1h, 4h, 1d, 7d, 30d and Custom"), wrap);
+      demo.append(environment, invitation);
+      main.append(head, banner, demo);
+    }
+  </script>
+</body>
+</html>

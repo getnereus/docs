@@ -31,7 +31,7 @@
 //
 // The pure part runs in node (test_teams.mjs); teamsScreen draws the section. Every text through textContent.
 
-import { INVITE_CHIPS } from "./expiry.js";
+import { INVITE_CHIPS, expiryChipRow } from "./expiry.js";
 import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, linkOf, messageOf, shareOrCopy } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, swipeList, swipeRow } from "./listrow.js";
@@ -1327,15 +1327,7 @@ export function teamsScreen(deps) {
       email.autocomplete = "off";
       const emailHelp = emailField.querySelector(".nk-field-help") || h("span");
       const expiryBox = h("div", "teams-field");
-      const expiryChips = h("div", "nk-chips");
-      expiryChips.setAttribute("role", "group");
-      expiryChips.setAttribute("aria-label", words.expiresIn);
-      for (const chip of [...INVITE_CHIPS, "custom"]) {
-        const button = h("button", "nk-chip", chip === "custom" ? words.custom : chip);
-        button.type = "button";
-        button.dataset.expiry = chip;
-        expiryChips.append(button);
-      }
+      const expiryChips = expiryChipRow(doc, INVITE_CHIPS, { label: words.expiresIn, custom: words.custom });
       const customField = kit.field(doc, { name: "custom", label: words.customLabel, placeholder: "12h", help: words.customHint });
       const custom = customField.querySelector("input");
       custom.autocomplete = "off";

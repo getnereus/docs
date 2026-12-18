@@ -157,6 +157,8 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
   const view = doc.defaultView;
   let drag = null;
   let pressed = false;
+  // The pointer of a long press that opened the menu: its release swallows the click, however long it was held (#3458).
+  let held = null;
   let ate = false;
   let ateTimer = 0;
   let hinted;
@@ -203,6 +205,7 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
     }
     ate = false;
     pressed = false;
+    held = null;
     drag = null;
     const box = event.target.closest(".nk-swipe");
     if (!box || event.target.closest(".nk-swipe-acts") || (event.pointerType === "mouse" && event.button !== 0)) {
@@ -215,7 +218,7 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
         if (drag && drag.box === box && !drag.on) {
           drag = null;
           pressed = true;
-          swallow();
+          held = event.pointerId;
           actions(box);
         }
       }, PRESS_MS),
@@ -248,6 +251,10 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
     // whose release was lost heals at the next one.
     if (!drag || ownPointer(drag, event.pointerId)) {
       release();
+    }
+    if (held !== null && held === event.pointerId) {
+      held = null;
+      swallow();
     }
     if (!ownPointer(drag, event.pointerId)) {
       return;
