@@ -11,15 +11,15 @@ Installing the real tools makes a check slow, so the everyday checks use none (o
 | static | the code and the docs are well formed (budget 1 minute) | `make static` (in `make checks`) | every PR |
 | unit | one piece of code, no cluster (budget 10 minutes) | `make test` (in `make checks`) | every PR |
 | integration | pieces together, in two parts under one budget of 8 minutes: the CLI against a real kube-apiserver and etcd from envtest's binaries, with no Nereid (`make test-integration-kube`, `test/integration`, #3452) and the screens in headless Chromium against a stubbed API (`make test-integration-browser`; the old `deck-test`); `make test-integration` runs both | `make test-integration-kube`, `make test-integration-browser` | by path (#3451): `scripts/checks/which` prints it when a change reaches a path that `scripts/checks/paths` maps to it; never in `make checks` |
-| contract | a Reef and its Nereid keep the platform's contract | `make scene-core` today (#3453), `make contract NEREID=<name>` | PR that touches a cluster; the batch |
-| end-to-end | the journeys across the platform | `make scene-presentations`, and the journeys still inside `make scene-core` until #3453 | the batch |
+| contract | a Reef and its Nereid keep the platform's contract | `make test-contract` (#3453), `make contract NEREID=<name>` | PR that touches a cluster, the phases its paths reach; the batch, every phase |
+| end-to-end | the journeys across the platform | `make test-e2e` (#3453), `make scene-presentations` | the batch; never a PR |
 | real tools | a real Nereid against the real tool: `make scene`, `make scene-idp`, `make scene-helm`, each Reef's scene | `make scene-<name>` | only on the owner's word, never a gate (#3475) |
 
 The levels and their budgets are in [ADR 0042](../adr/0042-test-levels.md) (the test levels). "Integration" there is the level of the table, never a real-tools scene.
 
 A scene is an end-to-end test, with the real tools (or a reference Nereid in their place) on a throwaway k3d cluster, written as the sequence of commands a person types. The name comes from the section "The scene that ends the slice" of [spec 0001](../specs/0001-first-slice.md) (2026-10-17), and `make scene` took its name from it the same day.
 
-A Reef a tool serves joins the core once it has a reference Nereid (#1502); until then its scene stays whole as a real tools scene. A release branch runs `make scene-core FROM=ghcr` (#1464).
+A Reef a tool serves joins the core once it has a reference Nereid (#1502); until then its scene stays whole as a real tools scene. A release branch runs `make scene-core FROM=ghcr` (#1464), the alias that runs `make test-contract` and `make test-e2e` with it.
 
 ## Before a PR
 
@@ -34,7 +34,7 @@ Run what `scripts/checks/which` prints (#1378), all locally:
   staging: origin/main 653263f5a1c0d2e4b6f8091a2b3c4d5e6f708192 in /home/<user>/git/getnereus/nereus-batch-20261211-105754
     + feat/3139-scene-paths: 1 commits
     + fix/3081-can-i-node-id: 2 commits
-  which: make checks, make scene-core
+  which: make checks, make test-contract
   dry run: nothing run, pushed or merged
   ```
 
@@ -52,27 +52,27 @@ Run what `scripts/checks/which` prints (#1378), all locally:
 
 - **Markdown files only:** `make docs-build` alone (owner, 2026-11-23: no test reads them), plus `make test-integration-browser` when one is a deck's under `docs/presentations/` (#3481: a deck embeds it).
 - **Anything else:** `make checks`: lint, docs-build, shellcheck, kubeconfig-ban, color-ratchet, frame-ratchet, action-ratchet, oneshot-ratchet (a browser test's assert on a value read once from the page, #2263), size-ratchet (a unit test that sleeps, starts a binary other than a file of this repository or opens a socket, #3454), css-floor, project-field (a free-text Project field in a portal form, #3295), removed-selectors (a data-role, id or class the change removes from the UI while a scene or a browser test still uses it, #3039), mcp-coverage and denylist, then test (ADR 0042, "Test levels": `make static` runs the static ones; the browser tests, `make test-integration`, the old `make deck-test` which still works and says so, are no part of `make checks`: `scripts/checks/which` asks for them by path, #3451), the cheap checks first. It runs `make docs-lint` first and stops there when it fails, so a lint of seconds never costs a whole run (#3038). The `pre-commit` hook (`make hooks`, once per clone) runs `scripts/docs/lint --staged` on the Markdown a commit adds or changes and refuses the commit when it fails (#3304). The suites of `make test` over 20 s and `make test-integration` (when asked for) run with pytest-xdist, `NEREUS_TEST_WORKERS` workers (default 4, 0 for serial; #2270): about 12 minutes against 35 serial on 2026-12-11.
-- **The scenes:** those the table `scripts/checks/paths` names for the changed paths (`make scene-core`, `make catalog-check`, `make scene-presentations`, the portal's and leagore's screens on a phone, 2026-11-18), with `make scene-core` for a path no row covers. A new folder gets its row in the same PR. A row `make scene-core:<phase>` names the one Reef phase of scene-core a path reads (#2277): `scripts/checks/which --phases` prints the phases a change asks for, closed over the phases that read a Reef's kinds and what they need (`NEEDS` in `cli/src/nereus/affected.py`), `all` when any path is on a broad row or on no row, when a row names an unknown phase or when the selection's own files change, `none` when no path asks for scene-core at all. `test/scene-core` reads it (`test/scene-core-select`) and skips the Reef phases it does not name; `SCENE_CORE_PHASES=all` runs them all. A unit test (`cli/tests/**`, `api/test_*.py`, `controllers/*/test_*.py`, `lib/**/tests/**`) asks for no scene, and a Reef's routes, commands and Nereid ask for its phase only (#3450); code several Reefs share stays on the broad rows and asks for `all`.
+- **The scenes:** those the table `scripts/checks/paths` names for the changed paths (`make test-contract`, `make catalog-check`, `make scene-presentations`, the portal's and leagore's screens on a phone, 2026-11-18), with `make test-contract` (every phase) for a path no row covers. A new folder gets its row in the same PR, by folder glob, not file by file. A row says what a path belongs to, never a make target for a level: `reef:<name>` for a Reef's phase of the contract tests, `component:<name>` for a component's (`webpush`, `pronoe`, `can-i`) (#2277, #3453): `scripts/checks/which --phases` prints the phases a change asks for, closed over the phases that read a Reef's kinds and what they need (`NEEDS` in `cli/src/nereus/affected.py`), `all` when any path is on a broad row or on no row, when a row names an unknown phase or one of the wrong kind or when the selection's own files change, `none` when no path asks for `make test-contract` at all. `test/scene-core --level contract` reads it (`test/scene-core-select`) and skips the phases it does not name; `SCENE_CORE_PHASES=all` runs them all. `make test-e2e` (the gate's flow, no tool image, the in-place upgrade) is asked for by the files it runs (`test/scene-core-gate`, `test/scene-core-upgrade`) and by the reference Nereids (`controllers/reference/**`, whose pass counter the gate reads), with no contract phase of its own; a unit test there asks for neither. The batch runs it, after the contract tests and never beside them, with every contract phase as the safety net for any change that is not Markdown only (`scripts/merge/batch`); a failed phase of either level is named in the batch's `failed:` lines, one per phase. A unit test (`cli/tests/**`, `api/test_*.py`, `controllers/*/test_*.py`, `lib/**/tests/**`) asks for no scene, and a Reef's routes, commands and Nereid ask for its phase only (#3450); code several Reefs share stays on the broad rows and asks for `all`.
 - **The kube tests:** `make test-integration-kube` (the CLI against a real kube-apiserver and etcd, the pinned envtest binaries of `scripts/checks/envtest.pin` fetched once into `~/.cache/nereus/envtest/<version>` by `scripts/checks/envtest`; no Nereid, no k3d, no Docker; the CRDs of the core, catalog and tenancy Reefs applied; a kubeconfig, config, cache and state of its own, #1629) runs only when `scripts/checks/which` prints it, after `make checks`: the rows of `scripts/checks/paths` map to it `test/integration`, the catalog and tenancy Reefs, the catalog commands, the cluster client, the core CRDs and the fetch script and its pin. A check that needs only a real API server and no Nereid goes in `test/integration`, not in a scene. The two parts share the integration level's 8 minute budget and are recorded each under its own name; `make test-integration` runs both.
 - **The browser tests:** `make test-integration-browser` (headless Chromium, about 8 minutes) runs only when `scripts/checks/which` prints it, after `make checks`: a change to a path the rows of `scripts/checks/paths` map to it asks for it (the decks, the portal's static files, the screens of the Nereids, the NDS and the other files the tests load), and an API route does not; the tests read no `api/` file and no `docs/specs` mockup. A batch runs it with the scenes, beside `make scene-core` (#3451). `scripts/checks/scenes` does not start it: run it by hand (`make test-integration-browser`, it records itself) before the PR when `which` names it.
-- **More than one scene:** `scripts/checks/scenes` runs the everyday scenes `which` names, `make scene-core` and `make scene-presentations`, each through `heavy-run` with its own log `/tmp/<agent>-<worktree>-<scene>.log`: all at once when `heavy-run --status` shows two free slots or more, one after the other when it shows one (#3041; the fallback for #3004, a timeout that fires more on a busy machine). Any other target `which` names is not started and gets a `skipped:` line: a real tools scene is never a gate and runs only on the owner's word, `make catalog-check` runs on its own since it needs a cluster. The runner prints each start time with the `tail -f` of its log and each result with its duration, and exits 1 when a scene fails. Start it with `run_in_background: true`; heavy-run's settle time may hold the second scene for up to 90 s. An interrupt stops the scenes and waits for them to delete their clusters. Each scene records its own `docs/checks/<name>.json`, so `scripts/checks/checks pr` lists them as before.
+- **More than one scene:** `scripts/checks/scenes` runs the everyday scenes `which` names, `make test-contract`, `make test-e2e` and `make scene-presentations`, each through `heavy-run` with its own log `/tmp/<agent>-<worktree>-<scene>.log`: all at once when `heavy-run --status` shows two free slots or more, one after the other when it shows one (#3041; the fallback for #3004, a timeout that fires more on a busy machine). Any other target `which` names is not started and gets a `skipped:` line: a real tools scene is never a gate and runs only on the owner's word, `make catalog-check` runs on its own since it needs a cluster. The runner prints each start time with the `tail -f` of its log and each result with its duration, and exits 1 when a scene fails. Start it with `run_in_background: true`; heavy-run's settle time may hold the second scene for up to 90 s. An interrupt stops the scenes and waits for them to delete their clusters. Each scene records its own `docs/checks/<name>.json`, so `scripts/checks/checks pr` lists them as before.
 
   ```
   $ scripts/checks/scenes
-  scene-core           started 10:02  tail -f /tmp/<agent>-nereus-3041-scenes-parallel-scene-core.log
+  test-contract        started 10:02  tail -f /tmp/<agent>-nereus-3041-scenes-parallel-test-contract.log
   scene-presentations  started 10:02  tail -f /tmp/<agent>-nereus-3041-scenes-parallel-scene-presentations.log
   scene-presentations  pass in 13m12s
-  scene-core           pass in 27m40s
+  test-contract        pass in 9m40s
   ```
 
 - **A known flaky step runs once more, never twice** (owner, 2026-12-10, #3140): `scripts/checks/flaky` lists each one as `<scene> | <regex of its failure in the log> | #<issue> | owner <date>`; when a scene fails and its log matches a line, `scripts/checks/scenes` and `scripts/merge/batch` run it once more and say so, and any other failure is a real red. The list is a ratchet: `scripts/checks/flake --check` (in `make test`) refuses a line `origin/main` lacks unless it carries the owner's word, and a test refuses a line whose issue is closed.
 
   ```
-  $ scripts/checks/scenes scene-core
-  scene-core  fail in 41m02s
-  retry: scene-core matched #3074
-  scene-core  started 11:43  tail -f /tmp/<agent>-<worktree>-scene-core.log
-  scene-core  pass in 38m10s
+  $ scripts/checks/scenes test-contract
+  test-contract  fail in 11m02s
+  retry: test-contract matched #3074
+  test-contract  started 11:43  tail -f /tmp/<agent>-<worktree>-test-contract.log
+  test-contract  pass in 9m10s
   ```
 
 - **A feature toggle:** beside each scene, `which` says whether a toggle may stand in for it (`toggle: yes`, an API behaviour that merges with its feature off and runs the scene after) or names the path that keeps it (`toggle: no (<path>)`, #2539). Every design says whether its change uses a toggle.
@@ -97,7 +97,7 @@ Each line also keeps the machine's load average at the start (`load`) and, for a
 $ scripts/checks/checks layers
 layer        checks                       median  budget  red (same tree)         runs
 unit         test                         8m58s   10m     1 flaky, 45 real /235   1085
-contract     catalog-check scene-core     30m12s  10m     3 flaky, 2 real /144    649  over budget
+contract     catalog-check test-contract  9m40s   10m     3 flaky, 2 real /144    649
 ```
 
 ## Ratchets, reference Nereids and fakes

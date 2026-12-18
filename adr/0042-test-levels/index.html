@@ -8164,7 +8164,7 @@
 <td>a Reef and its Nereid keep the platform's contract: conformance, and each Reef's phase with its reference Nereid; a Nereid against a fake of its tool (<code>make contract NEREID=</code>)</td>
 <td>a k3d cluster with reference Nereids, or a fake</td>
 <td>10 minutes</td>
-<td>the Reef's phases on a pull request; all of them in the batch (target, after #3453: <code>scene-core</code> splits into contract and end-to-end)</td>
+<td>the Reef's phases on a pull request; all of them in the batch (<code>make scene-core</code> is the alias that runs both levels, #3453)</td>
 </tr>
 <tr>
 <td>end-to-end</td>
@@ -8172,7 +8172,7 @@
 <td>the journeys work across the platform: <code>init</code>, <code>upgrade</code>, <code>images</code>, the gate, the presentations</td>
 <td>a k3d cluster</td>
 <td>15 minutes</td>
-<td>the batch (target, after #3453: <code>scene-core</code> splits into contract and end-to-end)</td>
+<td>the batch (<code>make scene-core</code> is the alias that runs both levels, #3453)</td>
 </tr>
 <tr>
 <td>real tools</td>
@@ -8189,7 +8189,7 @@
 <p><strong>A level over its time budget raises an alert and opens an issue for the owner to prioritise, never a block:</strong> an urgent delivery may matter more than cutting a test's time.</p>
 <p>The time is the median of the last passing runs (<code>scripts/checks/checks layers</code>), read with the machine's load in mind. The budgets were set near today's medians, so the alert is a prompt to look, not a verdict. The same command shows each level's reds on the same tree, so a flake is told from a real red. The issue opener is a step of journey #3472 (the health of Nereus at a glance).</p>
 <p><strong>The slow levels run only where a change reaches them.</strong> A row of <code>scripts/checks/paths</code> maps a path to a Reef or a component, and the level decides where it runs: on the pull request, in the batch or after the merge.</p>
-<p>A path no row covers asks for <code>make scene-core</code> today, the broadest scene. After #3453 the batch runs every contract phase as a safety net, as Google's TAP does: the affected tests before the merge, everything after. Fine-grained phase selection is to be re-weighed once contract fits its budget.</p>
+<p>A path no row covers asks for <code>make test-contract</code>, every contract phase (a row says <code>reef:&lt;name&gt;</code> or <code>component:&lt;name&gt;</code>, never a make target, #3453). The batch runs every contract phase and <code>make test-e2e</code> as a safety net, as Google's TAP does: the affected tests before the merge, everything after. Fine-grained phase selection is to be re-weighed once contract fits its budget.</p>
 <p><strong>Real tools run in two modes.</strong> The full test, <code>make test-e2e-&lt;name&gt;</code>, on a throwaway cluster, only on the owner's word, typically when a tool changes. And continual read-only fitness functions in <code>k3d-nereus</code>: a red alerts and opens an issue, never blocks. Each level's time budget is itself a fitness function. Journey #3472 defines and shows them. Real tools has no time budget.</p>
 <p><strong>Names.</strong> The level names stay in English. The repository's docs and scripts once called the real-tools scenes "integration scenes" and <code>scene-core</code> "Core"; they now say "real tools" and <code>scene-core</code>, and "integration" is only the level of the table. <code>scripts/checks/checks layers</code> still calls the levels "layers".</p>
 <p><strong>The batch</strong> is <code>scripts/merge/batch</code>: origin/main plus the ready branches, tested together before the merge.</p>
@@ -8214,7 +8214,7 @@
 <h2 id="migration">Migration<a class="headerlink" href="#migration" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The integration level left <code>make checks</code> in #3451: <code>scripts/checks/which</code> asks for it by path.</li>
-<li><code>make test-contract</code> and <code>make test-e2e</code> are born when <code>scene-core</code> splits (#3453); until then a level may have no target yet.</li>
+<li><code>make test-contract</code> and <code>make test-e2e</code> are the two halves <code>scene-core</code> split into (#3453): the contract tests run the Reefs' phases in four lanes on one cluster, the end-to-end tests run the gate's flow, no tool image anywhere and the in-place upgrade on a cluster of their own; a level may still have no target of its own for a part of its checks.</li>
 <li>The real-tools scenes become <code>make test-e2e-&lt;name&gt;</code> in a second step (#3465).</li>
 </ul>
 <p><em>Origin: the owner, 2026-12-18, journey #3448 (the tests follow the test pyramid) and #3210 (the names of the check targets and the test kinds); the table and the choices are the comment of that day on #3210; raw data in Drive <code>#pontos/raw/2026-12-18/</code>.</em></p>

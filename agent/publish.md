@@ -105,9 +105,9 @@ Never print the token: at most its first 3 characters (`${GHCR_TOKEN:0:3}`). Fou
 
 ## The published release's check
 
-Once every package answers with no credential, `make scene-core FROM=ghcr` (#1464) installs what was published, as a person does: a k3d cluster made by hand, the charts `nereus-reefs` and `nereus` from `oci://ghcr.io/getnereus/nereus/charts` at the highest tag's version (`NEREUS_CHART_VERSION` names another) with helm, and thetis pulling the reference Nereids from ghcr.io, then the core's checks of `make scene-core`, in a few minutes.
+Once every package answers with no credential, `make scene-core FROM=ghcr` (#1464, both levels, `make test-contract` and `make test-e2e`) installs what was published, as a person does: a k3d cluster made by hand, the charts `nereus-reefs` and `nereus` from `oci://ghcr.io/getnereus/nereus/charts` at the highest tag's version (`NEREUS_CHART_VERSION` names another) with helm, and thetis pulling the reference Nereids from ghcr.io, then the core's checks of `make scene-core`, in a few minutes.
 
-It is what a release names next, recorded in `docs/checks/scene-core-ghcr.json`. `make scene-helm-ghcr`, with every real tool (about 20 minutes), runs only on the owner's word (#1420's level 4).
+It is what a release names next, recorded in `docs/checks/test-contract-ghcr.json` and `docs/checks/test-e2e-ghcr.json`. `make scene-helm-ghcr`, with every real tool (about 20 minutes), runs only on the owner's word (#1420's level 4).
 
 ## Why a click
 
