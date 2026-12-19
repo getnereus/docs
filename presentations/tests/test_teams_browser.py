@@ -745,17 +745,109 @@ def test_copy_link_copies_the_link_held_else_a_new_one_after_a_confirm_that_says
   expect(page.locator("#teams-one .teams-links")).not_to_be_focused()
 
 
-def test_copy_link_on_a_phone_shares_the_link(still_page):
-  """#3383: on a phone, with the Web Share API, Copy link shares the new link as the card does."""
+def sent_until(page, stand, method, path, count, tries=50):
+  """Polls the stand's own count of a write (the route handler appends each call), never a value read once. It waits
+  through the page, so Playwright keeps serving the page's requests meanwhile."""
+  for _ in range(tries):
+    if len(stand.sent(method, path)) == count:
+      return
+    page.wait_for_timeout(100)
+  pytest.fail(f"{method} {path} sent {len(stand.sent(method, path))} times, wanted {count}")
+
+
+def leaving_dialog(page):
+  """A dialog still on its way out, held: the confirmation has no leave time today, so the screen's wait for the dialog
+  to go (up to a second) is held open by a stand-in, as a leave animation would. Returns its remover."""
+  page.evaluate("""() => {
+    const box = document.createElement("div");
+    box.className = "nk-dialog";
+    box.dataset.standIn = "leaving";
+    box.hidden = true;
+    document.body.append(box);
+  }""")
+  return lambda: page.evaluate("() => document.querySelectorAll('[data-stand-in=leaving]').forEach((each) => each.remove())")
+
+
+def test_copy_a_new_link_on_a_phone_shows_the_new_link_s_card_to_share_and_a_second_tap_sends_nothing(still_page):
+  """#3537: on a phone the share after the confirmation and the wait has no gesture left (the browser refuses it), so the
+  new link's card is shown, in view and focused, with its own Share; the button is busy from the confirmation's OK, a
+  second tap while the dialog leaves opens no second confirmation and sends nothing, and no "Could not copy" comes. The
+  card's Share, a fresh gesture, shares it."""
   opened, expect = still_page
   stand = Stand()
+  path = "/v1/authentication/invitations/inv-1ab2cd"
+  release = stand.hold("PUT", path)
   page = opened_on(opened, stand, PHONE, route="#/teams/invitations/inv-1ab2cd")
   page.evaluate(org.STAND_INS, True)
-  page.locator('#teams-one [data-role="copylink"]').click()
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  until(page, "window.__shared.length === 1")
+  button = page.locator('#teams-one [data-role="copylink"]')
+  button.click()
+  expect(page.locator(".nk-dialog")).to_contain_text("The previous link stops working at once; the new one is shown to share.")
+  gone = leaving_dialog(page)
+  page.locator('dialog.nk-dialog [data-act="ok"]').click()
+  # The second tap while a dialog is still on its way out (a pointer would hit its modal box).
+  button.dispatch_event("click")
+  gone()
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  expect(button).to_have_attribute("aria-busy", "true")
+  sent_until(page, stand, "PUT", path, 1)
+  release.set()
+  card = page.locator('#teams-one [data-role="link-card"]')
+  expect(card).to_be_in_viewport()
+  expect(card).to_be_focused()
+  expect(button).not_to_have_attribute("aria-busy", "true")
+  card.locator('[data-role="share"]').click()
   shared = f"https://portal.example.com/invitations/accept#{org.TOKENS[0]}"
   until(page, f"JSON.stringify(window.__shared.map((each) => each.url)) === JSON.stringify([{shared!r}])")
+  sent_until(page, stand, "PUT", path, 1)
+  # After the card's Share and the last count: still one share (none automatic) and no refused copy, late or not.
+  until(page, "window.__shared.length === 1")
+  expect(page.locator(".nk-snack")).not_to_contain_text("Could not copy")
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+
+
+def test_copy_a_new_link_from_a_phone_s_row_shows_the_card_and_a_second_tap_sends_nothing(still_page):
+  """#3537: from the list's row (swipe, then Share a new link) a second tap while the confirmation leaves opens no
+  second one and sends nothing; the invitation opens with the new link's card in view and focused, nothing shared yet."""
+  opened, expect = still_page
+  stand = Stand()
+  path = "/v1/authentication/invitations/inv-1ab2cd"
+  release = stand.hold("PUT", path)
+  page = opened_on(opened, stand, PHONE)
+  page.evaluate(org.STAND_INS, True)
+  # The rows drawn again with the Web Share API in place, so their action reads Share.
+  page.evaluate("location.hash = '#/teams/invitations'")
+  row = '#teams-rows .nk-swipe[data-key="inv-1ab2cd"]'
+  expect(page.locator(row)).to_be_visible()
+  box = page.locator(row).bounding_box()
+  y = box["y"] + box["height"] / 2
+  x = box["x"] + box["width"] - 40
+  page.mouse.move(x, y)
+  page.mouse.down()
+  for step in range(1, 9):
+    page.mouse.move(x - 160 * step / 8, y + 2)
+  page.mouse.up()
+  act = page.locator(f"{row} .nk-swipe-acts button", has_text="Share a new link")
+  act.click()
+  expect(page.locator(".nk-dialog")).to_contain_text("the new one is shown to share")
+  gone = leaving_dialog(page)
+  page.locator('dialog.nk-dialog [data-act="ok"]').click()
+  act.dispatch_event("click")
+  gone()
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  sent_until(page, stand, "PUT", path, 1)
+  release.set()
+  expect(page.locator("#teams-split")).to_have_attribute("data-pane", "item")
+  card = page.locator('#teams-one [data-role="link-card"]')
+  expect(card).to_be_in_viewport()
+  expect(card).to_be_focused()
+  card.locator('[data-role="share"]').click()
+  shared = f"https://portal.example.com/invitations/accept#{org.TOKENS[0]}"
+  until(page, f"JSON.stringify(window.__shared.map((each) => each.url)) === JSON.stringify([{shared!r}])")
+  sent_until(page, stand, "PUT", path, 1)
+  # After the card's Share and the last count: still one share (none automatic) and no refused copy, late or not.
+  until(page, "window.__shared.length === 1")
+  expect(page.locator(".nk-snack")).not_to_contain_text("Could not copy")
+  expect(page.locator(".nk-dialog")).to_have_count(0)
 
 
 def test_a_refused_copy_says_so_and_points_to_the_card(still_page):
@@ -843,7 +935,7 @@ def test_an_invitation_s_link_button_says_share_where_it_opens_the_share_sheet_a
   expect(button).to_have_text("Share a new link")
   expect(phone.locator("#teams-one .teams-notice").first).to_contain_text("Share a new link makes one")
   button.click()
-  expect(phone.locator(".nk-dialog")).to_contain_text("the new one is shared")
+  expect(phone.locator(".nk-dialog")).to_contain_text("the new one is shown to share")
   phone.locator('.nk-dialog [data-act="ok"]').click()
   expect(button).to_have_text("Share link")
   phone.evaluate("location.hash = '#/teams/invitations'")

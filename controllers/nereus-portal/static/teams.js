@@ -137,7 +137,7 @@ const TEXTS = {
     copyNewWhat: "The previous link stops working at once; the new one is copied.",
     copyFailed: "Could not copy: tap Copy on the new link's card",
     copyNewNote: "The link is shown once, so this screen no longer holds it. Copy a new link makes one and the previous link stops working.",
-    shareNewWhat: "The previous link stops working at once; the new one is shared.",
+    shareNewWhat: "The previous link stops working at once; the new one is shown to share.",
     shareNewNote: "The link is shown once, so this screen no longer holds it. Share a new link makes one and the previous link stops working.",
     createdByWord: "Created by",
     createdAtWord: "Created",
@@ -290,7 +290,7 @@ const TEXTS = {
     copyNewWhat: "O link anterior para de funcionar na hora; o novo é copiado.",
     copyFailed: "Não foi possível copiar: toque em Copiar no card do link novo",
     copyNewNote: "O link aparece uma vez só, então esta tela não o guarda mais. Copiar um link novo cria um e o link anterior para de funcionar.",
-    shareNewWhat: "O link anterior para de funcionar na hora; o novo é compartilhado.",
+    shareNewWhat: "O link anterior para de funcionar na hora; o novo aparece para compartilhar.",
     shareNewNote: "O link aparece uma vez só, então esta tela não o guarda mais. Compartilhar um link novo cria um e o link anterior para de funcionar.",
     createdByWord: "Criado por",
     createdAtWord: "Criado em",
@@ -1289,21 +1289,46 @@ export function teamsScreen(deps) {
     const words = t();
     let made = state.links.get(invitation.name);
     if (!made) {
-      if (state.busy.has(`invitation:${invitation.name}`) || !await kit.confirm(anchor(from), { verb: inviteLink(words, false), name: invitation.name, what: shareable() ? words.shareNewWhat : words.copyNewWhat, icon: "refresh", tone: "primary", command: commandOf("resend", { invitation: invitation.name }) })) {
+      const key = `invitation-copylink:${invitation.name}`;
+      if (state.busy.has(`invitation:${invitation.name}`) || kit.isBusy(key) || !await kit.confirm(anchor(from), { verb: inviteLink(words, false), name: invitation.name, what: shareable() ? words.shareNewWhat : words.copyNewWhat, icon: "refresh", tone: "primary", command: commandOf("resend", { invitation: invitation.name }) })) {
         return;
       }
-      // The confirmation takes the focus with it when it leaves: the card is asked to take it after it is gone.
-      const roots = [anchor(from).getRootNode(), doc];
-      for (let waited = 0; roots.some((root) => root.querySelector && root.querySelector(".nk-dialog")) && waited < 20; waited += 1) {
-        await new Promise((done) => setTimeout(done, 50));
-      }
-      const name = await busyRun(from, `invitation-copylink:${invitation.name}`, () => resend(invitation, from));
+      // Where the person is at the OK: the card is brought only there, never pulling them back from elsewhere.
+      const at = JSON.stringify(state.route);
+      // Busy from the confirmation's OK (#3537): a second tap while the dialog leaves or the link is made sends nothing.
+      const name = await busyRun(from, key, async () => {
+        // The confirmation takes the focus with it when it leaves: the card is asked to take it after it is gone.
+        const roots = [anchor(from).getRootNode(), doc];
+        for (let waited = 0; roots.some((root) => root.querySelector && root.querySelector(".nk-dialog")) && waited < 20; waited += 1) {
+          await new Promise((done) => setTimeout(done, 50));
+        }
+        return resend(invitation, from);
+      });
       made = name && state.links.get(name);
       if (!made) {
         return;
       }
+      // On a phone the share after these awaits has no gesture left and the browser refuses it (#3537): the new link's
+      // card is shown instead, in view and focused, and its own Share is a fresh gesture.
+      if (shareable()) {
+        if (!section.hidden && JSON.stringify(state.route) === at) {
+          showCard(invitation.name);
+        }
+        return;
+      }
     }
     await copyShown(made.link, invitation.name);
+  }
+
+  // The link card of the invitation name in view and focused (#3383): from the list's row the chosen invitation is
+  // another (or none), so this one is opened first.
+  function showCard(name) {
+    state.reveal = name;
+    if (!pick || !pick.invitation || pick.invitation.name !== name) {
+      go(hashOf({ team: state.route.team, tab: "invitations", item: name }));
+    } else {
+      draw();
+    }
   }
 
   // On a phone with the Web Share API the link is shared, not copied: the labels say so (#3525).
@@ -1323,13 +1348,7 @@ export function teamsScreen(deps) {
     } else if (result === "failed") {
       // The browser refused after the awaits (no gesture left): the card's own button is a fresh gesture.
       kit.snack(anchor(null), words.copyFailed);
-      state.reveal = name;
-      // From the list's row the chosen invitation is another (or none): open this one, so the card the snack names is there.
-      if (!pick || !pick.invitation || pick.invitation.name !== name) {
-        go(hashOf({ team: state.route.team, tab: "invitations", item: name }));
-      } else {
-        draw();
-      }
+      showCard(name);
     }
   }
 
@@ -1777,7 +1796,7 @@ export function teamsScreen(deps) {
               go(hashOf({ team: state.route.team, tab: "invitations", item: each.name }));
             } else if (id === "copylink") {
               copyInvitation(each, from);
-            } else {
+            } else if (id !== "resend" || !kit.isBusy(`invitation-copylink:${each.name}`)) {
               (id === "resend" ? resend : revoke)(each, from);
             }
           }));
@@ -2081,8 +2100,9 @@ export function teamsScreen(deps) {
     main.prepend(...notice);
   }
 
-  // After Invite, Resend and a copy the browser refused, the link's card is in view and focused (#3383): looked up live
-  // once drawn, and asked for once, so a later draw (Copy on the card) never moves the focus again.
+  // After Invite, Resend, a new link made on a phone (#3537) and a copy the browser refused, the link's card is in view
+  // and focused (#3383): looked up live once drawn, and asked for once, so a later draw (Copy on the card) never moves the
+  // focus again.
   function reveal() {
     if (!state.reveal && !state.hold) {
       return;
@@ -2245,7 +2265,7 @@ export function teamsScreen(deps) {
       openTeam(target.dataset.team);
     } else if (role === "edit" && pick && pick.team) {
       editTeam(pick.team, target);
-    } else if (role === "resend" && pick && pick.invitation) {
+    } else if (role === "resend" && pick && pick.invitation && !kit.isBusy(`invitation-copylink:${pick.invitation.name}`)) {
       const invitation = pick.invitation;
       busyRun(target, `invitation-resend:${invitation.name}`, () => resend(invitation, target));
     } else if (role === "copylink" && pick && pick.invitation) {
