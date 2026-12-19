@@ -8339,6 +8339,14 @@
 <td>The reach check of a deploy and its refusals wait for the feature toggle <code>environment-serves</code> (<a href="https://github.com/getnereus/nereus/issues/3299">#3299</a>, ADR 0041 slice 1). The right to deploy is a binding on the Environment itself since <a href="https://github.com/getnereus/nereus/issues/3300">#3300</a> (slice 2), but an Environment created before it has an empty record and no <code>environment-deployer</code> binding until its next apply, which writes them all</td>
 <td>The toggle switched on; each older Environment applied once</td>
 </tr>
+<tr>
+<td>An Environment's Serves card finds a binding's missing team by the reason's text, <code>the team &lt;NAME&gt; does not exist</code>, to offer New team for its Project (<a href="https://github.com/getnereus/nereus/issues/3417">#3417</a>)</td>
+<td>The deployers row naming the missing team as a field (<a href="https://github.com/getnereus/nereus/issues/3546">#3546</a>)</td>
+</tr>
+<tr>
+<td>New team, after a lost answer, takes an AlreadyExists team as its own by owner, creation time and members before writing its binding (<a href="https://github.com/getnereus/nereus/issues/3417">#3417</a>)</td>
+<td>A team recording who created it, or an idempotency key on its PUT (<a href="https://github.com/getnereus/nereus/issues/3548">#3548</a>)</td>
+</tr>
 </tbody>
 </table>
 
