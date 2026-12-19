@@ -164,6 +164,8 @@ const TEXTS = {
     },
     add: "Add",
     addMember: "Add member",
+    newTeam: "New team",
+    edit: "Edit",
     addTitle: (team) => `Add to ${team}`,
     inviteTitle: (team) => `Invite to ${team}`,
     aTeam: "a team",
@@ -312,6 +314,8 @@ const TEXTS = {
     },
     add: "Adicionar",
     addMember: "Adicionar membro",
+    newTeam: "Novo time",
+    edit: "Editar",
     addTitle: (team) => `Adicionar a ${team}`,
     inviteTitle: (team) => `Convidar para ${team}`,
     aTeam: "um time",
@@ -588,6 +592,8 @@ export function administers(found) {
 
 // can-i about creating a team's members at its owner: whether the person holds a role there (the administrator check).
 export const manageQuestion = (owner) => ({ verb: "create", reef: "teams", kinds: "members", owner: { kind: String(owner.kind).toLowerCase(), id: owner.id } });
+// can-i about the teams themselves at a node (#3417): create (New team) or update (Edit team).
+export const createQuestion = (verb, owner) => ({ verb, reef: "teams", kinds: "teams", owner: { kind: String(owner.kind).toLowerCase(), id: owner.id } });
 
 // ---- The Teams tab: the order and the groups.
 
@@ -804,7 +810,11 @@ export function memberActions({ manage, member, user }) {
 
 // The FAB follows the tab (#3398), for who may add to one of the teams shown: Add on Members (the screen's and an opened
 // team's); none on Access until New binding exists; an opened team's Invitations keeps Add until its Invite FAB (#3416).
-export function fabOf({ tab, team, manage }, texts) {
+// New team on the Teams tab (#3417), for who may create a team at the scope (create).
+export function fabOf({ tab, team, manage, create = false }, texts) {
+  if (!team && tab === "teams") {
+    return create ? [{ id: "team", label: texts.newTeam, icon: "add" }] : [];
+  }
   const adds = tab === "members" || (team && tab === "invitations");
   return manage && adds ? [{ id: "add", label: team ? texts.add : texts.addMember, icon: "add" }] : [];
 }
@@ -866,7 +876,8 @@ export function teamsScreen(deps) {
     return button;
   };
   const t = () => textOf(deps.lang());
-  const fresh = () => ({ tree: null, teams: null, invitations: [], invitationsRefusal: null, bindings: [], bindingsRefusal: null, listRefusal: null, reads: new Map(), manage: new Map(), administers: new Map() });
+  // canTeam: whether New team is offered at the scope (#3417); edits: whether a team may be edited, by its owner.
+  const fresh = () => ({ tree: null, teams: null, invitations: [], invitationsRefusal: null, bindings: [], bindingsRefusal: null, listRefusal: null, reads: new Map(), manage: new Map(), administers: new Map(), canTeam: false, edits: new Map() });
   const keptGroup = kept.get(KEPT.group);
   const state = {
     route: { tab: "teams", item: null, team: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0, busy: new Set(), notice: null,
@@ -1067,6 +1078,47 @@ export function teamsScreen(deps) {
     data.manage.set(team.id, await data.administers.get(key));
   }
 
+  // New team (#3417): can-i create teams/teams at the scope, the active Project else the Organization, apart from the
+  // reads so a slow answer never holds the screen; the FAB shows only on allowed: true (fail closed).
+  function askCreate(data, gen, org) {
+    const scope = state.project ? { kind: "project", id: state.project } : org ? { kind: "organization", id: org } : null;
+    if (!scope || !deps.teamForm) {
+      return;
+    }
+    // data-can-team says can-i answered (yes or no; "" while asked), for who waits on it, a test before an absence.
+    section.dataset.canTeam = "";
+    ask(canIRequest(createQuestion("create", scope), token()), CHECK_FOR).then((found) => {
+      if (gen === state.gen && state.data === data) {
+        data.canTeam = Boolean(found && found.ok && found.body && found.body.allowed === true);
+        section.dataset.canTeam = data.canTeam ? "yes" : "no";
+        changed();
+      }
+    });
+  }
+  // Edit team (#3417): can-i update teams/teams at the team's owner, asked once per owner and read; drawn again once known.
+  function mayEdit(team) {
+    if (!deps.teamForm) {
+      return false;
+    }
+    const key = `${team.owner.kind}/${team.owner.id}`;
+    const data = state.data;
+    if (!data.edits.has(key)) {
+      data.edits.set(key, null);
+      ask(canIRequest(createQuestion("update", team.owner), token()), CHECK_FOR).then((found) => {
+        data.edits.set(key, Boolean(found && found.ok && found.body && found.body.allowed === true));
+        if (state.data === data && !section.hidden) {
+          draw();
+        }
+      });
+    }
+    return data.edits.get(key) === true;
+  }
+  const changed = () => {
+    if (deps.changed && !section.hidden) {
+      deps.changed();
+    }
+  };
+
   // Reads everything the screen shows; the skeleton only on its first read. A read that a newer one overtook is dropped.
   async function load({ skeleton = false } = {}) {
     const gen = ++state.gen;
@@ -1099,6 +1151,7 @@ export function teamsScreen(deps) {
     data.bindingsRefusal = bindingsFound.ok ? null : messageOf(bindingsFound, words);
     const old = state.data;
     state.data = data;
+    askCreate(data, gen, org);
     // Every team the screen may show: those the context reaches, and the one opened.
     const wanted = [...scoped(), ...(opened() && !scoped().some((each) => each.id === opened().id) ? [opened()] : [])];
     await Promise.all(wanted.map((team) => readTeam(team, data, gen)));
@@ -1814,7 +1867,10 @@ export function teamsScreen(deps) {
     const open = filled(words.open, "open");
     open.dataset.team = team.id;
     open.title = words.openTitle(team.name);
-    ownActions.replaceChildren(open);
+    ownActions.replaceChildren(open, ...(mayEdit(team) ? [outlined(words.edit, "edit")] : []));
+    // data-can-edit: whether can-i answered about editing this team (yes or no; "" while asked).
+    const edits = state.data.edits.get(`${team.owner.kind}/${team.owner.id}`);
+    one.dataset.canEdit = edits === true ? "yes" : edits === false ? "no" : "";
     facts.replaceChildren(
       fact(words.lead, known.lead ? linkButton(known.lead, { person: known.lead }) : words.noLead),
       fact(words.members, String(known.members)),
@@ -2112,6 +2168,44 @@ export function teamsScreen(deps) {
       draw();
     }
   });
+  // New team (#3417, deps.teamForm: team-form.js with the bar's context): once made, the lists read again, the new team
+  // chosen on the Teams tab, and the screen says it, or what is missing.
+  async function newTeam(from) {
+    if (state.busy.has("team")) {
+      return;
+    }
+    state.busy.add("team");
+    try {
+      const made = await deps.teamForm.newTeam(anchor(from), {});
+      if (!made) {
+        return;
+      }
+      await load();
+      if (made.team.id && allTeams().some((each) => each.id === made.team.id)) {
+        state.closed.delete(viewKey());
+        go(hashOf({ tab: "teams", item: made.team.id }));
+      }
+      deps.teamForm.told(anchor(from), made);
+    } finally {
+      state.busy.delete("team");
+    }
+  }
+  // Edit team (owner, 2026-12-19): read-only Name and Owner, Access as the Access tab shows it, Save its description.
+  async function editTeam(team, from) {
+    const words = t();
+    const item = (state.data.teams || []).find((each) => idOf(each) === team.id);
+    const access = bindingsOf(state.data.bindings, team).map((binding) => [binding.role, nodePathOf(binding.owner, tree(), orgName()), ...(binding.position ? [words.onlyPosition(binding.position)] : [])].join(" · "));
+    const saved = await deps.teamForm.editTeam(anchor(from), {
+      team: { ...team, description: String((item && item.spec && item.spec.description) || "") },
+      path: pathOfTeam(team),
+      access,
+      link: hashOf({ team: team.id, tab: "access" }),
+    });
+    if (saved) {
+      deps.teamForm.saved(anchor(from), team.name);
+      await load();
+    }
+  }
   const openTeam = (id) => {
     // Back returns to this tab, its item and its filter (kept per view in state.ui.query).
     state.from = { id, hash: hashOf({ tab: state.route.tab, team: state.route.team, item: state.route.item || (pick ? pick.id : null) }) };
@@ -2127,6 +2221,8 @@ export function teamsScreen(deps) {
     const role = target.dataset.role;
     if (role === "open") {
       openTeam(target.dataset.team);
+    } else if (role === "edit" && pick && pick.team) {
+      editTeam(pick.team, target);
     } else if (role === "resend" && pick && pick.invitation) {
       const invitation = pick.invitation;
       busyRun(target, `invitation-resend:${invitation.name}`, () => resend(invitation, target));
@@ -2211,7 +2307,7 @@ export function teamsScreen(deps) {
         arrow: Boolean(team) || (Boolean(pick) && !frame.two()),
         tabs,
         tab: state.route.tab,
-        actions: fabOf({ tab: state.route.tab, team: state.route.team, manage: team ? manages(team) : addable().length > 0 }, words),
+        actions: fabOf({ tab: state.route.tab, team: state.route.team, manage: team ? manages(team) : addable().length > 0, create: state.loaded && state.data.canTeam }, words),
         live: null,
       };
     },
@@ -2222,6 +2318,12 @@ export function teamsScreen(deps) {
       }
     },
     act(id) {
+      if (id === "team") {
+        if (!state.route.team && state.route.tab === "teams" && state.data.canTeam) {
+          newTeam(null);
+        }
+        return;
+      }
       if (id !== "add") {
         return;
       }

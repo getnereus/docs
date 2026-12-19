@@ -55,7 +55,7 @@ def wizard_stand(extra=0):
   found = org.org_stand()
   found.reads["/v1/core/mandates"] = (200, {"items": copy.deepcopy(MANDATES)})
   found.projects.extend({"metadata": {"name": f"prj-x{at:09d}"}, "spec": {"name": f"team-{at:02d}", "parent": {"kind": "Organization", "id": ORG}}} for at in range(extra))
-  for name in ("payments-vcluster-1", "payments-local-1", "web-1", "wide-1"):
+  for name in ("payments-vcluster-1", "payments-local-1", "vcluster-1", "web-1", "wide-1"):
     found.answers[("PUT", f"{ENV}/{name}")] = (200, {"result": "created"})
   return found
 
@@ -124,7 +124,7 @@ def test_two_projects_from_the_wizard_send_what_the_cli_would(still_page):
   expect(dialog.locator('[data-mandate="vcluster"]')).to_have_attribute("aria-pressed", "true")
   expect(dialog.locator('[data-mandate="vcluster"]')).to_contain_text("vcluster (default)")
   next_button(dialog).click()
-  expect(dialog.locator('input[name="name"]')).to_have_value("payments-vcluster-1")
+  expect(dialog.locator('input[name="name"]')).to_have_value("vcluster-1")
   next_button(dialog).click()
   expect(dialog.locator('[data-expiry="4h"]')).to_have_attribute("aria-pressed", "true")
   next_button(dialog).click()
@@ -132,10 +132,10 @@ def test_two_projects_from_the_wizard_send_what_the_cli_would(still_page):
   expect(dialog.locator(".env-rv-card h4")).to_have_text(["Projects", "Mandate", "Name", "Expiry"])
   expect(dialog.locator(".env-rv-card").nth(0)).to_contain_text("payments, checkout")
   expect(dialog.locator(".env-rv-card").nth(0)).to_contain_text("example")
-  expect(dialog.locator(".env-track-v")).to_have_text(["2 Projects", "vcluster", "payments-vcluster-1", "4h", "Now"])
+  expect(dialog.locator(".env-track-v")).to_have_text(["2 Projects", "vcluster", "vcluster-1", "4h", "Now"])
   dialog.locator(".env-rv-cli [data-act='cli']").click()
   command = page.locator(".nk-cli pre")
-  expect(command).to_contain_text("nereus environment create payments-vcluster-1")
+  expect(command).to_contain_text("nereus environment create vcluster-1")
   expect(command).to_contain_text("--project example/payments")
   expect(command).to_contain_text("--project example/checkout")
   expect(command).to_contain_text("--expires 4h")
@@ -146,7 +146,7 @@ def test_two_projects_from_the_wizard_send_what_the_cli_would(still_page):
   expect(next_button(dialog)).to_have_text("Create")
   next_button(dialog).click()
   expect(dialog).to_have_count(0)
-  assert puts(found)[-1] == (f"{ENV}/payments-vcluster-1", {"spec": {"serves": [{"kind": "Project", "id": PAY}, {"kind": "Project", "id": CHECKOUT}], "expires": "4h"}, "mustNotExist": True})
+  assert puts(found)[-1] == (f"{ENV}/vcluster-1", {"spec": {"serves": [{"kind": "Project", "id": PAY}, {"kind": "Project", "id": CHECKOUT}], "expires": "4h"}, "mustNotExist": True})
 
 
 def test_create_in_flight_is_busy_a_second_click_sends_nothing_and_a_refusal_brings_it_back(still_page):
@@ -327,7 +327,7 @@ def test_a_phone_s_dialog_is_the_whole_window_and_its_track_one_line(still_page,
   expect(compact.locator("small")).to_have_text("2 Projects")
   for _ in range(3):
     next_button(dialog).click()
-  expect(compact.locator("small")).to_have_text("2 Projects · vcluster · payments-vcluster-1 · 4h")
+  expect(compact.locator("small")).to_have_text("2 Projects · vcluster · vcluster-1 · 4h")
   expect(next_button(dialog)).to_be_in_viewport()
   next_button(dialog).click()
   expect(dialog).to_have_count(0)
@@ -359,3 +359,33 @@ def test_the_dialog_s_width_and_its_head_and_actions_that_hold_still(still_page,
   dialog.locator('.env-rv-card [data-step="0"]').click()
   more.click()
   expect(many_panel(page)).to_be_visible()
+
+
+def test_sub_projects_of_one_parent_suggest_the_parent_s_name_with_or_without_the_parent_chosen(still_page):
+  """#3533: the suggested name takes the last segment of the chosen Projects' longest common parent (payments for ledger
+  and payments-api, and for payments chosen with its sub-projects); unrelated Projects get no Project prefix (the
+  two-Projects test above)."""
+  page, dialog, _ = opened_wizard(still_page)
+  expect = still_page[1]
+  dialog.locator(".env-srv-foot [data-act='change']").click()
+  panel = many_panel(page)
+  panel.locator(f'.nk-pick-subs[data-subs="{PAY}"]').click()
+  expect(panel.locator(".nk-picker-done")).to_have_text("Done · 4 selected")
+  panel.locator(f'.nk-pick-choose[data-id="{PAY}"]').click()
+  expect(panel.locator(f'.nk-pick-choose[data-id="{PAY}"]')).to_have_attribute("aria-checked", "false")
+  expect(panel.locator(".nk-picker-done")).to_have_text("Done · 3 selected")
+  panel.locator(".nk-picker-done").click()
+  expect(panel).to_have_count(0)
+  for _ in range(2):
+    next_button(dialog).click()
+  expect(dialog.locator('input[name="name"]')).to_have_value("payments-vcluster-1")
+  # The parent ticked as well, as "with sub-projects" gives it: it is itself the common parent.
+  dialog.locator('.env-track [data-step="0"]').click()
+  dialog.locator(".env-srv-foot [data-act='change']").click()
+  many_panel(page).locator(f'.nk-pick-choose[data-id="{PAY}"]').click()
+  expect(many_panel(page).locator(".nk-picker-done")).to_have_text("Done · 4 selected")
+  many_panel(page).locator(".nk-picker-done").click()
+  expect(many_panel(page)).to_have_count(0)
+  for _ in range(2):
+    next_button(dialog).click()
+  expect(dialog.locator('input[name="name"]')).to_have_value("payments-vcluster-1")

@@ -636,7 +636,10 @@ export function modal(anchor, build) {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        close(false);
+        // A modal that holds (a sheet while its save runs, #3417) waits: nothing is written into a box that is gone.
+        if (!box.hasAttribute("data-holding")) {
+          close(false);
+        }
       } else if (event.key === "Tab") {
         // The browser would let Tab leave a modal for its own bar: the focus goes round inside it.
         const stops = [...box.querySelectorAll("button, input, select, textarea, summary, [href], [tabindex]:not([tabindex='-1'])")].filter((each) => !each.disabled && each.getClientRects().length);
@@ -851,8 +854,9 @@ export function checked(root) {
 
 // A side sheet (.nk-sheet) for a change to the item: its title and a close, the screen's body (its fields), the command
 // it runs under "Runs" (a function of the body, drawn again on every input), and Cancel beside the verb. save(), when
-// given, may return false to keep the sheet open (a required field is empty). On a desktop it slides in at the right; on
-// a phone it takes the whole window. Resolves true once saved, false when closed.
+// given, may return false to keep the sheet open (a required field is empty), or a promise of it (a write the API may
+// refuse, said in the sheet): while it runs the verb is busy, the sheet's buttons and Escape wait, one write at a time. On a
+// desktop it slides in at the right; on a phone it takes the whole window. Resolves true once saved, false when closed.
 export function sheet(anchor, { title, body, verb = "Save", command, save } = {}) {
   const doc = anchor.ownerDocument;
   const name = text(title, NAME_MOST);
@@ -906,8 +910,37 @@ export function sheet(anchor, { title, body, verb = "Save", command, save } = {}
     box.append(head, content, actions);
     shut.addEventListener("click", () => close(false));
     cancel.addEventListener("click", () => close(false));
-    ok.addEventListener("click", () => {
-      if (!save || save(body) !== false) {
+    let saving = false;
+    ok.addEventListener("click", async () => {
+      if (saving) {
+        return;
+      }
+      const answer = save ? save(body) : true;
+      if (!answer || typeof answer.then !== "function") {
+        if (answer !== false) {
+          close(true);
+        }
+        return;
+      }
+      saving = true;
+      box.setAttribute("data-holding", "");
+      for (const node of [ok, cancel, shut]) {
+        node.disabled = true;
+      }
+      ok.setAttribute("aria-busy", "true");
+      let kept = false;
+      try {
+        kept = await answer;
+      } catch {
+        kept = false;
+      }
+      saving = false;
+      box.removeAttribute("data-holding");
+      for (const node of [ok, cancel, shut]) {
+        node.disabled = false;
+      }
+      ok.removeAttribute("aria-busy");
+      if (kept !== false && box.isConnected) {
         close(true);
       }
     });

@@ -6,6 +6,7 @@ nothing chosen the pane shows its counts, each a tap on its chip; with no Enviro
 Skips when there is no browser."""
 import datetime
 import pathlib
+import re
 
 import pytest
 
@@ -389,3 +390,23 @@ def test_a_phone_s_fab_that_comes_back_under_a_snackbar_rises_above_it(portal_pa
       break
     page.wait_for_timeout(25)
   assert risen["y"] + risen["height"] <= bar["y"], (risen, bar)
+
+
+def test_an_expired_environment_s_detail_speaks_of_the_past(portal_page):
+  """#3532: no "Expires in 0m" line, no raw ISO timestamp in the reason, and the Expires fact says how long ago."""
+  opened, expect = portal_page
+  gone = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+  message = f"Expired at {gone}: its vcluster and namespace were removed."
+  api = writable()
+  items = [{**each, "spec": {**each["spec"], "expires": "2h"},
+            "status": {**each["status"], "phase": "Expired", "expiresAt": gone,
+                       "conditions": [{"type": "Ready", "status": "False", "reason": "Expired", "message": message}]}}
+           if each["metadata"]["name"] == "staging" else each for each in api[ENV][1]["items"]]
+  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": (200, next(each for each in items if each["metadata"]["name"] == "staging"))}
+  page = opened_on(opened, api=api)
+  page.goto(page.url.split("#")[0] + "#/environments/staging")
+  expect(page.locator("#env-name")).to_have_text("staging")
+  expect(page.locator("#env-reason")).to_contain_text("its vcluster and namespace were removed")
+  expect(page.locator("#env-reason")).not_to_contain_text(re.compile(r"\d{4}-\d\d-\d\dT"))
+  expect(page.locator("#env-expiry")).to_be_hidden()
+  expect(page.locator("#env-facts")).to_contain_text("1h ago")

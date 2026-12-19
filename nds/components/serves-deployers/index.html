@@ -33,7 +33,8 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Screen · Beta · 0.1.0 · approved by the owner on 2026-12-18"));
+    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Screen · Beta · 0.2.0 · proposed by wanda on 2026-12-19"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
       // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
@@ -45,7 +46,8 @@
       const item = { metadata: { name: "shop-dev" }, spec: { owner: org, serves: ["prj-shop", "prj-cart", "prj-web", "prj-docs"].map((id) => ({ kind: "Project", id })) } };
       const answer = [
         { project: "prj-shop", state: "bound" }, { project: "prj-cart", state: "removed" },
-        { project: "prj-web", state: "notBound", reason: "the team web does not exist" }, { project: "prj-docs", state: "notBound", reason: "the team docs does not exist" },
+        { project: "prj-web", name: "web", state: "notBound", reason: "the team web does not exist" },
+        { project: "prj-docs", name: "docs", state: "notBound", reason: "binding env-deployer-docs exists and was not written for this Environment" },
       ];
       const card = servesCard(item, projects, true);
       const view = deployersView(answer, projects);
@@ -55,7 +57,10 @@
       top.append(h("h3", "nk-card-title", "Serves · 4 Projects"), h("button", "nk-fold env-serves-edit", "Edit"));
       const stuck = h("div", "env-serves-stuck");
       stuck.append(h("p", "env-serves-stuck-title", `${view.stuck.length} Projects served cannot deploy here yet:`),
-        ...view.stuck.map((each) => h("p", "env-serves-stuck-line", `${each.path}: ${each.reason}`)), h("button", "nk-fold env-serves-bind", "Bind again"));
+        ...view.stuck.map((each) => h("p", "env-serves-stuck-line", `${each.path}: ${each.reason}`)),
+        // 0.2.0 (#3417, finding 26): a Project whose team does not exist gets New team for it, for who may create one
+        // there; Bind again stays for a Project stuck for another reason.
+        h("button", "nk-fold env-serves-team", "New team for web"), h("button", "nk-fold env-serves-bind", "Bind again"));
       const rows = h("div", "env-serves-rows");
       for (const group of card.groups) {
         const list = h("ul", "nk-list");

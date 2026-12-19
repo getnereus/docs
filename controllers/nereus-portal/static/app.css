@@ -1438,6 +1438,7 @@ body:has(#shell-fab-zone:not([hidden])) {
   margin: 0;
   padding: 0 16px;
   overflow-x: auto;
+  scroll-padding-inline: 16px;
   border-bottom: 1px solid var(--nereus-outline-variant);
   background: var(--nereus-surface);
   scrollbar-width: none;
@@ -5620,10 +5621,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   display: block;
 }
 
-.projects-more {
-  margin: 0;
-}
-
 /* The Environments list's Group by and Sort (#3297): the chips' arrow, and the wide list's column titles over cells. */
 #env-chips .env-sort {
   display: inline-flex;
@@ -5710,4 +5707,74 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A team's form (#3417, team-form.js): the Owner as the kit's field around a button that opens the context panel, its
+   tile and path; a lock on what a team keeps (Edit team); Access, read-only rows. */
+.team-owner-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Locked (Edit team), as the kit draws a read-only field. */
+.team-owner-pick:disabled {
+  cursor: default;
+  opacity: 1;
+  background: transparent;
+  border-style: dashed;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.team-owner-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-owner-expand,
+.team-lock {
+  display: inline-flex;
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.team-owner-expand svg,
+.team-lock svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.team-locked {
+  position: relative;
+}
+
+.team-locked > .team-lock {
+  position: absolute;
+  inset-inline-end: 14px;
+  top: 34px;
+}
+
+.team-access {
+  margin: 0 0 16px;
+}
+
+.team-access-row,
+.team-access-none {
+  margin: 4px 0 0;
+}
+
+.team-access-none {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.team-access-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--md-sys-color-primary);
 }

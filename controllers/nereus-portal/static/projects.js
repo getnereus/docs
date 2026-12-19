@@ -18,12 +18,12 @@
 //
 // The pure part runs in node (test_projects.mjs); projectsScreen draws the section. Every text through textContent.
 
-import { asked, messageOf } from "./onboard.js";
+import { CHECK_FOR, asked, messageOf } from "./onboard.js";
 import {
-  PROJECTS, READ_FOR, SORTS, TEAMS, countsOf, lettersOf, organizationsOf, pathOf, readRequest, refId, servedBy, sortOf, teamHashOf, teamsOf,
+  PROJECTS, READ_FOR, SORTS, TEAMS, canIRequest, countsOf, lettersOf, organizationsOf, pathOf, readRequest, refId, servedBy, sortOf, teamHashOf, teamsOf,
   treeOf, treeRows,
 } from "./organizations.js";
-import { dayOf, leadOf, membersOf, nodePathOf, pickOf, teamRequest } from "./teams.js";
+import { createQuestion, dayOf, leadOf, membersOf, nodePathOf, pickOf, teamRequest } from "./teams.js";
 
 export const ENVIRONMENTS = "/v1/environment/environments";
 export const TABS = ["projects"];
@@ -75,6 +75,7 @@ const TEXTS = {
     makeActive: "Make active",
     makeActiveTitle: (name) => `Make ${name} the active Project`,
     newEnvironment: "New environment",
+    newTeam: "New team",
     newEnvironmentFor: (name) => `New environment for ${name}`,
     environments: "Environments",
     teams: "Teams",
@@ -91,7 +92,7 @@ const TEXTS = {
     expires: "Expires",
     serves: "Serves",
     servesTitle: (n) => `Serves · ${n}`,
-    envOnScreen: "Show on the Environments screen",
+    envOnScreen: "Open in Environments",
     nothingTitle: (scope) => scope,
     nothingLine: {
       projects: "Choose a Project to see its counts, open it or make it the active one.",
@@ -144,6 +145,7 @@ const TEXTS = {
     makeActive: "Tornar ativo",
     makeActiveTitle: (name) => `Tornar ${name} o Projeto ativo`,
     newEnvironment: "Novo environment",
+    newTeam: "Novo time",
     newEnvironmentFor: (name) => `Novo environment para ${name}`,
     environments: "Environments",
     teams: "Times",
@@ -160,7 +162,7 @@ const TEXTS = {
     expires: "Expira",
     serves: "Serve",
     servesTitle: (n) => `Serve · ${n}`,
-    envOnScreen: "Mostrar na tela Environments",
+    envOnScreen: "Abrir em Environments",
     nothingTitle: (scope) => scope,
     nothingLine: {
       projects: "Escolha um Projeto para ver os números dele, abri-lo ou torná-lo o ativo.",
@@ -323,8 +325,12 @@ export function commandOf(action, { path = "", name = "" } = {}) {
   return Object.hasOwn(commands, action) ? commands[action] : "";
 }
 
-// The FAB: New environment on an opened Project's Environments tab, when the instance serves them.
-export function fabOf({ tab, project, environments }, words) {
+// The FAB: New environment on an opened Project's Environments tab, when the instance serves them; New team on its Teams
+// tab, for who may create a team on it (team, #3417).
+export function fabOf({ tab, project, environments, team = false }, words) {
+  if (project && tab === "teams") {
+    return team ? [{ id: "team", label: words.newTeam, icon: "add" }] : [];
+  }
   return project && tab === "environments" && environments ? [{ id: "environment", label: words.newEnvironment, icon: "add" }] : [];
 }
 
@@ -452,7 +458,10 @@ export function itemsOf(deps, nodes, at) {
     mark.dataset.tone = phaseTone(env.phase);
     itemTags.replaceChildren(mark);
     line.textContent = env.owner;
-    ownActions.replaceChildren();
+    // Its whole detail (its Workloads, its health) is the Environments screen's: the way there is the header's action.
+    const shown = filled(words.envOnScreen, "env-screen");
+    shown.dataset.env = env.name;
+    ownActions.replaceChildren(shown);
     facts.replaceChildren(
       fact(words.nereid, env.nereid || "—"),
       fact(words.state, env.phase),
@@ -479,12 +488,7 @@ export function itemsOf(deps, nodes, at) {
       listed.append(item);
     }
     card.append(listed);
-    // Its whole detail (its Workloads, its health) is the Environments screen's: a way there, under the card.
-    const shown = outlined(words.envOnScreen, "env-screen");
-    shown.dataset.env = env.name;
-    const more = h("p", "projects-more");
-    more.append(shown);
-    main.replaceChildren(card, more, kit.terminal(doc, commandOf("environment", { name: env.name })));
+    main.replaceChildren(card, kit.terminal(doc, commandOf("environment", { name: env.name })));
   }
 
   function teamItem(team, words) {
@@ -546,6 +550,8 @@ export function projectsScreen(deps) {
     return button;
   };
   const t = () => textOf(deps.lang());
+  // can-i create teams/teams by opened Project (#3417): true, false, or null while asked.
+  const teamRights = new Map();
   const fresh = () => ({ tree: null, teams: null, envs: null, envsServed: false, envsRefusal: null, listRefusal: null, reads: new Map() });
   const state = {
     route: { tab: "projects", item: null, project: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0,
@@ -741,6 +747,7 @@ export function projectsScreen(deps) {
 
   // Reads everything the screen shows; the skeleton only on its first read. A read that a newer one overtook is dropped.
   async function load({ skeleton = false } = {}) {
+    teamRights.clear();
     const gen = ++state.gen;
     const org = state.org;
     state.loading = org;
@@ -1021,6 +1028,33 @@ export function projectsScreen(deps) {
     kept.set(KEPT.sort, `${state.ui.sort.key}:${state.ui.sort.dir}`);
     draw();
   });
+  // New team on an opened Project's Teams tab (#3417): can-i create teams/teams at that Project, asked once per Project
+  // per load (load() clears them) and fail closed: an error or a late answer is no until the next load; the shell draws
+  // the FAB again once it answers.
+  const mayCreateTeam = (project) => {
+    if (!project || !deps.teamForm) {
+      return false;
+    }
+    if (!teamRights.has(project)) {
+      teamRights.set(project, null);
+      asked(deps.fetcher, canIRequest(createQuestion("create", { kind: "Project", id: project }), deps.token()), CHECK_FOR).then((found) => {
+        teamRights.set(project, Boolean(found && found.ok && found.body && found.body.allowed === true));
+        if (deps.changed && !section.hidden) {
+          deps.changed();
+        }
+      });
+    }
+    return teamRights.get(project) === true;
+  };
+  // Once made, the lists read again so its Teams tab lists it, and the screen says it.
+  const newTeam = async (project, from) => {
+    const path = pathOf(tree(), project).join("/");
+    const made = await deps.teamForm.newTeam(anchor(from), { owner: { kind: "Project", id: project }, path });
+    if (made) {
+      await load();
+      deps.teamForm.told(anchor(from), made);
+    }
+  };
   const newEnvironment = (project, from) => {
     if (deps.newEnvironment && project) {
       // Once one is created the lists are read again, so the Project names it when the screen comes back.
@@ -1127,7 +1161,7 @@ export function projectsScreen(deps) {
         arrow: Boolean(project) || (Boolean(pick) && !frame.two()),
         tabs,
         tab: state.route.tab,
-        actions: fabOf({ tab: state.route.tab, project: state.route.project, environments: state.data.envsServed && Boolean(deps.newEnvironment) }, words),
+        actions: fabOf({ tab: state.route.tab, project: state.route.project, environments: state.data.envsServed && Boolean(deps.newEnvironment), team: mayCreateTeam(state.route.project) }, words),
         live: null,
       };
     },
@@ -1140,6 +1174,8 @@ export function projectsScreen(deps) {
     act(id) {
       if (id === "environment" && opened()) {
         newEnvironment(opened().id, null);
+      } else if (id === "team" && opened() && mayCreateTeam(opened().id)) {
+        newTeam(opened().id, null);
       }
     },
     // Open from another screen (an opened Organization's Projects tab, #3327): the back arrow returns to the hash from.

@@ -49,6 +49,15 @@ function minutesLeft(expiresAt, now) {
   return Number.isFinite(at) ? Math.max(0, Math.floor((at - now) / 60000)) : null;
 }
 
+// A message with its ISO timestamps (2026-11-26T19:00:40Z) shown by `format` (the screen's local date and time); the rest of
+// it kept, "" with none (#3532).
+export function timesShown(text, format) {
+  return String(text || "").replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)/g, (iso) => {
+    const at = Date.parse(iso);
+    return Number.isFinite(at) ? format(iso) : iso;
+  });
+}
+
 // An owner as the CLI prints it: project/shop.
 export function owner(found) {
   return found && typeof found === "object" && found.kind && refId(found) ? `${String(found.kind).toLowerCase()}/${refId(found)}` : "";
@@ -975,22 +984,39 @@ export function nameProblem(name, taken) {
   return (taken || []).includes(name) ? `${name} already exists: pick another name.` : "";
 }
 
-// The name offered (#3296): the first Project's last segment, the Mandate and the first number not taken, as
-// portal-vcluster-1; the segment is cut so the whole fits the 41 characters.
-export function suggestedName(project, mandate, taken) {
-  const tail = `${mandate ? `-${mandate}` : ""}-`;
-  const leaf = String(project || "").split("/").pop();
-  if (!leaf) {
+// The name offered (#3296, #3533): the Project's last segment, or with several the last segment of their longest common
+// parent path (none when they share no parent), then the Mandate and the first number not taken, as portal-vcluster-1;
+// the segment is cut so the whole fits the 41 characters. `projects` is a path or a list of them.
+export function suggestedName(projects, mandate, taken) {
+  const paths = (Array.isArray(projects) ? projects : [projects]).map((each) => String(each || "").split("/")).filter((each) => each.join(""));
+  let leaf = "";
+  if (paths.length === 1) {
+    leaf = paths[0][paths[0].length - 1];
+  } else if (paths.length > 1) {
+    // A chosen path that is an ancestor of all the others is their common parent itself (the picker's "with sub-projects").
+    const first = paths.find((each) => paths.every((other) => other.length >= each.length && each.every((part, at) => other[at] === part)));
+    const parents = first ? [first, first] : paths.map((each) => each.slice(0, -1));
+    let shared = 0;
+    while (shared < Math.min(...parents.map((each) => each.length)) && parents.every((each) => each[shared] === parents[0][shared])) {
+      shared += 1;
+    }
+    leaf = shared ? parents[0][shared - 1] : "";
+  }
+  if (!leaf && !(paths.length > 1 && mandate)) {
     return "";
   }
+  const tail = leaf ? `${mandate ? `-${mandate}` : ""}-` : `${mandate}-`;
   for (let count = 1; ; count += 1) {
     const end = `${tail}${count}`;
     // A Mandate so long no segment fits: no name offered (slice with a negative end would cut from the end).
     const head = leaf.slice(0, Math.max(0, ENV_MOST - end.length)).replace(/-+$/, "");
-    if (!head) {
+    if (leaf && !head) {
       return "";
     }
-    const name = `${head}${end}`;
+    const name = leaf ? `${head}${end}` : end;
+    if (name.length > ENV_MOST) {
+      return "";
+    }
     if (!(taken || []).includes(name)) {
       return name;
     }

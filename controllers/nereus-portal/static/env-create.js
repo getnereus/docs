@@ -49,8 +49,7 @@ export function newEnvironment(anchor, { read, create, lost = () => {}, taken = 
   // The name follows the choices before it until the person types one.
   const follow = () => {
     if (!st.typed) {
-      const first = projects()[0];
-      st.name = first ? suggestedName(first.name, st.mandate ? st.mandate.name : "", taken) : "";
+      st.name = suggestedName(projects().map((each) => each.name), st.mandate ? st.mandate.name : "", taken);
     }
   };
 

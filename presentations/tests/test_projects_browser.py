@@ -165,6 +165,33 @@ def test_open_makes_the_project_s_tabs_a_sub_project_opens_over_it_and_back_retu
   expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("All Projects")
 
 
+# The three tabs fit 390 px with these counts; 280 px makes the row overflow as the phone's did with "Sub-projects 7".
+NARROW = (280, 844)
+
+
+def test_a_tapped_tab_scrolls_whole_into_view_in_the_tabs_row(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  page = opened_on(opened, stand, NARROW, route=f"#/projects/open/{PAY}")
+  tab = page.locator('#reef-tabs [data-own="sub-projects"]')
+  expect(tab).to_be_attached()
+  # A dispatched click does not scroll the button into view as Playwright's own click does: only the portal can.
+  tab.dispatch_event("click")
+  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/sub-projects")
+  expect(tab).to_have_attribute("aria-selected", "true")
+  expect(tab).to_be_in_viewport(ratio=1)
+
+
+def test_a_route_that_lands_on_a_later_tab_shows_it_whole_on_load(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  # A fresh page load already at the later tab, at the narrow width.
+  page = opened_on(opened, stand, NARROW, route=f"#/projects/open/{PAY}/sub-projects")
+  tab = page.locator('#reef-tabs [data-own="sub-projects"]')
+  expect(tab).to_have_attribute("aria-selected", "true")
+  expect(tab).to_be_in_viewport(ratio=1)
+
+
 def test_make_active_scopes_the_tree_under_the_project_and_open_does_not(still_page):
   opened, expect = still_page
   stand = org.org_stand()
@@ -192,7 +219,9 @@ def test_an_environment_s_and_a_team_s_item_in_an_opened_project(still_page):
   expect(page.locator("#projects-facts dd")).to_have_text(["vcluster", "Ready", "—", "2 Projects"])
   expect(page.locator(".projects-serves .nk-row-title")).to_have_text(["checkout", "payments"])
   expect(page.locator("#projects-main .nk-term")).to_contain_text("nereus environment get shared-qa")
-  page.locator('#projects-one [data-role="env-screen"]').click()
+  shown = page.locator('#projects-one .nk-item-actions [data-role="env-screen"]')
+  expect(shown).to_have_text("Open in Environments")
+  shown.click()
   expect(page).to_have_url(f"{stand.url}/#/environments/shared-qa")
   page.go_back()
   expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/environments/shared-qa")

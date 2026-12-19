@@ -3,6 +3,7 @@
 # dialog() draws, action:<act> for each action of a row, button or stub, soon:<label> for each button marked soon (the
 # header of scripts/checks/nds-check says how each is found). Each line under actions: is issue: <number> or decision: "<why>, owner, <YYYY-MM-DD>"; an action
 # with neither goes under missing:, and fails make checks until its issue is opened or the owner decides.
+# An optional uses: names the kit pieces and modules a built action is made of (#3417), never a new component.
 # Seeded by hand on 2026-12-17 against the issues, open and closed.
 mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
 actions:
@@ -11,7 +12,7 @@ actions:
   fab:New environment: {issue: 3296}
   fab:New organization: {issue: 3327}
   fab:New sub-project: {issue: 3434}
-  fab:New team: {issue: 3417}
+  fab:New team: {issue: 3417, uses: [nk-fab, actions.js sheet, context.js chooseOne]}
   fab:New user: {issue: 3419}
   action:bindDelete: {issue: 3418}
   action:copyLink: {issue: 3383}
@@ -20,7 +21,7 @@ actions:
   action:newBinding: {issue: 3418}
   action:newEnvFor: {issue: 3326}
   action:openEdit: {issue: 3154}
-  action:openTeam: {issue: 3417}
+  action:openTeam: {issue: 3417, uses: [nk-button, actions.js sheet]}
   action:pickInvite: {issue: 3383}
   action:removeMember: {issue: 2889}
   action:resend: {issue: 2892}
@@ -34,9 +35,9 @@ actions:
   dialog:add: {issue: 3411}
   dialog:bindDelete: {issue: 3418}
   dialog:editEnv: {issue: 3154}
-  dialog:editTeam: {issue: 3417}
+  dialog:editTeam: {issue: 3417, uses: [actions.js sheet, nk-field, nk-term]}
   dialog:newEnv: {issue: 3296}
-  dialog:newTeam: {issue: 3417}
+  dialog:newTeam: {issue: 3417, uses: [actions.js sheet, nk-field, nk-sheet popover, nk-term, nk-snack, nk-cli]}
   dialog:newUser: {issue: 3419}
   dialog:removeMember: {issue: 2889}
   dialog:revokeInvite: {issue: 2892}

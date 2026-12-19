@@ -52,6 +52,8 @@ const TEXTS = {
     manyTitle: "Projects it serves",
     manyScope: (name) => `Tick each Project it serves. A sub-project is served only when ticked. The active Project stays ${name}.`,
     manyDone: (n) => `Done · ${n} selected`,
+    // The panel's one mode (#3417): a form's one node, such as a team's Owner.
+    oneScope: (name) => `Only for this form: the active Project stays ${name}.`,
     subsAll: (every, n) => `${every ? "Clear" : "Select"} with sub-projects · ${n}`,
   },
   "pt-BR": {
@@ -78,6 +80,7 @@ const TEXTS = {
     manyTitle: "Projects que ele atende",
     manyScope: (name) => `Marque cada Project que ele atende. Um sub-project só é atendido quando marcado. O Project ativo continua ${name}.`,
     manyDone: (n) => `Pronto · ${n} ${n === 1 ? "selecionado" : "selecionados"}`,
+    oneScope: (name) => `Só para este formulário: o Project ativo continua ${name}.`,
     subsAll: (every, n) => `${every ? "Desmarcar" : "Marcar"} com sub-projects · ${n}`,
   },
 };
@@ -619,7 +622,9 @@ export function contextPanel(deps) {
   // field: null for the breadcrumb's panel; for the Projects an Environment serves (#3296), { anchor, values, many: true,
   // pick(ids) }: the same panel for that form only, no Organization and no "All Projects", the active Project left as it
   // was, a box to tick on each row, a tick that stays open, "Select with sub-projects" under a Project with children, and
-  // Done.
+  // Done. For a form's one node (#3417, a team's Owner), { anchor, value, one: true, title, organization, pick(id) }: the
+  // same, a radio per row, a pick that closes it; organization ({name, line}) puts the Organization above the Projects,
+  // picked as "".
   function openPanel(anchor, field = null) {
     if (state.open) {
       return null;
@@ -628,6 +633,7 @@ export function contextPanel(deps) {
       reload();
     }
     const many = Boolean(field && field.many);
+    const one = Boolean(field && field.one);
     // The Projects ticked when it opened: only those ticked since join the recent ones (#3296).
     const before = new Set(many ? field.values : []);
     // The Organization whose tree it shows: the form's (New environment's may be another than the bar's, #3296), else
@@ -644,7 +650,7 @@ export function contextPanel(deps) {
       return other.tree;
     };
     const ticked = (id) => many && field.values.includes(id);
-    const checkedId = () => (field ? null : active());
+    const checkedId = () => (field ? (one ? field.value || null : null) : active());
     const view = { at: openedAt(treeNow(), checkedId()), q: "", orgOpen: false };
     anchor.setAttribute("aria-expanded", "true");
     const resize = () => {
@@ -659,10 +665,10 @@ export function contextPanel(deps) {
       box.dataset.form = "popover";
       box.id = "context-panel";
       box.setAttribute("role", "dialog");
-      const named = many ? texts.manyTitle : texts.context;
+      const named = many ? texts.manyTitle : one ? String(field.title || "") : texts.context;
       box.setAttribute("aria-label", named);
       if (field) {
-        box.dataset.for = "many";
+        box.dataset.for = many ? "many" : "one";
       }
       const handle = el("div", "nk-sheet-handle");
       handle.setAttribute("aria-hidden", "true");
@@ -712,6 +718,11 @@ export function contextPanel(deps) {
         }
       };
       const pick = (id) => {
+        if (one) {
+          close(true);
+          field.pick(id || "");
+          return;
+        }
         if (many) {
           if (!id) {
             return;
@@ -743,7 +754,17 @@ export function contextPanel(deps) {
           const kept = active();
           const node = kept && state.tree ? state.tree.get(kept) : null;
           const name = node ? node.name : t.allProjects;
-          orgPart.replaceChildren(el("p", "nk-picker-scope", t.manyScope(name)));
+          const scope = el("p", "nk-picker-scope", one ? t.oneScope(name) : t.manyScope(name));
+          if (!one || !field.organization) {
+            orgPart.replaceChildren(scope);
+            return;
+          }
+          // The Organization as one of the choices, above its Projects (the mockup's team owner).
+          const group = el("div", "nk-picker-rows");
+          group.setAttribute("role", "radiogroup");
+          group.setAttribute("aria-label", t.organization);
+          group.append(pickRow({ id: "", name: field.organization.name, letters: "", line: field.organization.line, lead: "", checked: field.value === "", drill: false }, pick));
+          orgPart.replaceChildren(scope, el("h3", "nk-picker-title", t.organization), group);
           return;
         }
         const all = organizationsOf(deps.me());
@@ -902,7 +923,7 @@ export function contextPanel(deps) {
       if (field) {
         // The Projects ticked here join the recent ones once the panel closes, so its chips hold still while it is open;
         // those already ticked when it opened (an Edit's Projects) are no new choice.
-        for (const id of field.values.filter((each) => !before.has(each))) {
+        for (const id of (many ? field.values : []).filter((each) => !before.has(each))) {
           keeper.remember(orgOf(), id);
         }
         anchor.setAttribute("aria-expanded", "false");
@@ -927,6 +948,13 @@ export function contextPanel(deps) {
   // tick; org: the form's Organization when it is not the bar's. Resolves once it closes.
   function chooseMany(anchor, { values = [], pick = () => {}, org = null } = {}) {
     return openPanel(anchor, { anchor, values: [...values], many: true, org, pick }) || Promise.resolve(false);
+  }
+
+  // A form's one node (#3417, a team's Owner): value the id chosen ("" the Organization, null none); title the panel's;
+  // organization {name, line} offers the Organization, else only Projects; pick(id) once one is picked. The active
+  // Project stays. Resolves once it closes.
+  function chooseOne(anchor, { value = null, title = "", organization = null, pick = () => {} } = {}) {
+    return openPanel(anchor, { anchor, value, one: true, title, organization, pick }) || Promise.resolve(false);
   }
 
   // A wider or narrower window may fit the whole path again, or no longer.
@@ -958,5 +986,6 @@ export function contextPanel(deps) {
     },
     tree: () => state.tree,
     chooseMany,
+    chooseOne,
   };
 }

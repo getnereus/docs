@@ -123,3 +123,23 @@ def test_a_chosen_item_keeps_its_name_readable_and_its_actions_beside_or_under_i
   except Exception:  # Playwright's TimeoutError: say what is wrong, read once more.
     found = page.evaluate(HEAD_FAULTS, head)
     pytest.fail(f"{chosen} at {size[0]}x{size[1]}:\n  " + "\n  ".join(found))
+
+
+def test_a_chosen_member_s_detail_ends_with_room_for_the_fab_on_a_phone(still_page):
+  """#3524: the item's pane ends with the room the shell keeps for its FAB, so the last thing of a detail scrolls above it."""
+  opened, expect = still_page
+  page = opened(stand(), PHONE, "light", NOW, "#/teams/members/bruno")
+  page.locator("#teams:not([hidden]) #teams-split:not([data-loading])").wait_for()
+  expect(page.locator("#teams-name")).to_have_text("bruno")
+  expect(page.locator("#teams-split")).to_have_attribute("data-pane", "item")
+  fab = page.locator("#shell-fab-zone .nk-fab")
+  expect(fab).to_be_visible()
+  pane = page.locator("#teams-split .nk-pane-item")
+  pane.evaluate("(el) => { el.scrollTop = el.scrollHeight; }")
+  last = pane.locator(":scope > *").last
+  for _ in range(50):
+    pane.evaluate("(el) => { el.scrollTop = el.scrollHeight; }")
+    if last.bounding_box()["y"] + last.bounding_box()["height"] <= fab.bounding_box()["y"]:
+      return
+    page.wait_for_timeout(100)
+  pytest.fail(f"the pane's last element ends at {last.bounding_box()}, under the FAB at {fab.bounding_box()}")

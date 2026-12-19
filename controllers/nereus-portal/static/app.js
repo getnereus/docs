@@ -281,6 +281,7 @@ const TEXTS = {
     deployStuckOne: "1 Project served cannot deploy here yet:",
     deployStuckMany: "{n} Projects served cannot deploy here yet:",
     deployBind: "Bind again",
+    deployNewTeam: "New team for {p}",
     deployBound: "Bound: {p}'s team may deploy into {env}",
     deployStill: "Nothing bound yet: {n} still cannot deploy into {env}",
     deployStillOne: "Nothing bound yet: 1 still cannot deploy into {env}",
@@ -726,6 +727,7 @@ const TEXTS = {
     deployStuckOne: "1 Project atendido ainda não pode implantar aqui:",
     deployStuckMany: "{n} Projects atendidos ainda não podem implantar aqui:",
     deployBind: "Vincular de novo",
+    deployNewTeam: "Novo time para {p}",
     deployBound: "Vinculado: o time de {p} pode implantar em {env}",
     deployStill: "Nada vinculado ainda: {n} ainda não podem implantar em {env}",
     deployStillOne: "Nada vinculado ainda: 1 ainda não pode implantar em {env}",
@@ -1213,6 +1215,9 @@ let projectsView = null;
 // The context in the bar (#3292, context.js): the breadcrumb of the current Organization (#2893) and the active Project,
 // and its panel; shown once /v1/me lists an Organization of the person.
 let context = null;
+// A team's form (#3417, team-form.js): New team and Edit team, for the Teams, the Projects and the Serves card; null until
+// the portal has started.
+let teamForm = null;
 // The Environments of the active Project (context.js's inProject); every one until the context is drawn.
 let inActiveProject = (items) => items;
 // Your profile (#2952, profile.js), in place of the account sheet: drawn once signed in, a screen to the shell as Settings is;
@@ -1332,6 +1337,11 @@ function drawOwnTabs(screen) {
     if (tab.id === focused) {
       button.focus();
     }
+  }
+  // The chosen tab shows whole in the row (#3520), on a tap and on a route that lands on a later tab; never the page.
+  const selected = row.querySelector('[data-own][aria-selected="true"]');
+  if (selected) {
+    selected.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 }
 
@@ -2391,7 +2401,7 @@ function environmentsScreen(session, icons, home, envs, split) {
   const storage = () => window.localStorage;
   // cpu: the signals route's "workloads" of the Environment shown (#2305), null while none (no metrics, a failure).
   // closed: the person left nothing chosen (the close button, a click on the chosen row), so a wide frame picks no first item.
-  const state = { environments: null, workloads: [], cpu: null, healths: {}, versions: {}, error: null, checked: null, loading: false, name: null, picked: null, shown: null, missing: false, closed: false, placeholder: false, signalling: false, projects: null, servesOpen: new Set(), deployers: null, deployersFor: null, deployersGen: 0, binding: null };
+  const state = { environments: null, workloads: [], cpu: null, healths: {}, versions: {}, error: null, checked: null, loading: false, name: null, picked: null, shown: null, missing: false, closed: false, placeholder: false, signalling: false, projects: null, servesOpen: new Set(), deployers: null, deployersFor: null, deployersGen: 0, binding: null, teamRights: new Map(), teaming: false };
   // placeholder: the skeleton is being drawn (#2946); signalling: the signals of what is shown were asked and not answered yet.
   // ReefMissing: the instance does not serve the environment reef.
   // manual: Manual updates, kept per device; frozen: the answers on screen in Manual ({environments, workloads}), null in Live.
@@ -2807,15 +2817,30 @@ function environmentsScreen(session, icons, home, envs, split) {
     document.getElementById("env-serves-edit").dataset.name = item.metadata.name;
     const stuck = document.getElementById("env-serves-stuck");
     stuck.hidden = !deployers.stuck.length;
+    // Finding 26 (#3417): a Project stuck because its team does not exist gets New team for it, for who may create a team
+    // there, in place of Bind again, which cannot help until the team exists; Bind again stays for any other.
+    const missing = missingTeams(read, deployers.stuck);
+    const offered = missing.filter((each) => teamRight(each.id));
+    const binds = deployers.stuck.length > offered.length;
     // Drawn again only when what it says changes, so a poll's draw keeps the button, its focus and the live region quiet.
-    const key = JSON.stringify([item.metadata.name, deployers.stuck, say("deployBind")]);
+    const key = JSON.stringify([item.metadata.name, deployers.stuck, say("deployBind"), offered]);
     if (stuck.dataset.key !== key) {
       stuck.dataset.key = key;
       stuck.replaceChildren(...(deployers.stuck.length ? [
         element("p", "env-serves-stuck-title", say(deployers.stuck.length === 1 ? "deployStuckOne" : "deployStuckMany", { n: deployers.stuck.length })),
         ...deployers.stuck.map((each) => element("p", "env-serves-stuck-line", `${each.path}: ${each.reason}`)),
-        Object.assign(element("button", "nk-fold env-serves-bind", say("deployBind")), { type: "button", id: "env-serves-bind", onclick: () => bindAgain(item.metadata.name) }),
+        ...offered.map((each) => Object.assign(element("button", "nk-fold env-serves-team", say("deployNewTeam", { p: each.path })), {
+          type: "button", onclick: (event) => newTeamFor(event.currentTarget, item.metadata.name, each),
+        })),
+        ...(binds ? [Object.assign(element("button", "nk-fold env-serves-bind", say("deployBind")), { type: "button", id: "env-serves-bind", onclick: () => bindAgain(item.metadata.name) })] : []),
       ] : []));
+    }
+    // data-can-team: whether can-i answered for every Project whose team is missing (yes when one may be made, no when
+    // none; "" while asked), for who waits on it.
+    const rights = missing.map((each) => state.teamRights.get(each.id));
+    stuck.dataset.canTeam = !missing.length || rights.some((each) => each === null || each === undefined) ? "" : rights.includes(true) ? "yes" : "no";
+    for (const button of stuck.querySelectorAll(".env-serves-team")) {
+      button.disabled = Boolean(state.binding || state.teaming);
     }
     const bind = document.getElementById("env-serves-bind");
     if (bind) {
@@ -2863,6 +2888,56 @@ function environmentsScreen(session, icons, home, envs, split) {
       rule.append(" ", element("b", "", say("deployYes")), `: ${say("deployRule")}`);
     }
   };
+  // The stuck Projects whose team does not exist (finding 26): the API's reason for them, "the team <NAME> does not
+  // exist" (environment_deployers.no_team), with the row's NAME; {id, path, name} each.
+  const missingTeams = (rows, stuck) => {
+    const byProject = new Map((Array.isArray(rows) ? rows : []).map((row) => [row && row.project, row]));
+    return stuck.flatMap((each) => {
+      const row = byProject.get(each.id);
+      const name = row && typeof row.name === "string" ? row.name : "";
+      return name && row.reason === `the team ${name} does not exist` ? [{ id: each.id, path: each.path, name }] : [];
+    });
+  };
+  // can-i create teams/teams at a Project (#3417), asked once per Project per read of the Environment (readDeployers
+  // clears them) and fail closed: an error or no answer in 10 s is no until the next read; the card draws again once it
+  // answers.
+  const teamRight = (project) => {
+    if (!teamForm) {
+      return false;
+    }
+    if (!state.teamRights.has(project)) {
+      state.teamRights.set(project, null);
+      const question = { verb: "create", reef: "teams", kinds: "teams", owner: { kind: "project", id: project } };
+      const late = new Promise((done) => {
+        window.setTimeout(() => done(null), 10000);
+      });
+      Promise.race([session.api.post("/v1/authorization/can-i", question).then((response) => (response.ok ? response.json() : null)), late]).catch(() => null).then((body) => {
+        state.teamRights.set(project, Boolean(body && body.allowed === true));
+        draw();
+      });
+    }
+    return state.teamRights.get(project) === true;
+  };
+  // New team for <project>: the team's form with its Owner and Name set; once made, the card binds again by itself and
+  // says both.
+  // The buttons wait while the form is open (#3417 review): a second click would only meet AlreadyExists.
+  const newTeamFor = async (from, name, missing) => {
+    if (state.binding || state.teaming || !teamForm) {
+      return;
+    }
+    state.teaming = true;
+    draw();
+    let made = null;
+    try {
+      made = await teamForm.newTeam(from, { owner: { kind: "Project", id: missing.id }, name: missing.name, path: missing.path, locked: true });
+    } finally {
+      state.teaming = false;
+      draw();
+    }
+    if (made) {
+      await bindAgain(name, (text) => teamForm.told(here(), made, text));
+    }
+  };
   // One tag at the end of a served row (#3444): Deploys, Can't deploy (titled with the API's reason) or Removed.
   const deployTag = ({ state: kind, reason }) => {
     const tag = element("span", "nk-chip-state env-deploy", say({ bound: "deployYes", notBound: "deployNo", removed: "deployGone" }[kind]));
@@ -2873,6 +2948,7 @@ function environmentsScreen(session, icons, home, envs, split) {
   // The one Environment, for what the list does not carry (#3444): the answer's "deployers"; a failed read shows the card
   // without tags. Asked once per Environment and per load.
   const readDeployers = async (name) => {
+    state.teamRights.clear();
     state.deployersFor = name;
     state.deployersGen += 1;
     const mine = state.deployersGen;
@@ -2891,7 +2967,7 @@ function environmentsScreen(session, icons, home, envs, split) {
   };
   // Bind again: apply the Environment again, unchanged, as `nereus environment apply` does; the API writes only what is
   // missing. The snack names each Project that turned bound. One at a time: the button stays disabled while it runs.
-  const bindAgain = async (name) => {
+  const bindAgain = async (name, said = null) => {
     if (state.binding) {
       return;
     }
@@ -2916,9 +2992,18 @@ function environmentsScreen(session, icons, home, envs, split) {
         state.deployers = { name, rows: Array.isArray(after.deployers) ? after.deployers : null };
       }
       const turned = lost.filter((each) => bound[each.id] && bound[each.id].state === "bound");
-      snack(here(), turned.length ? turned.map((each) => say("deployBound", { p: each.path, env: name })).join("; ") : say(lost.length === 1 ? "deployStillOne" : "deployStill", { n: lost.length, env: name }));
+      const text = turned.length ? turned.map((each) => say("deployBound", { p: each.path, env: name })).join("; ") : say(lost.length === 1 ? "deployStillOne" : "deployStill", { n: lost.length, env: name });
+      if (said) {
+        said(text);
+      } else {
+        snack(here(), text);
+      }
     } catch (failure) {
-      (await kit()).snack(here(), failure.message);
+      if (said) {
+        said(failure.message);
+      } else {
+        (await kit()).snack(here(), failure.message);
+      }
     } finally {
       const kept = document.activeElement;
       state.binding = null;
@@ -3012,7 +3097,7 @@ function environmentsScreen(session, icons, home, envs, split) {
       fact(say("factNereid"), row.nereid), fact(say("factKubernetes"), k8s && k8s.version), fact(say("healthNodes"), health && health.nodes),
       fact(say("factWorkloads"), String(workloads.length)), fact(say("factSupported"), k8s && k8s.until),
       // Expires and Serves (#3297).
-      fact(say("factExpires"), row.expired ? say("expiredState") : row.expires ? say("inTime", { t: row.expires }) : say("expiresNever")),
+      fact(say("factExpires"), row.expired ? (row.ago && row.ago !== "0m" ? say("expiredAgo", { t: row.ago }) : say("expiredNow")) : row.expires ? say("inTime", { t: row.expires }) : say("expiresNever")),
       fact(say("factServes"), row.serves.length === 1 ? say("servesOne") : row.serves.length ? say("servesMany", { n: row.serves.length }) : say("servesNone")),
     ] : []));
     const upgrade = document.getElementById("env-upgrade");
@@ -3020,11 +3105,11 @@ function environmentsScreen(session, icons, home, envs, split) {
     upgrade.textContent = k8s && k8s.upgrade ? say(k8s.until ? "upgradeUntil" : "upgradeAvailable", { latest: k8s.upgrade, version: k8s.version, until: k8s.until }) : "";
     const reason = document.getElementById("env-reason");
     reason.hidden = !(row && row.reason);
-    reason.textContent = row ? row.reason : "";
+    reason.textContent = row ? (row.expired ? envs.timesShown(row.reason, (iso) => new Date(iso).toLocaleString(language, { ...hours(), day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })) : row.reason) : "";
     reason.dataset.tone = row ? TONES[envs.phaseLevel(row.phase)] : "neutral";
     const expiry = document.getElementById("env-expiry");
-    expiry.hidden = !(row && row.expires);
-    expiry.textContent = row && row.expires ? say("expiresWith", { t: row.expires }) : "";
+    expiry.hidden = !(row && row.expires && !row.expired);
+    expiry.textContent = row && row.expires && !row.expired ? say("expiresWith", { t: row.expires }) : "";
     drawHealth(health);
     const missing = document.getElementById("env-missing");
     missing.hidden = !state.environments || known || Boolean(state.error);
@@ -3032,7 +3117,7 @@ function environmentsScreen(session, icons, home, envs, split) {
     document.querySelector("#env-body .nk-side").hidden = !known;
     document.getElementById("env-details").replaceChildren(...(known ? [
       [say("detailOwner"), row.owner], [say("factNereid"), row.nereid], [say("detailVersion"), k8s && k8s.version], [say("detailNewest"), k8s && k8s.upgrade],
-      [say("factSupported"), k8s && k8s.until], [say("detailExpires"), row.expires && say("inTime", { t: row.expires })],
+      [say("factSupported"), k8s && k8s.until], [say("detailExpires"), row.expired ? (row.ago && row.ago !== "0m" ? say("expiredAgo", { t: row.ago }) : say("expiredNow")) : row.expires && say("inTime", { t: row.expires })],
     ].flatMap(([label, value]) => [element("dt", "", label), element("dd", "", value || "—")]) : []));
     drawServes(known ? objectOf(name) : null);
     if (known && state.deployersFor !== name && state.binding !== name) {
@@ -5875,6 +5960,36 @@ async function start() {
   const teamsModule = await import("/teams.js");
   const projectsModule = await import("/projects.js");
   const switcherModule = await import("/switcher.js");
+  {
+    // A team's form with the bar's context (#3417): its Organization, the active Project and the panel's one pick, when
+    // the context is drawn; without one, the Owner stays as given.
+    const teamModule = await import("/team-form.js");
+    const teamKit = await import("/actions.js");
+    const contextModule = await import("/context.js");
+    const deps = () => ({
+      doc: document,
+      kit: teamKit,
+      icon: (name) => icons.icon(document, name),
+      lang: () => language,
+      fetcher: portalFetch,
+      token: () => user.access_token,
+      org: () => {
+        const id = context ? context.current() : null;
+        const found = id ? orgs.organizationsOf(person).find((each) => each.id === id) : null;
+        return found ? { id: found.id, name: found.name } : null;
+      },
+      active: () => (context ? context.project() : null),
+      user: () => String((person && person.user) || ""),
+      pathOf: (id) => (context ? contextModule.pathOf(context.tree(), id).map((each) => each.name) : []),
+      choose: context ? (anchor, options) => context.chooseOne(anchor, options) : null,
+    });
+    teamForm = {
+      newTeam: (anchor, start) => teamModule.newTeam(anchor, deps(), start),
+      editTeam: (anchor, args) => teamModule.editTeam(anchor, deps(), args),
+      told: (anchor, made, after = "") => teamModule.told(teamKit, anchor, made, language, after),
+      saved: (anchor, name) => teamKit.snack(anchor, teamModule.textOf(language).saved(name)),
+    };
+  }
   if (orgs.organizationsOf(person).length) {
     const { button: orgButton, label: orgLabel } = destinationButton(icons, "organizations", "apartment");
     orgLabel.dataset.text = "organizations";
@@ -6034,6 +6149,7 @@ async function start() {
         }
       },
       kept: orgKept,
+      teamForm,
     });
     wideWindow.addEventListener("change", () => teamsView.redraw());
     // The menu's Teams always lands on the Teams tab, from an opened team too.
@@ -6079,6 +6195,7 @@ async function start() {
       },
       kept: orgKept,
       newEnvironment: (project, anchor) => places.newEnvironment(project, anchor || document.getElementById("shell-fab")),
+      teamForm,
     });
     wideWindow.addEventListener("change", () => projectsView.redraw());
     // The menu's Projects always lands on the Projects tab, from an opened Project too.

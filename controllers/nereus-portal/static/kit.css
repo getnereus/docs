@@ -110,7 +110,9 @@
      of its second use, the Projects an Environment serves (#3296).
      Its multi mode (#3296), .nk-sheet[data-for="many"]: .nk-picker-scope on top, a box to tick per row, .nk-pick-subs
      under a Project with children and Done in .nk-picker-foot; context.js's chooseMany, for the Serves card of New
-     environment and Edit Environment. make project-field refuses a text box for a Project.
+     environment and Edit Environment. Its one mode (#3417), .nk-sheet[data-for="one"]: the same scope line, a radio per
+     row and a pick that closes it, the Organization above the Projects when offered; context.js's chooseOne, for a
+     team's Owner. make project-field refuses a text box for a Project.
    - .nk-cli (#3295): the "CLI command" modal, a bottom sheet under 600 px (.nk-cli-handle on top) and a centred dialog
      from 600 px: .nk-cli-head (.nk-cli-title, .nk-cli-hint), .nk-cli-body with the .nk-term, which scrolls inside only
      when it does not fit, and .nk-cli-actions (Close, Copy, a .nk-cli-said that announces "Copied"); [data-in] once
@@ -2466,6 +2468,8 @@ a.nk-card-row-head:hover {
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   padding: 20px 24px 32px;
+  /* Its last lines scroll above the shell's FAB (#3524), as a list's rows do; 0 when no FAB shows. The pane's placeholder has none. */
+  margin-bottom: var(--nereus-fab-room, 0px);
 }
 
 .nk-item-main,
