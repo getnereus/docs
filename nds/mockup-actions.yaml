@@ -14,12 +14,14 @@ actions:
   fab:New team: {issue: 3417}
   fab:New user: {issue: 3419}
   action:bindDelete: {issue: 3418}
+  action:copyLink: {issue: 3383}
   action:envDelete: {issue: 3154}
   action:lead: {issue: 3293}
   action:newBinding: {issue: 3418}
   action:newEnvFor: {issue: 3326}
   action:openEdit: {issue: 3154}
   action:openTeam: {issue: 3417}
+  action:pickInvite: {issue: 3383}
   action:removeMember: {issue: 2889}
   action:resend: {issue: 2892}
   action:revoke: {issue: 2892}

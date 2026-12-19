@@ -75,7 +75,7 @@ MEMBERS = {
   CHECKOUT_TEAM: [member(CHECKOUT_TEAM, "carla", "tech-lead")],
 }
 INVITATIONS = [
-  {"metadata": {"name": "inv-1ab2cd"}, "spec": {"team": PAYMENTS, "position": "developer", "email": "eli@example.com", "expiresAt": "2026-12-19T12:00:00Z"}},
+  {"metadata": {"name": "inv-1ab2cd", "creationTimestamp": "2026-12-12T09:30:00Z"}, "spec": {"team": PAYMENTS, "position": "developer", "email": "eli@example.com", "expiresAt": "2026-12-19T12:00:00Z", "createdBy": "dora-lima"}},
   {"metadata": {"name": "inv-7qk2m4"}, "spec": {"team": PAYMENTS, "expiresAt": "2026-12-10T12:00:00Z"}},
   {"metadata": {"name": "inv-9xx9xx"}, "spec": {"team": PAYMENTS, "expiresAt": "2026-12-19T12:00:00Z"}, "status": {"acceptedAt": "2026-12-11T09:00:00Z"}},
   {"metadata": {"name": "inv-3oc4ll"}, "spec": {"team": ONCALL, "expiresAt": "2026-12-19T12:00:00Z"}},
@@ -972,6 +972,38 @@ def test_a_deep_path_folds_on_a_narrow_desktop_when_it_does_not_fit(still_page, 
   panel.locator(f'.nk-pick-choose[data-id="{HOOKS}"]').click()
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("webhooks")
   crumb_fits(page, (width, 900))
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("case", ["all", "project", "deep"])
+@pytest.mark.parametrize("width", [600, 768, 900])
+def test_the_context_is_whole_on_a_tablet_with_all_projects_a_project_open_and_a_deep_path(still_page, width, case, lang):
+  """#3312: from 600 to 900 px every part of the context is whole inside its box and the window, whatever the Project
+  (All Projects, one open on its detail, a three-level path) and the language; the search never takes its room."""
+  opened, expect = still_page
+  size = (width, 900)
+  route = {"all": "#/projects", "project": f"#/projects/projects/{PAY}", "deep": f"#/projects/projects/{HOOKS}"}[case]
+  page = opened(tree_stand(), size, "light", NOW, route)
+  page.locator("#projects:not([hidden]) #projects-split:not([data-loading])").wait_for()
+  if lang == "pt-BR":
+    page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  crumb = page.locator("#context-crumb")
+  expect(crumb).to_be_visible()
+  if case != "all":
+    # The route alone never makes the Project active: pick it from the panel.
+    panel = open_panel(page)
+    page.locator("#context-find").fill("webhooks" if case == "deep" else "payments")
+    panel.locator(f'.nk-pick-choose[data-id="{HOOKS if case == "deep" else PAY}"]').click()
+    page.locator(".nk-snack-close").click()
+  crumb_fits(page, size)
+  parts = crumb.locator(".context-part")
+  # The Organization, the parents (or their fold) and the Project: a deep path never loses a part.
+  expect(parts).to_have_count({"all": 2, "project": 2, "deep": 4}[case])
+  want = {"all": {"en": "All Projects", "pt-BR": "Todos os Projects"}, "project": {"en": "payments", "pt-BR": "payments"}, "deep": {"en": "webhooks", "pt-BR": "webhooks"}}[case][lang]
+  expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text(want)
+  if width == 768:
+    still(page)
+    baseline.matches(page, name(f"context-tablet-{case}-{lang}", size))
 
 
 @pytest.mark.parametrize("width", [340, 360, 390, 412, 600, 768, 1024, 1440])

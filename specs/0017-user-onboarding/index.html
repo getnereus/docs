@@ -8167,6 +8167,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The PWA, phone and desktop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-link-and-the-details-of-an-invitation-3383" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The link and the details of an invitation (#3383)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8557,6 +8574,12 @@
 </tbody>
 </table>
 <p>Sharing uses the Web Share API on the phone and a copy button with the QR code on the desktop.</p>
+<h3 id="the-link-and-the-details-of-an-invitation-3383">The link and the details of an invitation (#3383)<a class="headerlink" href="#the-link-and-the-details-of-an-invitation-3383" title="Permanent link">&para;</a></h3>
+<p>On Teams, choosing an invitation shows its details (the e-mail when set, its id, the team, the position, who created it and when, its state, when it expires) and, for who manages the team, Resend, Copy link and Revoke. The invitation's row offers Details, Copy link, Resend and Revoke (swiped, long-pressed or hovered); Resend and Copy link bring the new link into view on the invitation. A copy the browser refuses says so and points to the card's own Share or Copy button.</p>
+<ul>
+<li><strong>The new link is in view.</strong> After Invite and after Resend the screen brings the "New link" card into view and focuses it, so on a phone nobody scrolls to find it.</li>
+<li><strong>Copy link</strong> copies the link the screen holds (shared through the share sheet on a phone). The token is answered once and stored nowhere (spec 0007), so after a reload, or for an invitation made before, the screen holds no link: the button then reads "Copy a new link", asks first (with the command <code>nereus invitation apply &lt;id&gt;</code>), makes a new link as Resend does, copies it and says the previous link stops working. The portal keeps the link in the screen's memory only, never in the browser's storage.</li>
+</ul>
 <h2 id="mcp">MCP<a class="headerlink" href="#mcp" title="Permanent link">&para;</a></h2>
 <p>Reads come through the core's generic tools (#2294). Two task tools (#2295): <code>onboarding_invite</code> (create an invitation for a team, return its link) and <code>onboarding_organization</code> (create an Organization with its first Project), each declaring the commands it covers. Accepting stays CLI-and-portal only: it is a sign-in.</p>
 <h2 id="security-and-quality-attributes">Security and quality attributes<a class="headerlink" href="#security-and-quality-attributes" title="Permanent link">&para;</a></h2>

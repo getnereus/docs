@@ -3301,6 +3301,10 @@ a.nk-card-row-head:hover {
   --nk-swipe-width: 228px;
 }
 
+.nk-swipe[data-n="4"] {
+  --nk-swipe-width: 304px;
+}
+
 .nk-swipe[data-open] {
   --nk-pull: var(--nk-swipe-width);
 }
@@ -3408,6 +3412,11 @@ a.nk-card-row-head:hover {
   .nk-swipe:hover .nk-swipe-acts,
   .nk-swipe:focus-within .nk-swipe-acts {
     visibility: visible;
+  }
+
+  /* The row's own click opens its details: the hover keeps the other actions off the row's middle (#3383). */
+  .nk-swipe-act[data-id="details"] {
+    display: none;
   }
 
   .nk-swipe-act {

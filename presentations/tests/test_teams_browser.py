@@ -393,6 +393,7 @@ def test_resend_and_revoke_an_invitation_named_by_the_e_mail_the_api_answers(sti
   expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation delete inv-7qk2m4")
   page.locator('.nk-dialog [data-act="ok"]').click()
   expect(page.locator('#teams-rows [data-id="inv-7qk2m4"]')).to_have_count(0)
+  # On a desktop the row's hover actions cover its middle: click its left end.
   page.locator('#teams-rows [data-id="inv-1ab2cd"]').click()
   expect(page.locator("#teams-name")).to_have_text("eli@example.com")
 
@@ -652,3 +653,127 @@ def test_the_teams_tab_names_its_chips_group_for_what_it_does(still_page):
   opened, expect = still_page
   page = opened_on(opened, Stand(), DESK)
   expect(page.locator("#teams-chips")).to_have_attribute("aria-label", "Group by and sort")
+
+
+def test_an_invitation_s_details_name_who_made_it_when_and_its_state(still_page):
+  """#3383: the chosen invitation's facts carry what the API reads of it: the e-mail, the id, the team, who created it,
+  when, its state and when it expires."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), DESK, route="#/teams/invitations/inv-1ab2cd")
+  facts = page.locator("#teams-one dl")
+  expect(facts).to_contain_text("Created by")
+  expect(facts).to_contain_text("dora-lima")
+  expect(facts).to_contain_text("Created")
+  expect(facts).to_contain_text("2026-12-12")
+  expect(facts).to_contain_text("State")
+  expect(facts).to_contain_text("Pending")
+  expect(facts).to_contain_text("eli@example.com")
+
+
+def until(page, check, tries=50):
+  """Polls a check in the page (wait_for_function evaluates a string, which the portal's CSP refuses)."""
+  for _ in range(tries):
+    if page.evaluate(check):
+      return
+    page.wait_for_timeout(100)
+  pytest.fail(f"never true: {check}")
+
+
+def test_copy_link_copies_the_link_held_else_a_new_one_after_a_confirm_that_says_the_old_one_stops(still_page):
+  """#3383: with no link in this screen's memory the button reads "Copy a new link", asks first (showing the command),
+  makes a new link by Resend and copies it; once held it reads "Copy link" and copies it, sending nothing."""
+  opened, expect = still_page
+  stand = Stand()
+  path = "/v1/authentication/invitations/inv-1ab2cd"
+  page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-1ab2cd")
+  button = page.locator('#teams-one [data-role="copylink"]')
+  expect(button).to_have_text("Copy a new link")
+  expect(page.locator("#teams-one .teams-notice").first).to_contain_text("previous link stops working")
+  button.click()
+  expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation apply inv-1ab2cd")
+  expect(page.locator(".nk-dialog")).to_contain_text("The previous link stops working at once")
+  page.locator('.nk-dialog [data-act="cancel"]').click()
+  assert stand.sent("PUT", path) == []
+  button.click()
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  link = f"https://portal.example.com/invitations/accept#{org.TOKENS[0]}"
+  expect(page.locator(".teams-link-text")).to_have_text(link)
+  expect(button).to_have_text("Copy link")
+  assert stand.sent("PUT", path) == [{"spec": {}}]
+  until(page, "window.__copied.length === 1")
+  until(page, f"JSON.stringify(window.__copied) === JSON.stringify([{link!r}])")
+  button.click()
+  expect(page.locator('#teams-one [data-role="copy"]')).to_have_text("Copied")
+  until(page, "window.__copied.length === 2")
+  until(page, f"JSON.stringify(window.__copied) === JSON.stringify([{link!r}, {link!r}])")
+  assert stand.sent("PUT", path) == [{"spec": {}}]
+  assert org.TOKENS[0] not in page.url
+  until(page, f"!JSON.stringify([localStorage, sessionStorage]).includes({org.TOKENS[0]!r})")
+  # Copy in the card after the reveal is done never throws the focus to the card again.
+  page.locator('#teams-one [data-role="copy"]').focus()
+  page.locator('#teams-one [data-role="copy"]').click()
+  expect(page.locator("#teams-one .teams-links")).not_to_be_focused()
+
+
+def test_copy_link_on_a_phone_shares_the_link(still_page):
+  """#3383: on a phone, with the Web Share API, Copy link shares the new link as the card does."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, PHONE, route="#/teams/invitations/inv-1ab2cd")
+  page.evaluate(org.STAND_INS, True)
+  page.locator('#teams-one [data-role="copylink"]').click()
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  until(page, "window.__shared.length === 1")
+  shared = f"https://portal.example.com/invitations/accept#{org.TOKENS[0]}"
+  until(page, f"JSON.stringify(window.__shared.map((each) => each.url)) === JSON.stringify([{shared!r}])")
+
+
+def test_a_refused_copy_says_so_and_points_to_the_card(still_page):
+  """#3383: the browser refuses the clipboard after the awaits: the screen says to tap the card's button and focuses it."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-1ab2cd")
+  page.evaluate("Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('refused'); } } })")
+  page.locator('#teams-one [data-role="copylink"]').click()
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("Could not copy")
+  card = page.locator("#teams-one .teams-links")
+  expect(card).to_be_visible()
+  expect(card).to_be_focused()
+
+
+def test_the_new_link_is_in_view_on_a_phone_after_invite_and_after_resend(still_page):
+  """#3383: on a narrow frame the link card is on screen, without scrolling, after Invite and after Resend, and has the focus."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, PHONE, route=f"#/teams/open/{PAYMENTS}")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  dialog.locator('input[name="user"]').fill("dana@example.com")
+  dialog.locator('[data-act="ok"]').click()
+  dialog.locator('[data-act="ok"]').click()
+  card = page.locator("#teams-one .teams-links")
+  expect(card).to_be_visible()
+  expect(card).to_be_in_viewport(ratio=1)
+  expect(card).to_be_focused()
+  baseline.assert_no_overflow(page)
+  still(page)
+  baseline.matches(page, name("invite-link", PHONE))
+  page.goto(f"{stand.url}/#/teams/invitations/inv-7qk2m4")
+  page.locator('#teams-one [data-role="resend"]').click()
+  expect(page.locator("#teams-one .teams-links")).to_be_in_viewport(ratio=1)
+  expect(page.locator("#teams-one .teams-links")).to_be_focused()
+
+
+def test_a_link_card_that_starts_off_screen_is_scrolled_into_view_after_resend(still_page):
+  """#3383: on a short window the card, drawn below the facts, is below the fold; Resend scrolls it into view."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, PHONE, route="#/teams/invitations/inv-7qk2m4")
+  page.set_viewport_size({"width": 390, "height": 540})
+  page.locator('#teams-one [data-role="resend"]').scroll_into_view_if_needed()
+  page.locator('#teams-one [data-role="resend"]').click()
+  card = page.locator("#teams-one .teams-links")
+  expect(card).to_be_visible()
+  expect(card).to_be_in_viewport(ratio=1)
+  expect(card).to_be_focused()

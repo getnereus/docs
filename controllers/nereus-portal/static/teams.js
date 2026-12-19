@@ -129,6 +129,15 @@ const TEXTS = {
     expiresWord: "Expires",
     position: "Position",
     resend: "Resend",
+    details: "Details",
+    copyInvite: "Copy link",
+    copyNewInvite: "Copy a new link",
+    copyNewWhat: "The previous link stops working at once; the new one is copied.",
+    copyFailed: "Could not copy: tap Copy on the new link's card",
+    copyNewNote: "The link is shown once, so this screen no longer holds it. Copy a new link makes one and the previous link stops working.",
+    createdByWord: "Created by",
+    createdAtWord: "Created",
+    stateWord: "State",
     revoke: "Revoke",
     inviteMost: "An invitation lasts 30 days at most.",
     inviteNote: "An invitation lasts 30 days at most; Resend gives it 7 days again.",
@@ -268,6 +277,15 @@ const TEXTS = {
     expiresWord: "Expira",
     position: "Posição",
     resend: "Reenviar",
+    details: "Detalhes",
+    copyInvite: "Copiar link",
+    copyNewInvite: "Copiar um link novo",
+    copyNewWhat: "O link anterior para de funcionar na hora; o novo é copiado.",
+    copyFailed: "Não foi possível copiar: toque em Copiar no card do link novo",
+    copyNewNote: "O link aparece uma vez só, então esta tela não o guarda mais. Copiar um link novo cria um e o link anterior para de funcionar.",
+    createdByWord: "Criado por",
+    createdAtWord: "Criado em",
+    stateWord: "Estado",
     revoke: "Revogar",
     inviteMost: "Um convite dura no máximo 30 dias.",
     inviteNote: "Um convite dura no máximo 30 dias; Reenviar dá 7 dias de novo.",
@@ -519,7 +537,7 @@ export function invitationsOf(items, teams, now = Date.now()) {
   const wanted = new Set(Array.isArray(teams) ? teams : [teams]);
   return (Array.isArray(items) ? items : [])
     .filter((item) => item && item.spec && wanted.has(item.spec.team) && idOf(item))
-    .map((item) => ({ name: idOf(item), team: item.spec.team, email: String(item.spec.email || ""), state: invitationState(item, now), expiresAt: String(item.spec.expiresAt || ""), position: String(item.spec.position || "") }))
+    .map((item) => ({ name: idOf(item), team: item.spec.team, email: String(item.spec.email || ""), state: invitationState(item, now), expiresAt: String(item.spec.expiresAt || ""), position: String(item.spec.position || ""), createdBy: String(item.spec.createdBy || ""), createdAt: String((item.metadata && item.metadata.creationTimestamp) || "") }))
     .filter((item) => item.state !== "accepted")
     .sort((a, b) => byText(a.name, b.name));
 }
@@ -852,7 +870,7 @@ export function teamsScreen(deps) {
   const keptGroup = kept.get(KEPT.group);
   const state = {
     route: { tab: "teams", item: null, team: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0, busy: new Set(), notice: null,
-    links: new Map(), copied: false, closed: new Set(), from: null, focusOpen: null, focusBack: false, reading: null,
+    links: new Map(), reveal: null, hold: null, copied: false, closed: new Set(), from: null, focusOpen: null, focusBack: false, reading: null,
     ui: { query: new Map(), sort: teamSortOf(kept.get(KEPT.sort)), group: TEAM_GROUPS.includes(keptGroup) ? keptGroup : "none" },
   };
   let pick = null;
@@ -1187,6 +1205,8 @@ export function teamsScreen(deps) {
       return "";
     }
     state.links.set(name, { link, qr: null, qrAsked: false });
+    // The card is brought into view once drawn (#3383), whoever made the link.
+    state.reveal = name;
     return name;
   };
 
@@ -1197,6 +1217,54 @@ export function teamsScreen(deps) {
     });
     if (made) {
       kit.snack(anchor(from), t().resent);
+    }
+    return made;
+  }
+
+  // Copy link (#3383): the link this screen holds, shared on a phone as the card does; with none (the token is answered
+  // once and stored nowhere, spec 0007), a new one after a confirm, which stops the previous link.
+  async function copyInvitation(invitation, from) {
+    const words = t();
+    let made = state.links.get(invitation.name);
+    if (!made) {
+      if (state.busy.has(`invitation:${invitation.name}`) || !await kit.confirm(anchor(from), { verb: words.copyNewInvite, name: invitation.name, what: words.copyNewWhat, command: commandOf("resend", { invitation: invitation.name }) })) {
+        return;
+      }
+      // The confirmation takes the focus with it when it leaves: the card is asked to take it after it is gone.
+      const roots = [anchor(from).getRootNode(), doc];
+      for (let waited = 0; roots.some((root) => root.querySelector && root.querySelector(".nk-dialog")) && waited < 20; waited += 1) {
+        await new Promise((done) => setTimeout(done, 50));
+      }
+      const name = await busyRun(from, `invitation-copylink:${invitation.name}`, () => resend(invitation, from));
+      made = name && state.links.get(name);
+      if (!made) {
+        return;
+      }
+    }
+    await copyShown(made.link, invitation.name);
+  }
+
+  async function copyShown(link, name) {
+    const words = t();
+    const shareable = !deps.wide() && deps.nav && typeof deps.nav.share === "function";
+    const result = shareable ? await shareOrCopy(deps.nav, link, words.links) : await copy(deps.nav, link);
+    if (result === "copied") {
+      state.copied = true;
+      draw();
+      setTimeout(() => {
+        state.copied = false;
+        draw();
+      }, 2000);
+    } else if (result === "failed") {
+      // The browser refused after the awaits (no gesture left): the card's own button is a fresh gesture.
+      kit.snack(anchor(null), words.copyFailed);
+      state.reveal = name;
+      // From the list's row the chosen invitation is another (or none): open this one, so the card the snack names is there.
+      if (!pick || !pick.invitation || pick.invitation.name !== name) {
+        go(hashOf({ team: state.route.team, tab: "invitations", item: name }));
+      } else {
+        draw();
+      }
     }
   }
 
@@ -1638,8 +1706,16 @@ export function teamsScreen(deps) {
           const shown = invitationRowOf(each, team ? team.name : each.team, when, words);
           const made = rowButton(row.id, "invitation", glyph("history"), shown.title, shown.line, row.id === chosen);
           made.dataset.state = each.state;
-          const acts = team && manages(team) ? [{ id: "resend", label: words.resend, icon: "refresh" }, { id: "revoke", label: words.revoke, icon: "delete", danger: true }] : [];
-          nodes.push(swipeRow(doc, made, acts, (id, from) => (id === "resend" ? resend : revoke)(each, from)));
+          const acts = team && manages(team) ? [{ id: "details", label: words.details, icon: "list" }, { id: "copylink", label: state.links.has(each.name) ? words.copyInvite : words.copyNewInvite, icon: "copy" }, { id: "resend", label: words.resend, icon: "refresh" }, { id: "revoke", label: words.revoke, icon: "delete", danger: true }] : [];
+          nodes.push(swipeRow(doc, made, acts, (id, from) => {
+            if (id === "details") {
+              go(hashOf({ team: state.route.team, tab: "invitations", item: each.name }));
+            } else if (id === "copylink") {
+              copyInvitation(each, from);
+            } else {
+              (id === "resend" ? resend : revoke)(each, from);
+            }
+          }));
         } else {
           const each = row.binding;
           const team = teamById(each.team);
@@ -1820,25 +1896,21 @@ export function teamsScreen(deps) {
       return null;
     }
     const node = h("section", "nk-card teams-links");
+    node.tabIndex = -1;
+    node.dataset.role = "link-card";
+    node.dataset.invitation = invitation.name;
     node.append(h("h3", "nk-card-title", words.links), h("p", "muted", words.linksLead));
     const isWide = deps.wide();
     const row = h("div", "teams-link-row");
     const shareable = !isWide && deps.nav && typeof deps.nav.share === "function";
     const button = outlined(state.copied ? words.copied : shareable ? words.share : words.copyLink, shareable ? "share" : "copy");
     button.addEventListener("click", async () => {
-      const result = shareable ? await shareOrCopy(deps.nav, made.link, words.links) : await copy(deps.nav, made.link);
-      if (result === "copied") {
-        state.copied = true;
-        draw();
-        setTimeout(() => {
-          state.copied = false;
-          draw();
-        }, 2000);
-      }
+      await copyShown(made.link, invitation.name);
     });
     const dismiss = outlined(words.dismiss, "dismiss");
     dismiss.addEventListener("click", () => {
       state.links.delete(invitation.name);
+      state.reveal = null;
       draw();
     });
     row.append(h("code", "teams-link-text", made.link), button, dismiss);
@@ -1871,7 +1943,8 @@ export function teamsScreen(deps) {
     line.textContent = words.intoTeam(team.name);
     const can = manages(team);
     const busy = state.busy.has(`invitation:${invitation.name}`);
-    const buttons = can ? [outlined(words.resend, "resend"), outlined(words.revoke, "revoke")] : [];
+    const held = state.links.has(invitation.name);
+    const buttons = can ? [outlined(words.resend, "resend"), outlined(held ? words.copyInvite : words.copyNewInvite, "copylink"), outlined(words.revoke, "revoke")] : [];
     for (const button of buttons) {
       button.disabled = busy;
       kit.isBusy(`invitation-${button.dataset.role}:${invitation.name}`, button);
@@ -1882,9 +1955,12 @@ export function teamsScreen(deps) {
       fact(words.teamWord, state.route.team ? team.name : linkButton(team.name, { team: team.id })),
       fact(words.expiresWord, invitation.expiresAt ? day(invitation.expiresAt) : "—"),
       fact(words.position, invitation.position || words.member),
+      fact(words.stateWord, expired ? words.expired : words.pending),
+      fact(words.createdByWord, invitation.createdBy || "—"),
+      fact(words.createdAtWord, invitation.createdAt ? day(invitation.createdAt) : "—"),
     );
     const linkCard = drawLink(invitation, words);
-    main.replaceChildren(...(linkCard ? [linkCard] : []), noticeOf(words.inviteNote, "neutral"));
+    main.replaceChildren(...(linkCard ? [linkCard] : []), ...(can && !linkCard ? [noticeOf(words.copyNewNote, "neutral")] : []), noticeOf(words.inviteNote, "neutral"));
   }
 
   function bindingItem(binding, words) {
@@ -1933,14 +2009,47 @@ export function teamsScreen(deps) {
     main.prepend(...notice);
   }
 
+  // After Invite, Resend and a copy the browser refused, the link's card is in view and focused (#3383): looked up live
+  // once drawn, and asked for once, so a later draw (Copy on the card) never moves the focus again.
+  function reveal() {
+    if (!state.reveal && !state.hold) {
+      return;
+    }
+    requestAnimationFrame(() => {
+      const card = main.querySelector('[data-role="link-card"]');
+      if (!card) {
+        state.hold = null;
+        return;
+      }
+      if (state.hold && card.dataset.invitation !== state.hold) {
+        state.hold = null;
+      }
+      if (card.dataset.invitation === state.reveal) {
+        state.reveal = null;
+        state.hold = null;
+        card.scrollIntoView({ block: "center" });
+        card.focus({ preventScroll: true });
+      } else if (card.dataset.invitation === state.hold) {
+        state.hold = null;
+        card.focus({ preventScroll: true });
+      }
+    });
+  }
+
   function draw() {
     const words = t();
+    // A card that holds the focus keeps it through the redraw that replaces it.
+    const held = main.querySelector('[data-role="link-card"]');
+    if (held && held.getRootNode().activeElement === held) {
+      state.hold = held.dataset.invitation;
+    }
     pick = choose();
     frameNode.dataset.tab = state.route.tab;
     frame.set({ chosen: Boolean(pick) });
     drawList(words);
     drawItem(words);
     fold.set(!frame.two());
+    reveal();
     if (deps.changed) {
       deps.changed();
     }
@@ -2021,6 +2130,9 @@ export function teamsScreen(deps) {
     } else if (role === "resend" && pick && pick.invitation) {
       const invitation = pick.invitation;
       busyRun(target, `invitation-resend:${invitation.name}`, () => resend(invitation, target));
+    } else if (role === "copylink" && pick && pick.invitation) {
+      const invitation = pick.invitation;
+      copyInvitation(invitation, target);
     } else if (role === "revoke" && pick && pick.invitation) {
       revoke(pick.invitation, target);
     } else if (role === "add-person" && pick && pick.person) {

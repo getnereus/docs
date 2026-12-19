@@ -50,7 +50,7 @@ def test_a_swipe_left_uncovers_the_row_s_actions_one_row_at_a_time_and_a_tap_els
   stand = Stand()
   page = opened_on(opened, stand, PHONE, route="#/teams/invitations")
   first = page.locator(FIRST)
-  expect(first.locator(".nk-swipe-acts button")).to_have_text(["Resend", "Revoke"])
+  expect(first.locator(".nk-swipe-acts button")).to_have_text(["Details", "Copy a new link", "Resend", "Revoke"])
   expect(first.locator(".nk-swipe-acts button").last).to_have_attribute("data-danger", "")
   # The row says its long press (or Shift+F10) opens a menu.
   expect(first.locator(".nk-pane-row")).to_have_attribute("aria-haspopup", "menu")
@@ -81,12 +81,50 @@ def test_a_long_press_opens_the_row_s_actions_in_the_kit_s_menu(still_page):
   page.mouse.down()
   page.wait_for_timeout(700)
   page.mouse.up()
-  expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(["Resend", "Revoke"])
+  expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(["Details", "Copy a new link", "Resend", "Revoke"])
   expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
   page.locator(".nk-menu .nk-menu-item", has_text="Resend").click()
   # On the list's pane the item is not shown: the snack says it was sent.
   expect(page.locator(".nk-snack")).to_be_visible()
   assert len(stand.sent("PUT", "/v1/authentication/invitations/inv-1ab2cd")) == 1
+
+
+def test_a_row_s_details_open_the_invitation_and_its_copy_link_makes_a_new_one_after_a_confirm(still_page):
+  """#3383: the row's Details opens the invitation; Copy link, with no link held, asks first, resends and copies."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, PHONE, route="#/teams/invitations")
+  swipe(page, FIRST, -160)
+  page.locator(f"{FIRST} .nk-swipe-acts button", has_text="Details").click()
+  expect(page.locator("#teams-split")).to_have_attribute("data-pane", "item")
+  expect(page.locator("#teams-name")).to_have_text("eli@example.com")
+  page.locator("#app-back").click()
+  expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
+  expect(page.locator(FIRST)).to_be_visible()
+  swipe(page, FIRST, -160)
+  page.locator(f"{FIRST} .nk-swipe-acts button", has_text="Copy a new link").click()
+  expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation apply inv-1ab2cd")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  teams.until(page, "window.__copied.length === 1")
+  assert len(stand.sent("PUT", "/v1/authentication/invitations/inv-1ab2cd")) == 1
+
+
+def test_a_refused_copy_from_the_row_opens_the_invitation_with_its_card_focused(still_page):
+  """#3383: the browser refuses the clipboard after the new link is made: the screen opens the invitation, whose card the
+  snack names, and focuses it."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, PHONE, route="#/teams/invitations")
+  page.evaluate("Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('refused'); } } })")
+  swipe(page, FIRST, -160)
+  expect(page.locator(f"{FIRST} .nk-swipe-acts button", has_text="Copy a new link")).to_have_count(1)
+  page.locator(f"{FIRST} .nk-swipe-acts button", has_text="Copy a new link").click()
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("Could not copy")
+  expect(page.locator("#teams-split")).to_have_attribute("data-pane", "item")
+  card = page.locator("#teams-one .teams-links")
+  expect(card).to_be_visible()
+  expect(card).to_be_focused()
 
 
 def test_on_a_desktop_a_hover_shows_the_row_s_actions(still_page):
@@ -96,13 +134,15 @@ def test_on_a_desktop_a_hover_shows_the_row_s_actions(still_page):
   expect(acts).to_be_hidden()
   page.locator(FIRST).hover()
   expect(acts).to_be_visible()
-  expect(acts.locator("button")).to_have_count(2)
-  expect(acts.locator("button").first).to_have_attribute("title", "Resend")
+  # Details stays for the phone and the keyboard; the hover hides it, the row's click opens the details.
+  expect(acts.locator("button")).to_have_count(4)
+  expect(acts.locator("button:visible")).to_have_count(3)
+  expect(acts.locator("button:visible").first).to_have_attribute("title", "Copy a new link")
   # Hover away: hidden again.
   page.locator("#teams-filter").hover()
   expect(acts).to_be_hidden()
   # In the Tab order on a desktop; narrowed to a phone with no new draw, out of it, and back in when widened again.
-  attributes = lambda value: [teams.attributes_are(expect, page.locator(f"{FIRST} .nk-swipe-act"), "tabindex", [value, value])]
+  attributes = lambda value: [teams.attributes_are(expect, page.locator(f"{FIRST} .nk-swipe-act"), "tabindex", [value] * 4)]
   attributes("0")
   page.set_viewport_size({"width": 590, "height": 844})
   attributes("-1")

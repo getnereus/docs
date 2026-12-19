@@ -860,6 +860,7 @@ body.dragging { cursor: col-resize; user-select: none; }
 .swp { position: relative; touch-action: pan-y; overflow-x: clip; }
 .swp[data-n="1"] { --acts: 76px; }
 .swp[data-n="2"] { --acts: 152px; }
+.swp[data-n="4"] { --acts: 304px; }
 .swp.open { --pull: var(--acts); }
 .swp > :first-child { transform: translateX(calc(-1 * var(--pull, 0px))); transition: transform 180ms cubic-bezier(.2, .8, .2, 1); }
 .swp-acts { position: absolute; top: 0; right: 0; bottom: 0; z-index: 1; display: flex; justify-content: flex-end; width: var(--pull, 0px); border-radius: 0 10px 10px 0; overflow: hidden; transition: width 180ms cubic-bezier(.2, .8, .2, 1); }
@@ -1885,7 +1886,7 @@ function invitesTab() {
   const q = S.iq.trim().toLowerCase(), all = invitations();
   const shown = all.filter((v) => !q || (v.mail || "").includes(q) || v.id.includes(q) || v.t.name.includes(q));
   const chosen = S.isel === false ? null : all.find((v) => v.key === S.isel) || all[0];
-  const row = (v) => swipeRow(v.key, [["resend", v.key, "refresh", "Resend"], ["revoke", v.key, "delete", "Revoke", true]], `<button class="r wrap" data-act="pickInvite" data-id="${v.key}" aria-current="${v === chosen && marks()}"><span class="tile round" aria-hidden="true">${ic("mail")}</span><span class="r-name">${esc(v.mail || v.id)}</span><span class="r-end">${v.t.name}</span><span class="r-meta">${inviteLine(v)}</span></button>`);
+  const row = (v) => swipeRow(v.key, [["pickInvite", v.key, "info", "Details"], ["copyLink", v.key, "copy", "Copy link"], ["resend", v.key, "refresh", "Resend"], ["revoke", v.key, "delete", "Revoke", true]], `<button class="r wrap" data-act="pickInvite" data-id="${v.key}" aria-current="${v === chosen && marks()}"><span class="tile round" aria-hidden="true">${ic("mail")}</span><span class="r-name">${esc(v.mail || v.id)}</span><span class="r-end">${v.t.name}</span><span class="r-meta">${inviteLine(v)}</span></button>`);
   const head = listHead("", "iq", "Filter invitations", subsChip());
   // v2 (#3402): with a team open the empty text names the team, not "the teams of" it.
   const ot = openedTeam(), into = ot ? `to ${ot.name}` : `in the teams of ${scopeWords()}`;
@@ -1896,8 +1897,8 @@ function invitesTab() {
 function inviteItem(v) {
   const head = itemHead({
     tile: `<span class="tile lg round" aria-hidden="true">${ic("mail")}</span>`, title: esc(v.mail || v.id), line: inviteLine(v),
-    acts: `<button class="btn o" data-act="resend" data-id="${v.key}">Resend</button><button class="btn o" data-act="revoke" data-id="${v.key}">Revoke</button>` + termIcon([`# The invitation`, `$ nereus invitation get ${v.id}`], v.id),
-    facts: [["E-mail", esc(v.mail || "not shown")], ["Status", "Pending"], ["Team", `<button class="fact-link" data-act="toTeam" data-id="${v.t.name}">${v.t.name}</button>`], ["Expires", v.expires], ["Position", v.pos || "member"]]
+    acts: `<button class="btn o" data-act="resend" data-id="${v.key}">Resend</button><button class="btn o" data-act="copyLink" data-id="${v.key}">Copy a new link</button><button class="btn o" data-act="revoke" data-id="${v.key}">Revoke</button>` + termIcon([`# The invitation`, `$ nereus invitation get ${v.id}`], v.id),
+    facts: [["E-mail", esc(v.mail || "not shown")], ["State", "Pending"], ["Created by", "dora-lima"], ["Created", "2026-12-12"], ["Team", `<button class="fact-link" data-act="toTeam" data-id="${v.t.name}">${v.t.name}</button>`], ["Expires", v.expires], ["Position", v.pos || "member"]]
   });
   return head + `<div class="ib"><section class="card"><h3 class="card-t">How it is accepted</h3><p class="note-line">Only a sign-in of ${v.mail ? esc(v.mail) : "its e-mail"} accepts it: it makes the User and adds them to ${v.t.name}${v.pos ? " as " + v.pos : ""}. ${INVITE_NOTE}</p></section></div>`;
 }
@@ -2699,7 +2700,8 @@ function doAct(e) {
     case "mayOrg": S.mayOrg = !S.mayOrg; break;
     case "pickOrg": S.osel = id; chose(); break;
     case "pickPerson": S.msel = id; chose(); break;
-    case "pickInvite": S.isel = id; chose(); break;
+    case "pickInvite": S.isel = id; rowMenu = null; swipeOpen = null; chose(); break;
+    case "copyLink": rowMenu = null; snack("Copy a new link: the previous link stops working, the new one is copied (nereus invitation apply " + id.split(".").pop() + ")"); break;
     case "pickBinding": S.bsel = id; chose(); break;
     case "addTeam": S.form.team = id; break;
     case "addFor": S.form = addForm({ team: null, chooseTeam: true, fixed: true, picks: [id] }); break;
