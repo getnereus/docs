@@ -11,6 +11,7 @@ only to who may take them (failing closed); and the Organizations' old team rout
 (teams-opened). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md). Skips when there is no browser."""
 import copy
 import pathlib
+import re
 
 import pytest
 
@@ -214,7 +215,10 @@ def test_the_members_tab_lists_each_person_once_and_makes_or_removes_the_lead_an
   assert stand.sent("PUT", f"/v1/teams/members/{ONCALL}.bruno") == [{"spec": {"team": ONCALL, "user": "bruno", "kind": "person"}, "mustNotExist": False}]
   # Remove asks first, with the command; Cancel sends nothing.
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
-  expect(page.locator(".nk-dialog .nk-term")).to_contain_text(f"nereus teams member delete bruno --team {PAYMENTS}")
+  page.locator(".nk-dialog").locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text(f"nereus teams member delete bruno --team {PAYMENTS}")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   page.locator('.nk-dialog [data-act="cancel"]').click()
   assert stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno") == []
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
@@ -390,7 +394,10 @@ def test_resend_and_revoke_an_invitation_named_by_the_e_mail_the_api_answers(sti
   expect(page.locator(".teams-link-text")).to_have_text(f"https://portal.example.com/invitations/accept#{org.TOKENS[0]}")
   assert stand.sent("PUT", "/v1/authentication/invitations/inv-7qk2m4") == [{"spec": {}}]
   page.locator('#teams-one [data-role="revoke"]').click()
-  expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation delete inv-7qk2m4")
+  page.locator(".nk-dialog").locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus invitation delete inv-7qk2m4")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   page.locator('.nk-dialog [data-act="ok"]').click()
   expect(page.locator('#teams-rows [data-id="inv-7qk2m4"]')).to_have_count(0)
   # On a desktop the row's hover actions cover its middle: click its left end.
@@ -440,7 +447,10 @@ def test_the_last_administrator_who_leaves_is_refused_in_the_api_s_words(still_p
   stand.answers[("DELETE", f"/v1/teams/teams/{ADMINS}/membership")] = org.LAST
   page = opened_on(opened, stand, DESK, route="#/teams/members/dora-lima")
   menu(page, page.locator(f'[data-member="{ADMINS}.dora-lima"]'), "Leave team")
-  expect(page.locator(".nk-dialog .nk-term")).to_contain_text(f"nereus teams leave {ADMINS}")
+  page.locator(".nk-dialog").locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text(f"nereus teams leave {ADMINS}")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   page.locator('.nk-dialog [data-act="ok"]').click()
   expect(page.locator("#teams-main .teams-notice[role=alert]")).to_contain_text("dora-lima is the last administrator of organization/example")
   assert stand.sent("DELETE", f"/v1/teams/teams/{ADMINS}/membership") == [None]
@@ -665,8 +675,8 @@ def test_an_invitation_s_details_name_who_made_it_when_and_its_state(still_page)
   expect(facts).to_contain_text("dora-lima")
   expect(facts).to_contain_text("Created")
   expect(facts).to_contain_text("2026-12-12")
-  expect(facts).to_contain_text("State")
-  expect(facts).to_contain_text("Pending")
+  expect(facts).not_to_contain_text("State")  # #3521: the state is the chip beside the name, not repeated as a fact
+  expect(page.locator("#teams-one .teams-tags").first).to_contain_text("Pending")
   expect(facts).to_contain_text("eli@example.com")
 
 
@@ -689,9 +699,29 @@ def test_copy_link_copies_the_link_held_else_a_new_one_after_a_confirm_that_says
   button = page.locator('#teams-one [data-role="copylink"]')
   expect(button).to_have_text("Copy a new link")
   expect(page.locator("#teams-one .teams-notice").first).to_contain_text("previous link stops working")
+  expect(page.locator("#teams-one .teams-notice").first).to_have_attribute("data-tone", "warning")
   button.click()
-  expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation apply inv-1ab2cd")
+  page.locator(".nk-dialog").locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus invitation apply inv-1ab2cd")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   expect(page.locator(".nk-dialog")).to_contain_text("The previous link stops working at once")
+  # #3527: it replaces a link, it deletes nothing: no red button.
+  expect(page.locator('.nk-dialog [data-act="ok"]')).not_to_have_attribute("data-tone", "error")
+  # ... and no red icon: its fill is the primary colour, not the error one.
+  until(page, """(() => {
+    const dialog = document.querySelector(".nk-dialog");
+    const colour = (token) => {
+      const probe = dialog.ownerDocument.createElement("span");
+      probe.style.color = `var(${token})`;
+      dialog.append(probe);
+      const got = getComputedStyle(probe).color;
+      probe.remove();
+      return got;
+    };
+    const fill = getComputedStyle(dialog.querySelector(".nk-dialog-icon svg")).fill;
+    return fill === colour("--nk-primary") && fill !== colour("--nk-error");
+  })()""")
   page.locator('.nk-dialog [data-act="cancel"]').click()
   assert stand.sent("PUT", path) == []
   button.click()
@@ -756,6 +786,11 @@ def test_the_new_link_is_in_view_on_a_phone_after_invite_and_after_resend(still_
   expect(card).to_be_visible()
   expect(card).to_be_in_viewport(ratio=1)
   expect(card).to_be_focused()
+  # #3526: "shown once" stands out as a caution, above the link.
+  caution = card.locator('.nk-notice[data-tone="warning"]')
+  expect(caution).to_have_text("The link is shown once: share or copy it now.")
+  expect(caution).to_have_attribute("role", "note")
+  expect(card.locator('.nk-notice[data-tone="warning"] + .teams-link-row')).to_have_count(1)
   baseline.assert_no_overflow(page)
   still(page)
   baseline.matches(page, name("invite-link", PHONE))
@@ -777,3 +812,74 @@ def test_a_link_card_that_starts_off_screen_is_scrolled_into_view_after_resend(s
   expect(card).to_be_visible()
   expect(card).to_be_in_viewport(ratio=1)
   expect(card).to_be_focused()
+
+
+def test_a_fact_whose_value_is_a_link_sits_on_the_line_of_the_other_values(still_page):
+  """#3523: the Lead value is a button (a link to the person); its text keeps the top of the neighbouring Members value."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE)
+  page.locator(f'#teams-rows [data-id="{PAYMENTS}"]').click()
+  page.locator("#teams-one .nk-facts-toggle").click()
+  expect(page.locator("#teams-facts dd button.teams-link")).to_have_text("dora-lima")
+  until(page, """(() => {
+    const text = (name) => {
+      const dd = [...document.querySelectorAll("#teams-facts > div")].find((each) => each.querySelector("dt").textContent === name).querySelector("dd");
+      const range = document.createRange();
+      range.selectNodeContents(dd.firstElementChild || dd);
+      return range.getBoundingClientRect().top;
+    };
+    return Math.abs(text("Lead") - text("Members")) <= 1;
+  })()""")
+
+
+def test_an_invitation_s_link_button_says_share_where_it_opens_the_share_sheet_and_copy_elsewhere(still_page):
+  """#3525: on a phone with the Web Share API Copy link shares (#3383), and says so (button, notes, confirmation, swipe
+  action, also once the link is held); on a desk, even with the Web Share API, it copies."""
+  opened, expect = still_page
+  phone = opened_on(opened, Stand(), PHONE, route="#/teams/invitations")
+  phone.evaluate(org.STAND_INS, True)
+  phone.evaluate("location.hash = '#/teams/invitations/inv-1ab2cd'")
+  button = phone.locator('#teams-one [data-role="copylink"]')
+  expect(button).to_have_text("Share a new link")
+  expect(phone.locator("#teams-one .teams-notice").first).to_contain_text("Share a new link makes one")
+  button.click()
+  expect(phone.locator(".nk-dialog")).to_contain_text("the new one is shared")
+  phone.locator('.nk-dialog [data-act="ok"]').click()
+  expect(button).to_have_text("Share link")
+  phone.evaluate("location.hash = '#/teams/invitations'")
+  swipe = phone.locator('#teams-rows .nk-swipe[data-key="inv-1ab2cd"] .nk-swipe-acts button', has_text="Share link")
+  expect(swipe).to_have_count(1)
+  expect(swipe.locator("svg path")).to_have_attribute("d", re.compile(r"^M18 16\.08"))
+  desk = opened_on(opened, Stand(), DESK, route="#/teams/invitations")
+  desk.evaluate(org.STAND_INS, True)
+  desk.evaluate("location.hash = '#/teams/invitations/inv-1ab2cd'")
+  expect(desk.locator('#teams-one [data-role="copylink"]')).to_have_text("Copy a new link")
+
+
+def test_the_add_sheet_packs_its_rows_at_the_top_and_keeps_every_field_inside_the_phone(still_page):
+  """#3529: the sheet's form is as tall as the sheet; its rows stay together under the field (matches, the chosen User,
+  the CLI button) and no field passes the sheet's padding."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE, route=f"#/teams/open/{PAYMENTS}")
+  page.locator("#shell-fab").click()
+  dialog = page.locator(".teams-add")
+  dialog.locator('input[name="user"]').fill("an")
+  expect(dialog.locator('[data-user="ana"]')).to_be_visible()
+  until(page, """(() => {
+    const form = document.querySelector(".teams-add .teams-form");
+    const found = form.querySelector(".teams-found");
+    const search = form.querySelector('input[name="user"]').closest(".nk-field");
+    return found.getBoundingClientRect().top - search.getBoundingClientRect().bottom <= 24;
+  })()""")
+  until(page, """(() => {
+    const body = document.querySelector(".teams-add .teams-form").closest(".nk-sheet-body");
+    const box = body.getBoundingClientRect();
+    const edge = box.right - parseFloat(getComputedStyle(body).paddingRight);
+    return [...body.querySelectorAll(".teams-form input")].every((each) => each.getBoundingClientRect().right <= edge + 0.5);
+  })()""")
+  dialog.locator('[data-user="ana"]').click()
+  expect(dialog.locator(".teams-picked")).to_be_visible()
+  until(page, """(() => {
+    const kids = [...document.querySelector(".teams-add .teams-form").children].filter((each) => each.getBoundingClientRect().height > 0);
+    return kids.slice(1).every((each, at) => each.getBoundingClientRect().top - kids[at].getBoundingClientRect().bottom <= 32);
+  })()""")

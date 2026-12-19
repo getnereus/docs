@@ -1,11 +1,11 @@
-# The NDS's Serves card with deployers (#3444): the Environment item's Serves card with, per served Project, whether its team may deploy there, and Bind again, approved by the owner on the published /nds/ page (2026-12-18). 0.2.0 (#3417): New team for <project> when its team does not exist, proposed; the owner approves it on the published page after the merge (owner, 2026-12-19).
+# The NDS's Serves card with deployers (#3444): the Environment item's Serves card with, per served Project, whether its team may deploy there, and Bind again, approved by the owner on the published /nds/ page (2026-12-18). 0.2.0 (#3417): New team for <project> when its team does not exist, approved by the owner on the published page (2026-12-19).
 name: serves-deployers
 title: Serves card with deployers
 kind: screen
 maturity: Beta
 version: 0.2.0
-proposed:
-  by: wanda
+approved:
+  by: owner
   date: 2026-12-19
 mockup: docs/specs/0017-user-onboarding/deployers-portal.html
 modules:

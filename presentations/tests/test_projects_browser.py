@@ -9,6 +9,7 @@ bar's context; an Environment's and a team's item; and a link to a Project the t
 (#2706) at 390 x 844 and 1440 x 900, light and dark: the Projects tab (projects-list) and a Project opened on a phone
 (projects-opened). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md). Skips when there is no browser."""
 import pathlib
+import re
 
 import pytest
 
@@ -48,6 +49,9 @@ def attributes_are(expect, locator, attribute, wanted):
     expect(locator.nth(at)).to_have_attribute(attribute, value)
 
 
+def shows_command(page, expect, item, text):
+  org.shows_command(page, expect, item, text)
+
 def rows_are(expect, page, wanted):
   attributes_are(expect, page.locator("#projects-rows [data-kind]"), "data-id", wanted)
 
@@ -58,6 +62,54 @@ def name(step, size, scheme="light"):
 
 def still(page):
   page.evaluate("document.activeElement && document.activeElement.blur()")
+
+
+def until(page, check, tries=50):
+  """Polls a check in the page (wait_for_function evaluates a string, which the portal's CSP refuses)."""
+  org.until(page, check, tries)
+
+
+# The twisty's box and its row button's box, as the page lays them out.
+TWISTY_APART = """() => {
+  const node = document.querySelector('#projects-rows [data-node="%s"]');
+  const twisty = node.querySelector(".org-twisty").getBoundingClientRect();
+  const row = node.querySelector(".nk-pane-row").getBoundingClientRect();
+  return twisty.width >= 44 && twisty.height >= 44 && twisty.right <= row.left;
+}"""
+
+
+# A point 2 px inside the twisty's right edge, at its vertical centre, is the twisty's: the row never paints over it.
+TWISTY_HIT = """() => {
+  const node = document.querySelector('#projects-rows [data-node="%s"]');
+  const twisty = node.querySelector(".org-twisty");
+  const box = twisty.getBoundingClientRect();
+  return document.elementFromPoint(box.right - 2, box.top + box.height / 2).closest(".org-twisty") === twisty;
+}"""
+
+
+def test_a_parent_project_s_row_opens_it_and_its_chevron_folds_on_a_phone(still_page):
+  """#3536: the row of a Project with children reads as a Project that opens (a › at its end, as every row that opens),
+  its chevron as a separate target of at least 44 px that folds and never opens."""
+  opened, expect = still_page
+  stand = org.org_stand()
+  page = opened_on(opened, stand, PHONE)
+  parent = page.locator(f'#projects-rows [data-node="{PAY}"]')
+  twisty = parent.locator(".org-twisty")
+  expect(parent.locator(".nk-pane-row .projects-row-go")).to_have_count(1)
+  expect(page.locator(f'#projects-rows [data-node="{CHECKOUT}"] .nk-pane-row .projects-row-go')).to_have_count(1)
+  until(page, TWISTY_APART % PAY)
+  until(page, TWISTY_HIT % PAY)
+  # The chevron folds: the children go, the URL stays.
+  expect(page.locator(f'#projects-rows [data-id="{LEDGER}"]')).to_have_count(1)
+  twisty.click()
+  expect(twisty).to_have_attribute("aria-expanded", "false")
+  expect(page.locator(f'#projects-rows [data-id="{LEDGER}"]')).to_have_count(0)
+  expect(page).to_have_url(f"{stand.url}/#/projects")
+  twisty.click()
+  expect(page.locator(f'#projects-rows [data-id="{LEDGER}"]')).to_have_count(1)
+  # The row opens the Project.
+  parent.locator(".nk-pane-row").click()
+  expect(page).to_have_url(re.compile(r"#/projects/projects/"))
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
@@ -83,12 +135,12 @@ def test_the_projects_tree_the_context_reaches_and_a_project_s_item(still_page, 
   expect(page.locator("#projects-name")).to_have_text("payments")
   expect(page.locator("#projects-item-line")).to_have_text("Project of example")
   # Open first and filled, then Make active (not the active one), then New environment; the facts and one line.
-  attributes_are(expect, page.locator("#projects-one .projects-actions > *"), "data-role", ["open", "activate", "new-env"])
+  attributes_are(expect, page.locator("#projects-one .projects-actions > [data-role]"), "data-role", ["open", "activate", "new-env"])
   expect(page.locator('#projects-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
   expect(page.locator("#projects-facts dt")).to_have_text(["Environments", "Teams", "Sub-projects"])
   expect(page.locator("#projects-facts dd")).to_have_text(["2", "2", "3"])
   expect(page.locator(".projects-rule")).to_have_text("Open payments to see its Environments, its Teams and its Sub-projects, each in a tab.")
-  expect(page.locator("#projects-main .nk-term")).to_contain_text("nereus project get payments")
+  shows_command(page, expect, "#projects-one", "nereus project get payments")
   # No link cards on a Project's item.
   expect(page.locator("#projects-main .nk-card")).to_have_count(0)
   baseline.assert_no_overflow(page)
@@ -216,9 +268,12 @@ def test_an_environment_s_and_a_team_s_item_in_an_opened_project(still_page):
   stand = org.org_stand()
   page = opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/environments/shared-qa")
   expect(page.locator("#projects-name")).to_have_text("shared-qa")
-  expect(page.locator("#projects-facts dd")).to_have_text(["vcluster", "Ready", "—", "2 Projects"])
+  # #3521: the state is the chip beside the name, not repeated as a fact.
+  expect(page.locator("#projects-facts dd")).to_have_text(["vcluster", "—", "2 Projects"])
+  expect(page.locator("#projects-facts")).not_to_contain_text("State")
+  expect(page.locator("#projects-one .nk-item-title")).to_contain_text("Ready")
   expect(page.locator(".projects-serves .nk-row-title")).to_have_text(["checkout", "payments"])
-  expect(page.locator("#projects-main .nk-term")).to_contain_text("nereus environment get shared-qa")
+  shows_command(page, expect, "#projects-one", "nereus environment get shared-qa")
   shown = page.locator('#projects-one .nk-item-actions [data-role="env-screen"]')
   expect(shown).to_have_text("Open in Environments")
   shown.click()
@@ -231,7 +286,7 @@ def test_an_environment_s_and_a_team_s_item_in_an_opened_project(still_page):
   # Side by side the first team is chosen already (a tap on it would leave nothing chosen).
   expect(page.locator("#projects-name")).to_have_text("payments")
   expect(page.locator("#projects-facts dd")).to_have_text(["dora-lima", "3", "payments"])
-  expect(page.locator("#projects-main .nk-term")).to_contain_text(f"nereus teams get {PAYMENTS}")
+  shows_command(page, expect, "#projects-one", f"nereus teams get {PAYMENTS}")
   # Open on a team opens it on the Teams screen (#3293).
   page.locator('#projects-one [data-role="open-team"]').click()
   expect(page).to_have_url(f"{stand.url}/#/teams/open/{PAYMENTS}")

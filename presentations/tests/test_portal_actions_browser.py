@@ -116,7 +116,8 @@ def test_delete_asks_first_naming_the_item_what_goes_with_it_and_the_command(por
   expect(dialog).to_have_attribute("role", "alertdialog")
   expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete trial-env-1702?")
   expect(dialog).to_contain_text("The k3d cluster and its 3 workloads go away.")
-  expect(dialog.locator(".nk-term pre")).to_have_text("$ nereus environment delete trial-env-1702")
+  # #3528: the command waits behind the compact button, never open in the dialog.
+  expect(dialog.locator(".nk-term")).to_have_count(0)
   buttons = dialog.locator(".nk-dialog-actions button")
   expect(buttons).to_have_text(["Cancel", "Delete"])
   # Cancel holds the focus first: Enter never deletes by accident.
@@ -125,6 +126,11 @@ def test_delete_asks_first_naming_the_item_what_goes_with_it_and_the_command(por
   box = dialog.bounding_box()
   assert box["x"] >= 0 and box["x"] + box["width"] <= width and box["y"] >= 0 and box["y"] + box["height"] <= height
   navigation.shot(page, f"actions-dialog-{width}")
+  dialog.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-term")).to_contain_text("nereus environment delete trial-env-1702")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
+  expect(dialog).to_be_visible()
   dialog.locator('[data-act="ok"]').click()
   expect(dialog).to_have_count(0)
   expect(page.locator("nereus-acts .said")).to_have_text("confirm:true ")

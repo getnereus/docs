@@ -143,3 +143,22 @@ def test_a_chosen_member_s_detail_ends_with_room_for_the_fab_on_a_phone(still_pa
       return
     page.wait_for_timeout(100)
   pytest.fail(f"the pane's last element ends at {last.bounding_box()}, under the FAB at {fab.bounding_box()}")
+
+
+def test_a_chosen_invitation_s_command_glyph_and_close_share_the_last_row_on_a_phone(still_page):
+  """#3531: Resend, Copy link and Revoke fill a row; the command glyph and the close follow on one row (the last), so the
+  head has at most two rows of actions."""
+  opened, expect = still_page
+  route = CHOSEN["opened-team-invitation"][0]
+  page = opened(stand(), PHONE, "light", NOW, route)
+  page.locator("#teams-split:not([data-loading])").wait_for()
+  expect(page.locator("#teams-name")).to_have_text("eli@example.com")
+  expect(page.locator('#teams-head [data-act="cli"]')).to_be_visible()
+  teams.until(page, """(() => {
+    const top = (el) => el.getBoundingClientRect().top;
+    const cli = document.querySelector('#teams-head [data-act="cli"]');
+    const close = document.querySelector("#teams-close");
+    const tops = new Set([...document.querySelectorAll("#teams-head .nk-item-actions button")]
+      .filter((el) => el.getBoundingClientRect().height > 0).map((el) => Math.round(top(el))));
+    return Math.abs(top(cli) - top(close)) <= 1 && tops.size <= 2;
+  })()""")

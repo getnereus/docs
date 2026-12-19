@@ -132,12 +132,15 @@ const TEXTS = {
     details: "Details",
     copyInvite: "Copy link",
     copyNewInvite: "Copy a new link",
+    shareInvite: "Share link",
+    shareNewInvite: "Share a new link",
     copyNewWhat: "The previous link stops working at once; the new one is copied.",
     copyFailed: "Could not copy: tap Copy on the new link's card",
     copyNewNote: "The link is shown once, so this screen no longer holds it. Copy a new link makes one and the previous link stops working.",
+    shareNewWhat: "The previous link stops working at once; the new one is shared.",
+    shareNewNote: "The link is shown once, so this screen no longer holds it. Share a new link makes one and the previous link stops working.",
     createdByWord: "Created by",
     createdAtWord: "Created",
-    stateWord: "State",
     revoke: "Revoke",
     inviteMost: "An invitation lasts 30 days at most.",
     inviteNote: "An invitation lasts 30 days at most; Resend gives it 7 days again.",
@@ -282,12 +285,15 @@ const TEXTS = {
     details: "Detalhes",
     copyInvite: "Copiar link",
     copyNewInvite: "Copiar um link novo",
+    shareInvite: "Compartilhar link",
+    shareNewInvite: "Compartilhar um link novo",
     copyNewWhat: "O link anterior para de funcionar na hora; o novo é copiado.",
     copyFailed: "Não foi possível copiar: toque em Copiar no card do link novo",
     copyNewNote: "O link aparece uma vez só, então esta tela não o guarda mais. Copiar um link novo cria um e o link anterior para de funcionar.",
+    shareNewWhat: "O link anterior para de funcionar na hora; o novo é compartilhado.",
+    shareNewNote: "O link aparece uma vez só, então esta tela não o guarda mais. Compartilhar um link novo cria um e o link anterior para de funcionar.",
     createdByWord: "Criado por",
     createdAtWord: "Criado em",
-    stateWord: "Estado",
     revoke: "Revogar",
     inviteMost: "Um convite dura no máximo 30 dias.",
     inviteNote: "Um convite dura no máximo 30 dias; Reenviar dá 7 dias de novo.",
@@ -959,7 +965,10 @@ export function teamsScreen(deps) {
   widen.append(deps.icon("fullscreen-exit"));
   const close = iconButton("teams-close", "close");
   close.setAttribute("data-split-close", "");
-  actions.append(ownActions, widen, close);
+  // The widen and close buttons, which an invitation's command glyph joins (#3531): they wrap together.
+  const actionsEnd = h("span", "teams-actions-end");
+  actionsEnd.append(widen, close);
+  actions.append(ownActions, actionsEnd);
   top.append(tile, titles, actions);
   const facts = h("dl", "nk-facts");
   facts.id = "teams-facts";
@@ -1280,7 +1289,7 @@ export function teamsScreen(deps) {
     const words = t();
     let made = state.links.get(invitation.name);
     if (!made) {
-      if (state.busy.has(`invitation:${invitation.name}`) || !await kit.confirm(anchor(from), { verb: words.copyNewInvite, name: invitation.name, what: words.copyNewWhat, command: commandOf("resend", { invitation: invitation.name }) })) {
+      if (state.busy.has(`invitation:${invitation.name}`) || !await kit.confirm(anchor(from), { verb: inviteLink(words, false), name: invitation.name, what: shareable() ? words.shareNewWhat : words.copyNewWhat, icon: "refresh", tone: "primary", command: commandOf("resend", { invitation: invitation.name }) })) {
         return;
       }
       // The confirmation takes the focus with it when it leaves: the card is asked to take it after it is gone.
@@ -1297,10 +1306,13 @@ export function teamsScreen(deps) {
     await copyShown(made.link, invitation.name);
   }
 
+  // On a phone with the Web Share API the link is shared, not copied: the labels say so (#3525).
+  const shareable = () => !deps.wide() && Boolean(deps.nav) && typeof deps.nav.share === "function";
+  const inviteLink = (words, held) => (shareable() ? (held ? words.shareInvite : words.shareNewInvite) : (held ? words.copyInvite : words.copyNewInvite));
+
   async function copyShown(link, name) {
     const words = t();
-    const shareable = !deps.wide() && deps.nav && typeof deps.nav.share === "function";
-    const result = shareable ? await shareOrCopy(deps.nav, link, words.links) : await copy(deps.nav, link);
+    const result = shareable() ? await shareOrCopy(deps.nav, link, words.links) : await copy(deps.nav, link);
     if (result === "copied") {
       state.copied = true;
       draw();
@@ -1759,7 +1771,7 @@ export function teamsScreen(deps) {
           const shown = invitationRowOf(each, team ? team.name : each.team, when, words);
           const made = rowButton(row.id, "invitation", glyph("history"), shown.title, shown.line, row.id === chosen);
           made.dataset.state = each.state;
-          const acts = team && manages(team) ? [{ id: "details", label: words.details, icon: "list" }, { id: "copylink", label: state.links.has(each.name) ? words.copyInvite : words.copyNewInvite, icon: "copy" }, { id: "resend", label: words.resend, icon: "refresh" }, { id: "revoke", label: words.revoke, icon: "delete", danger: true }] : [];
+          const acts = team && manages(team) ? [{ id: "details", label: words.details, icon: "list" }, { id: "copylink", label: inviteLink(words, state.links.has(each.name)), icon: shareable() ? "share" : "copy" }, { id: "resend", label: words.resend, icon: "refresh" }, { id: "revoke", label: words.revoke, icon: "delete", danger: true }] : [];
           nodes.push(swipeRow(doc, made, acts, (id, from) => {
             if (id === "details") {
               go(hashOf({ team: state.route.team, tab: "invitations", item: each.name }));
@@ -1854,6 +1866,9 @@ export function teamsScreen(deps) {
     node.dataset.tone = tone;
     if (tone === "error") {
       node.setAttribute("role", "alert");
+    } else if (tone === "warning") {
+      node.setAttribute("role", "note");
+      node.prepend(glyph("attention"));
     }
     return node;
   };
@@ -1955,11 +1970,10 @@ export function teamsScreen(deps) {
     node.tabIndex = -1;
     node.dataset.role = "link-card";
     node.dataset.invitation = invitation.name;
-    node.append(h("h3", "nk-card-title", words.links), h("p", "muted", words.linksLead));
+    node.append(h("h3", "nk-card-title", words.links), noticeOf(words.linksLead, "warning"));
     const isWide = deps.wide();
     const row = h("div", "teams-link-row");
-    const shareable = !isWide && deps.nav && typeof deps.nav.share === "function";
-    const button = outlined(state.copied ? words.copied : shareable ? words.share : words.copyLink, shareable ? "share" : "copy");
+    const button = outlined(state.copied ? words.copied : shareable() ? words.share : words.copyLink, shareable() ? "share" : "copy");
     button.addEventListener("click", async () => {
       await copyShown(made.link, invitation.name);
     });
@@ -2000,23 +2014,23 @@ export function teamsScreen(deps) {
     const can = manages(team);
     const busy = state.busy.has(`invitation:${invitation.name}`);
     const held = state.links.has(invitation.name);
-    const buttons = can ? [outlined(words.resend, "resend"), outlined(held ? words.copyInvite : words.copyNewInvite, "copylink"), outlined(words.revoke, "revoke")] : [];
+    const buttons = can ? [outlined(words.resend, "resend"), outlined(inviteLink(words, held), "copylink"), outlined(words.revoke, "revoke")] : [];
     for (const button of buttons) {
       button.disabled = busy;
       kit.isBusy(`invitation-${button.dataset.role}:${invitation.name}`, button);
     }
-    ownActions.replaceChildren(...buttons, kit.commandButton(doc, commandOf("invitation", { invitation: invitation.name }), { compact: true, words: words.cli }));
+    ownActions.replaceChildren(...buttons);
+    actionsEnd.prepend(kit.commandButton(doc, commandOf("invitation", { invitation: invitation.name }), { compact: true, words: words.cli }));
     facts.replaceChildren(
       ...(invitation.email ? [fact(words.email, invitation.email), fact(words.invitationWord, invitation.name)] : []),
       fact(words.teamWord, state.route.team ? team.name : linkButton(team.name, { team: team.id })),
       fact(words.expiresWord, invitation.expiresAt ? day(invitation.expiresAt) : "—"),
       fact(words.position, invitation.position || words.member),
-      fact(words.stateWord, expired ? words.expired : words.pending),
       fact(words.createdByWord, invitation.createdBy || "—"),
       fact(words.createdAtWord, invitation.createdAt ? day(invitation.createdAt) : "—"),
     );
     const linkCard = drawLink(invitation, words);
-    main.replaceChildren(...(linkCard ? [linkCard] : []), ...(can && !linkCard ? [noticeOf(words.copyNewNote, "neutral")] : []), noticeOf(words.inviteNote, "neutral"));
+    main.replaceChildren(...(linkCard ? [linkCard] : []), ...(can && !linkCard ? [noticeOf(shareable() ? words.shareNewNote : words.copyNewNote, "warning")] : []), noticeOf(words.inviteNote, "neutral"));
   }
 
   function bindingItem(binding, words) {
@@ -2053,6 +2067,8 @@ export function teamsScreen(deps) {
       return;
     }
     const notice = state.notice ? [noticeOf(state.notice)] : [];
+    actionsEnd.querySelector(".nk-cli-button")?.remove();
+    actionsEnd.toggleAttribute("data-invitation", Boolean(pick.invitation));
     if (pick.team) {
       teamItem(pick.team, words);
     } else if (pick.person) {
@@ -2083,7 +2099,13 @@ export function teamsScreen(deps) {
       if (card.dataset.invitation === state.reveal) {
         state.reveal = null;
         state.hold = null;
-        card.scrollIntoView({ block: "center" });
+        // Scroll only when the card is not whole in its pane: a card already in view stays where it is (#3526).
+        const pane = card.closest(".nk-pane-item") || card.ownerDocument.documentElement;
+        const at = card.getBoundingClientRect();
+        const room = pane.getBoundingClientRect();
+        if (at.top < room.top || at.bottom > room.bottom) {
+          card.scrollIntoView({ block: "center" });
+        }
         card.focus({ preventScroll: true });
       } else if (card.dataset.invitation === state.hold) {
         state.hold = null;

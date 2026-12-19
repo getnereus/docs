@@ -69,6 +69,7 @@ const TEXTS = {
     open: "Open",
     openTitle: (name) => `Open ${name}: its Projects, Teams, Environments and Admin access`,
     openLine: (name) => `Open ${name} to see its Projects, its Teams, its Environments and its Admin access, each in a tab.`,
+    cli: { show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close" },
     filter: { organizations: "Filter organizations", projects: "Filter Projects", teams: "Filter teams", environments: "Filter environments", admins: "Filter administrators" },
     none: {
       organizations: () => "No Organization yet.",
@@ -167,6 +168,7 @@ const TEXTS = {
     open: "Abrir",
     openTitle: (name) => `Abrir ${name}: os Projetos, os Times, os Environments e o Acesso de administrador dela`,
     openLine: (name) => `Abra ${name} para ver os Projetos, os Times, os Environments e o Acesso de administrador dela, cada um numa aba.`,
+    cli: { show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar" },
     filter: { organizations: "Filtrar organizações", projects: "Filtrar Projetos", teams: "Filtrar times", environments: "Filtrar environments", admins: "Filtrar administradores" },
     none: {
       organizations: () => "Nenhuma Organização ainda.",
@@ -1257,13 +1259,13 @@ export function organizationsScreen(deps) {
     const open = filled(words.open, "open-org");
     open.dataset.id = org.id;
     open.title = words.openTitle(org.name);
-    ownActions.replaceChildren(open);
+    ownActions.replaceChildren(open, kit.commandButton(doc, commandOf("get", { name: org.name }), { compact: true, words: words.cli }));
     facts.replaceChildren(
       fact(words.facts.projects, String(numbers.projects)),
       fact(words.facts.teams, String(numbers.teams)),
       ...(state.data.envsServed ? [fact(words.facts.environments, numbers.environments === null ? "—" : String(numbers.environments))] : []),
     );
-    main.replaceChildren(h("p", "muted projects-rule", words.openLine(org.name)), kit.terminal(doc, commandOf("get", { name: org.name })));
+    main.replaceChildren(h("p", "muted projects-rule", words.openLine(org.name)));
   }
 
   const linkTo = (text, href) => {
@@ -1308,7 +1310,7 @@ export function organizationsScreen(deps) {
     itemName.textContent = person.user;
     itemTags.replaceChildren(...(person.you ? [youChip(words)] : []));
     line.textContent = person.line;
-    ownActions.replaceChildren();
+    ownActions.replaceChildren(kit.commandButton(doc, commandOf("admins", { name: orgName() }), { compact: true, words: words.cli }));
     facts.replaceChildren(fact(words.adminsThrough, words.adminsSources(person.via.length)));
     const card = h("section", "nk-card");
     const sources = h("ul", "nk-list");
@@ -1327,7 +1329,7 @@ export function organizationsScreen(deps) {
       return item;
     }));
     card.append(h("h3", "nk-card-title", words.adminsWhere(person.via.length)), sources, h("p", "nk-item-line", words.adminsRule(person.user)));
-    main.replaceChildren(card, kit.terminal(doc, commandOf("admins", { name: orgName() })));
+    main.replaceChildren(card);
   }
 
   function drawItem(words) {

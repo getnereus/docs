@@ -601,6 +601,18 @@ export function servedRefs(item) {
   return isProject(spec.owner) ? [spec.owner] : [];
 }
 
+// The list with the object a PUT answered in its Environment's place, or at its end when new (#3538: the detail shows
+// the saved object at once, rule RL4); the list itself when the answer carries no named object.
+export function savedInto(items, object) {
+  const name = object && object.metadata && object.metadata.name;
+  const list = Array.isArray(items) ? items : [];
+  if (!name) {
+    return items;
+  }
+  const at = list.findIndex((each) => each && each.metadata && each.metadata.name === name);
+  return at < 0 ? [...list, object] : list.map((each, index) => (index === at ? object : each));
+}
+
 // The ids of the Projects an Environment serves (#3296: what Edit's Serves card starts with ticked).
 export function servedIds(item) {
   return servedRefs(item).map(refId);

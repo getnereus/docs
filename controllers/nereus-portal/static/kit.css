@@ -51,7 +51,7 @@
      [data-split-widen] and the close button [data-split-close], both .nk-icon-action, under the name when it would keep
      less than 150 px, #3396), then .nk-facts (a div per fact,
      dt over dd, wrapping; an optional .nk-facts-end for a control of the whole item), then optional .nk-notice lines
-     (data-tone warn, neutral or error).
+     (data-tone warn, neutral, error or warning, a caution with an icon).
    - .nk-item-body: .nk-item-main and, from a frame of 1256 px, a 320 px .nk-side; inside, .nk-card (.nk-card-title),
      .nk-tiles of .nk-tile (.nk-tile-label, .nk-tile-value, an optional .nk-tile-note and .nk-meter of .nk-meter-fill),
      .nk-table (in a .nk-table-scroll, with .nk-table-link and .nk-table-note; in a card the box reaches the card's edges and
@@ -82,8 +82,8 @@
      aria-checked for a radio such as Live or Manual), the destructive entries last, in red ([data-danger]). actions.js's
      menu(anchor, groups) draws it for an item's header and its rows' ⋮.
    - .nk-dialog (#3153): the delete confirmation, a modal <dialog role="alertdialog"> of a .nk-dialog-icon, a
-     .nk-dialog-title ("Delete trial-env-1702?"), .nk-dialog-text lines on what goes with the item, the command as a
-     .nk-term, and .nk-dialog-actions: Cancel beside a .nk-button[data-variant="filled"][data-tone="error"] that repeats
+     .nk-dialog-title ("Delete trial-env-1702?"), .nk-dialog-text lines on what goes with the item, the command behind a
+     "Show CLI command" button (commandButton, #3528), and .nk-dialog-actions: Cancel beside a .nk-button[data-variant="filled"][data-tone="error"] that repeats
      the verb. actions.js's confirm(anchor, {verb, name, what, command}) draws it.
    - .nk-sheet (#3153): a modal side sheet, 400 px at the window's right, the whole window under 600 px: a .nk-sheet-head
      (.nk-sheet-title and a close), the screen's .nk-sheet-body with the command under "Runs" (.nk-sheet-runs), and
@@ -791,6 +791,10 @@ button.nk-row {
   fill: var(--nk-error);
 }
 
+.nk-dialog[data-tone="primary"] .nk-dialog-icon svg {
+  fill: var(--nk-primary);
+}
+
 .nk-dialog-title {
   margin: 0 0 16px;
   font: 400 24px/32px system-ui, sans-serif;
@@ -801,10 +805,6 @@ button.nk-row {
 .nk-dialog-text {
   margin: 0 0 12px;
   color: var(--nk-on-surface-variant);
-}
-
-.nk-dialog .nk-term {
-  margin-top: 4px;
 }
 
 .nk-dialog-actions,
@@ -2455,6 +2455,20 @@ a.nk-card-row-head:hover {
 .nk-notice[data-tone="error"] {
   background: var(--md-sys-color-error-container, var(--nk-mono-container));
   background: color-mix(in srgb, var(--nk-mono-error) 14%, transparent);
+}
+
+/* A caution: what is lost if it is ignored (#3526), from the theme's warning token, with an icon before the text. */
+.nk-notice[data-tone="warning"] {
+  background: var(--nk-mono-container);
+  background: color-mix(in srgb, var(--nk-warn) 24%, transparent);
+  color: var(--nk-mono-text);
+}
+
+.nk-notice[data-tone="warning"] > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-warn);
 }
 
 .nk-notice + .nk-notice {

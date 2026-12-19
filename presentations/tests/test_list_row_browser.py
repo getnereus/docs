@@ -67,7 +67,10 @@ def test_a_swipe_left_uncovers_the_row_s_actions_one_row_at_a_time_and_a_tap_els
   # An action runs as the item's own: Revoke asks first, with the command.
   swipe(page, FIRST, -160)
   page.locator(f"{FIRST} .nk-swipe-acts button", has_text="Revoke").click()
-  expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation delete inv-1ab2cd")
+  page.locator(".nk-dialog").locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus invitation delete inv-1ab2cd")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   page.locator('.nk-dialog [data-act="ok"]').click()
   expect(page.locator(FIRST)).to_have_count(0)
 
@@ -103,7 +106,10 @@ def test_a_row_s_details_open_the_invitation_and_its_copy_link_makes_a_new_one_a
   expect(page.locator(FIRST)).to_be_visible()
   swipe(page, FIRST, -160)
   page.locator(f"{FIRST} .nk-swipe-acts button", has_text="Copy a new link").click()
-  expect(page.locator(".nk-dialog .nk-term")).to_contain_text("nereus invitation apply inv-1ab2cd")
+  page.locator(".nk-dialog").locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus invitation apply inv-1ab2cd")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   page.locator('.nk-dialog [data-act="ok"]').click()
   teams.until(page, "window.__copied.length === 1")
   assert len(stand.sent("PUT", "/v1/authentication/invitations/inv-1ab2cd")) == 1

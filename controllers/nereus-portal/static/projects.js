@@ -72,6 +72,7 @@ const TEXTS = {
     open: "Open",
     openTitle: (name) => `Open ${name}: its Environments, Teams and Sub-projects`,
     openLine: (name) => `Open ${name} to see its Environments, its Teams and its Sub-projects, each in a tab.`,
+    cli: { show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close" },
     makeActive: "Make active",
     makeActiveTitle: (name) => `Make ${name} the active Project`,
     newEnvironment: "New environment",
@@ -88,7 +89,6 @@ const TEXTS = {
     teamOf: (path) => `Team of ${path}`,
     openTeamTitle: (name) => `Open ${name} on the Teams screen`,
     nereid: "Nereid",
-    state: "State",
     expires: "Expires",
     serves: "Serves",
     servesTitle: (n) => `Serves · ${n}`,
@@ -142,6 +142,7 @@ const TEXTS = {
     open: "Abrir",
     openTitle: (name) => `Abrir ${name}: os Environments, os Times e os Subprojetos dele`,
     openLine: (name) => `Abra ${name} para ver os Environments, os Times e os Subprojetos dele, cada um numa aba.`,
+    cli: { show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar" },
     makeActive: "Tornar ativo",
     makeActiveTitle: (name) => `Tornar ${name} o Projeto ativo`,
     newEnvironment: "Novo environment",
@@ -158,7 +159,6 @@ const TEXTS = {
     teamOf: (path) => `Time de ${path}`,
     openTeamTitle: (name) => `Abrir ${name} na tela Times`,
     nereid: "Nereid",
-    state: "Estado",
     expires: "Expira",
     serves: "Serve",
     servesTitle: (n) => `Serve · ${n}`,
@@ -440,13 +440,14 @@ export function itemsOf(deps, nodes, at) {
       made.title = words.newEnvironmentFor(project.name);
       parts.push(made);
     }
+    parts.push(kit.commandButton(doc, commandOf("project", { path: pathOf(tree, project.id).join("/") }), { compact: true, words: words.cli }));
     ownActions.replaceChildren(...parts);
     facts.replaceChildren(
       ...(at().envsServed ? [fact(words.environments, numbers.envs === null ? "—" : String(numbers.envs))] : []),
       fact(words.teams, String(numbers.teams)),
       fact(words.subProjects, String(numbers.subs)),
     );
-    main.replaceChildren(h("p", "muted projects-rule", words.openLine(project.name)), kit.terminal(doc, commandOf("project", { path: pathOf(tree, project.id).join("/") })));
+    main.replaceChildren(h("p", "muted projects-rule", words.openLine(project.name)));
   }
 
   function environmentItem(env, words) {
@@ -461,10 +462,9 @@ export function itemsOf(deps, nodes, at) {
     // Its whole detail (its Workloads, its health) is the Environments screen's: the way there is the header's action.
     const shown = filled(words.envOnScreen, "env-screen");
     shown.dataset.env = env.name;
-    ownActions.replaceChildren(shown);
+    ownActions.replaceChildren(shown, kit.commandButton(doc, commandOf("environment", { name: env.name }), { compact: true, words: words.cli }));
     facts.replaceChildren(
       fact(words.nereid, env.nereid || "—"),
-      fact(words.state, env.phase),
       fact(words.expires, dayOf(env.expiresAt) || "—"),
       fact(words.serves, words.projectCount(env.serves.length)),
     );
@@ -488,7 +488,7 @@ export function itemsOf(deps, nodes, at) {
       listed.append(item);
     }
     card.append(listed);
-    main.replaceChildren(card, kit.terminal(doc, commandOf("environment", { name: env.name })));
+    main.replaceChildren(card);
   }
 
   function teamItem(team, words) {
@@ -505,7 +505,7 @@ export function itemsOf(deps, nodes, at) {
     const open = filled(words.open, "open-team");
     open.dataset.team = team.id;
     open.title = words.openTeamTitle(team.name);
-    ownActions.replaceChildren(open);
+    ownActions.replaceChildren(open, kit.commandButton(doc, commandOf("team", { name: team.id }), { compact: true, words: words.cli }));
     facts.replaceChildren(fact(words.lead, lead || words.noLead), fact(words.members, String(members.length)), fact(words.project, where));
     const parts = [];
     if (read && !read.ok) {
@@ -514,7 +514,6 @@ export function itemsOf(deps, nodes, at) {
       notice.setAttribute("role", "alert");
       parts.push(notice);
     }
-    parts.push(kit.terminal(doc, commandOf("team", { name: team.id })));
     main.replaceChildren(...parts);
   }
 
@@ -829,6 +828,15 @@ export function projectsScreen(deps) {
   }));
   const { rowButton, letters, activeTag, projectMeta, projectItem, environmentItem, teamItem } = items;
 
+  // A › at the end of a tree's row, as every row that opens (#3536): the chevron before it only folds.
+  function goes(row) {
+    const go = h("span", "projects-row-go");
+    go.setAttribute("aria-hidden", "true");
+    go.append(deps.icon("chevron-right"));
+    row.dataset.go = "";
+    row.append(go);
+  }
+
   function drawList(words) {
     const tab = state.route.tab;
     const message = state.notice || state.data.listRefusal || (state.route.project && tab === "environments" ? state.data.envsRefusal : null);
@@ -853,7 +861,14 @@ export function projectsScreen(deps) {
         const row = rowButton(name, "placeholder", letters(name), name, words.teamCount(1), false);
         row.setAttribute("aria-hidden", "true");
         row.inert = true;
-        return row;
+        if (!isTree) {
+          return row;
+        }
+        // The tree's own shape, so the rows do not jump once it loads (#3536).
+        const node = h("div", "org-node");
+        goes(row);
+        node.append(h("span", "org-twisty"), row);
+        return node;
       }));
       return;
     }
@@ -886,6 +901,7 @@ export function projectsScreen(deps) {
         if (!each.row.match) {
           row.setAttribute("data-dim", "");
         }
+        goes(row);
         node.append(twisty, row);
         nodes.push(node);
       }

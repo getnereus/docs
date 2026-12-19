@@ -5249,6 +5249,55 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
   transform: rotate(-90deg);
 }
 
+/* The Projects tree (#3536): a parent's chevron is a target of its own, 48 px, with its hover and pressed state, apart from
+   the row that opens the Project (the row gives up its left padding for the room); the row ends in a › as every row that
+   opens. */
+#projects-rows .org-node > .nk-pane-row {
+  padding-left: 0;
+}
+
+#projects-rows .org-node {
+  gap: 0;
+}
+
+#projects-rows .org-twisty {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+}
+
+#projects-rows .org-twisty:active:not(:disabled) {
+  background: var(--nk-mono-highest);
+}
+
+#projects-rows .projects-row-go {
+  display: grid;
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 16px;
+  margin-left: -10px;
+  color: var(--nk-mono-muted);
+}
+
+#projects-rows .projects-row-go svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+#projects-rows .nk-pane-row[data-go] {
+  grid-template-columns: 36px minmax(0, 1fr) 16px;
+}
+
+#projects-rows .nk-pane-row[data-go] .nk-pane-row-meta {
+  grid-column: 2;
+}
+
+#projects-rows .nk-pane-row[data-go]:active:not([aria-current="true"]) {
+  background: var(--nk-mono-highest);
+}
+
 #org-split .nk-find:focus-within {
   outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
   outline-offset: -2px;
@@ -5401,14 +5450,34 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
   gap: 8px;
 }
 
+/* The head's widen and close buttons are the head's own flow, except on an invitation: its command glyph joins them and the
+   three wrap together, to the right end of the last row (#3531). */
+.teams-actions-end {
+  display: contents;
+}
+
+.teams-actions-end[data-invitation] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .teams-link {
   padding: 0;
   border: 0;
   background: none;
   color: var(--md-sys-color-primary, var(--nk-primary));
   font: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* A fact's value keeps its text on the line of the other values; a link elsewhere keeps the touch target (#3523). */
+.nk-facts dd .teams-link {
+  min-height: 0;
 }
 
 .teams-link:focus-visible {
@@ -5469,7 +5538,14 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 
 .teams-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 16px;
+}
+
+/* The grid's gap spaces the rows: a kit field's own bottom margin would double it. */
+.teams-form > .nk-field {
+  margin: 0;
 }
 
 .teams-form [hidden] {

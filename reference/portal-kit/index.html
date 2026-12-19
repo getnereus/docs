@@ -8367,7 +8367,7 @@
 </tr>
 <tr>
 <td>Dialog</td>
-<td><code>.nk-dialog</code> (#3153): the delete confirmation, a modal <code>&lt;dialog role="alertdialog"&gt;</code>: <code>.nk-dialog-icon</code>, <code>.nk-dialog-title</code>, <code>.nk-dialog-text</code>, the command as a <code>.nk-term</code>, and <code>.nk-dialog-actions</code> with Cancel beside <code>.nk-button[data-variant="filled"][data-tone="error"]</code>. Drawn by <code>confirm(anchor, spec)</code> of <code>actions.js</code></td>
+<td><code>.nk-dialog</code> (#3153): the delete confirmation, a modal <code>&lt;dialog role="alertdialog"&gt;</code>: <code>.nk-dialog-icon</code>, <code>.nk-dialog-title</code>, <code>.nk-dialog-text</code>, the command behind a "Show CLI command" button (<code>commandButton</code>, which opens the <code>.nk-cli</code> modal over the dialog, #3528), and <code>.nk-dialog-actions</code> with Cancel beside <code>.nk-button[data-variant="filled"][data-tone="error"]</code> (with <code>spec.tone: "primary"</code> the filled button has no tone and the dialog's <code>data-tone="primary"</code> colours the icon, which <code>spec.icon</code> names, #3527). Drawn by <code>confirm(anchor, spec)</code> of <code>actions.js</code></td>
 </tr>
 <tr>
 <td>Side sheet</td>
@@ -8600,7 +8600,7 @@
 </tr>
 <tr>
 <td>Item's header</td>
-<td><code>.nk-item-head</code>, which stays while the body scrolls: <code>.nk-item-top</code> (<code>.nk-item-tile</code>, <code>.nk-item-titles</code> of <code>.nk-item-title</code> and <code>.nk-item-line</code>, <code>.nk-item-actions</code>), then <code>.nk-facts</code> (a <code>div</code> per fact, <code>dt</code> over <code>dd</code>; an optional <code>.nk-facts-end</code> for a control of the whole item), then optional <code>.nk-notice[data-tone]</code> lines (<code>warn</code>, <code>neutral</code>, <code>error</code>)</td>
+<td><code>.nk-item-head</code>, which stays while the body scrolls: <code>.nk-item-top</code> (<code>.nk-item-tile</code>, <code>.nk-item-titles</code> of <code>.nk-item-title</code> and <code>.nk-item-line</code>, <code>.nk-item-actions</code>), then <code>.nk-facts</code> (a <code>div</code> per fact, <code>dt</code> over <code>dd</code>; an optional <code>.nk-facts-end</code> for a control of the whole item), then optional <code>.nk-notice[data-tone]</code> lines (<code>warn</code>, <code>neutral</code>, <code>error</code>, <code>warning</code>: a caution with an icon, #3526)</td>
 </tr>
 <tr>
 <td>Item's actions</td>
@@ -8771,7 +8771,7 @@
 <span class="p">]);</span>
 </code></pre></div>
 <p>The destructive entries go last, in a group of their own.</p>
-<p>A pick of Delete asks first with <code>confirm(anchor, spec)</code>: the item's name in the title, what goes with it, the command, and a red button that repeats the verb. Cancel holds the focus; Escape or the scrim answer <code>false</code>.</p>
+<p>A pick of Delete asks first with <code>confirm(anchor, spec)</code>: the item's name, the command behind a button, and a red button repeating the verb (<code>icon</code>, <code>tone: "primary"</code> for a confirmation that deletes nothing). Cancel holds focus.</p>
 <p>Once done, <code>snack</code> says it in the action's own verb, from <code>doneText</code>:</p>
 <div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">confirm</span><span class="p">,</span><span class="w"> </span><span class="nx">doneText</span><span class="p">,</span><span class="w"> </span><span class="nx">sheet</span><span class="p">,</span><span class="w"> </span><span class="nx">snack</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">actionKit</span><span class="p">);</span>
 <span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">picked</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"delete"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">confirm</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>

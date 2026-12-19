@@ -5,7 +5,9 @@ Projects it serves; Change opens the context panel in its multi mode over the sh
 edited object again; before Save it warns which Projects stop deploying there; one Project is sent as spec.owner, two or
 more as spec.serves with no owner (the API computes it, ADR 0041); one that served Projects keeps one at least. The
 active Project stays as it was. Skips when there is no browser."""
+import copy
 import pathlib
+import re
 
 import pytest
 
@@ -28,10 +30,11 @@ ENV = "/v1/environment/environments"
 
 
 def edit_stand():
-  """tree_stand's Environments (pay-dev for payments, checkout-dev for checkout), each read one by one, and a PUT answered."""
+  """tree_stand's Environments (pay-dev for payments, checkout-dev for checkout), each read one by one as the API answers
+  it ({"object": ...}), and a PUT answered."""
   stand = org.tree_stand()
   for item in stand.reads[ENV][1]["items"]:
-    stand.reads[f"{ENV}/{item['metadata']['name']}"] = (200, item)
+    stand.reads[f"{ENV}/{item['metadata']['name']}"] = (200, {"object": item})
   stand.answers[("PUT", f"{ENV}/checkout-dev")] = (200, {"result": "configured"})
   return stand
 
@@ -141,3 +144,91 @@ def test_the_detail_cards_edit_opens_the_sheet_on_its_change(still_page):
   page.locator("#env-serves-edit").click()
   sheet = page.locator(".nk-sheet").filter(has_text="Edit checkout-dev")
   expect(sheet.locator(".env-srv-foot [data-act='change']")).to_be_focused()
+
+
+def deploys(*ids):
+  """The one Environment's deployers as the API answers them (#3444): each Project bound."""
+  return [{"project": each, "name": each, "state": "bound", "binding": "env-deployer-x", "team": each} for each in ids]
+
+
+class Listed(dict):
+  """The stand's reads, where GET of the Environments list, and of checkout-dev with its deployers, answer as the API did
+  when that read arrived: before the edit while no PUT came before it, saved after. The portal asks a path again only
+  once its answer on its way has come back, so the last GET of a path sent is the one being answered."""
+
+  def __init__(self, stand, before, after):
+    super().__init__(stand.reads)
+    self.stand, self.before, self.after = stand, before, after
+    # Set by a test: a read of the list from before the PUT fails (the API unreachable for it).
+    self.refusing = False
+
+  def saved(self, path):
+    order = [(method, at) for method, at, _ in self.stand.requests if (method, at) in (("GET", path), ("PUT", f"{ENV}/checkout-dev"))]
+    last = max(index for index, each in enumerate(order) if each == ("GET", path))
+    return ("PUT", f"{ENV}/checkout-dev") in order[:last]
+
+  def __getitem__(self, path):
+    if path == ENV:
+      if self.saved(path):
+        return 200, {"items": self.after}
+      return (503, {"error": {"code": "Unavailable", "message": "the API did not answer"}}) if self.refusing else (200, {"items": self.before})
+    if path == f"{ENV}/checkout-dev":
+      items, ids = (self.after, (CHECKOUT, PAY)) if self.saved(path) else (self.before, (CHECKOUT,))
+      return 200, {"object": next(each for each in items if each["metadata"]["name"] == "checkout-dev"), "deployers": deploys(*ids)}
+    return super().__getitem__(path)
+
+
+@pytest.mark.parametrize("stale", ["answered", "refused"])
+def test_after_save_the_detail_shows_the_saved_object_at_once_and_a_read_from_before_never_draws_over_it(still_page, stale):
+  """#3538: Save applies the PUT's answer (the object saved) to the detail and its Serves card at once, with the footer's
+  time, and reads its deployers again for the Project added; a read of the list asked before the PUT, held until after
+  the save, is dropped, answered or refused, and the list read again."""
+  opened, expect = still_page
+  stand = edit_stand()
+  before = stand.reads[ENV][1]["items"]
+  after = copy.deepcopy(before)
+  saved = next(each for each in after if each["metadata"]["name"] == "checkout-dev")
+  saved["spec"]["serves"] = [{"kind": "Project", "id": CHECKOUT}, {"kind": "Project", "id": PAY}]
+  stand.answers[("PUT", f"{ENV}/checkout-dev")] = (200, {"result": "configured", "existed": True, "object": saved})
+  stand.reads = Listed(stand, before, after)
+  page = opened(stand, org.DESK, "light", NOW, "#/environments/checkout-dev")
+  page.locator("#env-name").filter(has_text="checkout-dev").wait_for()
+  title = page.locator("#env-serves-title")
+  expect(title).to_have_text("Serves · 1 Project")
+  tags = page.locator("#env-serves .env-deploy")
+  expect(tags).to_have_count(1)
+  # Any "2" the card's title shows from here, then any "1" after it, or the list's error shown at all: the saved object
+  # drawn over by an older answer.
+  page.evaluate("""() => {
+    const title = document.getElementById("env-serves-title");
+    const error = document.getElementById("env-error");
+    new MutationObserver(() => {
+      if (!error.hidden) { document.body.dataset.drawnOver = "error"; }
+      else if (title.textContent.includes("2 Projects")) { document.body.dataset.savedSeen = "yes"; }
+      else if (document.body.dataset.savedSeen === "yes") { document.body.dataset.drawnOver = title.textContent; }
+    }).observe(document.getElementById("env-split"), { childList: true, characterData: true, subtree: true, attributes: true });
+  }""")
+  # A read of the list asked now, before the PUT, held until the save is drawn.
+  held = stand.hold_once("GET", ENV)
+  stand.reads.refusing = stale == "refused"
+  asked = len(stand.got(ENV))
+  page.locator("#env-refresh").dispatch_event("click")
+  expect(page.locator("#env-refresh")).to_have_attribute("aria-busy", "true")
+  sheet = edit_sheet(page, "checkout-dev")
+  sheet.locator(".env-srv-foot [data-act='change']").click()
+  chooser = many_panel(page)
+  chooser.locator(f'.nk-pick-choose[data-id="{PAY}"]').click()
+  chooser.locator(".nk-picker-done").click()
+  expect(sheet.locator(".env-srv-card .env-srv-title")).to_have_text("2 Projects")
+  sheet.locator('[data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("environments/checkout-dev configured")
+  # At once, while the read from before is still held: the saved object, its two Projects.
+  expect(title).to_have_text("Serves · 2 Projects", timeout=1500)
+  # The deployers of both, read again for the saved object, never only the one it had.
+  expect(tags).to_have_text(["Deploys", "Deploys"])
+  # The held read answers the object before the edit: dropped, and the list read again, which answers the saved one.
+  held.set()
+  org.until(page, f"() => document.getElementById('env-refresh').getAttribute('aria-busy') === 'false'")
+  expect(title).to_have_text("Serves · 2 Projects")
+  assert len(stand.got(ENV)) >= asked + 2
+  expect(page.locator("body")).not_to_have_attribute("data-drawn-over", re.compile("."))

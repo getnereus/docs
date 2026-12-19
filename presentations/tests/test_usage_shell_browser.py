@@ -281,7 +281,10 @@ def test_a_dated_day_off_changes_its_reason_and_its_delete_asks_first(usage_shel
   screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
   dialog = screen.locator(".nk-dialog")
   expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete Fri 25 Dec?")
-  expect(dialog).to_contain_text("nereus usage dayoff delete 2026-12-25")
+  dialog.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus usage dayoff delete 2026-12-25")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   dialog.locator('[data-act="cancel"]').click()
   expect(dialog).to_have_count(0)
   assert len(page.stand.writes) == 1

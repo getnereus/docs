@@ -64,7 +64,10 @@ def test_delete_asks_then_deletes_and_says_so(screen):
   page.locator(f"{DECKS} .nk-menu .nk-menu-item", has_text="Delete").click()
   dialog = page.locator(f"{DECKS} .nk-dialog")
   expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete idp-direction?")
-  expect(dialog.locator(".nk-term")).to_contain_text("nereus presentations presentation delete idp-direction")
+  dialog.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus presentations presentation delete idp-direction")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   assert ("DELETE", "/v1/presentations/presentations/idp-direction") not in stand.calls
   dialog.locator("[data-act=ok]").click()
   expect(page.locator(f"{DECKS} .nk-snack .nk-snack-text")).to_have_text("idp-direction deleted.")
@@ -94,7 +97,10 @@ def test_end_session_asks_then_deletes_the_session(screen):
   page.locator(f"{SESSIONS} .nk-menu .nk-menu-item", has_text="End session").click()
   dialog = page.locator(f"{SESSIONS} .nk-dialog")
   expect(dialog.locator(".nk-dialog-title")).to_have_text("End platform-day?")
-  expect(dialog.locator(".nk-term")).to_contain_text("nereus presentations session delete platform-day")
+  dialog.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus presentations session delete platform-day")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   dialog.locator(".cancel").click()
   assert ("DELETE", "/v1/presentations/sessions/platform-day") not in stand.calls
   page.locator(f"{SESSIONS} [data-role=session-more]").click()

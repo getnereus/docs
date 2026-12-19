@@ -266,6 +266,9 @@ export function confirmOf(spec) {
     button: capital(verb),
     typeName: spec.typeName ? name : "",
     typeLabel: spec.typeName ? `Type ${name} to confirm` : "",
+    // What the dialog draws: a delete by default (#3527); "primary" is the filled button with no tone.
+    icon: typeof spec.icon === "string" && spec.icon ? spec.icon : "delete",
+    tone: spec.tone === "primary" ? "primary" : "error",
   };
 }
 
@@ -700,14 +703,16 @@ function actionButton(doc, label, act, variant, tone) {
   return button;
 }
 
-// The delete confirmation (.nk-dialog): an icon, "Delete <name>?", what goes with it, the command it runs, and Cancel
-// beside a red button that repeats the verb. Cancel holds the focus first, so Enter never deletes by accident. Resolves
-// true when confirmed, false otherwise.
+// The confirmation (.nk-dialog): an icon, "Delete <name>?", what goes with it, the command behind a button, and Cancel
+// beside a button that repeats the verb. By default a delete: the trash icon and a red button (spec.icon and spec.tone
+// "primary" draw another icon and the filled primary button, #3527). Cancel holds the focus first, so Enter never
+// confirms by accident. Resolves true when confirmed, false otherwise.
 export function confirm(anchor, spec) {
   const said = confirmOf(spec);
   const doc = anchor.ownerDocument;
   return modal(anchor, (box, close) => {
     box.className = "nk-dialog";
+    box.dataset.tone = said.tone;
     box.setAttribute("role", "alertdialog");
     const title = doc.createElement("h2");
     title.className = "nk-dialog-title";
@@ -716,7 +721,7 @@ export function confirm(anchor, spec) {
     box.setAttribute("aria-labelledby", title.id);
     const mark = doc.createElement("span");
     mark.className = "nk-dialog-icon";
-    mark.append(icon(doc, "delete"));
+    mark.append(icon(doc, said.icon));
     box.append(mark, title);
     for (const line of said.lines) {
       const p = doc.createElement("p");
@@ -725,7 +730,7 @@ export function confirm(anchor, spec) {
       box.append(p);
     }
     if (said.command) {
-      box.append(terminal(doc, said.command));
+      box.append(commandButton(doc, said.command));
     }
     // The name to type: the button sleeps until it is exact, and Enter in the field confirms then.
     let typed = null;
@@ -741,7 +746,7 @@ export function confirm(anchor, spec) {
     actions.className = "nk-dialog-actions";
     const cancel = actionButton(doc, "Cancel", "cancel", "text");
     cancel.className = "nk-button cancel";
-    const ok = actionButton(doc, said.button, "ok", "filled", "error");
+    const ok = actionButton(doc, said.button, "ok", "filled", said.tone === "primary" ? undefined : "error");
     actions.append(cancel, ok);
     box.append(actions);
     cancel.addEventListener("click", () => close(false));

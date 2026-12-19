@@ -3284,6 +3284,14 @@ function environmentsScreen(session, icons, home, envs, split) {
       const now = await ask(envPath(name));
       const answer = await sent("PUT", envPath(name), { spec: edited((now && now.object && now.object.spec) || spec) });
       snack(here(), `environments/${name} ${answer.result || "configured"}`);
+      // The saved object, drawn at once from the answer (#3538, rule RL4), its deployers read again for the Projects it
+      // serves now, then the list read again.
+      if (answer.object && answer.object.metadata) {
+        state.environments = envs.savedInto(state.environments, answer.object);
+        state.checked = new Date();
+        state.deployersFor = null;
+        draw();
+      }
       reloaded();
     } catch (failure) {
       snack(here(), failure.message);
@@ -4506,16 +4514,23 @@ function environmentsScreen(session, icons, home, envs, split) {
     draw();
     try {
       const [environments, workloads] = await Promise.all([ask("/v1/environment/environments"), ask("/v1/environment/workloads")]);
-      state.environments = Array.isArray(environments.items) ? environments.items : [];
-      state.workloads = Array.isArray(workloads.items) ? workloads.items : [];
-      state.error = null;
-      state.missing = false;
-      state.ended = false;
-      state.checked = new Date();
+      // An answer asked before a write of this screen may predate it: dropped, never drawn over the object the write
+      // answered (#3538); the list is read again below. The first answer is always kept: there is nothing to keep yet.
+      if (!state.again || !state.environments) {
+        state.environments = Array.isArray(environments.items) ? environments.items : [];
+        state.workloads = Array.isArray(workloads.items) ? workloads.items : [];
+        state.error = null;
+        state.missing = false;
+        state.ended = false;
+        state.checked = new Date();
+      }
     } catch (error) {
-      state.error = String((error && error.message) || error);
-      state.missing = error && error.code === "ReefMissing";
-      state.ended = Boolean(error && error.code === SIGNIN_ENDED);
+      // A read from before a write that fails is dropped too: the read asked again decides (#3538).
+      if (!state.again || !state.environments) {
+        state.error = String((error && error.message) || error);
+        state.missing = error && error.code === "ReefMissing";
+        state.ended = Boolean(error && error.code === SIGNIN_ENDED);
+      }
     } finally {
       state.loading = false;
       // The signals are asked next: what is shown waits for them in place (#2946).
