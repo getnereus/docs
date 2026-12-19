@@ -216,3 +216,4 @@
 - [Publishing on ghcr.io](https://docs.getnereus.dev/agent/publish.md): make promote (#850, #1271) copies the seed images and the charts to ghcr.io/getnereus/nereus by digest.
 - [Journeys](https://docs.getnereus.dev/agent/journeys.md): The owner's working agreement of 2026-11-14: to cut the owner's load of deciding across several anchored sessions, each
 - [Autonomous brief](https://docs.getnereus.dev/agent/journeys/autonomous-brief.md): The common brief a coordinating session gives each subagent of an autonomous run (Journeys), taken from the night run of
+- [Subagent models](https://docs.getnereus.dev/agent/models.md): Which model and effort a subagent gets, by the size of its work (owner, 2026-12-19, from the triage of the phone review

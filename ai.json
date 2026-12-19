@@ -295,6 +295,11 @@
       "md": "agent/layout.md",
       "title": "Layout"
     },
+    "agent/models/": {
+      "goal": "Which model and effort a subagent gets, by the size of its work (owner, 2026-12-19, from the triage of the phone review",
+      "md": "agent/models.md",
+      "title": "Subagent models"
+    },
     "agent/owner/": {
       "goal": "",
       "md": "agent/owner.md",

@@ -29,3 +29,4 @@ One page per topic, read on demand. `CLAUDE.md` stays small and points here, so 
 - [The session prompt](session-prompt.md): rewritten with `/next save` before every `/clear`, loaded after it, STALE when not rewritten.
 - [The status bar](status-bar.md): each piece of the bar under the prompt, and what the forecast asks of the session.
 - [Publishing on ghcr.io](publish.md): `make promote`, and the click that makes a new package public.
+- [Subagent models](models.md): the model and effort a subagent gets by the size of its work, and the climb after a wrong result.
