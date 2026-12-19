@@ -113,4 +113,4 @@ The order comes from each Nereid's image label `core.getnereus.dev/requires` ([#
 
 ## The proof
 
-`make scene-idp` proves the profile ([#1261](https://github.com/getnereus/nereus/issues/1261)): on a throwaway k3d cluster, every Nereid `Ready`, the portal answering, an app built by `buildkit` and deployed answering, and nothing left behind. It runs only on the owner's word ([#1420](https://github.com/getnereus/nereus/issues/1420)).
+`make test-e2e-idp` proves the profile ([#1261](https://github.com/getnereus/nereus/issues/1261)): on a throwaway k3d cluster, every Nereid `Ready`, the portal answering, an app built by `buildkit` and deployed answering, and nothing left behind. It runs only on the owner's word ([#1420](https://github.com/getnereus/nereus/issues/1420)).

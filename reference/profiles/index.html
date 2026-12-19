@@ -8394,7 +8394,7 @@ content-length: 0
 <p><a href="../../specs/cli/core.html#profile-describe"><code>nereus profile describe internal-developer-platform</code></a> shows its ingress and each Nereid with its Reef, Mandate and who requires it, in order.</p>
 <p>The order comes from each Nereid's image label <code>core.getnereus.dev/requires</code> (<a href="https://github.com/getnereus/nereus/issues/1368">#1368</a>). With no registry answering, <code>describe</code> prints the order from the offline list <code>cli/src/nereus/requires.yaml</code>, and its last line says so.</p>
 <h2 id="the-proof">The proof<a class="headerlink" href="#the-proof" title="Permanent link">&para;</a></h2>
-<p><code>make scene-idp</code> proves the profile (<a href="https://github.com/getnereus/nereus/issues/1261">#1261</a>): on a throwaway k3d cluster, every Nereid <code>Ready</code>, the portal answering, an app built by <code>buildkit</code> and deployed answering, and nothing left behind. It runs only on the owner's word (<a href="https://github.com/getnereus/nereus/issues/1420">#1420</a>).</p>
+<p><code>make test-e2e-idp</code> proves the profile (<a href="https://github.com/getnereus/nereus/issues/1261">#1261</a>): on a throwaway k3d cluster, every Nereid <code>Ready</code>, the portal answering, an app built by <code>buildkit</code> and deployed answering, and nothing left behind. It runs only on the owner's word (<a href="https://github.com/getnereus/nereus/issues/1420">#1420</a>).</p>
 
 
 
