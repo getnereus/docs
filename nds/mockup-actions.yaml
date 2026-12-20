@@ -8,12 +8,15 @@
 mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
 actions:
   fab:Add member: {issue: 3411}
+  fab:Apply a file: {issue: 3200}
+  fab:Invite: {issue: 3416}
   fab:New Project: {issue: 3434}
   fab:New environment: {issue: 3296}
   fab:New organization: {issue: 3327}
   fab:New sub-project: {issue: 3434}
   fab:New team: {issue: 3417, uses: [nk-fab, actions.js sheet, context.js chooseOne]}
   fab:New user: {issue: 3419}
+  action:applyFile: {issue: 3200}
   action:bindDelete: {issue: 3418}
   action:copyLink: {issue: 3383}
   action:envDelete: {issue: 3154}
@@ -21,13 +24,17 @@ actions:
   action:newBinding: {issue: 3418}
   action:newEnvFor: {issue: 3326}
   action:openEdit: {issue: 3154}
+  action:openOrg: {issue: 3430}
   action:openTeam: {issue: 3417, uses: [nk-button, actions.js sheet]}
   action:pickInvite: {issue: 3383}
+  action:refresh: {issue: 3510}
   action:removeMember: {issue: 2889}
   action:resend: {issue: 2892}
   action:revoke: {issue: 2892}
+  action:teamDelete: {issue: 3430}
   action:uProfile: {issue: 3419}
   action:unlead: {issue: 3293}
+  action:useProj: {issue: 3292}
   action:userDelete: {issue: 3419}
   action:userState: {issue: 3419}
   soon:Language: {issue: 789}

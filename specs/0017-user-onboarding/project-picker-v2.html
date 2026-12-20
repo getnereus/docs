@@ -31,7 +31,9 @@
 @media (min-width: 600px) { :root { --shell-bottom: 30px; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; overflow: hidden; }
+/* #3541: the browser's own pull-to-refresh is off, so a pull at the top of a list or an item that does not scroll
+   reaches only the screen's (the .scroll boxes hold their own overscroll, which a box with nothing to scroll may not). */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior-y: none; }
 body { background: var(--page); color: var(--text); font: 400 14px/20px var(--font); }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
 input { font: inherit; color: inherit; }
@@ -213,7 +215,6 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .sum { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 13px; }
 .sum b { color: var(--text); font-weight: 600; white-space: nowrap; }
 .sum span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 .find { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--muted); }
 .find:focus-within { border-color: var(--pri); }
 .find svg { width: 20px; height: 20px; }
@@ -263,10 +264,7 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .tile.sm svg { width: 18px; height: 18px; }
 .tile.round { border-radius: 50%; font: 600 13px/1 var(--font); }
 .tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: var(--sc); color: var(--on-sc); font: 600 11px/16px var(--font); vertical-align: 1px; }
-.st { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: 400 12px/16px var(--font); white-space: nowrap; }
-.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.st[data-tone="ok"] { color: var(--ok); } .st[data-tone="warn"] { color: var(--warn); } .st[data-tone="error"] { color: var(--err); }
-.r[aria-current="true"] .st { filter: saturate(1.2); }
+
 /* The tree of Projects: each row indented under its parent, with its twisty. */
 .r.tree { display: flex; align-items: center; gap: 8px; padding-left: calc(4px + var(--d, 0) * 16px); }
 .r-text { flex: 1; min-width: 0; display: grid; }
@@ -285,7 +283,7 @@ button.twisty[disabled] { opacity: .4; cursor: default; }
 .r.w > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r.w > .cell { color: var(--muted); font-size: 13px; }
 .r.w[aria-current="true"] > .cell { color: inherit; }
-.envc { --cols: 36px minmax(0, 1fr) minmax(0, 1.3fr) 96px 120px 32px; grid-template-columns: var(--cols); }
+.envc { --cols: 36px minmax(0, 1fr) minmax(0, 1.3fr) 96px 120px; grid-template-columns: var(--cols); }
 .teamc { --cols: 36px minmax(0, 1fr) 140px 110px; grid-template-columns: var(--cols); }
 .projc { --cols: minmax(0, 1fr) 104px 112px 72px; grid-template-columns: var(--cols); }
 .r.w.projc .pc { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: calc(var(--d, 0) * 16px); overflow: visible; }
@@ -355,14 +353,11 @@ button.dr:hover { background: var(--c1); }
 .mem.hl { background: var(--c1); }
 .gmenu.end { left: auto; right: 0; }
 .fact-link { color: var(--pri); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-.dot.warn { background: var(--warn); }
 .sum .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ia.sm { width: 32px; height: 32px; margin: -6px -6px -6px 0; }
 .chip small { color: var(--muted); font-size: 11px; }
 .chip[aria-pressed="true"] small { color: inherit; }
-.r.envr { grid-template-columns: 36px minmax(0, 1fr) auto auto; }
-.r.envr > .gby { grid-column: 4; grid-row: 1 / 3; }
-.r.envr > .r-meta { grid-column: 2 / 4; }
+
 .r.w > .gby { justify-self: end; }
 .r .gby .ia { width: 32px; height: 32px; color: inherit; }
 .item { container-type: inline-size; }
@@ -377,6 +372,55 @@ button.dr:hover { background: var(--c1); }
 .stat b { font: 600 22px/28px var(--font); white-space: nowrap; }
 .stat b em { font: 400 12px/16px var(--font); font-style: normal; color: var(--muted); }
 .stat i { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: linear-gradient(90deg, var(--ok) var(--p), var(--c3) var(--p)); }
+/* #3541: the Environments screens, redrawn to fit a phone. The state chip (the NDS state-chip, #3515): filled, so it never
+   reads as a button, one tone per state, the same in a row and in a header. */
+.stc { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--c2); color: var(--muted); font: 500 12px/16px var(--font); white-space: nowrap; }
+.stc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.stc[data-tone="ok"] { background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok); }
+.stc[data-tone="warn"] { background: color-mix(in srgb, var(--warn) 16%, var(--card)); color: var(--warn); }
+.stc[data-tone="error"] { background: color-mix(in srgb, var(--err) 14%, var(--card)); color: var(--err); }
+/* A short list: on one pane an Environment's row is 48 px, its second line only what it serves and when it expires. */
+.split.one .r.envr { gap: 0 10px; min-height: 48px; padding: 3px 8px; }
+.split.one .r.envr > .tile { width: 32px; height: 32px; }
+/* The refresh line (the NDS refresh-and-live, #3510): what the read is doing, the time of the last one that succeeded,
+   and the control that reads again. The list has one; the item has its own when the list is not beside it. */
+.live { display: flex; align-items: center; gap: 8px; flex: none; min-height: 36px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line); background: var(--card); color: var(--muted); font: 400 12px/16px var(--font); }
+.live > i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.live[data-state="manual"] > i, .live[data-state="updating"] > i { background: var(--muted); }
+.live[data-state="failed"] > i { background: var(--err); }
+.live[data-state="failed"] { color: var(--text); }
+.live > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.live .text-btn { min-height: 32px; font-size: 13px; }
+.live .ia[aria-busy="true"] svg { animation: spin .8s linear infinite; }
+.item > .live { background: var(--page); }
+@media (max-width: 599px) { .item > .live { padding-left: 12px; } }
+/* Pull-to-refresh on a phone: the mark follows the finger from the top of the list or the item, and turns once the pull
+   is long enough to read again on release. It calls the same function as the control. */
+.ptr { position: fixed; left: 50%; z-index: 7; display: grid; place-items: center; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); box-shadow: 0 2px 6px rgb(0 0 0 / 25%); color: var(--muted); opacity: 0; pointer-events: none; transition: opacity 120ms; }
+.ptr.on { opacity: 1; }
+.ptr.ready { color: var(--pri); }
+.ptr svg { width: 20px; height: 20px; }
+/* The chosen item's header (the NDS item-header, #3514): on a phone its close reads "‹ All Environments", the list it
+   returns to; beside a list the close says Close. */
+.ih-back { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin: -6px 0 2px -8px; padding: 0 12px 0 8px; border-radius: 20px; color: var(--pri); font: 600 14px/20px var(--font); }
+.ih-back:hover { background: var(--c1); }
+.ih-close { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 18px; color: var(--muted); font: 500 13px/18px var(--font); }
+.ih-close:hover { background: var(--c2); color: var(--text); }
+.ih-close svg { width: 20px; height: 20px; }
+/* A phone's detail: the four health numbers on one line, short labels; the long ones from a wider item. */
+.stat small .sm { display: none; }
+.split.one .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.split.one .stat { padding: 8px 8px 6px; }
+.split.one .stat b { font-size: 17px; line-height: 24px; }
+.split.one .stat b em, .split.one .stat small .lg { display: none; }
+.split.one .stat small .sm { display: inline; }
+.split.one .stat small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On one pane a card of the detail folds to its title and the names it holds, as the header's Details does. */
+.card.fold { padding: 2px 8px 2px 10px; }
+.card.fold .card-h { margin: 0; }
+.card.fold .facts-tog { flex: 1; min-width: 0; width: auto; }
+.card.fold .fold-b { padding: 0 6px 12px; }
+.env-main > .notice { margin: 0; }
 .w-empty { margin: 8px 0; padding: 20px 8px; color: var(--muted); text-align: center; font-size: 14px; }
 .kv { display: grid; gap: 10px; margin: 4px 0 0; }
 .kv div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
@@ -428,11 +472,25 @@ body.dragging { cursor: col-resize; user-select: none; }
   .notice { padding: 8px 12px; }
 }
 
-/* The FAB (kit.css .nk-fab): the screen's one creating action, at the corner above the status bar; folded to its plus
-   while an item takes a phone's screen. */
-.fab { position: fixed; right: 16px; bottom: calc(24px + var(--shell-bottom)); z-index: 6; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--pc); color: var(--on-pc); font: 600 15px/20px var(--font); box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
-.fab.folded { width: 56px; padding: 0; justify-content: center; }
-.fab.folded span { display: none; }
+/* The NDS fab (#3509, owner 2026-12-19), on every list: closed, always the round plus with no label. One action acts at
+   once, its name in its aria-label; with several the plus turns into a close and each choice rises as a small labelled
+   button; the close, Escape or a tap outside shuts it. */
+.fab { position: fixed; right: 16px; bottom: calc(24px + var(--shell-bottom)); z-index: 6; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--pc); color: var(--on-pc); box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
+.dial { position: fixed; right: 16px; bottom: calc(24px + var(--shell-bottom)); z-index: 7; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; }
+.dial > * { pointer-events: auto; }
+.dial .fab { position: static; }
+.dial.open .fab { background: var(--ink); color: var(--on-ink); }
+.dial.open .fab svg { transform: rotate(45deg); }
+.dial.open.moving .fab svg { animation: dial-turn 200ms cubic-bezier(.2, 0, 0, 1); }
+.dial.moving:not(.open) .fab svg { animation: dial-turn 200ms cubic-bezier(.2, 0, 0, 1) reverse; }
+.dial-list { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-right: 4px; }
+.dial-c { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--pc); color: var(--on-pc); font: 600 14px/20px var(--font); white-space: nowrap; box-shadow: 0 2px 6px rgb(0 0 0 / 30%); }
+.dial.moving .dial-c { animation: dial-in 180ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 40ms); }
+.dial-scrim { position: fixed; inset: 0; z-index: 6; background: color-mix(in srgb, var(--page) 72%, transparent); }
+@keyframes dial-turn { from { transform: rotate(0deg); } to { transform: rotate(45deg); } }
+@keyframes dial-in { from { transform: translateY(12px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 599px) { .dial { bottom: calc(16px + var(--shell-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .dial .fab svg, .dial .dial-c, .live .ia svg { animation: none !important; } }
 @media (max-width: 599px) { .fab { right: 16px; bottom: calc(16px + var(--shell-bottom)); } }
 .snack { position: fixed; left: 16px; right: 16px; bottom: calc(88px + var(--shell-bottom)); z-index: 30; padding: 14px 16px; border-radius: 8px; background: var(--text); color: var(--page); font-size: 14px; }
 @media (min-width: 600px) { .snack { left: 116px; right: auto; bottom: calc(20px + var(--shell-bottom)); max-width: 560px; } }
@@ -875,6 +933,8 @@ body.dragging { cursor: col-resize; user-select: none; }
 .swp-acts button { display: grid; place-items: center; align-content: center; flex: none; gap: 2px; width: 76px; background: var(--sc); color: var(--on-sc); font-size: 12px; font-weight: 600; }
 .swp-acts button.del { background: var(--err); color: var(--card); }
 .swp-acts svg { width: 20px; height: 20px; }
+/* #3541: a label of two words breaks in two lines, a little smaller, inside the action's 76 px. */
+.swp-acts button.long span { max-width: 74px; font-size: 11px; line-height: 13px; text-align: center; }
 .swp > .gmenu { right: 8px; top: calc(100% - 8px); }
 .swp > .gmenu button.del { color: var(--err); }
 @media (min-width: 600px) {
@@ -956,7 +1016,9 @@ const ENVS = [
   { name: "triton-load", owner: ["triton"], phase: "Going up", expires: "4h", mandate: "vcluster" },
   { name: "presentations-demo", owner: ["presentations"], phase: "Ready", expires: "1d", mandate: "vcluster" },
   { name: "kit-preview", owner: ["kit"], phase: "Needs attention", expires: "2h", mandate: "vcluster" },
-  { name: "website-pr-7", owner: ["website"], phase: "Ready", expires: "5h", mandate: "vcluster" }
+  { name: "website-pr-7", owner: ["website"], phase: "Ready", expires: "5h", mandate: "vcluster" },
+  // #3541, #3532: one that already expired. Its times are said as the past: how long ago, and the local date and time.
+  { name: "portal-pr-31", owner: ["portal"], phase: "Expired", expires: "0h", ago: "2 days", at: "Dec 17, 07:00 PM", mandate: "vcluster" }
 ];
 // What the portal's Environment screen reads from the cluster: made up, the same on every load.
 const RUN = {
@@ -967,7 +1029,8 @@ const RUN = {
   "triton-load": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [0, 1], pods: 3, cpu: 0, mem: 0, work: [] },
   "presentations-demo": { k8s: "1.36.2", newest: "1.37.3", until: "2027-06", nodes: [1, 1], pods: 0, cpu: 6, mem: 9, work: ["presentations"] },
   "kit-preview": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [1, 2], pods: 2, cpu: 71, mem: 83, work: ["kit", "storybook"] },
-  "website-pr-7": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [1, 1], pods: 0, cpu: 2, mem: 3, work: [] }
+  "website-pr-7": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [1, 1], pods: 0, cpu: 2, mem: 3, work: [] },
+  "portal-pr-31": { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [0, 1], pods: 0, cpu: 0, mem: 0, work: ["portal", "storybook"] }
 };
 const runOf = (e) => RUN[e.name] || { k8s: "1.37.3", newest: "1.37.3", until: "2027-10", nodes: [0, 1], pods: 1, cpu: 0, mem: 0, work: [] };
 const ownerWords = (e) => `project/${e.owner[0]}${e.owner.length > 1 ? ` +${e.owner.length - 1}` : ""}`;
@@ -1003,6 +1066,8 @@ const itile = (icon, size) => `<span class="tile${size ? " " + size : ""}" aria-
 // A Project's Environments are those that list it by name; one that serves its parent does not serve it.
 const byText = (a, b) => a.localeCompare(b, "en");
 const envsOf = (n) => ENVS.filter((e) => e.owner && e.owner.includes(n)).sort((a, b) => byText(a.name, b.name));
+// #3541: a count of Environments is of the live ones, as the list's Live chip; an expired one is behind Expired.
+const liveEnvsOf = (n) => envsOf(n).filter((e) => !gone(e));
 const teamsOf = (n) => TEAMS.filter((t) => t.project === n);
 // The Users of the instance (made up, e-mails on example.com): every member of a team, and a few in no team yet. A User
 // is created by an instance administrator (nereus user create), out of these screens.
@@ -1018,8 +1083,11 @@ function admins() {
 const viaWords = (via) => "via team " + via.join(", ");
 const TONE = { Ready: "ok", "Going up": "neutral", "Needs attention": "warn" };
 const shortPhase = (x) => (x === "Needs attention" ? "Attention" : x);
-const state = (e) => `<span class="st" data-tone="${TONE[e.phase]}" title="${e.phase}">${shortPhase(e.phase)}</span>`;
-const expWords = (x) => (x === "Never" ? "never expires" : "expires in " + x);
+// #3541: an Environment's state is one chip (the NDS state-chip, #3515), said once: beside the name in a row and in a
+// header, never again as a fact or a card's title (#3521).
+const state = (e) => `<span class="stc" data-tone="${TONE[e.phase] || "quiet"}" title="${e.phase}">${shortPhase(e.phase)}</span>`;
+const gone = (e) => e.phase === "Expired";
+const expWords = (e) => (gone(e) ? `ended ${e.ago} ago` : e.expires === "Never" ? "never expires" : "expires in " + e.expires);
 
 // The window's widths, as the portal's: from 600 px the menu is a rail at the side, from 1200 px pinned open or folded
 // (the person's choice, kept on the device); the Split shows two panes when its own width reaches 748 px.
@@ -1117,7 +1185,7 @@ document.addEventListener("dblclick", (e) => { if (e.target.closest(".edge")) { 
 // Grouping a list is the person's choice, one per list, kept on this device; None by default: one flat list. Each row
 // shows once: an Environment that serves one Project under that Project, one that serves more in Several Projects, last.
 const SEVERAL = "Several Projects";
-const expiryBand = (x) => (x === "Never" ? "Never" : /h$/.test(x) ? "Within a day" : "A day or more");
+const expiryBand = (x) => (x === "0h" ? "Expired" : x === "Never" ? "Never" : /h$/.test(x) ? "Within a day" : "A day or more");
 const GROUPS = {
   envs: [["project", "Project", (e) => [e.owner && e.owner.length === 1 ? pathOf(byName(e.owner[0])).join(" › ") : SEVERAL]],
     ["mandate", "Mandate", (e) => [e.mandate]], ["status", "Status", (e) => [e.phase]], ["expiry", "Expiry", (e) => [expiryBand(e.expires)]]],
@@ -1140,14 +1208,14 @@ function groupChip(list) {
 // No lead) goes last in both directions; ties fall back to Name.
 const HOURS = { h: 1, d: 24 };
 const timeLeft = (x) => (x === "Never" ? null : Number.parseInt(x, 10) * HOURS[x.slice(-1)]);
-const SEVERITY = ["Needs attention", "Going up", "Ready"];
+const SEVERITY = ["Needs attention", "Going up", "Ready", "Expired"];
 const SORTS = {
   envs: [["name", "Name", (e) => e.name.toLowerCase()], ["serves", "Serves", (e) => (e.owner ? e.owner.length : T.length)],
     ["expires", "Expires", (e) => timeLeft(e.expires)], ["status", "Status", (e) => SEVERITY.indexOf(e.phase)]],
   teams: [["name", "Name", (t) => t.name.toLowerCase()], ["lead", "Lead", (t) => (t.lead ? t.lead.toLowerCase() : null)], ["members", "Members", (t) => t.members.length]],
   // The tree sorts each Project's children among themselves; the hierarchy stays.
   projs: [["name", "Name", (p) => p.name.toLowerCase()], ["subs", "Sub-projects", (p) => below(p.name).length],
-    ["envs", "Environments", (p) => envsOf(p.name).length], ["teams", "Teams", (p) => teamsOf(p.name).length]]
+    ["envs", "Environments", (p) => liveEnvsOf(p.name).length], ["teams", "Teams", (p) => teamsOf(p.name).length]]
 };
 SORTS.usersA = [["name", "Name", (u) => u.h], ["teams", "Teams", (u) => teamCount(u.h)], ["seen", "Last sign-in", (u) => u.seen], ["created", "Created", (u) => u.created]];
 const sortKey = (list) => `nereus.mockup.sort.${list}`;
@@ -1212,7 +1280,7 @@ const S = {
   psel: null, sel: null, popen: [], ptabWas: [], ptab: "envs", ssel: null, sq: "", tsel: null, asel: null, open: false, pstack: [], eopen: null,
   pq: "", eq: "", tq: "", aq: "", fold: new Set(), proj: "reefs", recent: ["reefs", "website", "portal"],
   panel: null, // {for: "context" | "field" | "multi", at, q, orgOpen}
-  form: null, snack: "", estat: "live", servesAll: new Set(),
+  form: null, snack: "", estat: "live", servesAll: new Set(), cards: new Set(), dial: false,
   paneOff: store.get(PANE_OFF) === "1", paneDot: false, wideItem: false,
   menu: store.get("nereus.mockup.menu") === "rail" ? "rail" : "pinned",
   headOpen: store.get(HEAD_OPEN) === null ? wide(SIDE) : store.get(HEAD_OPEN) === "1",
@@ -1279,7 +1347,7 @@ function tabsOf() {
   if (!x) return TABS[S.screen];
   if (x.k === "org") { const o = myOrgs().find((y) => y.name === x.n); return [["projects", `Projects · ${o.projects}`], ["teams", `Teams · ${o.teams}`], ["envs", `Environments · ${o.envs}`], ["admins", `Admin access · ${o.admins.length}`]]; }
   if (t) return [["members", `Members · ${t.members.length}`], ["invites", `Invitations · ${t.invites.length}`], ["access", `Access · ${t.access.length}`]];
-  return [["envs", `Environments · ${envsOf(p.name).length}`], ["teams", `Teams · ${TEAMS.filter((t) => t.project === p.name).length}`], ["subs", `Sub-projects · ${kids(p.name).length}`]];
+  return [["envs", `Environments · ${liveEnvsOf(p.name).length}`], ["teams", `Teams · ${TEAMS.filter((t) => t.project === p.name).length}`], ["subs", `Sub-projects · ${kids(p.name).length}`]];
 }
 function openedSub() {
   const x = topItem();
@@ -1292,12 +1360,15 @@ function topBar() {
   const title = S.search
     ? `<label class="sfield">${ic("search")}<input id="jump" type="search" data-f="jq" value="${esc(S.jq)}" placeholder="Search or jump to…" aria-label="Search or jump to" autocomplete="off"><button class="ia" data-act="searchClose" aria-label="Close the search" title="Close">${ic("close")}</button></label>`
     : topItem() ? `<button class="ia big" data-act="pback" aria-label="Back to ${S.popen.length > 1 ? S.popen[S.popen.length - 2].split(":")[1] : TITLES[S.screen]}" title="Back">${ic("back")}</button><div class="ttl-box"><h1 class="ttl">${topItem().n}</h1><span class="ttl-sub">${openedSub()}</span></div><span class="grow"></span><button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`
-    : `<h1 class="ttl">${TITLES[S.screen]}</h1><span class="grow"></span>${TABS[S.screen] ? "" : paneTog() + headFold()}<button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`;
+    : `<h1 class="ttl">${TITLES[S.screen]}</h1><span class="grow"></span>${TABS[S.screen] ? "" : paneTog() + headTog()}<button class="ia big" data-act="search" aria-label="Search or jump to" title="Search or jump to (Ctrl K)">${ic("search")}</button>`;
   return `<header class="top">${path}<div class="top-title">${title}</div></header>`;
 }
 // The chevron that shows or folds the list head: at the end of the tabs row, or of the title's row on a screen with no
 // tabs. Down while the head is folded, up while it shows; a dot while a filter acts on a folded head.
 const filtering = () => Boolean(S[QF[view()]] || (view() === "envs" && S.estat !== "live") || (!topItem() && S.proj && !S.subs && ["envs", "teams"].includes(S.screen)));
+// #3541: the search and the filters belong to the list, so their toggle is not drawn while an item takes a phone's
+// screen, on every screen: there it had nothing to open.
+const headTog = () => (!two() && itemOpen() ? "" : headFold());
 const headFold = () => `<button class="ia big hfold${!S.headOpen && filtering() ? " dot" : ""}" data-act="headFold" aria-expanded="${S.headOpen}" aria-label="${S.headOpen ? "Hide the search and the filters" : "Show the search and the filters"}" title="${S.headOpen ? "Hide the search and the filters" : "Show the search and the filters"}">${ic("expand")}</button>`;
 // Folding moves the head in place, without a render, so it can animate; it clips while it moves (see .lst-head.still).
 function foldHead() {
@@ -1346,7 +1417,7 @@ const scopePath = () => (S.proj ? pathOf(here()).join(" › ") : "getnereus");
 function tabsRow() {
   const tabs = tabsOf();
   if (!tabs) return "";
-  return `<nav class="ptabs" aria-label="${topItem() ? topItem().n : TITLES[S.screen]}"><div class="ptabs-scroll" role="tablist">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="tab" data-id="${id}" aria-selected="${view() === id}">${l}</button>`).join("")}</div>${paneTog()}${headFold()}</nav>`;
+  return `<nav class="ptabs" aria-label="${topItem() ? topItem().n : TITLES[S.screen]}"><div class="ptabs-scroll" role="tablist">${tabs.map(([id, l]) => `<button class="ptab" role="tab" data-act="tab" data-id="${id}" aria-selected="${view() === id}">${l}</button>`).join("")}</div>${paneTog()}${headTog()}</nav>`;
 }
 // Review item 15: the chosen tab is brought into view on open and on every change; an edge fades where more tabs hide.
 function tabsFit() {
@@ -1365,8 +1436,45 @@ function statusBar() {
   const dark = document.documentElement.dataset.theme === "dark";
   return `<footer class="sbar"><span class="grow"></span><button data-act="panel" data-id="context" title="Organization">getnereus</button><button data-act="soon" data-id="Language" title="Language">English</button><button data-act="theme" title="Switch the theme">${dark ? "Dark theme" : "Light theme"}</button></footer>`;
 }
-// The screen's one creating action; folded to its plus while an item takes a phone's or a tablet's screen.
-const fab = (act, label, id) => `<button class="fab${!two() && itemOpen() ? " folded" : ""}" data-act="${act}"${id ? ` data-id="${id}"` : ""} title="${label}" aria-label="${label}">${ic("add")}<span>${label}</span></button>`;
+// #3541, the NDS fab (#3509, owner 2026-12-19), on every list: each creating action of a screen is named here, and
+// plus() draws them. One is the round plus that acts at once, its name in its aria-label; several are the speed dial:
+// a tap turns the plus into a close and shows the choices, each a small labelled button; the close, Escape or a tap
+// outside shuts it. With an item chosen the dial holds what is created inside it, then the list's own.
+const fab = (act, label, id, mode) => ({ act, label, id, mode });
+const inItem = (x) => Boolean(x) && (two() || itemOpen());
+let dialMove = false;
+function plus(...list) {
+  const all = list.filter(Boolean), attrs = (f) => `data-act="${f.act}"${f.id ? ` data-id="${f.id}"` : ""}${f.mode ? ` data-mode="${f.mode}"` : ""}`;
+  if (!all.length) return "";
+  if (all.length === 1) return `<button class="fab" ${attrs(all[0])} title="${all[0].label}" aria-label="${all[0].label}">${ic("add")}</button>`;
+  const choices = all.map((f, i) => `<button class="dial-c" role="menuitem" style="--i:${all.length - 1 - i}" ${attrs(f)}>${f.label}</button>`).join("");
+  const words = S.dial ? "Close" : "Create";
+  return `${S.dial ? '<div class="dial-scrim"></div>' : ""}<div class="dial${S.dial ? " open" : ""}${dialMove ? " moving" : ""}">${S.dial ? `<div class="dial-list" role="menu" aria-label="Create">${choices}</div>` : ""}<button class="fab" data-act="dial" aria-haspopup="menu" aria-expanded="${S.dial}" aria-label="${words}" title="${words}">${ic("add")}</button></div>`;
+}
+// The refresh line (the NDS refresh-and-live, #3510): "Live" only while a poll runs, with its rhythm and the time of the
+// last read that succeeded; "Updated" with no poll; "Updating…" while the control spins, the list still readable; a
+// read that fails says so, with Retry. The strip's "Next one fails" makes the next read fail. A read keeps its own
+// handle (busy, release), apart from a request's, so neither ends or holds the other.
+const LIVE = { state: "live", at: "05:37 PM", busy: false, release: null };
+function liveLine(poll) {
+  const s = LIVE.state, bad = s === "failed", busy = s === "updating";
+  const words = busy ? "Updating…" : bad ? `Could not update · last read ${LIVE.at}` : poll ? `Live, every 30 s · updated ${LIVE.at}` : `Updated ${LIVE.at}`;
+  const btn = iconAct("refresh", view(), "refresh", "Refresh");
+  return `<div class="live" data-state="${s === "live" && !poll ? "manual" : s}" role="status"><i></i><span>${words}</span>${bad ? '<button class="text-btn" data-act="refresh">Retry</button>' : ""}${busy ? btn.replace('class="ia"', 'class="ia" aria-busy="true"') : btn}</div>`;
+}
+// One function reads again, for the control and for the pull on a phone. It never blocks: the screen stays as it is.
+function refresh() {
+  if (LIVE.busy) return;
+  LIVE.busy = true; LIVE.state = "updating";
+  const end = () => {
+    LIVE.release = null; LIVE.busy = false;
+    if (MOCK.fail) { MOCK.fail = false; LIVE.state = "failed"; }
+    else { LIVE.state = "live"; LIVE.at = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }); }
+    render();
+  };
+  if (MOCK.speed === "hold") LIVE.release = end; else setTimeout(end, MOCK.speed === "slow" ? 4000 : 1000);
+  render();
+}
 
 // The Split: the list (its head fixed, its rows scrolling) and the item (its header fixed, its body scrolling). One pane
 // shows either; two show both, with the edge between them.
@@ -1381,26 +1489,31 @@ const marks = () => two() || S.open;
 const itemOpen = () => (view() === "projects" ? S.pstack.length > 0 : S.open);
 // The list head: the search and its buttons (#3312: no status line); folded or open as S.headOpen says.
 const headState = () => (S.headOpen ? " still" : " shut");
-const listHead = (sum, f, ph, chips) => `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><label class="find">${ic("search")}<input type="search" data-f="${f}" value="${esc(S[f])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
+const listHead = (f, ph, chips) => `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><label class="find">${ic("search")}<input type="search" data-f="${f}" value="${esc(S[f])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
 // The item's header: a back arrow on one pane; the tile, the title with its state, a line; the item's own actions, then
 // whole width and close beside a list (the details toggle lives in the tabs row); then its facts.
-function itemHead({ tile, title, after, line, acts, facts }) {
-  const lead = two() ? "" : `<button class="ia" data-act="iclose" aria-label="Back to the list" title="Back">${ic("back")}</button>`;
-  const std = two() ? `<div class="ih-std"><button class="ia" data-act="widen" aria-pressed="${S.wideItem}" aria-label="${S.wideItem ? "Show the list" : "Whole width"}" title="${S.wideItem ? "Show the list" : "Whole width"}">${ic(S.wideItem ? "fullscreen_exit" : "fullscreen")}</button><button class="ia" data-act="iclose" aria-label="Close" title="Close">${ic("close")}</button></div>` : "";
+function itemHead({ tile, title, after, line, acts, facts, back }) {
+  // #3541, the NDS item-header (#3514, owner 2026-12-19): with back, a phone's close is a link that names the list it
+  // returns to ("‹ All Environments"), over the title; beside a list the close says Close. An item opened from
+  // elsewhere has the link alone, on any width: it returns there, and a Close beside it would do the same.
+  const link = back && (!two() || S.eopen) ? `<button class="ih-back" data-act="iclose">‹ ${back}</button>` : "";
+  const lead = two() || back ? "" : `<button class="ia" data-act="iclose" aria-label="Back to the list" title="Back">${ic("back")}</button>`;
+  const close = back ? `<button class="ih-close" data-act="iclose" title="Close: nothing chosen">${ic("close")}<span>Close</span></button>` : `<button class="ia" data-act="iclose" aria-label="Close" title="Close">${ic("close")}</button>`;
+  const std = two() ? `<div class="ih-std"><button class="ia" data-act="widen" aria-pressed="${S.wideItem}" aria-label="${S.wideItem ? "Show the list" : "Whole width"}" title="${S.wideItem ? "Show the list" : "Whole width"}">${ic(S.wideItem ? "fullscreen_exit" : "fullscreen")}</button>${back && S.eopen ? "" : close}</div>` : "";
   const one = !two(), list = facts && facts.length ? `<dl class="facts" id="ih-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : "";
   // Review item 4: on one pane the facts fold behind a toggle the screen remembers, and a compact bar (back, the name)
   // stays at the top once the header has scrolled away.
   const dl = !list ? `<div style="height:14px"></div>` : !one ? list
     : `<button class="facts-tog" data-act="factsTog" aria-expanded="${S.factsOpen}" aria-controls="ih-facts" title="${S.factsOpen ? "Hide the details" : "Show the details"}">${ic("expand")}<b>Details</b><small>${S.factsOpen ? "" : facts.map(([k]) => k).join(" · ")}</small></button>${S.factsOpen ? list : ""}`;
-  const bar = one ? `<div class="ih-bar"><div><button class="ia big" data-act="iclose" aria-label="Back to the list" title="Back">${ic("back")}</button><b>${title}</b>${after || ""}</div></div>` : "";
+  const bar = one ? `<div class="ih-bar"><div><button class="ia big" data-act="iclose" aria-label="${back || "Back to the list"}" title="${back || "Back"}">${ic("back")}</button><b>${title}</b>${after || ""}</div></div>` : "";
   // v2 (#3396): the item's own actions are one group; a narrow header (.stack, by its own width) puts it under the text.
-  return bar + `<header class="ih"><div class="ih-top">${lead}${tile}<div class="ih-titles"><h2 class="ih-title"><span>${title}</span>${after || ""}</h2><p class="ih-line">${line}</p></div>${acts ? `<div class="ih-acts" role="group" aria-label="Actions">${acts}</div>` : ""}${std}</div>${dl}</header>`;
+  return bar + `<header class="ih">${link}<div class="ih-top">${lead}${tile}<div class="ih-titles"><h2 class="ih-title"><span>${title}</span>${after || ""}</h2><p class="ih-line">${line}</p></div>${acts ? `<div class="ih-acts" role="group" aria-label="Actions">${acts}</div>` : ""}${std}</div>${dl}</header>`;
 }
 const iconAct = (act, id, icon, label) => `<button class="ia" data-act="${act}" data-id="${id}" aria-label="${label}" title="${label}">${ic(icon)}</button>`;
 const nothing = (what, icon) => `<div class="nothing">${ic(icon)}<b>Nothing chosen</b><span>Choose ${what} in the list to see it here.</span></div>`;
 
 // Environments: the ones that name the active Project (all without one).
-const STATUS_CHIPS = [["live", "Live", () => true], ["attention", "Attention", (e) => e.phase === "Needs attention"], ["ready", "Ready", (e) => e.phase === "Ready"], ["expired", "Expired", () => false]];
+const STATUS_CHIPS = [["live", "Live", (e) => !gone(e)], ["attention", "Attention", (e) => e.phase === "Needs attention"], ["ready", "Ready", (e) => e.phase === "Ready"], ["expired", "Expired", gone]];
 function envsScreen() {
   const q = S.eq.trim().toLowerCase();
   const all = ENVS.filter((e) => e.owner && e.owner.some(inScope)).sort(sorter("envs"));
@@ -1408,26 +1521,35 @@ function envsScreen() {
   const shown = all.filter((e) => by(e) && (!q || e.name.includes(q)));
   const chosen = S.sel === false ? null : ENVS.find((e) => e.name === S.sel && all.includes(e)) || shown[0] || all[0];
   const w = listWide();
-  const menu = (e) => kebab(e.name, [["openEdit", "Edit"], ["envDelete", "Delete"]]);
+  // #3541 (owner, 2026-12-19): a row's actions are behind a swipe, a long press or, from 600 px, the pointer over it, as
+  // on every list. An expired Environment is no longer edited: Delete alone.
+  const acts = (e) => (gone(e) ? [["envDelete", e.name, "delete", "Delete", true]] : [["openEdit", e.name, "edit", "Edit"], ["envDelete", e.name, "delete", "Delete", true]]);
+  const until = (e) => (gone(e) ? `${e.ago} ago` : e.expires === "Never" ? "Never" : "in " + e.expires);
   const attrs = (e) => `tabindex="0" role="button" data-act="pickEnv" data-id="${e.name}" aria-current="${e === chosen && marks()}"`;
-  const row = (e) => { const r = runOf(e); return w
-    ? `<div class="r w envc" ${attrs(e)}>${itile("cloud")}<span class="r-name">${e.name}</span><span class="cell" title="${e.owner.join(", ")}">${servesWords(e)}</span><span class="cell">${e.expires === "Never" ? "Never" : "in " + e.expires}</span><span>${state(e)}</span>${menu(e)}</div>`
-    : `<div class="r envr" ${attrs(e)}>${itile("cloud")}<span class="r-name">${e.name}</span>${state(e)}${menu(e)}<span class="r-meta">${ownerWords(e)} · ${plural(r.work.length, "workload")} · nodes ${r.nodes.join("/")} · ${e.mandate} · ${expWords(e.expires)}${e.owner.length > 1 ? " · " + plural(e.owner.length, "Project") : ""}</span></div>`; };
-  const att = all.filter((e) => e.phase === "Needs attention").length, ready = all.filter((e) => e.phase === "Ready").length;
-  const words = `${ready} ready${att ? ` · ${att} needs attention` : ""} · ${S.proj ? "that name " + scopePath() : "of getnereus"} · checked 05:37 PM`;
-  const sum = `<span class="dot${att ? " warn" : ""}"></span><b>${att ? "Attention" : "All good"}</b><span class="grow" title="${esc(words)}">${words}</span>`;
+  const row = (e) => swipeRow(e.name, acts(e), w
+    ? `<div class="r w envc" ${attrs(e)}>${itile("cloud")}<span class="r-name">${e.name}</span><span class="cell" title="${e.owner.join(", ")}">${servesWords(e)}</span><span class="cell">${until(e)}</span><span>${state(e)}</span></div>`
+    // #3541: a short row. Its second line says only what it serves and when it expires; the rest is in its detail.
+    : `<div class="r envr" ${attrs(e)}>${itile("cloud")}<span class="r-name">${e.name}</span>${state(e)}<span class="r-meta">${ownerWords(e)} · ${expWords(e)}</span></div>`);
   const chips = STATUS_CHIPS.map(([k, l, f]) => `<button class="chip" data-act="estat" data-id="${k}" aria-pressed="${S.estat === k}"><span>${l}</span><small>${all.filter(f).length}</small></button>`).join("");
-  const head = listHead(sum, "eq", "Filter environments", subsChip() + chips + groupChip("envs") + sortChip("envs"));
-  const cols = w ? `<div class="cols envc" role="row"><span></span>${colHead("envs", "name")}${colHead("envs", "serves")}${colHead("envs", "expires")}${colHead("envs", "status")}<span></span></div>` : "";
+  const head = liveLine(true) + listHead("eq", "Filter environments", subsChip() + chips + groupChip("envs") + sortChip("envs"));
+  const cols = w ? `<div class="cols envc" role="row"><span></span>${colHead("envs", "name")}${colHead("envs", "serves")}${colHead("envs", "expires")}${colHead("envs", "status")}</div>` : "";
   const groups = grouping("envs", shown);
   let rows = !shown.length ? `<p class="none">${q ? `No Environment matches “${esc(S.eq)}”` : all.length ? `No ${S.estat === "expired" ? "expired" : S.estat === "attention" ? "Environment needs attention" : "Environment here"}` : "No Environment names this Project yet"}</p>`
     : !groups ? shown.map(row).join("") : groups.map(([v, list]) => `<h3 class="gt">${v} · ${list.length}</h3>` + list.map(row).join("")).join("");
-  return split(head, rows, envItem(chosen), cols) + fab("newEnv", "New environment");
+  // The Environments screen creates two things, so its plus opens the dial; an opened Project's or Organization's tab
+  // creates one, so its plus acts at once. Nothing is created inside an Environment.
+  return split(head, rows, envItem(chosen), cols) + plus(fab("newEnv", "New environment"), topItem() ? null : fab("applyFile", "Apply a file"));
 }
 const servesWords = (e) => (e.owner.length === 1 ? e.owner[0] : `${plural(e.owner.length, "Project")}`);
-const HEALTH = { Ready: "Environment healthy", "Going up": "Environment coming up", "Needs attention": "Environment needs attention" };
-const statTile = (label, value, pct) => `<div class="stat"><small>${label}</small><b>${value}${pct === undefined ? "" : "%<em> of capacity</em>"}</b>${pct === undefined ? "" : `<i style="--p:${pct}%"></i>`}</div>`;
-function servesCard(e) {
+const statTile = (label, short, value, pct) => `<div class="stat" title="${label}"><small><span class="lg">${label}</span><span class="sm">${short}</span></small><b>${value}${pct === undefined ? "" : "%<em> of capacity</em>"}</b>${pct === undefined ? "" : `<i style="--p:${pct}%"></i>`}</div>`;
+// #3541: on one pane a card of an Environment's detail folds to one line, its title and the names it holds, and opens
+// on a tap; the screen remembers which are open. Beside a list the cards stay open.
+function foldCard(id, title, names, body, extra) {
+  const open = S.cards.has(id);
+  return `<section class="card fold"><div class="card-h"><button class="facts-tog" data-act="cardFold" data-id="${id}" aria-expanded="${open}" title="${open ? "Hide" : "Show"} ${title}">${ic("expand")}<b>${title}</b><small>${open ? "" : names}</small></button>${open ? extra || "" : ""}</div>${open ? `<div class="fold-b">${body}</div>` : ""}</section>`;
+}
+// plain: the card of a summary, open and with no Edit.
+function servesCard(e, plain) {
   const FIRST = 5, n = e.owner.length, open = S.servesAll.has(e.name);
   const full = (x) => pathOf(byName(x)).join(" › ");
   const order = [...e.owner].sort((a, b) => byText(full(a), full(b)));
@@ -1437,7 +1559,10 @@ function servesCard(e) {
     return `<span class="svp two"><b>${x}</b><small class="svp-fit" data-segs="${segs(a.slice(0, -1))}">${a.length > 1 ? pathWords(a.slice(0, -1)) : "root Project"}</small></span>`; };
   const rows = `<div class="dl">${shown.map((x) => `<div class="dr sv" title="${full(x)}" aria-label="${full(x)}${x === S.proj ? ", active" : ""}">${ptile(byName(x), "sm")}${text(x)}${x === S.proj ? '<span class="tag">active</span>' : "<span></span>"}</div>`).join("")}</div>`;
   const more = n > FIRST ? `<button class="text-btn sv-more" data-act="servesAll" data-id="${e.name}">${open ? "Show fewer" : `Show all ${n}`}</button>` : "";
-  return `<section class="card"><div class="card-h"><h3 class="card-t">Serves · ${plural(n, "Project")}</h3><button class="text-btn" data-act="openEdit" data-id="${e.name}">Edit</button></div>${rows}${more}<p class="d-rule">Only the Projects it names: a sub-project is served only when it is named too.</p></section>`;
+  const title = `${gone(e) ? "Served" : "Serves"} · ${plural(n, "Project")}`, edit = plain || gone(e) ? "" : `<button class="text-btn" data-act="openEdit" data-id="${e.name}">Edit</button>`;
+  const body = rows + more + (gone(e) ? "" : `<p class="d-rule">Only the Projects it names: a sub-project is served only when it is named too.</p>`);
+  if (!two() && !plain) return foldCard("serves", title, order.join(", "), body, edit);
+  return `<section class="card"><div class="card-h"><h3 class="card-t">${title}</h3>${edit}</div>${body}</section>`;
 }
 // A path's segments as words: muted, the last bold when asked; "…" stands for the segments cut out of the middle.
 const pathWords = (a, lastBold) => a.map((x, i) => (i < a.length - 1 ? `<em>${x} › </em>` : lastBold ? `<b>${x}</b>` : `<em>${x}</em>`)).join("");
@@ -1464,21 +1589,46 @@ function fitPaths() {
   pathWatch = new ResizeObserver((list) => list.forEach((x) => fitPath(x.target)));
   els.forEach((el) => { fitPath(el); pathWatch.observe(el); });
 }
+// #3541 (owner, 2026-12-19, #3518): an Environment has one full detail, on the Environments screen. It is drawn to fit a
+// phone: the state once, as the chip beside the name; one set of facts, folded on a phone; the health on one line; the
+// workloads and the Projects it serves each folded to one line that opens on a tap. An expired one speaks of the past
+// (#3532): how long ago and the local date and time, no health, nothing that says it still runs.
 function envItem(e) {
   if (!e) return nothing("an Environment", "cloud");
-  const r = runOf(e), exp = e.expires === "Never" ? "Never" : "in " + e.expires;
+  if (topItem()) return envSummary(e);
+  const r = runOf(e), was = gone(e), exp = e.expires === "Never" ? "Never" : "in " + e.expires, one = !two();
+  const cmd = termIcon([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name);
+  // The header's actions in the NDS order (#3514): the outlined button, the command, the menu, then the close.
+  const acts = was ? cmd + kebab(`head:${e.name}`, [["envDelete", "Delete"]], e.name)
+    : `<button class="btn o" data-act="openEdit" data-id="${e.name}">Edit</button>` + cmd + kebab(`head:${e.name}`, [["openEdit", "Edit"], ["envDelete", "Delete"]], e.name);
   const head = itemHead({
-    tile: itile("cloud", "lg"), title: e.name, after: state(e), line: ownerWords(e),
-    acts: iconAct("openEdit", e.name, "edit", "Edit") + termIcon([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name) + kebab(`head:${e.name}`, [["openEdit", "Edit"], ["envDelete", "Delete"]], e.name),
-    facts: [["Nereid", e.mandate], ["Kubernetes", r.k8s], ["Nodes ready", r.nodes.join("/")], ["Workloads", r.work.length], ["Supported until", r.until], ["Expires", exp], ["Serves", plural(e.owner.length, "Project")]]
+    tile: itile("cloud", "lg"), title: e.name, after: state(e), line: ownerWords(e), acts, back: S.eopen ? S.eopen.words : "All Environments",
+    facts: was ? [["Ended", `${e.ago} ago`], ["Nereid", e.mandate], ["Kubernetes", r.k8s], ["Served", plural(e.owner.length, "Project")]]
+      : [["Expires", exp], ["Nereid", e.mandate], ["Kubernetes", r.k8s], ["Supported until", r.until], ["Serves", plural(e.owner.length, "Project")]]
   });
-  const notice = r.newest !== r.k8s ? `<div class="notice">↑ Kubernetes ${r.newest} available · ${r.k8s} supported until ${r.until}</div>` : "";
-  const health = `<section class="card"><h3 class="card-t">${HEALTH[e.phase]}</h3><div class="stats">${statTile("Nodes ready", r.nodes.join("/"))}${statTile("Pods pending", r.pods)}${statTile("CPU requested", r.cpu, r.cpu)}${statTile("Memory requested", r.mem, r.mem)}</div></section>`;
-  const work = `<section class="card"><h3 class="card-t">Workloads · ${r.work.length}</h3>${r.work.length
-    ? `<div class="dl">${r.work.map((x) => `<div class="dr">${itile("workspaces")}<span><b>${x}</b><small>Release ${x}-1 · project/${e.owner[0]}</small></span><span class="st" data-tone="ok">Ready</span></div>`).join("")}</div>`
-    : `<p class="w-empty">Nothing delivered here yet: a Release with a Target in this Environment shows up here.</p>`}</section>`;
-  const details = `<section class="card"><h3 class="card-t">Details</h3><dl class="kv">${[["Owner", ownerWords(e)], ["Nereid", e.mandate], ["Version", r.k8s], ["Newest", r.newest], ["Supported until", r.until], ["Expires", e.expires === "Never" ? "—" : exp]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></section>`;
-  return head + notice + `<div class="ib envb"><div class="env-main">${health}${work}</div><div class="env-side">${details}${servesCard(e)}</div></div>`;
+  // The item's own refresh line shows when the list, with its line, is not beside it. Nothing polls an expired one.
+  const live = one || S.wideItem ? liveLine(!was) : "";
+  // What happened, in the past and with the time as a person reads it; no "expires in", no raw timestamp (#3532).
+  const note = was ? notice([`Expired on ${e.at}, with its workloads.`], "info")
+    : r.newest !== r.k8s ? notice([`Kubernetes ${r.newest} is available. ${r.k8s} is supported until ${r.until}.`]) : "";
+  const health = was ? "" : `<section class="card"><h3 class="card-t">Health</h3><div class="stats">${statTile("Nodes ready", "Nodes", r.nodes.join("/"))}${statTile("Pods pending", "Pending", r.pods)}${statTile("CPU requested", "CPU", r.cpu, r.cpu)}${statTile("Memory requested", "Memory", r.mem, r.mem)}</div></section>`;
+  const wTitle = `${was ? "Workloads it ran" : "Workloads"} · ${r.work.length}`;
+  const wBody = r.work.length
+    ? `<div class="dl">${r.work.map((x) => `<div class="dr">${itile("workspaces")}<span><b>${x}</b><small>Release ${x}-1 · project/${e.owner[0]}</small></span>${was ? "<span></span>" : '<span class="stc" data-tone="ok">Ready</span>'}</div>`).join("")}</div>`
+    : `<p class="w-empty">${was ? "Nothing was delivered here." : "Nothing delivered here yet: a Release with a Target in this Environment shows up here."}</p>`;
+  const work = one ? foldCard("work", wTitle, r.work.length ? r.work.join(", ") : was ? "nothing was delivered" : "nothing delivered yet", wBody) : `<section class="card"><h3 class="card-t">${wTitle}</h3>${wBody}</section>`;
+  return head + live + `<div class="ib envb"><div class="env-main">${note}${health}${work}</div><div class="env-side">${servesCard(e)}</div></div>`;
+}
+// #3541 (owner, 2026-12-19, #3518, #3530): on an opened Project's or Organization's Environments tab an Environment is
+// a summary: the chip, when it expires, what it serves, and "Open in Environments", the header's filled button, which
+// shows the whole of it on the Environments screen; back from there returns here.
+function envSummary(e) {
+  const when = gone(e) ? `Ended ${e.ago} ago` : e.expires === "Never" ? "Never expires" : "Expires in " + e.expires;
+  const head = itemHead({
+    tile: itile("cloud", "lg"), title: e.name, after: state(e), line: `${when} · ${e.mandate}`, back: "All Environments",
+    acts: `<button class="filled" data-act="openEnv" data-id="${e.name}" title="The whole of ${e.name}, on the Environments screen">Open in Environments</button>` + termIcon([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name)
+  });
+  return head + (!two() || S.wideItem ? liveLine(!gone(e)) : "") + `<div class="ib">${servesCard(e, true)}<p class="d-rule">${gone(e) ? "What it ran is" : "Its health and its workloads are"} on the Environments screen.</p></div>`;
 }
 
 // The Organization's Teams tab: every team of the Organization, whatever the active Project.
@@ -1494,15 +1644,16 @@ function teamsTab() {
   const all = scopedTeams().sort(teamSorter()), ts = all.filter((t) => !q || t.name.includes(q));
   const chosen = S.tsel === false ? null : all.find((t) => t.name === S.tsel) || all[0];
   const w = listWide();
-  const row = (t) => (w
+  // #3541: a team's row swipes to Edit and Delete, as every list's.
+  const row = (t) => swipeRow(t.name, [["openTeam", t.name, "edit", "Edit"], ["teamDelete", t.name, "delete", "Delete", true]], w
     ? `<button class="r w teamc" data-act="pickTeam" data-id="${t.name}" aria-current="${t === chosen && marks()}">${itile("group")}<span class="r-name tn"><span>${t.name}</span>${isAdminTeam(t) ? adminChip() : ""}</span><span class="cell">${t.lead || "No lead"}</span><span class="cell">${plural(t.members.length, "member")}</span></button>`
     : `<button class="r" data-act="pickTeam" data-id="${t.name}" aria-current="${t === chosen && marks()}">${itile("group")}<span class="r-name">${t.name}</span><span class="r-end">${plural(t.members.length, "member")}</span><span class="r-meta">${teamLine(t)}</span>${isAdminTeam(t) ? adminChip() : ""}</button>`);
-  const head = listHead(`<span class="dot"></span><b>getnereus</b><span>${plural(TEAMS.length, "team")}</span>`, "tq", "Filter teams", subsChip() + groupChip("teams") + sortChip("teams"));
+  const head = listHead("tq", "Filter teams", subsChip() + groupChip("teams") + sortChip("teams"));
   const cols = w ? `<div class="cols teamc" role="row"><span></span>${colHead("teams", "name")}${colHead("teams", "lead")}${colHead("teams", "members")}</div>` : "";
   const groups = grouping("teams", ts);
   const rows = !ts.length ? `<p class="none">${q ? `No team matches “${esc(S.tq)}”` : `No team in ${scopeWords()}`}</p>`
     : !groups ? ts.map(row).join("") : groups.map(([k, list]) => `<h3 class="gt">${k} · ${list.length}</h3>` + list.map(row).join("")).join("");
-  return split(head, rows, teamItem(chosen), cols) + fab("newTeam", "New team");
+  return split(head, rows, teamItem(chosen), cols) + plus(inItem(chosen) ? fab("addAny", "Add member", chosen.name) : null, fab("newTeam", "New team"));
 }
 const nodePath = (n) => (n ? pathOf(byName(n)).join(" › ") : "getnereus");
 // A team's access: one row per binding, the role and the node where it holds (and the position, when it is one).
@@ -1533,7 +1684,7 @@ let swipeOpen = null; // the row whose actions a swipe shows
 function swipeRow(key, acts, row) {
   if (!acts.length) return row;
   const open = swipeOpen === key, menu = rowMenu === "sw:" + key;
-  return `<div class="swp${open ? " open" : ""}" data-key="${key}" data-n="${acts.length}">${row}<div class="swp-acts" role="group" aria-label="Actions">${acts.map(([act, id, icon, label, del]) => `<button class="${del ? "del" : ""}" data-act="${act}" data-id="${id}" title="${label}"${open || wide(SIDE) ? "" : ' tabindex="-1"'}>${ic(icon)}<span>${label}</span></button>`).join("")}</div>${menu
+  return `<div class="swp${open ? " open" : ""}" data-key="${key}" data-n="${acts.length}">${row}<div class="swp-acts" role="group" aria-label="Actions">${acts.map(([act, id, icon, label, del]) => `<button class="${del ? "del" : ""}${label.length > 10 ? " long" : ""}" data-act="${act}" data-id="${id}" title="${label}"${open || wide(SIDE) ? "" : ' tabindex="-1"'}>${ic(icon)}<span>${label}</span></button>`).join("")}</div>${menu
     ? `<div class="gmenu end" role="menu">${acts.map(([act, id, icon, label, del]) => `<button role="menuitem" class="${del ? "del" : ""}" data-act="${act}" data-id="${id}">${label}</button>`).join("")}</div>` : ""}</div>`;
 }
 const membersOf = (t) => [...t.members].sort((a, b) => (a === t.lead ? -1 : b === t.lead ? 1 : byText(a, b)));
@@ -1671,23 +1822,26 @@ function projectsTab() {
     .map((p) => projRow(p, d, chosen, q, w) + (kids(p.name).length && (q || !S.fold.has(p.name)) ? rows(kids(p.name), d + 1) : "")).join("");
   const isFolded = S.fold.size > 0;
   const chips = `<button class="chip" data-act="foldAll">${ic(isFolded ? "expand" : "unfold_less")}<span>${isFolded ? "Expand all" : "Collapse all"}</span></button>${sortChip("projs")}`;
-  const head = listHead(`<span class="dot"></span><b>getnereus</b><span>${plural(T.length, "Project")} · ${plural(TEAMS.length, "team")}</span>`, "pq", "Filter Projects", chips);
+  const head = listHead("pq", "Filter Projects", chips);
   const cols = w ? `<div class="cols projc" role="row">${colHead("projs", "name")}${colHead("projs", "subs")}${colHead("projs", "envs")}${colHead("projs", "teams")}</div>` : "";
   const body = rows(S.proj && !topItem() ? [here()] : roots(), 0) || `<p class="none">No Project matches “${esc(S.pq)}”</p>`;
-  return split(head, body, chosen ? projItem(chosen) : nothing("a Project", "tree"), cols) + fab("soon", "New Project", "New Project");
+  const mine = inItem(chosen);
+  return split(head, body, chosen ? projItem(chosen) : nothing("a Project", "tree"), cols) + plus(mine ? fab("newEnvFor", "New environment", chosen.name) : null, mine ? fab("soon", "New sub-project", "New sub-project") : null, fab("soon", "New Project", "New Project"));
 }
 function projRow(p, d, chosen, q, w) {
   const n = kids(p.name).length, open = Boolean(q) || !S.fold.has(p.name), match = !q || p.name.includes(q);
-  const es = envsOf(p.name).length, ts = teamsOf(p.name).length, subN = below(p.name).length;
+  const es = liveEnvsOf(p.name).length, ts = teamsOf(p.name).length, subN = below(p.name).length;
   const tw = n ? `<button class="twisty" data-act="fold" data-id="${p.name}" aria-expanded="${open}" aria-label="${open ? "Collapse" : "Expand"} ${p.name}"${q ? " disabled" : ""}>${ic("expand")}</button>` : `<span class="twisty"></span>`;
   const name = `<span class="r-name">${p.name}${p.name === S.proj ? '<span class="tag">active</span>' : ""}</span>`;
+  // #3541: a Project's row swipes to what its item offers: New environment and, when it is not the active one, Make active.
+  const acts = [["newEnvFor", p.name, "add", "New environment"], ...(p.name === S.proj ? [] : [["useProj", p.name, "star", "Make active"]])];
   const attrs = `tabindex="0" role="button" data-act="proj" data-id="${p.name}" aria-current="${p === chosen}" aria-label="${pathOf(p).join(" › ")}, ${plural(es, "Environment")}" style="--d:${d}"`;
-  if (w) return `<div class="r w projc${match ? "" : " dim"}" ${attrs}><span class="pc">${tw}${ptile(p)}${name}</span><span class="cell">${subN || "—"}</span><span class="cell">${es || "None"}</span><span class="cell">${ts || "—"}</span></div>`;
-  return `<div class="r tree${match ? "" : " dim"}" ${attrs}>${tw}${ptile(p)}<span class="r-text">${name}<span class="r-meta">${subN ? plural(subN, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`;
+  if (w) return swipeRow(p.name, acts, `<div class="r w projc${match ? "" : " dim"}" ${attrs}><span class="pc">${tw}${ptile(p)}${name}</span><span class="cell">${subN || "—"}</span><span class="cell">${es || "None"}</span><span class="cell">${ts || "—"}</span></div>`);
+  return swipeRow(p.name, acts, `<div class="r tree${match ? "" : " dim"}" ${attrs}>${tw}${ptile(p)}<span class="r-text">${name}<span class="r-meta">${subN ? plural(subN, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`);
 }
 // A Project: the Environments that name it, its teams, its sub-projects, and the command that shows the same.
 function projItem(p) {
-  const es = envsOf(p.name), ts = teamsOf(p.name), ks = kids(p.name).sort((a, b) => byText(a.name, b.name)), slash = pathOf(p).join("/");
+  const es = liveEnvsOf(p.name), ts = teamsOf(p.name), ks = kids(p.name).sort((a, b) => byText(a.name, b.name)), slash = pathOf(p).join("/");
   const acts = `<button class="filled" data-act="openProj" data-id="${p.name}" title="Open ${p.name}: its Environments, Teams and Sub-projects">Open</button>` + (p.name === S.proj ? "" : `<button class="btn o" data-act="useProj" data-id="${p.name}" title="Make ${p.name} the active Project">Make active</button>`)
     + iconAct("newEnvFor", p.name, "add", "New environment for " + p.name)
     + termIcon([`# The Project`, `$ nereus project get ${slash}`, "", `# The Environments that name it`, `$ nereus environment list --project ${slash}`]);
@@ -1706,11 +1860,11 @@ function subsTab() {
   const p = opened(), q = S.sq.trim().toLowerCase();
   const all = kids(p.name).sort(sorter("projs")), shown = all.filter((k) => !q || k.name.includes(q));
   const chosen = S.ssel === false ? null : all.find((k) => k.name === S.ssel) || all[0];
-  const row = (k) => { const es = envsOf(k.name).length, ts = teamsOf(k.name).length, n = below(k.name).length;
-    return `<div class="r tree" tabindex="0" role="button" data-act="pickSub" data-id="${k.name}" aria-current="${k === chosen && marks()}" style="--d:0"><span class="twisty"></span>${ptile(k)}<span class="r-text"><span class="r-name">${k.name}</span><span class="r-meta">${n ? plural(n, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`; };
-  const head = listHead("", "sq", "Filter sub-projects", sortChip("projs"));
+  const row = (k) => { const es = liveEnvsOf(k.name).length, ts = teamsOf(k.name).length, n = below(k.name).length;
+    return swipeRow(k.name, [["newEnvFor", k.name, "add", "New environment"], ...(k.name === S.proj ? [] : [["useProj", k.name, "star", "Make active"]])], `<div class="r tree" tabindex="0" role="button" data-act="pickSub" data-id="${k.name}" aria-current="${k === chosen && marks()}" style="--d:0"><span class="twisty"></span>${ptile(k)}<span class="r-text"><span class="r-name">${k.name}</span><span class="r-meta">${n ? plural(n, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`); };
+  const head = listHead("sq", "Filter sub-projects", sortChip("projs"));
   const rows = shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No sub-project matches “${esc(S.sq)}”` : `${p.name} has no sub-project yet`}</p>`;
-  return split(head, rows, chosen ? projItem(chosen) : nothing("a sub-project", "tree")) + fab("soon", "New sub-project", "New sub-project");
+  return split(head, rows, chosen ? projItem(chosen) : nothing("a sub-project", "tree")) + plus(inItem(chosen) ? fab("newEnvFor", "New environment", chosen.name) : null, fab("soon", "New sub-project", "New sub-project"));
 }
 function adminsTab() {
   const q = S.aq.trim().toLowerCase();
@@ -1799,10 +1953,10 @@ function usersTab() {
   const q = S.uq.trim().toLowerCase(), pool = USERS.filter(inOrg), by = UCHIPS.find(([k]) => k === S.ustat)[2];
   const shown = pool.filter((u) => by(u) && matchUser(u, q)).sort(sorter("usersA"));
   const chosen = S.usel === false ? null : USERS.find((u) => u.h === S.usel) || shown[0] || USERS[0];
-  const row = (u) => `<button class="r" data-act="selUser" data-id="${u.h}" aria-current="${u === chosen && marks()}">${userTile(u)}<span class="r-name">${u.h}${userTags(u)}</span><span class="r-end">${orgsEnd(u.h)}</span><span class="r-meta">${topRole(u.h) || "no access"} · ${plural(teamCount(u.h), "team")} · ${seenWords(u)}</span></button>`;
+  const row = (u) => swipeRow(u.h, [["uProfile", u.h, "edit", "Edit"], ["userDelete", u.h, "delete", "Delete", true]], `<button class="r" data-act="selUser" data-id="${u.h}" aria-current="${u === chosen && marks()}">${userTile(u)}<span class="r-name">${u.h}${userTags(u)}</span><span class="r-end">${orgsEnd(u.h)}</span><span class="r-meta">${topRole(u.h) || "no access"} · ${plural(teamCount(u.h), "team")} · ${seenWords(u)}</span></button>`);
   const groups = grouping("usersA", shown);
   const rows = !shown.length ? `<p class="none">No User matches these filters</p>` : !groups ? shown.map(row).join("") : groups.map(([v, list]) => `<h3 class="gt">${v} · ${list.length}</h3>` + list.map(row).join("")).join("");
-  return split(listHead("", "uq", "Filter users, e-mails, teams or organizations", orgChip() + statChips(UCHIPS, pool) + groupChip("usersA") + sortChip("usersA")), rows, userItem(chosen)) + fab("newUser", "New user");
+  return split(listHead("uq", "Filter users, e-mails, teams or organizations", orgChip() + statChips(UCHIPS, pool) + groupChip("usersA") + sortChip("usersA")), rows, userItem(chosen)) + plus(fab("newUser", "New user"));
 }
 function userItem(u) {
   if (!u) return nothing("a User", "person");
@@ -1812,17 +1966,18 @@ function userItem(u) {
 // The Organizations screen's first tab: the person's Organizations. getnereus is the one this mockup draws; the other's
 // numbers are made up.
 const ORG_FACTS = {
-  getnereus: () => ({ projects: T.length, teams: TEAMS.length, envs: ENVS.length, admins: admins() }),
+  getnereus: () => ({ projects: T.length, teams: TEAMS.length, envs: ENVS.filter((e) => !gone(e)).length, admins: admins() }),
   acme: () => ({ projects: 4, teams: 2, envs: 1, admins: [{ name: "sand", via: ["owners"], tag: "" }] })
 };
 const myOrgs = () => ORGS.slice(0, S.orgs).map(([name, role]) => ({ name, role, ...ORG_FACTS[name]() }));
 function orgsTab() {
   const q = S.oq.trim().toLowerCase(), all = myOrgs(), shown = all.filter((o) => !q || o.name.includes(q));
   const chosen = S.osel === false ? null : all.find((o) => o.name === S.osel) || all[0];
-  const row = (o) => `<button class="r" data-act="pickOrg" data-id="${o.name}" aria-current="${o === chosen && marks()}">${itile("org")}<span class="r-name">${o.name}${o.name === "getnereus" ? '<span class="tag">active</span>' : ""}</span><span class="r-end">${plural(o.projects, "Project")}</span><span class="r-meta">you are ${o.role} · ${plural(o.teams, "team")} · ${plural(o.envs, "Environment")}</span></button>`;
-  const head = listHead("", "oq", "Filter organizations", "");
+  // #3541: an Organization's row swipes to Open, the one action its item draws.
+  const row = (o) => swipeRow(o.name, [["openOrg", o.name, "right", "Open"]], `<button class="r" data-act="pickOrg" data-id="${o.name}" aria-current="${o === chosen && marks()}">${itile("org")}<span class="r-name">${o.name}${o.name === "getnereus" ? '<span class="tag">active</span>' : ""}</span><span class="r-end">${plural(o.projects, "Project")}</span><span class="r-meta">you are ${o.role} · ${plural(o.teams, "team")} · ${plural(o.envs, "Environment")}</span></button>`);
+  const head = listHead("oq", "Filter organizations", "");
   const rows = shown.length ? shown.map(row).join("") : `<p class="none">No Organization matches “${esc(S.oq)}”</p>`;
-  return split(head, rows, orgItem(chosen)) + (S.mayOrg ? fab("soon", "New organization", "New organization") : "");
+  return split(head, rows, orgItem(chosen)) + plus(inItem(chosen) ? fab("soon", "New Project", "New Project") : null, S.mayOrg ? fab("soon", "New organization", "New organization") : null);
 }
 function orgItem(o) {
   if (!o) return nothing("an Organization", "org");
@@ -1851,9 +2006,9 @@ function membersTab() {
   const ot0 = openedTeam();
   const acts = (x) => [...(isPlat(ME.handle) && USERS.some((u) => u.h === x.h) ? [["uProfile", x.h, "edit", "Edit"]] : []), ...(ot0 ? [["removeMember", `${ot0.name}:${x.h}`, "delete", "Remove", true]] : [])];
   const row = (x) => swipeRow(x.h, acts(x), `<button class="r" data-act="pickPerson" data-id="${x.h}" aria-current="${x === chosen && marks()}"><span class="tile round" aria-hidden="true">${letters(x.h)}</span><span class="r-name">${x.h}${x.h === ME.handle ? '<span class="tag">you</span>' : ""}</span><span class="r-end">${plural(x.ts.length, "team")}</span><span class="r-meta">${teamWords(x)}</span></button>`);
-  const head = listHead("", "mq", "Filter members", subsChip());
+  const head = listHead("mq", "Filter members", subsChip());
   const rows = shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No one matches “${esc(S.mq)}”` : openedTeam() ? `No member in ${openedTeam().name}` : `No member in the teams of ${scopeWords()}`}</p>`;
-  return split(head, rows, personItem(chosen)) + fab("addAny", "Add member");
+  return split(head, rows, personItem(chosen)) + plus(fab("addAny", "Add member"));
 }
 function personItem(x) {
   if (!x) return nothing("a person", "person");
@@ -1887,12 +2042,12 @@ function invitesTab() {
   const shown = all.filter((v) => !q || (v.mail || "").includes(q) || v.id.includes(q) || v.t.name.includes(q));
   const chosen = S.isel === false ? null : all.find((v) => v.key === S.isel) || all[0];
   const row = (v) => swipeRow(v.key, [["pickInvite", v.key, "info", "Details"], ["copyLink", v.key, "copy", "Copy link"], ["resend", v.key, "refresh", "Resend"], ["revoke", v.key, "delete", "Revoke", true]], `<button class="r wrap" data-act="pickInvite" data-id="${v.key}" aria-current="${v === chosen && marks()}"><span class="tile round" aria-hidden="true">${ic("mail")}</span><span class="r-name">${esc(v.mail || v.id)}</span><span class="r-end">${v.t.name}</span><span class="r-meta">${inviteLine(v)}</span></button>`);
-  const head = listHead("", "iq", "Filter invitations", subsChip());
+  const head = listHead("iq", "Filter invitations", subsChip());
   // v2 (#3402): with a team open the empty text names the team, not "the teams of" it.
   const ot = openedTeam(), into = ot ? `to ${ot.name}` : `in the teams of ${scopeWords()}`;
   const rows = (shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No invitation matches “${esc(S.iq)}”` : `No pending invitation ${into}`}</p>`) + lstNote(INVITE_NOTE);
   const empty = `<div class="nothing">${ic("mail")}<b>No pending invitation ${into}</b><span>An invitation ${ot ? `to ${ot.name}` : `into a team of ${scopeWords()}`} shows here until it is accepted, revoked or expires. Invite starts one.</span></div>`;
-  return split(head, rows, chosen ? inviteItem(chosen) : all.length ? nothing("an invitation", "mail") : empty) + `<button class="fab${!two() && itemOpen() ? " folded" : ""}" data-act="addAny" data-mode="invite" title="Invite" aria-label="Invite">${ic("add")}<span>Invite</span></button>`;
+  return split(head, rows, chosen ? inviteItem(chosen) : all.length ? nothing("an invitation", "mail") : empty) + plus(fab("addAny", "Invite", "", "invite"));
 }
 function inviteItem(v) {
   const head = itemHead({
@@ -1923,7 +2078,7 @@ function accessTab() {
   const chosen = S.bsel === false ? null : all.find((b) => b.key === S.bsel) || all[0];
   // Review item 14: a Binding's row has Delete only; editing one is the Roles screen's (#3418).
   const row = (b) => swipeRow(b.key, [["bindDelete", b.key, "delete", "Delete", true]], `<button class="r wrap" data-act="pickBinding" data-id="${b.key}" aria-current="${b === chosen && marks()}">${itile("shield")}<span class="r-name">${bindName(b)}</span><span class="r-end role">${b.role}</span><span class="r-meta">${bindLine(b)}</span></button>`);
-  const head = listHead("", "bq", "Filter bindings", subsChip());
+  const head = listHead("bq", "Filter bindings", subsChip());
   const rows = `<h3 class="gt">Bindings · ${shown.length}</h3>` + (shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No Binding matches “${esc(S.bq)}”` : openedTeam() ? `No Binding gives a role to ${openedTeam().name}` : `No Binding in the teams of ${scopeWords()}`}</p>`) + lstNote(BIND_NOTE);
   // v2 (#3398, #3416): one FAB per tab, doing that tab's kind. Access has none (owner, 2026-12-17): New binding's own
   // flow is the Roles screen's (#3418), and a FAB that answers "not here" is worse than none.
@@ -2414,7 +2569,9 @@ function render() {
   // A sort control keeps the focus across the redraw, so the keyboard can sort again or reverse at once.
   const act = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset : {};
   // Open moves it to the back arrow; back, to the arrow still there or the tab it returns to.
+  // The dial's plus and the refresh control keep it too; Retry, gone once the read runs, hands it to the control.
   const keep = /^(sort|group|pick|proj|fold|tab)/.test(act.act || "") ? `[data-act="${act.act}"][data-id="${act.id}"]`
+    : act.act === "dial" ? '.dial > [data-act="dial"]' : act.act === "refresh" ? `${document.activeElement.closest(".item") ? ".item" : ".lst"} .live .ia[data-act="refresh"]`
     : /^open(Proj|Tm|Org)$/.test(act.act || "") ? '[data-act="pback"]' : act.act === "pback" ? '[data-act="pback"], .ptab[aria-selected="true"]' : null;
   const kept = [...document.querySelectorAll("[data-scroll]")].map((el) => [el.dataset.scroll, el.scrollTop]);
   drawing = true; app.innerHTML = h; drawing = false;
@@ -2425,6 +2582,7 @@ function render() {
   if (back) back.focus({ preventScroll: true });
   const again = focused && app.querySelector(`[data-f="${focused}"]`);
   if (again && ["q", "pq", "eq", "tq", "aq", "oq", "mq", "iq", "bq", "jq", "expiry", "uq", "pos", "mail", "umail", "uh", "tpick"].includes(focused)) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  dialMove = false;
   paneDraw();
   place();
   fitPaths();
@@ -2502,7 +2660,7 @@ document.addEventListener("keydown", (e) => {
     if (next !== undefined) { e.preventDefault(); paneKeep(next); return; }
   }
   if (e.key !== "Escape") return;
-  if (groupMenu || sortMenu || rowMenu || uorgMenu) { groupMenu = sortMenu = rowMenu = null; uorgMenu = false; } else if (S.drawer) S.drawer = false; else if (S.panel) S.panel = null; else if (S.form) { if (S.busy) return; S.form = null; S.fail = null; } else if (S.search) S.search = false; else return;
+  if (S.dial) { S.dial = false; dialMove = true; } else if (groupMenu || sortMenu || rowMenu || uorgMenu) { groupMenu = sortMenu = rowMenu = null; uorgMenu = false; } else if (S.drawer) S.drawer = false; else if (S.panel) S.panel = null; else if (S.form) { if (S.busy) return; S.form = null; S.fail = null; } else if (S.search) S.search = false; else return;
   render();
 });
 // v2: a failure's snack stays until it is dismissed or the next action; the others leave after 3 s, as before.
@@ -2665,9 +2823,11 @@ function doAct(e) {
   const swiped = swipeOpen; swipeOpen = null;
   // A tap anywhere outside the open Group by or Sort menu closes it.
   if ((groupMenu || sortMenu || rowMenu || uorgMenu) && !e.target.closest(".gby")) { groupMenu = sortMenu = rowMenu = null; uorgMenu = false; if (!el) { render(); return; } }
+  // #3541: a tap anywhere but on the dial's plus shuts the dial; one on a choice then runs it.
+  if (S.dial && (!el || el.dataset.act !== "dial")) { S.dial = false; dialMove = true; if (!el) { render(); return; } }
   if (!el || el.disabled) { if (swiped) render(); return; }
   const id = el.dataset.id, name = el.dataset.act;
-  if (name === "mockSpeed") { MOCK.speed = { fast: "slow", slow: "hold", hold: "fast" }[MOCK.speed]; if (MOCK.release) { MOCK.release(); return; } render(); return; }
+  if (name === "mockSpeed") { MOCK.speed = { fast: "slow", slow: "hold", hold: "fast" }[MOCK.speed]; const held = [MOCK.release, LIVE.release].filter(Boolean); if (held.length) { for (const go of held) go(); return; } render(); return; }
   if (name === "mockFail") { MOCK.fail = !MOCK.fail; render(); return; }
   if (!settling) {
     // While a request runs, another one, or anything in the dialog it came from, is refused.
@@ -2694,7 +2854,7 @@ function doAct(e) {
     case "headFold": foldHead(); return;
     case "search": S.search = true; render(); document.getElementById("jump").focus(); return;
     case "searchClose": S.search = false; break;
-    case "tab": if (topItem()) S.ptab = id; else S.tabOf[S.screen] = id; S.pstack = []; S.open = false; S.wideItem = false; groupMenu = sortMenu = rowMenu = null; break;
+    case "tab": if (topItem()) S.ptab = id; else S.tabOf[S.screen] = id; S.eopen = null; S.pstack = []; S.open = false; S.wideItem = false; groupMenu = sortMenu = rowMenu = null; break;
     case "toAdmins": S.screen = "orgs"; S.popen = []; S.ptabWas = []; openItem("org:getnereus", "admins"); break;
     case "subs": S.subs = !S.subs; break;
     case "mayOrg": S.mayOrg = !S.mayOrg; break;
@@ -2707,13 +2867,27 @@ function doAct(e) {
     case "addFor": S.form = addForm({ team: null, chooseTeam: true, fixed: true, picks: [id] }); break;
     // v2 (#3398, #3416): Add member on Members and Invite on Invitations open the one wizard, each on its own path; in
     // an opened team the team is given, on the screen's tab it is the wizard's first step.
-    case "addAny": { const ot = openedTeam(), t = ot || scopedTeams().find((x) => x.name === S.tsel); S.form = addForm({ team: t ? t.name : null, chooseTeam: !ot, mode: el.dataset.mode === "invite" ? "invite" : "user" }); break; }
+    case "addAny": { const ot = openedTeam(), t = ot || scopedTeams().find((x) => x.name === (id || S.tsel)); S.form = addForm({ team: t ? t.name : null, chooseTeam: !ot, mode: el.dataset.mode === "invite" ? "invite" : "user" }); break; }
     case "proj":
       S.psel = id;
       if (two()) { S.paneDot = S.paneOff || S.paneDot; break; }
       if (S.pstack[S.pstack.length - 1] !== id) S.pstack.push(id);
       break;
-    case "pickEnv": S.sel = id; chose(); break;
+    case "pickEnv": S.sel = id; S.eopen = null; chose(); break;
+    // #3541: the dial, the refresh, a phone's folded cards, and Open in Environments (#3530), which keeps
+    // where it came from so that back returns there (#3513). The context moves when it does not reach the Environment.
+    case "dial": S.dial = !S.dial; dialMove = true; break;
+    case "applyFile": snack("Apply a file: not in this mockup"); break;
+    case "teamDelete": rowMenu = null; snack("Delete a team: not in this mockup"); break;
+    case "refresh": refresh(); return;
+    case "cardFold": if (S.cards.has(id)) S.cards.delete(id); else S.cards.add(id); break;
+    case "openEnv": {
+      const e0 = ENVS.find((x) => x.name === id), from = topItem();
+      const back = { words: `Environments of ${from.n}`, state: { screen: S.screen, popen: [...S.popen], ptabWas: [...S.ptabWas], ptab: S.ptab, proj: S.proj, sel: S.sel, estat: S.estat, eq: S.eq, open: S.open } };
+      goTo("envs", null, id); S.eq = ""; S.estat = gone(e0) ? "expired" : "live";
+      if (!e0.owner.some(inScope)) { S.proj = e0.owner[0]; remember(S.proj); snack(`${S.proj} is now the active Project`); }
+      S.eopen = back; break;
+    }
     case "pickSub": S.ssel = id; chose(); break;
     case "openProj": openItem("proj:" + id, "envs"); break;
     case "openTm": openItem("team:" + id, "members"); break;
@@ -2725,9 +2899,9 @@ function doAct(e) {
     case "toUser": S.drawer = false; S.uq = ""; S.uorg = "all"; S.ustat = "all"; uorgMenu = false; goTo("users", null, id); break;
     // The item's close: beside a list, nothing chosen; on one pane, back where it came from.
     case "iclose":
+      if (S.eopen) { const was = S.eopen; S.eopen = null; Object.assign(S, was.state); S.wideItem = false; break; }
       if (two()) { setSel(false); S.wideItem = false; break; }
-      if (S.screen === "envs" && S.eopen) { S.screen = "projects"; S.eopen = null; S.open = false; }
-      else if (view() === "projects" && S.pstack.length) S.pstack.pop();
+      if (view() === "projects" && S.pstack.length) S.pstack.pop();
       else S.open = false;
       break;
     case "widen": if (paneCancel()) { S.paneOff = false; store.set(PANE_OFF, "0"); } S.wideItem = !S.wideItem; break;
@@ -2864,6 +3038,30 @@ function doAct(e) {
   }
   render();
 }
+// #3541, #3510 (owner, 2026-12-19): pull-to-refresh on a phone. From the top of the list or the item of the Environments
+// screens, a pull down moves a mark with the finger; past PULL it reads again on release, by the control's function.
+const PULL = 64;
+let pull = null;
+function ptrDraw(top, dy) {
+  let el = document.getElementById("ptr");
+  if (!el) { el = document.createElement("div"); el.id = "ptr"; el.className = "ptr"; el.innerHTML = ic("refresh"); document.body.append(el); }
+  el.style.top = `${top - 36}px`;
+  el.style.transform = `translateY(${Math.min(dy, 96)}px) rotate(${Math.min(dy, 96) * 3}deg)`;
+  el.classList.toggle("on", dy > 8); el.classList.toggle("ready", dy >= PULL);
+}
+document.addEventListener("touchstart", (e) => {
+  const sc = e.target.closest && e.target.closest(".split.one [data-scroll]");
+  pull = sc && view() === "envs" && !S.form && !S.panel && !S.dial && sc.scrollTop <= 0 && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, top: sc.getBoundingClientRect().top, dy: 0 } : null;
+}, { passive: true });
+document.addEventListener("touchmove", (e) => {
+  if (!pull) return;
+  const dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
+  pull.dy = dy > 0 && Math.abs(dx) < dy ? dy / 2 : 0;
+  ptrDraw(pull.top, pull.dy);
+}, { passive: true });
+const pullEnd = () => { if (!pull) return; const go = pull.dy >= PULL; ptrDraw(pull.top, 0); pull = null; if (go) refresh(); };
+document.addEventListener("touchend", pullEnd);
+document.addEventListener("touchcancel", pullEnd);
 document.addEventListener("click", doAct);
 // v2: the Add and Invite wizard's form, and the states the index links (?go=<name>): each sets the screen and the form
 // a person would reach by hand, so every step and state has an address.
@@ -2934,12 +3132,18 @@ if (params.has("swipe")) swipeOpen = params.get("swipe");
 if (params.has("press")) rowMenu = "sw:" + params.get("press");
 // ?term=<size>:<1|0>: the terminal's text size and wrap for this page only, without touching what the device keeps.
 if (params.has("term")) { const [z, w] = params.get("term").split(":"); if (Number(z) >= TERM.min && Number(z) <= TERM.max) TERM.size = Number(z); if (w === "1" || w === "0") TERM.wrap = w === "1"; }
-if (params.has("pick")) { S[SEL[view()]] = params.get("pick"); S.open = true; if (view() === "projects" && !two()) S.pstack = [params.get("pick")]; }
+if (params.has("pick")) { S[SEL[view()]] = params.get("pick"); S.open = true; if (view() === "envs" && ENVS.some((x) => x.name === params.get("pick") && gone(x))) S.estat = "expired"; if (view() === "projects" && !two()) S.pstack = [params.get("pick")]; }
 lastWide = layoutKey();
 render();
 for (const sel of (params.get("click") || "").split(";").filter(Boolean)) { const el = document.querySelector(sel); if (el) el.click(); }
 // ?scrolled=1: the item scrolled to its end, as after reading it (the compact bar, the room over the FAB).
 if (params.get("scrolled") === "1") { const d = document.getElementById("detail"); if (d) d.scrollTop = d.scrollHeight; }
+// #3541: ?estat=<chip>: the list's state chip; ?live=updating|failed: the refresh line in that state; ?pull=1: the
+// pull-to-refresh mark as it is when the pull is long enough, on a phone only; ?cards=work,serves: a phone's folded cards, open.
+if (params.has("cards")) { for (const c of params.get("cards").split(",")) if (["work", "serves"].includes(c)) S.cards.add(c); render(); }
+if (STATUS_CHIPS.some(([k]) => k === params.get("estat"))) { S.estat = params.get("estat"); render(); }
+if (["updating", "failed"].includes(params.get("live"))) { LIVE.state = params.get("live"); render(); }
+if (params.get("pull") === "1") { const sc = document.querySelector(".split.one [data-scroll]"); if (sc) ptrDraw(sc.getBoundingClientRect().top, PULL); }
 </script>
 </body>
 </html>
