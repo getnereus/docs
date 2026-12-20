@@ -4,7 +4,7 @@ Upgrade the `live` cluster in place to the commit of `main`, from the published 
 
 ## Before you start
 
-- `live` is today the kept cluster `k3d-nereus` (see [Rebuild the kept cluster](kept-cluster.md)). The scenes use it too, so the script refuses it without `--allow-kept-cluster`, and the other sessions on the repository are asked first.
+- `live` is today the kept cluster `k3d-nereus` (see [Rebuild the kept cluster](kept-cluster.md)). The end-to-end tests use it too, so the script refuses it without `--allow-kept-cluster`, and the other sessions on the repository are asked first.
 - A clone of the repository: the script runs on your machine, by hand; no GitHub Action is involved, and the trigger on every push comes later (#914).
 - `NEREUS_LIVE_CONTEXT=k3d-nereus` exported, the kubeconfig context the script uses; `kubectl --context k3d-nereus get nodes` answers.
 
@@ -47,13 +47,13 @@ scripts/deploy/line run
 ``` { .text .output title="output" }
 fetch: origin/main is dde5f73 (last verified none)
 paths: changed since v0.1.8: api/ cli/ controllers/ Makefile
-scene: make test-contract test-e2e on dde5f73 in ../nereus-line
+tests: make test-contract test-e2e on dde5f73 in ../nereus-line
 ok: test-contract and test-e2e passed in 13m05s
 publish: off (would run: make release)
 == line green: dde5f73
 ```
 
-A failed scene marks the line red, keeps its log in `~/.local/state/nereus/line/<commit>.log` and exits non-zero. `run --publish` runs `make release` only after a green scene; a file `.deploy-paused` in the main clone's root suspends every run.
+A failed test marks the line red, keeps its log in `~/.local/state/nereus/line/<commit>.log` and exits non-zero. `run --publish` runs `make release` only after green tests; a file `.deploy-paused` in the main clone's root suspends every run.
 
 ## Check it worked
 
@@ -76,7 +76,7 @@ paused   no   (<main clone>/.deploy-paused)
 
 ## Next
 
-- [Meet the time SLO](slo.md) for the scenes the line runs.
+- [Meet the time SLO](slo.md) for the tests the line runs.
 
 ## Learn more
 

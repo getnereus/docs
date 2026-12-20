@@ -236,7 +236,7 @@
       "title": "API groups"
     },
     "agent/api/": {
-      "goal": "Read this before adding a route, a command that reaches the cluster, a step of a scene or an MCP tool.",
+      "goal": "Read this before adding a route, a command that reaches the cluster, a step of an end-to-end test or an MCP tool.",
       "md": "agent/api.md",
       "title": "The API"
     },
@@ -256,7 +256,7 @@
       "title": "The CLI design"
     },
     "agent/clusters/": {
-      "goal": "Read this before creating, deleting or naming a k3d cluster, and before writing a scene phase that creates one.",
+      "goal": "Read this before creating, deleting or naming a k3d cluster, and before writing an end-to-end test phase that creates on",
       "md": "agent/clusters.md",
       "title": "Clusters"
     },

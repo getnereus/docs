@@ -484,7 +484,7 @@ def matches(page, name):
     return
   assert baseline.is_file(), f"no baseline {baseline}: run with NEREUS_UPDATE_BASELINES=1 to write it (docs/agent/decks.md)"
   expected = Image.open(baseline).convert("RGB")
-  # Two frames are enough on an idle machine, not beside a scene (#2263): a bottom bar drawn late, a pill laid out a pixel
+  # Two frames are enough on an idle machine, not beside an end-to-end test (#2263): a bottom bar drawn late, a pill laid out a pixel
   # later. The picture is the screen once two shots in a row are the same, and a settled picture that differs from the
   # baseline is taken again until SETTLE_SECONDS pass: a screen still on its way gets there, a real change still fails.
   while True:

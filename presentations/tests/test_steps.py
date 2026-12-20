@@ -199,8 +199,8 @@ def test_the_steps_flag_prints_the_count_and_writes_nothing(tmp_path):
   import shutil
   import subprocess
   import sys
-  outline = tmp_path / "scene.yaml"
+  outline = tmp_path / "e2e.yaml"
   shutil.copy(HERE.parents[1] / "test" / "e2e" / "presentations-deck.yaml", outline)
   found = subprocess.run([sys.executable, str(HERE / "render-outline"), str(outline), "--steps"], check=True, capture_output=True, text=True)
   assert found.stdout.strip() == "9"
-  assert sorted(path.name for path in tmp_path.iterdir()) == ["scene.yaml"]
+  assert sorted(path.name for path in tmp_path.iterdir()) == ["e2e.yaml"]

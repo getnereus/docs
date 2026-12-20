@@ -7,7 +7,7 @@
 
 ## Context
 
-`make checks` ran static checks, `make test` and `make deck-test`, and no target name said which level of the test pyramid it was. A read of the check history on 2026-12-18 (journey #3448) found the pyramid inverted by time: the scenes a pull request pays cost about 2.6 times the base, `make scene-core` (both levels, before #3453 split them) takes about 30 minutes against a budget of 10, and a change to one unit test asked for the whole scene.
+`make checks` ran static checks, `make test` and `make deck-test`, and no target name said which level of the test pyramid it was. A read of the check history on 2026-12-18 (journey #3448) found the pyramid inverted by time: the cluster tests a pull request pays cost about 2.6 times the base, the core target (both levels, before #3453 split them) takes about 30 minutes against a budget of 10, and a change to one unit test asked for the whole cluster test.
 
 The levels had no shared names, so a budget had nowhere to be written and a check had no rule for where it belongs. The owner chose the names on 2026-12-18 (#3210): the pyramid's own words and Kubernetes' make targets, with no term of our own.
 
@@ -38,7 +38,7 @@ A path no row covers asks for `make test-contract`, every contract phase (a row 
 
 **Real tools run in two modes.** The full test, `make test-e2e-<name>`, on a throwaway cluster, only on the owner's word, typically when a tool changes. And continual read-only fitness functions in `k3d-nereus`: a red alerts and opens an issue, never blocks. Each level's time budget is itself a fitness function. Journey #3472 defines and shows them. Real tools has no time budget.
 
-**Names.** The level names stay in English. The repository's docs and scripts once called the real-tools scenes "integration scenes" and `scene-core` "Core"; they now say "real tools", `make test-contract` and `make test-e2e`, and "integration" is only the level of the table. `scripts/checks/checks layers` still calls the levels "layers".
+**Names.** The level names stay in English. The repository's docs and scripts once called the real-tools tests "integration" tests and the core target "Core"; they now say "real tools", `make test-contract` and `make test-e2e`, and "integration" is only the level of the table. `scripts/checks/checks layers` still calls the levels "layers".
 
 **The batch** is `scripts/merge/batch`: origin/main plus the ready branches, tested together before the merge.
 
@@ -58,13 +58,13 @@ A path no row covers asks for `make test-contract`, every contract phase (a row 
 ## Consequences
 
 - The targets read the same as Kubernetes' and the pyramid's, so a contributor finds a level without learning our words.
-- Each level has one place for its budget and one rule for where a check belongs, so the cuts of journey #3448 (the integration level against envtest, scene-core split into contract and end-to-end, `deck-test` leaving `make checks`) have a name to land on.
+- Each level has one place for its budget and one rule for where a check belongs, so the cuts of journey #3448 (the integration level against envtest, the core target split into contract and end-to-end, `deck-test` leaving `make checks`) have a name to land on.
 - Two names work for a while, and the history of the old one is read under the new.
 
 ## Migration
 
 - The integration level left `make checks` in #3451: `scripts/checks/which` asks for it by path.
-- `make test-contract` and `make test-e2e` are the two halves `scene-core` split into (#3453): the contract tests run the Reefs' phases in four lanes on one cluster, the end-to-end tests run the gate's flow, no tool image anywhere and the in-place upgrade on a cluster of their own; a level may still have no target of its own for a part of its checks.
-- The real-tools scenes become `make test-e2e-<name>` in a second step (#3465).
+- `make test-contract` and `make test-e2e` are the two halves the core target split into (#3453): the contract tests run the Reefs' phases in four lanes on one cluster, the end-to-end tests run the gate's flow, no tool image anywhere and the in-place upgrade on a cluster of their own; a level may still have no target of its own for a part of its checks.
+- The real-tools end-to-end tests become `make test-e2e-<name>` in a second step (#3465).
 
 *Origin: the owner, 2026-12-18, journey #3448 (the tests follow the test pyramid) and #3210 (the names of the check targets and the test kinds); the table and the choices are the comment of that day on #3210; raw data in Drive `#pontos/raw/2026-12-18/`.*

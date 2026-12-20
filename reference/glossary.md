@@ -44,7 +44,7 @@ Words of ADR 0002 (Conceptual model) and ADR 0011 (Reefs, Nereids and Mandates; 
 | Triton | The switchboard operator of the agents (`controllers/triton`): lists who is connected, keeps the rooms where a team's agents talk as peers (a JetStream stream per room, #1417), and carries the owner's orders to an agent. After [Triton](https://en.wikipedia.org/wiki/Triton_(mythology)), herald of the sea. |
 | Nereus API | The one door every client goes through (CLI, portal, agent), installed by the chart `nereus` (ADR 0018, the Nereus API as the one door). Formerly Platform API. |
 | Progress lines | What `nereus init` prints of its steps: one line each, with a mark, detail and time; drawn live on a terminal, the running one spinning (#88, #379). A cloud target sums them in three lines at the end, and its plan turns each numbered line into a `✓` and its time as it runs. |
-| Scene | The end-to-end script of the current slice (`test/e2e/platform`), run on a throwaway k3d cluster, locally and in CI. |
+| End-to-end test | The end-to-end script of the current slice (`test/e2e/platform`), run on a throwaway k3d cluster, locally and in CI. |
 | Platform orchestrator | The centrepiece of an IDP in [internaldeveloperplatform.org](https://internaldeveloperplatform.org/platform-orchestrators/)'s words: published contracts between developers and platform teams; compared in [Platform orchestrators](../research/platform-orchestrators.md). |
 | Promise | [Kratix's contract](https://docs.kratix.io/main/reference/promises/intro): an API (a CRD) and the workflows that fulfil it, in one object. |
 | Recipe Pack | [Radius's implementation](https://docs.radapp.io/concepts/recipe-packs/) of its Resource Types, one Bicep or Terraform recipe per type, chosen by the Environment. |
@@ -115,7 +115,7 @@ Words of ADR 0027 (teams, roles and Users).
 | Lead time | From created to closed. |
 | Work item age | How long an `In Progress` issue has been open ([The Kanban Guide](https://kanbanguides.org/)). |
 | #NoEstimates | No sizing: forecasts from what was delivered (#95). |
-| Fitness function | An automated check that a quality of the architecture holds, from [*Building Evolutionary Architectures*](https://evolutionaryarchitecture.com/) (Ford, Parsons, Kua) (#50): `init --check-slo` in the scene fails CI when `init` misses its SLO by more than the tolerance (#141); the swap step fails it when swapping a Nereid changes a command (#124). |
+| Fitness function | An automated check that a quality of the architecture holds, from [*Building Evolutionary Architectures*](https://evolutionaryarchitecture.com/) (Ford, Parsons, Kua) (#50): `init --check-slo` in the end-to-end test fails CI when `init` misses its SLO by more than the tolerance (#141); the swap step fails it when swapping a Nereid changes a command (#124). |
 | Installation | One platform with its own identity: a name and an id that never change and an alias that may, in the `Installation` object the first `nereus init` creates; undercloud and overcloud are one installation (spec 0006). |
 | SLO (service level objective) | A target a quality must meet ([Google SRE book](https://sre.google/sre-book/service-level-objectives/)); the first is the time `nereus init` may take: 11 minutes on k3d for now (#1969), 20 on a cloud, in the `ServiceLevelObjective` object with defaults in code (spec 0004, provisional). |
 | Band | The colour of `init`'s clock by the share of its time objective used: green, yellow from 50%, orange from 75%, red past 100% (spec 0004). |

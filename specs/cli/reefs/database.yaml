@@ -135,13 +135,13 @@ slides:
             DATABASE  ORGANIZATION  PROJECT         ENGINE    MANDATE         READY
             keycloak  getnereus     nereus/nereids  postgres  cloudnative-pg  True
     notes: |-
-      **`keycloak-database` follows the Service Binding layout** (`type: postgresql`, `provider: cloudnative-pg`). The scene writes a row through its `uri`, deletes the PostgreSQL pod, and reads the row back.
+      **`keycloak-database` follows the Service Binding layout** (`type: postgresql`, `provider: cloudnative-pg`). The end-to-end test writes a row through its `uri`, deletes the PostgreSQL pod, and reads the row back.
     pt:
       topic: "database get, list"
       message: "Ready, com a conexão num Secret"
       accent: "num Secret"
       notes: |-
-        **O `keycloak-database` segue o layout do Service Binding** (`type: postgresql`, `provider: cloudnative-pg`). O scene grava uma linha pelo seu `uri`, apaga o pod do PostgreSQL e lê a linha de volta.
+        **O `keycloak-database` segue o layout do Service Binding** (`type: postgresql`, `provider: cloudnative-pg`). O teste end-to-end grava uma linha pelo seu `uri`, apaga o pod do PostgreSQL e lê a linha de volta.
 
   - name: refused
     act: use

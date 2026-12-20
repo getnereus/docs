@@ -1,7 +1,7 @@
 # 0016. The catalog Reef: Workload and Package, three characteristics, configurable types
 
 !!! note "In short"
-    A `catalog` Reef holds two kinds split by lifecycle, `Workload` for what runs and `Package` for what is published, with three characteristics and configurable types. Status: Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03: the repository's own `catalog/` is a scene fixture).
+    A `catalog` Reef holds two kinds split by lifecycle, `Workload` for what runs and `Package` for what is published, with three characteristics and configurable types. Status: Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03: the repository's own `catalog/` is a contract test fixture).
 
 **Status:** Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03)
 
@@ -250,13 +250,13 @@ Decided by the owner on 2026-11-03 (#904, the catalog Nereid writes status); `co
 
 *Rewritten 2026-11-03 from the owner's decisions of 2026-11-02 and 2026-11-03 (#835, the delivery model of the internal-developer-platform profile; #843, the delivery Reef's ADR): `runtime.namespace` and the running image, `spec.chart`, the `Template` kind and the `DELIVERIES` column; raw data in Drive `#pontos/raw/2026-11-02/` and `#pontos/raw/2026-11-03/`. Amended the same day (owner, #574): one image per Nereid, so `openbao-image` replaces the `local-nereids` image, which #611 had already retired.*
 
-## Amendment (2026-12-03): the repository's own `catalog/` is a scene fixture
+## Amendment (2026-12-03): the repository's own `catalog/` is a contract test fixture
 
-**The repository's own catalog files are the fixture of `test/contract/catalog`, in `test/contract/catalog.d/`, and no longer describe Nereus** (#2608). The folder stopped the day it was born: three commits on 2026-11-03, five Workloads for 28 folders in `controllers/`, read routinely only by that scene. A list kept by hand that nobody reads drifts from what it claims to describe.
+**The repository's own catalog files are the fixture of `test/contract/catalog`, in `test/contract/catalog.d/`, and no longer describe Nereus** (#2608). The folder stopped the day it was born: three commits on 2026-11-03, five Workloads for 28 folders in `controllers/`, read routinely only by that test. A list kept by hand that nobody reads drifts from what it claims to describe.
 
-- **What moved:** the Workloads `triton`, `openbao`, `keycloak`, `flux` and `catalog`, the Packages `nereus`, `openbao-image` and `catalog-image`, and the four types they name (`controller`, `service`, `cli`, `image`), which the scene asserts one by one.
+- **What moved:** the Workloads `triton`, `openbao`, `keycloak`, `flux` and `catalog`, the Packages `nereus`, `openbao-image` and `catalog-image`, and the four types they name (`controller`, `service`, `cli`, `image`), which the contract test asserts one by one.
 - **What went:** the types no entry names (`web-app`, `static-site`, `worker`, `job`, `function`; `chart`, `library`, `module`, `reef`). The tables above stay as the Reef's design; a repository adds a type with a file of its own.
-- **What reads it:** `test/contract/catalog` and `cli/tests/test_catalog_commands.py` apply it whole, `make catalog-check` checks it against the tenancy tree, and the delivery, build, idp and golden-path scenes apply its `service` type.
+- **What reads it:** `test/contract/catalog` and `cli/tests/test_catalog_commands.py` apply it whole, `make catalog-check` checks it against the tenancy tree, and the delivery, build, idp and golden-path end-to-end tests apply its `service` type.
 - **What holds:** the Reef, its Nereid, its commands and `catalog check` are unchanged; a repository's `catalog/` folder stays the way a team registers what it runs and publishes.
 
 The two other options were set aside. Generating the folder from what the folder-aware verbs find (#2511) is revisited once those verbs report to the catalog Reef; keeping and filling it by hand, with a check in `make checks`, repeats what stopped.

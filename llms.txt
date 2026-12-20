@@ -195,8 +195,8 @@
 - [How the owner works](https://docs.getnereus.dev/agent/owner.md)
 - [Rules](https://docs.getnereus.dev/agent/rules.md)
 - [Private data](https://docs.getnereus.dev/agent/private-data.md): Read this before a command, a log line, an event or an error message that could name a person, before a doc that mention
-- [The API](https://docs.getnereus.dev/agent/api.md): Read this before adding a route, a command that reaches the cluster, a step of a scene or an MCP tool.
-- [Clusters](https://docs.getnereus.dev/agent/clusters.md): Read this before creating, deleting or naming a k3d cluster, and before writing a scene phase that creates one.
+- [The API](https://docs.getnereus.dev/agent/api.md): Read this before adding a route, a command that reaches the cluster, a step of an end-to-end test or an MCP tool.
+- [Clusters](https://docs.getnereus.dev/agent/clusters.md): Read this before creating, deleting or naming a k3d cluster, and before writing an end-to-end test phase that creates on
 - [Checks](https://docs.getnereus.dev/agent/checks.md): Read this before a pull request when scripts/checks/which prints more than make docs-build, when adding a folder, a chec
 - [The queue](https://docs.getnereus.dev/agent/queue.md)
 - [Layout](https://docs.getnereus.dev/agent/layout.md)

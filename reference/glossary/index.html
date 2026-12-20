@@ -8307,7 +8307,7 @@
 <td>What <code>nereus init</code> prints of its steps: one line each, with a mark, detail and time; drawn live on a terminal, the running one spinning (#88, #379). A cloud target sums them in three lines at the end, and its plan turns each numbered line into a <code>✓</code> and its time as it runs.</td>
 </tr>
 <tr>
-<td>Scene</td>
+<td>End-to-end test</td>
 <td>The end-to-end script of the current slice (<code>test/e2e/platform</code>), run on a throwaway k3d cluster, locally and in CI.</td>
 </tr>
 <tr>
@@ -8567,7 +8567,7 @@
 </tr>
 <tr>
 <td>Fitness function</td>
-<td>An automated check that a quality of the architecture holds, from <a href="https://evolutionaryarchitecture.com/"><em>Building Evolutionary Architectures</em></a> (Ford, Parsons, Kua) (#50): <code>init --check-slo</code> in the scene fails CI when <code>init</code> misses its SLO by more than the tolerance (#141); the swap step fails it when swapping a Nereid changes a command (#124).</td>
+<td>An automated check that a quality of the architecture holds, from <a href="https://evolutionaryarchitecture.com/"><em>Building Evolutionary Architectures</em></a> (Ford, Parsons, Kua) (#50): <code>init --check-slo</code> in the end-to-end test fails CI when <code>init</code> misses its SLO by more than the tolerance (#141); the swap step fails it when swapping a Nereid changes a command (#124).</td>
 </tr>
 <tr>
 <td>Installation</td>

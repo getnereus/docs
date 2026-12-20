@@ -6,7 +6,7 @@ The owner's pillar (2026-11-02, #809): the same quality for fewer tokens. Before
 
 1. **One order per session.** Every call reads the whole context again, so a long session is the main cost. Finish an order, then `/clear` or a new session. A `UserPromptSubmit` hook warns the owner and the agent once the context of a call passes 200k tokens, or `CLAUDE_CONTEXT_TOKENS_REFERENCE` when it is set.
 2. **Filter tool output.** Use `--quiet`, `--json` with `--jq`, `tail`, or `Read` with `offset` and `limit`: whatever enters the context is read again on every later call. A `PostToolUse` hook on `Bash` and `Read` warns when one output passes 10k characters.
-3. **Subagents for mechanical work only**, on a lighter model, with a short brief and a one-line report. What takes a few calls is done directly. A subagent that runs a scene waits for it to end and reports its verdict: its brief says so, since a subagent that stops while its scene still runs leaves the wait, the reading and the commit to the main session (owner, 2026-11-08).
+3. **Subagents for mechanical work only**, on a lighter model, with a short brief and a one-line report. What takes a few calls is done directly. A subagent that runs an end-to-end test waits for it to end and reports its verdict: its brief says so, since a subagent that stops while its test still runs leaves the wait, the reading and the commit to the main session (owner, 2026-11-08).
 4. **Shorter answers:** the outcome and the next decision, with no recap of what the owner has already seen.
 
 Both hooks are `scripts/metrics/tokens`, set in `.claude/settings.json`. They warn and never block, and whatever goes wrong in them, the session carries on.

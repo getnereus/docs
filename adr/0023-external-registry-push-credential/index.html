@@ -8081,7 +8081,7 @@
 <li>No person ever holds the external registry's credential; whoever may write the secret in the vault decides who publishes. The credential sits in <code>nereus-system</code> only while a copy runs.</li>
 <li>The chart is pushed by tag, so Helm finds it by version, and checked by digest. A version uploaded before with another digest is refused, both in the cluster's Registry and at a target that forbids overwrites.</li>
 <li>The flux Nereid gains a Role on Jobs, their Secrets and their Pods' logs in <code>nereus-system</code>, plus a read token of a Registry's <code>read</code> ServiceAccount, held by an admission policy to <code>registry-*</code>, the Registry's own audience and ten minutes (the same policy the kubernetes Nereid has, #1187).</li>
-<li>The scene stands in for ghcr.io with a second Registry of the cluster, whose push token is the secret's content.</li>
+<li>The end-to-end test stands in for ghcr.io with a second Registry of the cluster, whose push token is the secret's content.</li>
 <li>
 <h1 id="1250-replaces-the-personal-token-with-a-github-app-token-minted-from-the-scm-connection-with-no-change-here-the-secrets-content-changes-not-who-reads-it">1250 replaces the personal token with a GitHub App token minted from the scm connection, with no change here: the secret's content changes, not who reads it.<a class="headerlink" href="#1250-replaces-the-personal-token-with-a-github-app-token-minted-from-the-scm-connection-with-no-change-here-the-secrets-content-changes-not-who-reads-it" title="Permanent link">&para;</a></h1>
 </li>

@@ -31,7 +31,7 @@ The pieces are there. The release Reef's `Repository` already has a `secretRef`,
 - No person ever holds the external registry's credential; whoever may write the secret in the vault decides who publishes. The credential sits in `nereus-system` only while a copy runs.
 - The chart is pushed by tag, so Helm finds it by version, and checked by digest. A version uploaded before with another digest is refused, both in the cluster's Registry and at a target that forbids overwrites.
 - The flux Nereid gains a Role on Jobs, their Secrets and their Pods' logs in `nereus-system`, plus a read token of a Registry's `read` ServiceAccount, held by an admission policy to `registry-*`, the Registry's own audience and ten minutes (the same policy the kubernetes Nereid has, #1187).
-- The scene stands in for ghcr.io with a second Registry of the cluster, whose push token is the secret's content.
+- The end-to-end test stands in for ghcr.io with a second Registry of the cluster, whose push token is the secret's content.
 - #1250 replaces the personal token with a GitHub App token minted from the scm connection, with no change here: the secret's content changes, not who reads it.
 
 *Origin: the owner's decisions of 2026-11-08 on #1229 (the CLI flow, the Source's fields, the credential, the copy Job and this ADR). Raw data in Drive `#pontos/raw/2026-11-08/`.*

@@ -23,7 +23,7 @@ def load(name, path):
 
 leagore = load("leagore_deck_offline", REPO / "controllers" / "leagore" / "deck.py")
 ro = load("render_outline_offline", HERE / "render-outline")
-# The scene's offline check (#1706): which diagrams of the slide on screen are drawn.
+# The end-to-end test's offline check (#1706): which diagrams of the slide on screen are drawn.
 offline = load("e2e_presentations_offline", REPO / "test" / "e2e" / "presentations-offline")
 SOURCE = HERE / "storytelling.yaml"
 

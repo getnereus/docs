@@ -2,7 +2,7 @@
 the engine renders it, and the viewer moves through every step on their own (the engine's own mode, every control), with
 zero CSP violations; an expired link and an unknown one say so. The server here stands in for the portal and the API: it
 serves the portal's own shared.html, shared.js, follow.js, follow.css, deck.css and deck.js with portal.csp(), and the
-scene's deck rendered with --split at /v1/presentations/links/<link>/deck. Skips when there is no browser."""
+end-to-end test's deck rendered with --split at /v1/presentations/links/<link>/deck. Skips when there is no browser."""
 import http.server
 import importlib.machinery
 import importlib.util

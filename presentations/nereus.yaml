@@ -264,16 +264,16 @@ slides:
 
         `nereus status` também é a primeira ferramenta do servidor MCP, então um agente vê as mesmas linhas.
 
-  - name: the-scene
+  - name: the-e2e-test
     act: slice
-    topic: "The scene"
-    message: "The first slice ends with a scene run from the CLI"
+    topic: "The end-to-end test"
+    message: "The first slice ends with an end-to-end test from the CLI"
     screen: ["**init:** a k3d cluster, ready", "**apply:** a {reef:Reef} and its {nereid:Nereid}", "**run:** the commands it published", "**delete:** they are gone"]
     dependsOn: [reefs-extend-cli]
     notes: |-
       What we want to say: **walking skeleton first**. The thinnest slice that proves both ideas: init only prepares a cluster, and an applied Nereid extends the CLI.
 
-      The scene is `test/e2e/platform`, on a throwaway k3d cluster, and the walkthrough in the docs is the same scene one step per page, with the output each command really prints.
+      The end-to-end test is `test/e2e/platform`, on a throwaway k3d cluster, and the walkthrough in the docs is the same test one step per page, with the output each command really prints.
 
       Source: docs/specs/0001-first-slice.md.
     pt:

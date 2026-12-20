@@ -8148,7 +8148,7 @@
 </div>
 <p><strong>Status:</strong> Proposed (2026-11-03)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
-<p><code>make scene-golden-path</code> (PR #836) took a developer's image to a namespace with today's commands and listed what hurts: nothing says what runs (gap 8), changing a tag takes three steps (gap 9), and a re-pushed tag is not pulled (gap 10). #835 (the delivery model of the internal-developer-platform profile) refined the path from that list, and the owner settled it on 2026-11-02.</p>
+<p><code>make test-e2e-golden-path</code> (PR #836, then under an older target name) took a developer's image to a namespace with today's commands and listed what hurts: nothing says what runs (gap 8), changing a tag takes three steps (gap 9), and a re-pushed tag is not pulled (gap 10). #835 (the delivery model of the internal-developer-platform profile) refined the path from that list, and the owner settled it on 2026-11-02.</p>
 <p>The catalog (ADR 0016) says what exists, the release Reef (ADR 0010) runs a chart in a Target, the environment Reef says where. Nothing joins them: one Workload runs in several Environments, and a developer should not write a <code>Repository</code>, a <code>Source</code>, a <code>Target</code> and a <code>Release</code> to run an image.</p>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
 <p><strong>A <code>delivery</code> Reef, <code>delivery.getnereus.dev/v1alpha1</code>, with one kind, <code>Delivery</code>, its default kind: one per Workload and Environment pair, cluster-scoped.</strong> The pair lives in <code>spec</code>. <code>status</code> says what runs.</p>

@@ -7,7 +7,7 @@
 
 ## Context
 
-`make scene-golden-path` (PR #836) took a developer's image to a namespace with today's commands and listed what hurts: nothing says what runs (gap 8), changing a tag takes three steps (gap 9), and a re-pushed tag is not pulled (gap 10). #835 (the delivery model of the internal-developer-platform profile) refined the path from that list, and the owner settled it on 2026-11-02.
+`make test-e2e-golden-path` (PR #836, then under an older target name) took a developer's image to a namespace with today's commands and listed what hurts: nothing says what runs (gap 8), changing a tag takes three steps (gap 9), and a re-pushed tag is not pulled (gap 10). #835 (the delivery model of the internal-developer-platform profile) refined the path from that list, and the owner settled it on 2026-11-02.
 
 The catalog (ADR 0016) says what exists, the release Reef (ADR 0010) runs a chart in a Target, the environment Reef says where. Nothing joins them: one Workload runs in several Environments, and a developer should not write a `Repository`, a `Source`, a `Target` and a `Release` to run an image.
 

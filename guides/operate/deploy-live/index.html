@@ -8254,7 +8254,7 @@
 <p>Upgrade the <code>live</code> cluster in place to the commit of <code>main</code>, from the published charts, and check it with the smoke test.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>live</code> is today the kept cluster <code>k3d-nereus</code> (see <a href="../kept-cluster/">Rebuild the kept cluster</a>). The scenes use it too, so the script refuses it without <code>--allow-kept-cluster</code>, and the other sessions on the repository are asked first.</li>
+<li><code>live</code> is today the kept cluster <code>k3d-nereus</code> (see <a href="../kept-cluster/">Rebuild the kept cluster</a>). The end-to-end tests use it too, so the script refuses it without <code>--allow-kept-cluster</code>, and the other sessions on the repository are asked first.</li>
 <li>A clone of the repository: the script runs on your machine, by hand; no GitHub Action is involved, and the trigger on every push comes later (#914).</li>
 <li><code>NEREUS_LIVE_CONTEXT=k3d-nereus</code> exported, the kubeconfig context the script uses; <code>kubectl --context k3d-nereus get nodes</code> answers.</li>
 </ul>
@@ -8278,12 +8278,12 @@
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>fetch: origin/main is dde5f73 (last verified none)
 paths: changed since v0.1.8: api/ cli/ controllers/ Makefile
-scene: make test-contract test-e2e on dde5f73 in ../nereus-line
+tests: make test-contract test-e2e on dde5f73 in ../nereus-line
 ok: test-contract and test-e2e passed in 13m05s
 publish: off (would run: make release)
 == line green: dde5f73
 </code></pre></div>
-<p>A failed scene marks the line red, keeps its log in <code>~/.local/state/nereus/line/&lt;commit&gt;.log</code> and exits non-zero. <code>run --publish</code> runs <code>make release</code> only after a green scene; a file <code>.deploy-paused</code> in the main clone's root suspends every run.</p>
+<p>A failed test marks the line red, keeps its log in <code>~/.local/state/nereus/line/&lt;commit&gt;.log</code> and exits non-zero. <code>run --publish</code> runs <code>make release</code> only after green tests; a file <code>.deploy-paused</code> in the main clone's root suspends every run.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>The smoke test only reads: every Deployment of <code>nereus-system</code> rolled out, the annotation equals the commit, the API answers <code>/healthz</code>, and <a href="../../../specs/cli/core.html#doctor"><code>nereus doctor</code></a> passes. Run it alone any time.</p>
 <div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--smoke-only
@@ -8296,7 +8296,7 @@ paused   no   (&lt;main clone&gt;/.deploy-paused)
 </code></pre></div>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../slo/">Meet the time SLO</a> for the scenes the line runs.</li>
+<li><a href="../slo/">Meet the time SLO</a> for the tests the line runs.</li>
 </ul>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>

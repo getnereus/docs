@@ -2,7 +2,7 @@
 the deck as the engine renders it and follow a scripted stream, each step within a second, with zero CSP violations. A−/A+
 change one follower only and stay on its device; the keys that change the step do nothing there. The server here is a
 stand-in for the portal and the API: it serves the portal's own follow.html, follow.js, follow.css, deck.css and deck.js
-with portal.csp(), the scene's deck rendered with --split at /v1/presentations/follow/<code>/deck, and a scripted SSE at
+with portal.csp(), the end-to-end test's deck rendered with --split at /v1/presentations/follow/<code>/deck, and a scripted SSE at
 /v1/presentations/follow/<code>. Skips when there is no browser."""
 import http.server
 import importlib.machinery

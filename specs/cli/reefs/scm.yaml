@@ -224,7 +224,7 @@ slides:
 
               nereus scm mirror create <name> --from https://github.com/<owner>/<repository>
     notes: |-
-      **The profile `internal-developer-platform` installs it** (#1327), and its Mandate `forgejo` is the scm Reef's default there; on another profile, this command does (#1255). It makes its Mandate `forgejo`, then asks the release Reef for Forgejo's upstream Helm chart (SQLite on a volume, no Ingress) and makes Forgejo's admin, sealed into the vault `default` as the secret `forgejo-admin`. Forgejo copies from `github.com` only; the setting `MIRROR_ALLOWED_DOMAINS` adds a host, as the scene adds its fake. Plain `http://` needs `--allow-http` and the setting `MIRROR_ALLOW_HTTP=true`, which only the scene sets.
+      **The profile `internal-developer-platform` installs it** (#1327), and its Mandate `forgejo` is the scm Reef's default there; on another profile, this command does (#1255). It makes its Mandate `forgejo`, then asks the release Reef for Forgejo's upstream Helm chart (SQLite on a volume, no Ingress) and makes Forgejo's admin, sealed into the vault `default` as the secret `forgejo-admin`. Forgejo copies from `github.com` only; the setting `MIRROR_ALLOWED_DOMAINS` adds a host, as the end-to-end test adds its fake. Plain `http://` needs `--allow-http` and the setting `MIRROR_ALLOW_HTTP=true`, which only the end-to-end test sets.
     pt:
       topic: "nereid apply"
       message: "O Nereid forgejo roda o Forgejo no cluster, no profile"

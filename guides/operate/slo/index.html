@@ -8271,7 +8271,7 @@ tolerance  5%     cluster
 ✓ installation              0.3s  kept nereus-local
   total                     1.8s  slo 1s, 180% red
 </code></pre></div>
-<p>Past the objective, <code>init</code> warns with the slowest steps and the command that raises it. With <code>--check-slo</code>, which the scenes that install a profile pass, <code>init</code> fails past objective plus tolerance and names the three slowest steps.</p>
+<p>Past the objective, <code>init</code> warns with the slowest steps and the command that raises it. With <code>--check-slo</code>, which the end-to-end tests that install a profile pass, <code>init</code> fails past objective plus tolerance and names the three slowest steps.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><code>nereus config slo show</code> prints <code>cluster</code> as the source of each value you set. A cluster set up before #313 may hold the former key <code>spec.targets.azure</code>: the table then opens with a warning, and any <code>nereus config slo set</code> moves it to <code>cloud</code>.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>

@@ -285,10 +285,10 @@ slides:
         - run: "nereus environment events"
           options: ["--since 10m"]
           output: |-
-            TIME      ENVIRONMENT        EVENT      DETAIL
-            10:03:08  scene-idp-ploto    requested  by project/example/ploto
-            10:05:46  scene-idp-ploto    ready      in 2m38s
-            10:06:10  scene-helm-oxossi  deleting   after 8m40s
+            TIME      ENVIRONMENT      EVENT      DETAIL
+            10:03:08  e2e-idp-ploto    requested  by project/example/ploto
+            10:05:46  e2e-idp-ploto    ready      in 2m38s
+            10:06:10  e2e-helm-oxossi  deleting   after 8m40s
     dependsOn: [create]
     notes: |-
       **The feed the portal's Live tab reads** (#2739), named after `kubectl events`: `--since` is `30s`, `10m` or `2h` (at most `2h`, default `10m`), `--output json` prints the events in ADR 0035's shape, newest first. The events are derived from the Environments the cluster holds: `requested` from the creation time, `ready` and `failed` from the Ready condition (a failure shows its reason code, never the condition's message), `deleting` from the deletion time. Through the Nereus API (`GET /v1/environment/events`) a `deleted` also shows, remembered for two hours by the API; on the kubeconfig there is no memory, so none.

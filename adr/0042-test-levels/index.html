@@ -8148,7 +8148,7 @@
 </div>
 <p><strong>Status:</strong> Proposed</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
-<p><code>make checks</code> ran static checks, <code>make test</code> and <code>make deck-test</code>, and no target name said which level of the test pyramid it was. A read of the check history on 2026-12-18 (journey #3448) found the pyramid inverted by time: the scenes a pull request pays cost about 2.6 times the base, <code>make scene-core</code> (both levels, before #3453 split them) takes about 30 minutes against a budget of 10, and a change to one unit test asked for the whole scene.</p>
+<p><code>make checks</code> ran static checks, <code>make test</code> and <code>make deck-test</code>, and no target name said which level of the test pyramid it was. A read of the check history on 2026-12-18 (journey #3448) found the pyramid inverted by time: the cluster tests a pull request pays cost about 2.6 times the base, the core target (both levels, before #3453 split them) takes about 30 minutes against a budget of 10, and a change to one unit test asked for the whole cluster test.</p>
 <p>The levels had no shared names, so a budget had nowhere to be written and a check had no rule for where it belongs. The owner chose the names on 2026-12-18 (#3210): the pyramid's own words and Kubernetes' make targets, with no term of our own.</p>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
 <p><strong>Six levels</strong> (owner, 2026-12-18):</p>
@@ -8221,7 +8221,7 @@
 <p><strong>The slow levels run only where a change reaches them.</strong> A row of <code>scripts/checks/paths</code> maps a path to a Reef or a component, and the level decides where it runs: on the pull request, in the batch or after the merge.</p>
 <p>A path no row covers asks for <code>make test-contract</code>, every contract phase (a row says <code>reef:&lt;name&gt;</code> or <code>component:&lt;name&gt;</code>, never a make target, #3453). The batch runs every contract phase and <code>make test-e2e</code> as a safety net, as Google's TAP does: the affected tests before the merge, everything after. Fine-grained phase selection is to be re-weighed once contract fits its budget.</p>
 <p><strong>Real tools run in two modes.</strong> The full test, <code>make test-e2e-&lt;name&gt;</code>, on a throwaway cluster, only on the owner's word, typically when a tool changes. And continual read-only fitness functions in <code>k3d-nereus</code>: a red alerts and opens an issue, never blocks. Each level's time budget is itself a fitness function. Journey #3472 defines and shows them. Real tools has no time budget.</p>
-<p><strong>Names.</strong> The level names stay in English. The repository's docs and scripts once called the real-tools scenes "integration scenes" and <code>scene-core</code> "Core"; they now say "real tools", <code>make test-contract</code> and <code>make test-e2e</code>, and "integration" is only the level of the table. <code>scripts/checks/checks layers</code> still calls the levels "layers".</p>
+<p><strong>Names.</strong> The level names stay in English. The repository's docs and scripts once called the real-tools tests "integration" tests and the core target "Core"; they now say "real tools", <code>make test-contract</code> and <code>make test-e2e</code>, and "integration" is only the level of the table. <code>scripts/checks/checks layers</code> still calls the levels "layers".</p>
 <p><strong>The batch</strong> is <code>scripts/merge/batch</code>: origin/main plus the ready branches, tested together before the merge.</p>
 <p><strong>The old names stay as aliases while they are in use:</strong> <code>make deck-test</code> says it is now <code>make test-integration-browser</code> and runs it; its recorded history (<code>deck-test.jsonl</code>, and <code>test-integration.jsonl</code> from before the level split in two) counts under <code>test-integration-browser</code>, so the medians survive the rename. The aliases are removed by a closing issue once no doc, skill or session prompt names the old name.</p>
 <h2 id="prior-art">Prior art<a class="headerlink" href="#prior-art" title="Permanent link">&para;</a></h2>
@@ -8238,14 +8238,14 @@
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The targets read the same as Kubernetes' and the pyramid's, so a contributor finds a level without learning our words.</li>
-<li>Each level has one place for its budget and one rule for where a check belongs, so the cuts of journey #3448 (the integration level against envtest, scene-core split into contract and end-to-end, <code>deck-test</code> leaving <code>make checks</code>) have a name to land on.</li>
+<li>Each level has one place for its budget and one rule for where a check belongs, so the cuts of journey #3448 (the integration level against envtest, the core target split into contract and end-to-end, <code>deck-test</code> leaving <code>make checks</code>) have a name to land on.</li>
 <li>Two names work for a while, and the history of the old one is read under the new.</li>
 </ul>
 <h2 id="migration">Migration<a class="headerlink" href="#migration" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The integration level left <code>make checks</code> in #3451: <code>scripts/checks/which</code> asks for it by path.</li>
-<li><code>make test-contract</code> and <code>make test-e2e</code> are the two halves <code>scene-core</code> split into (#3453): the contract tests run the Reefs' phases in four lanes on one cluster, the end-to-end tests run the gate's flow, no tool image anywhere and the in-place upgrade on a cluster of their own; a level may still have no target of its own for a part of its checks.</li>
-<li>The real-tools scenes become <code>make test-e2e-&lt;name&gt;</code> in a second step (#3465).</li>
+<li><code>make test-contract</code> and <code>make test-e2e</code> are the two halves the core target split into (#3453): the contract tests run the Reefs' phases in four lanes on one cluster, the end-to-end tests run the gate's flow, no tool image anywhere and the in-place upgrade on a cluster of their own; a level may still have no target of its own for a part of its checks.</li>
+<li>The real-tools end-to-end tests become <code>make test-e2e-&lt;name&gt;</code> in a second step (#3465).</li>
 </ul>
 <p><em>Origin: the owner, 2026-12-18, journey #3448 (the tests follow the test pyramid) and #3210 (the names of the check targets and the test kinds); the table and the choices are the comment of that day on #3210; raw data in Drive <code>#pontos/raw/2026-12-18/</code>.</em></p>
 

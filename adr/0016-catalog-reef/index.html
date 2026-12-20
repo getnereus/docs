@@ -5403,10 +5403,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-scene-fixture" class="md-nav__link">
+  <a href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-contract-test-fixture" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Amendment (2026-12-03): the repository's own catalog/ is a scene fixture
+        Amendment (2026-12-03): the repository's own catalog/ is a contract test fixture
       
     </span>
   </a>
@@ -8155,10 +8155,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-scene-fixture" class="md-nav__link">
+  <a href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-contract-test-fixture" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Amendment (2026-12-03): the repository's own catalog/ is a scene fixture
+        Amendment (2026-12-03): the repository's own catalog/ is a contract test fixture
       
     </span>
   </a>
@@ -8188,7 +8188,7 @@
 <h1 id="0016-the-catalog-reef-workload-and-package-three-characteristics-configurable-types">0016. The catalog Reef: Workload and Package, three characteristics, configurable types<a class="headerlink" href="#0016-the-catalog-reef-workload-and-package-three-characteristics-configurable-types" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>A <code>catalog</code> Reef holds two kinds split by lifecycle, <code>Workload</code> for what runs and <code>Package</code> for what is published, with three characteristics and configurable types. Status: Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03: the repository's own <code>catalog/</code> is a scene fixture).</p>
+<p>A <code>catalog</code> Reef holds two kinds split by lifecycle, <code>Workload</code> for what runs and <code>Package</code> for what is published, with three characteristics and configurable types. Status: Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03: the repository's own <code>catalog/</code> is a contract test fixture).</p>
 </div>
 <p><strong>Status:</strong> Proposed (2026-10-30, rewritten 2026-11-03, amended 2026-12-03)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
@@ -8452,12 +8452,12 @@ Next steps:
 </ul>
 <p><em>Origin: the owner's decisions of 2026-10-30 in a design session on the catalog (#559, the catalog Reef: Workload, Package and their types), tenancy (#21, Organization and nested Projects) and the resource Reefs (#560, the resource Reefs and how a Mandate picks their Nereid); raw data in Drive <code>#pontos/beach/opinions/2026-10-29/</code>, <code>#pontos/beach/opinions/2026-10-30/</code> (the brief, the opinions, the research and the YAML proposal) and <code>#pontos/raw/2026-10-29/</code>.</em></p>
 <p><em>Rewritten 2026-11-03 from the owner's decisions of 2026-11-02 and 2026-11-03 (#835, the delivery model of the internal-developer-platform profile; #843, the delivery Reef's ADR): <code>runtime.namespace</code> and the running image, <code>spec.chart</code>, the <code>Template</code> kind and the <code>DELIVERIES</code> column; raw data in Drive <code>#pontos/raw/2026-11-02/</code> and <code>#pontos/raw/2026-11-03/</code>. Amended the same day (owner, #574): one image per Nereid, so <code>openbao-image</code> replaces the <code>local-nereids</code> image, which #611 had already retired.</em></p>
-<h2 id="amendment-2026-12-03-the-repositorys-own-catalog-is-a-scene-fixture">Amendment (2026-12-03): the repository's own <code>catalog/</code> is a scene fixture<a class="headerlink" href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-scene-fixture" title="Permanent link">&para;</a></h2>
-<p><strong>The repository's own catalog files are the fixture of <code>test/contract/catalog</code>, in <code>test/contract/catalog.d/</code>, and no longer describe Nereus</strong> (#2608). The folder stopped the day it was born: three commits on 2026-11-03, five Workloads for 28 folders in <code>controllers/</code>, read routinely only by that scene. A list kept by hand that nobody reads drifts from what it claims to describe.</p>
+<h2 id="amendment-2026-12-03-the-repositorys-own-catalog-is-a-contract-test-fixture">Amendment (2026-12-03): the repository's own <code>catalog/</code> is a contract test fixture<a class="headerlink" href="#amendment-2026-12-03-the-repositorys-own-catalog-is-a-contract-test-fixture" title="Permanent link">&para;</a></h2>
+<p><strong>The repository's own catalog files are the fixture of <code>test/contract/catalog</code>, in <code>test/contract/catalog.d/</code>, and no longer describe Nereus</strong> (#2608). The folder stopped the day it was born: three commits on 2026-11-03, five Workloads for 28 folders in <code>controllers/</code>, read routinely only by that test. A list kept by hand that nobody reads drifts from what it claims to describe.</p>
 <ul>
-<li><strong>What moved:</strong> the Workloads <code>triton</code>, <code>openbao</code>, <code>keycloak</code>, <code>flux</code> and <code>catalog</code>, the Packages <code>nereus</code>, <code>openbao-image</code> and <code>catalog-image</code>, and the four types they name (<code>controller</code>, <code>service</code>, <code>cli</code>, <code>image</code>), which the scene asserts one by one.</li>
+<li><strong>What moved:</strong> the Workloads <code>triton</code>, <code>openbao</code>, <code>keycloak</code>, <code>flux</code> and <code>catalog</code>, the Packages <code>nereus</code>, <code>openbao-image</code> and <code>catalog-image</code>, and the four types they name (<code>controller</code>, <code>service</code>, <code>cli</code>, <code>image</code>), which the contract test asserts one by one.</li>
 <li><strong>What went:</strong> the types no entry names (<code>web-app</code>, <code>static-site</code>, <code>worker</code>, <code>job</code>, <code>function</code>; <code>chart</code>, <code>library</code>, <code>module</code>, <code>reef</code>). The tables above stay as the Reef's design; a repository adds a type with a file of its own.</li>
-<li><strong>What reads it:</strong> <code>test/contract/catalog</code> and <code>cli/tests/test_catalog_commands.py</code> apply it whole, <code>make catalog-check</code> checks it against the tenancy tree, and the delivery, build, idp and golden-path scenes apply its <code>service</code> type.</li>
+<li><strong>What reads it:</strong> <code>test/contract/catalog</code> and <code>cli/tests/test_catalog_commands.py</code> apply it whole, <code>make catalog-check</code> checks it against the tenancy tree, and the delivery, build, idp and golden-path end-to-end tests apply its <code>service</code> type.</li>
 <li><strong>What holds:</strong> the Reef, its Nereid, its commands and <code>catalog check</code> are unchanged; a repository's <code>catalog/</code> folder stays the way a team registers what it runs and publishes.</li>
 </ul>
 <p>The two other options were set aside. Generating the folder from what the folder-aware verbs find (#2511) is revisited once those verbs report to the catalog Reef; keeping and filling it by hand, with a check in <code>make checks</code>, repeats what stopped.</p>

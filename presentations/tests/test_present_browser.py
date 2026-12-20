@@ -16,7 +16,7 @@ import pytest
 from test_follow_browser import CODE, DECK, HERE, LISTENER, REPO, chromium, portal, ro
 
 LEAGORE_UI = REPO / "controllers" / "leagore" / "ui"
-SESSION = "scene-talk"
+SESSION = "e2e-talk"
 BASE = f"/v1/presentations/sessions/{SESSION}"
 # The portal's app, in short: the drive screen with an api over fetch (screens.js gives a bound one, with the token).
 HOST_HTML = b"""<!doctype html>
@@ -75,7 +75,7 @@ class Stand:
         elif path in pages:
           self.secure(200, *pages[path])
         elif path == "/v1/presentations/sessions":
-          self.json({"items": [{"metadata": {"name": SESSION}, "spec": {"presentation": "scene", "talk": "30m"}, "status": {"code": CODE}}]})
+          self.json({"items": [{"metadata": {"name": SESSION}, "spec": {"presentation": "e2e", "talk": "30m"}, "status": {"code": CODE}}]})
         elif path == BASE:
           self.json({"object": {"metadata": {"name": SESSION}, "spec": {"talk": "30m"}}, "state": stand.state(), "follow": f"/p/{CODE}",
                      "slides": [{"title": "", "message": ""}] * stand.steps})

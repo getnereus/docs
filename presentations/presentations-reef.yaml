@@ -684,11 +684,11 @@ slides:
       - "**J3, time and rehearsal:** the timer and the pace against a rehearsal"
       - "**J4, the room speaks at the end:** a question and feedback"
       - "**J5, live:** question slides and the pace thermometer"
-      - "**J6, staff and rights:** who may present, the staff, the final scene"
+      - "**J6, staff and rights:** who may present, the staff, the final end-to-end test"
     notes: |-
       **One slice would have been about 45 sub-issues,** four times #1644 (the first slice of authorization), with the owner touching it only at the end. A Fable agent split it into six journeys of about #1644's size.
 
-      **Each journey closes the same way:** its own scene, an install on `k3d-nereus`, and the owner trying it on the phone. A parent journey gathers the six; each is a journey of its own, with its sub-issues and its envelope.
+      **Each journey closes the same way:** its own end-to-end test, an install on `k3d-nereus`, and the owner trying it on the phone. A parent journey gathers the six; each is a journey of its own, with its sub-issues and its envelope.
     pt:
       topic: "Visão geral"
       message: "Seis jornadas, cada uma terminando no celular do dono"
@@ -795,12 +795,12 @@ slides:
   - name: j6
     act: slice
     topic: "J6 · Staff and rights"
-    message: "J6 adds the staff and the rights, then the final scene"
-    accent: "the final scene"
+    message: "J6 adds the staff and the rights, then the final end-to-end test"
+    accent: "the final end-to-end test"
     screen:
       - "**Rights:** presenting and the staff role through the authorization Reef"
       - "**Staff:** the pace, the thermometer and the queue of questions, from the phone"
-      - "**Close:** the profile, the walkthrough, a scene with four browsers"
+      - "**Close:** the profile, the walkthrough, an end-to-end test with four browsers"
     notes: |-
       **Think of whoever runs a room at a large conference.** The staff, Users the speaker names, follow the pace, the thermometer and the queue of questions, warned when there are too many for the time left.
 
@@ -858,7 +858,7 @@ slides:
     notes: |-
       **The envelope is agreed once, when the journey opens,** so the owner is not asked at every step. One session owns the journey end to end, with one Opus agent and a few subagents.
 
-      **Green** is everything inside a step of the plan (code, tests, names the plan leaves open) and the merge once `make checks` and the step's scene pass. **Amber** is decided and reported in one summary; the owner's silence accepts it. **Red** waits: accepting the ADR, any cloud resource, anything outside Docker on the host or outside the plan, the one-way doors.
+      **Green** is everything inside a step of the plan (code, tests, names the plan leaves open) and the merge once `make checks` and the step's end-to-end test pass. **Amber** is decided and reported in one summary; the owner's silence accepts it. **Red** waits: accepting the ADR, any cloud resource, anything outside Docker on the host or outside the plan, the one-way doors.
     pt:
       topic: "O envelope"
       message: "A jornada decide sozinha dentro de um envelope combinado"
@@ -878,13 +878,13 @@ slides:
     message: "Done when the room follows a rehearsal and a talk"
     accent: "a rehearsal and a talk"
     screen:
-      - "**The scene:** speaker, projector, audience and staff, four headless browsers"
+      - "**The end-to-end test:** speaker, projector, audience and staff, four headless browsers"
       - "**k3d-nereus:** the slice installed on the kept cluster"
       - "**The owner's phone:** a rehearsal, then a real session with the storytelling deck"
     notes: |-
-      **This is the end of J6, the last of the six;** each journey before it closes with its own scene, `k3d-nereus` and the owner's phone.
+      **This is the end of J6, the last of the six;** each journey before it closes with its own end-to-end test, `k3d-nereus` and the owner's phone.
 
-      **The final scene proves the four screens together,** on the throwaway cluster of `make test-e2e-platform`: the speaker drives, the projector and an anonymous follower move with it, a question arrives at the end, and the staff see the pace.
+      **The final end-to-end test proves the four screens together,** on the throwaway cluster of `make test-e2e-platform`: the speaker drives, the projector and an anonymous follower move with it, a question arrives at the end, and the staff see the pace.
 
       **The last step is the owner's,** with the deck of #190 (the storytelling talk): first a rehearsal, then a session followed from another phone.
     pt:

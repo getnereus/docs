@@ -952,7 +952,7 @@ Upgrade the `live` cluster in place to the commit of `main`, from the published 
 
 ## Before you start
 
-- `live` is today the kept cluster `k3d-nereus` (see [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/)). The scenes use it too, so the script refuses it without `--allow-kept-cluster`, and the other sessions on the repository are asked first.
+- `live` is today the kept cluster `k3d-nereus` (see [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/)). The end-to-end tests use it too, so the script refuses it without `--allow-kept-cluster`, and the other sessions on the repository are asked first.
 - A clone of the repository: the script runs on your machine, by hand; no GitHub Action is involved, and the trigger on every push comes later (#914).
 - `NEREUS_LIVE_CONTEXT=k3d-nereus` exported, the kubeconfig context the script uses; `kubectl --context k3d-nereus get nodes` answers.
 
@@ -995,13 +995,13 @@ scripts/deploy/line run
 ``` { .text .output title="output" }
 fetch: origin/main is dde5f73 (last verified none)
 paths: changed since v0.1.8: api/ cli/ controllers/ Makefile
-scene: make test-contract test-e2e on dde5f73 in ../nereus-line
+tests: make test-contract test-e2e on dde5f73 in ../nereus-line
 ok: test-contract and test-e2e passed in 13m05s
 publish: off (would run: make release)
 == line green: dde5f73
 ```
 
-A failed scene marks the line red, keeps its log in `~/.local/state/nereus/line/<commit>.log` and exits non-zero. `run --publish` runs `make release` only after a green scene; a file `.deploy-paused` in the main clone's root suspends every run.
+A failed test marks the line red, keeps its log in `~/.local/state/nereus/line/<commit>.log` and exits non-zero. `run --publish` runs `make release` only after green tests; a file `.deploy-paused` in the main clone's root suspends every run.
 
 ## Check it worked
 
@@ -1024,7 +1024,7 @@ paused   no   (<main clone>/.deploy-paused)
 
 ## Next
 
-- [Meet the time SLO](https://docs.getnereus.dev/guides/operate/slo/) for the scenes the line runs.
+- [Meet the time SLO](https://docs.getnereus.dev/guides/operate/slo/) for the tests the line runs.
 
 ## Learn more
 
@@ -1424,7 +1424,7 @@ nereus init --yes
   total                     1.8s  slo 1s, 180% red
 ```
 
-Past the objective, `init` warns with the slowest steps and the command that raises it. With `--check-slo`, which the scenes that install a profile pass, `init` fails past objective plus tolerance and names the three slowest steps.
+Past the objective, `init` warns with the slowest steps and the command that raises it. With `--check-slo`, which the end-to-end tests that install a profile pass, `init` fails past objective plus tolerance and names the three slowest steps.
 
 ## Check it worked
 
@@ -2980,7 +2980,7 @@ Register what a repository says it runs and publishes, Workloads and Packages, f
 
 - A cluster from [Prepare the cluster](https://docs.getnereus.dev/start/init/) with `--profile internal-developer-platform`: it brings the catalog Reef with its Nereid `catalog`, which writes each entry's status and changes nothing an entry names.
 - The [tenancy tree](https://docs.getnereus.dev/guides/access/tenancy/) the entries name as owners.
-- A checkout with a `catalog/` folder, such as the fixture of Nereus's own scene, `test/contract/catalog.d/`.
+- A checkout with a `catalog/` folder, such as the fixture of Nereus's own contract test, `test/contract/catalog.d/`.
 
 ## Steps
 
@@ -6542,7 +6542,7 @@ worker       always  event           Ready
 
 ### check
 
-The fixture of Nereus's scene today: no contradiction, and each gap with its issue.
+The fixture of Nereus's contract test today: no contradiction, and each gap with its issue.
 
 ```bash
 nereus catalog check
@@ -7347,10 +7347,10 @@ nereus environment events \
 ```
 
 ``` { .text .output title="output" }
-TIME      ENVIRONMENT        EVENT      DETAIL
-10:03:08  scene-idp-ploto    requested  by project/example/ploto
-10:05:46  scene-idp-ploto    ready      in 2m38s
-10:06:10  scene-helm-oxossi  deleting   after 8m40s
+TIME      ENVIRONMENT      EVENT      DETAIL
+10:03:08  e2e-idp-ploto    requested  by project/example/ploto
+10:05:46  e2e-idp-ploto    ready      in 2m38s
+10:06:10  e2e-helm-oxossi  deleting   after 8m40s
 ```
 
 ### credentials
@@ -11552,7 +11552,7 @@ nereus audit compare --since 24h
 ✓ 1340 writes to the platform's groups in path B from 2026-12-02T10:00:00Z to 2026-12-03T09:59:00Z
 ✓ 1337 by the Nereus API in the trail: 1301 by object and resourceVersion, 36 by Audit-ID
 ✗ 1 write by the Nereus API in path B and not in the trail:
-  2026-12-02T14:03:11Z create secrets/vaults/scene-gap by system:serviceaccount:nereus-system:core audit 5d1c0b6e…
+  2026-12-02T14:03:11Z create secrets/vaults/e2e-gap by system:serviceaccount:nereus-system:core audit 5d1c0b6e…
 ✓ 2 writes by Nereids and the platform's controllers (their own writes), path B only, as expected
 ✓ Every trail event with a resourceVersion is in path B
 
@@ -12157,7 +12157,7 @@ Words of ADR 0002 (Conceptual model) and ADR 0011 (Reefs, Nereids and Mandates; 
 | Triton | The switchboard operator of the agents (`controllers/triton`): lists who is connected, keeps the rooms where a team's agents talk as peers (a JetStream stream per room, #1417), and carries the owner's orders to an agent. After [Triton](https://en.wikipedia.org/wiki/Triton_(mythology)), herald of the sea. |
 | Nereus API | The one door every client goes through (CLI, portal, agent), installed by the chart `nereus` (ADR 0018, the Nereus API as the one door). Formerly Platform API. |
 | Progress lines | What `nereus init` prints of its steps: one line each, with a mark, detail and time; drawn live on a terminal, the running one spinning (#88, #379). A cloud target sums them in three lines at the end, and its plan turns each numbered line into a `✓` and its time as it runs. |
-| Scene | The end-to-end script of the current slice (`test/e2e/platform`), run on a throwaway k3d cluster, locally and in CI. |
+| End-to-end test | The end-to-end script of the current slice (`test/e2e/platform`), run on a throwaway k3d cluster, locally and in CI. |
 | Platform orchestrator | The centrepiece of an IDP in [internaldeveloperplatform.org](https://internaldeveloperplatform.org/platform-orchestrators/)'s words: published contracts between developers and platform teams; compared in [Platform orchestrators](https://docs.getnereus.dev/research/platform-orchestrators/). |
 | Promise | [Kratix's contract](https://docs.kratix.io/main/reference/promises/intro): an API (a CRD) and the workflows that fulfil it, in one object. |
 | Recipe Pack | [Radius's implementation](https://docs.radapp.io/concepts/recipe-packs/) of its Resource Types, one Bicep or Terraform recipe per type, chosen by the Environment. |
@@ -12228,7 +12228,7 @@ Words of ADR 0027 (teams, roles and Users).
 | Lead time | From created to closed. |
 | Work item age | How long an `In Progress` issue has been open ([The Kanban Guide](https://kanbanguides.org/)). |
 | #NoEstimates | No sizing: forecasts from what was delivered (#95). |
-| Fitness function | An automated check that a quality of the architecture holds, from [*Building Evolutionary Architectures*](https://evolutionaryarchitecture.com/) (Ford, Parsons, Kua) (#50): `init --check-slo` in the scene fails CI when `init` misses its SLO by more than the tolerance (#141); the swap step fails it when swapping a Nereid changes a command (#124). |
+| Fitness function | An automated check that a quality of the architecture holds, from [*Building Evolutionary Architectures*](https://evolutionaryarchitecture.com/) (Ford, Parsons, Kua) (#50): `init --check-slo` in the end-to-end test fails CI when `init` misses its SLO by more than the tolerance (#141); the swap step fails it when swapping a Nereid changes a command (#124). |
 | Installation | One platform with its own identity: a name and an id that never change and an alias that may, in the `Installation` object the first `nereus init` creates; undercloud and overcloud are one installation (spec 0006). |
 | SLO (service level objective) | A target a quality must meet ([Google SRE book](https://sre.google/sre-book/service-level-objectives/)); the first is the time `nereus init` may take: 11 minutes on k3d for now (#1969), 20 on a cloud, in the `ServiceLevelObjective` object with defaults in code (spec 0004, provisional). |
 | Band | The colour of `init`'s clock by the share of its time objective used: green, yellow from 50%, orange from 75%, red past 100% (spec 0004). |
@@ -12295,7 +12295,7 @@ Run one check alone with `make <name>`. Its record holds the result, the time, h
 
 ## Last runs
 
-The last run of each check and scene on the machine that built this page.
+The last run of each check and end-to-end test on the machine that built this page.
 
 <!-- checks:table -->
 <!-- /checks:table -->
@@ -12320,12 +12320,13 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `project-field` | no free-text Project field in a portal form: a form takes its Projects from the context panel's pick (`context.js`'s `chooseMany`, the Serves card), with no allowlist (#3295) | `project-field.json` |
 | `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
 | `denylist` | no name from the denylist each person keeps outside the repository (`--denylist` or `NEREUS_DENYLIST`) in the tracked files; skipped with a warning when there is none (#3068) | `denylist.json` |
+| `retired-words` | no word the project retired (#3465: the old name of the end-to-end tests) in a file or a path, but in history (`docs/research`, the numbered specs, the accepted ADRs) and in `scripts/checks/retired-words-allowlist`, whose counts only go down (#3465) | `retired-words.json` |
 
 ## Before a pull request
 
-Run what `scripts/checks/which` prints: `make checks`, then the scenes `scripts/checks/paths` names for the changed paths.
+Run what `scripts/checks/which` prints: `make checks`, then the end-to-end tests `scripts/checks/paths` names for the changed paths.
 
-Beside each scene, `toggle: yes` says a feature toggle may stand in for it: an API behaviour merges with its feature off and runs the scene after (#2539). `toggle: no (<path>)` names the path that keeps the scene.
+Beside each end-to-end test, `toggle: yes` says a feature toggle may stand in for it: an API behaviour merges with its feature off and runs the test after (#2539). `toggle: no (<path>)` names the path that keeps the test.
 
 ```bash
 $ scripts/checks/which
@@ -12335,11 +12336,11 @@ make test-contract       toggle: yes
 
 Then paste `scripts/checks/checks pr` into the pull request's description.
 
-## Scenes
+## End-to-end tests
 
-A scene runs a Reef end to end on a throwaway k3d cluster, and `make test-e2e-<name>` records `test-e2e-<name>.json` beside the checks. Scenes with the real tools run only on the owner's word.
+An end-to-end test runs a Reef end to end on a throwaway k3d cluster, and `make test-e2e-<name>` records `test-e2e-<name>.json` beside the checks. End-to-end tests with the real tools run only on the owner's word.
 
-| Scene | Runs | When |
+| Test | Runs | When |
 |---|---|---|
 | `test-contract` | conformance and each Reef's phase with its reference Nereid, in four lanes on one cluster | the change touches a cluster |
 | `test-e2e` | the install, the gate's flow, no tool image and the in-place upgrade, on a cluster of their own | the batch |

@@ -116,10 +116,10 @@ nereus environment events \
 ```
 
 ``` { .text .output title="output" }
-TIME      ENVIRONMENT        EVENT      DETAIL
-10:03:08  scene-idp-ploto    requested  by project/example/ploto
-10:05:46  scene-idp-ploto    ready      in 2m38s
-10:06:10  scene-helm-oxossi  deleting   after 8m40s
+TIME      ENVIRONMENT      EVENT      DETAIL
+10:03:08  e2e-idp-ploto    requested  by project/example/ploto
+10:05:46  e2e-idp-ploto    ready      in 2m38s
+10:06:10  e2e-helm-oxossi  deleting   after 8m40s
 ```
 
 ### credentials

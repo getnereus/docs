@@ -26,11 +26,11 @@ goal: Keep a secret in the installation and read it from a Nereid   # at most 12
 audience: [operator]   # any of evaluator, operator, author, contributor
 status: built          # built | planned | idea | stub
 issue: 1234            # required when status is planned or stub: the issue that builds or writes it
-proof: scene           # required on tutorial, howto and troubleshoot: the test whose run prints the outputs shown (a test/ scene or a test file's path), or none
+proof: test            # required on tutorial, howto and troubleshoot: the test whose run prints the outputs shown (an end-to-end test under test/ or a test file's path), or none
 ---
 ```
 
-`goal` feeds `llms.txt`, the prompts and the search; write it as the reader's goal ("Install the CLI"), not as the page's subject. `proof: none` means no scene runs those outputs: the page goes to the list of #1984 for a scene run on the owner's word.
+`goal` feeds `llms.txt`, the prompts and the search; write it as the reader's goal ("Install the CLI"), not as the page's subject. `proof: none` means no end-to-end test runs those outputs: the page goes to the list of #1984 for an end-to-end test run on the owner's word.
 
 A `stub` page holds the front matter, its H1 and one line, `Being written in #<issue>.`; the lint skips its template, and `scripts/docs/lint --no-stubs` (the final check of #1984) fails on any stub left.
 
@@ -53,7 +53,7 @@ Every page: the first paragraph under the H1 says the goal or the definition in 
 
 A command is a ` ```bash ` block with one command (a `\` continuation counts as one); its output follows at once in a ` ``` { .text .output title="output" } ` block. Lines at most 80 characters.
 
-A command exists in `docs/specs/cli/**/*.yaml` and its flags in `uv run --project cli nereus <command> --help`; link the first mention to its spec (`[nereus init](../../specs/cli/core.html#init)`). Outputs are real: printed by a command that needs no cluster, or kept from a page whose scene prints them (`proof:`). Never write an output by hand.
+A command exists in `docs/specs/cli/**/*.yaml` and its flags in `uv run --project cli nereus <command> --help`; link the first mention to its spec (`[nereus init](../../specs/cli/core.html#init)`). Outputs are real: printed by a command that needs no cluster, or kept from a page whose end-to-end test prints them (`proof:`). Never write an output by hand.
 
 ## Identity
 

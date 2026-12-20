@@ -62,7 +62,7 @@ nereus init --yes
   total                     1.8s  slo 1s, 180% red
 ```
 
-Past the objective, `init` warns with the slowest steps and the command that raises it. With `--check-slo`, which the scenes that install a profile pass, `init` fails past objective plus tolerance and names the three slowest steps.
+Past the objective, `init` warns with the slowest steps and the command that raises it. With `--check-slo`, which the end-to-end tests that install a profile pass, `init` fails past objective plus tolerance and names the three slowest steps.
 
 ## Check it worked
 

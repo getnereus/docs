@@ -16,7 +16,7 @@ Run one check alone with `make <name>`. Its record holds the result, the time, h
 
 ## Last runs
 
-The last run of each check and scene on the machine that built this page.
+The last run of each check and end-to-end test on the machine that built this page.
 
 <!-- checks:table -->
 <!-- /checks:table -->
@@ -41,12 +41,13 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `project-field` | no free-text Project field in a portal form: a form takes its Projects from the context panel's pick (`context.js`'s `chooseMany`, the Serves card), with no allowlist (#3295) | `project-field.json` |
 | `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
 | `denylist` | no name from the denylist each person keeps outside the repository (`--denylist` or `NEREUS_DENYLIST`) in the tracked files; skipped with a warning when there is none (#3068) | `denylist.json` |
+| `retired-words` | no word the project retired (#3465: the old name of the end-to-end tests) in a file or a path, but in history (`docs/research`, the numbered specs, the accepted ADRs) and in `scripts/checks/retired-words-allowlist`, whose counts only go down (#3465) | `retired-words.json` |
 
 ## Before a pull request
 
-Run what `scripts/checks/which` prints: `make checks`, then the scenes `scripts/checks/paths` names for the changed paths.
+Run what `scripts/checks/which` prints: `make checks`, then the end-to-end tests `scripts/checks/paths` names for the changed paths.
 
-Beside each scene, `toggle: yes` says a feature toggle may stand in for it: an API behaviour merges with its feature off and runs the scene after (#2539). `toggle: no (<path>)` names the path that keeps the scene.
+Beside each end-to-end test, `toggle: yes` says a feature toggle may stand in for it: an API behaviour merges with its feature off and runs the test after (#2539). `toggle: no (<path>)` names the path that keeps the test.
 
 ```bash
 $ scripts/checks/which
@@ -56,11 +57,11 @@ make test-contract       toggle: yes
 
 Then paste `scripts/checks/checks pr` into the pull request's description.
 
-## Scenes
+## End-to-end tests
 
-A scene runs a Reef end to end on a throwaway k3d cluster, and `make test-e2e-<name>` records `test-e2e-<name>.json` beside the checks. Scenes with the real tools run only on the owner's word.
+An end-to-end test runs a Reef end to end on a throwaway k3d cluster, and `make test-e2e-<name>` records `test-e2e-<name>.json` beside the checks. End-to-end tests with the real tools run only on the owner's word.
 
-| Scene | Runs | When |
+| Test | Runs | When |
 |---|---|---|
 | `test-contract` | conformance and each Reef's phase with its reference Nereid, in four lanes on one cluster | the change touches a cluster |
 | `test-e2e` | the install, the gate's flow, no tool image and the in-place upgrade, on a cluster of their own | the batch |

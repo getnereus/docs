@@ -86,7 +86,7 @@ slides:
     cover: true
     message: "The authorization Reef"
     notes: |-
-      **The commands of the first slice of authorization, built** (#897, Refine the authorization Reef; journey #1644). The deck was the contract the slice was built from, and its outputs are what the final scene printed; only `member delete` with a `Position` stays planned (#1307).
+      **The commands of the first slice of authorization, built** (#897, Refine the authorization Reef; journey #1644). The deck was the contract the slice was built from, and its outputs are what the final end-to-end test printed; only `member delete` with a `Position` stays planned (#1307).
 
       **The story crosses three homes.** A User belongs to core (ADR 0006, the person is a User of core), a team and its members to the `teams` Reef (#1307, The teams Reef), a role and a binding to this Reef. The team commands live in the teams deck (docs/specs/cli/reefs/teams.html), built with #1646 (the teams Reef); the User commands move to the core deck when they are built, and are here so the story reads in one place.
 
@@ -943,7 +943,7 @@ slides:
             no: no binding gives ana create on environment/environments at project/payments
     dependsOn: [enforce-allowed]
     notes: |-
-      **No binding was touched:** the member left, the Nereid removed its tuple, and the next check answers no. This is the end-to-end scene of the slice: create a team, add a member, yes; remove the member, no; a write by a non-member is refused.
+      **No binding was touched:** the member left, the Nereid removed its tuple, and the next check answers no. This is the end-to-end test of the slice: create a team, add a member, yes; remove the member, no; a write by a non-member is refused.
     pt:
       topic: "member delete"
       message: "Sair do time remove o acesso"

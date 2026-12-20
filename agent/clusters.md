@@ -1,6 +1,6 @@
 # Clusters
 
-Read this before creating, deleting or naming a k3d cluster, and before writing a scene phase that creates one. The rule in one line: [Rules](rules.md).
+Read this before creating, deleting or naming a k3d cluster, and before writing an end-to-end test phase that creates one. The rule in one line: [Rules](rules.md).
 
 ## The kept cluster
 
@@ -12,16 +12,16 @@ Read this before creating, deleting or naming a k3d cluster, and before writing 
 
 - **One per agent, for tests** (`make test-e2e-platform`, `make test-e2e-release`, `make test-e2e-environment`), three at most at a time.
 - **The name** comes from `test/lib/cluster` (#883): `nereus-scn-<id>-<six characters of a UUID>`, with the whole id of its worktree: `nereus-scn-883-a3f9c2` from `../nereus-883-<slug>`, `nereus-scn-20261103-1450-a3f9c2` from an order's worktree, `nereus-scn-main-a3f9c2` from the main clone.
-- **A re-run keeps the name:** `.scene-clusters/<scene>`, which git ignores, keeps it and says which scene a cluster is for; `--name` overrides it.
-- **The scene deletes the cluster when it ends.**
-- **A fourth is refused:** before anything else, a scene that would make a fourth cluster refuses with a line naming the three and exits non-zero. Inside a heavy-run slot (`HEAVY_RUN_SLOT` set), heavy-run has admitted the scene by the machine's load and the count does not refuse (#3183); by hand, the limit holds. A scene started from a shell inside a heavy-run slot (`HEAVY_RUN_SLOT` inherited) skips both limits: start scenes through `heavy-run` or `scripts/merge/batch`, never from inside another slot.
-- **A phase that creates a cluster** calls `test_e2e_parallel_cluster`; it counts toward the three, outside a heavy-run slot (inside one, heavy-run admitted the scene's own cluster only, and its phases' clusters are not counted: #3183). A scene stopped by a signal (`checks record` forwards it to the scene's process group, #2624) stops its phases and deletes their clusters.
-- **Its own kubeconfig:** a scene exports a kubeconfig of its own, in a private folder (`mktemp`, mode 0700) deleted when it ends, and fails when the shared current-context moved (#626).
+- **A re-run keeps the name:** `.scene-clusters/<test>`, which git ignores, keeps it and says which test a cluster is for; `--name` overrides it.
+- **The test deletes the cluster when it ends.**
+- **A fourth is refused:** before anything else, a test that would make a fourth cluster refuses with a line naming the three and exits non-zero. Inside a heavy-run slot (`HEAVY_RUN_SLOT` set), heavy-run has admitted the test by the machine's load and the count does not refuse (#3183); by hand, the limit holds. A test started from a shell inside a heavy-run slot (`HEAVY_RUN_SLOT` inherited) skips both limits: start tests through `heavy-run` or `scripts/merge/batch`, never from inside another slot.
+- **A phase that creates a cluster** calls `test_e2e_parallel_cluster`; it counts toward the three, outside a heavy-run slot (inside one, heavy-run admitted the test's own cluster only, and its phases' clusters are not counted: #3183). A test stopped by a signal (`checks record` forwards it to the test's process group, #2624) stops its phases and deletes their clusters.
+- **Its own kubeconfig:** a test exports a kubeconfig of its own, in a private folder (`mktemp`, mode 0700) deleted when it ends, and fails when the shared current-context moved (#626).
 - **Never delete a cluster you did not create;** with three running, show them (`k3d cluster list`) and wait.
 
 ## The caches are not clusters
 
-The scenes' pull-through caches (`test/lib/cache`, #563) are k3d registries: three containers (`k3d-nereus-cache-docker`, `-quay`, `-ghcr`) on `127.0.0.1` that the scenes keep between runs, so a second run pulls nothing from the internet.
+The end-to-end tests' pull-through caches (`test/lib/cache`, #563) are k3d registries: three containers (`k3d-nereus-cache-docker`, `-quay`, `-ghcr`) on `127.0.0.1` that the tests keep between runs, so a second run pulls nothing from the internet.
 
 ## When production breaks
 

@@ -466,7 +466,7 @@ slides:
 
     The **weights** say how much each row counts: here **cost weighs most** (40), and that's exactly where Keycloak misses the target. That's why Auth0 wins.
 
-    Behind the scenes, the platform turns each value into a **score** and applies the weights. The math **stays with the platform**.
+    Under the hood, the platform turns each value into a **score** and applies the weights. The math **stays with the platform**.
 
     **SLOs and weights are defined up front**, per **Reef and verb**, along with the contract. Nobody tweaks anything after seeing the result.
   pt:

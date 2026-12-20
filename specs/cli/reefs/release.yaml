@@ -138,7 +138,7 @@ slides:
     notes: |-
       **The reference Nereid is the Reef's reference** (`controllers/reference/reefs/release.py`): it answers a Repository, a Source, a Target and a Release as a real Nereid would, so every command works end to end without Flux. #486 (the fake Nereid became the reference Nereid of every Reef) named it so.
 
-      **Its image is built and pushed by the scene** (`make reference` builds it alone, to the local registry `nereus init` creates); the digest after `pinned to` changes with each build.
+      **Its image is built and pushed by the end-to-end test** (`make reference` builds it alone, to the local registry `nereus init` creates); the digest after `pinned to` changes with each build.
     pt:
       topic: "Nereid de referência"
       message: "A Nereid {nereid:reference-release} responde a todo kind sem ferramenta, pelo Mandate {mandate:reference}"
@@ -146,7 +146,7 @@ slides:
       notes: |-
         **A Nereid de referência é a referência do Reef** (`controllers/reference/reefs/release.py`): ela responde a um Repository, um Source, um Target e uma Release como uma Nereid real, então todo comando funciona de ponta a ponta sem o Flux. O #486 (a Nereid fake virou a Nereid de referência de todos os Reefs) lhe deu esse nome.
 
-        **A sua imagem é construída e publicada pelo scene** (`make reference` a constrói sozinha, no registry local que o `nereus init` cria); o digest depois de `pinned to` muda a cada build.
+        **A sua imagem é construída e publicada pelo teste end-to-end** (`make reference` a constrói sozinha, no registry local que o `nereus init` cria); o digest depois de `pinned to` muda a cada build.
 
   - name: apply-flux
     act: setup
@@ -705,7 +705,7 @@ slides:
             keycloak  keycloak  dev-identity  7.0.1    flux    Ready
     dependsOn: [apply-flux, release-create]
     notes: |-
-      **`--values-file` holds the chart's values**; the scene's are `replicas: 1`, `fullnameOverride: keycloak`, Keycloak's dev mode and a local cache stack (`test/e2e/release`). Recorded by `make test-e2e-release`, where the source stays at 7.0.1.
+      **`--values-file` holds the chart's values**; the end-to-end test's are `replicas: 1`, `fullnameOverride: keycloak`, Keycloak's dev mode and a local cache stack (`test/e2e/release`). Recorded by `make test-e2e-release`, where the source stays at 7.0.1.
 
       **`Failed` comes only once Flux stops retrying:** the Nereid copies the HelmRelease's conditions into the Release's status, with `phase` and `version`.
     pt:
@@ -713,7 +713,7 @@ slides:
       message: "Values e um Mandate à sua escolha, com o Flux instalando o chart"
       accent: "o Flux instalando o chart"
       notes: |-
-        **O `--values-file` guarda os values do chart**; os do scene são `replicas: 1`, `fullnameOverride: keycloak`, o modo dev do Keycloak e uma pilha de cache local (`test/e2e/release`). Gravado pelo `make test-e2e-release`, onde o source fica em 7.0.1.
+        **O `--values-file` guarda os values do chart**; os do teste end-to-end são `replicas: 1`, `fullnameOverride: keycloak`, o modo dev do Keycloak e uma pilha de cache local (`test/e2e/release`). Gravado pelo `make test-e2e-release`, onde o source fica em 7.0.1.
 
         **`Failed` só vem quando o Flux para de tentar:** a Nereid copia as conditions do HelmRelease para o status da Release, com `phase` e `version`.
 
@@ -1217,7 +1217,7 @@ slides:
     notes: |-
       **Envoy opens no listener until a Gateway asks for one:** without it, curl gets an empty reply. `gateway.yaml` is a Gateway API Gateway `ingress` in `istio-system`, of the class `istio`, bound to the chart's Service through `addresses` (`istio-gateway.istio-system.svc.cluster.local`, Istio's manual deployment), with one HTTP listener on port 80; applied by hand, the same stand-in as the CRDs (#751).
 
-      **The 404 proves the path:** the k3d port, the gateway's Service and Envoy answering with no route; the routes are #728. The scene's port is a free one, shown here as the kept cluster's 8080.
+      **The 404 proves the path:** the k3d port, the gateway's Service and Envoy answering with no route; the routes are #728. The end-to-end test's port is a free one, shown here as the kept cluster's 8080.
     pt:
       topic: "curl"
       message: "Um Gateway abre o listener do Envoy, e sem rota ele responde 404"
@@ -1225,4 +1225,4 @@ slides:
       notes: |-
         **O Envoy não abre listener até um Gateway pedir um:** sem ele, o curl recebe uma resposta vazia. O `gateway.yaml` é um Gateway `ingress` da Gateway API no `istio-system`, da class `istio`, ligado ao Service do chart pelo `addresses` (`istio-gateway.istio-system.svc.cluster.local`, o deployment manual do Istio), com um listener HTTP na porta 80; aplicado à mão, o mesmo stand-in dos CRDs (#751).
 
-        **O 404 prova o caminho:** a porta do k3d, o Service do gateway e o Envoy respondendo sem rota; as rotas são o #728. A porta do scene é uma livre, mostrada aqui como a 8080 do cluster mantido.
+        **O 404 prova o caminho:** a porta do k3d, o Service do gateway e o Envoy respondendo sem rota; as rotas são o #728. A porta do teste end-to-end é uma livre, mostrada aqui como a 8080 do cluster mantido.

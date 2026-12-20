@@ -32,7 +32,7 @@ from test_portal_mode import portal, serve
 
 SECONDS = 5
 CHOICES = {"en": ["Reefs", "Nereids", "Mandates"], "pt": ["Os reefs", "Os Nereids", "Os Mandates"]}
-POLL = {"name": "pick", "act": "scene", "message": "Pick the next part", "pt": {"message": "Escolha a próxima parte"},
+POLL = {"name": "pick", "act": "e2e", "message": "Pick the next part", "pt": {"message": "Escolha a próxima parte"},
         "poll": {"kind": "choice", "question": "Which part comes next?", "choices": CHOICES["en"], "seconds": SECONDS,
                  "pt": {"question": "Qual parte vem agora?", "choices": CHOICES["pt"]}}}
 
@@ -277,7 +277,7 @@ class TextPolling(Polling):
 
 
 # A scale poll (#1918): five values, each answered by some of the room, the speaker's drive screen with the engine.
-SCALE = {"name": "pick", "act": "scene", "message": "Rate it", "pt": {"message": "Avalie"},
+SCALE = {"name": "pick", "act": "e2e", "message": "Rate it", "pt": {"message": "Avalie"},
          "poll": {"kind": "scale", "question": "How sure are you?", "scale": {"min": 1, "max": 5}, "seconds": SECONDS,
                   "pt": {"question": "Quanta certeza você tem?"}}}
 # The scale's places in the engine's frame: each value's box and its votes', and the live line's outputs.

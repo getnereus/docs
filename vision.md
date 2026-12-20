@@ -64,9 +64,9 @@ Where a pillar is a known technique, it names its source and links it.
 
 ### The Agile Manifesto
 
-Follow the [Manifesto for Agile Software Development](https://agilemanifesto.org/), above all **working software over comprehensive documentation** and **working software is the primary measure of progress**. So every slice ends with a scene a person runs from the CLI, the walkthrough shows the output commands really print, and progress is measured by what runs (#57), not by what was written. Documentation follows the software.
+Follow the [Manifesto for Agile Software Development](https://agilemanifesto.org/), above all **working software over comprehensive documentation** and **working software is the primary measure of progress**. So every slice ends with an end-to-end test a person runs from the CLI, the walkthrough shows the output commands really print, and progress is measured by what runs (#57), not by what was written. Documentation follows the software.
 
-That is about the pages that explain (guides, reference, the walkthrough). The CLI examples, the scene and the slice's spec are the contract: written before the code, they count as a test (the owner, 2026-12-08, #2970).
+That is about the pages that explain (guides, reference, the walkthrough). The CLI examples, the end-to-end test and the slice's spec are the contract: written before the code, they count as a test (the owner, 2026-12-08, #2970).
 
 Learn more: the [Manifesto](https://agilemanifesto.org/) (2001) and its [twelve principles](https://agilemanifesto.org/principles.html), where "working software is the primary measure of progress" is the seventh.
 
@@ -74,8 +74,8 @@ Learn more: the [Manifesto](https://agilemanifesto.org/) (2001) and its [twelve 
 
 Kent Beck's Extreme Programming (XP), from *Extreme Programming Explained* (1999): small steps that each end in working software. With an agent on one side of the pair:
 
-- **Small releases and continuous integration:** one issue per deliverable, one pull request each, checked before it merges with what `scripts/checks/which` prints, and with the scene on k3d when it touches a cluster.
-- **Test-first and the scene:** each slice starts from the scene a person will run. With an agent, test-first is kept at the level of behaviour: the contract (the scene, the CLI examples, a test of the behaviour) comes first and is seen failing; the red-green-refactor micro-cycle is optional ([the rule](agent/rules.md), #1153).
+- **Small releases and continuous integration:** one issue per deliverable, one pull request each, checked before it merges with what `scripts/checks/which` prints, and with the end-to-end tests on k3d when it touches a cluster.
+- **Test-first and the end-to-end test:** each slice starts from the end-to-end test a person will run. With an agent, test-first is kept at the level of behaviour: the contract (the end-to-end test, the CLI examples, a test of the behaviour) comes first and is seen failing; the red-green-refactor micro-cycle is optional ([the rule](agent/rules.md), #1153).
 - **Pair programming:** agents implement in parallel, each merges its own pull request once the checks prove the change (#2107), and the owner decides what the issue does not hold, one question at a time.
 - **The planning game:** the board's order is the plan; the owner reprioritizes it, and forecasts come from what was delivered (#95), not from estimates.
 - **Collective ownership and simple design:** every rule lives in the repository (`CLAUDE.md`, ADRs, specs, skills); anything learnt goes back there, in the same session.

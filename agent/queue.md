@@ -4,7 +4,7 @@
 - **`board-queue`** (global, smsilva/linux#203, configured by `.claude/next.md`) is what `/next` runs: `next [--filter Track=<t>] [--filter Theme=<t>] [--new]`, `claim`, `release`, `mine`, `team`, `list`, `status`, `move`, `doctor`. Its `claim` also triggers the room's `[claim]` (`.claude/hooks/room-announce`).
 - **`scripts/board/queue`:** `next [--track] [--theme]`, `claim` (refuses an item someone else holds or with an open dependency), `release`, `mine`, `team`, `milestone`, `journey <n>`, `doctor`, `list [--status]`, `metrics [--weeks <n>]`, `move <n> --top | --after <m>`, `status <n> <status>`. Needs a `gh` token with the `project` scope.
 - **Milestones hold the golden path's order, under three rules** (owner, 2026-11-03, #915):
-  1. A milestone closes only when the scene in its `Done when` passes, not when its issues end.
+  1. A milestone closes only when the end-to-end test in its `Done when` passes, not when its issues end.
   2. A new gap becomes an issue, and joins a milestone only on the owner's word.
   3. Only the current milestone's issues are in `Todo`, in order of execution; the later ones wait in `Backlog`. The current milestone is the open one with the lowest number. An issue with no milestone may be in `Todo`.
 - **`queue milestone` shows each open milestone's progress, and `queue doctor` checks what a script can:** a later milestone's issue in `Todo`, and a description that does not start with `Done when`.
