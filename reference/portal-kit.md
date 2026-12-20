@@ -323,7 +323,7 @@ A delete that takes other things along passes `typeName: true` to `confirm`: the
 
 The dialog, the sheet, the snackbar and the terminal joined the kit ahead of their second use, for #3154 and #3155 (ADR 0038's amendment).
 
-`make action-ratchet` refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against `scripts/checks/action-allowlist`, which only shrinks.
+`make action-ratchet` refuses a screen's own FAB, a menu outside the kit's, a screen's button in the top bar and a write sent outside `actions.js` (`raw-write`, NDS AF1, #3508), against `scripts/checks/action-allowlist`, which only shrinks.
 
 A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.
 

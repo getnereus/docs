@@ -20,7 +20,7 @@
 <body>
   <main id="nds"></main>
   <script type="module">
-    import { framedTheme, gallery } from "../../nds.js";
+    import { about, framedTheme, gallery } from "../../nds.js";
     import { INVITE_CHIPS, expiryChips, inviteExpiry } from "../../../controllers/nereus-portal/static/expiry.js";
     import { field } from "../../../controllers/nereus-portal/static/actions.js";
 
@@ -35,11 +35,11 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Expiry chips"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-18"));
+    head.append(h("h1", "", "Expiry chips"), h("p", "", "Component · Beta · 0.1.1 · approved by the owner on 2026-12-18"));
 
     if (!theme) {
       // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
-      main.append(head, gallery(doc));
+      main.append(head, await about(doc), gallery(doc));
     } else {
       const demo = h("div", "nds-demo");
       // The Environment's list (New environment's step, Edit Environment's field): chips, and Custom's duration field.
@@ -57,6 +57,9 @@
         read: inviteExpiry(words),
         words: { label: "Invitation expiry", fieldLabel: "Custom span", placeholder: "12h", hint: "Numbers with m, h or d, such as 12h or 2d12h" },
       }).element);
+      // The states its usage names (#3508): the chosen chip and another.
+      environment.querySelector('[data-expiry="4h"]').dataset.ndsState = "pressed";
+      environment.querySelector('[data-expiry="1h"]').dataset.ndsState = "unpressed";
       demo.append(environment, invitation);
       main.append(head, demo);
     }

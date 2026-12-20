@@ -7,6 +7,12 @@
 //
 // The gallery draws one frame per theme, each on a phone (390 px) and on a desktop, and a picker at the top that shows one
 // theme alone (or all of them).
+//
+//   main.append(head, await about(doc), gallery(doc));   // the entry's usage, or a guideline's rules, above the gallery
+//
+// about reads entry.json beside the page, which the docs build writes from entry.yaml (scripts/docs/nds, #3508): a
+// component, a pattern or a screen shows its usage (when, when not, states, content, do, don't, and the guidelines it
+// follows), a guideline its rules, one block per rule (data-nds-rule) with its check or its judgement.
 
 const SIZES = [["phone", "390 px"], ["desk", "desktop"]];
 
@@ -77,4 +83,84 @@ export function gallery(doc) {
   const whole = h(doc, "div", "nds-themes");
   whole.append(picker(doc, figures), frames);
   return whole;
+}
+
+// The usage's lists, in the order they are drawn, with their headings.
+const USAGE = [["when", "When"], ["not-when", "When not"], ["states", "States"], ["content", "Content"], ["do", "Do"], ["dont", "Don't"]];
+
+// A state is "<name>: <sentence>": the name is drawn as code, the name of its element's data-nds-state.
+function stateItem(doc, text) {
+  const item = h(doc, "li");
+  const at = text.indexOf(": ");
+  if (at < 0) {
+    item.textContent = text;
+    return item;
+  }
+  item.append(h(doc, "code", "", text.slice(0, at)), doc.createTextNode(` ${text.slice(at + 2)}`));
+  return item;
+}
+
+// An entry's usage: one list per key, and the guidelines it follows, each a link to its page.
+export function usageView(doc, entry) {
+  const section = h(doc, "section", "nds-usage");
+  section.append(h(doc, "h2", "", "Usage"));
+  for (const [key, title] of USAGE) {
+    const list = h(doc, "ul");
+    for (const text of entry.usage[key] || []) {
+      list.append(key === "states" ? stateItem(doc, text) : h(doc, "li", "", text));
+    }
+    const block = h(doc, "div", `nds-usage-${key}`);
+    block.append(h(doc, "h3", "", title), list);
+    section.append(block);
+  }
+  if ((entry.follows || []).length) {
+    const follows = h(doc, "p", "nds-follows", "Follows: ");
+    for (const [at, name] of entry.follows.entries()) {
+      const link = h(doc, "a", "", name);
+      link.href = `../../guidelines/${encodeURIComponent(name)}/`;
+      follows.append(...(at ? [doc.createTextNode(", ")] : []), link);
+    }
+    section.append(follows);
+  }
+  return section;
+}
+
+// A guideline's rules: one block per rule, its id, the rule and what holds it (a check, or why only a person can judge it).
+export function rulesView(doc, entry) {
+  const section = h(doc, "section", "nds-rules");
+  section.append(h(doc, "h2", "", "Rules"));
+  for (const rule of entry.rules || []) {
+    const block = h(doc, "article", "nds-rule");
+    block.dataset.ndsRule = rule.id;
+    const holds = rule.check ? `Check: ${rule.check}` : `Judgement: ${rule.judgement || "none yet"}`;
+    block.append(h(doc, "h3", "", rule.id), h(doc, "p", "nds-rule-text", rule.rule), h(doc, "p", "nds-rule-check", holds));
+    section.append(block);
+  }
+  return section;
+}
+
+// The entry, read from entry.json beside the page; null when the page is served without it (the repository's tree, where
+// only the docs build writes it).
+export async function entryOf(doc, url = new URL("entry.json", doc.location.href)) {
+  try {
+    const response = await fetch(url);
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+// The entry's usage or rules, drawn from entryOf; empty without entry.json.
+export async function about(doc, url) {
+  const box = h(doc, "div", "nds-about");
+  const entry = await entryOf(doc, url);
+  if (!entry) {
+    return box;
+  }
+  if (entry.kind === "guideline") {
+    box.append(rulesView(doc, entry));
+  } else if (entry.usage) {
+    box.append(usageView(doc, entry));
+  }
+  return box;
 }

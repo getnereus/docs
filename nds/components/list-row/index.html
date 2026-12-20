@@ -23,7 +23,7 @@
 <body>
   <main id="nds"></main>
   <script type="module">
-    import { framedTheme, gallery } from "../../nds.js";
+    import { about, framedTheme, gallery } from "../../nds.js";
     import { factsFold, panelButton, setPanel, swipeList, swipeRow } from "../../../controllers/nereus-portal/static/listrow.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
     import { snack } from "../../../controllers/nereus-portal/static/actions.js";
@@ -39,11 +39,11 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "List row"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-17"));
+    head.append(h("h1", "", "List row"), h("p", "", "Component · Beta · 0.1.1 · approved by the owner on 2026-12-17"));
 
     if (!theme) {
       // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
-      main.append(head, gallery(doc));
+      main.append(head, await about(doc), gallery(doc));
     } else {
       const demo = h("div", "nds-demo");
       // The list: closed rows with their actions, the second one chosen, the last one with none the person may do.
@@ -55,6 +55,10 @@
         row.type = "button";
         row.dataset.id = name;
         if (at === 1) row.setAttribute("aria-current", "true");
+        // The states its usage names (#3508), one row each.
+        if (at === 0) row.dataset.ndsState = "closed";
+        if (at === 1) row.dataset.ndsState = "chosen";
+        if (at === 3) row.dataset.ndsState = "no-actions";
         const tile = h("span", "nk-pane-row-tile");
         tile.append(icon(doc, "groups"));
         row.append(tile, h("span", "nk-pane-row-name", name), h("span", "nk-pane-row-meta", meta));

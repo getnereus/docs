@@ -1,0 +1,46 @@
+{
+ "name": "list-row",
+ "title": "List row",
+ "kind": "component",
+ "maturity": "Beta",
+ "version": "0.1.1",
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-17"
+ },
+ "mockup": "docs/specs/0017-user-onboarding/project-picker-v2.html",
+ "modules": [
+  "controllers/nereus-portal/static/listrow.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "On a phone a swipe to the left slides the whole row and uncovers its actions (the destructive last), one row open at a time; the first row hints it the first 3 times on a device; a long press opens the same actions in the kit's menu; on a desktop a hover shows them. With it, the panel button (its side a parameter) and the facts folded on a phone.",
+ "usage": {
+  "when": [
+   "A list of items the person opens, each with actions on the item itself (edit, delete)."
+  ],
+  "not-when": [
+   "A list whose rows have no action and open nothing; a plain list says it.",
+   "Creating an item; creating starts from the shell's FAB."
+  ],
+  "states": [
+   "closed: the row at rest, its actions out of sight on a phone.",
+   "chosen: the item open beside the list, marked aria-current.",
+   "no-actions: a row the person may not change, with no swipe and no menu."
+  ],
+  "content": [
+   "The item's name, then one line of its facts.",
+   "Only the actions the person may do, the destructive one last."
+  ],
+  "do": [
+   "Offer the same actions by swipe, by long press and by hover.",
+   "Keep one row open at a time; a tap elsewhere closes it."
+  ],
+  "dont": [
+   "Draw a menu of the screen's own for a row; the kit's menu is the one.",
+   "Show an action the person may not do, dimmed."
+  ]
+ },
+ "used-by": [
+  "controllers/nereus-portal/static/teams.js"
+ ]
+}

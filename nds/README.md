@@ -11,8 +11,11 @@ One folder per entry, under the folder of its kind:
 ```text
 nds/
   components/list-row/
-    entry.yaml    kind, maturity, version, approved or proposed (by, date), the mockup and the modules it shows
+    entry.yaml    kind, maturity, version, approved or proposed (by, date), the mockup, the modules it shows, its usage
     index.html    the entry working, light and dark, at 390 px and on a desktop
+  guidelines/action-feedback/
+    entry.yaml    the same head, and its rules
+    index.html    one block per rule (data-nds-rule="AF1"), the do beside the don't
 ```
 
 The page imports the portal's modules (`controllers/nereus-portal/static/`), never a copy, so the entry and the portal cannot drift. `scripts/docs/tests/test_nds.py` refuses an `entry.yaml` without kind, maturity, version and exactly one of `approved` or `proposed`.
@@ -24,6 +27,64 @@ The page imports the portal's modules (`controllers/nereus-portal/static/`), nev
 | `component` | one piece a screen composes | `list-row` |
 | `pattern` | pieces used together for one task | a wizard's steps |
 | `screen` | a whole screen, built from components | the Teams screen |
+| `guideline` | rules that cross components and screens, with no pieces and no task of their own | `action-feedback` |
+
+A card, a row or a sheet is a `component` even when one screen alone uses it: only an entry of kind `screen` takes a screen off `scripts/checks/nds-screen-allowlist` (`serves-deployers` became a component for that, owner, 2026-12-19).
+
+## Usage
+
+A component, a pattern and a screen say how they are used in `usage:`, six lists of one-line sentences, drawn by `nds/nds.js` above the gallery (#3508):
+
+```yaml
+usage:
+  when: [When to use it.]
+  not-when: [When not to, and what to use instead.]
+  states: ["open: its actions uncovered."]   # "<name>: <sentence>"
+  content: [What it holds, in which order.]
+  do: [What to do with it.]
+  dont: [What not to do.]
+follows: [action-feedback]   # the guidelines it implements
+components: [list-row]       # a pattern's or a screen's pieces
+```
+
+`usage:` is required from Beta on; an Alpha entry is free to change and may go without it (owner, 2026-12-19). Each state's name has an element with `data-nds-state="<name>"` on the entry's page (written as `data-nds-state="<name>"` or `dataset.ndsState = "<name>"`), so the page shows every state it names.
+
+## Guidelines and their rules
+
+A guideline's rules are data in its `entry.yaml`, each `{id, rule, check | judgement}`, exactly one of the two:
+
+```yaml
+rules:
+  - id: AF1
+    rule: A control that sends a write goes through the kit's busy button.
+    check: action-ratchet raw-write                # <check> <counter>, a script of scripts/checks/ and one of its KINDS
+  - id: AF3
+    rule: While its write runs the control is disabled and marked aria-busy.
+    check: controllers/nereus-portal/test_actions.mjs   # or a test's path in the repository: test_*.py, test_*.mjs or *.test.*
+  - id: AF5
+    rule: The outcome is said where the person looks.
+    judgement: no check reads the words' meaning     # why no check can see it
+```
+
+Known limits of AF1's counter (`raw-write`): a write behind a screen's own helper counts where the helper sends it; a read sent as POST (`can-i`) counts; a method held in a variable, or lowercase in an unlisted callee, is not seen.
+
+A code comment, an allowlist reason and an issue cite a rule by its id: `NDS AF1`. An id is used once in the whole NDS. A new counter's allowlist is seeded with today's breaches and only shrinks (`docs/agent/checks.md`).
+
+The maturities keep their meaning for a guideline: Alpha, written, its checks may still be missing; Beta, its checks run, with an allowlist of today's breaches that only shrinks; Stable, only when every allowlist its checks name is empty for the rule's counter (owner, 2026-12-19), so Stable on the `/nds/` page means the portal obeys it.
+
+## What nds-check refuses
+
+`make nds-check` (`scripts/checks/nds-check`) refuses, besides a screen with no Stable entry and an action of the mockup with no issue (#3407):
+
+- a Beta or Stable component, pattern or screen with no `usage:`;
+- a state with no `data-nds-state` on its page;
+- a rule with neither `check` nor `judgement`;
+- a `check` that is not a check of `scripts/checks/` with counters (`KINDS`) and one of them, nor an existing test file of the repository (`test_*.py`, `test_*.mjs`, `*.test.*`);
+- a rule id used twice in one guideline or across them;
+- a `follows` name that is no guideline, a `components` name that is no entry;
+- a Stable guideline whose allowlist still has a line of its counter.
+
+`scripts/docs/tests/test_nds.py` holds the shape of `usage:` and `rules:`, and fixtures for each refusal.
 
 ## Maturities
 
@@ -41,9 +102,15 @@ The page imports the portal's modules (`controllers/nereus-portal/static/`), nev
 3. Build the entry: the module in the portal, its page here and `entry.yaml` with `approved: {by: owner, date: <day>}` and version `0.1.0`. An entry may instead be published as `proposed: {by: <agent>, date: <day>}`, its page showing the banner "Proposed: awaiting the owner's approval": the owner approves it on the published `/nds/` page, and the approval swaps `proposed` for `approved` and drops the banner in a small PR.
 4. A change to an entry bumps its version; a new maturity or a changed look needs the owner's approval again.
 
+A guideline has no mockup step: it is published as `proposed` and approved on the published `/nds/` page.
+
 ## The themes
 
-The themes are one list: `THEMES` in `controllers/nereus-portal/static/theme.js` (#3467). Settings, the header's theme button and every NDS entry read it, so a theme added to it is chosen in Settings and shown in the NDS with no other change. An entry page loads `theme.js` in its `<head>` and imports `nds/nds.js`, which draws the gallery (one frame per theme, each on a phone and on a desktop, and a picker at the top that shows one theme alone) and shows the theme named by `?theme=<id>`.
+The themes are one list: `THEMES` in `controllers/nereus-portal/static/theme.js` (#3467). Settings, the header's theme button and every NDS entry read it, so a theme added to it is chosen in Settings and shown in the NDS with no other change.
+
+An entry page loads `theme.js` in its `<head>` and imports `nds/nds.js`, which draws the entry's usage or rules and the gallery (one frame per theme, each on a phone and on a desktop, and a picker at the top that shows one theme alone) and shows the theme named by `?theme=<id>`.
+
+The usage and the rules come from the `entry.json` the docs build writes beside `entry.yaml` (#3508); served from the repository's tree, without it, they are not drawn.
 
 To add a theme:
 

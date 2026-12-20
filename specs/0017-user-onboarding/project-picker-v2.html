@@ -1478,7 +1478,11 @@ function refresh() {
 
 // The Split: the list (its head fixed, its rows scrolling) and the item (its header fixed, its body scrolling). One pane
 // shows either; two show both, with the edge between them.
+// #3587 (owner, 2026-12-20): every list has the refresh line over its head, and every chosen item its own when the list,
+// with its line, is not beside it (#3510), as the Environments screens draw theirs.
 function split(head, rows, item, cols) {
+  if (!head.includes('class="live"')) head = liveLine(true) + head;
+  if ((!two() || S.wideItem) && !item.includes('class="live"')) item = item.replace('<div class="ib', liveLine(true) + '<div class="ib');
   const lst = `<section class="lst" aria-label="List">${head}<div class="lst-rows scroll${cols ? " has-cols" : ""}" data-scroll="rows-${view()}">${cols || ""}${rows}</div></section>`;
   const it = `<section class="item scroll" id="detail" data-scroll="item" aria-label="Details">${item}</section>`;
   if (!two()) return `<div class="split one">${itemOpen() ? it : lst}</div>`;
@@ -3038,8 +3042,8 @@ function doAct(e) {
   }
   render();
 }
-// #3541, #3510 (owner, 2026-12-19): pull-to-refresh on a phone. From the top of the list or the item of the Environments
-// screens, a pull down moves a mark with the finger; past PULL it reads again on release, by the control's function.
+// #3541, #3510 (owner, 2026-12-19): pull-to-refresh on a phone. From the top of a list or a chosen item, on every screen
+// that shows the refresh line (#3587), a pull down moves a mark with the finger; past PULL it reads again on release, by the control's function.
 const PULL = 64;
 let pull = null;
 function ptrDraw(top, dy) {
@@ -3049,19 +3053,45 @@ function ptrDraw(top, dy) {
   el.style.transform = `translateY(${Math.min(dy, 96)}px) rotate(${Math.min(dy, 96) * 3}deg)`;
   el.classList.toggle("on", dy > 8); el.classList.toggle("ready", dy >= PULL);
 }
-document.addEventListener("touchstart", (e) => {
-  const sc = e.target.closest && e.target.closest(".split.one [data-scroll]");
-  pull = sc && view() === "envs" && !S.form && !S.panel && !S.dial && sc.scrollTop <= 0 && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, top: sc.getBoundingClientRect().top, dy: 0 } : null;
-}, { passive: true });
-document.addEventListener("touchmove", (e) => {
+// #3587: on a real phone the pull did nothing. The listeners were passive, so the browser kept the gesture as its own
+// pan (the touch moves reach the page late, thinned or not at all, as the browser likes), and a pull that began over the
+// title or the tabs, a third of a phone, never started. Now the page owns the gesture: the first move decides, a move
+// down is the pull and is prevented (no pan, no rubber band, no pull of the browser's own), anything else stays the
+// browser's. It starts anywhere over the screen, with its box and every box under the finger at the top.
+// The moves and the end are heard on the element the finger landed on, not on document: a render() mid-pull (a read that
+// ends, a snack that leaves) takes that element out of the page, and its touch events then reach nothing above it.
+const PULL_ON = [["touchmove", pullMove], ["touchend", pullEnd], ["touchcancel", pullEnd]];
+function pullDrop() {
   if (!pull) return;
+  for (const [t, f] of PULL_ON) pull.at.removeEventListener(t, f);
+  ptrDraw(pull.top, 0); pull = null;
+}
+function pullMove(e) {
+  if (!pull) return;
+  if (e.touches.length !== 1) { pullDrop(); return; }
   const dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
-  pull.dy = dy > 0 && Math.abs(dx) < dy ? dy / 2 : 0;
+  if (!pull.on) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; // the swipe's own zone: a tap that trembles is still a tap
+    if (dy <= 0 || Math.abs(dx) >= dy) { pullDrop(); return; }
+    pull.on = true;
+  }
+  if (e.cancelable) e.preventDefault();
+  pull.dy = Math.max(0, dy) / 2;
   ptrDraw(pull.top, pull.dy);
+}
+function pullEnd() { if (!pull) return; const go = pull.dy >= PULL; pullDrop(); if (go) refresh(); }
+// Safari iOS may refuse to cancel a touchmove whose only active listener was added during the touch (WebKit 184250,
+// 182521): this fixed one, which does nothing, keeps the target's cancelable.
+document.addEventListener("touchmove", () => {}, { passive: false });
+document.addEventListener("touchstart", (e) => {
+  pullDrop(); // a second finger ends the pull, and its mark
+  const at = e.target.closest ? e.target : null, sc = at && at.closest(".top, .ptabs, .split.one") && document.querySelector(".split.one [data-scroll]");
+  let ok = Boolean(sc) && Boolean(document.querySelector(".split.one .live")) && !S.form && !S.panel && !S.dial && !S.drawer && !S.search && !sortMenu && !groupMenu && !rowMenu && sc.scrollTop <= 0 && e.touches.length === 1;
+  for (let el = at; ok && el && el !== sc && el !== document.body; el = el.parentElement) if (el.scrollTop > 0) ok = false;
+  if (!ok) return;
+  pull = { at, x: e.touches[0].clientX, y: e.touches[0].clientY, top: sc.getBoundingClientRect().top, dy: 0, on: false };
+  for (const [t, f] of PULL_ON) at.addEventListener(t, f, { passive: false });
 }, { passive: true });
-const pullEnd = () => { if (!pull) return; const go = pull.dy >= PULL; ptrDraw(pull.top, 0); pull = null; if (go) refresh(); };
-document.addEventListener("touchend", pullEnd);
-document.addEventListener("touchcancel", pullEnd);
 document.addEventListener("click", doAct);
 // v2: the Add and Invite wizard's form, and the states the index links (?go=<name>): each sets the screen and the form
 // a person would reach by hand, so every step and state has an address.

@@ -110,7 +110,7 @@ def test_the_nds_page_shows_both_lists_their_chips_and_labels_and_a_press_sets_a
     for list_ in (environment, invitation):
       page.wait_for_function("(row) => { const style = getComputedStyle(row); return style.paddingLeft === '0px' && style.flexWrap === 'wrap'; }", arg=list_.locator(".nk-chips").element_handle())
     # The page says the owner approved it (2026-12-18), with no proposal banner.
-    expect(page.locator(".nds-head p")).to_have_text("Component · Beta · 0.1.0 · approved by the owner on 2026-12-18")
+    expect(page.locator(".nds-head p")).to_have_text("Component · Beta · 0.1.1 · approved by the owner on 2026-12-18")
     expect(page.locator("#nds-proposed")).to_have_count(0)
   finally:
     browser.close()
@@ -129,7 +129,7 @@ def test_the_nds_gallery_shows_the_page_four_times_and_says_it_is_approved(nds_u
     gallery.on("pageerror", lambda error: errors.append(str(error)))
     gallery.goto(nds_url)
     expect(gallery.locator("iframe")).to_have_count(4)
-    expect(gallery.locator(".nds-head p")).to_have_text("Component · Beta · 0.1.0 · approved by the owner on 2026-12-18")
+    expect(gallery.locator(".nds-head p")).to_have_text("Component · Beta · 0.1.1 · approved by the owner on 2026-12-18")
     expect(gallery.locator("#nds-proposed")).to_have_count(0)
     frame = gallery.frame_locator("iframe").first
     expect(frame.locator("#nds-invitation [data-expiry]")).to_have_count(6)

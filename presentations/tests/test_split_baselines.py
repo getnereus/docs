@@ -104,9 +104,10 @@ def test_every_screen_on_the_split_opens_an_item_on_a_phone_and_checks_it():
 
 
 def test_the_browser_of_the_baselines_draws_each_frame_whole():
-  """#3277: the browser every baseline is taken in starts with RASTER, whichever channel it comes from. Without it Chrome
-  paints only the piece of a tile that changed over what the tile held, so the edge pixels of a shape near that piece
-  depend on which focus rings got a frame of their own on the keyboard's path, and that is the machine's load."""
+  """#3277: the browser every baseline is taken in starts with RASTER. Without it Chrome paints only the piece of a tile
+  that changed over what the tile held, so the edge pixels of a shape near that piece depend on which focus rings got a
+  frame of their own on the keyboard's path, and that is the machine's load. #3589: it is the full Chromium alone, never
+  the headless shell nor the system's Chrome, which draw a fallback font's glyph at another width."""
   loader = importlib.machinery.SourceFileLoader("portal_navigation", str(HERE / "test_portal_navigation_browser.py"))
   navigation = importlib.util.module_from_spec(importlib.util.spec_from_loader("portal_navigation", loader))
   loader.exec_module(navigation)
@@ -115,17 +116,35 @@ def test_the_browser_of_the_baselines_draws_each_frame_whole():
   class Chromium:
     def launch(self, **options):
       launches.append(options)
-      if options.get("channel") is None:
-        raise RuntimeError("no headless shell")
       return "browser"
 
   class Playwright:
     chromium = Chromium()
 
   assert navigation.chromium(Playwright()) == "browser"
-  assert [launch.get("channel") for launch in launches] == [None, "chrome"]
+  assert [launch.get("channel") for launch in launches] == ["chromium"]
   assert all(navigation.RASTER in launch.get("args", []) for launch in launches)
   assert navigation.RASTER == "--disable-partial-raster"
+
+
+def test_with_no_chromium_the_baselines_skip_and_never_fall_back():
+  """#3589: a missing Chromium skips with the command that installs it, instead of opening another browser."""
+  loader = importlib.machinery.SourceFileLoader("portal_navigation", str(HERE / "test_portal_navigation_browser.py"))
+  navigation = importlib.util.module_from_spec(importlib.util.spec_from_loader("portal_navigation", loader))
+  loader.exec_module(navigation)
+  launches = []
+
+  class Chromium:
+    def launch(self, **options):
+      launches.append(options)
+      raise RuntimeError("Executable doesn't exist")
+
+  class Playwright:
+    chromium = Chromium()
+
+  with pytest.raises(pytest.skip.Exception, match="playwright==1.66.0 install chromium"):
+    navigation.chromium(Playwright())
+  assert [launch.get("channel") for launch in launches] == ["chromium"]
 
 
 def test_the_comparison_waits_for_the_portal_s_menu():

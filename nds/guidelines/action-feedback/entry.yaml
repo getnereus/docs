@@ -1,0 +1,30 @@
+# The NDS's action-feedback guideline (#3508): how a control that sends a write answers the press, proposed for the owner's
+# approval on the published /nds/ page. Its rules are cited by id (NDS AF1) in code comments, allowlist reasons and issues.
+name: action-feedback
+title: Action feedback
+kind: guideline
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: wanda
+  date: 2026-12-20
+summary: >-
+  A control that sends a write (create, change, delete, bind) answers the press at once, holds still while the write
+  runs, comes back when it ends and says what happened. The kit's busy button (actions.js's busy and busyClick) does the
+  first three; the screen says the outcome.
+rules:
+  - id: AF1
+    rule: A control that sends a write goes through the kit's busy button.
+    check: action-ratchet raw-write
+  - id: AF2
+    rule: A pressed control shows the press at once, before the write answers.
+    judgement: "the feel of a press is seen on a phone; #3408 brings the screenshot baselines of the pressed and running state"
+  - id: AF3
+    rule: While its write runs the control is disabled and marked aria-busy, and a second press sends nothing.
+    check: controllers/nereus-portal/test_actions.mjs
+  - id: AF4
+    rule: When the write ends, with success or failure, the control comes back and can be pressed again.
+    check: controllers/nereus-portal/test_actions.mjs
+  - id: AF5
+    rule: The outcome is said where the person looks, a snack on success and the refusal's words on failure.
+    judgement: whether the words say what happened is read by a person; no check reads their meaning

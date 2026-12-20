@@ -1,9 +1,9 @@
-# The NDS's expiry chips (#3438): the one row of chips New environment, Edit Environment and the invitation draw, approved by the owner on the published /nds/ page (2026-12-18).
+# The NDS's expiry chips (#3438): the one row of chips New environment, Edit Environment and the invitation draw, approved by the owner on the published /nds/ page (2026-12-18). 0.1.1 (#3508): its usage.
 name: expiry-chips
 title: Expiry chips
 kind: component
 maturity: Beta
-version: 0.1.0
+version: 0.1.1
 approved:
   by: owner
   date: 2026-12-18
@@ -17,6 +17,21 @@ summary: >-
   places. An Environment's list is 1h, 4h, 1d, 7d and Never; an invitation's is 1h, 4h, 1d, 7d and 30d, since it always
   expires within 30 days. Custom follows each: in both lists it opens a field (#3476), the Environment's for a duration, the invitation's for a span of
   at most 30 days, both drawn by the one component, with the same larger chips. A chip is pressed (aria-pressed) until another is chosen.
+usage:
+  when:
+    - Choosing how long something lives (an Environment, an invitation) from a few common spans.
+  not-when:
+    - A date the person must pick on a calendar.
+  states:
+    - "pressed: the chosen chip, aria-pressed, until another is chosen."
+    - "unpressed: every other chip of the row."
+  content:
+    - Short spans (1h, 4h, 1d, 7d), then the list's own end (Never or 30d), then Custom.
+  do:
+    - Draw the row with the one drawer (expiry.js) and its data-expiry ids.
+    - Open Custom's field only when Custom is pressed.
+  dont:
+    - Write a select or a free field in place of the chips.
 used-by:
   - controllers/nereus-portal/static/teams.js
   - controllers/nereus-portal/static/env-create.js

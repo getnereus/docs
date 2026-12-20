@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Action feedback · Nereus Design System</title>
+  <!-- The NDS's action-feedback guideline (#3508): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
+       docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't, built
+       from the kit's own busy button (actions.js), never a copy. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 16px; max-width: 1100px; padding: 16px; }
+    .nds-demo section { display: grid; gap: 8px; }
+    .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .nds-pair figure { display: grid; gap: 6px; justify-items: start; margin: 0; padding: 10px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-pair figcaption { font: 600 13px/18px system-ui, sans-serif; }
+    .nds-sent { margin: 0; font-size: 13px; color: var(--md-sys-color-on-surface-variant, #bec9c8); }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, entryOf, framedTheme, gallery } from "../../nds.js";
+    import { busyClick, snack } from "../../../controllers/nereus-portal/static/actions.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Action feedback"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by wanda on 2026-12-20"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    // A write that answers after a while (no request leaves the page): ok or refused.
+    const write = (ok = true) => new Promise((done, refused) => setTimeout(() => (ok ? done() : refused(new Error("refused"))), 700));
+    // One side of a rule: a caption, a kit button and the line that counts the writes it sent.
+    const side = (name, label) => {
+      const figure = h("figure");
+      figure.dataset.ndsSide = name;
+      const button = h("button", "nk-button", label);
+      button.type = "button";
+      const sent = h("p", "nds-sent", "0 writes sent");
+      let count = 0;
+      const send = () => { count += 1; sent.textContent = `${count} write${count === 1 ? "" : "s"} sent`; };
+      figure.append(h("figcaption", "", name === "do" ? "Do" : "Don't"), button, sent);
+      return { figure, button, send };
+    };
+    // A rule's block: its id and its words, read from entry.json (never written again here), the do beside the don't.
+    const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
+    const block = (id, good, bad) => {
+      const section = h("section");
+      section.dataset.ndsRule = id;
+      const pair = h("div", "nds-pair");
+      pair.append(good.figure, bad.figure);
+      section.append(h("h2", "", words[id] ? `${id} · ${words[id]}` : id), pair);
+      return section;
+    };
+
+    if (!theme) {
+      // The rules, then the gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // AF1: the kit's busy button sends one write per press; a bare listener sends one per click.
+      const af1 = [side("do", "Bind again"), side("dont", "Bind again")];
+      busyClick(af1[0].button, async () => { af1[0].send(); await write(); });
+      af1[1].button.addEventListener("click", async () => { af1[1].send(); await write(); });
+      // AF2: the press shows at once (aria-busy, the kit's running state); the don't changes only when the write answers.
+      const af2 = [side("do", "Save"), side("dont", "Save")];
+      busyClick(af2[0].button, async () => { af2[0].send(); await write(); });
+      af2[1].button.addEventListener("click", async () => { af2[1].send(); await write(); af2[1].button.textContent = "Saved"; });
+      // AF3: disabled and aria-busy while it runs; the don't stays pressable.
+      const af3 = [side("do", "Delete"), side("dont", "Delete")];
+      busyClick(af3[0].button, async () => { af3[0].send(); await write(); });
+      af3[1].button.addEventListener("click", async () => { af3[1].send(); await write(); });
+      // AF4: a refused write gives the button back; the don't keeps it disabled for good.
+      const af4 = [side("do", "Create"), side("dont", "Create")];
+      busyClick(af4[0].button, async () => { af4[0].send(); await write(false).catch(() => snack(af4[0].button, "Refused: try again")); });
+      af4[1].button.addEventListener("click", async () => { af4[1].send(); af4[1].button.disabled = true; await write(false).catch(() => {}); });
+      // AF5: the outcome in a snack; the don't says nothing.
+      const af5 = [side("do", "Bind again"), side("dont", "Bind again")];
+      busyClick(af5[0].button, async () => { af5[0].send(); await write(); snack(af5[0].button, "Bound again"); });
+      af5[1].button.addEventListener("click", async () => { af5[1].send(); await write(); });
+      demo.append(
+        block("AF1", ...af1),
+        block("AF2", ...af2),
+        block("AF3", ...af3),
+        block("AF4", ...af4),
+        block("AF5", ...af5),
+      );
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

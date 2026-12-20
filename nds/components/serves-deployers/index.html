@@ -19,7 +19,7 @@
 <body>
   <main id="nds"></main>
   <script type="module">
-    import { framedTheme, gallery } from "../../nds.js";
+    import { about, framedTheme, gallery } from "../../nds.js";
     import { deployersView, servesCard } from "../../../controllers/nereus-portal/static/environments.js";
 
     const doc = document;
@@ -33,11 +33,11 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Screen · Beta · 0.2.0 · approved by the owner on 2026-12-19"));
+    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Component · Beta · 0.2.1 · approved by the owner on 2026-12-19"));
 
     if (!theme) {
       // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
-      main.append(head, gallery(doc));
+      main.append(head, await about(doc), gallery(doc));
     } else {
       const org = { kind: "Organization", id: "org-example" };
       const project = (id, name, parent) => ({ metadata: { name: id }, spec: { name, parent: parent ? { kind: "Project", id: parent } : org } });
@@ -55,6 +55,7 @@
       const top = h("div", "env-serves-head");
       top.append(h("h3", "nk-card-title", "Serves · 4 Projects"), h("button", "nk-fold env-serves-edit", "Edit"));
       const stuck = h("div", "env-serves-stuck");
+      stuck.dataset.ndsState = "stuck";
       stuck.append(h("p", "env-serves-stuck-title", `${view.stuck.length} Projects served cannot deploy here yet:`),
         ...view.stuck.map((each) => h("p", "env-serves-stuck-line", `${each.path}: ${each.reason}`)),
         // 0.2.0 (#3417, finding 26): a Project whose team does not exist gets New team for it, for who may create one
@@ -72,6 +73,10 @@
           const words = { bound: "Deploys", notBound: "Can't deploy", removed: "Removed" }[tag.state];
           const chip = h("span", "nk-chip-state env-deploy", words);
           chip.dataset.deploy = tag.state;
+          // The states its usage names (#3508).
+          if (tag.state === "bound") chip.dataset.ndsState = "deploys";
+          if (tag.state === "notBound") chip.dataset.ndsState = "cant-deploy";
+          if (tag.state === "removed") chip.dataset.ndsState = "removed";
           chip.title = tag.state === "notBound" ? tag.reason : tag.state === "bound" ? "its team may deploy here" : "the right to deploy was removed by hand; not given again while it stays served";
           line.append(chip);
           const li = h("li");

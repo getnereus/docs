@@ -11046,7 +11046,7 @@ A delete that takes other things along passes `typeName: true` to `confirm`: the
 
 The dialog, the sheet, the snackbar and the terminal joined the kit ahead of their second use, for #3154 and #3155 (ADR 0038's amendment).
 
-`make action-ratchet` refuses a screen's own FAB, a menu outside the kit's and a screen's button in the top bar, against `scripts/checks/action-allowlist`, which only shrinks.
+`make action-ratchet` refuses a screen's own FAB, a menu outside the kit's, a screen's button in the top bar and a write sent outside `actions.js` (`raw-write`, NDS AF1, #3508), against `scripts/checks/action-allowlist`, which only shrinks.
 
 A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.
 
@@ -12313,7 +12313,7 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `kubeconfig-ban` | no kubeconfig access in the CLI outside `nereus init`, against an allowlist that only shrinks | `kubeconfig-ban.json` |
 | `color-ratchet` | a Reef's stylesheet's colors only as fallbacks of `--md-sys-*` tokens, against an allowlist that only shrinks (#2707) | `color-ratchet.json` |
 | `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954) | `frame-ratchet.json` |
-| `action-ratchet` | every portal action in its place: no screen's own FAB, no menu outside the kit's, no screen's button in the top bar, against an allowlist that only shrinks (#3153) | `action-ratchet.json` |
+| `action-ratchet` | every portal action in its place: no screen's own FAB, no menu outside the kit's, no screen's button in the top bar, no write sent outside the kit (`raw-write`, NDS AF1, #3508), against an allowlist that only shrinks (#3153) | `action-ratchet.json` |
 | `oneshot-ratchet` | no browser test asserts on a value read once from the page (`count()`, `evaluate`, `text_content`...), which fails under load: it waits with `expect()` or `wait_for_function`, against an allowlist that only shrinks (#2263) | `oneshot-ratchet.json` |
 | `size-ratchet` | `make test` stays a unit layer: no test sleeps (`time.sleep`, `asyncio.sleep` over 0.1 s), opens a socket or starts a binary other than a file of this repository, against an allowlist that only shrinks (#3454) | `size-ratchet.json` |
 | `css-floor` | no CSS feature newer than the portal's browser floor (Safari 15.4) in the portal's and the Reefs' stylesheets, against an allowlist that only shrinks (#3046) | `css-floor.json` |

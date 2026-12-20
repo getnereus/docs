@@ -209,14 +209,15 @@ class Stand:
 RASTER = "--disable-partial-raster"
 
 
+# One browser, the full Chromium of the pinned Playwright in its new headless mode, with no fallback (#3589): the
+# headless shell draws a fallback font's glyph (the row's ⋮) 0.25 px wider than Chromium and Chrome do, which moves a
+# centred line by a fraction of a pixel, and a fallback to the system's Chrome hid that switch until the baselines failed.
+# It needs no display, so it runs the same on a machine without one.
 def chromium(playwright):
-  failures = []
-  for channel in (None, "chrome"):
-    try:
-      return playwright.chromium.launch(channel=channel, args=[RASTER])
-    except Exception as error:
-      failures.append(str(error).splitlines()[0])
-  pytest.skip("no headless browser: run `uvx playwright install chromium-headless-shell` or install Chrome\n" + "\n".join(failures))
+  try:
+    return playwright.chromium.launch(channel="chromium", args=[RASTER])
+  except Exception as error:
+    pytest.skip("no Chromium: run `uvx playwright==1.66.0 install chromium`\n" + str(error).splitlines()[0])
 
 
 @pytest.fixture

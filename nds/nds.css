@@ -15,3 +15,14 @@ body { display: block; min-height: 0; padding: 0; }
 .nds-gallery iframe { display: block; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
 .nds-phone { width: 390px; max-width: 100%; }
 .nds-desk { width: 1280px; }
+
+/* An entry's usage and a guideline's rules, drawn by nds.js's about above the gallery (#3508). */
+.nds-usage, .nds-rules { display: grid; gap: 12px; max-width: 1100px; padding: 8px 20px 16px; }
+.nds-usage h2, .nds-rules h2 { margin: 0; font: 600 18px/24px system-ui, sans-serif; }
+.nds-usage h3, .nds-rules h3 { margin: 0 0 4px; font: 600 14px/20px system-ui, sans-serif; }
+.nds-usage ul { margin: 0; padding-left: 20px; }
+.nds-usage li, .nds-rules p { margin: 2px 0; font-size: 14px; line-height: 20px; }
+.nds-follows { margin: 0; font-size: 14px; }
+.nds-rule { padding: 12px 14px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+.nds-rule-check { color: var(--md-sys-color-on-surface-variant, #bec9c8); }
+@media (min-width: 748px) { .nds-usage { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nds-usage h2, .nds-follows { grid-column: 1 / -1; } }
