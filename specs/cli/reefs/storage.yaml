@@ -1,0 +1,195 @@
+deck:
+  name: storage
+  title: "The storage Reef"
+  subtitle: "Every command of the storage Reef: a bucket per Bucket, owned by a node of the tenancy tree"
+  accent: "a bucket per Bucket"
+  pt:
+    title: "O Reef storage"
+    subtitle: "Todos os comandos do Reef storage: um bucket por Bucket, de um nó da árvore de tenancy"
+    accent: "um bucket por Bucket"
+
+acts:
+  - name: opening
+    title: "Opening"
+    pt: {title: "Abertura"}
+  - name: setup
+    title: "Setup"
+    question: "What makes a Bucket?"
+    pt: {title: "Preparação", question: "O que faz um Bucket?"}
+  - name: use
+    title: "Use"
+    question: "How does a Workload get one and reach it?"
+    pt: {title: "Uso", question: "Como um Workload pede um e chega a ele?"}
+
+slides:
+  - name: cover
+    act: opening
+    cover: true
+    message: "The storage Reef"
+    notes: |-
+      **`nereus storage bucket create nereus-backups --owner project/nereids` gives a Project an S3 bucket** (#3600, ADR 0043 (data Reefs: storage, tables, query and data)). The contract is small (owner, engine, versioning); the Tool is the Mandate's (ADR 0017: resource Reefs, a small contract kind per family).
+    pt:
+      message: "O Reef storage"
+      notes: |-
+        **O `nereus storage bucket create nereus-backups --owner project/nereids` dá a um Project um bucket S3** (#3600, ADR 0043 (Reefs de dados: storage, tables, query e data)). O contrato é pequeno (owner, engine, versioning); a Tool é do Mandate (ADR 0017: resource Reefs, um kind de contrato pequeno por família).
+
+  - name: reef-apply
+    act: setup
+    topic: "reef apply"
+    status: built
+    message: "The {reef:storage} Reef: one kind, Bucket"
+    accent: "one kind"
+    terminal:
+      steps:
+        - comment: "Opt-in: no profile but reference applies it"
+          run: "nereus reef apply storage"
+          output: |-
+            ✓ core/reefs/storage 0.1.0 created (storage.getnereus.dev/v1alpha1: buckets)
+
+            Next steps:
+
+              nereus storage --help
+              nereus nereid apply <nereid> --reef storage
+    notes: |-
+      **`nereus storage <verb>` is `nereus storage bucket <verb>`:** Bucket is the Reef's default kind (ADR 0013).
+    pt:
+      topic: "reef apply"
+      message: "O Reef {reef:storage}: um kind, Bucket"
+      accent: "um kind"
+      notes: |-
+        **O `nereus storage <verbo>` é o `nereus storage bucket <verbo>`:** Bucket é o kind default do Reef (ADR 0013).
+
+  - name: nereid-apply
+    act: setup
+    topic: "nereid apply"
+    status: planned
+    issue: 3600
+    message: "The seaweedfs Nereid makes the Reef's default Mandate"
+    accent: "default Mandate"
+    terminal:
+      steps:
+        - comment: "SeaweedFS's S3 gateway; the reference Nereid stands in for it in make test-contract"
+          run: "nereus nereid apply seaweedfs"
+          options: ["--reef storage"]
+          output: |-
+            ✓ core/nereids/seaweedfs created, Ready: see 'nereus storage --help'
+              core/mandates/storage-seaweedfs created (reef: storage, nereid: seaweedfs, default)
+
+            Next steps:
+
+              nereus storage bucket create <name> --owner project/<name>
+    notes: |-
+      **`reference-storage` answers the Reef with no Tool today:** a Bucket is Ready with an example.com endpoint and placeholder credentials, so the CLI, the API and MCP work end to end.
+    pt:
+      topic: "nereid apply"
+      message: "A Nereid seaweedfs cria o Mandate default do Reef"
+      accent: "Mandate default"
+      notes: |-
+        **O `reference-storage` atende o Reef sem Tool hoje:** um Bucket fica Ready com um endpoint em example.com e credenciais de mentira, então o CLI, a API e o MCP funcionam de ponta a ponta.
+
+  - name: create
+    act: use
+    topic: "bucket create"
+    status: built
+    message: "A Bucket names its owner, and create waits for Ready"
+    accent: "waits for Ready"
+    terminal:
+      steps:
+        - comment: "In nereus-system, for the Nereids' backups"
+          run: "nereus storage bucket create nereus-backups"
+          options: ["--owner project/nereids"]
+          output: |-
+            ✓ storage/buckets/nereus-backups created, Ready (mandate: storage-seaweedfs, nereid: seaweedfs)
+
+            Next steps:
+
+              nereus storage bucket get nereus-backups
+    notes: |-
+      **`--engine s3` is the protocol the code speaks, never the Tool** (ADR 0002); `--versioning` keeps every version of an object. Every verb goes through the Nereus API, checked at the owner (ADR 0018, ADR 0015).
+    pt:
+      topic: "bucket create"
+      message: "Um Bucket diz o seu owner, e o create espera o Ready"
+      accent: "espera o Ready"
+      notes: |-
+        **O `--engine s3` é o protocolo que o código fala, nunca a Tool** (ADR 0002); o `--versioning` guarda toda versão de um objeto. Todo verbo passa pela API do Nereus, conferido no owner (ADR 0018, ADR 0015).
+
+  - name: get
+    act: use
+    topic: "bucket get, list"
+    status: built
+    message: "Ready, with its credentials in a Secret"
+    accent: "in a Secret"
+    terminal:
+      steps:
+        - run: "nereus storage bucket get nereus-backups"
+          output: |-
+            BUCKET          OWNER                   ENGINE  NEREID     STATUS  BINDING
+            nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
+            endpoint: https://s3.example.com
+            binding: secret nereus-system/nereus-backups-bucket (type, provider, endpoint, bucket, region, access-key-id, secret-access-key)
+        - run: "nereus storage list"
+          output: |-
+            BUCKET          OWNER                   ENGINE  NEREID     STATUS  BINDING
+            nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
+    notes: |-
+      **`nereus-backups-bucket` follows the Service Binding layout** (type `servicebinding.io/s3`). The spec defines no s3 type: these key names are Nereus's convention. No output shows a value.
+    pt:
+      topic: "bucket get, list"
+      message: "Ready, com as credenciais num Secret"
+      accent: "num Secret"
+      notes: |-
+        **O `nereus-backups-bucket` segue o layout do Service Binding** (type `servicebinding.io/s3`). A spec não define um type s3: estes nomes de chave são a convenção do Nereus. Nenhuma saída mostra um valor.
+
+  - name: apply
+    act: use
+    topic: "bucket apply"
+    status: built
+    message: "Apply takes a file: created, configured or unchanged"
+    accent: "a file"
+    terminal:
+      steps:
+        - run: "nereus storage bucket apply"
+          options: ["--from-file nereus-backups.yaml"]
+          output: |-
+            ✓ storage/buckets/nereus-backups configured
+
+            Next steps:
+
+              nereus storage bucket list
+    notes: |-
+      **Each Bucket of the file is checked by a dry run before any is written;** `--dry-run` writes nothing.
+    pt:
+      topic: "bucket apply"
+      message: "O apply recebe um arquivo: created, configured ou unchanged"
+      accent: "um arquivo"
+      notes: |-
+        **Cada Bucket do arquivo é conferido por um dry run antes de qualquer escrita;** o `--dry-run` não escreve nada.
+
+  - name: delete
+    act: use
+    topic: "bucket delete"
+    status: built
+    message: "Delete removes the bucket and its Secret"
+    accent: "and its Secret"
+    terminal:
+      steps:
+        - run: "nereus storage bucket delete nereus-backups"
+          options: ["--dry-run"]
+          output: |-
+            storage/buckets/nereus-backups would be deleted, with its objects and its binding Secret.
+            Nothing changed (--dry-run).
+        - run: "nereus storage bucket delete nereus-backups"
+          output: |-
+            ✓ storage/buckets/nereus-backups deleted (its Nereid removed the bucket and its binding Secret)
+
+            Next steps:
+
+              nereus storage bucket list
+    notes: |-
+      **The objects go with it**, and delete waits for the Nereid's finalizer; `--wait=false` returns while it is Terminating.
+    pt:
+      topic: "bucket delete"
+      message: "O delete remove o bucket e o seu Secret"
+      accent: "e o seu Secret"
+      notes: |-
+        **Os objetos vão junto**, e o delete espera o finalizer da Nereid; o `--wait=false` volta enquanto está Terminating.

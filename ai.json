@@ -805,6 +805,11 @@
       "md": "reference/reefs/secrets.md",
       "title": "secrets"
     },
+    "reference/reefs/storage/": {
+      "goal": "Every command of the storage Reef",
+      "md": "reference/reefs/storage.md",
+      "title": "storage"
+    },
     "reference/reefs/teams/": {
       "goal": "Every command of the teams Reef",
       "md": "reference/reefs/teams.md",

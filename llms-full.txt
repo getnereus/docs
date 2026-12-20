@@ -9848,6 +9848,115 @@ Next steps:
   nereus secrets binding list --namespace identity
 ```
 
+# storage
+
+Source: https://docs.getnereus.dev/reference/reefs/storage.md
+
+Every command of the storage Reef: a bucket per Bucket, owned by a node of the tenancy tree.
+
+## Commands
+
+- [`nereus reef apply storage`](https://docs.getnereus.dev/specs/cli/reefs/storage.html#reef-apply) The storage Reef: one kind, Bucket
+- [`nereus nereid apply seaweedfs`](https://docs.getnereus.dev/specs/cli/reefs/storage.html#nereid-apply) [planned #3600] The seaweedfs Nereid makes the Reef's default Mandate
+- [`nereus storage bucket create nereus-backups`](https://docs.getnereus.dev/specs/cli/reefs/storage.html#create) A Bucket names its owner, and create waits for Ready
+- [`nereus storage bucket get nereus-backups`](https://docs.getnereus.dev/specs/cli/reefs/storage.html#get) Ready, with its credentials in a Secret
+- [`nereus storage bucket apply`](https://docs.getnereus.dev/specs/cli/reefs/storage.html#apply) Apply takes a file: created, configured or unchanged
+- [`nereus storage bucket delete nereus-backups`](https://docs.getnereus.dev/specs/cli/reefs/storage.html#delete) Delete removes the bucket and its Secret
+
+## Examples
+
+### reef-apply
+
+Opt-in: no profile but reference applies it.
+
+```bash
+nereus reef apply storage
+```
+
+``` { .text .output title="output" }
+✓ core/reefs/storage 0.1.0 created (storage.getnereus.dev/v1alpha1: buckets)
+
+Next steps:
+
+  nereus storage --help
+  nereus nereid apply <nereid> --reef storage
+```
+
+### nereid-apply
+
+SeaweedFS's S3 gateway; the reference Nereid stands in for it in make test-contract.
+
+```bash
+nereus nereid apply seaweedfs \
+  --reef storage
+```
+
+``` { .text .output title="output" }
+✓ core/nereids/seaweedfs created, Ready: see 'nereus storage --help'
+  core/mandates/storage-seaweedfs created (reef: storage, nereid: seaweedfs, default)
+
+Next steps:
+
+  nereus storage bucket create <name> --owner project/<name>
+```
+
+### create
+
+In nereus-system, for the Nereids' backups.
+
+```bash
+nereus storage bucket create nereus-backups \
+  --owner project/nereids
+```
+
+``` { .text .output title="output" }
+✓ storage/buckets/nereus-backups created, Ready (mandate: storage-seaweedfs, nereid: seaweedfs)
+
+Next steps:
+
+  nereus storage bucket get nereus-backups
+```
+
+### get
+
+```bash
+nereus storage bucket get nereus-backups
+```
+
+``` { .text .output title="output" }
+BUCKET          OWNER                   ENGINE  NEREID     STATUS  BINDING
+nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
+endpoint: https://s3.example.com
+binding: secret nereus-system/nereus-backups-bucket (type, provider, endpoint, bucket, region, access-key-id, secret-access-key)
+```
+
+### apply
+
+```bash
+nereus storage bucket apply \
+  --from-file nereus-backups.yaml
+```
+
+``` { .text .output title="output" }
+✓ storage/buckets/nereus-backups configured
+
+Next steps:
+
+  nereus storage bucket list
+```
+
+### delete
+
+```bash
+nereus storage bucket delete nereus-backups \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+storage/buckets/nereus-backups would be deleted, with its objects and its binding Secret.
+Nothing changed (--dry-run).
+```
+
 # teams
 
 Source: https://docs.getnereus.dev/reference/reefs/teams.md
@@ -11715,6 +11824,8 @@ No `--profile`, or `--profile core`, installs core alone with the tenancy Reef (
 
 The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 0031](https://docs.getnereus.dev/adr/0031-gates-and-approvals/) there: a held object stays `Pending` until its Approval is decided ([#2213](https://github.com/getnereus/nereus/issues/2213)).
 
+The storage Reef, with `reference-storage`, is in this profile only: no other profile installs it ([#3600](https://github.com/getnereus/nereus/issues/3600)).
+
 ## audit-strict
 
 `--profile audit-strict` ([#2570](https://github.com/getnereus/nereus/issues/2570)) installs the audit Reef's strict Nereid `nemertes`, with no Mandate, then `nats` with its Mandate `messaging-nats` (`jetstream: "true"`) and `openbao`, the secrets Reef's default.
@@ -12085,6 +12196,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | environment | An Environment per agent, with an expiry; the kept cluster `nereus`. [ADR 0026](https://docs.getnereus.dev/adr/0026-environment-reef/) | [built] |
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
+| storage | An S3 Bucket and its binding Secret, with the reference Nereid only; seaweedfs next. [#3600](https://github.com/getnereus/nereus/issues/3600) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |
 | registry | Registry, Repository, publish and purge, with the `zot` Nereid. [ADR 0021](https://docs.getnereus.dev/adr/0021-registry-reef/) | [built] |
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |

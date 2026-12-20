@@ -92,6 +92,7 @@
 - [rooms](https://docs.getnereus.dev/reference/reefs/rooms.md): Every command of the rooms Reef
 - [scm](https://docs.getnereus.dev/reference/reefs/scm.md): Every command of the scm Reef
 - [secrets](https://docs.getnereus.dev/reference/reefs/secrets.md): Every command of the secrets Reef
+- [storage](https://docs.getnereus.dev/reference/reefs/storage.md): Every command of the storage Reef
 - [teams](https://docs.getnereus.dev/reference/reefs/teams.md): Every command of the teams Reef
 - [tenancy](https://docs.getnereus.dev/reference/reefs/tenancy.md): Every command of the tenancy Reef
 - [usage](https://docs.getnereus.dev/reference/reefs/usage.md): Every command of the usage Reef
