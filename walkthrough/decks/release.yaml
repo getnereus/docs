@@ -54,7 +54,7 @@ slides:
       - "**A cluster:** prepared by `nereus init`, the profile core is enough"
       - "**The reference Nereid's image:** `make reference` builds it and pushes it to the local registry"
     notes: |-
-      **The scene does both** (`make test-e2e-release`), on a cluster of its own and without touching your config; `test/scene-release --no-flux` stops before Flux.
+      **The scene does both** (`make test-e2e-release`), on a cluster of its own and without touching your config; `test/e2e/release --no-flux` stops before Flux.
     pt:
       message: "Duas coisas existem antes do primeiro comando"
       accent: "antes do primeiro comando"
@@ -62,7 +62,7 @@ slides:
         - "**Um cluster:** preparado pelo `nereus init`, o profile core basta"
         - "**A imagem da Nereid de referência:** o `make reference` a constrói e a publica no registry local"
       notes: |-
-        **O scene faz as duas coisas** (`make test-e2e-release`), num cluster só dele e sem tocar na sua configuração; `test/scene-release --no-flux` para antes do Flux.
+        **O scene faz as duas coisas** (`make test-e2e-release`), num cluster só dele e sem tocar na sua configuração; `test/e2e/release --no-flux` para antes do Flux.
 
   - name: setup
     act: steps

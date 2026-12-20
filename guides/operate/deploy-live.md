@@ -38,7 +38,7 @@ scripts/deploy/live --allow-kept-cluster --reset-values --installation-name nere
 
 ### 4. Verify main before it is published
 
-`scripts/deploy/line` compares the new `main` with the last green commit, else the highest tag, on the paths a release is built from, and runs `make scene-core` on it in a kept worktree. A merge that changed none of those paths is green by inheritance.
+`scripts/deploy/line` compares the new `main` with the last green commit, else the highest tag, on the paths a release is built from, and runs `make test-contract` and `make test-e2e` on it in a kept worktree. A merge that changed none of those paths is green by inheritance.
 
 ```bash
 scripts/deploy/line run
@@ -47,8 +47,8 @@ scripts/deploy/line run
 ``` { .text .output title="output" }
 fetch: origin/main is dde5f73 (last verified none)
 paths: changed since v0.1.8: api/ cli/ controllers/ Makefile
-scene: make scene-core on dde5f73 in ../nereus-line
-ok: scene-core passed in 13m05s
+scene: make test-contract test-e2e on dde5f73 in ../nereus-line
+ok: test-contract and test-e2e passed in 13m05s
 publish: off (would run: make release)
 == line green: dde5f73
 ```
@@ -70,7 +70,7 @@ scripts/deploy/line status
 ```
 
 ``` { .text .output title="output" }
-main     dde5f73  green  2026-11-15 05:25  scene-core 13m05s
+main     dde5f73  green  2026-11-15 05:25  test-contract,test-e2e 13m05s
 paused   no   (<main clone>/.deploy-paused)
 ```
 

@@ -35,4 +35,4 @@ nereus release repo add chaos-scaled https://charts.example.com
 "chaos-scaled" has been added to your repositories
 ```
 
-`test/scene` kills the pod and scales the Deployment to zero and back, then checks these lines.
+`test/e2e/platform` kills the pod and scales the Deployment to zero and back, then checks these lines.

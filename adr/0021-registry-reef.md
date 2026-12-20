@@ -82,7 +82,7 @@ Next steps:
 
 ## Open questions answered
 
-No cluster ran for this design; `test/scene-registry-reef` (#1012) answers the three questions it left open, all yes:
+No cluster ran for this design; `test/e2e/registry-reef` (#1012) answers the three questions it left open, all yes:
 
 - containerd pulls under mixed policies: a node pulled with no password while another user could write (#1012); since #1015 it pulls only with the read credential, and with none it is refused.
 - zot's watcher sees a ConfigMap update: a new user and policy took effect with no restart of the Pod.
@@ -100,4 +100,4 @@ No cluster ran for this design; `test/scene-registry-reef` (#1012) answers the t
 - **The API's grants are Roles the zot Nereid writes, never a ClusterRole** (owner, 2026-11-13). Per Registry, in `registry-<registry>`, `nereus-api-zot-ca` (get of `zot-ca` alone); per Repository, in `builds`, `nereus-api-push-<repository>` (get and token create of `push-<repository>` alone), made and removed with its ServiceAccount; each bound to `nereus-system/nereus-api` alone. The Nereid holds what they grant (RBAC's escalation rule), and its admission policy holds their exact shape. The policy `nereus-api-push-tokens` stays as a second lock: the API asks only tokens of `push-*` in `builds`, for a registry audience, of at most 600 seconds.
 - **Open:** the API still holds create and update of ValidatingAdmissionPolicies (#1322), so it could change `nereus-api-push-tokens`; a follow-up issue takes it.
 
-`test/scene-registry-reef` publishes with `KUBECONFIG=/nonexistent`, against a stand-in realm, and the same tag again is refused.
+`test/e2e/registry-reef` publishes with `KUBECONFIG=/nonexistent`, against a stand-in realm, and the same tag again is refused.

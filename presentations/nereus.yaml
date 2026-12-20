@@ -273,7 +273,7 @@ slides:
     notes: |-
       What we want to say: **walking skeleton first**. The thinnest slice that proves both ideas: init only prepares a cluster, and an applied Nereid extends the CLI.
 
-      The scene is `test/scene`, on a throwaway k3d cluster, and the walkthrough in the docs is the same scene one step per page, with the output each command really prints.
+      The scene is `test/e2e/platform`, on a throwaway k3d cluster, and the walkthrough in the docs is the same scene one step per page, with the output each command really prints.
 
       Source: docs/specs/0001-first-slice.md.
     pt:
@@ -283,7 +283,7 @@ slides:
       notes: |-
         O que queremos dizer: **walking skeleton primeiro**. A fatia mais fina que prova as duas ideias: o init só prepara um cluster, e um Nereid aplicado estende a CLI.
 
-        A cena é o `test/scene`, num cluster k3d descartável, e o walkthrough da documentação é a mesma cena, um passo por página, com a saída que cada comando realmente imprime.
+        A cena é o `test/e2e/platform`, num cluster k3d descartável, e o walkthrough da documentação é a mesma cena, um passo por página, com a saída que cada comando realmente imprime.
 
         Fonte: docs/specs/0001-first-slice.md.
 

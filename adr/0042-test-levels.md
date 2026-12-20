@@ -7,7 +7,7 @@
 
 ## Context
 
-`make checks` ran static checks, `make test` and `make deck-test`, and no target name said which level of the test pyramid it was. A read of the check history on 2026-12-18 (journey #3448) found the pyramid inverted by time: the scenes a pull request pays cost about 2.6 times the base, `make scene-core` takes about 30 minutes against a budget of 10, and a change to one unit test asked for the whole scene.
+`make checks` ran static checks, `make test` and `make deck-test`, and no target name said which level of the test pyramid it was. A read of the check history on 2026-12-18 (journey #3448) found the pyramid inverted by time: the scenes a pull request pays cost about 2.6 times the base, `make scene-core` (both levels, before #3453 split them) takes about 30 minutes against a budget of 10, and a change to one unit test asked for the whole scene.
 
 The levels had no shared names, so a budget had nowhere to be written and a check had no rule for where it belongs. The owner chose the names on 2026-12-18 (#3210): the pyramid's own words and Kubernetes' make targets, with no term of our own.
 
@@ -20,8 +20,8 @@ The levels had no shared names, so a budget had nowhere to be written and a chec
 | static | `make static` | the code and the docs are well formed: lint, the ratchets, the docs build | nothing | 1 minute | every pull request |
 | unit | `make test` (alias `make test-unit`) | one piece of code does what it says | no cluster, browser, network or sleep | 10 minutes | every pull request |
 | integration | `make test-integration`, which runs its two parts: `make test-integration-kube` and `make test-integration-browser` | pieces work together: the CLI and its CRDs against a real kube-apiserver and etcd, with no controllers (the kube part, #3452); the screens in headless Chromium against a stubbed API (the browser part) | headless Chromium; kube-apiserver and etcd | 8 minutes | by path (`scripts/checks/which`, #3451: `deck-test` left `make checks`) |
-| contract | `make test-contract` (target, #3453) | a Reef and its Nereid keep the platform's contract: conformance, and each Reef's phase with its reference Nereid; a Nereid against a fake of its tool (`make contract NEREID=`) | a k3d cluster with reference Nereids, or a fake | 10 minutes | the Reef's phases on a pull request; all of them in the batch (`make scene-core` is the alias that runs both levels, #3453) |
-| end-to-end | `make test-e2e` (target, #3453) | the journeys work across the platform: `init`, `upgrade`, `images`, the gate, the presentations | a k3d cluster | 15 minutes | the batch (`make scene-core` is the alias that runs both levels, #3453) |
+| contract | `make test-contract` (target, #3453) | a Reef and its Nereid keep the platform's contract: conformance, and each Reef's phase with its reference Nereid; a Nereid against a fake of its tool (`make contract NEREID=`) | a k3d cluster with reference Nereids, or a fake | 10 minutes | the Reef's phases on a pull request; all of them in the batch |
+| end-to-end | `make test-e2e` (target, #3453) | the journeys work across the platform: `init`, `upgrade`, `images`, the gate, the presentations | a k3d cluster | 15 minutes | the batch |
 | real tools | `make test-e2e-<name>` (target, #3465) | a real Nereid does its work against the real tool, on a throwaway k3d cluster; the continual read-only checks run in `k3d-nereus` | a k3d cluster with the real tools | none | on the owner's word, never a pull request's gate (true since #3475) |
 
 `make checks` keeps its name: what every pull request runs, its help naming the levels it runs: static, unit and integration. Its checks keep their own names, each recorded in `docs/checks/<name>.json`; `make static` runs the static ones of `make checks` in their order.
@@ -38,7 +38,7 @@ A path no row covers asks for `make test-contract`, every contract phase (a row 
 
 **Real tools run in two modes.** The full test, `make test-e2e-<name>`, on a throwaway cluster, only on the owner's word, typically when a tool changes. And continual read-only fitness functions in `k3d-nereus`: a red alerts and opens an issue, never blocks. Each level's time budget is itself a fitness function. Journey #3472 defines and shows them. Real tools has no time budget.
 
-**Names.** The level names stay in English. The repository's docs and scripts once called the real-tools scenes "integration scenes" and `scene-core` "Core"; they now say "real tools" and `scene-core`, and "integration" is only the level of the table. `scripts/checks/checks layers` still calls the levels "layers".
+**Names.** The level names stay in English. The repository's docs and scripts once called the real-tools scenes "integration scenes" and `scene-core` "Core"; they now say "real tools", `make test-contract` and `make test-e2e`, and "integration" is only the level of the table. `scripts/checks/checks layers` still calls the levels "layers".
 
 **The batch** is `scripts/merge/batch`: origin/main plus the ready branches, tested together before the merge.
 

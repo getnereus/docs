@@ -8137,7 +8137,7 @@
 <li>A person changes a tag's content by publishing a new tag, never by overwriting one.</li>
 </ul>
 <h2 id="open-questions-answered">Open questions answered<a class="headerlink" href="#open-questions-answered" title="Permanent link">&para;</a></h2>
-<p>No cluster ran for this design; <code>test/scene-registry-reef</code> (#1012) answers the three questions it left open, all yes:</p>
+<p>No cluster ran for this design; <code>test/e2e/registry-reef</code> (#1012) answers the three questions it left open, all yes:</p>
 <ul>
 <li>containerd pulls under mixed policies: a node pulled with no password while another user could write (#1012); since #1015 it pulls only with the read credential, and with none it is refused.</li>
 <li>zot's watcher sees a ConfigMap update: a new user and policy took effect with no restart of the Pod.</li>
@@ -8153,7 +8153,7 @@
 <li><strong>The API's grants are Roles the zot Nereid writes, never a ClusterRole</strong> (owner, 2026-11-13). Per Registry, in <code>registry-&lt;registry&gt;</code>, <code>nereus-api-zot-ca</code> (get of <code>zot-ca</code> alone); per Repository, in <code>builds</code>, <code>nereus-api-push-&lt;repository&gt;</code> (get and token create of <code>push-&lt;repository&gt;</code> alone), made and removed with its ServiceAccount; each bound to <code>nereus-system/nereus-api</code> alone. The Nereid holds what they grant (RBAC's escalation rule), and its admission policy holds their exact shape. The policy <code>nereus-api-push-tokens</code> stays as a second lock: the API asks only tokens of <code>push-*</code> in <code>builds</code>, for a registry audience, of at most 600 seconds.</li>
 <li><strong>Open:</strong> the API still holds create and update of ValidatingAdmissionPolicies (#1322), so it could change <code>nereus-api-push-tokens</code>; a follow-up issue takes it.</li>
 </ul>
-<p><code>test/scene-registry-reef</code> publishes with <code>KUBECONFIG=/nonexistent</code>, against a stand-in realm, and the same tag again is refused.</p>
+<p><code>test/e2e/registry-reef</code> publishes with <code>KUBECONFIG=/nonexistent</code>, against a stand-in realm, and the same tag again is refused.</p>
 
 
 

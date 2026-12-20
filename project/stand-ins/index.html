@@ -8012,7 +8012,7 @@
 <td>The API granting a Nereid what a requester's namespace asks of it (<a href="../../adr/0018-nereus-api/">ADR 0018</a>), and a Reef saying which of its kinds are optional</td>
 </tr>
 <tr>
-<td><code>scripts/deploy/line run</code> verifies a <code>main</code> by hand with <code>make scene-core</code>, and <code>make release</code> publishes it from the owner's machine (<a href="https://github.com/getnereus/nereus/issues/1611">#1611</a>, <a href="../../guides/operate/deploy-live/">walkthrough</a>)</td>
+<td><code>scripts/deploy/line run</code> verifies a <code>main</code> by hand with <code>make test-contract</code> and <code>make test-e2e</code>, and <code>make release</code> publishes it from the owner's machine (<a href="https://github.com/getnereus/nereus/issues/1611">#1611</a>, <a href="../../guides/operate/deploy-live/">walkthrough</a>)</td>
 <td>The line on the platform: k3d-nereus mirrors <code>main</code> and builds it (<a href="https://github.com/getnereus/nereus/issues/1613">#1613</a>, <a href="https://github.com/getnereus/nereus/issues/1614">#1614</a>, <a href="https://github.com/getnereus/nereus/issues/1615">#1615</a>), publishes the release (<a href="https://github.com/getnereus/nereus/issues/1616">#1616</a>) and upgrades itself (<a href="https://github.com/getnereus/nereus/issues/1531">#1531</a>)</td>
 </tr>
 <tr>
@@ -8020,7 +8020,7 @@
 <td><code>doris</code> reading the notes' store itself with a credential from the secrets Reef (its own issue, opened when #1106 closes)</td>
 </tr>
 <tr>
-<td>leagore's memory store (<code>STORE=memory</code>), for unit tests and <code>make scene-core</code>, which install no database: a Session and its deck last as long as the process (<a href="https://github.com/getnereus/nereus/issues/1695">#1695</a>, <a href="https://github.com/getnereus/nereus/tree/main/controllers/leagore">controllers/leagore</a>)</td>
+<td>leagore's memory store (<code>STORE=memory</code>), for unit tests and <code>make test-contract</code>, which install no database: a Session and its deck last as long as the process (<a href="https://github.com/getnereus/nereus/issues/1695">#1695</a>, <a href="https://github.com/getnereus/nereus/tree/main/controllers/leagore">controllers/leagore</a>)</td>
 <td>the PostgreSQL store, a Database of the database Reef, which is what every installation runs (<code>STORE=postgres</code>)</td>
 </tr>
 <tr>
@@ -8136,7 +8136,7 @@
 <td>More replicas, with the stream relayed from <code>leagore</code> (ADR 0028, open questions)</td>
 </tr>
 <tr>
-<td><code>leagore</code>'s memory store, for unit tests and <code>make scene-core</code> only; until #1695 the API's tests stand a fake Nereid in for it</td>
+<td><code>leagore</code>'s memory store, for unit tests and <code>make test-contract</code> only; until #1695 the API's tests stand a fake Nereid in for it</td>
 <td>The PostgreSQL store, a <code>Database</code> of the database Reef (<a href="https://github.com/getnereus/nereus/issues/1695">#1695</a> (leagore, the presentations Reef's Nereid))</td>
 </tr>
 <tr>
@@ -8316,11 +8316,11 @@
 <td>Every Nereid calling nereid-sdk's <code>events.applied()</code> where it finishes applying, and the toggle removed once the trail is the platform's</td>
 </tr>
 <tr>
-<td>Path B of the audit runs on a throwaway k3d cluster: <code>nereus init</code> turns the API server's audit log on with the policy of every Reef the CLI knows (<code>nereus.audit_policy</code>, <a href="https://github.com/getnereus/nereus/issues/2614">#2614</a>), and <code>test/scene-path-b</code> installs Vector's chart, which ships the API server's log file to the write-once store's bucket <code>path-b</code> (<a href="https://github.com/getnereus/nereus/issues/2569">#2569</a>)</td>
+<td>Path B of the audit runs on a throwaway k3d cluster: <code>nereus init</code> turns the API server's audit log on with the policy of every Reef the CLI knows (<code>nereus.audit_policy</code>, <a href="https://github.com/getnereus/nereus/issues/2614">#2614</a>), and <code>test/e2e/path-b</code> installs Vector's chart, which ships the API server's log file to the write-once store's bucket <code>path-b</code> (<a href="https://github.com/getnereus/nereus/issues/2569">#2569</a>)</td>
 <td>A Nereid of the audit Reef that installs the shipper with the policy of the installed Reefs, reading AKS <code>kube-audit-admin</code> or EKS control plane logging in the clouds</td>
 </tr>
 <tr>
-<td><code>make test-e2e-security</code> runs ZAP's baseline and Nuclei by hand on a throwaway k3d cluster, report only, its accepted findings in <code>test/scene-security.accepted</code> (<a href="https://github.com/getnereus/nereus/issues/923">#923</a>)</td>
+<td><code>make test-e2e-security</code> runs ZAP's baseline and Nuclei by hand on a throwaway k3d cluster, report only, its accepted findings in <code>test/e2e/security.accepted</code> (<a href="https://github.com/getnereus/nereus/issues/923">#923</a>)</td>
 <td>The security Reef's Nereids scanning an Environment (<a href="https://github.com/getnereus/nereus/issues/920">#920</a>, <a href="https://github.com/getnereus/nereus/issues/921">#921</a>)</td>
 </tr>
 <tr>

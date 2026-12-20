@@ -8381,11 +8381,11 @@
 
 <span class="go">CHECK            WHY                           TOGGLE</span>
 <span class="go">make checks      controllers/triton/server.py  -</span>
-<span class="go">make scene-core  controllers/triton/server.py  no</span>
+<span class="go">make test-contract  controllers/triton/server.py  no</span>
 
 <span class="gp">$ </span>nereus<span class="w"> </span>affected<span class="w"> </span>--checks
 <span class="go">make checks</span>
-<span class="go">make scene-core          toggle: no (controllers/triton/server.py)</span>
+<span class="go">make test-contract          toggle: no (controllers/triton/server.py)</span>
 </code></pre></div>
 <h3 id="6-use-it-in-any-repository">6. Use it in any repository<a class="headerlink" href="#6-use-it-in-any-repository" title="Permanent link">&para;</a></h3>
 <p>Outside Nereus the recipe comes from the files, by the CLI's table <code>recipes.toml</code>: the team's script (Makefile, Taskfile, justfile, <code>package.json</code>), else a <code>Dockerfile</code> as the build, else the command of Maven, Gradle, .NET, Python, Cargo or Go.</p>

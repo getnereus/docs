@@ -705,7 +705,7 @@ slides:
             keycloak  keycloak  dev-identity  7.0.1    flux    Ready
     dependsOn: [apply-flux, release-create]
     notes: |-
-      **`--values-file` holds the chart's values**; the scene's are `replicas: 1`, `fullnameOverride: keycloak`, Keycloak's dev mode and a local cache stack (`test/scene-release`). Recorded by `make test-e2e-release`, where the source stays at 7.0.1.
+      **`--values-file` holds the chart's values**; the scene's are `replicas: 1`, `fullnameOverride: keycloak`, Keycloak's dev mode and a local cache stack (`test/e2e/release`). Recorded by `make test-e2e-release`, where the source stays at 7.0.1.
 
       **`Failed` comes only once Flux stops retrying:** the Nereid copies the HelmRelease's conditions into the Release's status, with `phase` and `version`.
     pt:
@@ -713,7 +713,7 @@ slides:
       message: "Values e um Mandate à sua escolha, com o Flux instalando o chart"
       accent: "o Flux instalando o chart"
       notes: |-
-        **O `--values-file` guarda os values do chart**; os do scene são `replicas: 1`, `fullnameOverride: keycloak`, o modo dev do Keycloak e uma pilha de cache local (`test/scene-release`). Gravado pelo `make test-e2e-release`, onde o source fica em 7.0.1.
+        **O `--values-file` guarda os values do chart**; os do scene são `replicas: 1`, `fullnameOverride: keycloak`, o modo dev do Keycloak e uma pilha de cache local (`test/e2e/release`). Gravado pelo `make test-e2e-release`, onde o source fica em 7.0.1.
 
         **`Failed` só vem quando o Flux para de tentar:** a Nereid copia as conditions do HelmRelease para o status da Release, com `phase` e `version`.
 

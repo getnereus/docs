@@ -3,7 +3,7 @@
 Apply the Nereid `azure` of the `cloud` Reef: it plans the cloud requests, and the CLI shows them in plain words, asks, and runs them on your machine with your short-lived token, which never leaves it.
 
 !!! note "Recorded against fakes"
-    The outputs are what the CLI prints in its tests, against a fake Nereid, `az` and cloud. A real subscription is checked by hand with `test/scene-azure` (#266).
+    The outputs are what the CLI prints in its tests, against a fake Nereid, `az` and cloud. A real subscription is checked by hand with `test/e2e/azure` (#266).
 
 ## Before you start
 

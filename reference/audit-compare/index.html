@@ -8266,7 +8266,7 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w
 </table>
 <p>Vector's folder peaks in the drain, when it refills the buffer while files already sent wait to be deleted: 714 MiB measured.</p>
 <p><code>audit-log-maxage=2</code> keeps a file for the day after a 24 h outage, while Vector drains. <code>nereus init</code> sets the three flags on a cluster it creates; a cluster made before keeps its own until it is created again.</p>
-<p>A cluster that writes over 208 MB of audit log an hour fills the 50 kept files in under 24 hours; the probe of <code>test/scene-audit-gameday --probe</code> measures it.</p>
+<p>A cluster that writes over 208 MB of audit log an hour fills the 50 kept files in under 24 hours; the probe of <code>test/e2e/audit-gameday --probe</code> measures it.</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../audit-journal/">The audit journal</a>: the events of path A and the <code>Audit-ID</code> that joins the paths.</li>

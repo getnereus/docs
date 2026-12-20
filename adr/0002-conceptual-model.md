@@ -47,6 +47,6 @@ The platform is described in five layers, plus Vendor as an attribute:
 
 ## Open questions
 
-- **How the core is swapped,** when it is the piece that installs and upgrades the others. Today an in-place `nereus init` upgrades it (`test/scene-core-upgrade`); a swap for another core is not designed.
+- **How the core is swapped,** when it is the piece that installs and upgrades the others. Today an in-place `nereus init` upgrades it (`test/e2e/upgrade`); a swap for another core is not designed.
 
 *Rewritten 2026-10-25 from voice session; raw data in Drive #pontos/raw/2026-10-25. Rewritten again 2026-10-25 (order 20261025-1724): "Mandate" is the working term and "Instance" keeps its name. Rewritten again 2026-10-25 (order 20261025-1805): the kinds are `Reef`, `Nereid` and `Mandate` in `core.getnereus.dev/v1alpha1`. Rewritten again 2026-11-29 from the owner's decisions of 2026-11-28 (#2391, journey #2420): the core is the Nereid `core`, installed in a different way; raw data in Drive `#pontos/raw/2026-11-28/`.*

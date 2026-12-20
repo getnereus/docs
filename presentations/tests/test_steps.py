@@ -195,12 +195,12 @@ def test_the_speaker_s_hosted_deck_keeps_every_control_never_writes_the_address_
 
 
 def test_the_steps_flag_prints_the_count_and_writes_nothing(tmp_path):
-  """--steps (#1760): test/scene-presentations counts the presses of its deck with it."""
+  """--steps (#1760): test/e2e/presentations counts the presses of its deck with it."""
   import shutil
   import subprocess
   import sys
   outline = tmp_path / "scene.yaml"
-  shutil.copy(HERE.parents[1] / "test" / "scene-presentations-deck.yaml", outline)
+  shutil.copy(HERE.parents[1] / "test" / "e2e" / "presentations-deck.yaml", outline)
   found = subprocess.run([sys.executable, str(HERE / "render-outline"), str(outline), "--steps"], check=True, capture_output=True, text=True)
   assert found.stdout.strip() == "9"
   assert sorted(path.name for path in tmp_path.iterdir()) == ["scene.yaml"]

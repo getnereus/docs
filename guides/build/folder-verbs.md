@@ -152,11 +152,11 @@ triton     controllers/triton
 
 CHECK            WHY                           TOGGLE
 make checks      controllers/triton/server.py  -
-make scene-core  controllers/triton/server.py  no
+make test-contract  controllers/triton/server.py  no
 
 $ nereus affected --checks
 make checks
-make scene-core          toggle: no (controllers/triton/server.py)
+make test-contract          toggle: no (controllers/triton/server.py)
 ```
 
 ### 6. Use it in any repository

@@ -22,7 +22,7 @@ import pytest
 HERE = pathlib.Path(__file__).resolve().parent.parent
 REPO = HERE.parents[1]
 CODE = "K7Q4"
-DECK = REPO / "test" / "scene-presentations-deck.yaml"
+DECK = REPO / "test" / "e2e" / "presentations-deck.yaml"
 WITHIN = 1000
 
 

@@ -8332,14 +8332,14 @@
 <h2 id="core">core<a class="headerlink" href="#core" title="Permanent link">&para;</a></h2>
 <p>No <code>--profile</code>, or <code>--profile core</code>, installs core alone with the tenancy Reef (<a href="../../adr/0015-tenancy/">ADR 0015</a>, <a href="https://github.com/getnereus/nereus/issues/646">#646</a>): no other Reef, no Nereid.</p>
 <h2 id="reference">reference<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
-<p><code>--profile reference</code> (<a href="https://github.com/getnereus/nereus/issues/1421">#1421</a>) installs the reference Nereid of each Reef that has one, such as <code>reference-secrets</code> (<a href="https://github.com/getnereus/nereus/issues/486">#486</a>), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. <code>make scene-core</code> runs it.</p>
+<p><code>--profile reference</code> (<a href="https://github.com/getnereus/nereus/issues/1421">#1421</a>) installs the reference Nereid of each Reef that has one, such as <code>reference-secrets</code> (<a href="https://github.com/getnereus/nereus/issues/486">#486</a>), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. <code>make test-contract</code> runs it.</p>
 <p>The authorization Reef's, <code>reference-authorization</code>, is the gate Nereid of <a href="../../adr/0031-gates-and-approvals/">ADR 0031</a> there: a held object stays <code>Pending</code> until its Approval is decided (<a href="https://github.com/getnereus/nereus/issues/2213">#2213</a>).</p>
 <h2 id="audit-strict">audit-strict<a class="headerlink" href="#audit-strict" title="Permanent link">&para;</a></h2>
 <p><code>--profile audit-strict</code> (<a href="https://github.com/getnereus/nereus/issues/2570">#2570</a>) installs the audit Reef's strict Nereid <code>nemertes</code>, with no Mandate, then <code>nats</code> with its Mandate <code>messaging-nats</code> (<code>jetstream: "true"</code>) and <code>openbao</code>, the secrets Reef's default.</p>
 <p>The admin applies nemertes's Mandate, whose params name the write-once store (<a href="https://github.com/getnereus/nereus/tree/main/controllers/nemertes">nemertes</a>). thetis creates the audit's Queue, and <code>make test-e2e-audit</code> runs it.</p>
 <h2 id="reference-events">reference-events<a class="headerlink" href="#reference-events" title="Permanent link">&para;</a></h2>
 <p><code>--profile reference-events</code> (<a href="https://github.com/getnereus/nereus/issues/2491">#2491</a>) installs the secrets Reef's <code>reference-secrets</code> and the messaging Reef's real Nereid <code>nats</code> with NATS and its Mandate <code>messaging-nats</code> (<code>jetstream: "true"</code>), messaging first.</p>
-<p>thetis then creates the Topic <code>events-secrets</code> itself (<a href="https://github.com/getnereus/nereus/issues/2454">#2454</a>) and euagore publishes a Secret's transitions on it. <code>make test-e2e-events</code> runs it; <code>reference</code> stays without any tool image, so <code>make scene-core</code> pulls no NATS.</p>
+<p>thetis then creates the Topic <code>events-secrets</code> itself (<a href="https://github.com/getnereus/nereus/issues/2454">#2454</a>) and euagore publishes a Secret's transitions on it. <code>make test-e2e-events</code> runs it; <code>reference</code> stays without any tool image, so <code>make test-contract</code> pulls no NATS.</p>
 <h2 id="talks">talks<a class="headerlink" href="#talks" title="Permanent link">&para;</a></h2>
 <p><code>--profile talks</code> (<a href="https://github.com/getnereus/nereus/issues/1682">#1682</a>) installs a platform for running talks at an event, from a conference down to a meetup or a workshop.</p>
 <p>It holds the presentations Reef with <code>leagore</code> and only what it and its four screens need (the speaker's, the projector's, the staff's and the audience's).</p>
@@ -8350,7 +8350,7 @@
 <li><strong>The entrance and the portal:</strong> the Gateway API CRDs, Istio and the Gateway <code>istio-system/ingress</code>, then Nereid <code>nereus-portal</code>.</li>
 <li><strong>Presentations:</strong> Nereid <code>leagore</code> and its Database.</li>
 </ul>
-<p><code>make scene-presentations</code> runs it. Credentials (<a href="https://github.com/getnereus/nereus/issues/1681">#1681</a>) and events (<a href="https://github.com/getnereus/nereus/issues/1202">#1202</a>) join it as they exist.</p>
+<p><code>make test-e2e-presentations</code> runs it. Credentials (<a href="https://github.com/getnereus/nereus/issues/1681">#1681</a>) and events (<a href="https://github.com/getnereus/nereus/issues/1202">#1202</a>) join it as they exist.</p>
 <h2 id="internal-developer-platform">internal-developer-platform<a class="headerlink" href="#internal-developer-platform" title="Permanent link">&para;</a></h2>
 <p>Each Nereid comes after the Nereids of the Reefs it requires. With this profile the instance offers sign-in, so <code>nereus status</code>, <code>reef</code> and <code>nereid</code> read through the Nereus API with your token.</p>
 <ul>

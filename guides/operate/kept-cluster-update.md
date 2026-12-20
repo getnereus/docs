@@ -69,7 +69,7 @@ nereus init \
   --yes
 ```
 
-The output below is what `test/scene-core-upgrade` prints on its cluster, profile `reference`, after one Nereid was applied by hand: only that one stops, and the other six already run their new digests.
+The output below is what `test/e2e/upgrade` prints on its cluster, profile `reference`, after one Nereid was applied by hand: only that one stops, and the other six already run their new digests.
 
 ``` { .text .output title="output" }
 ✓ kinds          1.2s  release nereus-reefs revision 2

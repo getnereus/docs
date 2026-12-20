@@ -18,7 +18,7 @@ No `--profile`, or `--profile core`, installs core alone with the tenancy Reef (
 
 ## reference
 
-`--profile reference` ([#1421](https://github.com/getnereus/nereus/issues/1421)) installs the reference Nereid of each Reef that has one, such as `reference-secrets` ([#486](https://github.com/getnereus/nereus/issues/486)), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. `make scene-core` runs it.
+`--profile reference` ([#1421](https://github.com/getnereus/nereus/issues/1421)) installs the reference Nereid of each Reef that has one, such as `reference-secrets` ([#486](https://github.com/getnereus/nereus/issues/486)), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. `make test-contract` runs it.
 
 The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 0031](../adr/0031-gates-and-approvals.md) there: a held object stays `Pending` until its Approval is decided ([#2213](https://github.com/getnereus/nereus/issues/2213)).
 
@@ -32,7 +32,7 @@ The admin applies nemertes's Mandate, whose params name the write-once store ([n
 
 `--profile reference-events` ([#2491](https://github.com/getnereus/nereus/issues/2491)) installs the secrets Reef's `reference-secrets` and the messaging Reef's real Nereid `nats` with NATS and its Mandate `messaging-nats` (`jetstream: "true"`), messaging first.
 
-thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make test-e2e-events` runs it; `reference` stays without any tool image, so `make scene-core` pulls no NATS.
+thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make test-e2e-events` runs it; `reference` stays without any tool image, so `make test-contract` pulls no NATS.
 
 ## talks
 
@@ -46,7 +46,7 @@ It holds the presentations Reef with `leagore` and only what it and its four scr
 - **The entrance and the portal:** the Gateway API CRDs, Istio and the Gateway `istio-system/ingress`, then Nereid `nereus-portal`.
 - **Presentations:** Nereid `leagore` and its Database.
 
-`make scene-presentations` runs it. Credentials ([#1681](https://github.com/getnereus/nereus/issues/1681)) and events ([#1202](https://github.com/getnereus/nereus/issues/1202)) join it as they exist.
+`make test-e2e-presentations` runs it. Credentials ([#1681](https://github.com/getnereus/nereus/issues/1681)) and events ([#1202](https://github.com/getnereus/nereus/issues/1202)) join it as they exist.
 
 ## internal-developer-platform
 

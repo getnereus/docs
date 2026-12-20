@@ -9,7 +9,7 @@ Grant a Nereid that reaches the cloud the roles it asks for: the Nereid acts as 
 - A cloud login that can create identities and role assignments. A role it cannot write is printed as the command an administrator runs.
 
 !!! note "Recorded against fakes"
-    The outputs below come from the CLI's tests, against a fake cloud Nereid and a fake cloud. `test/scene-azure` runs a real subscription.
+    The outputs below come from the CLI's tests, against a fake cloud Nereid and a fake cloud. `test/e2e/azure` runs a real subscription.
 
 ## Steps
 

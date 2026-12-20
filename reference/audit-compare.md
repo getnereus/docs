@@ -97,7 +97,7 @@ Vector's folder peaks in the drain, when it refills the buffer while files alrea
 
 `audit-log-maxage=2` keeps a file for the day after a 24 h outage, while Vector drains. `nereus init` sets the three flags on a cluster it creates; a cluster made before keeps its own until it is created again.
 
-A cluster that writes over 208 MB of audit log an hour fills the 50 kept files in under 24 hours; the probe of `test/scene-audit-gameday --probe` measures it.
+A cluster that writes over 208 MB of audit log an hour fills the 50 kept files in under 24 hours; the probe of `test/e2e/audit-gameday --probe` measures it.
 
 ## Learn more
 

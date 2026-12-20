@@ -16,7 +16,7 @@ import pytest
 HERE = pathlib.Path(__file__).resolve().parent.parent
 REPO = HERE.parents[1]
 LINK, EXPIRED, UNKNOWN = "9FK2PQ7XMZ4HR8TV3WKN6PQ2JD", "2345678923MN7XC4QR9TBV2WKH", "ZZZZZZZZZZZZZZZZZZZZZZZZZZ"
-DECK = REPO / "test" / "scene-presentations-deck.yaml"
+DECK = REPO / "test" / "e2e" / "presentations-deck.yaml"
 
 
 def load(name, path):

@@ -986,7 +986,7 @@ scripts/deploy/live --allow-kept-cluster --reset-values --installation-name nere
 
 ### 4. Verify main before it is published
 
-`scripts/deploy/line` compares the new `main` with the last green commit, else the highest tag, on the paths a release is built from, and runs `make scene-core` on it in a kept worktree. A merge that changed none of those paths is green by inheritance.
+`scripts/deploy/line` compares the new `main` with the last green commit, else the highest tag, on the paths a release is built from, and runs `make test-contract` and `make test-e2e` on it in a kept worktree. A merge that changed none of those paths is green by inheritance.
 
 ```bash
 scripts/deploy/line run
@@ -995,8 +995,8 @@ scripts/deploy/line run
 ``` { .text .output title="output" }
 fetch: origin/main is dde5f73 (last verified none)
 paths: changed since v0.1.8: api/ cli/ controllers/ Makefile
-scene: make scene-core on dde5f73 in ../nereus-line
-ok: scene-core passed in 13m05s
+scene: make test-contract test-e2e on dde5f73 in ../nereus-line
+ok: test-contract and test-e2e passed in 13m05s
 publish: off (would run: make release)
 == line green: dde5f73
 ```
@@ -1018,7 +1018,7 @@ scripts/deploy/line status
 ```
 
 ``` { .text .output title="output" }
-main     dde5f73  green  2026-11-15 05:25  scene-core 13m05s
+main     dde5f73  green  2026-11-15 05:25  test-contract,test-e2e 13m05s
 paused   no   (<main clone>/.deploy-paused)
 ```
 
@@ -1310,7 +1310,7 @@ nereus init \
   --yes
 ```
 
-The output below is what `test/scene-core-upgrade` prints on its cluster, profile `reference`, after one Nereid was applied by hand: only that one stops, and the other six already run their new digests.
+The output below is what `test/e2e/upgrade` prints on its cluster, profile `reference`, after one Nereid was applied by hand: only that one stops, and the other six already run their new digests.
 
 ``` { .text .output title="output" }
 ✓ kinds          1.2s  release nereus-reefs revision 2
@@ -1544,7 +1544,7 @@ Source: https://docs.getnereus.dev/guides/operate/cloud.md
 Apply the Nereid `azure` of the `cloud` Reef: it plans the cloud requests, and the CLI shows them in plain words, asks, and runs them on your machine with your short-lived token, which never leaves it.
 
 !!! note "Recorded against fakes"
-    The outputs are what the CLI prints in its tests, against a fake Nereid, `az` and cloud. A real subscription is checked by hand with `test/scene-azure` (#266).
+    The outputs are what the CLI prints in its tests, against a fake Nereid, `az` and cloud. A real subscription is checked by hand with `test/e2e/azure` (#266).
 
 ## Before you start
 
@@ -1887,7 +1887,7 @@ Grant a Nereid that reaches the cloud the roles it asks for: the Nereid acts as 
 - A cloud login that can create identities and role assignments. A role it cannot write is printed as the command an administrator runs.
 
 !!! note "Recorded against fakes"
-    The outputs below come from the CLI's tests, against a fake cloud Nereid and a fake cloud. `test/scene-azure` runs a real subscription.
+    The outputs below come from the CLI's tests, against a fake cloud Nereid and a fake cloud. `test/e2e/azure` runs a real subscription.
 
 ## Steps
 
@@ -2980,7 +2980,7 @@ Register what a repository says it runs and publishes, Workloads and Packages, f
 
 - A cluster from [Prepare the cluster](https://docs.getnereus.dev/start/init/) with `--profile internal-developer-platform`: it brings the catalog Reef with its Nereid `catalog`, which writes each entry's status and changes nothing an entry names.
 - The [tenancy tree](https://docs.getnereus.dev/guides/access/tenancy/) the entries name as owners.
-- A checkout with a `catalog/` folder, such as the fixture of Nereus's own scene, `test/scene-core-catalog.d/`.
+- A checkout with a `catalog/` folder, such as the fixture of Nereus's own scene, `test/contract/catalog.d/`.
 
 ## Steps
 
@@ -4659,11 +4659,11 @@ triton     controllers/triton
 
 CHECK            WHY                           TOGGLE
 make checks      controllers/triton/server.py  -
-make scene-core  controllers/triton/server.py  no
+make test-contract  controllers/triton/server.py  no
 
 $ nereus affected --checks
 make checks
-make scene-core          toggle: no (controllers/triton/server.py)
+make test-contract          toggle: no (controllers/triton/server.py)
 ```
 
 ### 6. Use it in any repository
@@ -4909,7 +4909,7 @@ nereus release repo add chaos-scaled https://charts.example.com
 "chaos-scaled" has been added to your repositories
 ```
 
-`test/scene` kills the pod and scales the Deployment to zero and back, then checks these lines.
+`test/e2e/platform` kills the pod and scales the Deployment to zero and back, then checks these lines.
 
 # See what happened
 
@@ -11639,7 +11639,7 @@ Vector's folder peaks in the drain, when it refills the buffer while files alrea
 
 `audit-log-maxage=2` keeps a file for the day after a 24 h outage, while Vector drains. `nereus init` sets the three flags on a cluster it creates; a cluster made before keeps its own until it is created again.
 
-A cluster that writes over 208 MB of audit log an hour fills the 50 kept files in under 24 hours; the probe of `test/scene-audit-gameday --probe` measures it.
+A cluster that writes over 208 MB of audit log an hour fills the 50 kept files in under 24 hours; the probe of `test/e2e/audit-gameday --probe` measures it.
 
 ## Learn more
 
@@ -11711,7 +11711,7 @@ No `--profile`, or `--profile core`, installs core alone with the tenancy Reef (
 
 ## reference
 
-`--profile reference` ([#1421](https://github.com/getnereus/nereus/issues/1421)) installs the reference Nereid of each Reef that has one, such as `reference-secrets` ([#486](https://github.com/getnereus/nereus/issues/486)), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. `make scene-core` runs it.
+`--profile reference` ([#1421](https://github.com/getnereus/nereus/issues/1421)) installs the reference Nereid of each Reef that has one, such as `reference-secrets` ([#486](https://github.com/getnereus/nereus/issues/486)), in place of the tools: the Reefs' kinds answer end to end and no tool image is pulled. `make test-contract` runs it.
 
 The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 0031](https://docs.getnereus.dev/adr/0031-gates-and-approvals/) there: a held object stays `Pending` until its Approval is decided ([#2213](https://github.com/getnereus/nereus/issues/2213)).
 
@@ -11725,7 +11725,7 @@ The admin applies nemertes's Mandate, whose params name the write-once store ([n
 
 `--profile reference-events` ([#2491](https://github.com/getnereus/nereus/issues/2491)) installs the secrets Reef's `reference-secrets` and the messaging Reef's real Nereid `nats` with NATS and its Mandate `messaging-nats` (`jetstream: "true"`), messaging first.
 
-thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make test-e2e-events` runs it; `reference` stays without any tool image, so `make scene-core` pulls no NATS.
+thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make test-e2e-events` runs it; `reference` stays without any tool image, so `make test-contract` pulls no NATS.
 
 ## talks
 
@@ -11739,7 +11739,7 @@ It holds the presentations Reef with `leagore` and only what it and its four scr
 - **The entrance and the portal:** the Gateway API CRDs, Istio and the Gateway `istio-system/ingress`, then Nereid `nereus-portal`.
 - **Presentations:** Nereid `leagore` and its Database.
 
-`make scene-presentations` runs it. Credentials ([#1681](https://github.com/getnereus/nereus/issues/1681)) and events ([#1202](https://github.com/getnereus/nereus/issues/1202)) join it as they exist.
+`make test-e2e-presentations` runs it. Credentials ([#1681](https://github.com/getnereus/nereus/issues/1681)) and events ([#1202](https://github.com/getnereus/nereus/issues/1202)) join it as they exist.
 
 ## internal-developer-platform
 
@@ -12157,7 +12157,7 @@ Words of ADR 0002 (Conceptual model) and ADR 0011 (Reefs, Nereids and Mandates; 
 | Triton | The switchboard operator of the agents (`controllers/triton`): lists who is connected, keeps the rooms where a team's agents talk as peers (a JetStream stream per room, #1417), and carries the owner's orders to an agent. After [Triton](https://en.wikipedia.org/wiki/Triton_(mythology)), herald of the sea. |
 | Nereus API | The one door every client goes through (CLI, portal, agent), installed by the chart `nereus` (ADR 0018, the Nereus API as the one door). Formerly Platform API. |
 | Progress lines | What `nereus init` prints of its steps: one line each, with a mark, detail and time; drawn live on a terminal, the running one spinning (#88, #379). A cloud target sums them in three lines at the end, and its plan turns each numbered line into a `✓` and its time as it runs. |
-| Scene | The end-to-end script of the current slice (`test/scene`), run on a throwaway k3d cluster, locally and in CI. |
+| Scene | The end-to-end script of the current slice (`test/e2e/platform`), run on a throwaway k3d cluster, locally and in CI. |
 | Platform orchestrator | The centrepiece of an IDP in [internaldeveloperplatform.org](https://internaldeveloperplatform.org/platform-orchestrators/)'s words: published contracts between developers and platform teams; compared in [Platform orchestrators](https://docs.getnereus.dev/research/platform-orchestrators/). |
 | Promise | [Kratix's contract](https://docs.kratix.io/main/reference/promises/intro): an API (a CRD) and the workflows that fulfil it, in one object. |
 | Recipe Pack | [Radius's implementation](https://docs.radapp.io/concepts/recipe-packs/) of its Resource Types, one Bicep or Terraform recipe per type, chosen by the Environment. |
@@ -12341,7 +12341,7 @@ A scene runs a Reef end to end on a throwaway k3d cluster, and `make test-e2e-<n
 
 | Scene | Runs | When |
 |---|---|---|
-| `test-contract` | conformance and each Reef's phase with its reference Nereid, in four lanes on one cluster (`make scene-core` runs it and `test-e2e`) | the change touches a cluster |
+| `test-contract` | conformance and each Reef's phase with its reference Nereid, in four lanes on one cluster | the change touches a cluster |
 | `test-e2e` | the install, the gate's flow, no tool image and the in-place upgrade, on a cluster of their own | the batch |
 | `test-e2e-platform` | the platform end to end, with the real tools | the owner's word |
 | `test-e2e-idp` | the profile `internal-developer-platform`, the old `scene-idp` (#3465) | the owner's word |
