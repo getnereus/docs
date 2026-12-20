@@ -34,13 +34,13 @@ slides:
     cover: true
     message: "The scm Reef"
     notes: |-
-      **The source of truth for the commands of the scm Reef** (#927, ADR 0024). The Connection is built (#1281, the Connection names an organisation reached through a Mandate), its output the one `make scene-github` prints against a fake GitHub API; the Mirror is built (#1255, the forgejo Nereid runs Forgejo in the cluster and mirrors a GitHub repository), its output the one `make scene-forgejo` prints against a fake Git host in the cluster. The group is `scm.getnereus.dev/v1alpha1`.
+      **The source of truth for the commands of the scm Reef** (#927, ADR 0024). The Connection is built (#1281, the Connection names an organisation reached through a Mandate), its output the one `make test-e2e-github` prints against a fake GitHub API; the Mirror is built (#1255, the forgejo Nereid runs Forgejo in the cluster and mirrors a GitHub repository), its output the one `make test-e2e-forgejo` prints against a fake Git host in the cluster. The group is `scm.getnereus.dev/v1alpha1`.
 
       **Who the platform is towards GitHub is not here:** the GitHub App is a Mandate of the authentication Reef, and a short-lived token is that Reef's `Token` (ADR 0006, its deck).
     pt:
       message: "O Reef scm"
       notes: |-
-        **A fonte da verdade dos comandos do Reef scm** (#927, ADR 0024). A Connection está construída (#1281, a Connection nomeia uma organização alcançada por um Mandate), a sua saída a que o `make scene-github` imprime contra uma API do GitHub falsa; o Mirror está construído (#1255, o Nereid forgejo roda o Forgejo no cluster e espelha um repositório do GitHub), a sua saída a que o `make scene-forgejo` imprime contra um host Git falso no cluster. O grupo é `scm.getnereus.dev/v1alpha1`.
+        **A fonte da verdade dos comandos do Reef scm** (#927, ADR 0024). A Connection está construída (#1281, a Connection nomeia uma organização alcançada por um Mandate), a sua saída a que o `make test-e2e-github` imprime contra uma API do GitHub falsa; o Mirror está construído (#1255, o Nereid forgejo roda o Forgejo no cluster e espelha um repositório do GitHub), a sua saída a que o `make test-e2e-forgejo` imprime contra um host Git falso no cluster. O grupo é `scm.getnereus.dev/v1alpha1`.
 
         **Quem a plataforma é perante o GitHub não está aqui:** o GitHub App é um Mandate do Reef authentication, e um token de vida curta é o `Token` desse Reef (ADR 0006, o seu deck).
 

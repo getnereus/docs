@@ -884,7 +884,7 @@ slides:
     notes: |-
       **This is the end of J6, the last of the six;** each journey before it closes with its own scene, `k3d-nereus` and the owner's phone.
 
-      **The final scene proves the four screens together,** on the throwaway cluster of `make scene`: the speaker drives, the projector and an anonymous follower move with it, a question arrives at the end, and the staff see the pace.
+      **The final scene proves the four screens together,** on the throwaway cluster of `make test-e2e-platform`: the speaker drives, the projector and an anonymous follower move with it, a question arrives at the end, and the staff see the pace.
 
       **The last step is the owner's,** with the deck of #190 (the storytelling talk): first a rehearsal, then a session followed from another phone.
     pt:
@@ -898,7 +898,7 @@ slides:
       notes: |-
         **Este é o fim da J6, a última das seis;** cada jornada antes dela fecha com a sua cena, o `k3d-nereus` e o celular do dono.
 
-        **A cena final prova as quatro telas juntas,** no cluster descartável do `make scene`: quem apresenta conduz, o projetor e alguém anônimo da plateia acompanham, uma pergunta chega no fim, e o staff vê o ritmo.
+        **A cena final prova as quatro telas juntas,** no cluster descartável do `make test-e2e-platform`: quem apresenta conduz, o projetor e alguém anônimo da plateia acompanham, uma pergunta chega no fim, e o staff vê o ritmo.
 
         **O último passo é do dono,** com o deck da #190 (a palestra de storytelling): primeiro um ensaio, depois uma sessão acompanhada de outro celular.
 

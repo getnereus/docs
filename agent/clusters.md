@@ -10,7 +10,7 @@ Read this before creating, deleting or naming a k3d cluster, and before writing 
 
 ## The throwaway clusters
 
-- **One per agent, for tests** (`make scene`, `make scene-release`, `make scene-environment`), three at most at a time.
+- **One per agent, for tests** (`make test-e2e-platform`, `make test-e2e-release`, `make test-e2e-environment`), three at most at a time.
 - **The name** comes from `test/scene-cluster` (#883): `nereus-scn-<id>-<six characters of a UUID>`, with the whole id of its worktree: `nereus-scn-883-a3f9c2` from `../nereus-883-<slug>`, `nereus-scn-20261103-1450-a3f9c2` from an order's worktree, `nereus-scn-main-a3f9c2` from the main clone.
 - **A re-run keeps the name:** `.scene-clusters/<scene>`, which git ignores, keeps it and says which scene a cluster is for; `--name` overrides it.
 - **The scene deletes the cluster when it ends.**

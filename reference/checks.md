@@ -58,17 +58,17 @@ Then paste `scripts/checks/checks pr` into the pull request's description.
 
 ## Scenes
 
-A scene runs a Reef end to end on a throwaway k3d cluster, and `make scene-<name>` records `scene-<name>.json` beside the checks. Scenes with the real tools run only on the owner's word.
+A scene runs a Reef end to end on a throwaway k3d cluster, and `make test-e2e-<name>` records `test-e2e-<name>.json` beside the checks. Scenes with the real tools run only on the owner's word.
 
 | Scene | Runs | When |
 |---|---|---|
 | `test-contract` | conformance and each Reef's phase with its reference Nereid, in four lanes on one cluster (`make scene-core` runs it and `test-e2e`) | the change touches a cluster |
 | `test-e2e` | the install, the gate's flow, no tool image and the in-place upgrade, on a cluster of their own | the batch |
-| `scene` | the platform end to end, with the real tools | the owner's word |
+| `test-e2e-platform` | the platform end to end, with the real tools | the owner's word |
 | `test-e2e-idp` | the profile `internal-developer-platform`, the old `scene-idp` (#3465) | the owner's word |
-| `scene-security` | ZAP's baseline and Nuclei, anonymous, on the portal, the Nereus API and Keycloak of a throwaway Nereus; the reports in `docs/checks/security/`, never committed ([#923](https://github.com/getnereus/nereus/issues/923)) | the owner's word |
-| `scene-helm` | Nereus from the charts alone, no `nereus init` | the owner's word |
-| `scene-<reef>` | one Reef with its tool: `release`, `environment`, `messaging`, `delivery`, `build` | the owner's word |
+| `test-e2e-security` | ZAP's baseline and Nuclei, anonymous, on the portal, the Nereus API and Keycloak of a throwaway Nereus; the reports in `docs/checks/security/`, never committed ([#923](https://github.com/getnereus/nereus/issues/923)) | the owner's word |
+| `test-e2e-helm` | Nereus from the charts alone, no `nereus init` | the owner's word |
+| `test-e2e-<reef>` | one Reef with its tool: `release`, `environment`, `messaging`, `delivery`, `build` | the owner's word |
 
 ## Next
 

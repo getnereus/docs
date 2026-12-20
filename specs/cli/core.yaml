@@ -63,13 +63,13 @@ slides:
     cover: true
     message: "The core of the CLI"
     notes: |-
-      **The source of truth for the CLI's own commands** (#477, #482 (port core into the CLI reference)): the commands of `cli/src/nereus/commands/` that are not a Reef's. Every command here is built, and the outputs are what it prints, taken from the walkthrough pages, which record `make scene`'s output; a slide whose output comes from the code or from an offline run says so in its notes.
+      **The source of truth for the CLI's own commands** (#477, #482 (port core into the CLI reference)): the commands of `cli/src/nereus/commands/` that are not a Reef's. Every command here is built, and the outputs are what it prints, taken from the walkthrough pages, which record `make test-e2e-platform`'s output; a slide whose output comes from the code or from an offline run says so in its notes.
 
       **`nereus system`, the deprecated aliases of the first proof of concept (#409), stays out** (owner's decision): its commands are the ones of this deck under their old names.
     pt:
       message: "O core do CLI"
       notes: |-
-        **A fonte da verdade dos comandos do próprio CLI** (#477, #482 (migrar o core para a referência do CLI)): os comandos de `cli/src/nereus/commands/` que não são de um Reef. Todo comando aqui está pronto, e as saídas são o que ele imprime, tiradas das páginas do walkthrough, que gravam a saída do `make scene`; um slide cuja saída vem do código ou de uma execução offline diz isso nas suas notas.
+        **A fonte da verdade dos comandos do próprio CLI** (#477, #482 (migrar o core para a referência do CLI)): os comandos de `cli/src/nereus/commands/` que não são de um Reef. Todo comando aqui está pronto, e as saídas são o que ele imprime, tiradas das páginas do walkthrough, que gravam a saída do `make test-e2e-platform`; um slide cuja saída vem do código ou de uma execução offline diz isso nas suas notas.
 
         **O `nereus system`, os aliases obsoletos da primeira prova de conceito (#409), fica de fora** (decisão do dono): os seus comandos são os deste deck com os nomes antigos.
 

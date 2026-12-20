@@ -27,13 +27,13 @@ slides:
     cover: true
     message: "The environment Reef"
     notes: |-
-      **The source of truth for the commands of the environment Reef** (#477). Every command here is built: the CLI builds them itself from the contract it pins (`cli/src/nereus/commands/environment.py`, #620 (the vcluster Nereid of the environment Reef)), and the outputs are what they print, recorded on the throwaway cluster by `make scene-environment`.
+      **The source of truth for the commands of the environment Reef** (#477). Every command here is built: the CLI builds them itself from the contract it pins (`cli/src/nereus/commands/environment.py`, #620 (the vcluster Nereid of the environment Reef)), and the outputs are what they print, recorded on the throwaway cluster by `make test-e2e-environment`.
 
       **Parallel agents each get their own environment** instead of queueing for the one throwaway cluster: an Environment asked with an expiry becomes a vcluster inside the current cluster, with the vcluster Nereid, and goes away by itself.
     pt:
       message: "O Reef environment"
       notes: |-
-        **A fonte da verdade dos comandos do Reef environment** (#477). Todo comando aqui está pronto menos `nereus` (planejado, #575): o próprio CLI os constrói a partir do contrato que ele fixa (`cli/src/nereus/commands/environment.py`, #620 (a Nereid vcluster do Reef environment)), e as saídas são o que eles imprimem, gravadas no cluster descartável pelo `make scene-environment`.
+        **A fonte da verdade dos comandos do Reef environment** (#477). Todo comando aqui está pronto menos `nereus` (planejado, #575): o próprio CLI os constrói a partir do contrato que ele fixa (`cli/src/nereus/commands/environment.py`, #620 (a Nereid vcluster do Reef environment)), e as saídas são o que eles imprimem, gravadas no cluster descartável pelo `make test-e2e-environment`.
 
         **Agentes em paralelo ganham cada um o seu ambiente** em vez de fazer fila pelo único cluster descartável: um Environment pedido com uma expiração vira um vcluster dentro do cluster atual, com a Nereid vcluster, e some sozinho.
 

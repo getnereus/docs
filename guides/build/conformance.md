@@ -35,7 +35,7 @@ test/conformance release --nereid reference-release
 
 The last line of the run names every kind it proved; any `FAIL:` line before it names the object, the field and the rule it breaks.
 
-`make scene-release` runs the same check against the reference Nereid, then against `flux`.
+`make test-e2e-release` runs the same check against the reference Nereid, then against `flux`.
 
 ## Next
 

@@ -40,13 +40,13 @@ slides:
     notes: |-
       **You end with a local cluster prepared by `nereus init`, a Reef added at runtime and a Nereid that adds its own commands to the CLI**, then a cloud the cluster reaches with no secret of its own. For whoever tries Nereus for the first time, on a laptop: specs 0001 to 0004 (the first slice, a Reef at runtime, Nereid conformance, the time SLO of init).
 
-      **Status: built.** Every step links to its command in the [core deck](../../specs/cli/core.html); `make scene` runs them all on a throwaway cluster. The cloud steps are recorded against fakes.
+      **Status: built.** Every step links to its command in the [core deck](../../specs/cli/core.html); `make test-e2e-platform` runs them all on a throwaway cluster. The cloud steps are recorded against fakes.
     pt:
       message: "Começar"
       notes: |-
         **Você termina com um cluster local preparado pelo `nereus init`, um Reef adicionado em runtime e uma Nereid que acrescenta os seus próprios comandos ao CLI**, depois uma nuvem que o cluster alcança sem nenhum secret próprio. Para quem experimenta o Nereus pela primeira vez, num laptop: as specs 0001 a 0004 (a primeira fatia, um Reef em runtime, a conformidade das Nereids, o SLO de tempo do init).
 
-        **Status: pronto.** Cada passo aponta para o seu comando no [deck do core](../../specs/cli/core.html); o `make scene` roda todos eles num cluster descartável. Os passos da nuvem são gravados contra fakes.
+        **Status: pronto.** Cada passo aponta para o seu comando no [deck do core](../../specs/cli/core.html); o `make test-e2e-platform` roda todos eles num cluster descartável. Os passos da nuvem são gravados contra fakes.
 
   - name: prerequisites
     act: before
@@ -57,7 +57,7 @@ slides:
       - "**The clone:** `git clone https://github.com/getnereus/nereus.git`, then `make cli` puts `nereus` and `nrs` on the PATH"
       - "**1 · Install the CLI:** its command groups, before any Reef · [`nereus --help`](../../specs/cli/core.html#groups) · built"
     notes: |-
-      **`make cli` installs the CLI editable from the checkout**, so a change in `cli/` takes effect at the next run; `nereus --install-completion` turns on Tab completion for both names ([Install the CLI](../../start/install.md)). `make scene` runs every step that follows on a throwaway cluster, leaving your config alone.
+      **`make cli` installs the CLI editable from the checkout**, so a change in `cli/` takes effect at the next run; `nereus --install-completion` turns on Tab completion for both names ([Install the CLI](../../start/install.md)). `make test-e2e-platform` runs every step that follows on a throwaway cluster, leaving your config alone.
     pt:
       message: "Cinco ferramentas e um clone, depois o CLI"
       accent: "depois o CLI"
@@ -66,7 +66,7 @@ slides:
         - "**O clone:** `git clone https://github.com/getnereus/nereus.git`, depois o `make cli` põe `nereus` e `nrs` no PATH"
         - "**1 · Instalar o CLI:** os seus grupos de comandos, antes de qualquer Reef · [`nereus --help`](../../specs/cli/core.html#groups) · pronto"
       notes: |-
-        **O `make cli` instala o CLI editável a partir do checkout**, então uma mudança em `cli/` vale na próxima execução; o `nereus --install-completion` liga o completar com Tab para os dois nomes ([Instalar o CLI](../../start/install.md)). O `make scene` roda todos os passos seguintes num cluster descartável, sem tocar na sua configuração.
+        **O `make cli` instala o CLI editável a partir do checkout**, então uma mudança em `cli/` vale na próxima execução; o `nereus --install-completion` liga o completar com Tab para os dois nomes ([Instalar o CLI](../../start/install.md)). O `make test-e2e-platform` roda todos os passos seguintes num cluster descartável, sem tocar na sua configuração.
 
   - name: settings
     act: cluster

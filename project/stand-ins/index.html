@@ -8224,7 +8224,7 @@
 <td>m15 as an Agent of the <code>ai</code> Reef, and the <code>edge</code> Reef with a <code>cloudflare</code> Nereid publishing each hostname as a Route (<a href="https://github.com/getnereus/nereus/issues/470">#470</a>) (<a href="https://github.com/getnereus/nereus/blob/main/deploy/edge/README.md">deploy/edge</a>)</td>
 </tr>
 <tr>
-<td><code>test/conformance &lt;reef&gt; --nereid &lt;nereid&gt;</code>, a script on the throwaway cluster of <code>make scene-release</code>, checks a Nereid's answers kind by kind (<a href="https://github.com/getnereus/nereus/issues/528">#528</a>)</td>
+<td><code>test/conformance &lt;reef&gt; --nereid &lt;nereid&gt;</code>, a script on the throwaway cluster of <code>make test-e2e-release</code>, checks a Nereid's answers kind by kind (<a href="https://github.com/getnereus/nereus/issues/528">#528</a>)</td>
 <td><code>nereus nereid conformance &lt;reef&gt; --image &lt;ref&gt;</code>, the suite of layer 3 with a report per digest, gating the Nereid registry (<a href="https://github.com/getnereus/nereus/issues/109">#109</a>)</td>
 </tr>
 <tr>
@@ -8240,11 +8240,11 @@
 <td>The <code>edge</code> Reef with a <code>cloudflare</code> Nereid owning the zone's rules (<a href="https://github.com/getnereus/nereus/issues/470">#470</a>)</td>
 </tr>
 <tr>
-<td>The Gateway API CRDs v1.7.0 (standard channel), from the release's <code>standard-install.yaml</code>, and the Gateway <code>ingress</code> (class <code>istio</code>, one HTTP listener on port 80), applied outside the release Reef: by the <code>internal-developer-platform</code> profile's entrance through the CLI's own client (<a href="https://github.com/getnereus/nereus/issues/951">#951</a>), and by hand with <code>kubectl</code> in <code>make scene-ingress</code> on core. The <code>HTTPRoute</code> of <code>triton.getnereus.dev</code> stays applied by hand from <code>deploy/ingress/</code> (<a href="https://github.com/getnereus/nereus/issues/745">#745</a>, <a href="https://github.com/getnereus/nereus/issues/728">#728</a>); the realm's, <code>deploy/ingress/auth.yaml</code>, is retired: the keycloak Nereid writes it for the host of its Mandate's <code>publicUrl</code> (<a href="https://github.com/getnereus/nereus/issues/1933">#1933</a>). The CRDs also come in the kinds step of the profile's init, so the chart <code>nereus</code> renders the API's <code>HTTPRoute</code> (only <code>/.well-known/nereus-configuration</code>, the instance's URL <code>nereus login</code> asks) on a new cluster (<a href="https://github.com/getnereus/nereus/issues/1301">#1301</a>)</td>
+<td>The Gateway API CRDs v1.7.0 (standard channel), from the release's <code>standard-install.yaml</code>, and the Gateway <code>ingress</code> (class <code>istio</code>, one HTTP listener on port 80), applied outside the release Reef: by the <code>internal-developer-platform</code> profile's entrance through the CLI's own client (<a href="https://github.com/getnereus/nereus/issues/951">#951</a>), and by hand with <code>kubectl</code> in <code>make test-e2e-ingress</code> on core. The <code>HTTPRoute</code> of <code>triton.getnereus.dev</code> stays applied by hand from <code>deploy/ingress/</code> (<a href="https://github.com/getnereus/nereus/issues/745">#745</a>, <a href="https://github.com/getnereus/nereus/issues/728">#728</a>); the realm's, <code>deploy/ingress/auth.yaml</code>, is retired: the keycloak Nereid writes it for the host of its Mandate's <code>publicUrl</code> (<a href="https://github.com/getnereus/nereus/issues/1933">#1933</a>). The CRDs also come in the kinds step of the profile's init, so the chart <code>nereus</code> renders the API's <code>HTTPRoute</code> (only <code>/.well-known/nereus-configuration</code>, the instance's URL <code>nereus login</code> asks) on a new cluster (<a href="https://github.com/getnereus/nereus/issues/1301">#1301</a>)</td>
 <td>The release Reef installs manifests from git (<a href="https://github.com/getnereus/nereus/issues/751">#751</a>), and the <code>edge</code> Reef owns the routes (<a href="https://github.com/getnereus/nereus/issues/470">#470</a>)</td>
 </tr>
 <tr>
-<td><code>docker build</code> and <code>docker push</code> on the developer's machine, to the k3d registry, in <code>make scene-golden-path</code> (<a href="https://github.com/getnereus/nereus/issues/826">#826</a>)</td>
+<td><code>docker build</code> and <code>docker push</code> on the developer's machine, to the k3d registry, in <code>make test-e2e-golden-path</code> (<a href="https://github.com/getnereus/nereus/issues/826">#826</a>)</td>
 <td>Building a Package from a Workload's source (<a href="https://github.com/getnereus/nereus/issues/578">#578</a>), and the <code>build</code> and <code>registry</code> Reefs of <a href="https://github.com/getnereus/nereus/issues/835">#835</a></td>
 </tr>
 <tr>
@@ -8320,7 +8320,7 @@
 <td>A Nereid of the audit Reef that installs the shipper with the policy of the installed Reefs, reading AKS <code>kube-audit-admin</code> or EKS control plane logging in the clouds</td>
 </tr>
 <tr>
-<td><code>make scene-security</code> runs ZAP's baseline and Nuclei by hand on a throwaway k3d cluster, report only, its accepted findings in <code>test/scene-security.accepted</code> (<a href="https://github.com/getnereus/nereus/issues/923">#923</a>)</td>
+<td><code>make test-e2e-security</code> runs ZAP's baseline and Nuclei by hand on a throwaway k3d cluster, report only, its accepted findings in <code>test/scene-security.accepted</code> (<a href="https://github.com/getnereus/nereus/issues/923">#923</a>)</td>
 <td>The security Reef's Nereids scanning an Environment (<a href="https://github.com/getnereus/nereus/issues/920">#920</a>, <a href="https://github.com/getnereus/nereus/issues/921">#921</a>)</td>
 </tr>
 <tr>

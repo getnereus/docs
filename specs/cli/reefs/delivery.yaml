@@ -428,13 +428,13 @@ slides:
               nereus workload logs hello-dev
     dependsOn: [workload-deploy]
     notes: |-
-      **It answers gap 8 of PR #836 (make scene-golden-path), nothing says what runs.** The previous digest is the only history for now; rollback and update channels are open questions in ADR 0020.
+      **It answers gap 8 of PR #836 (make test-e2e-golden-path), nothing says what runs.** The previous digest is the only history for now; rollback and update channels are open questions in ADR 0020.
     pt:
       topic: "delivery get"
       message: "O delivery get diz o que roda e onde"
       accent: "o que roda e onde"
       notes: |-
-        **Ele responde ao gap 8 do PR #836 (make scene-golden-path), nada diz o que está rodando.** O digest anterior é o único histórico por enquanto; rollback e canais de atualização são perguntas abertas no ADR 0020.
+        **Ele responde ao gap 8 do PR #836 (make test-e2e-golden-path), nada diz o que está rodando.** O digest anterior é o único histórico por enquanto; rollback e canais de atualização são perguntas abertas no ADR 0020.
 
   - name: workload-logs
     act: read

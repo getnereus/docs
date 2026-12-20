@@ -8274,7 +8274,7 @@
 <p>Three more policies let only vmalert reach Alertmanager and nothing reach vmalert or the VMAgent. A port-forward is not subject to them.</p>
 <p>Deleting series takes a random key nobody is given (<code>-deleteAuthKey</code>, from the Secret <code>victoriametrics-delete-key</code>). An admission policy holds every object the Nereid writes to its name and its whole spec.</p>
 <h2 id="the-proof">The proof<a class="headerlink" href="#the-proof" title="Permanent link">&para;</a></h2>
-<p><code>make scene-metrics</code> installs the Reef on a throwaway cluster and runs the three queries of <a href="../../guides/reefs/metrics/">Collect metrics</a>, expecting one series per Nereid.</p>
+<p><code>make test-e2e-metrics</code> installs the Reef on a throwaway cluster and runs the three queries of <a href="../../guides/reefs/metrics/">Collect metrics</a>, expecting one series per Nereid.</p>
 
 
 

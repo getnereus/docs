@@ -8129,7 +8129,7 @@
 </ul>
 <h2 id="the-throwaway-clusters">The throwaway clusters<a class="headerlink" href="#the-throwaway-clusters" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>One per agent, for tests</strong> (<code>make scene</code>, <code>make scene-release</code>, <code>make scene-environment</code>), three at most at a time.</li>
+<li><strong>One per agent, for tests</strong> (<code>make test-e2e-platform</code>, <code>make test-e2e-release</code>, <code>make test-e2e-environment</code>), three at most at a time.</li>
 <li><strong>The name</strong> comes from <code>test/scene-cluster</code> (#883): <code>nereus-scn-&lt;id&gt;-&lt;six characters of a UUID&gt;</code>, with the whole id of its worktree: <code>nereus-scn-883-a3f9c2</code> from <code>../nereus-883-&lt;slug&gt;</code>, <code>nereus-scn-20261103-1450-a3f9c2</code> from an order's worktree, <code>nereus-scn-main-a3f9c2</code> from the main clone.</li>
 <li><strong>A re-run keeps the name:</strong> <code>.scene-clusters/&lt;scene&gt;</code>, which git ignores, keeps it and says which scene a cluster is for; <code>--name</code> overrides it.</li>
 <li><strong>The scene deletes the cluster when it ends.</strong></li>

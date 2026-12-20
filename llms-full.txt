@@ -4817,7 +4817,7 @@ test/conformance release --nereid reference-release
 
 The last line of the run names every kind it proved; any `FAIL:` line before it names the object, the field and the rule it breaks.
 
-`make scene-release` runs the same check against the reference Nereid, then against `flux`.
+`make test-e2e-release` runs the same check against the reference Nereid, then against `flux`.
 
 ## Next
 
@@ -11719,13 +11719,13 @@ The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 
 
 `--profile audit-strict` ([#2570](https://github.com/getnereus/nereus/issues/2570)) installs the audit Reef's strict Nereid `nemertes`, with no Mandate, then `nats` with its Mandate `messaging-nats` (`jetstream: "true"`) and `openbao`, the secrets Reef's default.
 
-The admin applies nemertes's Mandate, whose params name the write-once store ([nemertes](https://github.com/getnereus/nereus/tree/main/controllers/nemertes)). thetis creates the audit's Queue, and `make scene-audit` runs it.
+The admin applies nemertes's Mandate, whose params name the write-once store ([nemertes](https://github.com/getnereus/nereus/tree/main/controllers/nemertes)). thetis creates the audit's Queue, and `make test-e2e-audit` runs it.
 
 ## reference-events
 
 `--profile reference-events` ([#2491](https://github.com/getnereus/nereus/issues/2491)) installs the secrets Reef's `reference-secrets` and the messaging Reef's real Nereid `nats` with NATS and its Mandate `messaging-nats` (`jetstream: "true"`), messaging first.
 
-thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make scene-events` runs it; `reference` stays without any tool image, so `make scene-core` pulls no NATS.
+thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make test-e2e-events` runs it; `reference` stays without any tool image, so `make scene-core` pulls no NATS.
 
 ## talks
 
@@ -12025,7 +12025,7 @@ Deleting series takes a random key nobody is given (`-deleteAuthKey`, from the S
 
 ## The proof
 
-`make scene-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics/), expecting one series per Nereid.
+`make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics/), expecting one series per Nereid.
 
 # What is built
 
@@ -12337,17 +12337,17 @@ Then paste `scripts/checks/checks pr` into the pull request's description.
 
 ## Scenes
 
-A scene runs a Reef end to end on a throwaway k3d cluster, and `make scene-<name>` records `scene-<name>.json` beside the checks. Scenes with the real tools run only on the owner's word.
+A scene runs a Reef end to end on a throwaway k3d cluster, and `make test-e2e-<name>` records `test-e2e-<name>.json` beside the checks. Scenes with the real tools run only on the owner's word.
 
 | Scene | Runs | When |
 |---|---|---|
 | `test-contract` | conformance and each Reef's phase with its reference Nereid, in four lanes on one cluster (`make scene-core` runs it and `test-e2e`) | the change touches a cluster |
 | `test-e2e` | the install, the gate's flow, no tool image and the in-place upgrade, on a cluster of their own | the batch |
-| `scene` | the platform end to end, with the real tools | the owner's word |
+| `test-e2e-platform` | the platform end to end, with the real tools | the owner's word |
 | `test-e2e-idp` | the profile `internal-developer-platform`, the old `scene-idp` (#3465) | the owner's word |
-| `scene-security` | ZAP's baseline and Nuclei, anonymous, on the portal, the Nereus API and Keycloak of a throwaway Nereus; the reports in `docs/checks/security/`, never committed ([#923](https://github.com/getnereus/nereus/issues/923)) | the owner's word |
-| `scene-helm` | Nereus from the charts alone, no `nereus init` | the owner's word |
-| `scene-<reef>` | one Reef with its tool: `release`, `environment`, `messaging`, `delivery`, `build` | the owner's word |
+| `test-e2e-security` | ZAP's baseline and Nuclei, anonymous, on the portal, the Nereus API and Keycloak of a throwaway Nereus; the reports in `docs/checks/security/`, never committed ([#923](https://github.com/getnereus/nereus/issues/923)) | the owner's word |
+| `test-e2e-helm` | Nereus from the charts alone, no `nereus init` | the owner's word |
+| `test-e2e-<reef>` | one Reef with its tool: `release`, `environment`, `messaging`, `delivery`, `build` | the owner's word |
 
 ## Next
 

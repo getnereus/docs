@@ -124,13 +124,13 @@ slides:
             ✓ core/mandates/messaging-nats created (reef: messaging, nereid: nats, match: engine=nats)
     dependsOn: [apply-reef]
     notes: |-
-      **NATS runs next to the Nereid, in its Pod** (#1597): JetStream keeps its store on a claim that outlives the Pod. The API never names NATS (ADR 0002, the model): another broker's Nereid takes its place by swapping the Mandate. Planned until `make scene-messaging` records a run: the digest comes from the image it builds.
+      **NATS runs next to the Nereid, in its Pod** (#1597): JetStream keeps its store on a claim that outlives the Pod. The API never names NATS (ADR 0002, the model): another broker's Nereid takes its place by swapping the Mandate. Planned until `make test-e2e-messaging` records a run: the digest comes from the image it builds.
     pt:
       topic: "NATS"
       message: "A Nereid {nereid:nats} cuida de tópicos e filas"
       accent: "tópicos e filas"
       notes: |-
-        **O NATS roda ao lado da Nereid, no seu Pod** (#1597): o JetStream guarda o seu store num claim que sobrevive ao Pod. A API nunca nomeia o NATS (ADR 0002, o modelo): a Nereid de outro broker toma o seu lugar trocando o Mandate. Planejado até o `make scene-messaging` gravar uma execução: o digest vem da imagem que ele constrói.
+        **O NATS roda ao lado da Nereid, no seu Pod** (#1597): o JetStream guarda o seu store num claim que sobrevive ao Pod. A API nunca nomeia o NATS (ADR 0002, o modelo): a Nereid de outro broker toma o seu lugar trocando o Mandate. Planejado até o `make test-e2e-messaging` gravar uma execução: o digest vem da imagem que ele constrói.
 
   - name: topic-create
     act: topic

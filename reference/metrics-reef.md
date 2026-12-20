@@ -121,4 +121,4 @@ Deleting series takes a random key nobody is given (`-deleteAuthKey`, from the S
 
 ## The proof
 
-`make scene-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](../guides/reefs/metrics.md), expecting one series per Nereid.
+`make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](../guides/reefs/metrics.md), expecting one series per Nereid.

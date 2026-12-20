@@ -26,13 +26,13 @@ The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 
 
 `--profile audit-strict` ([#2570](https://github.com/getnereus/nereus/issues/2570)) installs the audit Reef's strict Nereid `nemertes`, with no Mandate, then `nats` with its Mandate `messaging-nats` (`jetstream: "true"`) and `openbao`, the secrets Reef's default.
 
-The admin applies nemertes's Mandate, whose params name the write-once store ([nemertes](https://github.com/getnereus/nereus/tree/main/controllers/nemertes)). thetis creates the audit's Queue, and `make scene-audit` runs it.
+The admin applies nemertes's Mandate, whose params name the write-once store ([nemertes](https://github.com/getnereus/nereus/tree/main/controllers/nemertes)). thetis creates the audit's Queue, and `make test-e2e-audit` runs it.
 
 ## reference-events
 
 `--profile reference-events` ([#2491](https://github.com/getnereus/nereus/issues/2491)) installs the secrets Reef's `reference-secrets` and the messaging Reef's real Nereid `nats` with NATS and its Mandate `messaging-nats` (`jetstream: "true"`), messaging first.
 
-thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make scene-events` runs it; `reference` stays without any tool image, so `make scene-core` pulls no NATS.
+thetis then creates the Topic `events-secrets` itself ([#2454](https://github.com/getnereus/nereus/issues/2454)) and euagore publishes a Secret's transitions on it. `make test-e2e-events` runs it; `reference` stays without any tool image, so `make scene-core` pulls no NATS.
 
 ## talks
 

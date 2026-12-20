@@ -8209,15 +8209,15 @@
 </tr>
 <tr>
 <td>real tools</td>
-<td>a real Nereid against the real tool: <code>make scene</code>, <code>make test-e2e-idp</code>, <code>make scene-helm</code>, each Reef's scene</td>
-<td><code>make test-e2e-&lt;name&gt;</code>, <code>make scene-&lt;name&gt;</code> until renamed</td>
+<td>a real Nereid against the real tool: <code>make test-e2e-platform</code>, <code>make test-e2e-idp</code>, <code>make test-e2e-helm</code>, each Reef's scene</td>
+<td><code>make test-e2e-&lt;name&gt;</code></td>
 <td>only on the owner's word, never a gate (#3475)</td>
 </tr>
 </tbody>
 </table>
-<p>The real tools tests are becoming <code>make test-e2e-&lt;name&gt;</code> (#3465), <code>make test-e2e-idp</code> first: the level comes from the named list <code>REAL_TOOLS_CHECKS</code> in <code>scripts/checks/checks</code>, never from the prefix <code>make test-e2e</code> shares, the history recorded under the old name reads under the new one, and an old name (<code>make scene-idp</code>) fails with a hint that names its new target.</p>
+<p>The real tools tests are <code>make test-e2e-&lt;name&gt;</code> (#3465), <code>make scene</code> is <code>make test-e2e-platform</code>: the level comes from the named list <code>REAL_TOOLS_CHECKS</code> in <code>scripts/checks/checks</code>, never from the prefix <code>make test-e2e</code> shares, the history recorded under the old name reads under the new one, and an old name (<code>make scene-idp</code>, <code>make scene</code>) fails with a hint that names its new target.</p>
 <p>The levels and their budgets are in <a href="../../adr/0042-test-levels/">ADR 0042</a> (the test levels). "Integration" there is the level of the table, never a real-tools scene.</p>
-<p>A scene is an end-to-end test, with the real tools (or a reference Nereid in their place) on a throwaway k3d cluster, written as the sequence of commands a person types. The name comes from the section "The scene that ends the slice" of <a href="../../specs/0001-first-slice/">spec 0001</a> (2026-10-17), and <code>make scene</code> took its name from it the same day.</p>
+<p>A scene is an end-to-end test, with the real tools (or a reference Nereid in their place) on a throwaway k3d cluster, written as the sequence of commands a person types. The name comes from the section "The scene that ends the slice" of <a href="../../specs/0001-first-slice/">spec 0001</a> (2026-10-17), and <code>make scene</code> (now <code>make test-e2e-platform</code>) took its name from it the same day.</p>
 <p>A Reef a tool serves joins the core once it has a reference Nereid (#1502); until then its scene stays whole as a real tools scene. A release branch runs <code>make scene-core FROM=ghcr</code> (#1464), the alias that runs <code>make test-contract</code> and <code>make test-e2e</code> with it.</p>
 <h2 id="before-a-pr">Before a PR<a class="headerlink" href="#before-a-pr" title="Permanent link">&para;</a></h2>
 <p>Run what <code>scripts/checks/which</code> prints (#1378), all locally:</p>
@@ -8250,7 +8250,7 @@
 </code></pre></div>
 <ul>
 <li>
-<p><strong>Real tools are never a batch's gate</strong> (owner, 2026-12-18, #3475): a batch of <code>scripts/merge/batch</code> neither runs nor waits for a real tools scene (<code>make scene</code>, <code>make test-e2e-idp</code>, <code>make scene-events</code>, any <code>make scene-*</code> but <code>scene-core</code> and <code>scene-presentations</code>); it prints <code>not run: make test-e2e-idp (real tools: on the owner's word, never a gate)</code> and names each one in the PR's Checks section. There is no standing word for the batch: real tools run only when the owner asks, typically when a tool changes, and <code>scripts/checks/which</code> marks them as not a gate so the owner sees when one is worth asking for. <code>--owner-skips</code> stays valid and changes nothing (#3185).</p>
+<p><strong>Real tools are never a batch's gate</strong> (owner, 2026-12-18, #3475): a batch of <code>scripts/merge/batch</code> neither runs nor waits for a real tools scene (<code>make test-e2e-platform</code>, <code>make test-e2e-idp</code>, <code>make test-e2e-events</code>, every name of <code>REAL_TOOLS_CHECKS</code>); it prints <code>not run: make test-e2e-idp (real tools: on the owner's word, never a gate)</code> and names each one in the PR's Checks section. There is no standing word for the batch: real tools run only when the owner asks, typically when a tool changes, and <code>scripts/checks/which</code> marks them as not a gate so the owner sees when one is worth asking for. <code>--owner-skips</code> stays valid and changes nothing (#3185).</p>
 </li>
 <li>
 <p><strong>Markdown files only:</strong> <code>make docs-build</code> alone (owner, 2026-11-23: no test reads them), plus <code>make test-integration-browser</code> when one is a deck's under <code>docs/presentations/</code> (#3481: a deck embeds it).</p>

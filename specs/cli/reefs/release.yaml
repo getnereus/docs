@@ -43,13 +43,13 @@ slides:
     cover: true
     message: "The release Reef"
     notes: |-
-      **The source of truth for the commands of the release Reef** (#477). Every command here is built: the CLI builds them itself (`cli/src/nereus/commands/release.py`, #445 (the release Reef)), and the outputs are what they print, recorded on a throwaway cluster by `make scene-release`, `make scene-ingress` (#745, Istio through the release Reef) and the commands of #479.
+      **The source of truth for the commands of the release Reef** (#477). Every command here is built: the CLI builds them itself (`cli/src/nereus/commands/release.py`, #445 (the release Reef)), and the outputs are what they print, recorded on a throwaway cluster by `make test-e2e-release`, `make test-e2e-ingress` (#745, Istio through the release Reef) and the commands of #479.
 
       **The Reef takes a chart from where it comes from to where it runs**, without tying Nereus to Flux, Argo CD or plain Helm: the Mandate picks the Nereid (ADR 0010, Reefs at runtime).
     pt:
       message: "O Reef release"
       notes: |-
-        **A fonte da verdade dos comandos do Reef release** (#477). Todo comando aqui está pronto: o próprio CLI os constrói (`cli/src/nereus/commands/release.py`, #445 (o Reef release)), e as saídas são o que eles imprimem, gravadas num cluster descartável pelo `make scene-release`, pelo `make scene-ingress` (#745, o Istio pelo Reef release) e pelos comandos do #479.
+        **A fonte da verdade dos comandos do Reef release** (#477). Todo comando aqui está pronto: o próprio CLI os constrói (`cli/src/nereus/commands/release.py`, #445 (o Reef release)), e as saídas são o que eles imprimem, gravadas num cluster descartável pelo `make test-e2e-release`, pelo `make test-e2e-ingress` (#745, o Istio pelo Reef release) e pelos comandos do #479.
 
         **O Reef leva um chart de onde ele vem até onde ele roda**, sem amarrar o Nereus ao Flux, ao Argo CD ou ao Helm puro: o Mandate escolhe a Nereid (ADR 0010, Reefs em runtime).
 
@@ -705,7 +705,7 @@ slides:
             keycloak  keycloak  dev-identity  7.0.1    flux    Ready
     dependsOn: [apply-flux, release-create]
     notes: |-
-      **`--values-file` holds the chart's values**; the scene's are `replicas: 1`, `fullnameOverride: keycloak`, Keycloak's dev mode and a local cache stack (`test/scene-release`). Recorded by `make scene-release`, where the source stays at 7.0.1.
+      **`--values-file` holds the chart's values**; the scene's are `replicas: 1`, `fullnameOverride: keycloak`, Keycloak's dev mode and a local cache stack (`test/scene-release`). Recorded by `make test-e2e-release`, where the source stays at 7.0.1.
 
       **`Failed` comes only once Flux stops retrying:** the Nereid copies the HelmRelease's conditions into the Release's status, with `phase` and `version`.
     pt:
@@ -713,7 +713,7 @@ slides:
       message: "Values e um Mandate à sua escolha, com o Flux instalando o chart"
       accent: "o Flux instalando o chart"
       notes: |-
-        **O `--values-file` guarda os values do chart**; os do scene são `replicas: 1`, `fullnameOverride: keycloak`, o modo dev do Keycloak e uma pilha de cache local (`test/scene-release`). Gravado pelo `make scene-release`, onde o source fica em 7.0.1.
+        **O `--values-file` guarda os values do chart**; os do scene são `replicas: 1`, `fullnameOverride: keycloak`, o modo dev do Keycloak e uma pilha de cache local (`test/scene-release`). Gravado pelo `make test-e2e-release`, onde o source fica em 7.0.1.
 
         **`Failed` só vem quando o Flux para de tentar:** a Nereid copia as conditions do HelmRelease para o status da Release, com `phase` e `version`.
 
@@ -752,7 +752,7 @@ slides:
 
       **Into an Environment** (#877), `--secret-value` binds in the Environment's namespace on the host, `env-<nereid>-<environment>`, which the vault must allow by name; `--secret` is refused there until #1065.
 
-      **The CLI refuses before it writes anything** when the secret does not exist, the key is not in it, or the vault does not allow the namespace; the Nereid writes the HelmRelease only once each binding is `Ready`, and `BindingFailed` says when one cannot be. Recorded by `make scene-release`.
+      **The CLI refuses before it writes anything** when the secret does not exist, the key is not in it, or the vault does not allow the namespace; the Nereid writes the HelmRelease only once each binding is `Ready`, and `BindingFailed` says when one cannot be. Recorded by `make test-e2e-release`.
     pt:
       topic: "create com secrets"
       message: "Uma release pede os seus secrets pelo nome, e os valores nunca passam pelo Nereus"
@@ -961,7 +961,7 @@ slides:
     notes: |-
       **The cluster's ingress is Istio's gateway, installed through the release Reef** (#727 (the cluster's ingress), #745 (Istio through the release Reef)). Before istiod starts, the Gateway API CRDs (Custom Resource Definitions) must exist, so istiod serves its Gateway classes.
 
-      **A stand-in:** `kubectl apply --server-side` of the release's `standard-install.yaml`, until the release Reef installs manifests from git (#751). Recorded by `make scene-ingress`, on a throwaway cluster.
+      **A stand-in:** `kubectl apply --server-side` of the release's `standard-install.yaml`, until the release Reef installs manifests from git (#751). Recorded by `make test-e2e-ingress`, on a throwaway cluster.
     pt:
       topic: "Gateway API"
       message: "Os CRDs da Gateway API vêm primeiro, aplicados à mão por enquanto"
@@ -969,7 +969,7 @@ slides:
       notes: |-
         **O ingress do cluster é o gateway do Istio, instalado pelo Reef release** (#727 (o ingress do cluster), #745 (o Istio pelo Reef release)). Antes do istiod subir, os CRDs (Custom Resource Definitions) da Gateway API precisam existir, para o istiod servir as suas Gateway classes.
 
-        **Um stand-in:** `kubectl apply --server-side` do `standard-install.yaml` da release, até o Reef release instalar manifests do git (#751). Gravado pelo `make scene-ingress`, num cluster descartável.
+        **Um stand-in:** `kubectl apply --server-side` do `standard-install.yaml` da release, até o Reef release instalar manifests do git (#751). Gravado pelo `make test-e2e-ingress`, num cluster descartável.
 
   - name: ingress-repository
     act: ingress
