@@ -91,7 +91,7 @@ def usage_page():
       except Exception:
         continue
     if browser is None:
-      pytest.skip("no headless browser: run `uvx playwright install chromium-headless-shell` or install Chrome")
+      pytest.skip("no headless browser: run `uvx playwright==1.66.0 install chromium` or install Chrome")
 
     def opened(window, width=340, lang="pt-BR", scheme="dark", timezone_id=None, view=None):
       server = serve(window)

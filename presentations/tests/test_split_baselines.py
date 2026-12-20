@@ -127,8 +127,10 @@ def test_the_browser_of_the_baselines_draws_each_frame_whole():
   assert navigation.RASTER == "--disable-partial-raster"
 
 
-def test_with_no_chromium_the_baselines_skip_and_never_fall_back():
-  """#3589: a missing Chromium skips with the command that installs it, instead of opening another browser."""
+@pytest.mark.parametrize("message", ["Executable doesn't exist", ""])
+def test_with_no_chromium_the_baselines_fail_and_never_fall_back(message):
+  """#3589: a missing Chromium never opens another browser. #3591: it fails with the command that installs it, never
+  skips: a skip left `make test-integration-browser` green with every baseline unchecked."""
   loader = importlib.machinery.SourceFileLoader("portal_navigation", str(HERE / "test_portal_navigation_browser.py"))
   navigation = importlib.util.module_from_spec(importlib.util.spec_from_loader("portal_navigation", loader))
   loader.exec_module(navigation)
@@ -137,13 +139,17 @@ def test_with_no_chromium_the_baselines_skip_and_never_fall_back():
   class Chromium:
     def launch(self, **options):
       launches.append(options)
-      raise RuntimeError("Executable doesn't exist")
+      raise RuntimeError(message)
 
   class Playwright:
     chromium = Chromium()
 
-  with pytest.raises(pytest.skip.Exception, match="playwright==1.66.0 install chromium"):
+  # Caught as BaseException: pytest.skip's exception is no subclass of pytest.fail's, so a skip would leave this test
+  # skipped (green) instead of red.
+  with pytest.raises(BaseException) as raised:
     navigation.chromium(Playwright())
+  assert raised.type is pytest.fail.Exception, f"a missing Chromium must fail, not {raised.type.__name__}"
+  assert "`uvx playwright==1.66.0 install chromium`" in str(raised.value)
   assert [launch.get("channel") for launch in launches] == ["chromium"]
 
 

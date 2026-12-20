@@ -91,7 +91,7 @@ def chromium(playwright):
       return playwright.chromium.launch(channel=channel)
     except Exception as error:
       failures.append(str(error).splitlines()[0])
-  pytest.skip("no headless browser: run `uvx playwright install chromium-headless-shell` or install Chrome\n" + "\n".join(failures))
+  pytest.skip("no headless browser: run `uvx playwright==1.66.0 install chromium` or install Chrome\n" + "\n".join(failures))
 
 
 def reached(page, step):

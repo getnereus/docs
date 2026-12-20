@@ -217,7 +217,7 @@ def chromium(playwright):
   try:
     return playwright.chromium.launch(channel="chromium", args=[RASTER])
   except Exception as error:
-    pytest.skip("no Chromium: run `uvx playwright==1.66.0 install chromium`\n" + str(error).splitlines()[0])
+    pytest.fail("no Chromium: run `uvx playwright==1.66.0 install chromium`\n" + (str(error).splitlines() or [""])[0])
 
 
 @pytest.fixture
