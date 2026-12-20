@@ -160,6 +160,7 @@
 - [Organization creation and node teams](https://docs.getnereus.dev/adr/0040-organization-creation-and-node-teams.md): Status: Accepted
 - [Environment reach](https://docs.getnereus.dev/adr/0041-environment-reach.md): Status: Accepted
 - [Test levels](https://docs.getnereus.dev/adr/0042-test-levels.md): Status: Proposed
+- [Data reefs](https://docs.getnereus.dev/adr/0043-data-reefs.md): Status: Accepted
 - [Specs](https://docs.getnereus.dev/project/specs.md): Find the spec that settles a slice or a design, with its status
 - [First slice](https://docs.getnereus.dev/specs/0001-first-slice.md): Status: Done (2026-10-17)
 - [Reef at runtime](https://docs.getnereus.dev/specs/0002-reef-at-runtime.md): Status: Done (2026-10-17)

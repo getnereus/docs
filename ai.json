@@ -215,6 +215,11 @@
       "md": "adr/0042-test-levels.md",
       "title": "Test levels"
     },
+    "adr/0043-data-reefs/": {
+      "goal": "Status: Accepted",
+      "md": "adr/0043-data-reefs.md",
+      "title": "Data reefs"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",
