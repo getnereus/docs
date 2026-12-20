@@ -3,10 +3,10 @@
  "title": "Serves card with deployers",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.2.1",
+ "version": "0.2.3",
  "approved": {
   "by": "owner",
-  "date": "2026-12-19"
+  "date": "2026-12-20"
  },
  "mockup": "docs/specs/0017-user-onboarding/deployers-portal.html",
  "modules": [
@@ -15,7 +15,7 @@
   "controllers/nereus-portal/static/app.css",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "The Environment's Serves card (the Projects it serves, grouped by top-level Project) ends each row with a tag read from the API's deployers: Deploys (outlined in the ok color), Can't deploy (outlined in the error color, titled with the API's reason) or Removed (quiet, the right was removed by hand). When one Project cannot deploy, a warning box tops the card with the count, each Project's reason and text buttons: New team for <project> when that Project's team does not exist and the person may create one there (the team's form, filled; once made, the card binds again by itself), and Bind again for any other, which applies the Environment again unchanged and answers with a snack. Without the authorization or teams Reef the API answers no deployers and the card shows neither tags nor warning.",
+ "summary": "The Environment's Serves card (the Projects it serves, grouped by top-level Project) ends each row with a tag read from the API's deployers: the NDS state chip (state-chip): Deploys (ok), Can't deploy (error, titled with the API's reason) or Removed (quiet, the right was removed by hand). When one Project cannot deploy, a warning box tops the card with the count, each Project's reason and text buttons: New team for <project> when that Project's team does not exist and the person may create one there (the team's form, filled; once made, the card binds again by itself), and Bind again for any other, which applies the Environment again unchanged and answers with a snack. Without the authorization or teams Reef the API answers no deployers and the card shows neither tags nor warning.",
  "usage": {
   "when": [
    "An Environment's item shows the Projects it serves and whether each Project's team may deploy there."
@@ -24,8 +24,8 @@
    "An Environment with no authorization or teams Reef; the API answers no deployers and the card shows no tags."
   ],
   "states": [
-   "deploys: the Project's team may deploy here, outlined in the ok color.",
-   "cant-deploy: the team may not, outlined in the error color, titled with the API's reason.",
+   "deploys: the Project's team may deploy here, the state chip in the ok tone.",
+   "cant-deploy: the team may not, the state chip in the error tone, titled with the API's reason.",
    "removed: the right was removed by hand, quiet.",
    "stuck: a warning box tops the card with the count, each reason and its text buttons."
   ],

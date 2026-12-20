@@ -21,6 +21,7 @@
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
     import { deployersView, servesCard } from "../../../controllers/nereus-portal/static/environments.js";
+    import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
     const doc = document;
     const main = doc.getElementById("nds");
@@ -33,7 +34,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Component · Beta · 0.2.1 · approved by the owner on 2026-12-19"));
+    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Component · Beta · 0.2.3 · approved by the owner on 2026-12-20"));
 
     if (!theme) {
       // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
@@ -71,7 +72,9 @@
           line.append(h("span", "nk-pick-tile", row.letters), text);
           const tag = view.tags[row.id];
           const words = { bound: "Deploys", notBound: "Can't deploy", removed: "Removed" }[tag.state];
-          const chip = h("span", "nk-chip-state env-deploy", words);
+          // 0.2.2 (#3515): the tag is the NDS state chip, as the portal draws it.
+          const chip = stateChip(doc, tag.state, words);
+          chip.classList.add("env-deploy");
           chip.dataset.deploy = tag.state;
           // The states its usage names (#3508).
           if (tag.state === "bound") chip.dataset.ndsState = "deploys";

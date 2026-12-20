@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAB · Nereus Design System</title>
+  <!-- The NDS's fab (#3509): the portal's own stylesheets and modules, never a copy (the kit's .nk-fab-menu, .nk-fab and
+       .nk-fab-menu-item with its scrim and busy plus, actions.js's fabOf, busy and snack, icons.js). Opened with
+       ?theme=<id> it is the live FAB; with no theme it shows it four times: every theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 1180px; }
+    .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 1100px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 4px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo figure { margin: 0; }
+    .nds-demo figcaption { margin: 0 0 8px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; line-height: 18px; }
+    @media (min-width: 748px) { .nds-demo { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    /* The stage: one corner of a screen, so the FAB and its scrim, fixed in the portal, stay inside its own picture here. */
+    .nds-stage { position: relative; height: 232px; overflow: hidden; transform: translateZ(0); border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; background: var(--page); }
+    .nds-stage p { margin: 0; padding: 12px 16px; font-size: 14px; line-height: 20px; }
+    .nds-stage .nk-fab-menu { position: absolute; z-index: 2; right: 16px; bottom: 16px; }
+    .nds-stage .nds-let { position: absolute; left: 16px; bottom: 24px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { busy, fabOf, snack } from "../../../controllers/nereus-portal/static/actions.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "FAB"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-20"));
+
+    // The dials open on this page: a tap outside or Escape shuts them all.
+    const dials = new Set();
+
+    // One stage: a corner of a screen with the FAB the shell would draw for these actions, as fabOf decides: none, no
+    // FAB; one, the plus acts at once; several, the plus opens the dial. Closed, it is always the plus alone, as kit.css
+    // draws it (#3509). act(entry, button) is what a pick does.
+    const stage = (title, words, actions, act, { open = false } = {}) => {
+      const figure = h("figure");
+      const box = h("div", "nds-stage");
+      const fab = fabOf(actions);
+      const zone = h("div", "nk-fab-menu");
+      const items = h("div", "nk-fab-menu-items");
+      items.setAttribute("role", "menu");
+      items.setAttribute("aria-label", "Create");
+      items.hidden = true;
+      const button = h("button", "nk-fab");
+      button.type = "button";
+      button.append(icon(doc, "add"));
+      zone.append(items, button);
+      zone.hidden = fab.kind === "none";
+      const set = (shown) => {
+        zone.toggleAttribute("data-open", shown);
+        items.hidden = !shown;
+        button.setAttribute("aria-expanded", String(shown));
+        button.setAttribute("aria-label", shown ? "Close" : "Create");
+        button.title = shown ? "Close" : "Create";
+      };
+      if (fab.kind === "one") {
+        // One action: no dial of one; its name is the plus's aria-label and its tooltip.
+        button.setAttribute("aria-label", fab.label);
+        button.title = fab.label;
+        button.addEventListener("click", () => act(fab.entries[0], button));
+      }
+      if (fab.kind === "dial") {
+        button.setAttribute("aria-haspopup", "menu");
+        for (const entry of fab.entries) {
+          const item = h("button", "nk-fab-menu-item");
+          item.type = "button";
+          item.setAttribute("role", "menuitem");
+          item.textContent = entry.label;
+          item.addEventListener("click", () => {
+            set(false);
+            act(entry, button);
+          });
+          items.append(item);
+        }
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          set(!zone.hasAttribute("data-open"));
+        });
+        dials.add(set);
+        set(open);
+      }
+      box.append(h("p", "", words), zone);
+      figure.append(h("h2", "", title), box);
+      return { figure, box, zone, button };
+    };
+
+    if (!theme) {
+      // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const said = (entry, button) => snack(button, `${entry.label}: its sheet opens`);
+      const envs = [{ id: "new", label: "New environment" }, { id: "apply", label: "Apply a file" }];
+
+      // The states its usage names, one stage each.
+      const closed = stage("Closed · several actions", "Environments creates two things. Tap the plus: it turns into a close and the choices rise.", envs, said);
+      closed.zone.dataset.ndsState = "closed";
+
+      const opened = stage("Open · the speed dial", "Environments, the dial open. The close, Escape or a tap outside shuts it.", envs, said, { open: true });
+      opened.zone.dataset.ndsState = "open";
+
+      const one = stage("Closed · one action", "Teams creates one thing. The same plus acts at the first tap: New team is its aria-label and its tooltip.", [{ id: "team", label: "New team" }], said);
+
+      const chosen = stage("An item chosen · the dial", "The team payments is chosen: Add member, created inside it, then the list's New team.", [{ id: "member", label: "Add member" }, { id: "team", label: "New team" }], said, { open: true });
+
+      // Busy: held so until "Let it end"; after that a tap runs for a moment, through the kit's busy button (NDS AF3).
+      let release = null;
+      const held = () => new Promise((done) => {
+        release = done;
+      });
+      const brief = () => new Promise((done) => setTimeout(done, 1500));
+      const working = stage("Busy", "Apply a file runs: the plus is disabled and marked aria-busy until it ends, and a second tap sends nothing.", [{ id: "apply", label: "Apply a file" }],
+        (entry, button) => busy(button, brief).then(() => snack(button, "Applied")));
+      working.zone.dataset.ndsState = "busy";
+      const letEnd = h("button", "nk-button nds-let", "Let it end");
+      letEnd.type = "button";
+      letEnd.addEventListener("click", () => {
+        if (release) release();
+        letEnd.hidden = true;
+      });
+      working.box.append(letEnd);
+      busy(working.button, held).then(() => snack(working.button, "Applied"));
+
+      const none = stage("Hidden", "Access creates nothing here: no action declared, no FAB drawn.", [], said);
+      none.zone.dataset.ndsState = "hidden";
+
+      demo.append(closed.figure, opened.figure, one.figure, chosen.figure, working.figure, none.figure);
+      main.append(head, demo);
+
+      const shut = () => {
+        for (const set of dials) set(false);
+      };
+      doc.addEventListener("click", (event) => {
+        // The scrim is the zone's own ::before: a tap on it reaches the zone itself.
+        if (!(event.target instanceof Element) || event.target.matches(".nk-fab-menu") || !event.target.closest(".nk-fab-menu")) shut();
+      });
+      doc.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") shut();
+      });
+    }
+  </script>
+</body>
+</html>

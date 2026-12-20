@@ -1,6 +1,6 @@
 """The shell's FAB never covers a screen's content (#3237): a Session open on one pane declares no action, and beside the
-list its controls keep the FAB's room, so no FAB sits over its Next; Usage's Week scrolls its last card above the FAB; the extended FAB folds while the content scrolls down and unfolds
-at the top; while New day off is open, no FAB. In headless Chromium inside the real portal, with leagore's and the usage
+list its controls keep the FAB's room, so no FAB sits over its Next; Usage's Week scrolls its last card above the FAB;
+while New day off is open, no FAB. The extended FAB that folded on a scroll is retired (#3509): the FAB is always the plus. In headless Chromium inside the real portal, with leagore's and the usage
 reference's real screens on their stand-in APIs. Skips when there is no browser."""
 import pathlib
 
@@ -51,7 +51,7 @@ def test_an_open_session_has_no_fab_over_its_next_and_new_session_once_closed(sc
   if fab_shown(page):
     assert apart(page.locator("#shell-fab").bounding_box(), following.bounding_box())
   page.locator(f"{SESSIONS} [data-split-close]:visible, {SESSIONS} [data-role=back]:visible").first.click()
-  expect(page.locator("#shell-fab")).to_have_text("New session")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New session")
 
 
 def test_week_s_last_card_scrolls_above_the_fab_on_a_phone(usage_shell):
@@ -63,19 +63,6 @@ def test_week_s_last_card_scrolls_above_the_fab_on_a_phone(usage_shell):
   last = page.locator("nereus-usage #board .nk-card").last.bounding_box()
   fab = page.locator("#shell-fab").bounding_box()
   assert last["y"] + last["height"] <= fab["y"], (last, fab)
-
-
-def test_the_extended_fab_folds_while_scrolling_down_and_unfolds_at_the_top(usage_shell):
-  opened, expect = usage_shell
-  page = opened(390, 844)
-  usage.settled(page)
-  fab = page.locator("#shell-fab")
-  expect(fab).not_to_have_attribute("data-folded", "")
-  page.locator("main.card").hover()
-  page.mouse.wheel(0, 400)
-  expect(fab).to_have_attribute("data-folded", "")
-  page.evaluate("document.querySelector('main.card').scrollTop = 0")
-  expect(fab).not_to_have_attribute("data-folded", "")
 
 
 def test_new_day_off_shows_no_fab_and_it_comes_back_once_marked(usage_shell):

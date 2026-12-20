@@ -232,7 +232,7 @@ def test_the_item_shows_its_facts_its_notice_the_health_tiles_the_workloads_tabl
   # The header: the tile, the name with its state, the owner, then the facts and the upgrade's notice.
   expect(page.locator("#env-head")).to_have_class(re.compile(r"\bnk-item-head\b"))
   expect(page.locator("#env-chip")).to_have_text("Failing")
-  expect(page.locator("#env-chip")).to_have_attribute("data-tone", "warn")
+  expect(page.locator("#env-chip")).to_have_attribute("data-tone", "error")
   expect(page.locator("#env-owner")).to_have_text("project/shop")
   expect(page.locator("#env-facts dt")).to_have_text(["Nereid", "Kubernetes", "Nodes ready", "Workloads", "Supported until", "Expires", "Serves"])
   expect(page.locator("#env-facts dd")).to_have_text(["vcluster", "1.36.2", "2/3", "4", "—", "Never", "1 Project"])

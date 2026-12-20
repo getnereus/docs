@@ -5,6 +5,10 @@
 # with neither goes under missing:, and fails make checks until its issue is opened or the owner decides.
 # An optional uses: names the kit pieces and modules a built action is made of (#3417), never a new component.
 # Seeded by hand on 2026-12-17 against the issues, open and closed.
+# The FAB is the NDS's fab (#3509, owner 2026-12-19, nds/components/fab/): the round plus with no label on every screen, one
+# action acting at once, several in the speed dial; the extended FAB of #3153 (the "+ Create" pill) is retired. Every
+# fab:<label> below is a choice of that one component, never a FAB a screen draws. Built in kit.css, actions.js's fabOf
+# and the shell's app.js (owner, 2026-12-20): the open dial's close in ink, busy on a + that sends a write; never restore the pill.
 mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
 actions:
   fab:Add member: {issue: 3411}

@@ -1338,9 +1338,9 @@ html[data-nav] .tabs[data-moving] {
   font-weight: inherit;
 }
 
-/* The shell's FAB (#3153), the kit's .nk-fab-menu: its buttons keep their own size, not the page's full-width button. */
+/* The shell's FAB (#3509), the kit's .nk-fab-menu: its buttons keep the kit's size (the plus 56 x 56, a choice its
+   label's width), not the page's full-width button. */
 .shell-fab button {
-  width: auto;
   min-height: 0;
 }
 
@@ -2321,22 +2321,10 @@ body:has(#app-bar:not([hidden])) .card:has(> #environments:not([hidden])) {
   border-top: 1px solid var(--nk-mono-line);
 }
 
-/* Whether each served Project's team may deploy here (#3444): a state chip at the end of the row, and a warning box
-   above the rows with the reason of each one that cannot, and Bind again. */
+/* Whether each served Project's team may deploy here (#3444): the NDS state chip (#3515) at the end of the row, and a
+   warning box above the rows with the reason of each one that cannot, and Bind again. */
 #env-serves .env-deploy {
-  --level: var(--nk-mono-ok);
-  min-height: 24px;
   margin-left: auto;
-  padding: 0 8px;
-}
-
-#env-serves .env-deploy[data-deploy="notBound"] {
-  --level: var(--nk-mono-error);
-}
-
-#env-serves .env-deploy[data-deploy="removed"] {
-  --level: var(--nk-mono-muted);
-  border-color: var(--nk-mono-line);
 }
 
 #env-serves .env-serves-stuck {
@@ -5657,9 +5645,8 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   margin-left: 8px;
 }
 
-/* The active Project's tag and an Environment's state: a small chip beside the name. */
-.projects-active,
-.projects-state {
+/* The active Project's tag: a small chip beside the name. */
+.projects-active {
   display: inline-flex;
   align-items: center;
   margin-left: 8px;
@@ -5672,14 +5659,8 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   vertical-align: middle;
 }
 
-.projects-tags .projects-active,
-.projects-tags .projects-state {
+.projects-tags .projects-active {
   margin-left: 0;
-}
-
-.projects-state[data-tone="error"] {
-  background: var(--md-sys-color-error-container, var(--nk-mono-container));
-  color: var(--md-sys-color-on-error-container, var(--nk-on-surface-variant));
 }
 
 .projects-actions {

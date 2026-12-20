@@ -1,0 +1,49 @@
+# The NDS's state chip (#3515): a state is one chip, said once, the same in a row and in a header, after the phone review
+# of 2026-12-19 (findings 15, 16, 17, 26, 27); approved by the owner (2026-12-20) as the mockup v2 draws it (.stc).
+name: state-chip
+title: State chip
+kind: component
+maturity: Beta
+version: 0.1.0
+approved:
+  by: owner
+  date: 2026-12-20
+mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
+modules:
+  - controllers/nereus-portal/static/state.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  One function (state.js's stateChip) from a state to a chip, as the mockup v2 draws it: a filled pill 22 px high with a
+  6 px radius, a dot before the word, both in its tone (ok, warning, error or quiet), with no border, so it never reads
+  as a button. The tone comes from the state (Ready is ok, Expired warns, a failure or Can't deploy is an error, on its
+  way is quiet), never from the screen. An Environment's row (right of the name) and head (beside the name) on the
+  Environments screen and on a Project's or an Organization's Environments tab, an expired invitation's row and head (a
+  pending one has none: its line says when it expires), and the Serves card's Deploys, Can't deploy and Removed draw it.
+usage:
+  when:
+    - Saying the state of an item (an Environment, an expired invitation, a served Project's right) in its row or its header.
+  not-when:
+    - An action the person takes; a button says it.
+    - A filter of a list; the filter chips (.nk-chips) say it.
+    - A pending invitation; its line says when it expires.
+  states:
+    - "ok: it works, as Ready and Deploys."
+    - "warning: it needs a look, as Expired."
+    - "error: it fails or cannot, as Failing and Can't deploy."
+    - "quiet: on its way or set aside, as Going up and Removed."
+  content:
+    - One word in the person's language, the state's own name.
+  do:
+    - Draw it with stateChip, from the state, so its tone is the same on every screen.
+    - Put it right of the name in a row and beside the name in a header, on the name's first line.
+    - On a phone, keep the head's actions under the titles, so the name stays whole; a name that fills its line takes the chip under it, at the name's left edge.
+    - Keep its word at 4.5:1 or more on its tint (AA), in both themes and in a dimmed row, which fades its other pieces, never the chip; the dot keeps the tone, the word may go a shade darker (--nereus-success-text, --nereus-warning-text).
+  dont:
+    - Write the state again as plain text in the row's line or as a State fact (the action-ratchet's own-state); a line
+      beside Expired keeps the date or the time, never the word.
+    - Outline it, or give it a click of its own.
+used-by:
+  - controllers/nereus-portal/static/app.js
+  - controllers/nereus-portal/static/projects.js
+  - controllers/nereus-portal/static/organizations.js
+  - controllers/nereus-portal/static/teams.js

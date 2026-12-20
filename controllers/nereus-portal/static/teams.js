@@ -35,6 +35,7 @@ import { INVITE_CHIPS, expiryChips, inviteExpiry, inviteExpiryOf } from "./expir
 import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, linkOf, messageOf, shareOrCopy } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, swipeList, swipeRow } from "./listrow.js";
+import { stateChip } from "./state.js";
 import { ADMINISTRATORS, PROJECTS, READ_FOR, TEAMS, canIRequest, lettersOf, organizationsOf, pathOf, readRequest, refId, request, teamHashOf, treeOf } from "./organizations.js";
 
 export { CAN_I, INVITATIONS, TEAMS };
@@ -119,11 +120,8 @@ const TEXTS = {
     revoked: "Invitation revoked",
     resent: "New link made: the old one no longer works",
     invited: "Invitation made",
-    pending: "Pending",
     expired: "Expired",
     expires: (date) => `expires ${date}`,
-    expiredOn: (date) => `expired ${date}`,
-    intoTeam: (team) => `into ${team}`,
     teamWord: "Team",
     invitationWord: "Invitation",
     expiresWord: "Expires",
@@ -272,11 +270,8 @@ const TEXTS = {
     revoked: "Convite revogado",
     resent: "Link novo criado: o antigo não funciona mais",
     invited: "Convite criado",
-    pending: "Pendente",
     expired: "Expirado",
     expires: (date) => `expira em ${date}`,
-    expiredOn: (date) => `expirou em ${date}`,
-    intoTeam: (team) => `para ${team}`,
     teamWord: "Time",
     invitationWord: "Convite",
     expiresWord: "Expira",
@@ -533,10 +528,21 @@ export function invitationState(item, now = Date.now()) {
   return passed(item && item.spec && item.spec.expiresAt, now) ? "expired" : "pending";
 }
 
-// An invitation's row (#3401): titled by the e-mail it was sent to, its id first in the line; by its id when it names
-// no e-mail.
+// When an invitation expires, for its row and its head (#3515, the approved mockup, owner 2026-12-20): an expired one has
+// the Expired chip, so its line keeps only the date, never "expired" said again; a pending one has no chip, its line says
+// "expires <date>".
+function inviteWhen(invitation, words) {
+  if (!invitation.expiresAt) {
+    return "";
+  }
+  const date = dayOf(invitation.expiresAt);
+  return invitation.state === "expired" ? date : words.expires(date);
+}
+
+// An invitation's row (#3401): titled by the e-mail it was sent to, by its id when it names no e-mail; its line is the
+// mockup's inviteLine (project-picker-v2.html, #3515): <id> · team <name> · expires <date>, the id first also then.
 export function invitationRowOf(invitation, teamName, when, words) {
-  const line = [...(invitation.email ? [invitation.name] : []), words.teamNamed(teamName), when].filter(Boolean).join(" · ");
+  const line = [invitation.name, words.teamNamed(teamName), when].filter(Boolean).join(" · ");
   return { title: invitation.email || invitation.name, line };
 }
 
@@ -816,10 +822,12 @@ export function memberActions({ manage, member, user }) {
 
 // The FAB follows the tab (#3398), for who may add to one of the teams shown: Add on Members (the screen's and an opened
 // team's); none on Access until New binding exists; an opened team's Invitations keeps Add until its Invite FAB (#3416).
-// New team on the Teams tab (#3417), for who may create a team at the scope (create).
-export function fabOf({ tab, team, manage, create = false }, texts) {
+// New team on the Teams tab (#3417), for who may create a team at the scope (create). A team chosen there (chosen, #3509,
+// owner's decision 3) puts Add member into it first, for who manages it (manage), then the list's New team.
+export function fabOf({ tab, team, manage, create = false, chosen = false }, texts) {
   if (!team && tab === "teams") {
-    return create ? [{ id: "team", label: texts.newTeam, icon: "add" }] : [];
+    const inside = chosen && manage ? [{ id: "add", label: texts.addMember, icon: "add" }] : [];
+    return [...inside, ...(create ? [{ id: "team", label: texts.newTeam, icon: "add" }] : [])];
   }
   const adds = tab === "members" || (team && tab === "invitations");
   return manage && adds ? [{ id: "add", label: team ? texts.add : texts.addMember, icon: "add" }] : [];
@@ -1010,6 +1018,8 @@ export function teamsScreen(deps) {
   const allTeams = () => scopeOf(state.data.teams, { org: state.org, tree: tree(), project: null });
   const scoped = () => scopeOf(state.data.teams, { org: state.org, tree: tree(), project: state.project });
   const opened = () => (state.route.team ? allTeams().find((each) => each.id === state.route.team) || null : null);
+  // The team chosen beside the Teams tab's list (#3509): what the FAB's Add member adds to.
+  const chosenTeam = () => (!state.route.team && state.route.tab === "teams" && pick && pick.team ? pick.team : null);
   const shownTeams = () => (state.route.team ? (opened() ? [opened()] : []) : scoped());
   const pathOfTeam = (team) => nodePathOf(team.owner, tree(), orgName());
   const scopeWords = () => (state.project ? nodePathOf({ kind: "Project", id: state.project }, tree(), orgName()) : orgName());
@@ -1725,11 +1735,6 @@ export function teamsScreen(deps) {
     chip.append(deps.icon("shield"), h("span", "", words.adminChip(orgName())));
     return chip;
   };
-  const stateMark = (word, tone) => {
-    const mark = h("span", "nk-state", word);
-    mark.dataset.tone = tone;
-    return mark;
-  };
 
   function drawList(words) {
     const tab = state.route.tab;
@@ -1786,10 +1791,13 @@ export function teamsScreen(deps) {
         } else if (row.invitation) {
           const each = row.invitation;
           const team = teamById(each.team);
-          const when = each.expiresAt ? (each.state === "expired" ? words.expiredOn(day(each.expiresAt)) : words.expires(day(each.expiresAt))) : "";
-          const shown = invitationRowOf(each, team ? team.name : each.team, when, words);
+          const expired = each.state === "expired";
+          const shown = invitationRowOf(each, team ? team.name : each.team, inviteWhen(each, words), words);
           const made = rowButton(row.id, "invitation", glyph("history"), shown.title, shown.line, row.id === chosen);
           made.dataset.state = each.state;
+          if (expired) {
+            made.querySelector(".nk-pane-row-meta").before(stateChip(doc, "expired", words.expired));
+          }
           const acts = team && manages(team) ? [{ id: "details", label: words.details, icon: "list" }, { id: "copylink", label: inviteLink(words, state.links.has(each.name)), icon: shareable() ? "share" : "copy" }, { id: "resend", label: words.resend, icon: "refresh" }, { id: "revoke", label: words.revoke, icon: "delete", danger: true }] : [];
           nodes.push(swipeRow(doc, made, acts, (id, from) => {
             if (id === "details") {
@@ -1939,7 +1947,7 @@ export function teamsScreen(deps) {
       const allowed = memberActions({ manage: manages(team), member, user });
       const end = [];
       if (member.expired) {
-        end.push(stateMark(words.expired, "warn"));
+        end.push(stateChip(doc, "expired", words.expired));
       }
       if (allowed.length) {
         const entries = [
@@ -2028,8 +2036,10 @@ export function teamsScreen(deps) {
     const expired = invitation.state === "expired";
     tile.replaceChildren(glyph("history"));
     itemName.textContent = invitation.email || invitation.name;
-    itemTags.replaceChildren(stateMark(expired ? words.expired : words.pending, expired ? "warn" : "neutral"));
-    line.textContent = words.intoTeam(team.name);
+    // Only an expired invitation has a chip (the approved mockup, #3515); a pending one says when it expires.
+    itemTags.replaceChildren(...(expired ? [stateChip(doc, "expired", words.expired)] : []));
+    // Its line as the mockup's chosen invitation: the row's (#3515).
+    line.textContent = invitationRowOf(invitation, team.name, inviteWhen(invitation, words), words).line;
     const can = manages(team);
     const busy = state.busy.has(`invitation:${invitation.name}`);
     const held = state.links.has(invitation.name);
@@ -2142,6 +2152,9 @@ export function teamsScreen(deps) {
       state.hold = held.dataset.invitation;
     }
     pick = choose();
+    // data-manage-chosen says whether the chosen team's Add member is known (yes or no; "" while asked), for a test (#3509).
+    const chosen = chosenTeam();
+    section.dataset.manageChosen = chosen && state.data.manage.has(chosen.id) ? (manages(chosen) ? "yes" : "no") : "";
     frameNode.dataset.tab = state.route.tab;
     frame.set({ chosen: Boolean(pick) });
     drawList(words);
@@ -2349,7 +2362,7 @@ export function teamsScreen(deps) {
         arrow: Boolean(team) || (Boolean(pick) && !frame.two()),
         tabs,
         tab: state.route.tab,
-        actions: fabOf({ tab: state.route.tab, team: state.route.team, manage: team ? manages(team) : addable().length > 0, create: state.loaded && state.data.canTeam }, words),
+        actions: fabOf({ tab: state.route.tab, team: state.route.team, manage: team ? manages(team) : chosenTeam() ? manages(chosenTeam()) : addable().length > 0, create: state.loaded && state.data.canTeam, chosen: Boolean(chosenTeam()) }, words),
         live: null,
       };
     },
@@ -2369,7 +2382,8 @@ export function teamsScreen(deps) {
       if (id !== "add") {
         return;
       }
-      const team = opened();
+      // Into the opened team, else the team chosen on the Teams tab (#3509), else a team to pick.
+      const team = opened() || chosenTeam();
       if (team ? manages(team) : addable().length) {
         add(null, { team });
       }

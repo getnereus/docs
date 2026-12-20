@@ -209,7 +209,7 @@ def test_the_shell_draws_week_days_and_days_off_as_tabs_and_add_a_day_off_as_the
   expect(page.locator("#reef-tabs [data-own=week]")).to_have_attribute("aria-selected", "true")
   expect(page.locator("#reef-tabs [data-own=days]")).to_have_text("Days")
   expect(page.locator("#reef-tabs [data-own=off] .tab-count")).to_have_text("4")
-  expect(page.locator("#shell-fab")).to_have_text("Add a day off")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add a day off")
   # The screen draws no segmented button and no folds of its own; the week's card and today's sit beside the chart.
   expect(screen.locator(".views, .fold")).to_have_count(0)
   week, today, chart = box(screen.locator(".week-card")), box(screen.locator(".today-card")), box(screen.locator(".chart-card"))
@@ -376,7 +376,7 @@ def test_the_screen_declares_its_tabs_and_action_in_portuguese(usage_shell):
   page = opened(locale="pt-BR")
   expect(page.locator("#reef-tabs [data-own=week]")).to_have_text("Semana")
   expect(page.locator("#reef-tabs [data-own=off]")).to_contain_text("Folgas")
-  expect(page.locator("#shell-fab")).to_have_text("Adicionar folga")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Adicionar folga")
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])

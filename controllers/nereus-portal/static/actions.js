@@ -10,15 +10,18 @@ const ID_MOST = 64;
 
 const text = (value, most) => (typeof value === "string" ? value.trim().slice(0, most) : "");
 
-// The shell's FAB for a screen's declared actions (screens.js declared(): a list of {id, label, icon}) and whether an
-// item is open: none; one, the extended FAB with its label, a pick acting at once; or a menu, the FAB "Create" whose
-// entries rise as pills. With an item open it folds to its plus, its label kept as the tooltip.
-export function fabOf(actions, itemOpen) {
-  const entries = Array.isArray(actions) ? actions : [];
+// The shell's FAB for a screen's declared actions (screens.js declared(): a list of {id, label, icon}), the NDS's fab
+// (#3509, nds/components/fab): none, no FAB; one, the round plus that acts at once, the action's name its label (its
+// aria-label and tooltip); or the speed dial, the plus opening at most six labelled choices. Closed it is always the plus
+// alone, whether an item is chosen or not: the extended FAB of #3153 is retired.
+const FAB_MOST = 6;
+
+export function fabOf(actions) {
+  const entries = (Array.isArray(actions) ? actions : []).slice(0, FAB_MOST);
   if (!entries.length) {
-    return { kind: "none", folded: false, entries: [] };
+    return { kind: "none", label: "", entries: [] };
   }
-  return { kind: entries.length === 1 ? "one" : "menu", folded: Boolean(itemOpen), entries };
+  return entries.length === 1 ? { kind: "one", label: entries[0].label, entries } : { kind: "dial", label: "", entries };
 }
 
 // A menu's groups as kit.menu draws them: each entry {id, label, icon, danger, checked}, checked true or false for an

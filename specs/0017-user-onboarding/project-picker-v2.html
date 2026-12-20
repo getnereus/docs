@@ -12,6 +12,8 @@
   --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252; --ink: #000; --on-ink: #fff;
   --c1: #f3f3f3; --c2: #eeeeee; --c3: #e8e8e8; --outline: #777777; --pick: #d4d4d4; --on-pick: var(--text);
   --err: #b3261e; --warn: #b06a0f; --ok: #1f7a3a;
+  /* A state chip's word, a shade darker than its tone so it reaches 4.5:1 on the tint (AA, owner 2026-12-20, #3515). */
+  --warn-text: #8f560b; --ok-text: #1d7337;
   --pri: #006A6A; --on-pri: #FFFFFF; --pc: #6FF7F6; --on-pc: #002020; --sc: #CCE8E7; --on-sc: #051F1F;
   --mock-a: #fff4d6; --mock-b: #fbecc8; --mock-text: #5a4200;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -375,9 +377,9 @@ button.dr:hover { background: var(--c1); }
 /* #3541: the Environments screens, redrawn to fit a phone. The state chip (the NDS state-chip, #3515): filled, so it never
    reads as a button, one tone per state, the same in a row and in a header. */
 .stc { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--c2); color: var(--muted); font: 500 12px/16px var(--font); white-space: nowrap; }
-.stc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.stc[data-tone="ok"] { background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok); }
-.stc[data-tone="warn"] { background: color-mix(in srgb, var(--warn) 16%, var(--card)); color: var(--warn); }
+.stc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tone, currentColor); }
+.stc[data-tone="ok"] { --tone: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok-text, var(--ok)); }
+.stc[data-tone="warn"] { --tone: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--card)); color: var(--warn-text, var(--warn)); }
 .stc[data-tone="error"] { background: color-mix(in srgb, var(--err) 14%, var(--card)); color: var(--err); }
 /* A short list: on one pane an Environment's row is 48 px, its second line only what it serves and when it expires. */
 .split.one .r.envr { gap: 0 10px; min-height: 48px; padding: 3px 8px; }

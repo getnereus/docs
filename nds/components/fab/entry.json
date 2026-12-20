@@ -1,0 +1,51 @@
+{
+ "name": "fab",
+ "title": "FAB",
+ "kind": "component",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-20"
+ },
+ "mockup": "docs/specs/0017-user-onboarding/project-picker-v2.html",
+ "modules": [
+  "controllers/nereus-portal/static/actions.js",
+  "controllers/nereus-portal/static/icons.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "The shell draws one FAB from the actions a screen declares: closed, always the plain round plus, 56 x 56, with no label. One action acts at once, its name the plus's aria-label and tooltip. Several are the speed dial: a tap turns the plus into a close and each choice rises as a small labelled button; the close, Escape or a tap outside shuts it. The choices follow the tab and the chosen item: with an item chosen the dial holds what is created inside it, then the list's own.",
+ "usage": {
+  "when": [
+   "A screen or a tab creates something; creating always starts from this FAB.",
+   "An item is chosen and something is created inside it; its action joins the dial, before the list's own."
+  ],
+  "not-when": [
+   "Changing or deleting the chosen item; those live in its header and its rows' actions (list-row).",
+   "A tab that creates nothing; it has no FAB, never one that answers \"not here\"."
+  ],
+  "states": [
+   "closed: the plain round plus, 56 x 56, with no label, whatever the number of actions.",
+   "open: the plus turned into a close, each choice a small labelled button over it, a scrim under them.",
+   "busy: disabled and marked aria-busy while the action it started runs, a spinner in place of the plus.",
+   "hidden: not drawn, when the screen declares no action or a dialog covers the screen."
+  ],
+  "content": [
+   "The plus alone; a choice's label is the action's name, a verb and its thing (\"New team\").",
+   "What is created inside the chosen item first, then the list's own, at most six choices."
+  ],
+  "do": [
+   "Declare the actions in the screen's heading and let the shell draw the FAB.",
+   "With one action, act at the first tap, the action's name in aria-label and in the tooltip.",
+   "Close the dial on the close, on Escape and on a tap outside; a tap on a choice closes it and runs it."
+  ],
+  "dont": [
+   "Draw a FAB in a screen's own module, or a second one on the same screen.",
+   "Put a label beside the plus (the \"+ Create\" pill of",
+   "Open a dial of one choice."
+  ]
+ },
+ "follows": [
+  "action-feedback"
+ ]
+}

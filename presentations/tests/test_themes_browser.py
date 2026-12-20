@@ -88,7 +88,7 @@ def nds_site():
   server.shutdown()
 
 
-ENTRIES = ["list-row", "expiry-chips", "serves-deployers"]
+ENTRIES = ["list-row", "expiry-chips", "serves-deployers", "fab", "state-chip"]
 
 
 @pytest.mark.parametrize("entry", ENTRIES)

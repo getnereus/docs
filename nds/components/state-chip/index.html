@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>State chip · Nereus Design System</title>
+  <!-- The NDS's state chip (#3515, as the approved mockup docs/specs/0017-user-onboarding/project-picker-v2.html draws
+       it): the portal's own stylesheets and module (state.js's stateChip), never a copy. Opened
+       with ?theme=<id> it is the live page: each tone in a row of a list and in an item's header; with no theme it shows
+       it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 560px; }
+    .nds-demo { display: grid; gap: 24px; max-width: 760px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo .nk-list { margin: 0; padding: 0; list-style: none; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "State chip"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-20"));
+
+    // One per tone: the state the API or the screen names, the word a person reads and the line of its row.
+    const SHOWN = [
+      { tone: "ok", state: "Ready", word: "Ready", name: "pay-dev", line: "payments · 2 Workloads" },
+      { tone: "warning", state: "Expired", word: "Expired", name: "pay-old", line: "payments · 3h ago" },
+      { tone: "error", state: "notBound", word: "Can't deploy", name: "checkout", line: "payments-developers is missing" },
+      { tone: "quiet", state: "up", word: "Going up", name: "pay-new", line: "payments · 0 Workloads" },
+    ];
+
+    if (!theme) {
+      // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // In a row: the chip at the end of the first line, the line under it says no state again.
+      const rows = h("section");
+      rows.id = "nds-rows";
+      rows.append(h("h2", "", "In a row of a list"));
+      const list = h("div", "nk-list");
+      for (const each of SHOWN) {
+        const row = h("button", "nk-pane-row");
+        row.type = "button";
+        const tile = h("span", "nk-pane-row-tile", each.name.slice(0, 2));
+        row.append(tile, h("span", "nk-pane-row-name", each.name), stateChip(doc, each.state, each.word), h("span", "nk-pane-row-meta", each.line));
+        list.append(row);
+      }
+      rows.append(list);
+      // The states its usage names (#3508): one chip of each tone.
+      list.querySelector('.nk-state-chip[data-tone="ok"]').dataset.ndsState = "ok";
+      list.querySelector('.nk-state-chip[data-tone="warning"]').dataset.ndsState = "warning";
+      list.querySelector('.nk-state-chip[data-tone="error"]').dataset.ndsState = "error";
+      list.querySelector('.nk-state-chip[data-tone="quiet"]').dataset.ndsState = "quiet";
+      // In a header: the same chip beside the name.
+      const heads = h("section");
+      heads.id = "nds-heads";
+      heads.append(h("h2", "", "In an item's header"));
+      for (const each of SHOWN) {
+        const title = h("h2", "nk-item-title");
+        title.append(h("span", "", each.name), stateChip(doc, each.state, each.word));
+        heads.append(title);
+      }
+      demo.append(rows, heads);
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

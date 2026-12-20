@@ -178,7 +178,7 @@ def test_each_deck_is_a_row_of_the_split_and_import_deck_opens_the_import_sheet(
   assert all(row.bounding_box()["height"] >= 48 for row in rows.all())
   # Import deck is the screen's main action, the shell's FAB (#2949, #3153), never a FAB of the screen's own.
   action = page.locator("#shell-fab")
-  expect(action).to_have_text("Import deck")
+  expect(action).to_have_attribute("aria-label", "Import deck")
   expect(page.locator("nereus-presentations-decks .nk-fab")).to_have_count(0)
   shot(page, f"decks-390x844-{scheme}")
 

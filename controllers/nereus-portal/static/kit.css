@@ -28,6 +28,8 @@
      under the text a .nk-mono-line of numbers (.nk-mono-errors[data-failing] in red) and a .nk-spark (an svg of
      .nk-spark-area and .nk-spark-line, in the --level colour).
    - .nk-chip-state: a state chip, outlined in its --level colour.
+   - .nk-state-chip (data-tone ok, warning, error or quiet, state.js's stateChip, #3515): a state, said once, filled in its
+     tone so it never reads as a button, the same in a row and in a header.
    - .nk-detail-head: a detail screen's head, a .nk-detail-head-icon, .nk-detail-head-titles (h2 over .nk-supporting) and a state chip.
    - .nk-live-bar: a footer, a .nk-live (with a pulsing .nk-live-dot) and the time of the last update.
    - .nk-group-title: the title of a group of rows.
@@ -74,10 +76,11 @@
      when on; Settings and a Reef's settings tab (Notifications) draw it.
    - .nk-button[data-tone="error"] (#2952): the outlined button of an action that ends something, Sign out; the profile and
      its Devices tab draw it. A .nk-notice inside a .nk-card keeps to the card, with rounded corners.
-   - .nk-fab-menu (#3153, Material 3 Expressive's FAB menu): the shell's corner at the bottom right, a .nk-fab-menu-items
-     (role menu) of .nk-fab-menu-item pills over its .nk-fab; data-open turns the plus into a close and raises the pills.
-     A .nk-fab[data-folded] is the 56 x 56 plus alone, its label in its tooltip: an item is open. The shell draws it from
-     the actions a screen declares; a screen draws no FAB of its own.
+   - .nk-fab-menu (#3509, the NDS's fab, nds/components/fab): the shell's corner at the bottom right, a .nk-fab-menu-items
+     (role menu) of .nk-fab-menu-item choices over its .nk-fab, always the round 56 x 56 plus with no label (the extended
+     FAB of #3153 is retired). data-open is the speed dial: the plus turns into a close drawn in ink, the choices (a label
+     each, 44 px, no icon) rise over a scrim, the zone's ::before. A .nk-fab[aria-busy="true"] shows a spinner in place
+     of the plus (NDS AF1). The shell draws it from the actions a screen declares; a screen draws no FAB of its own.
    - .nk-menu (#3153, Material 3 Expressive's menu): .nk-menu-group boxes of .nk-menu-item entries (an icon and a label;
      aria-checked for a radio such as Live or Manual), the destructive entries last, in red ([data-danger]). actions.js's
      menu(anchor, groups) draws it for an item's header and its rows' ⋮.
@@ -562,40 +565,49 @@ button.nk-row {
   right: 16px;
   /* Over the portal's shell (#2944): --nereus-shell-bottom is the room its status line (and a phone's bar) takes. */
   bottom: calc(24px + var(--nereus-shell-bottom, 0px) + env(safe-area-inset-bottom));
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
+  /* The NDS's fab (#3509): the round plus, 56 x 56, with no label. */
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
   height: 56px;
-  padding: 0 20px 0 16px;
+  padding: 0;
   border: 0;
-  border-radius: var(--nk-large);
+  border-radius: 50%;
   background: var(--nk-primary-container);
   color: var(--nk-on-primary-container);
-  font: 600 15px/20px system-ui, sans-serif;
   box-shadow: 0 2px 6px rgb(0 0 0 / 40%);
   cursor: pointer;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .nk-fab svg {
   width: 24px;
   height: 24px;
-  flex: none;
   fill: currentColor;
-  transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* The FAB folded to its plus while an item is open (#3153): its label is its tooltip. */
-.nk-fab[data-folded] {
-  width: 56px;
-  padding: 0;
-  justify-content: center;
+/* Busy (#3509, NDS AF1): the write its one action sent runs; a spinner in place of the plus until it ends. */
+.nk-fab[aria-busy="true"] {
+  opacity: 0.6;
+  cursor: default;
 }
 
-.nk-fab[data-folded] .nk-fab-label {
+.nk-fab[aria-busy="true"] svg {
   display: none;
 }
 
-/* The FAB menu (#3153): the corner holds the pills over the FAB; it floats over the shell as .nk-fab does. */
+.nk-fab[aria-busy="true"]::after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: nk-spin 1s linear infinite;
+}
+
+/* The speed dial (#3509): the corner holds the choices over the FAB; it floats over the shell as .nk-fab does. */
 .nk-fab-menu {
   position: fixed;
   z-index: 40;
@@ -606,7 +618,7 @@ button.nk-row {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 12px;
   pointer-events: none;
 }
 
@@ -618,55 +630,68 @@ button.nk-row {
   position: static;
 }
 
+/* Under 600 px the FAB sits 16 px over the shell, as the approved mockup draws it (#3509); the snackbar's room still
+   raises it. */
+@media (max-width: 599px) {
+  .nk-fab {
+    bottom: calc(16px + var(--nereus-shell-bottom, 0px) + env(safe-area-inset-bottom));
+  }
+
+  .nk-fab-menu {
+    bottom: calc(16px + var(--nereus-shell-bottom, 0px) + var(--nk-snack-room, 0px) + env(safe-area-inset-bottom));
+  }
+}
+
+/* The scrim under the open dial: a tap on it closes the dial and reaches nothing under it. */
+.nk-fab-menu[data-open]::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--nk-mono-surface);
+  opacity: 0.72;
+  pointer-events: auto;
+}
+
+/* Open, the plus turns into a close drawn in ink (owner, 2026-12-20). */
 .nk-fab-menu[data-open] .nk-fab {
-  width: 56px;
-  padding: 0;
-  justify-content: center;
-  border-radius: var(--nk-full);
-  background: var(--nk-primary);
-  color: var(--nk-on-primary);
+  background: var(--nk-mono-text);
+  color: var(--nk-mono-surface);
 }
 
 .nk-fab-menu[data-open] .nk-fab svg {
-  transform: rotate(135deg);
-}
-
-.nk-fab-menu[data-open] .nk-fab-label {
-  display: none;
+  transform: rotate(45deg);
 }
 
 .nk-fab-menu-items {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 8px;
+  margin-right: 4px;
 }
 
 .nk-fab-menu-items[hidden] {
   display: none;
 }
 
+/* A choice: its label alone, 44 px high, no icon (#3509). */
 .nk-fab-menu-item {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  height: 56px;
-  padding: 0 24px 0 16px;
+  width: auto;
+  min-height: 0;
+  height: 44px;
+  padding: 0 18px;
   border: 0;
   border-radius: var(--nk-full);
   background: var(--nk-primary-container);
   color: var(--nk-on-primary-container);
-  font: 500 15px/20px system-ui, sans-serif;
+  font: 600 14px/20px system-ui, sans-serif;
+  white-space: nowrap;
   box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
   cursor: pointer;
-  animation: nk-rise 200ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-.nk-fab-menu-item svg {
-  width: 24px;
-  height: 24px;
-  flex: none;
-  fill: currentColor;
+  animation: nk-rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .nk-fab-menu-item:nth-last-child(2) {
@@ -1630,6 +1655,88 @@ button.nk-tile:focus-visible {
   white-space: nowrap;
 }
 
+/* The NDS state chip (#3515, nds/components/state-chip, drawn by state.js's stateChip), as the approved mockup draws it
+   (docs/specs/0017-user-onboarding/project-picker-v2.html, .stc, owner 2026-12-20): a filled pill, a dot before the
+   word in the tone's colour (the word a shade darker where the theme says so, --nereus-*-text, to reach 4.5:1), the tint
+   mixed with the card as the mockup does, with no border, so it never reads
+   as a button; the same right of a row's name and beside a header's name. */
+.nk-state-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-muted);
+  font: 500 12px/16px system-ui, sans-serif;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.nk-state-chip::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--nk-chip-tone, currentColor);
+}
+
+.nk-state-chip[data-tone="ok"] {
+  background: var(--nk-mono-container);
+  background: color-mix(in srgb, var(--nk-mono-ok) 14%, var(--card, var(--nk-mono-surface)));
+  --nk-chip-tone: var(--nk-mono-ok);
+  color: var(--nereus-success-text, var(--nk-mono-ok));
+}
+
+.nk-state-chip[data-tone="warning"] {
+  background: var(--nk-mono-container);
+  background: color-mix(in srgb, var(--nk-warn) 16%, var(--card, var(--nk-mono-surface)));
+  --nk-chip-tone: var(--nk-warn);
+  color: var(--nereus-warning-text, var(--nk-warn));
+}
+
+.nk-state-chip[data-tone="error"] {
+  background: var(--nk-error-container);
+  background: color-mix(in srgb, var(--nk-mono-error) 14%, var(--card, var(--nk-mono-surface)));
+  color: var(--nk-mono-error);
+}
+
+/* A header's name beside its state chip (#3515): the title flows as text, the name then the chip, so a name that fits a
+   line is never broken (shop-dev beside Failing, or one with no hyphen: the chip goes under it instead), and only a name
+   longer than the line wraps, whole, never cut (#3396), the chip beside its end. The titles ask for the width of the
+   name and the chip, so the actions go under them before the name breaks, but never more than the line beside the tile
+   (44 px and its 14 px gap). */
+.nk-item-titles:has(.nk-state-chip) {
+  flex-basis: auto;
+  max-width: calc(100% - 58px);
+}
+
+.nk-item-title:has(.nk-state-chip) {
+  display: block;
+}
+
+.nk-item-title:has(.nk-state-chip) > :first-child {
+  overflow-wrap: anywhere;
+}
+
+/* The 10 px between the name and its chip is a space, not a margin: a space at a line break goes away, so a chip that
+   goes under its name starts at the name's left edge. */
+.nk-item-title:has(.nk-state-chip) > :first-child::after {
+  content: " ";
+  font-size: 0;
+  word-spacing: 10px;
+}
+
+.nk-item-title:has(.nk-state-chip) > * + * {
+  display: inline-flex;
+  margin-left: 0;
+  vertical-align: 2px;
+}
+
 /* Filter chips of a toolbar: in a row with a search and a toggle, so they never scroll or wrap on their own; the pressed
    one fills with the pick colour. Under 360 px the chips' padding narrows, so three of them keep the row's 6 px from the
    search (#2319: at 340 px in pt-BR the chips ran 6 px past their box and Prontos touched the magnifier). */
@@ -2258,7 +2365,9 @@ a.nk-card-row-head:hover {
   color: var(--nk-mono-on-pick);
 }
 
-.nk-pane-row[data-dim] {
+/* A dimmed row (an expired one): its pieces fade, its state chip does not, so its word keeps 4.5:1 (AA, #3515). The
+   class twice outweighs the chosen row's brighter line (.85), so a chosen dimmed row fades its name and line alike. */
+.nk-pane-row.nk-pane-row[data-dim] > :not(.nk-state-chip) {
   opacity: .6;
 }
 
@@ -2784,7 +2893,7 @@ a.nk-card-row-head:hover {
   transition: none !important;
 }
 
-[data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+[data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-state-chip, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
   border-color: transparent !important;
   border-radius: 6px;
   background-color: transparent !important;
@@ -2817,6 +2926,7 @@ a.nk-card-row-head:hover {
 /* What is no word: a dot, a sparkline and an icon are hidden, a meter is empty, a bar is at its base and a line not drawn. */
 [data-loading] .nk-dot,
 [data-loading] .nk-item-state::before,
+[data-loading] .nk-state-chip::before,
 [data-loading] .nk-spark,
 [data-loading] .nk-chip-count {
   opacity: 0;
@@ -2849,7 +2959,7 @@ a.nk-card-row-head:hover {
    after the one before), a line draws itself; a pane settles when a row is chosen; rows, chips and tabs change colour
    smoothly. With reduced motion none of it is declared, and the placeholder is flat. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-pane-row-tile, .nk-item-tile, .nk-icon-action, .nk-item-state, .nk-item-title, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+  :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-pane-row-tile, .nk-item-tile, .nk-icon-action, .nk-item-state, .nk-state-chip, .nk-item-title, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
     transition: color 0.3s ease;
   }
 
@@ -2915,7 +3025,7 @@ a.nk-card-row-head:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+  [data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-state-chip, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
     background-color: var(--nk-mono-high) !important;
     background-image: none !important;
   }

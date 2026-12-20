@@ -548,10 +548,12 @@ export const mayCreate = mayCreateProject;
 export const organizationRequest = (name, accessToken) => request("POST", ORGANIZATIONS, { name, spec: {} }, accessToken);
 
 // The FAB's actions: New organization on the list, New Project on an opened Organization's Projects tab, each when
-// can-i allows it.
-export function fabActions({ tab, org = null, project = false, organization = false }, texts) {
+// can-i allows it. An Organization chosen on the list (chosen, #3509, owner's decision 3) puts New Project into it
+// first, when can-i allows it there (project), then the list's New organization.
+export function fabActions({ tab, org = null, project = false, organization = false, chosen = false }, texts) {
   if (!org) {
-    return organization ? [{ id: "organization", label: texts.newOrganization, icon: "add" }] : [];
+    const inside = chosen && project ? [{ id: "project", label: texts.newProject, icon: "add" }] : [];
+    return [...inside, ...(organization ? [{ id: "organization", label: texts.newOrganization, icon: "add" }] : [])];
   }
   return project && tab === "projects" ? [{ id: "project", label: texts.newProject, icon: "add" }] : [];
 }
@@ -704,7 +706,7 @@ export function organizationsScreen(deps) {
   };
   const t = () => textOf(deps.lang());
   // admins: GET /v1/authorization/holders's answer (asked's), read once per load on the Admin access tab (#3294).
-  const fresh = () => ({ items: null, teams: null, envs: null, envsServed: false, envsRefusal: null, listRefusal: null, canProject: false, canOrg: false, reads: new Map(), admins: null, adminsAsked: false });
+  const fresh = () => ({ items: null, teams: null, envs: null, envsServed: false, envsRefusal: null, listRefusal: null, canProject: false, canOrg: false, reads: new Map(), admins: null, adminsAsked: false, projectIn: new Map(), projectAsked: new Set() });
   const keptWidth = Number.parseInt(kept.get(KEPT.width) || "", 10);
   const state = {
     route: { org: null, tab: "organizations", item: null }, org: null, data: fresh(), loaded: false, gen: 0, busy: new Set(), listNotice: null,
@@ -854,6 +856,33 @@ export function organizationsScreen(deps) {
   // ---- What the screen shows, from the lists read.
   const token = () => deps.token();
   const ask = (sent, wait = READ_FOR) => asked(deps.fetcher, sent, wait);
+  // The Organization chosen on the list (#3509), and whether New Project may go into it: can-i asked again on each load,
+  // the last answer kept meanwhile (a reload never drops the dial to New organization alone), fail closed until the
+  // first answer. data-project-in says it answered for the chosen one (yes or no; "" while first asked), for a test.
+  const chosenOrg = () => (!state.route.org && pick && pick.org ? pick.org : null);
+  const mayProjectIn = (org) => Boolean(org) && state.data.projectIn.get(org.id) === true;
+  const markProjectIn = (org) => {
+    const known = org ? state.data.projectIn.get(org.id) : undefined;
+    section.dataset.projectIn = known === true ? "yes" : known === false ? "no" : "";
+  };
+  const askProjectIn = (org) => {
+    const data = state.data;
+    markProjectIn(org);
+    if (!org || !state.loaded || data.projectAsked.has(org.id)) {
+      return;
+    }
+    data.projectAsked.add(org.id);
+    ask(canIRequest(projectQuestion(org.id), token()), CHECK_FOR).then((found) => {
+      if (state.data === data) {
+        data.projectIn.set(org.id, mayCreateProject(found));
+        markProjectIn(chosenOrg());
+        // Only the shell's FAB follows: the screen draws nothing again, so the focus stays where it is.
+        if (deps.changed) {
+          deps.changed();
+        }
+      }
+    }, () => {});
+  };
   const all = () => organizationsOf(deps.me());
   const organization = () => all().find((each) => each.id === state.org) || null;
   const orgName = () => (organization() || { name: state.org || "" }).name;
@@ -893,7 +922,7 @@ export function organizationsScreen(deps) {
       return teamsHere().filter((team) => matches(typed, team.name, leadOf(membersOfTeam(team)), nodePathOf(team.owner, projects(), orgName()))).map((team) => ({ id: team.id, team }));
     }
     if (tab === "environments") {
-      return envsHere().filter((env) => matches(typed, env.name, env.owner, env.phase)).map((env) => ({ id: env.name, env }));
+      return envsHere().filter((env) => matches(typed, env.name, env.owner, env.phase, itemTextOf(deps.lang()).states[env.state] || "")).map((env) => ({ id: env.name, env }));
     }
     if (tab === "admins") {
       return (adminsShown().people || []).filter((person) => matches(typed, person.user, person.meta)).map((person) => ({ id: person.id, person }));
@@ -966,6 +995,8 @@ export function organizationsScreen(deps) {
       return;
     }
     const data = fresh();
+    // The answers for the Organizations chosen on the list, kept while asked again (#3509).
+    data.projectIn = new Map(state.data.projectIn);
     const words = t();
     const refused = [projectsFound, teamsFound].find((found) => !found.ok);
     data.items = projectsFound.ok && Array.isArray(projectsFound.body.items) ? projectsFound.body.items : [];
@@ -1063,14 +1094,15 @@ export function organizationsScreen(deps) {
     return saved ? input.value.trim() : null;
   }
 
-  async function newProject(from) {
+  async function newProject(from, into = null) {
     const words = t();
     if (state.busy.has("project")) {
       return;
     }
-    // The Organization the sheet was opened for: a hash change while it is open never moves the Project.
-    const org = state.org;
-    const orgShown = orgName();
+    // The Organization the sheet was opened for (the opened one, or the one chosen on the list, #3509): a hash change
+    // while it is open never moves the Project.
+    const org = into ? into.id : state.org;
+    const orgShown = into ? into.name : orgName();
     const name = await named(from, { title: words.newProjectIn(orgShown), label: words.projectName, help: words.nameHint, command: (typed) => commandOf("project", { name: typed, org }) });
     if (!name) {
       return;
@@ -1082,9 +1114,11 @@ export function organizationsScreen(deps) {
       // The id the API answered; else the Organization's own Project of that name, never a sub-project's namesake.
       const id = typeof answer.id === "string" ? answer.id : "";
       const made = state.org === org && projects().find((each) => (id ? each.id === id : each.parent === null && each.name === name));
-      if (made) {
+      // From the list (#3509) the Organization is not open, so its Projects are not read here: the API's id opens it.
+      const opens = made ? made.id : into && id ? id : "";
+      if (opens) {
         state.closed.delete(viewKey());
-        go(hashOf({ org, tab: "projects", item: made.id }));
+        go(hashOf({ org, tab: "projects", item: opens }));
       }
     }
   }
@@ -1117,11 +1151,9 @@ export function organizationsScreen(deps) {
     tree: projects(), orgName: orgName(), counts: counts(), active: active(), envsServed: state.data.envsServed, activate: Boolean(deps.activate),
     newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: (team) => state.data.reads.get(team.id),
   }));
-  const { rowButton, letters, activeTag, fact, filled, projectMeta } = items;
+  const { rowButton, envRow, letters, activeTag, fact, filled, projectMeta } = items;
   const currentTag = (words) => h("span", "projects-active", words.current);
   const roleWords = (org, words) => words.roles[roleOf(deps.me(), org)];
-  // An Environment's state in the tone of its phase: Ready, on its way, or needing attention.
-  const phaseTone = (phase) => (phase === "Ready" ? "ok" : !phase || ["Pending", "Progressing", "Provisioning", "Deleting"].includes(phase) ? "neutral" : "error");
 
   function drawTree(found, words) {
     const numbers = counts();
@@ -1213,11 +1245,7 @@ export function organizationsScreen(deps) {
         return rowButton(each.id, "team", deps.icon("groups"), each.team.name, meta, each.id === chosen);
       });
     } else {
-      nodes = found.map((each) => {
-        const row = rowButton(each.id, "environment", deps.icon("cloud"), each.env.name, [each.env.owner, each.env.phase].join(" · "), each.id === chosen);
-        row.dataset.tone = phaseTone(each.env.phase);
-        return row;
-      });
+      nodes = found.map((each) => envRow(each.id, each.env, each.env.owner, each.id === chosen));
     }
     if (!found.length) {
       const none = opened && tab === "projects" ? words.noProjectMatch : words.noMatch;
@@ -1368,6 +1396,7 @@ export function organizationsScreen(deps) {
       doc.defaultView.history.replaceState(null, "", hashOf(state.route));
     }
     pick = choose();
+    askProjectIn(chosenOrg());
     frameNode.dataset.tab = state.route.tab;
     frame.set({ chosen: Boolean(pick) });
     drawPanes(words);
@@ -1620,7 +1649,7 @@ export function organizationsScreen(deps) {
         arrow: Boolean(org) || (Boolean(pick) && !frame.two()),
         tabs,
         tab: state.route.tab,
-        actions: fabActions({ tab: state.route.tab, org: state.route.org, project: state.data.canProject, organization: state.data.canOrg }, words),
+        actions: fabActions({ tab: state.route.tab, org: state.route.org, project: state.route.org ? state.data.canProject : mayProjectIn(chosenOrg()), organization: state.data.canOrg, chosen: Boolean(chosenOrg()) }, words),
         live: null,
       };
     },
@@ -1633,6 +1662,9 @@ export function organizationsScreen(deps) {
     act(id) {
       if (id === "project" && state.data.canProject && state.route.org) {
         newProject(null);
+      } else if (id === "project" && !state.route.org && chosenOrg() && mayProjectIn(chosenOrg())) {
+        // Into the Organization chosen on the list (#3509).
+        newProject(null, chosenOrg());
       } else if (id === "organization" && state.data.canOrg && !state.route.org) {
         newOrganization(null);
       }

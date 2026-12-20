@@ -8425,8 +8425,8 @@
 <td><code>.nk-switch</code>: a <code>button</code> with <code>role="switch"</code> and <code>aria-checked</code>, the control of an on-or-off setting (#2951)</td>
 </tr>
 <tr>
-<td>FAB menu</td>
-<td><code>.nk-fab-menu</code> (#3153, Material 3 Expressive): a <code>.nk-fab-menu-items</code> (<code>role="menu"</code>) of <code>.nk-fab-menu-item</code> pills over its <code>.nk-fab</code>; <code>data-open</code> turns the plus into a close. <code>.nk-fab[data-folded]</code> is the 56 × 56 plus alone. The shell draws it from a screen's <code>actions</code>; a screen draws none</td>
+<td>FAB and speed dial</td>
+<td><code>.nk-fab-menu</code> (#3509, the NDS's <code>fab</code>): a <code>.nk-fab-menu-items</code> (<code>role="menu"</code>) of <code>.nk-fab-menu-item</code> choices (a label each, 44 px, no icon) over its <code>.nk-fab</code>, always the round 56 × 56 plus with no label; <code>data-open</code> turns the plus into a close in ink over a scrim; <code>.nk-fab[aria-busy="true"]</code> shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's <code>actions</code>; a screen draws none</td>
 </tr>
 <tr>
 <td>Menu</td>
@@ -8539,8 +8539,8 @@
 </tr>
 <tr>
 <td>FAB</td>
-<td>56 px, at the bottom right above the status bar</td>
-<td>the screen's declared actions: one is an extended FAB with its label, two to six a FAB menu "Create"; folded to its plus while an item is open</td>
+<td>the round plus, 56 × 56, at the bottom right above the status bar</td>
+<td>the screen's declared actions (#3509): one acts at the first tap, its name the plus's <code>aria-label</code> and tooltip; two to six open the speed dial "Create"; no label, whether an item is open or not</td>
 </tr>
 </tbody>
 </table>
@@ -8655,11 +8655,15 @@
 </tr>
 <tr>
 <td>Row</td>
-<td><code>.nk-pane-row</code>, a <code>button</code> or a link, <code>aria-current="true"</code> when chosen: <code>.nk-pane-row-tile</code>, <code>.nk-pane-row-name</code>, a <code>.nk-item-state</code> and <code>.nk-pane-row-meta</code>, one line; <code>.nk-group-title</code> over each group and <code>.nk-pane-none</code> when nothing matches</td>
+<td><code>.nk-pane-row</code>, a <code>button</code> or a link, <code>aria-current="true"</code> when chosen: <code>.nk-pane-row-tile</code>, <code>.nk-pane-row-name</code>, a <code>.nk-state-chip</code> (or a <code>.nk-item-state</code>) and <code>.nk-pane-row-meta</code>, one line; <code>.nk-group-title</code> over each group and <code>.nk-pane-none</code> when nothing matches</td>
+</tr>
+<tr>
+<td>State chip</td>
+<td>An item's own state (an Environment, an invitation, a served Project's right), in its row and in its header: <code>stateChip(document, state, word)</code> of <code>static/state.js</code> draws <code>.nk-state-chip[data-tone]</code> (<code>ok</code>, <code>warning</code>, <code>error</code>, <code>quiet</code>), filled, never outlined; its tone comes from the state (#3515, <code>nds/components/state-chip</code>). Its word reaches 4.5:1 on its tint in both themes (the light theme's <code>--nereus-success-text</code> and <code>--nereus-warning-text</code> a shade darker than the dot), and a dimmed row (<code>data-dim</code>) fades its other pieces, never the chip. <code>make action-ratchet</code> counts a state written as plain text beside a name (<code>own-state</code>)</td>
 </tr>
 <tr>
 <td>State</td>
-<td><code>.nk-item-state[data-tone]</code> (<code>ok</code>, <code>warn</code>, <code>error</code>, <code>neutral</code>): a dot and a word</td>
+<td><code>.nk-item-state[data-tone]</code> (<code>ok</code>, <code>warn</code>, <code>error</code>, <code>neutral</code>): a dot and a word, for a value of a setting or a Nereid's state</td>
 </tr>
 <tr>
 <td>Item's pane</td>
@@ -8816,7 +8820,7 @@
 <tr>
 <td><code>actions</code></td>
 <td>up to six <code>{id, label, icon}</code>, what the screen creates (#3153); <code>icon</code> a name of <code>icons.js</code></td>
-<td>the FAB at the bottom right: one action an extended FAB with its label, two to six the FAB menu "Create"; folded to its plus while an item is open</td>
+<td>the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's <code>aria-label</code> and tooltip; two to six the speed dial "Create"</td>
 <td><code>element.act(id)</code></td>
 </tr>
 <tr>

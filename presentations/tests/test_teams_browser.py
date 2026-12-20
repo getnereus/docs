@@ -183,7 +183,7 @@ def test_open_makes_the_team_s_tabs_and_back_returns_to_the_tab_the_item_and_the
     # On a phone the arrow gives the list back first, then leaves the team.
     page.locator("#app-back").click()
     expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
-  expect(page.locator("#shell-fab-label")).to_have_text("Add")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add")
   page.locator('#reef-tabs [data-own="access"]').click()
   expect(page.locator('#teams-rows [data-kind="binding"]')).to_have_count(2)
   assert sorted(ids(page)) == ["payments-developers", "payments-leads"]
@@ -231,7 +231,7 @@ def test_add_searches_the_users_and_sends_the_clis_body(still_page):
   opened, expect = still_page
   stand = Stand()
   page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}")
-  expect(page.locator("#shell-fab-label")).to_have_text("Add")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add")
   page.locator("#shell-fab").click()
   dialog = page.locator(".teams-add")
   ok = dialog.locator('[data-act="ok"]')
@@ -389,7 +389,7 @@ def test_resend_and_revoke_an_invitation_named_by_the_e_mail_the_api_answers(sti
   expect(page.locator('#teams-rows [data-id="inv-1ab2cd"] .nk-pane-row-meta')).to_contain_text("inv-1ab2cd")
   expect(page.locator('#teams-rows [data-id="inv-7qk2m4"] .nk-pane-row-name')).to_have_text("inv-7qk2m4")
   expect(page.locator("#teams-note")).to_have_text("An invitation lasts 30 days at most.")
-  expect(page.locator("#teams-one .nk-state")).to_have_text("Expired")
+  expect(page.locator("#teams-one .nk-state-chip")).to_have_text("Expired")
   page.locator('#teams-one [data-role="resend"]').click()
   expect(page.locator(".teams-link-text")).to_have_text(f"https://portal.example.com/invitations/accept#{org.TOKENS[0]}")
   assert stand.sent("PUT", "/v1/authentication/invitations/inv-7qk2m4") == [{"spec": {}}]
@@ -579,7 +579,7 @@ def test_a_team_opened_outside_the_teams_read_reads_its_members_and_its_actions(
   page.evaluate(f"() => {{ window.location.hash = '#/teams/open/{PAYMENTS}/members/bruno'; }}")
   expect(page.locator("#app-title")).to_have_text("payments")
   expect(page.locator('#reef-tabs [data-own="members"] .tab-count')).to_have_text("3")
-  expect(page.locator("#shell-fab-label")).to_have_text("Add")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add")
   expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_have_count(1)
 
 
@@ -676,7 +676,9 @@ def test_an_invitation_s_details_name_who_made_it_when_and_its_state(still_page)
   expect(facts).to_contain_text("Created")
   expect(facts).to_contain_text("2026-12-12")
   expect(facts).not_to_contain_text("State")  # #3521: the state is the chip beside the name, not repeated as a fact
-  expect(page.locator("#teams-one .teams-tags").first).to_contain_text("Pending")
+  # A pending invitation has no chip (the approved mockup, owner 2026-12-20, #3515): when it expires says it.
+  expect(page.locator("#teams-one .teams-tags .nk-state-chip")).to_have_count(0)
+  expect(page.locator("#teams-item-line")).to_contain_text("expires 2026-12-19")
   expect(facts).to_contain_text("eli@example.com")
 
 

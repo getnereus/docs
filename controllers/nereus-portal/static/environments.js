@@ -10,6 +10,7 @@ import { kindOf } from "./director.js";
 import { marked, rate, percent as ratioText, p95 } from "./status.js";
 import { menus as placeMenus } from "./wall-settings.js";
 import { compare, grouped } from "./listview.js";
+import { envStateOf } from "./state.js";
 
 export { marked };
 export * as director from "./director.js";
@@ -177,7 +178,8 @@ export function environmentRows(environments, workloads, now = Date.now(), healt
   return (environments || []).filter((item) => item && item.metadata && item.metadata.name && (item.status || {}).phase !== "Rejected").map((item) => {
     const name = item.metadata.name;
     const status = item.status || {};
-    const expired = status.phase === "Expired" || ago(status.expiresAt, now) !== null;
+    // Expired as every screen says it (state.js, #3515): its phase, or its expiresAt passed.
+    const expired = envStateOf(item, now) === "expired";
     const mine = delivered.filter((each) => each.environment === name);
     const found = healths && typeof healths === "object" ? healths[name] : null;
     const shown = health(found);

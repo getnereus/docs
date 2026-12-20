@@ -1349,98 +1349,87 @@ function drawOwnTabs(screen) {
 let fabKit = null;
 // The Environments' actions (#3200): what the screen offers the FAB and its act(id), once the screen is built.
 let envActor = null;
-// The FAB folded by the item open (fabOf), and by the content scrolling down (#3237, Material 3's extended FAB): it unfolds
-// when the content scrolls up or reaches its top.
-let fabItemFolded = false;
-let fabScrollFolded = false;
-const fabScrolled = new WeakMap();
-
-function foldFab() {
-  const button = document.getElementById("shell-fab");
-  const folded = fabItemFolded || fabScrollFolded;
-  button.toggleAttribute("data-folded", folded);
-  if (folded) {
-    button.title = button.getAttribute("aria-label") || "";
-  } else {
-    button.removeAttribute("title");
-  }
-}
-
-// Any scroll of the content (the area or a pane in the document; a scroll does not leave a shadow root) folds or unfolds it.
-document.addEventListener("scroll", (event) => {
-  const area = event.target === document ? document.scrollingElement : event.target;
-  if (!(area instanceof Element) || area.closest("#shell-fab-zone, .nk-menu, .nk-dialog, .nk-sheet")) {
-    return;
-  }
-  const top = area.scrollTop;
-  const before = fabScrolled.has(area) ? fabScrolled.get(area) : 0;
-  fabScrolled.set(area, top);
-  const folded = top <= 0 ? false : top > before + 4 ? true : top < before - 4 ? false : fabScrollFolded;
-  if (folded !== fabScrollFolded) {
-    fabScrollFolded = folded;
-    foldFab();
-  }
-}, { capture: true, passive: true });
-
-// A screen's actions (#3153, ADR 0038 amended), at the bottom right: one is the extended FAB with its label, a press
-// calling the screen's act(id); two to six are the FAB menu "Create", whose entries rise as pills; none, no FAB. With an
-// item open it folds to its plus, its label as the tooltip.
-function drawFab(screen, itemOpen) {
+// A screen's actions (#3509, the NDS's fab; ADR 0038 amended, #3153), at the bottom right: closed, always the round plus
+// with no label. One action acts at the first tap, its name the plus's aria-label and tooltip; two to six are the speed
+// dial, whose plus turns into a close and raises a labelled choice each; none, no FAB.
+function drawFab(screen) {
   const zone = document.getElementById("shell-fab-zone");
   if (!fabKit) {
     zone.hidden = true;
     return;
   }
-  const fab = fabKit.actions.fabOf(screen ? screen.actions : [], itemOpen);
+  const fab = fabKit.actions.fabOf(screen ? screen.actions : []);
   const button = document.getElementById("shell-fab");
+  // Another screen: the + is no longer the one its write made busy (the write ends on its own, its token then stale).
+  // The same screen keeps it busy whatever its actions become meanwhile (a can-i answer).
+  if (fabWrite && (!screen || screen.element !== fabWrite.screen)) {
+    fabWrite = null;
+    busyFab(false);
+  }
   const items = document.getElementById("shell-fab-items");
   const key = JSON.stringify(fab.entries);
-  // Another screen or other actions start unfolded (#3237): a scroller hidden while scrolled down sends no scroll back.
-  const place = location.hash.split("/").slice(0, 2).join("/");
-  if (zone.dataset.key !== key || zone.dataset.place !== place) {
-    zone.dataset.place = place;
-    fabScrollFolded = false;
-  }
   if (zone.dataset.key !== key) {
     zone.dataset.key = key;
     closeFab(false);
+    // A choice is its label alone, no icon (#3509).
     items.replaceChildren(...fab.entries.map((entry) => {
       const item = document.createElement("button");
       item.type = "button";
       item.className = "nk-fab-menu-item";
       item.setAttribute("role", "menuitem");
       item.dataset.id = entry.id;
-      const words = document.createElement("span");
-      words.textContent = entry.label;
-      item.append(fabKit.icons.icon(document, entry.icon || "add"), words);
+      item.textContent = entry.label;
       return item;
     }));
   }
   zone.hidden = fab.kind === "none";
   // A FAB that comes back while a snackbar shows rises above it too (#3253).
   fabKit.actions.snackRoom(document);
-  const label = fab.kind === "one" ? fab.entries[0].label : say("create");
-  const plus = button.querySelector("svg");
-  if (!plus) {
+  if (!button.querySelector("svg")) {
     button.prepend(fabKit.icons.icon(document, "add"));
   }
-  document.getElementById("shell-fab-label").textContent = label;
-  button.setAttribute("aria-label", label);
-  fabItemFolded = fab.folded;
-  foldFab();
-  if (fab.kind === "menu") {
+  zone.dataset.kind = fab.kind;
+  labelFab();
+  // Only a dial expands: one action or none has no aria-expanded at all.
+  if (fab.kind === "dial") {
     button.setAttribute("aria-haspopup", "menu");
     button.setAttribute("aria-controls", "shell-fab-items");
+    button.setAttribute("aria-expanded", String(zone.hasAttribute("data-open")));
   } else {
     button.removeAttribute("aria-haspopup");
     button.removeAttribute("aria-controls");
+    button.removeAttribute("aria-expanded");
   }
 }
 
-// Opens or closes the FAB menu: the plus turns into a close and the pills rise, the first one focused.
+// The write the + sent (#3509, NDS AF1): its screen and a token of its own, so only its own end gives the + back.
+let fabWrite = null;
+
+function busyFab(on) {
+  const button = document.getElementById("shell-fab");
+  button.disabled = on;
+  if (on) {
+    button.setAttribute("aria-busy", "true");
+  } else {
+    button.removeAttribute("aria-busy");
+  }
+}
+
+// The plus's name, its aria-label and its tooltip: the one action's name; the dial's Create, or Close while it is open.
+function labelFab() {
+  const zone = document.getElementById("shell-fab-zone");
+  const button = document.getElementById("shell-fab");
+  const one = zone.dataset.kind === "one" && JSON.parse(zone.dataset.key || "[]")[0];
+  const label = one ? one.label : say(zone.hasAttribute("data-open") ? "close" : "create");
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
+// Opens or closes the dial: the plus turns into a close and the choices rise, the first one focused.
 function openFab() {
   document.getElementById("shell-fab-zone").toggleAttribute("data-open", true);
   document.getElementById("shell-fab").setAttribute("aria-expanded", "true");
+  labelFab();
   const items = document.getElementById("shell-fab-items");
   items.hidden = false;
   const first = items.querySelector("[role=menuitem]");
@@ -1454,15 +1443,20 @@ function closeFab(focus) {
   const button = document.getElementById("shell-fab");
   const open = zone.hasAttribute("data-open");
   zone.removeAttribute("data-open");
-  button.setAttribute("aria-expanded", "false");
+  if (button.hasAttribute("aria-expanded")) {
+    button.setAttribute("aria-expanded", "false");
+  }
+  labelFab();
   document.getElementById("shell-fab-items").hidden = true;
   if (open && focus) {
     button.focus();
   }
 }
 
-// The FAB's presses: one action acts at once; a menu opens, and a pick closes it and calls the screen's act(id). Escape,
-// a click elsewhere or leaving the menu with Tab closes it; the arrows move between its entries.
+// The FAB's presses: one action acts at once; the dial opens, and a pick closes it and calls the screen's act(id). The
+// close, Escape, a tap outside (on the scrim, which keeps it from what is under) or leaving the dial with Tab closes it;
+// the arrows move between its choices. An act(id) that returns its write's promise keeps the plus busy until it ends
+// (NDS AF1, the busy look of the kit): disabled, aria-busy, a spinner in place of the plus; the shell holds it per screen.
 function wireFab() {
   const zone = document.getElementById("shell-fab-zone");
   const button = document.getElementById("shell-fab");
@@ -1470,14 +1464,30 @@ function wireFab() {
   const act = (id) => {
     const found = shownScreen();
     if (found && typeof found.element.act === "function" && found.actions.some((each) => each.id === id)) {
-      found.element.act(id);
+      return found.element.act(id);
     }
+    return undefined;
   };
   button.addEventListener("click", () => {
     const found = shownScreen();
     const entries = found ? found.actions : [];
     if (entries.length === 1) {
-      act(entries[0].id);
+      // One write at a time: a second tap while it runs sends nothing.
+      if (fabWrite) {
+        return;
+      }
+      const sent = act(entries[0].id);
+      if (sent && typeof sent.then === "function") {
+        const token = {};
+        fabWrite = { token, screen: found.element };
+        busyFab(true);
+        Promise.resolve(sent).catch((error) => console.error(error)).finally(() => {
+          if (fabWrite && fabWrite.token === token) {
+            fabWrite = null;
+            busyFab(false);
+          }
+        });
+      }
     } else if (zone.hasAttribute("data-open")) {
       closeFab(true);
     } else if (entries.length) {
@@ -1497,12 +1507,14 @@ function wireFab() {
     }
     const all = [...items.querySelectorAll("[role=menuitem]")];
     const at = all.indexOf(document.activeElement);
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+    // From the + the arrows step into the dial: up to the choice next to it (the last), down to the first.
+    const from = document.activeElement === button ? { ArrowUp: all.length - 1, ArrowDown: 0, Home: 0, End: all.length - 1 }[event.key] : undefined;
+    const to = at >= 0 ? { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key] : from;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       closeFab(true);
-    } else if (to !== undefined && at >= 0) {
+    } else if (to !== undefined && all.length) {
       event.preventDefault();
       all[(to + all.length) % all.length].focus();
     }
@@ -1512,9 +1524,11 @@ function wireFab() {
       closeFab(false);
     }
   });
+  // The scrim is the zone's own ::before: a tap on it reaches the zone itself.
+  // A tap on the scrim gives the focus back to the +, as the × and Escape do.
   document.addEventListener("click", (event) => {
-    if (zone.hasAttribute("data-open") && !zone.contains(event.target)) {
-      closeFab(false);
+    if (zone.hasAttribute("data-open") && (event.target === zone || !zone.contains(event.target))) {
+      closeFab(event.target === zone);
     }
   });
 }
@@ -1565,7 +1579,7 @@ function retitle() {
   subtitle.textContent = item ? (heading && heading.line) || screen : "";
   subtitle.hidden = !subtitle.textContent;
   drawOwnTabs(shownScreen());
-  drawFab(shownScreen(), Boolean(item));
+  drawFab(shownScreen());
 }
 
 // The core's screens show and hide an item on their own: the path and the status bar follow what is on the screen.
@@ -2397,7 +2411,7 @@ function homeScreen(session, icons, home, config, account, split) {
 // column. Side by side the list opens with its first item chosen; a click on the chosen row or on close leaves nothing
 // chosen. A narrow frame shows one pane, and the shell's back arrow returns to the list. Both answers are asked together,
 // on opening, on refresh and every 30 s while the screen is visible.
-function environmentsScreen(session, icons, home, envs, split) {
+function environmentsScreen(session, icons, home, envs, split, states) {
   const storage = () => window.localStorage;
   // cpu: the signals route's "workloads" of the Environment shown (#2305), null while none (no metrics, a failure).
   // closed: the person left nothing chosen (the close button, a click on the chosen row), so a wide frame picks no first item.
@@ -2467,8 +2481,10 @@ function environmentsScreen(session, icons, home, envs, split) {
   const STATE_WORDS = { failing: "stateFailing", pressure: "statePressure", up: "stateUp", deleting: "deletingState", ready: "stateReady", expired: "expiredState" };
   const stateOf = (row) => {
     const key = envs.bucket(row);
-    return { text: say(STATE_WORDS[key]), tone: key === "ready" ? "ok" : key === "failing" ? "warn" : "neutral" };
+    return { key, text: say(STATE_WORDS[key]) };
   };
+  // An Environment's state is the NDS state chip (#3515), the same in its row and in its head.
+  const envChip = (found, into = null) => states.stateChip(document, found.key, found.text, into);
 
   // A row of the list (#2945): an icon tile, the name, the state at the end and one line (owner, Workloads, what needs
   // attention, then nodes, CPU and memory when its health is known, and the time to expiry).
@@ -2495,12 +2511,12 @@ function environmentsScreen(session, icons, home, envs, split) {
       const serves = element("span", "env-cell", servesText(row));
       serves.title = serves.textContent;
       const expires = element("span", "env-cell", row.expired ? say("expiredState") : row.expires ? say("inTime", { t: row.expires }) : say("expiresNever"));
-      link.append(tile, underlined("span", "nk-pane-row-name", row.name, listView.search), serves, expires, stated(found.text, found.tone));
+      link.append(tile, underlined("span", "nk-pane-row-name", row.name, listView.search), serves, expires, envChip(found));
     } else {
       // One line, cut when it does not fit: the whole of it on hover.
       const meta = element("span", "nk-pane-row-meta", envs.rowMeta(row, subtitleWords));
       meta.title = meta.textContent;
-      link.append(tile, underlined("span", "nk-pane-row-name", row.name, listView.search), stated(found.text, found.tone), meta);
+      link.append(tile, underlined("span", "nk-pane-row-name", row.name, listView.search), envChip(found), meta);
     }
     // Its ⋮ (#3200), beside the link, never inside it: the same menu as the item's header.
     const item = element("div", "nk-pane-row-wrap");
@@ -2938,9 +2954,11 @@ function environmentsScreen(session, icons, home, envs, split) {
       await bindAgain(name, (text) => teamForm.told(here(), made, text));
     }
   };
-  // One tag at the end of a served row (#3444): Deploys, Can't deploy (titled with the API's reason) or Removed.
+  // One tag at the end of a served row (#3444): Deploys, Can't deploy (titled with the API's reason) or Removed, a state
+  // and so the NDS state chip (#3515), never outlined like a button.
   const deployTag = ({ state: kind, reason }) => {
-    const tag = element("span", "nk-chip-state env-deploy", say({ bound: "deployYes", notBound: "deployNo", removed: "deployGone" }[kind]));
+    const tag = states.stateChip(document, kind, say({ bound: "deployYes", notBound: "deployNo", removed: "deployGone" }[kind]));
+    tag.classList.add("env-deploy");
     tag.dataset.deploy = kind;
     tag.title = { bound: say("deployYesWhy"), notBound: reason, removed: say("deployGoneWhy") }[kind];
     return tag;
@@ -3086,9 +3104,7 @@ function environmentsScreen(session, icons, home, envs, split) {
     const chip = document.getElementById("env-chip");
     chip.hidden = !row;
     if (row) {
-      const found = stateOf(row);
-      chip.textContent = found.text;
-      chip.dataset.tone = found.tone;
+      envChip(stateOf(row), chip);
     }
     // The facts that identify it: its Nereid, its Kubernetes version, its nodes ready, its Workloads and its support date.
     const facts = document.getElementById("env-facts");
@@ -5967,7 +5983,7 @@ async function start() {
   if (envs.envRoute(asked)) {
     window.history.replaceState(null, "", asked);
   }
-  const places = environmentsScreen(session, icons, home, envs, split);
+  const places = environmentsScreen(session, icons, home, envs, split, await import("/state.js"));
   searchField(icons, home, envs, places, await import("/jump.js"));
   // The Organizations (#2892): a destination beside Status when /v1/me lists an Organization of the person; its routes,
   // #/organizations[/organizations/<id>] and #/organizations/open/<id>[/<tab>[/<item>]], list them and open one (#3327).

@@ -72,4 +72,7 @@
   --md-sys-color-inverse-on-surface: #2B3231;
   --md-sys-color-inverse-primary: #006A6A;
   --md-sys-color-scrim: #000000;
+  /* A state chip's word on its tint (#3515): the tone itself in dark, which already reaches 4.5:1. */
+  --nereus-success-text: var(--nereus-success);
+  --nereus-warning-text: var(--nereus-warning);
 }

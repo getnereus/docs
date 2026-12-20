@@ -173,7 +173,9 @@ def test_open_makes_the_project_s_tabs_a_sub_project_opens_over_it_and_back_retu
   expect(page.locator("#app-back")).to_be_focused()
   # Environments: those that name it exactly (its own and one that serves it with another), never one under it.
   rows_are(expect, page, ["pay-dev", "shared-qa"])
-  expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-pane-row-meta')).to_have_text("organization/example +1 · Ready")
+  # #3515: the state is the NDS state chip at the row's end, never a word of its line.
+  expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-pane-row-meta')).to_have_text("organization/example +1")
+  expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-state-chip')).to_have_text("Ready")
   if size == PHONE:
     page.locator('#projects-rows [data-id="shared-qa"]').click()
     expect(page.locator("#projects-split")).to_have_attribute("data-pane", "item")

@@ -57,7 +57,7 @@ def test_sessions_matches_its_baseline(still_page, size, scheme):
   page, expect, element = shown(still_page, "sessions", size, scheme)
   if size[0] >= 840:
     expect(page.locator(f"{element} .nk-item-head .nk-item-title")).to_contain_text("platform-day")
-    expect(page.locator("#shell-fab")).to_have_text("New session")
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New session")
   page.wait_for_timeout(500)
   baseline.matches(page, baseline.split_name("presentations-sessions", size, scheme))
 
@@ -68,7 +68,7 @@ def test_decks_matches_its_baseline(still_page, size, scheme):
   page, expect, element = shown(still_page, "decks", size, scheme)
   if size[0] >= 840:
     expect(page.locator(f"{element} .nk-nothing h2")).to_have_text("No deck chosen")
-    expect(page.locator("#shell-fab")).to_have_text("Import deck")
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Import deck")
   page.wait_for_timeout(500)
   baseline.matches(page, baseline.split_name("presentations-decks", size, scheme))
 

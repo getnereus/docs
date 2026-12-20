@@ -93,7 +93,7 @@ def test_the_main_action_and_the_sheet_fit_every_phone_in_both_languages(tmp_pat
           # The shell's main action, its FAB at the bottom right, inside the window (#2949, #3153).
           action = page.locator("#shell-fab").bounding_box()
           assert action["x"] >= 0 and action["x"] + action["width"] <= width + 0.5, action
-          assert page.locator("#shell-fab").inner_text() == ("New session" if lang == "en" else "Nova sessão")
+          assert page.locator("#shell-fab").get_attribute("aria-label") == ("New session" if lang == "en" else "Nova sessão")
           measured(page, width)
           sheet_opened(page)
           boxes = measured(page, width)

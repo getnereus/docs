@@ -6,6 +6,7 @@ Project the person's tree does not hold is named by its id. At each width, in li
 the window; NEREUS_SERVES_SHOTS=<folder> keeps a picture of each. Skips when there is no browser."""
 import os
 import pathlib
+import re
 
 import pytest
 
@@ -206,6 +207,12 @@ def test_each_served_row_ends_with_whether_its_team_may_deploy_and_the_warning_n
   expect(tags.nth(0)).to_have_attribute("title", "its team may deploy here")
   expect(tags.nth(1)).to_have_attribute("title", "the right to deploy was removed by hand; not given again while it stays served")
   expect(tags.nth(4)).to_have_attribute("title", "the team website does not exist")
+  # #3515: a state, so the NDS state chip in its tone, filled and never outlined like a button.
+  expect(tags.nth(4)).to_have_class(re.compile(r"\bnk-state-chip\b"))
+  expect(tags.nth(4)).to_have_attribute("data-tone", "error")
+  expect(tags.nth(0)).to_have_attribute("data-tone", "ok")
+  expect(tags.nth(1)).to_have_attribute("data-tone", "quiet")
+  expect(tags.nth(4)).to_have_css("border-top-style", "none")
   expect(page.locator("#env-serves-stuck .env-serves-stuck-title")).to_have_text("2 Projects served cannot deploy here yet:")
   expect(page.locator("#env-serves-stuck .env-serves-stuck-line")).to_have_text(["website: the team website does not exist", "website/docs: the team docs does not exist"])
   expect(page.locator("#env-serves-bind")).to_have_text("Bind again")

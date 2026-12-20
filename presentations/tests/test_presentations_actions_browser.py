@@ -55,7 +55,7 @@ def test_a_deck_s_row_menu_equals_its_item_s_and_neither_screen_draws_a_fab_of_i
   page.locator("#reef-tabs [role=tab]").nth(0).click()
   expect(page.locator(f"{SESSIONS} .nk-pane-row").first).to_be_visible()
   assert page.locator(f"{SESSIONS} .nk-fab").count() == 0
-  expect(page.locator("#shell-fab")).to_have_text("New session")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New session")
 
 
 def test_delete_asks_then_deletes_and_says_so(screen):

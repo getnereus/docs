@@ -514,6 +514,7 @@ pre.contract { background: var(--low); border-radius: 16px; padding: 20px; overf
     <div>
       <h1>Actions in the portal</h1>
       <p>One place for each kind of action. Creating starts from the button with the plus, changing and deleting live on the item, and the top bar keeps only the path and the search.</p>
+      <p><b>Superseded for the FAB (#3509, owner, 2026-12-20):</b> the FAB is the NDS's <code>fab</code> (<code>nds/components/fab/</code>, the mockup <code>docs/specs/0017-user-onboarding/project-picker-v2.html</code>): always the round plus with no label; one action acts at the first tap, its name the plus's <code>aria-label</code> and tooltip; several open the speed dial, the plus turning into a close in ink and each choice a small labelled button. The extended FAB and its "+ Create" pill drawn below are retired: never restore them.</p>
     </div>
     <button class="theme" id="theme" type="button">Dark theme</button>
   </header>
@@ -523,7 +524,7 @@ pre.contract { background: var(--low); border-radius: 16px; padding: 20px; overf
   <div class="places">
     <section class="place">
       <h3>The screen creates</h3>
-      <p>A floating action button at the bottom right. With one thing to create it carries its label; with two to six it opens the FAB menu, the M3 Expressive successor of the speed dial.</p>
+      <p>A floating action button at the bottom right: the round plus with no label (#3509, 2026-12-20; the extended FAB below is retired). With one thing to create the plus acts at once; with two to six it opens the speed dial.</p>
       <div class="sample">
         <button class="fab-x" type="button" tabindex="-1"><svg class="i"><use href="#add"/></svg>New session</button>
         <button class="fab-x fab-r" type="button" tabindex="-1" aria-label="Create"><svg class="i"><use href="#add"/></svg></button>
@@ -639,7 +640,7 @@ pre.contract { background: var(--low); border-radius: 16px; padding: 20px; overf
   <h2>The rules, for the kit and the checks</h2>
   <p>So the pattern holds without anyone remembering it, the shell draws the FAB from what a screen declares, and the kit gives the menu, the dialog and the sheet.</p>
   <ol class="rules">
-    <li><div><b>A screen declares, the shell draws the FAB.</b> <code>nereus-heading</code> takes <code>actions</code> in place of today's <code>action</code>: one entry draws an extended FAB with its label, two to six draw the FAB menu, none draws nothing. The label collapses to the icon while the list scrolls down and comes back on the way up.</div></li>
+    <li><div><b>A screen declares, the shell draws the FAB.</b> <code>nereus-heading</code> takes <code>actions</code> in place of today's <code>action</code>: one entry draws the round plus that acts at once (its name the <code>aria-label</code>), two to six draw the speed dial, none draws nothing. Since #3509 (2026-12-20) the plus never carries a label and never folds: the extended FAB is retired.</div></li>
     <li><div><b>One FAB, bottom right, above the status bar.</b> It stays at <code>var(--nereus-shell-bottom)</code> as <code>.nk-fab</code> does now; on a tab of the same screen it changes its entries, never its place.</div></li>
     <li><div><b>The kit owns the item's pieces:</b> <code>.nk-menu</code> (groups, the destructive one last), <code>.nk-dialog</code> and <code>.nk-sheet</code>. The row's ⋮ and the header's ⋮ build the menu from the same list, so they never drift apart.</div></li>
     <li><div><b>At most two actions in sight on an item;</b> the rest go to ⋮. One in sight is the action the item's state calls for (End session while live, Approve on a request to decide) as a tonal button; icon buttons need a tooltip and an <code>aria-label</code>.</div></li>

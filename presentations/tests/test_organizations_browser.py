@@ -318,7 +318,7 @@ def test_the_list_names_each_organization_the_person_s_role_and_its_counts_besid
   Open first and filled, its command and one line, no link cards; the bar names the Organization alone."""
   opened, expect = still_page
   stand = org_stand(me=BOTH)
-  page = opened_on(opened, stand, size, route="#/organizations")
+  page = opened_on(opened, stand, size, route="#/organizations", scheme=scheme)
   assert page.url.endswith("#/organizations")
   expect(page.locator('#tabs [data-tab="organizations"]')).to_have_attribute("aria-current", "page")
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(1)
@@ -330,9 +330,13 @@ def test_the_list_names_each_organization_the_person_s_role_and_its_counts_besid
   # The bar's context is the Organization alone: nothing here depends on the active Project.
   expect(page.locator("#context-crumb .context-part")).to_have_count(1)
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("example")
-  # No FAB: can-i at the instance says no (the stand's default), and the screen asked it as the CLI does.
+  # No New organization: can-i at the instance says no (the stand's default), and the screen asked it as the CLI does.
   assert {"verb": "create", "reef": "tenancy", "kinds": "organizations"} in stand.sent("POST", "/v1/authorization/can-i")
-  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  if size == DESK:
+    # The first Organization is chosen beside the list: New Project into it, which can-i allows there (#3509).
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
+  else:
+    expect(page.locator("#shell-fab-zone")).to_be_hidden()
   if size == DESK:
     item_ready(page, "example")
     expect(page.locator("#org-item-line")).to_have_text("Organization · you are administrator")
@@ -358,8 +362,15 @@ def test_new_organization_shows_only_to_who_may_create_one_and_opens_the_one_mad
   stand = org_stand()
   stand.can[("organizations", None)] = (200, {"allowed": True})
   page = opened_on(opened, stand, size, route="#/organizations")
-  expect(page.locator("#shell-fab-label")).to_have_text("New organization")
-  page.locator("#shell-fab").click()
+  if size == DESK:
+    # The first Organization is chosen beside the list: the dial, New Project into it, then New organization (#3509).
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Create")
+    page.locator("#shell-fab").click()
+    expect(page.locator("#shell-fab-items .nk-fab-menu-item")).to_have_text(["New Project", "New organization"])
+    page.locator("#shell-fab-items .nk-fab-menu-item", has_text="New organization").click()
+  else:
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New organization")
+    page.locator("#shell-fab").click()
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New organization")
   sheet.locator('input[name="name"]').fill("acme")
@@ -626,8 +637,8 @@ def test_new_project_sends_the_clis_body_and_opens_it_once_the_list_is_read_agai
   stand = Stand()
   page = opened_on(opened, stand, DESK)
   item_ready(page, "checkout")
-  # One action: the extended FAB, New Project, acts at once (#3293 moved the team's actions to the Teams screen).
-  expect(page.locator("#shell-fab-label")).to_have_text("New Project")
+  # One action: the plus, New Project its label, acts at once (#3509) (#3293 moved the team's actions to the Teams screen).
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
   page.locator("#shell-fab").click()
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("Bad Name")
@@ -685,8 +696,8 @@ def test_new_project_goes_to_the_organization_it_was_opened_for_and_names_it(sti
   stand = Stand(me={**ME, "organizations": [*ME["organizations"], {"id": OTHER, "name": "other", "teams": []}]})
   page = opened_on(opened, stand, DESK)
   item_ready(page, "checkout")
-  # One action: the extended FAB, New Project, acts at once (#3293 moved the team's actions to the Teams screen).
-  expect(page.locator("#shell-fab-label")).to_have_text("New Project")
+  # One action: the plus, New Project its label, acts at once (#3509) (#3293 moved the team's actions to the Teams screen).
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
   page.locator("#shell-fab").click()
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New Project in example")
@@ -714,8 +725,8 @@ def test_new_project_reads_me_again_so_the_context_follows(still_page):
   item_ready(page, "payments")
   # A new Project reads /v1/me and the tree again, so the context's panel lists it.
   reads = len(stand.got("/v1/me"))
-  # One action: the extended FAB, New Project, acts at once (#3293 moved the team's actions to the Teams screen).
-  expect(page.locator("#shell-fab-label")).to_have_text("New Project")
+  # One action: the plus, New Project its label, acts at once (#3509) (#3293 moved the team's actions to the Teams screen).
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
   page.locator("#shell-fab").click()
   page.locator('.nk-sheet input[name="name"]').fill("ledger")
   page.locator('.nk-sheet [data-act="ok"]').click()
@@ -1472,8 +1483,8 @@ def test_new_project_opens_the_project_made_never_a_sub_project_of_the_same_name
   opened, expect = still_page
   stand = org_stand()
   page = opened_on(opened, stand, DESK)
-  # One action: the extended FAB, New Project, acts at once (#3293 moved the team's actions to the Teams screen).
-  expect(page.locator("#shell-fab-label")).to_have_text("New Project")
+  # One action: the plus, New Project its label, acts at once (#3509) (#3293 moved the team's actions to the Teams screen).
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
   page.locator("#shell-fab").click()
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("ledger")

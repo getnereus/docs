@@ -120,10 +120,12 @@ def test_a_screen_s_tabs_action_and_live_state_reach_the_shell_and_a_pick_reache
   assert row["y"] == pytest.approx(top["y"] + top["height"], abs=1) and row["height"] == pytest.approx(42, abs=1)
   first, last = rect(page, "#reef-tabs [data-own] >> nth=0"), rect(page, "#reef-tabs [data-own] >> nth=2")
   assert first["x"] <= 244 + 24 and last["x"] + last["width"] < 244 + 420
-  # One action (the older field, a list of one): the extended FAB with its label, at the bottom right; the top bar has none.
+  # One action (the older field, a list of one): the round plus, its name its aria-label (#3509), at the bottom right; the
+  # top bar has none.
   action = page.locator("#shell-fab")
   expect(action).to_be_visible()
-  expect(action).to_have_text("New session")
+  expect(action).to_have_attribute("aria-label", "New session")
+  expect(action).to_have_text("")
   expect(action).not_to_have_attribute("aria-haspopup", "menu")
   fab_in_its_corner(page, 1440, 900)
   expect(page.locator("#shell-action")).to_have_count(0)
@@ -173,7 +175,9 @@ def test_two_actions_are_the_fab_menu_and_a_pick_reaches_the_screen(portal_page,
   page = on_fixture(opened, width=width, height=height)
   page.locator("nereus-fixture .two").click()
   fab = page.locator("#shell-fab")
-  expect(fab).to_have_text("Create")
+  # The speed dial (#3509): the plus with no label, Create its name.
+  expect(fab).to_have_attribute("aria-label", "Create")
+  expect(fab).to_have_text("")
   expect(fab).to_have_attribute("aria-haspopup", "menu")
   expect(fab).to_have_attribute("aria-expanded", "false")
   fab_in_its_corner(page, width, height)
@@ -201,14 +205,14 @@ def test_two_actions_are_the_fab_menu_and_a_pick_reaches_the_screen(portal_page,
   expect(fab).to_have_attribute("aria-expanded", "false")
 
 
-def test_with_an_item_open_the_fab_folds_to_its_plus_with_its_label_as_the_tooltip(portal_page):
+def test_with_an_item_open_the_fab_stays_the_plus_with_its_label_as_the_tooltip(portal_page):
+  """#3509: closed, the FAB is the round plus whether an item is open or not (the extended FAB of #3153 is retired)."""
   opened, expect = portal_page
   page = on_fixture(opened)
   page.locator("nereus-fixture .declare").click()
-  expect(page.locator("#shell-fab")).to_have_text("New session")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New session")
   page.locator("nereus-fixture .beside").click()
   fab = page.locator("#shell-fab")
-  expect(fab).to_have_attribute("data-folded", "")
   expect(fab).to_have_attribute("title", "New session")
   expect(fab).to_have_attribute("aria-label", "New session")
   still(page)
@@ -216,10 +220,11 @@ def test_with_an_item_open_the_fab_folds_to_its_plus_with_its_label_as_the_toolt
   assert box["width"] == pytest.approx(56, abs=1) and box["height"] == pytest.approx(56, abs=1)
   fab.click()
   expect(page.locator("nereus-fixture .picked")).to_have_text("act:new ")
-  # The item closes: the label comes back.
+  # The item closes: the same plus, the same label.
   page.locator("nereus-fixture .one").click()
   page.locator("#app-back").click()
-  expect(fab).not_to_have_attribute("data-folded", "")
+  expect(fab).to_have_attribute("aria-label", "New session")
+  expect(fab).to_have_text("")
 
 
 def test_an_item_beside_its_list_has_its_title_in_the_path_and_no_back_arrow(portal_page):
@@ -270,7 +275,7 @@ def test_on_a_phone_the_tabs_stay_inside_their_bar_and_the_fab_in_its_corner(por
   page = on_fixture(opened, width=width, height=844, locale=locale, first=first, action=action)
   page.locator("nereus-fixture .declare").click()
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(3)
-  expect(page.locator("#shell-fab")).to_have_text(action)
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", action)
   fab_in_its_corner(page, width, 844)
   top = rect(page, "#app-bar")
   for selector in ("#avatar", "#app-title"):

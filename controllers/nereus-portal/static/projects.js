@@ -24,6 +24,7 @@ import {
   treeOf, treeRows,
 } from "./organizations.js";
 import { createQuestion, dayOf, leadOf, membersOf, nodePathOf, pickOf, teamRequest } from "./teams.js";
+import { envStateOf, stateChip } from "./state.js";
 
 export const ENVIRONMENTS = "/v1/environment/environments";
 export const TABS = ["projects"];
@@ -93,6 +94,8 @@ const TEXTS = {
     serves: "Serves",
     servesTitle: (n) => `Serves · ${n}`,
     envOnScreen: "Open in Environments",
+    // An Environment's state on its chip (#3515), by state.js's envStateOf; another phase is shown as the API writes it.
+    states: { ready: "Ready", expired: "Expired", deleting: "Deleting", pending: "Pending", provisioning: "Provisioning", progressing: "Progressing", failed: "Failed" },
     nothingTitle: (scope) => scope,
     nothingLine: {
       projects: "Choose a Project to see its counts, open it or make it the active one.",
@@ -163,6 +166,7 @@ const TEXTS = {
     serves: "Serve",
     servesTitle: (n) => `Serve · ${n}`,
     envOnScreen: "Abrir em Environments",
+    states: { ready: "Pronto", expired: "Expirado", deleting: "Apagando", pending: "Pendente", provisioning: "Provisionando", progressing: "Em andamento", failed: "Falhou" },
     nothingTitle: (scope) => scope,
     nothingLine: {
       projects: "Escolha um Projeto para ver os números dele, abri-lo ou torná-lo o ativo.",
@@ -289,7 +293,7 @@ export function envRowOf(item, tree, organization = null) {
   };
   const status = item.status || {};
   return {
-    name: idOf(item), phase: String(status.phase || "Pending"), nereid: String(status.nereid || ""), owner: ownerText((item.spec || {}).owner),
+    name: idOf(item), phase: String(status.phase || "Pending"), state: envStateOf(item), nereid: String(status.nereid || ""), owner: ownerText((item.spec || {}).owner),
     serves: servedBy(item), expiresAt: typeof status.expiresAt === "string" ? status.expiresAt : "",
   };
 }
@@ -326,16 +330,16 @@ export function commandOf(action, { path = "", name = "" } = {}) {
 }
 
 // The FAB: New environment on an opened Project's Environments tab, when the instance serves them; New team on its Teams
-// tab, for who may create a team on it (team, #3417).
-export function fabOf({ tab, project, environments, team = false }, words) {
+// tab, for who may create a team on it (team, #3417). A Project chosen on the Projects or the Sub-projects list (chosen,
+// #3509, owner's decision 3) gets New environment created inside it, before the list's own (New Project and New
+// sub-project, not built yet).
+export function fabOf({ tab, project, environments, team = false, chosen = false }, words) {
   if (project && tab === "teams") {
     return team ? [{ id: "team", label: words.newTeam, icon: "add" }] : [];
   }
-  return project && tab === "environments" && environments ? [{ id: "environment", label: words.newEnvironment, icon: "add" }] : [];
+  const inside = (tab === "projects" || tab === "sub-projects") && chosen;
+  return environments && ((project && tab === "environments") || inside) ? [{ id: "environment", label: words.newEnvironment, icon: "add" }] : [];
 }
-
-// An Environment's state in the tone of its phase: Ready, on its way, or needing attention.
-const phaseTone = (phase) => (phase === "Ready" ? "ok" : !phase || ["Pending", "Progressing", "Provisioning", "Deleting"].includes(phase) ? "neutral" : "error");
 
 // The view's settings kept on the device, shared with the Organizations' Projects tab (#3259): the tree's order.
 export const KEPT = { sort: "nereus.organizations.sort" };
@@ -383,6 +387,15 @@ export function itemsOf(deps, nodes, at) {
     const metaNode = h("span", "nk-pane-row-meta", meta);
     metaNode.title = meta;
     row.append(rowTile, nameNode, metaNode);
+    return row;
+  };
+  // An Environment's row (a Project's tab, an Organization's): its phase is the NDS state chip at the row's end (#3515),
+  // never a word of its line.
+  // Its state as the Environments screen says it (state.js's envStateOf), in the screen's words.
+  const envChip = (env) => stateChip(doc, env.state, textOf(deps.lang()).states[env.state] || env.phase);
+  const envRow = (id, env, meta, current) => {
+    const row = rowButton(id, "environment", deps.icon("cloud"), env.name, meta, current);
+    row.querySelector(".nk-pane-row-meta").before(envChip(env));
     return row;
   };
   const letters = (name) => h("span", "", lettersOf(name));
@@ -455,9 +468,7 @@ export function itemsOf(deps, nodes, at) {
     const byId = (id) => tree.find((node) => node.id === id) || null;
     tile.replaceChildren(deps.icon("cloud"));
     itemName.textContent = env.name;
-    const mark = h("span", "projects-state", env.phase);
-    mark.dataset.tone = phaseTone(env.phase);
-    itemTags.replaceChildren(mark);
+    itemTags.replaceChildren(envChip(env));
     line.textContent = env.owner;
     // Its whole detail (its Workloads, its health) is the Environments screen's: the way there is the header's action.
     const shown = filled(words.envOnScreen, "env-screen");
@@ -517,7 +528,7 @@ export function itemsOf(deps, nodes, at) {
     main.replaceChildren(...parts);
   }
 
-  return { rowButton, letters, activeTag, fact, filled, outlined, projectMeta, projectItem, environmentItem, teamItem };
+  return { rowButton, envRow, letters, activeTag, fact, filled, outlined, projectMeta, projectItem, environmentItem, teamItem };
 }
 
 // Draws the section and answers { open(route), redraw(), rescope(), declared(), tab(id), act(id), openFrom(id, from),
@@ -672,6 +683,8 @@ export function projectsScreen(deps) {
   const scoped = () => scopeOf(tree(), state.project);
   const byId = (id) => tree().find((node) => node.id === id) || null;
   const opened = () => (state.route.project ? byId(state.route.project) : null);
+  // The Project chosen on the Projects or the Sub-projects list (#3509): what the FAB's New environment goes into.
+  const chosenProject = () => (pick && pick.project && ["projects", "sub-projects"].includes(state.route.project ? state.route.tab : "projects") ? pick.project : null);
   const counts = () => countsOf(tree(), state.data.envs, state.data.teams);
   const scopedCounts = () => countsOf(scoped(), state.data.envs, state.data.teams);
   const query = () => state.ui.query.get(viewKey()) || "";
@@ -694,7 +707,7 @@ export function projectsScreen(deps) {
       return [...shown.map((row) => ({ id: row.id, project: byId(row.id), row })), ...scoped().filter((node) => !shown.some((row) => row.id === node.id)).map((node) => ({ id: node.id, project: node, hidden: true }))];
     }
     if (tab === "environments") {
-      return envsHere().filter((env) => matches(typed, env.name, env.owner, env.phase)).map((env) => ({ id: env.name, env }));
+      return envsHere().filter((env) => matches(typed, env.name, env.owner, env.phase, textOf(deps.lang()).states[env.state] || "")).map((env) => ({ id: env.name, env }));
     }
     if (tab === "teams") {
       return teamsHere().filter((team) => matches(typed, team.name, leadOf(membersOfTeam(team)))).map((team) => ({ id: team.id, team }));
@@ -826,7 +839,7 @@ export function projectsScreen(deps) {
     tree: tree(), orgName: orgName(), counts: counts(), active: state.project, envsServed: state.data.envsServed, activate: Boolean(deps.activate),
     newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: (team) => state.data.reads.get(team.id),
   }));
-  const { rowButton, letters, activeTag, projectMeta, projectItem, environmentItem, teamItem } = items;
+  const { rowButton, envRow, letters, activeTag, projectMeta, projectItem, environmentItem, teamItem } = items;
 
   // A › at the end of a tree's row, as every row that opens (#3536): the chevron before it only folds.
   function goes(row) {
@@ -909,10 +922,7 @@ export function projectsScreen(deps) {
       for (const each of found) {
         const env = each.env;
         const others = env.serves.filter((id) => id !== opened().id).length;
-        const meta = [`${env.owner}${others ? ` +${others}` : ""}`, env.phase].join(" · ");
-        const row = rowButton(env.name, "environment", deps.icon("cloud"), env.name, meta, env.name === chosen);
-        row.dataset.tone = phaseTone(env.phase);
-        nodes.push(row);
+        nodes.push(envRow(env.name, env, `${env.owner}${others ? ` +${others}` : ""}`, env.name === chosen));
       }
     } else if (state.route.tab === "teams") {
       for (const each of found) {
@@ -1177,7 +1187,7 @@ export function projectsScreen(deps) {
         arrow: Boolean(project) || (Boolean(pick) && !frame.two()),
         tabs,
         tab: state.route.tab,
-        actions: fabOf({ tab: state.route.tab, project: state.route.project, environments: state.data.envsServed && Boolean(deps.newEnvironment), team: mayCreateTeam(state.route.project) }, words),
+        actions: fabOf({ tab: state.route.project ? state.route.tab : "projects", project: state.route.project, environments: state.data.envsServed && Boolean(deps.newEnvironment), team: mayCreateTeam(state.route.project), chosen: Boolean(chosenProject()) }, words),
         live: null,
       };
     },
@@ -1188,8 +1198,10 @@ export function projectsScreen(deps) {
       }
     },
     act(id) {
-      if (id === "environment" && opened()) {
-        newEnvironment(opened().id, null);
+      // Into the Project chosen on a list (#3509), else the opened one.
+      const into = chosenProject() || opened();
+      if (id === "environment" && into) {
+        newEnvironment(into.id, null);
       } else if (id === "team" && opened() && mayCreateTeam(opened().id)) {
         newTeam(opened().id, null);
       }

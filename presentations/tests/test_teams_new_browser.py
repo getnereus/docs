@@ -115,9 +115,21 @@ def sheet(page):
   return page.locator('.nk-sheet[aria-label="New team"]')
 
 
+def new_team_from_the_fab(page, expect, label="New team", dial="Create"):
+  """New team from the FAB (#3509): on a desktop's Teams tab the first team is chosen beside the list, so New team is a
+  choice of the dial, after Add member (owner's decision 3); elsewhere the + is New team itself."""
+  fab = page.locator("#shell-fab")
+  if page.viewport_size["width"] >= 748 and "#/teams" in page.url:
+    expect(fab).to_have_attribute("aria-label", dial)
+    fab.click()
+    page.locator("#shell-fab-items").get_by_role("menuitem", name=label, exact=True).click()
+  else:
+    expect(fab).to_have_attribute("aria-label", label)
+    fab.click()
+
+
 def open_sheet(page, expect):
-  expect(page.locator("#shell-fab-label")).to_have_text("New team")
-  page.locator("#shell-fab").click()
+  new_team_from_the_fab(page, expect)
   expect(sheet(page)).to_be_visible()
   return sheet(page)
 
@@ -133,12 +145,19 @@ def test_new_team_is_the_teams_tab_s_fab_for_who_may_create_a_team_at_the_active
   opened, expect = still_page
   stand = Stand()
   page = opened_with(opened, stand, size, project=PAY)
-  expect(page.locator("#shell-fab-label")).to_have_text("New team")
+  if size == DESK:
+    # The first team is chosen beside the list: the dial holds Add member into it, then New team (#3509).
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Create")
+    page.locator("#shell-fab").click()
+    expect(page.locator("#shell-fab-items .nk-fab-menu-item")).to_have_text(["Add member", "New team"])
+    page.keyboard.press("Escape")
+  else:
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New team")
   # Asked as `nereus authorization can-i create teams/teams --project payments` asks it.
   assert {"verb": "create", "reef": "teams", "kinds": "teams", "owner": {"kind": "project", "id": PAY}} in asked_teams(stand)
   # The other tabs keep their own FAB: Add member on Members.
   page.locator('#reef-tabs [data-own="members"]').click()
-  expect(page.locator("#shell-fab-label")).to_have_text("Add member")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add member")
 
 
 @pytest.mark.parametrize("answer", [(200, {"allowed": False}), (500, {"error": {"code": "Internal", "message": "can-i failed"}}), (200, {"nothing": "here"})])
@@ -149,11 +168,12 @@ def test_no_new_team_when_can_i_refuses_or_fails(still_page, answer):
   expect(page.locator("#teams-rows [data-kind=team]").first).to_be_visible()
   # can-i answered, and drawn: an absence asserted after it is no answer still pending.
   expect(page.locator("#teams")).to_have_attribute("data-can-team", "no")
-  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  # No New team: the first team, chosen beside the list, keeps only Add member into it (#3509).
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add member")
   page.locator('#reef-tabs [data-own="members"]').click()
-  expect(page.locator("#shell-fab-label")).to_have_text("Add member")
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add member")
   page.locator('#reef-tabs [data-own="teams"]').click()
-  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add member")
 
 
 def test_no_new_team_while_can_i_has_not_answered(still_page):
@@ -164,7 +184,10 @@ def test_no_new_team_while_can_i_has_not_answered(still_page):
   expect(page.locator("#teams:not([hidden])")).to_be_visible()
   expect(page.locator("#shell-fab-zone")).to_be_hidden()
   held.set()
-  expect(page.locator("#shell-fab-label")).to_have_text("New team")
+  # The first team chosen beside the list: the dial, New team after Add member (#3509).
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Create")
+  page.locator("#shell-fab").click()
+  expect(page.locator("#shell-fab-items .nk-fab-menu-item")).to_have_text(["Add member", "New team"])
 
 
 # ---- The sheet and Create.
@@ -500,7 +523,8 @@ def test_a_rejected_can_i_fetch_shows_no_new_team(still_page):
   page.evaluate("() => { window.location.hash = '#/teams'; }")
   expect(page.locator("#teams-rows [data-kind=team]").first).to_be_visible()
   expect(page.locator("#teams")).to_have_attribute("data-can-team", "no")
-  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  # No New team: the chosen team keeps only Add member into it (#3509).
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Add member")
 
 
 def test_a_slow_create_keeps_the_sheet_busy_a_double_click_sends_one_and_escape_waits(still_page):
@@ -585,8 +609,7 @@ def test_the_sheet_speaks_portuguese(still_page):
   page.locator("#teams:not([hidden])").wait_for()
   page.evaluate(f"window.localStorage.setItem('nereus.language', 'pt-BR'); window.localStorage.setItem('nereus.project', JSON.stringify({{'{ORG}': '{PAY}'}}))")
   page.reload()
-  expect(page.locator("#shell-fab-label")).to_have_text("Novo time")
-  page.locator("#shell-fab").click()
+  new_team_from_the_fab(page, expect, label="Novo time", dial="Criar")
   form = page.locator('.nk-sheet[aria-label="Novo time"]')
   expect(form.locator(".nk-sheet-title")).to_have_text("Novo time")
   expect(form.locator(".nk-field-label").first).to_have_text("Nome")
