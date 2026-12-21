@@ -28,7 +28,7 @@
      under the text a .nk-mono-line of numbers (.nk-mono-errors[data-failing] in red) and a .nk-spark (an svg of
      .nk-spark-area and .nk-spark-line, in the --level colour).
    - .nk-chip-state: a state chip, outlined in its --level colour.
-   - .nk-state-chip (data-tone ok, warning, error or quiet, state.js's stateChip, #3515): a state, said once, filled in its
+   - .nk-state-chip (data-tone ok, warning, error, quiet, info or over, state.js's stateChip, #3515): a state, said once, filled in its
      tone so it never reads as a button, the same in a row and in a header.
    - .nk-detail-head: a detail screen's head, a .nk-detail-head-icon, .nk-detail-head-titles (h2 over .nk-supporting) and a state chip.
    - .nk-live-bar: a footer, a .nk-live (with a pulsing .nk-live-dot) and the time of the last update.
@@ -1704,6 +1704,21 @@ button.nk-tile:focus-visible {
   background: var(--nk-error-container);
   background: color-mix(in srgb, var(--nk-mono-error) 14%, var(--card, var(--nk-mono-surface)));
   color: var(--nk-mono-error);
+}
+
+/* Two tones of #3622 (owner, 2026-12-20), the error's recipe in each token: info (a fact with no fault, a day under its
+   limit) in --nereus-info and over (a limit passed, which is no error) in --nereus-over; the word reaches 4.5:1 on its
+   tint in both themes. */
+.nk-state-chip[data-tone="info"] {
+  background: var(--nk-mono-container);
+  background: color-mix(in srgb, var(--nereus-info, var(--nk-mono-muted)) 14%, var(--card, var(--nk-mono-surface)));
+  color: var(--nereus-info, var(--nk-mono-muted));
+}
+
+.nk-state-chip[data-tone="over"] {
+  background: var(--nk-error-container);
+  background: color-mix(in srgb, var(--nereus-over, var(--nk-mono-error)) 14%, var(--card, var(--nk-mono-surface)));
+  color: var(--nereus-over, var(--nk-mono-error));
 }
 
 /* A header's name beside its state chip (#3515): the title flows as text, the name then the chip, so a name that fits a

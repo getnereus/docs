@@ -334,9 +334,15 @@ def test_add_a_day_off_opens_a_new_row_at_the_top_of_the_list_and_marks_it(usage
   assert page.stand.writes == [["PUT", "/v1/usage/dayoffs/2026-12-24", {"reason": "Christmas Eve", "account": "aaa111"}]]
 
 
+def row_menu(screen, key):
+  """A row's menu, the NDS list row's (#3622): its long press or context menu opens its actions in the kit's menu."""
+  screen.locator(f".nk-swipe[data-key='{key}'] .nk-pane-row").click(button="right")
+
+
 def test_the_week_card_has_no_menu_and_each_row_s_menu_is_the_item_s(usage_shell):
-  """#3226: the week card's ⋮ is gone (Days off is a tab, Add a day off the FAB); every saved row's ⋮ gives the item's
-  menu, and its Edit opens that day off with its reason field focused."""
+  """#3226: the week card's ⋮ is gone (Days off is a tab, Add a day off the FAB); every saved row is the NDS list row
+  (#3622), with no ⋮ of its own: its context menu gives the item's menu, its Edit opens that day off with its reason
+  field focused, and from 600 px a hover shows the same actions over the row's end."""
   opened, expect = usage_shell
   page = opened()
   screen = page.locator("nereus-usage")
@@ -347,13 +353,31 @@ def test_the_week_card_has_no_menu_and_each_row_s_menu_is_the_item_s(usage_shell
   item = menu_of(screen)
   page.keyboard.press("Escape")
   expect(screen.locator(".nk-menu")).to_have_count(0)
-  row_more = screen.locator(".nk-pane-row-wrap:has([data-key='date:2026-12-25']) [data-action=off-more]")
-  row_more.click()
+  expect(screen.locator("#rows [data-action=off-more]")).to_have_count(0)
+  expect(screen.locator("#rows .nk-swipe")).to_have_count(4)
+  screen.locator(".nk-swipe[data-key='weekly:sun'] .nk-pane-row").hover()
+  expect(screen.locator(".nk-swipe[data-key='weekly:sun'] .nk-swipe-act")).to_have_text(["Edit", "Delete"])
+  expect(screen.locator(".nk-swipe[data-key='weekly:sun'] .nk-swipe-act[data-id=delete]")).to_be_visible()
+  row_menu(screen, "date:2026-12-25")
   assert menu_of(screen) == item == ["Edit", "Delete"]
   screen.locator(".nk-menu .nk-menu-item", has_text="Edit").click()
   expect(screen.locator(".nk-pane-row[data-key='date:2026-12-25']")).to_have_attribute("aria-current", "true")
   expect(screen.locator("#off-reason")).to_be_focused()
   assert page.stand.writes == []
+
+
+def test_a_row_s_delete_on_hover_asks_first_and_sends_the_day_off_s_delete(usage_shell):
+  """#3622: the NDS list row's Delete, shown on hover from 600 px, does what the item's Delete does."""
+  opened, expect = usage_shell
+  page = opened()
+  screen = page.locator("nereus-usage")
+  page.locator("#reef-tabs [data-own=off]").click()
+  screen.locator(".nk-swipe[data-key='date:2026-12-25'] .nk-pane-row").hover()
+  screen.locator(".nk-swipe[data-key='date:2026-12-25'] .nk-swipe-act[data-id=delete]").click()
+  expect(screen.locator(".nk-dialog")).to_be_visible()
+  screen.locator('.nk-dialog [data-act="ok"]').click()
+  expect(screen.locator(".nk-snack")).to_contain_text("Day off deleted")
+  assert page.stand.writes == [["DELETE", "/v1/usage/dayoffs/2026-12-25?account=aaa111", None]]
 
 
 def test_before_the_first_read_the_board_is_the_kit_s_skeleton_at_its_final_size(usage_shell):
@@ -410,7 +434,7 @@ def test_a_cancelled_delete_on_another_row_keeps_the_typed_reason_and_the_open_d
   page.locator("#reef-tabs [data-own=off]").click()
   expect(screen.locator(".nk-item-title > span:first-child")).to_have_text("Saturday")
   screen.locator("#off-reason").fill("Rest")
-  screen.locator(".nk-pane-row-wrap:has([data-key='date:2026-12-25']) [data-action=off-more]").click()
+  row_menu(screen, "date:2026-12-25")
   screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
   screen.locator('.nk-dialog [data-act="cancel"]').click()
   expect(screen.locator(".nk-dialog")).to_have_count(0)
@@ -446,7 +470,7 @@ def test_a_day_off_s_menu_matches_its_baseline(usage_shell, size, scheme):
   screen = page.locator("nereus-usage")
   expect(screen.locator(".nk-pane-row-name").first).to_have_text("Saturday")
   settled(page)
-  screen.locator(".nk-pane-row-wrap:has([data-key='date:2026-12-25']) [data-action=off-more]").click()
+  row_menu(screen, "date:2026-12-25")
   expect(screen.locator(".nk-menu .nk-menu-item")).to_have_count(2)
   baseline.matches(page, baseline.split_name("usage-dayoff-menu", size, scheme))
 
@@ -481,3 +505,45 @@ def test_a_phone_s_day_off_passes_neither_the_window_nor_its_cards(usage_shell):
   expect(page.locator("nereus-usage .nk-pane-list")).to_be_hidden()
   settled(page)
   baseline.assert_no_overflow(page)
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_days_at_390_matches_its_baseline(usage_shell, scheme):
+  """#3622: the Days view on a phone, each day's bar in its colour (Monday and Wednesday over, today under), the days off
+  shaded, today's column lifted."""
+  opened, expect = usage_shell
+  page = opened(390, 844, scheme=scheme)
+  page.locator("#reef-tabs [data-own=days]").click()
+  expect(page.locator("nereus-usage .corridor.days svg g.nk-grow")).to_have_count(7)
+  # The bars and the table in sight: the chart's card scrolled up into the window.
+  page.locator("nereus-usage .chart-card").evaluate("(node) => node.scrollIntoView({ block: 'end' })")
+  settled(page)
+  baseline.matches(page, f"usage-days-390x844-{scheme}")
+
+
+@pytest.mark.parametrize("scheme,under,over", [("light", "rgb(0, 99, 155)", "rgb(179, 38, 30)"), ("dark", "rgb(94, 196, 255)", "rgb(255, 138, 128)")])
+def test_a_day_s_bar_takes_the_theme_s_token_under_and_over_its_limit(usage_shell, scheme, under, over):
+  """#3622: the themes' --nereus-info and --nereus-over reach the shadow root: today's bar (+20 of +26) is blue, Monday's
+  (+18 of +16) red, each the theme's own."""
+  opened, expect = usage_shell
+  page = opened(scheme=scheme)
+  page.locator("#reef-tabs [data-own=days]").click()
+  screen = page.locator("nereus-usage")
+  expect(screen.locator(".d-spent.d-under")).to_have_count(1)
+  expect(screen.locator(".d-spent.d-under")).to_have_css("fill", under)
+  expect(screen.locator(".d-spent.d-over").first).to_have_css("fill", over)
+
+
+def test_a_read_every_30_seconds_keeps_a_row_swiped_open(usage_shell):
+  """#3622: a refresh that draws the same rows leaves them as they are, so a row swiped open on a phone stays open."""
+  opened, expect = usage_shell
+  page = opened(390, 844)
+  page.locator("#reef-tabs [data-own=off]").click()
+  screen = page.locator("nereus-usage")
+  box = screen.locator(".nk-swipe[data-key='weekly:sat']")
+  expect(box).to_have_count(1)
+  # The row's own element marked: a row drawn again would lose the mark with the open state.
+  box.evaluate("(node) => { node.setAttribute('data-open', ''); node.dataset.kept = 'yes'; }")
+  page.evaluate("() => document.querySelector('nereus-usage').load()")
+  expect(box).to_have_attribute("data-kept", "yes")
+  expect(box).to_have_attribute("data-open", "")

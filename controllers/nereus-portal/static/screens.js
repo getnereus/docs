@@ -281,6 +281,9 @@ export async function open(screen, panel, deps) {
     element.split = "/split.js";
     // The kit's menu (#3153): the module a screen imports for its item's ⋮ and its header's (menu(anchor, groups)); not "actions", a name screens already use.
     element.actionKit = "/actions.js";
+    // The NDS list row (#3406, nds/components/list-row; #3622): the module a screen imports for its rows' actions by swipe,
+    // long press and hover (swipeRow, swipeList), served and versioned with the portal like the kit.
+    element.listRow = "/listrow.js";
     // The top app bar is the portal's (#2704): a screen showing one item asks for its title and back arrow there with
     // nereus-heading ({ title, back }, a null title gives the bar back), and the portal calls its back() on the arrow (#2730).
     // The same event declares its tabs, its actions (the FAB, #3153) and its live state (#2948, declared below): the

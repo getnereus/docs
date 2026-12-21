@@ -267,7 +267,7 @@ def test_the_nds_page_draws_each_tone_in_a_row_and_in_a_header(nds_url):
       const dot = getComputedStyle(chip, "::before");
       return dot.width === "6px" && dot.borderTopLeftRadius === "50%" && !["rgba(0, 0, 0, 0)", "transparent"].includes(dot.backgroundColor);
     })""")
-    for tone, word in (("ok", "Ready"), ("warning", "Expired"), ("error", "Can't deploy"), ("quiet", "Going up")):
+    for tone, word in (("ok", "Ready"), ("warning", "Expired"), ("error", "Can't deploy"), ("quiet", "Going up"), ("info", "Under limit"), ("over", "Over limit")):
       is_chip(expect, page.locator(f'#nds-rows [data-nds-state="{tone}"]'), word, tone)
       is_chip(expect, page.locator(f'#nds-heads .nk-state-chip[data-tone="{tone}"]'), word, tone)
     browser.close()
@@ -324,7 +324,7 @@ def test_each_tone_s_word_reaches_aa_on_its_tint(nds_url, scheme):
     browser = navigation.chromium(playwright)
     page = browser.new_page(viewport={"width": PHONE[0], "height": PHONE[1]})
     page.goto(f"{nds_url}?theme={scheme}")
-    for tone in ("ok", "warning", "error", "quiet"):
+    for tone in ("ok", "warning", "error", "quiet", "info", "over"):
       page.wait_for_function(f"() => ({CONTRAST})('#nds-rows .nk-state-chip[data-tone=\"{tone}\"]') >= 4.5", timeout=5000)
     browser.close()
 

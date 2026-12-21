@@ -148,7 +148,7 @@ Another element with widths of its own, such as Usage's board, gets them from `m
 | List's pane | `.nk-pane-list`, with its own scroll: `.nk-pane-head`, `.nk-pane-rows` and an optional `.nk-pane-foot` |
 | List's head | `.nk-pane-summary` (a `.nk-dot` in the tone, a `b` title, `.nk-pane-summary-line` and a refresh `.nk-icon-action`), `.nk-find` (the filter field, always there) and `.nk-chips` with a `.nk-chip-count` in each chip |
 | Row | `.nk-pane-row`, a `button` or a link, `aria-current="true"` when chosen: `.nk-pane-row-tile`, `.nk-pane-row-name`, a `.nk-state-chip` (or a `.nk-item-state`) and `.nk-pane-row-meta`, one line; `.nk-group-title` over each group and `.nk-pane-none` when nothing matches |
-| State chip | An item's own state (an Environment, an invitation, a served Project's right), in its row and in its header: `stateChip(document, state, word)` of `static/state.js` draws `.nk-state-chip[data-tone]` (`ok`, `warning`, `error`, `quiet`), filled, never outlined; its tone comes from the state (#3515, `nds/components/state-chip`). Its word reaches 4.5:1 on its tint in both themes (the light theme's `--nereus-success-text` and `--nereus-warning-text` a shade darker than the dot), and a dimmed row (`data-dim`) fades its other pieces, never the chip. `make action-ratchet` counts a state written as plain text beside a name (`own-state`) |
+| State chip | An item's own state (an Environment, an invitation, a served Project's right), in its row and in its header: `stateChip(document, state, word)` of `static/state.js` draws `.nk-state-chip[data-tone]` (`ok`, `warning`, `error`, `quiet`, and `info` and `over` in `--nereus-info` and `--nereus-over`, a day under and over its limit on Usage, #3622), filled, never outlined; its tone comes from the state (#3515, `nds/components/state-chip`). Its word reaches 4.5:1 on its tint in both themes (the light theme's `--nereus-success-text` and `--nereus-warning-text` a shade darker than the dot), and a dimmed row (`data-dim`) fades its other pieces, never the chip. `make action-ratchet` counts a state written as plain text beside a name (`own-state`) |
 | State | `.nk-item-state[data-tone]` (`ok`, `warn`, `error`, `neutral`): a dot and a word, for a value of a setting or a Nereid's state |
 | Item's pane | `.nk-pane-item`, with its own scroll |
 | Item's header | `.nk-item-head`, which stays while the body scrolls: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`, `.nk-item-actions`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`, `warning`: a caution with an icon, #3526) |
@@ -266,6 +266,14 @@ const picked = await menu(more, [
 ```
 
 The destructive entries go last, in a group of their own.
+
+A Reef's rows take the NDS list row's actions (`nds/components/list-row`, #3622) from `element.listRow` (`listrow.js`): `swipeRow` wraps a row whose `data-id` is its key, and `swipeList` gives the list its swipe, long press and hover, as in Usage:
+
+```js
+const { swipeRow, swipeList } = await import(this.listRow);
+row.replaceWith(swipeRow(document, row, actions, (id, from) => act(row.dataset.id, id, from)));
+swipeList(rows).hint(listShown);
+```
 
 A pick of Delete asks first with `confirm(anchor, spec)`: the item's name, the command behind a button, and a red button repeating the verb (`icon`, `tone: "primary"` for a confirmation that deletes nothing). Cancel holds focus.
 

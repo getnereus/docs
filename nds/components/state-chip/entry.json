@@ -3,7 +3,7 @@
  "title": "State chip",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-20"
@@ -13,10 +13,11 @@
   "controllers/nereus-portal/static/state.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "One function (state.js's stateChip) from a state to a chip, as the mockup v2 draws it: a filled pill 22 px high with a 6 px radius, a dot before the word, both in its tone (ok, warning, error or quiet), with no border, so it never reads as a button. The tone comes from the state (Ready is ok, Expired warns, a failure or Can't deploy is an error, on its way is quiet), never from the screen. An Environment's row (right of the name) and head (beside the name) on the Environments screen and on a Project's or an Organization's Environments tab, an expired invitation's row and head (a pending one has none: its line says when it expires), and the Serves card's Deploys, Can't deploy and Removed draw it.",
+ "summary": "One function (state.js's stateChip) from a state to a chip, as the mockup v2 draws it: a filled pill 22 px high with a 6 px radius, a dot before the word, both in its tone (ok, warning, error, quiet, info or over), with no border, so it never reads as a button. The tone comes from the state (Ready is ok, Expired warns, a failure or Can't deploy is an error, on its way is quiet, a day under its limit is info and over it over), never from the screen. An Environment's row (right of the name) and head (beside the name) on the Environments screen and on a Project's or an Organization's Environments tab, an expired invitation's row and head (a pending one has none: its line says when it expires), the Serves card's Deploys, Can't deploy and Removed, and the Usage screen's pace (Steady, Slow, Push) and today's Under, Within and Over limit (0.2.0, #3622) draw it.",
  "usage": {
   "when": [
-   "Saying the state of an item (an Environment, an expired invitation, a served Project's right) in its row or its header."
+   "Saying the state of an item (an Environment, an expired invitation, a served Project's right) in its row or its header.",
+   "Saying how a day went against its limit, or the week's pace, in a card's header (Usage)."
   ],
   "not-when": [
    "An action the person takes; a button says it.",
@@ -27,7 +28,9 @@
    "ok: it works, as Ready and Deploys.",
    "warning: it needs a look, as Expired.",
    "error: it fails or cannot, as Failing and Can't deploy.",
-   "quiet: on its way or set aside, as Going up and Removed."
+   "quiet: on its way or set aside, as Going up and Removed.",
+   "info: a fact with no fault, as Under limit, in --nereus-info.",
+   "over: a limit passed, which is no error, as Over limit: the error's recipe in --nereus-over."
   ],
   "content": [
    "One word in the person's language, the state's own name."
@@ -47,6 +50,7 @@
   "controllers/nereus-portal/static/app.js",
   "controllers/nereus-portal/static/projects.js",
   "controllers/nereus-portal/static/organizations.js",
-  "controllers/nereus-portal/static/teams.js"
+  "controllers/nereus-portal/static/teams.js",
+  "controllers/reference/ui/usage.js"
  ]
 }

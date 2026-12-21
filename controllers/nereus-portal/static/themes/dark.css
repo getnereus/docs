@@ -75,4 +75,8 @@
   /* A state chip's word on its tint (#3515): the tone itself in dark, which already reaches 4.5:1. */
   --nereus-success-text: var(--nereus-success);
   --nereus-warning-text: var(--nereus-warning);
+  /* A day's blue under its limit and red over it (#3622, the Usage screen's own, owner 2026-12-20): a limit passed is no
+     error, so its red is a role of its own; each word reaches 4.5:1 on the card and on the state chip's tint. */
+  --nereus-info: #5ec4ff;
+  --nereus-over: #ff8a80;
 }

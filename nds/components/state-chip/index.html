@@ -36,7 +36,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "State chip"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-20"));
+    head.append(h("h1", "", "State chip"), h("p", "", "Component · Beta · 0.2.0 · approved by the owner on 2026-12-20"));
 
     // One per tone: the state the API or the screen names, the word a person reads and the line of its row.
     const SHOWN = [
@@ -44,6 +44,8 @@
       { tone: "warning", state: "Expired", word: "Expired", name: "pay-old", line: "payments · 3h ago" },
       { tone: "error", state: "notBound", word: "Can't deploy", name: "checkout", line: "payments-developers is missing" },
       { tone: "quiet", state: "up", word: "Going up", name: "pay-new", line: "payments · 0 Workloads" },
+      { tone: "info", state: "under", word: "Under limit", name: "Thu 26", line: "+20 of +26" },
+      { tone: "over", state: "over", word: "Over limit", name: "Fri 27", line: "+28 of +26" },
     ];
 
     if (!theme) {
@@ -69,6 +71,8 @@
       list.querySelector('.nk-state-chip[data-tone="warning"]').dataset.ndsState = "warning";
       list.querySelector('.nk-state-chip[data-tone="error"]').dataset.ndsState = "error";
       list.querySelector('.nk-state-chip[data-tone="quiet"]').dataset.ndsState = "quiet";
+      list.querySelector('.nk-state-chip[data-tone="info"]').dataset.ndsState = "info";
+      list.querySelector('.nk-state-chip[data-tone="over"]').dataset.ndsState = "over";
       // In a header: the same chip beside the name.
       const heads = h("section");
       heads.id = "nds-heads";
