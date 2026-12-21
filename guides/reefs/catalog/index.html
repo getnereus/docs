@@ -8424,7 +8424,7 @@ spec:
 ! catalog/packages/nereus: not found on pypi
 0 contradictions, 3 gaps
 </code></pre></div>
-<p><code>make catalog-check</code> runs it on the repository's files before a pull request, with a cluster that has the tenancy Reef.</p>
+<p><code>make catalog-check</code> runs it on the repository's files before a pull request, through the Nereus API of an instance that has the tenancy Reef: logged in with <code>nereus login</code>, or with <code>NEREUS_API_URL</code> set. Every <code>nereus catalog</code> command reaches the platform through the Nereus API, never a kubeconfig.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/catalog.html#workload-list"><code>nereus catalog list</code></a> shows each Workload with what the catalog Nereid found, <code>-</code> until its first pass.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>list

@@ -81,7 +81,7 @@ nereus catalog check
 0 contradictions, 3 gaps
 ```
 
-`make catalog-check` runs it on the repository's files before a pull request, with a cluster that has the tenancy Reef.
+`make catalog-check` runs it on the repository's files before a pull request, through the Nereus API of an instance that has the tenancy Reef: logged in with `nereus login`, or with `NEREUS_API_URL` set. Every `nereus catalog` command reaches the platform through the Nereus API, never a kubeconfig.
 
 ## Check it worked
 
