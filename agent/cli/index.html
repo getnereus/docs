@@ -8343,7 +8343,7 @@
 </tr>
 <tr>
 <td><strong>database</strong></td>
-<td>The first resource Reef (ADR 0017, #653): <code>database.getnereus.dev/v1alpha1</code>, its kind <code>Database</code> (the default kind, so <code>nereus database create</code>) with <code>owner: {kind, id}</code> in the tenancy tree, which must exist, and <code>engine</code> (<code>postgres</code>), in the nereus namespace only; the Nereid <code>cloudnative-pg</code> of its default Mandate <code>cloudnative-pg</code> (applied by the <code>internal-developer-platform</code> profile) writes in <code>status.binding.secret</code> the Secret of the connection.</td>
+<td>The first resource Reef (ADR 0017, #653): <code>database.getnereus.dev/v1alpha1</code>, its kind <code>Database</code> (the default kind, so <code>nereus database create</code>) with <code>owner: {kind, id}</code> in the tenancy tree, which must exist, and <code>engine</code> (<code>postgres</code>), in the nereus namespace only; the Nereid <code>cloudnative-pg</code> of its default Mandate <code>cloudnative-pg</code> (applied by the <code>internal-developer-platform</code> profile) writes in <code>status.binding.secret</code> the Secret of the connection. Every verb goes through the Nereus API (<code>/v1/database/databases</code>, #3647), never the kubeconfig.</td>
 <td>none</td>
 </tr>
 <tr>
