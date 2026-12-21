@@ -8367,7 +8367,7 @@
 <td>The write identity ADR 0033 asks for (an IAM role, a workload identity), with the cloud slices of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a></td>
 </tr>
 <tr>
-<td>The write-once store of the audit Reef's tests is Versity Gateway on a throwaway cluster, started by <code>test/worm-store/run</code>, each bucket with a random writer kept in a Secret (<a href="https://github.com/getnereus/nereus/issues/2566">#2566</a>)</td>
+<td>The write-once store of the audit Reef's tests is Versity Gateway on a throwaway cluster, started by <code>test/worm-store/run</code>, each bucket with a random writer kept in a Secret (<a href="https://github.com/getnereus/nereus/issues/2566">#2566</a>); the storage Reef's <code>versity</code> Nereid now makes such a bucket from a Bucket with <code>--object-lock</code>, and <code>make test-e2e-storage-versity</code> runs the same conformance test against it (<a href="https://github.com/getnereus/nereus/issues/3601">#3601</a>)</td>
 <td>Azure immutable storage or S3 Object Lock in an account administered by other people, reached with an identity (step 3 of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a>)</td>
 </tr>
 <tr>

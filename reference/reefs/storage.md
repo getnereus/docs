@@ -48,6 +48,22 @@ Next steps:
   nereus storage bucket create <name> --owner project/<name>
 ```
 
+Versity Gateway, the write-once one: it publishes storage.getnereus.dev/object-lock.
+
+```bash
+nereus nereid apply versity \
+  --reef storage
+```
+
+``` { .text .output title="output" }
+✓ core/nereids/versity created, Ready: see 'nereus storage --help'
+  core/mandates/versity created (reef: storage, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket create <name> --owner project/<name> --object-lock compliance --retention 7d
+```
+
 ### create
 
 In nereus-system, for the Nereids' backups.
@@ -63,6 +79,39 @@ nereus storage bucket create nereus-backups \
 Next steps:
 
   nereus storage bucket get nereus-backups
+```
+
+A write-once bucket: no object is deleted or changed for 7 days; placed on a Nereid that publishes storage.getnereus.dev/object-lock.
+
+```bash
+nereus storage bucket create trail \
+  --owner project/nereids \
+  --object-lock compliance \
+  --retention 7d
+```
+
+``` { .text .output title="output" }
+✓ storage/buckets/trail created, Ready (mandate: versity, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket get trail
+```
+
+With no such Nereid, nothing is created.
+
+```bash
+nereus storage bucket create trail \
+  --owner project/nereids \
+  --object-lock compliance \
+  --retention 7d
+```
+
+``` { .text .output title="output" }
+✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock, so nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
+  nereus nereid apply <nereid> --reef storage
+  nereus mandate create <mandate> --reef storage --nereid <nereid>
+  Nothing was changed.
 ```
 
 ### get

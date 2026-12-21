@@ -9900,6 +9900,22 @@ Next steps:
   nereus storage bucket create <name> --owner project/<name>
 ```
 
+Versity Gateway, the write-once one: it publishes storage.getnereus.dev/object-lock.
+
+```bash
+nereus nereid apply versity \
+  --reef storage
+```
+
+``` { .text .output title="output" }
+✓ core/nereids/versity created, Ready: see 'nereus storage --help'
+  core/mandates/versity created (reef: storage, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket create <name> --owner project/<name> --object-lock compliance --retention 7d
+```
+
 ### create
 
 In nereus-system, for the Nereids' backups.
@@ -9915,6 +9931,39 @@ nereus storage bucket create nereus-backups \
 Next steps:
 
   nereus storage bucket get nereus-backups
+```
+
+A write-once bucket: no object is deleted or changed for 7 days; placed on a Nereid that publishes storage.getnereus.dev/object-lock.
+
+```bash
+nereus storage bucket create trail \
+  --owner project/nereids \
+  --object-lock compliance \
+  --retention 7d
+```
+
+``` { .text .output title="output" }
+✓ storage/buckets/trail created, Ready (mandate: versity, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket get trail
+```
+
+With no such Nereid, nothing is created.
+
+```bash
+nereus storage bucket create trail \
+  --owner project/nereids \
+  --object-lock compliance \
+  --retention 7d
+```
+
+``` { .text .output title="output" }
+✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock, so nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
+  nereus nereid apply <nereid> --reef storage
+  nereus mandate create <mandate> --reef storage --nereid <nereid>
+  Nothing was changed.
 ```
 
 ### get
@@ -12197,7 +12246,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | environment | An Environment per agent, with an expiry; the kept cluster `nereus`. [ADR 0026](https://docs.getnereus.dev/adr/0026-environment-reef/) | [built] |
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
-| storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), or the reference Nereid's placeholder. [#3600](https://github.com/getnereus/nereus/issues/3600) | [built] |
+| storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder. [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |
 | registry | Registry, Repository, publish and purge, with the `zot` Nereid. [ADR 0021](https://docs.getnereus.dev/adr/0021-registry-reef/) | [built] |
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |

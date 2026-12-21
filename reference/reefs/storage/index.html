@@ -8336,6 +8336,17 @@ Next steps:
 
   nereus storage bucket create &lt;name&gt; --owner project/&lt;name&gt;
 </code></pre></div>
+<p>Versity Gateway, the write-once one: it publishes storage.getnereus.dev/object-lock.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>versity<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reef<span class="w"> </span>storage
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/nereids/versity created, Ready: see 'nereus storage --help'
+  core/mandates/versity created (reef: storage, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket create &lt;name&gt; --owner project/&lt;name&gt; --object-lock compliance --retention 7d
+</code></pre></div>
 <h3 id="create">create<a class="headerlink" href="#create" title="Permanent link">&para;</a></h3>
 <p>In nereus-system, for the Nereids' backups.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>create<span class="w"> </span>nereus-backups<span class="w"> </span><span class="se">\</span>
@@ -8346,6 +8357,29 @@ Next steps:
 Next steps:
 
   nereus storage bucket get nereus-backups
+</code></pre></div>
+<p>A write-once bucket: no object is deleted or changed for 7 days; placed on a Nereid that publishes storage.getnereus.dev/object-lock.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>create<span class="w"> </span>trail<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--owner<span class="w"> </span>project/nereids<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--object-lock<span class="w"> </span>compliance<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--retention<span class="w"> </span>7d
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ storage/buckets/trail created, Ready (mandate: versity, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket get trail
+</code></pre></div>
+<p>With no such Nereid, nothing is created.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>create<span class="w"> </span>trail<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--owner<span class="w"> </span>project/nereids<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--object-lock<span class="w"> </span>compliance<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--retention<span class="w"> </span>7d
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock, so nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
+  nereus nereid apply &lt;nereid&gt; --reef storage
+  nereus mandate create &lt;mandate&gt; --reef storage --nereid &lt;nereid&gt;
+  Nothing was changed.
 </code></pre></div>
 <h3 id="get">get<a class="headerlink" href="#get" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>get<span class="w"> </span>nereus-backups

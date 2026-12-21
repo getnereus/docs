@@ -77,14 +77,25 @@ slides:
             Next steps:
 
               nereus storage bucket create <name> --owner project/<name>
+        - comment: "Versity Gateway, the write-once one: it publishes storage.getnereus.dev/object-lock"
+          run: "nereus nereid apply versity"
+          reference: true
+          options: ["--reef storage"]
+          output: |-
+            ✓ core/nereids/versity created, Ready: see 'nereus storage --help'
+              core/mandates/versity created (reef: storage, nereid: versity)
+
+            Next steps:
+
+              nereus storage bucket create <name> --owner project/<name> --object-lock compliance --retention 7d
     notes: |-
-      **SeaweedFS, released through the release Reef:** each Bucket becomes a SeaweedFS bucket with a user whose one key reaches it alone, in its binding Secret. `reference-storage` answers the Reef in the profile `reference`, with an example.com endpoint and placeholder credentials.
+      **SeaweedFS, released through the release Reef:** each Bucket becomes a SeaweedFS bucket with a user whose one key reaches it alone, in its binding Secret. **Versity Gateway** (the `versity` Nereid, #3601) does the same and also enforces S3 Object Lock: it publishes the capability `storage.getnereus.dev/object-lock`, so a write-once Bucket is placed on it. `reference-storage` answers the Reef in the profile `reference`, with an example.com endpoint and placeholder credentials.
     pt:
       topic: "nereid apply"
       message: "A Nereid seaweedfs cria o Mandate default do Reef"
       accent: "Mandate default"
       notes: |-
-        **SeaweedFS, entregue pelo Reef release:** cada Bucket vira um bucket do SeaweedFS com um usuário cuja única chave alcança só ele, no seu binding Secret. O `reference-storage` atende o Reef no profile `reference`, com um endpoint em example.com e credenciais de mentira.
+        **SeaweedFS, entregue pelo Reef release:** cada Bucket vira um bucket do SeaweedFS com um usuário cuja única chave alcança só ele, no seu binding Secret. O **Versity Gateway** (a Nereid `versity`, #3601) faz o mesmo e também impõe o S3 Object Lock: publica a capability `storage.getnereus.dev/object-lock`, então um Bucket write-once vai para ela. O `reference-storage` atende o Reef no profile `reference`, com um endpoint em example.com e credenciais de mentira.
 
   - name: create
     act: use
@@ -103,14 +114,33 @@ slides:
             Next steps:
 
               nereus storage bucket get nereus-backups
+        - comment: "A write-once bucket: no object is deleted or changed for 7 days; placed on a Nereid that publishes storage.getnereus.dev/object-lock"
+          run: "nereus storage bucket create trail"
+          reference: true
+          options: ["--owner project/nereids", "--object-lock compliance", "--retention 7d"]
+          output: |-
+            ✓ storage/buckets/trail created, Ready (mandate: versity, nereid: versity)
+
+            Next steps:
+
+              nereus storage bucket get trail
+        - comment: "With no such Nereid, nothing is created"
+          run: "nereus storage bucket create trail"
+          reference: true
+          options: ["--owner project/nereids", "--object-lock compliance", "--retention 7d"]
+          output: |-
+            ✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock, so nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
+              nereus nereid apply <nereid> --reef storage
+              nereus mandate create <mandate> --reef storage --nereid <nereid>
+              Nothing was changed.
     notes: |-
-      **`--engine s3` is the protocol the code speaks, never the Tool** (ADR 0002); `--versioning` keeps every version of an object. Every verb goes through the Nereus API, checked at the owner (ADR 0018, ADR 0015).
+      **`--engine s3` is the protocol the code speaks, never the Tool** (ADR 0002); `--versioning` keeps every version of an object. Every verb goes through the Nereus API, checked at the owner (ADR 0018, ADR 0015). **`--object-lock compliance|governance --retention <N>d|<N>y`** makes the bucket write-once (#3601): at most ten years (3650d or 10y), set only at create and never changed, versioning on with it. With no `--mandate`, the API places it among the storage Mandates whose Nereid publishes `storage.getnereus.dev/object-lock` (ADR 0017); a Nereid that does not publish it keeps such a Bucket not Ready, `CapabilityMissing`.
     pt:
       topic: "bucket create"
       message: "Um Bucket diz o seu owner, e o create espera o Ready"
       accent: "espera o Ready"
       notes: |-
-        **O `--engine s3` é o protocolo que o código fala, nunca a Tool** (ADR 0002); o `--versioning` guarda toda versão de um objeto. Todo verbo passa pela API do Nereus, conferido no owner (ADR 0018, ADR 0015).
+        **O `--engine s3` é o protocolo que o código fala, nunca a Tool** (ADR 0002); o `--versioning` guarda toda versão de um objeto. Todo verbo passa pela API do Nereus, conferido no owner (ADR 0018, ADR 0015). **O `--object-lock compliance|governance --retention <N>d|<N>y`** torna o bucket write-once (#3601): no máximo dez anos (3650d ou 10y), definido só no create e nunca mudado, com o versioning ligado. Sem `--mandate`, a API o coloca entre os Mandates de storage cuja Nereid publica `storage.getnereus.dev/object-lock` (ADR 0017); uma Nereid que não a publica deixa esse Bucket não Ready, `CapabilityMissing`.
 
   - name: get
     act: use

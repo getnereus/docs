@@ -176,7 +176,7 @@ nereus config set check_interval 24h
 | `-j` | `--project` |
 | `-k` | `--key`, `--kind`, `--kinds`, `--vkey` |
 | `-l` | `--deletion-policy`, `--local` |
-| `-L` | `--audit-log` |
+| `-L` | `--audit-log`, `--object-lock` |
 | `-m` | `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |
 | `-M` | `--mandate` |
 | `-n` | `--name`, `--nameservers`, `--namespace`, `--naming-override`, `--nereid` |
@@ -186,7 +186,7 @@ nereus config set check_interval 24h
 | `-P` | `--ingress-port`, `--path`, `--publish` |
 | `-q` | `--questions`, `--queue` |
 | `-r` | `--reason`, `--red`, `--reef`, `--refresh`, `--region`, `--remove`, `--replace`, `--repository`, `--role`, `--room`, `--rule`, `--runs` |
-| `-R` | `--re`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore` |
+| `-R` | `--re`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore`, `--retention` |
 | `-s` | `--check-slo`, `--scope`, `--secret-name`, `--session`, `--skip`, `--sort-by`, `--source`, `--speaker`, `--subject` |
 | `-S` | `--secret`, `--set`, `--since`, `--staff` |
 | `-t` | `--start`, `--team`, `--timeout`, `--title`, `--tmux`, `--tolerance`, `--topic`, `--trigger` |
