@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cards that collapse and reorder (mockup)</title>
+<!-- CARDS THAT COLLAPSE AND REORDER (owner, 2026-12-21): the NDS card gains two abilities, for every screen of the
+     portal (a feature of the kit), shown here on the Usage screen's Week and Days tabs: the week's card, today's
+     card and the chart's card. A mockup for the owner's approval: nothing here is the portal's code. Built from
+     exceptions.html (this file is that one, copied; the approved mockup itself is untouched), changing only what
+     the request needs. The NDS has no entry for the card yet (nds/components holds command-button, expiry-chips,
+     fab, item-header, list-row, serves-deployers and state-chip): this would be the card's first entry.
+
+     What changes from exceptions.html, and why:
+     C1. A card collapses. Its header is one tap target, a button with aria-expanded and aria-controls and a chevron
+         at its end (down when collapsed, up when expanded); the body folds, the header stays. Collapsed, the header
+         carries the card's key figure where it fits and keeps its state chip: "Week 63% Steady", "Today, Thu 26
+         +25 of +26 Within limit", "Pace this week, heading for 95%". The card's second words ("resets Mon 00:00")
+         show only while it is expanded. In the kit the button sits inside the card's heading.
+     C2. The cards reorder, in a mode and never by a drag alone. "Arrange" (an icon and its word, at the end of the
+         tabs' row; no kebab) turns the tabs' row into the mode's bar: "Arrange cards", "Reset layout" and "Done".
+         In the mode every card shows its header only, so all of them are within reach on a phone, each with a
+         handle and Move up / Move down (the one at an end is disabled); the FAB steps aside. The handle drags, as a
+         shortcut. Done leaves the mode and each card is collapsed or expanded as it was.
+     C3. From 840 px, with a pointer that hovers, the handle also shows in the card's left padding when the pointer
+         is over the card, outside the mode: drag it, and a line shows where the card lands.
+     C4. The order is one list. On a phone it is the column. From 840 px the screen keeps its two columns (the
+         narrow cards at the side, the wide one beside them), so a card moves among the cards of its own column.
+     C5. "Reset layout" brings back the screen's own order with every card expanded.
+     C6. The layout is kept per screen (here per tab: usage-week, usage-days) in this browser, in localStorage
+         (nereus.cards.<screen>, {"order", "collapsed"}), as the portal's other settings are
+         (controllers/nereus-portal/static/prefs.js). Keeping it in the account, so it follows the person to
+         another browser, is a future issue.
+     C7. Keyboard and screen reader: the handle is a button; with the focus on it the Up and Down arrows move the
+         card, as Move up / Move down do; a live region (aria-live="polite") says the new position ("Today moved to
+         position 1 of 3"), and a collapse, an expand and a reset too. The focus stays on the control used.
+     What stays: everything else of exceptions.html.
+
+     The address, added to exceptions.html's: arrange=1 (the mode), collapsed=today,pace (the cards collapsed),
+     order=pace,week,today (the order); the cards are week, today, pace (Week tab) and each (Days tab). With order
+     or collapsed in the address the browser's kept layout is not read, so a picture is the same everywhere.
+
+     Below, exceptions.html's own header, kept.
+
+     EXCEPTIONS TO A DAY OFF (owner, 2026-12-21): "let days off that repeat, like weekends, receive exceptions: the
+     typical case where we work on a Saturday or even a Sunday"; and, added the same day, a day off on a date takes
+     one too: Christmas is in the days off as a holiday, and that year it is a work day. A mockup for the owner's
+     approval: nothing here is the portal's code. Built from nds-v3.html (this file is that one, copied), changing
+     only what the request needs.
+
+     An exception is a work day on a day off: one date, with an optional reason. It never repeats, and the day off
+     under it stays (the weekly rule, or the dated day off): undo the exception and the date is off again.
+
+     The model today: the WorkWeek (GET/PUT /v1/usage/workweek) is {"off": [{"weekday", "reason"}], "worked": [date]},
+     so only a weekly day off takes an exception, with no reason; a dated day off (PUT /v1/usage/dayoffs/<date>) can
+     only be deleted. Today's screen reaches "worked" only from a weekly day off of the visible week ("Free which
+     days?" > "Only <date>"): no list, no undo, no future date. What the model becomes is in E7.
+
+     The word (owner, 2026-12-21): an exception is a date the person worked OR will work, so no text says "worked":
+     the row and the mark say "Work day", the actions "Work this Saturday" and "Work this day", the kind "exception".
+
+     What changes from nds-v3.html, and why:
+     E1. Days off, the list: a day off's row says how many exceptions it has (a weekly rule "3 exceptions" or "no
+         exceptions", a dated day off "1 exception" when it has its one), and its exceptions from this week on are
+         NDS list rows right under it, indented by a guide line: the date, "Work day", and its reason or "Exception
+         to Every Saturday" / "Exception to Christmas". A weekly rule's earlier ones fold behind "N earlier", so the
+         list does not grow with every Saturday of the year.
+     E2. Undo: an exception's row has one action, "Day off again", by swipe or long press on a phone and on hover from
+         600 px (the portal mockup v2's .swp, copied; no kebab). It only removes the exception: the weekly rule or the
+         dated day off is untouched, so the date is a day off again.
+     E3. Add: the FAB ("Add") opens a sheet with two siblings, "A day off" (today's path) and "A work day" (new). The
+         work day's form takes one date that is a day off, weekly or dated, past or future: the days off ahead as
+         chips (a dated one with its reason, "Fri 25 Dec · Christmas") and any other by the date field; under it, a
+         line names the day off the exception sits on ("exception to Christmas · dated day off", "exception to Every
+         Saturday · Weekend"). Then its optional reason; no Repeat field. The item header's Exceptions card has the
+         same "Add a work day".
+     E4. The sheet of a day off (Days and Week views). Of a weekly one: "Free which days?" > "Only <date>" / "This
+         and the next <weekdays>" becomes one question with one answer, "Work this Saturday", with its optional
+         reason; the choice that dropped the weekday is gone from this sheet. Of a dated one (Christmas): beside its
+         reason, two actions that say how they differ: "Work this day" (the day off stays, an exception goes on it;
+         it opens the work day's form with the date chosen) and "Delete this day off" (today's "Make it a worked
+         day": the day off is removed, nothing is kept). The sheet of an exception's day, on either kind, holds its
+         reason and the way back, "Day off again", and nothing else.
+     E5. Days and Week views: an exception is a work day like any other (an allowance, the bar, the curve's segment,
+         the three colours by tone(), hatched while ahead), on a weekly day off or on a dated one. Its mark, back
+         after the owner's second look (2026-12-21): the day off's grey reduced to a strip at the top of its column,
+         the bold word "work" under the weekday, where a day off says "off", and a line in the legend with both.
+         The list's tile of an exception carries the same strip. Past and future exceptions carry the same mark.
+     E6. The item header of a day off, weekly or dated (beside the list from 840 px, the whole body on a phone when
+         its row is tapped): an Exceptions fact and an Exceptions card with every exception (the earlier ones too),
+         each with its reason and its undo, and the empty state ("No exceptions. Every Sunday is a day off."). A
+         dated day off holds one exception at most, so its card offers "Add a work day" only while it has none. The
+         day off's own changes (its reason, removing it) stay in this item, as in nds-v3.html.
+     E8. A fix to nds-v3.html's own desktop width: the bottom navigation is hidden from 600 px (see the style's note).
+     E7. DECIDED (owner, 2026-12-21): an exception has an optional reason ("Release"). It is the day off sheet's own
+         reason field (the same most length, the same hint with its count) in the work day's form, in the sheet of a
+         weekly day off and, to change it, in the sheet of an exception's day; it shows on the exception's row (its
+         second line) and in the item's Exceptions card.
+         THE MODEL, as an implication and not a design: an exception stops being a date of WorkWeek.worked. It
+         becomes a dated work day, {date, reason}, that overrides any day off on that date, weekly or dated, and
+         lives beside both; the API and the CLI ("Worked anyway: ...") follow. Where it lives (a list of the
+         WorkWeek, a resource of its own like the DayOff) is the implementation issue's to decide.
+     What stays: everything else of nds-v3.html, its figures included (Mon to Thu are its own; with Saturday a work
+     day, what Friday had alone is shared by Friday and Saturday).
+
+     The address, added to nds-v3's: exc=sat|none (Saturday 28 Nov a work day, or the rule with no exception, which is
+     nds-v3's own week), wk=nov|dec (nds-v3's week, or the week of 21 to 27 Dec, with Christmas on its Friday),
+     xmas=work|off (Christmas a work day, or the plain day off), now=thu|exc (today is the week's Thursday, the
+     exception ahead; or the exception's own day, coloured), sheet=day|exc|hol|xexc|add|work (a weekly day off's, its
+     exception's, a dated day off's, its exception's, the FAB's, the work day's form), pick=sat|xmas (the form's
+     date), item=sa|su|xm (the day off opened), swipe (the first exception's row pulled open, for a picture), bare.
+
+     Below, nds-v3.html's own header, kept.
+
+     The Usage screen redrawn on the Nereus Design System (#3616, a step of journey #3289), for the owner's review before
+     the screen (controllers/reference/ui/usage.js, usage.css) follows it. A mockup: nothing here is the portal's code.
+
+     Built from this folder's own mockups and from the portal mockup v2, never from scratch:
+     - week-days.html: the curve coloured by day, the bar per day inside its allowance, the table under the chart and
+       today's lifted column;
+     - corridor-phone.html and corridor-wide.html: the corridor with its three zones, flat on a day off;
+     - ../0017-user-onboarding/project-picker-v2.html: the shell (menu, path, title, tabs, status bar), the live line, the
+       card, the state chip (.stc), the FAB, the list row (.r) and the item header (.ih), with its icons.
+
+     What changes from today's screen, and why (owner, 2026-12-20, after the first review):
+     1. One rule for a day, wherever it is drawn, in the screen's three colours: blue while the day's spend is under its
+        limit (its allowance), green within it, red over it. Today follows it too: it is no longer the plain ink, and
+        keeps its lifted column. The Days view's bars, the Week view's curve, the gap under a day, today's card (meter,
+        chip) and today's lifted column all read tone() below, so they cannot disagree.
+     2. No tolerance over the limit: a day is red from one point over its allowance (the screen allows one point today).
+        Under keeps the screen's own threshold (usage.js's side): more than one point below the allowance; from one
+        point below up to the allowance itself a day is within.
+     3. A day's colours are theme tokens (controllers/nereus-portal/static/themes/light.css and dark.css), named here as
+        there: blue is --nereus-info (proposed here, a new token of both themes), green --nereus-success (its word --nereus-success-text), red
+        --nereus-over (proposed here too, the screen's own red), each word 4.5:1 or more on the card, on today's lifted column and on the chip's tint, in both
+        themes. The pace's palette (push, steady, slow) is usage.css's own, unchanged: the corridor's zones and their
+        names keep it.
+     4. The limit is neutral: a day's allowance (the box around a bar) and today's goal (the tick on the curve) are
+        drawn in the outline's and the text's colour, so the three colours only ever say how a day went.
+     5. The pace word is the NDS state chip (Steady is ok, Slow an error, Push quiet), as is today's Under limit (info, a tone
+        proposed here for the chip),
+        Within limit (ok) or Over limit (over, the error tone's recipe in --nereus-over), in place of the two pills of the screen's own.
+     6. The week's own figures stay neutral: the Week table's gap to the adjusted goal is a total, not a day, so it
+        keeps the text's colour.
+     7. The cards take the NDS's 12 px radius; Days off draws the NDS list row (its actions by swipe, long press or
+        hover, no kebab, the kind a plain word and not a state's dot) and, from 840 px, the item header beside it, with
+        the cards the screen has today.
+     What stays: the shell as it is today (the top bar, the bottom navigation on a phone, the menu and the status bar
+     on a desktop: the mockup v2's drawer is out of scope), the Week, Days and Days off tabs, the week's card with its
+     large figure, today's card with its meter, the corridor and its zones' colours, the bars, the table aligned to
+     the chart, today's lifted column, the hatched days ahead, the FAB.
+
+     The strip above the screen is the mockup's own control. The same choices go in the address, for a picture:
+     ?view=week|days|off&today=under|within|over&theme=light|dark&bare (bare hides the strip). Made-up figures: the week of
+     the screen's own baselines (a Thursday, a Tuesday off, the weekend off), but for Wednesday's allowance, so a past day
+     within its limit shows beside one over it; today under its limit is the baselines' own Thursday. -->
+<style>
+/* The themes' tokens, copied by name from controllers/nereus-portal/static/themes/light.css and dark.css. */
+:root {
+  --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252;
+  --nereus-primary: #000; --nereus-on-primary: #fff;
+  --nereus-surface-container: #f3f3f3; --nereus-surface-container-high: #eeeeee; --nereus-surface-container-highest: #e8e8e8;
+  --nereus-outline: #777777; --nereus-secondary-container: #d4d4d4;
+  --nereus-error: #b3261e; --nereus-warning: #b06a0f; --nereus-success: #1f7a3a;
+  --nereus-success-text: #1d7337; --nereus-warning-text: #8f560b;
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #6FF7F6; --md-sys-color-on-primary-container: #002020;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --mock-a: #fff4d6; --mock-b: #fbecc8; --mock-text: #5a4200;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --shell-bottom: 90px; --fab-room: 88px;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3;
+  --nereus-primary: #fff; --nereus-on-primary: #000;
+  --nereus-surface-container: #181818; --nereus-surface-container-high: #1f1f1f; --nereus-surface-container-highest: #2a2a2a;
+  --nereus-outline: #919191; --nereus-secondary-container: #474747;
+  --nereus-error: #f2b8b5; --nereus-warning: #e09a3a; --nereus-success: #5cc27e;
+  --nereus-success-text: var(--nereus-success); --nereus-warning-text: var(--nereus-warning);
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-primary-container: #004F4F; --md-sys-color-on-primary-container: #6FF7F6;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --mock-a: #2b2410; --mock-b: #33291a; --mock-text: #f3dfae;
+  color-scheme: dark;
+}
+/* PROPOSED for themes/light.css and themes/dark.css (#3616, owner 2026-12-20): a blue role, --nereus-info, the Usage
+   screen's own blue. The implementation adds it to both themes, outside the block m3-tokens writes. Its word is 4.5:1
+   or more on the card, on today's lifted column and on its chip's tint, in both themes. */
+/* PROPOSED the same way (#3616, owner 2026-12-20): --nereus-over, the red of a limit passed, the Usage screen's own red.
+   Not --nereus-error: nothing failed, a day went over its allowance, and the error's dark tone is too pale for a bar. */
+:root { --nereus-info: #00639b; --nereus-over: #b3261e; }
+:root[data-theme="dark"] { --nereus-info: #5ec4ff; --nereus-over: #ff8a80; }
+/* The mockup v2's short names, each one a token above. */
+:root {
+  --ink: var(--nereus-primary); --on-ink: var(--nereus-on-primary);
+  --c1: var(--nereus-surface-container); --c2: var(--nereus-surface-container-high); --c3: var(--nereus-surface-container-highest);
+  --outline: var(--nereus-outline); --pick: var(--nereus-secondary-container); --on-pick: var(--text);
+  --err: var(--nereus-error); --warn: var(--nereus-warning); --ok: var(--nereus-success);
+  --ok-text: var(--nereus-success-text); --warn-text: var(--nereus-warning-text);
+  --pri: var(--md-sys-color-primary); --pc: var(--md-sys-color-primary-container); --on-pc: var(--md-sys-color-on-primary-container);
+  --sc: var(--md-sys-color-secondary-container); --on-sc: var(--md-sys-color-on-secondary-container);
+  /* A day's colours (#3616): the mark and the word of a day under its limit, within it and over it, and nothing else. */
+  --day-under: var(--nereus-info); --day-under-text: var(--nereus-info);
+  --day-within: var(--nereus-success); --day-within-text: var(--nereus-success-text);
+  --day-over: var(--nereus-over); --day-over-text: var(--nereus-over);
+}
+@media (min-width: 600px) { :root { --shell-bottom: 30px; } }
+/* The pace's own palette, as usage.css has it today, unchanged (shared with the status bar): the corridor's zones only. */
+:root { --push: #00639b; --steady: #2e6b30; --slow: #b3261e; }
+:root[data-theme="dark"] { --push: #5ec4ff; --steady: #87d787; --slow: #ff8a80; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior-y: none; }
+body { background: var(--page); color: var(--text); font: 400 14px/20px var(--font); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+input { font: inherit; color: inherit; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+:focus-visible { outline: 2px solid var(--pri); outline-offset: -2px; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+/* The mockup's own control, outside the portal's frame: a striped strip above it (mockup v2's .mock). */
+.mock { flex: none; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px; background: repeating-linear-gradient(135deg, var(--mock-a) 0 10px, var(--mock-b) 10px 20px); border-bottom: 2px dashed var(--mock-text); color: var(--mock-text); font-size: 12px; }
+.mock-tag { flex: none; padding: 3px 8px; border-radius: 4px; background: var(--mock-text); color: var(--mock-a); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+.mock small { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mseg { display: flex; flex: 0 1 260px; min-width: 0; border: 1px solid var(--mock-text); border-radius: 16px; overflow: hidden; }
+.mseg button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0 6px; font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mseg button + button { border-left: 1px solid var(--mock-text); }
+.mseg button[aria-pressed="true"] { background: var(--mock-text); color: var(--mock-a); }
+@media (max-width: 599px) { .mock small { display: none; } .mseg { flex: 1; } }
+
+/* The shell as it is today (app.css, in the mockup v2's markup): on a phone the avatar's row, the title, the tabs, the
+   content, the live line and the bottom navigation; from 600 px the menu at the left and the status bar at the foot. */
+.shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "tabs" "body" "foot" "bnav"; }
+@media (min-width: 600px) { .shell { grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "nav top" "nav tabs" "nav body" "foot foot"; } }
+@media (min-width: 1200px) { .shell.pinned { grid-template-columns: 244px minmax(0, 1fr); } }
+.body { grid-area: body; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.nav { grid-area: nav; display: none; min-width: 0; min-height: 0; background: var(--page); }
+.nv-head, .nv-group, .nv-div, .nv-foot, .nv-prod, .nv-who { display: none; }
+.nv-item { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; gap: 2px; min-width: 48px; min-height: 48px; padding: 7px 2px; color: var(--muted); font: 500 11px/16px var(--font); text-align: center; }
+.nv-ind { display: flex; align-items: center; justify-content: center; width: 48px; height: 28px; border-radius: 14px; flex: none; }
+.nv-item[aria-current="page"] { color: var(--text); font-weight: 700; }
+.nv-item[aria-current="page"] .nv-ind { background: var(--pick); color: var(--on-pick); }
+.nv-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-mark svg { width: 40px; height: 27px; }
+.av { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c3); color: var(--text); font: 600 12px/1 var(--font); flex: none; }
+@media (min-width: 600px) {
+  .nav { display: flex; flex-direction: column; align-items: stretch; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+  .nv-item { flex: none; width: 100%; }
+  .nv-head { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 8px 14px; }
+  .nv-div { display: block; flex: none; height: 1px; margin: 6px 0; border: 0; background: var(--line); }
+  .nv-foot { display: block; flex: none; margin-top: auto; padding-top: 6px; }
+  .nv-acct { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 12px 0; border-top: 1px solid var(--line); font: 400 12px/16px var(--font); }
+}
+@media (min-width: 1200px) {
+  .pinned .nv-head { flex-direction: row; justify-content: flex-start; padding: 8px 12px 8px 16px; }
+  .pinned :is(.nv-prod, .nv-who, .nv-group) { display: block; }
+  .nv-prod { flex: 1; min-width: 0; }
+  .nv-prod b { display: block; font: 600 15px/20px var(--font); }
+  .nv-prod small { display: block; color: var(--muted); font: 400 12px/16px var(--font); }
+  .pinned .nv-group { margin: 0; padding: 14px 16px 4px; color: var(--muted); font: 400 12px/16px var(--font); }
+  .pinned .nv-div { display: none; }
+  .pinned .nv-item { flex-direction: row; gap: 12px; width: calc(100% - 16px); min-height: 40px; margin: 1px 8px; padding: 0 12px 0 8px; border-radius: 20px; font: 500 14px/20px var(--font); text-align: left; }
+  .pinned .nv-ind { width: 28px; background: none !important; }
+  .pinned .nv-item[aria-current="page"] { background: var(--pick); color: var(--on-pick); font-weight: 500; }
+  .pinned .nv-acct { justify-content: flex-start; padding: 12px 14px; text-align: left; }
+  .nv-who { min-width: 0; }
+  .nv-who b, .nv-who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nv-who b { font: 600 14px/18px var(--font); }
+  .nv-who span { color: var(--muted); }
+}
+.top { grid-area: top; position: relative; z-index: 5; display: flex; flex-direction: column; min-width: 0; border-bottom: 1px solid var(--line); background: var(--page); }
+.top-path, .top-title { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 4px 0 12px; }
+.top-path { height: 48px; justify-content: flex-end; padding-right: 12px; }
+.top-title { height: 56px; padding-left: 16px; }
+.grow { flex: 1; min-width: 0; }
+.ttl { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--text); font: 600 24px/32px var(--font); text-overflow: ellipsis; white-space: nowrap; }
+.ia { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
+.ia:hover { background: var(--c2); color: var(--text); }
+.ia svg { width: 20px; height: 20px; }
+.ia.big { width: 44px; height: 44px; }
+.ia.big svg { width: 22px; height: 22px; }
+@media (min-width: 600px) {
+  .top-path { display: none; }
+  .top-title { padding-right: 12px; }
+  .bnav { display: none; }
+}
+.ptabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; height: 42px; padding: 0 16px; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--page); scrollbar-width: none; }
+.ptab { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-width: 48px; height: 100%; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--font); white-space: nowrap; }
+.ptab[aria-selected="true"] { color: var(--pri); font-weight: 600; }
+.ptab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--pri); }
+.ptab .count { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--pri); color: var(--md-sys-color-on-primary); font: 600 11px/1 var(--font); }
+.sbar { grid-area: foot; display: flex; align-items: center; gap: 16px; min-width: 0; height: 26px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--page); color: var(--muted); font: 400 12px/16px var(--font); white-space: nowrap; }
+.sbar button { padding: 2px 6px; margin: 0 -6px; border-radius: 999px; }
+.sbar button:hover { background: var(--c2); color: var(--text); }
+.scroll { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--outline) transparent; }
+.sbar i { flex: none; width: 7px; height: 7px; margin-right: -8px; border-radius: 50%; background: var(--ok); }
+.sbar b { color: var(--text); font-weight: 600; }
+.bnav { grid-area: bnav; display: flex; height: 64px; border-top: 1px solid var(--line); background: var(--page); }
+@media (max-width: 599px) { .sbar button, .sbar .grow { display: none; } }
+.fab { position: fixed; right: 16px; bottom: calc(24px + var(--shell-bottom)); z-index: 6; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--pc); color: var(--on-pc); box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
+@media (max-width: 599px) { .fab { bottom: calc(16px + var(--shell-bottom)); } }
+
+/* The NDS pieces (mockup v2): the card, the state chip, the facts. */
+.card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+.card-t { margin: 0; font: 600 15px/20px var(--font); }
+.card-l { min-width: 0; color: var(--muted); font-size: 14px; }
+.stc { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--c2); color: var(--muted); font: 500 12px/16px var(--font); white-space: nowrap; }
+.stc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tone, currentColor); }
+.stc[data-tone="ok"] { --tone: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok-text, var(--ok)); }
+.stc[data-tone="warn"] { --tone: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--card)); color: var(--warn-text, var(--warn)); }
+/* PROPOSED for the NDS state chip (#3616): an info tone, as Under limit. */
+.stc[data-tone="info"] { background: color-mix(in srgb, var(--nereus-info) 14%, var(--card)); color: var(--nereus-info); }
+/* PROPOSED with it: an over tone, the error tone's own recipe in --nereus-over, as Over limit. */
+.stc[data-tone="over"] { background: color-mix(in srgb, var(--nereus-over) 14%, var(--card)); color: var(--nereus-over); }
+.stc[data-tone="error"] { background: color-mix(in srgb, var(--err) 14%, var(--card)); color: var(--err); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 0; }
+.facts div { min-width: 0; }
+.facts dt { color: var(--muted); font-size: 12px; }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* The board: the week's card and today's, beside the chart's card from 840 px (the screen's own frame, kept). */
+.board { display: grid; gap: 12px; align-content: start; flex: 1; min-height: 0; padding: 12px 12px calc(12px + var(--fab-room)); }
+.board .side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+@media (min-width: 840px) {
+  .board { grid-template-columns: 340px minmax(0, 1fr); gap: 20px; padding: 16px 20px calc(16px + var(--fab-room)); }
+  .board .side { gap: 20px; }
+}
+.big { margin: 4px 0 6px; font: 700 60px/64px var(--font); letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+.big small { margin-left: 4px; color: var(--muted); font: 400 16px/20px var(--font); letter-spacing: 0; }
+.say { margin: 0 0 12px; font-size: 15px; }
+.fig { margin: 2px 0 10px; font: 600 22px/28px var(--font); font-variant-numeric: tabular-nums; }
+.fig small { color: var(--muted); font: 400 14px/20px var(--font); }
+/* Today's meter: the day's spend in the day's colour, the limit a tick in the text's colour. */
+.meter { position: relative; height: 8px; margin: 0 0 10px; border-radius: 4px; background: var(--c3); }
+.meter span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--day); }
+.meter i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); }
+.now { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* A day's rule (#3616): under its limit, within it or over it, read by every mark and every word of that day. */
+.under { --day: var(--day-under); --day-text: var(--day-under-text); }
+.within { --day: var(--day-within); --day-text: var(--day-within-text); }
+.over { --day: var(--day-over); --day-text: var(--day-over-text); }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: 10px; height: 10px; border-radius: 3px; background: var(--day); }
+.key.limit i { border: 1.5px solid var(--outline); background: none; }
+.key.ahead i { background: repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 5px); }
+
+/* The chart's marks (week-days.html's overlay and bars, corridor-phone.html's corridor). */
+.chart svg { display: block; width: 100%; height: auto; fill: none; }
+.c-grid { stroke: var(--line); }
+.c-tick { fill: var(--muted); font-size: 12px; text-anchor: end; }
+.z-push { fill: var(--push); fill-opacity: .08; }
+.z-slow { fill: var(--slow); fill-opacity: .08; }
+.z-steady { fill: var(--steady); fill-opacity: .16; }
+.z-edge { stroke: var(--steady); stroke-opacity: .6; }
+.z-label { font-size: 13px; }
+.z-label.slow { fill: var(--slow); }
+.z-label.steady { fill: var(--steady); }
+.z-label.push { fill: var(--push); }
+.z-label.end { text-anchor: end; }
+.c-off { fill: var(--muted); fill-opacity: .1; }
+.c-today { fill: var(--text); fill-opacity: .05; }
+.c-seg { stroke: var(--day); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.c-proj { stroke: var(--text); stroke-opacity: .6; stroke-width: 2; stroke-dasharray: 6 6; }
+.c-end { stroke: var(--text); stroke-width: 2; }
+.c-goal { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.c-now { fill: var(--day); stroke: var(--card); stroke-width: 2; }
+.d-allow { stroke: var(--outline); stroke-width: 1.5; }
+.d-allow.ahead { stroke-opacity: .6; stroke-dasharray: 3 3; }
+.d-bar { fill: var(--day); }
+.d-hatch { fill: var(--muted); }
+
+/* The table under the chart: a label column, then one column per day, aligned to the chart's axis; today lifted. */
+.tbl { display: grid; grid-template-columns: 58px repeat(7, minmax(0, 1fr)); margin-top: 6px; padding-right: 10px; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.tbl > div { padding: 6px 0; }
+.tbl .rl { text-align: left; color: var(--muted); font-size: 12px; }
+.tbl .hd { color: var(--muted); font-size: 12px; line-height: 16px; }
+.tbl .hd small { display: block; font-size: 11px; }
+.tbl .ref { color: var(--muted); }
+.tbl .val { font-weight: 600; }
+.tbl .fc { color: var(--muted); font-style: italic; font-weight: 400; }
+.tbl .gap { color: var(--day-text, var(--text)); }
+.tbl .tc { background: var(--c2); }
+.tbl .tc.lift-top { border-radius: 8px 8px 0 0; box-shadow: inset 0 3px 0 var(--day); color: var(--day-text); font-weight: 700; }
+.tbl .tc.lift-bot { border-radius: 0 0 8px 8px; }
+@media (min-width: 840px) { .tbl { font-size: 15px; } .tbl > div { padding: 7px 0; } }
+
+/* Days off: the Split (mockup v2), the NDS list row and, beside it from 840 px, the item header. */
+.split { position: relative; display: grid; flex: 1; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+.split > .item { display: none; }
+@media (min-width: 840px) { .split { grid-template-columns: 340px minmax(0, 1fr); } .split > .item { display: block; } .split > .lst { border-right: 1px solid var(--line); } }
+.lst { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); }
+.lst-head { display: grid; flex: none; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+.sum { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 13px; }
+.sum b { color: var(--text); font-weight: 600; white-space: nowrap; }
+.sum i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.sum span { flex: 1; min-width: 0; }
+.sum .ia { margin: -8px -6px -8px 0; }
+.find { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--muted); }
+.find svg { width: 20px; height: 20px; }
+.find input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font: 400 13px/18px var(--font); white-space: nowrap; }
+.chip[aria-pressed="true"] { border-color: transparent; background: var(--pick); color: var(--on-pick); }
+.chip small { color: inherit; font-size: 11px; opacity: .8; }
+.lst-rows { flex: 1; min-height: 0; padding: 6px 8px calc(12px + var(--fab-room)); }
+.gt { margin: 12px 8px 4px; color: var(--muted); font: 500 12px/16px var(--font); }
+.r { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; width: 100%; padding: 8px; border-radius: 10px; color: var(--text); }
+.r:hover { background: var(--c1); }
+.r > .tile { grid-row: span 2; }
+.r-name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-end { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.r-meta { grid-column: 2 / 4; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 8px; background: var(--c3); color: var(--text); font: 700 13px/1 var(--font); letter-spacing: .02em; }
+.tile.lg { width: 44px; height: 44px; font-size: 15px; }
+@media (min-width: 840px) { .r[aria-current="true"] { background: var(--pick); color: var(--on-pick); } .r[aria-current="true"] :is(.r-meta, .r-end) { color: inherit; opacity: .85; } }
+.item { min-width: 0; min-height: 0; background: var(--page); }
+.ih { padding: 16px 24px 0; border-bottom: 1px solid var(--line); background: var(--page); }
+.ih-top { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ih-titles { flex: 1; min-width: 0; }
+.ih-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font: 600 22px/1.2 var(--font); }
+.ih-line { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.ih-acts { display: flex; flex: none; align-items: center; gap: 4px; }
+.ih .facts { padding: 14px 0; }
+.item-body { display: grid; gap: 16px; padding: 20px 24px; }
+.item-body .card-t { margin-bottom: 8px; }
+.lbl { display: block; margin: 0 0 4px; color: var(--muted); font-size: 12px; }
+.field { max-width: 360px; height: 40px; background: var(--card); }
+.note { margin: 0; }
+.kv { display: grid; gap: 8px; margin: 0; }
+.kv div { display: flex; justify-content: space-between; gap: 12px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.filled { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 20px; border-radius: 20px; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 600; flex: none; }
+
+/* EXCEPTIONS (owner, 2026-12-21). E5: the mark of an exception: the day off's grey reduced to a strip at the top of its
+   column, the bold word "work" under the weekday, and a line in the legend with both. */
+.c-exc { fill: var(--muted); fill-opacity: .55; }
+.tbl .hd small.wk { font-weight: 700; }
+.key.exc i { height: 4px; border-radius: 0; background: var(--muted); opacity: .55; }
+.key.exc b { color: var(--muted); font: 700 11px/16px var(--font); }
+.chip[aria-pressed="true"] small { opacity: 1; }
+@media (max-width: 599px) { .mock-tag { display: none; } }
+.tbl .hd[data-go] { cursor: pointer; border-radius: 8px; }
+.tbl .hd[data-go]:hover { background: var(--c1); }
+.tbl .hd.tc[data-go]:hover { background: var(--c2); }
+/* E1: an exception's row under its rule, indented by a guide line; its tile carries the chart's strip. */
+.sub { margin: 0 0 0 26px; padding-left: 6px; border-left: 2px solid var(--line); }
+.item-body .sub { margin: 4px 0 0; padding: 0; border: 0; }
+.tile.exc { background: var(--c1); box-shadow: inset 0 4px 0 color-mix(in srgb, var(--muted) 55%, var(--c1)); font-weight: 600; }
+.fold { margin: 2px 0 2px 8px; }
+.empty { margin: 4px 0 12px; color: var(--muted); }
+.card-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+@media (max-width: 839px) {
+  .split.one > .lst { display: none; }
+  .split.one > .item { display: block; }
+  .ih { padding: 12px 12px 0; }
+  .ih-top { gap: 10px; }
+  .ih .wide-only { display: none; }
+  .item-body { padding: 12px 12px calc(12px + var(--fab-room)); }
+}
+/* The portal mockup v2's pieces (../0017-user-onboarding/project-picker-v2.html), copied: the outlined and the text
+   buttons, the row's actions (.swp: a swipe or a long press on a phone, hover from 600 px), the sheet and its options. */
+.outlined { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--outline); font-weight: 600; flex: none; }
+.outlined svg { width: 18px; height: 18px; }
+.text-btn { min-height: 36px; padding: 0 10px; border-radius: 18px; color: var(--pri); font-weight: 600; }
+.text-btn:hover { background: var(--c1); }
+.swp { position: relative; touch-action: pan-y; overflow-x: clip; }
+.swp[data-n="1"] { --acts: 76px; }
+.swp.open { --pull: var(--acts); }
+.swp > :first-child { transform: translateX(calc(-1 * var(--pull, 0px))); transition: transform 180ms cubic-bezier(.2, .8, .2, 1); }
+.swp-acts { position: absolute; top: 0; right: 0; bottom: 0; z-index: 1; display: flex; justify-content: flex-end; width: var(--pull, 0px); border-radius: 0 10px 10px 0; overflow: hidden; transition: width 180ms cubic-bezier(.2, .8, .2, 1); }
+.swp-acts button { display: grid; place-items: center; align-content: center; flex: none; gap: 2px; width: 76px; background: var(--sc); color: var(--on-sc); font-size: 12px; font-weight: 600; }
+.swp-acts svg { width: 20px; height: 20px; }
+.swp-acts button.long span { max-width: 74px; font-size: 11px; line-height: 13px; text-align: center; }
+@media (min-width: 600px) {
+  .swp { overflow-x: visible; }
+  .swp > :first-child { transform: none; transition: none; }
+  .swp-acts, .swp.open .swp-acts { top: 50%; bottom: auto; z-index: 2; gap: 4px; width: auto; padding-right: 8px; overflow: visible; opacity: 0; transform: translateY(-50%); transition: none; }
+  .swp:hover .swp-acts, .swp:focus-within .swp-acts, .swp.open .swp-acts { opacity: 1; }
+  .swp-acts button { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--muted); }
+  .swp-acts button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.scrim { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.4); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; max-height: 88vh; padding: 8px 0 16px; border-radius: 28px 28px 0 0; background: var(--card); color: var(--text); overflow-y: auto; }
+.sheet .handle { width: 32px; height: 4px; margin: 8px auto; border-radius: 2px; background: var(--outline); }
+.sheet-top { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px; }
+.sheet-top h2 { flex: 1; margin: 0 0 0 8px; font: 500 20px/28px var(--font); }
+.scope { margin: 0 16px 12px; color: var(--muted); font-size: 13px; }
+.scope b { color: var(--text); }
+.opts { display: grid; gap: 8px; margin: 0 16px 12px; }
+.opt { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.opt:hover { background: var(--c1); }
+.opt b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+.opt small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 17px; }
+.sheet .note { margin: 0 16px 8px; color: var(--muted); font-size: 12px; line-height: 17px; }
+.sheet-acts { display: flex; justify-content: flex-end; gap: 8px; padding: 4px 16px 0; }
+.form { display: grid; gap: 6px; margin: 0 16px 12px; }
+.form .lbl { margin: 6px 0 0; }
+.form .field { max-width: none; }
+.form .chips { margin-bottom: 4px; }
+.form .covers { margin: 2px 0 0; font-size: 13px; }
+.form .note { margin: 0; }
+/* A fix to nds-v3.html, seen at 1280 px: its .bnav rule comes after the 600 px rule that hides it, so the bottom
+   navigation stayed in the grid from 600 px, as a column of its own that narrowed the screen. Hidden again here. */
+@media (min-width: 600px) { .shell > .bnav { display: none; } }
+/* E7: the reason field of the day off sheet (usage.js's .field with its .hint: the hint's words and the count). */
+.hint { margin: 0; display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+.hint span:last-child { font-variant-numeric: tabular-nums; }
+.sheet > .form { margin-top: -4px; }
+@media (min-width: 600px) {
+  .sheet { left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 48px)); max-height: calc(100vh - 64px); padding: 12px 0 16px; border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+  .sheet .handle { display: none; }
+}
+
+/* CARDS (owner, 2026-12-21). C1: the header is one button; its negative margin keeps the card's own height and gives
+   the tap target 44 px. */
+.card.cx > .card-h { position: relative; gap: 4px; }
+/* The chart's card sizes its own svg (.chart svg): a header's icons keep theirs. */
+.card.cx > .card-h svg { display: block; width: 20px; height: 20px; fill: currentColor; }
+.cx-toggle { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 44px; margin: -12px -8px; padding: 0 8px; border-radius: 8px; }
+.cx-toggle:hover { background: var(--c1); }
+.cx-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-fig { flex: none; color: var(--text); font: 600 15px/20px var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cx-fig small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.cx-fig.quiet { color: var(--muted); font-size: 13px; font-weight: 400; }
+.cx-chev { display: grid; flex: none; color: var(--muted); transition: transform 150ms cubic-bezier(.2, 0, 0, 1); }
+.cx-chev svg { width: 20px; height: 20px; }
+.cx-toggle[aria-expanded="true"] .cx-chev { transform: rotate(180deg); }
+.card.folded > .card-h { margin-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .cx-chev { transition: none; } }
+/* C3: the handle, in the card's left padding, when the pointer is over the card. */
+.cx-handle { display: none; cursor: grab; touch-action: none; }
+@media (min-width: 840px) and (hover: hover) {
+  .cx-handle { display: grid; position: absolute; left: -16px; top: -4px; width: 14px; height: 28px; border-radius: 4px; opacity: 0; }
+  .card.cx > .card-h .cx-handle svg { width: 14px; height: 14px; }
+  .card.cx:hover .cx-handle, .cx-handle:focus-visible, .card.drag .cx-handle { opacity: 1; }
+}
+.card.drag { position: relative; z-index: 3; border-color: var(--pri); box-shadow: 0 8px 24px rgb(0 0 0 / 28%); }
+.card.drag .cx-handle { cursor: grabbing; }
+.card.slot, .card.slot-end { position: relative; }
+.card.slot::before, .card.slot-end::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--pri); }
+.card.slot::before { top: -8px; }
+.card.slot-end::after { bottom: -8px; }
+@media (min-width: 840px) { .card.slot::before { top: -12px; } .card.slot-end::after { bottom: -12px; } }
+/* C2: the mode. Every card is its header: the handle, the title, Move up and Move down. */
+.arranging .card.cx > .card-h { margin: 0; gap: 4px; justify-content: flex-start; }
+.arranging .card.cx .cx-handle { display: grid; position: static; width: 36px; height: 36px; margin: -8px 0 -8px -8px; opacity: 1; }
+.arranging .card.cx .cx-handle svg { width: 20px; height: 20px; }
+.arranging .card.cx .mv { margin: -8px 0; }
+.arranging .card.cx .mv:last-child { margin-right: -8px; }
+.arranging .card.cx .mv[disabled] { opacity: .38; cursor: default; }
+.arranging .card.cx .mv[disabled]:hover { background: none; color: var(--muted); }
+.arranging .fab { display: none; }
+.ptabs .tl { display: flex; gap: 4px; height: 100%; }
+.ptabs .arr { display: inline-flex; align-items: center; align-self: center; gap: 4px; flex: none; }
+.ptabs .arr svg { width: 18px; height: 18px; }
+.ptabs.abar { align-items: center; gap: 8px; }
+.abar b { font: 600 14px/20px var(--font); white-space: nowrap; }
+.filled.sm { min-height: 32px; padding: 0 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="say" class="sr" aria-live="polite"></div>
+<script>
+"use strict";
+// The mockup v2's icons (Material Symbols) and the product's mark.
+const P = {
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  cloud: "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z",
+  org: "M17 11V3H7v4H3v14h8v-4h2v4h8V11h-4zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z",
+  tree: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z",
+  group: "M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z",
+  edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+  person: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88C7.55 15.8 9.68 15 12 15s4.45.8 6.14 2.12C16.43 19.18 14.03 20 12 20z",
+  more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  refresh: "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  status: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
+  gauge: "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
+  presentation: "M10 8v8l5-4-5-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z",
+  shield: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  fullscreen: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z",
+  drag: "M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  up: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
+  down: "M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z",
+  arrange: "M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z",
+  undo: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z",
+  event: "M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z",
+  work: "M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z",
+  delete: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+};
+const LOGO = `<svg viewBox="90.1 143.3 332.9 225.3" aria-hidden="true"><g fill="currentColor"><polygon points="208.0,216.0 242.6,236.0 242.6,276.0 208.0,296.0 173.4,276.0 173.4,236.0"/><polygon points="247.6,284.7 282.3,304.7 282.3,344.7 247.6,364.7 213.0,344.7 213.0,304.7"/><polygon points="168.4,284.7 203.0,304.7 203.0,344.7 168.4,364.7 133.7,344.7 133.7,304.7"/><polygon points="128.7,216.0 163.4,236.0 163.4,276.0 128.7,296.0 94.1,276.0 94.1,236.0"/><polygon points="168.4,147.3 203.0,167.3 203.0,207.3 168.4,227.3 133.7,207.3 133.7,167.3"/><polygon points="247.6,147.3 282.3,167.3 282.3,207.3 247.6,227.3 213.0,207.3 213.0,167.3"/><polygon points="391.3,224.0 419.0,240.0 419.0,272.0 391.3,288.0 363.6,272.0 363.6,240.0"/></g><polygon points="287.3,220.0 318.5,238.0 318.5,274.0 287.3,292.0 256.1,274.0 256.1,238.0" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="8 6"/><path d="M335.3 256H355.3M345.3 246V266" stroke="currentColor" stroke-width="7"/></svg>`;
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+const q = new URLSearchParams(location.search);
+const pick = (key, values) => (values.includes(q.get(key)) ? q.get(key) : values[0]);
+const S = { view: pick("view", ["week", "days", "off"]), today: pick("today", ["within", "under", "over"]), theme: pick("theme", ["light", "dark"]), bare: q.has("bare"),
+  // Exceptions: Saturday 28 a work day or not, which day is today, the sheet open, the rule opened, a row pulled open.
+  exc: pick("exc", ["sat", "none"]), wk: pick("wk", ["nov", "dec"]), xmas: pick("xmas", ["work", "off"]), now: pick("now", ["thu", "exc"]),
+  sheet: pick("sheet", ["", "day", "exc", "hol", "xexc", "add", "work"]), pick: pick("pick", ["sat", "xmas"]),
+  item: pick("item", ["", "sa", "su", "xm"]), swipe: q.has("swipe"), arrange: q.get("arrange") === "1" };
+
+// CARDS. C4, C6: a screen's cards, in its own order, and the layout the person made of them: {order, collapsed}, kept
+// per screen in this browser (localStorage nereus.cards.<screen>, as prefs.js keeps the portal's other settings); the
+// address wins over it, for a picture. Keeping it in the account is a future issue.
+const OWN = { week: ["week", "today", "pace"], days: ["week", "today", "each"] };
+const SIZE = { week: "narrow", today: "narrow", pace: "wide", each: "wide" };
+const NAME = { week: "Week", today: "Today", pace: "Pace this week", each: "Each day against its allowance" };
+const LAYOUTS = {};
+const cardsKey = () => `nereus.cards.usage-${S.view}`;
+function layout() {
+  if (LAYOUTS[S.view]) return LAYOUTS[S.view];
+  const own = OWN[S.view], list = (value) => (Array.isArray(value) ? value.filter((id) => own.includes(id)) : []);
+  let kept = null;
+  if (q.has("order") || q.has("collapsed")) kept = { order: (q.get("order") || "").split(","), collapsed: (q.get("collapsed") || "").split(",") };
+  else try { kept = JSON.parse(localStorage.getItem(cardsKey())); } catch (_) { /* no storage, or not a layout: the screen's own */ }
+  LAYOUTS[S.view] = { order: [...new Set([...list(kept && kept.order), ...own])], collapsed: list(kept && kept.collapsed) };
+  return LAYOUTS[S.view];
+}
+function keepLayout() {
+  try { localStorage.setItem(cardsKey(), JSON.stringify(layout())); } catch (_) { /* a browser without storage keeps it for the visit */ }
+}
+// C4: the cards a card moves among: all of them on a phone, those of its own column from 840 px.
+const among = (id) => layout().order.filter((each) => innerWidth < 840 || SIZE[each] === SIZE[id]);
+// C7: the live region says what changed; the focus goes back to the control used, which the redraw replaced.
+function settle(message, focus) {
+  keepLayout();
+  address();
+  render();
+  document.getElementById("say").textContent = message;
+  const el = focus && document.querySelector(focus);
+  if (el) el.focus();
+}
+function place(id, to, focus) {
+  const lay = layout(), seq = among(id), next = seq.filter((each) => each !== id);
+  if (to < 0 || to >= seq.length || seq.indexOf(id) === to) return;
+  next.splice(to, 0, id);
+  let i = 0;
+  lay.order = lay.order.map((each) => (seq.includes(each) ? next[i++] : each));
+  settle(`${NAME[id]} moved to position ${to + 1} of ${seq.length}`, focus);
+}
+
+// The week of the screen's baselines: a Thursday, 19:10, a Tuesday off and the weekend off. Made-up figures. Today spends
+// 20 of its 26 (under, the baselines' own), 25 of them (within) or 28 (over); the week stays steady in all three, so only
+// the day's colour changes.
+// E5: with exc=sat, Saturday 28 is a work day: what Friday had alone is shared by Friday and Saturday (now=thu, both
+// ahead), or today is that Saturday (now=exc), spending 14 of its 23 (under), 22 (within) or 25 (over). A day's sheet
+// (E4) is named on the day.
+function week() {
+  if (S.wk === "dec") return weekOfChristmas();
+  const sat = S.exc === "sat";
+  if (sat && S.now === "exc") {
+    const [spent, end] = { under: [14, 95], within: [22, 99], over: [25, 100] }[S.today], now = 75 + spent;
+    return {
+      now, end, goal: 98, at: (5 + 14.33 / 24) / 7, label: "Sat 28 · exception", read: "Sat 14:16 · 4m ago",
+      days: [
+        { wd: "Mon", kind: "gone", allow: 16, spent: 18, total: 18, adjusted: 16 },
+        { wd: "Tue", kind: "gone", off: true, allow: 0, spent: 0, total: 18, adjusted: 18 },
+        { wd: "Wed", kind: "gone", allow: 21, spent: 20, total: 38, adjusted: 36 },
+        { wd: "Thu", kind: "gone", allow: 26, spent: 20, total: 58, adjusted: 54 },
+        { wd: "Fri", kind: "gone", allow: 19, spent: 17, total: 75, adjusted: 77 },
+        { wd: "Sat", kind: "today", exc: true, sheet: "exc", allow: 23, spent, total: now, adjusted: 100, eod: end },
+        { wd: "Sun", kind: "plan", off: true, allow: 0, spent: 0, total: end, adjusted: 100 },
+      ],
+    };
+  }
+  const w = weekOfThursday();
+  w.days[5].sheet = sat ? "exc" : "day";
+  if (!sat) return w;
+  const left = w.end - w.now, fri = Math.ceil(left / 2);
+  Object.assign(w.days[4], { allow: fri, spent: fri, total: w.now + fri, adjusted: 77 });
+  Object.assign(w.days[5], { off: false, exc: true, allow: left - fri, spent: left - fri });
+  return w;
+}
+// The week of 21 to 27 Dec (wk=dec): Christmas, a dated day off, on its Friday. Made-up figures. With xmas=work it is
+// a work day, ahead of a Thursday (now=thu) or today itself (now=exc); with xmas=off the week ends on the Thursday.
+function weekOfChristmas() {
+  const work = S.xmas === "work";
+  const gone = [
+    { wd: "Mon", kind: "gone", allow: 20, spent: 21, total: 21, adjusted: 20 },
+    { wd: "Tue", kind: "gone", allow: 20, spent: 19, total: 40, adjusted: 40 },
+    { wd: "Wed", kind: "gone", allow: 20, spent: 16, total: 56, adjusted: 60 },
+  ];
+  const weekend = (end) => ["Sat", "Sun"].map((wd) => ({ wd, kind: "plan", off: true, allow: 0, spent: 0, total: end, adjusted: 100 }));
+  if (work && S.now === "exc") {
+    const [spent, end] = { under: [12, 94], within: [20, 99], over: [23, 100] }[S.today], now = 77 + spent;
+    return {
+      now, end, goal: 98, at: (4 + 14.33 / 24) / 7, label: "Fri 25 · exception", read: "Fri 14:16 · 4m ago",
+      days: [...gone, { wd: "Thu", kind: "gone", allow: 21, spent: 21, total: 77, adjusted: 80 },
+        { wd: "Fri", kind: "today", exc: true, sheet: "xexc", allow: 21, spent, total: now, adjusted: 100, eod: end }, ...weekend(end)],
+    };
+  }
+  const [spent, ahead] = { under: [15, 92], within: [20, 96], over: [24, 99] }[S.today], now = 56 + spent, end = work ? ahead : now + 2;
+  const thu = { wd: "Thu", kind: "today", allow: 21, spent, total: now, adjusted: work ? 80 : 100 };
+  const fri = work ? { wd: "Fri", kind: "plan", exc: true, sheet: "xexc", allow: end - now, spent: end - now, total: end, adjusted: 100 }
+    : { wd: "Fri", kind: "plan", off: true, sheet: "hol", allow: 0, spent: 0, total: end, adjusted: 100 };
+  if (!work) thu.eod = end;
+  return { now, end, goal: 77, at: (3 + 19.17 / 24) / 7, label: "Thu 24", read: "Thu 19:06 · 4m ago", days: [...gone, thu, fri, ...weekend(end)] };
+}
+function weekOfThursday() {
+  const [spent, end] = { under: [20, 92], within: [25, 95], over: [28, 97] }[S.today], now = 38 + spent, left = end - now;
+  return {
+    now, end, goal: 64, at: (3 + 19.17 / 24) / 7, label: "Thu 26", read: "Thu 19:06 · 4m ago",
+    days: [
+      { wd: "Mon", kind: "gone", allow: 16, spent: 18, total: 18, adjusted: 16 },
+      { wd: "Tue", kind: "gone", off: true, allow: 0, spent: 0, total: 18, adjusted: 18 },
+      { wd: "Wed", kind: "gone", allow: 21, spent: 20, total: 38, adjusted: 36 },
+      { wd: "Thu", kind: "today", allow: 26, spent, total: now, adjusted: 54 },
+      { wd: "Fri", kind: "plan", allow: left, spent: left, total: end, adjusted: 100 },
+      { wd: "Sat", kind: "plan", off: true, allow: 0, spent: 0, total: end, adjusted: 100 },
+      { wd: "Sun", kind: "plan", off: true, allow: 0, spent: 0, total: end, adjusted: 100 },
+    ],
+  };
+}
+// The one rule for a day, wherever it is drawn (#3616): over from one point above its limit, with no tolerance; under
+// when more than one point below it (the screen's own threshold, usage.js's side); within between the two. A day ahead
+// has no colour yet.
+function tone(d) {
+  const gap = d.spent - d.allow;
+  return d.kind === "plan" ? "" : gap > 0 ? "over" : gap < -1 ? "under" : "within";
+}
+const signed = (g) => (g > 0 ? "+" : g < 0 ? "−" : "±") + Math.abs(g);
+
+const L = 58, R = 10, T = 8, B = 6;
+function frame(W, H, max) {
+  const x = (f) => L + f * (W - L - R), y = (v) => T + (1 - v / max) * (H - T - B);
+  const p = (pts) => pts.map(([a, b], i) => `${i ? "L" : "M"}${x(a).toFixed(1)},${y(b).toFixed(1)}`).join("");
+  return { x, y, p, col: x(1 / 7) - L };
+}
+function columns(w, f, H) {
+  return w.days.map((d, i) => (d.off || d.kind === "today"
+    ? `<rect class="${d.kind === "today" ? "c-today" : "c-off"}" x="${f.x(i / 7)}" y="${T}" width="${f.col}" height="${H - T - B}"/>` : "")
+    // E5: an exception keeps the day off's grey as a strip at the top of its column.
+    + (d.exc ? `<rect class="c-exc" x="${f.x(i / 7)}" y="${T}" width="${f.col}" height="5"/>` : "")).join("");
+}
+function ticks(f, W, values) {
+  return values.map((v) => `<line class="c-grid" x1="${L}" x2="${W - R}" y1="${f.y(v)}" y2="${f.y(v)}"/><text class="c-tick" x="${L - 8}" y="${f.y(v) + 4}">${v}</text>`).join("");
+}
+
+// Week: the corridor (flat on a day off, its zones in the pace's own palette), the curve one segment per day in the
+// day's colour, today's included.
+function corridor(w, W, H) {
+  const f = frame(W, H, 100), worked = [0];
+  w.days.forEach((d) => worked.push(worked.at(-1) + (d.off ? 0 : 1)));
+  const edge = (top) => worked.map((v, i) => [i / 7, top * v / worked.at(-1)]);
+  const up = edge(99), low = edge(70);
+  let g = `<path class="z-push" d="${f.p([...low, [1, 0], [0, 0]])}Z"/><path class="z-slow" d="${f.p([[0, 100], [1, 100], ...up.slice().reverse()])}Z"/>`;
+  g += `<path class="z-steady" d="${f.p([...up, ...low.slice().reverse()])}Z"/>` + columns(w, f, H) + ticks(f, W, [0, 25, 50, 75, 100]);
+  g += `<path class="z-edge" d="${f.p(up)}"/><path class="z-edge" d="${f.p(low)}"/>`;
+  g += `<text class="z-label slow" x="${L + 6}" y="${f.y(100) + 16}">slow</text><text class="z-label steady end" x="${W - R - 6}" y="${f.y(76)}">steady</text><text class="z-label push end" x="${W - R - 6}" y="${f.y(30)}">push</text>`;
+  const eod = w.days.map((d, i) => [(i + 1) / 7, d.eod]).filter(([, v]) => v !== undefined);
+  const ahead = [[w.at, w.now], ...eod, ...w.days.map((d, i) => [(i + 1) / 7, d.total]).filter((_, i) => w.days[i].kind === "plan")];
+  g += `<path class="c-proj" d="${f.p(ahead)}"/><circle class="c-end" cx="${f.x(1)}" cy="${f.y(w.end)}" r="4.5"/>`;
+  let from = [0, 0];
+  w.days.forEach((d, i) => {
+    if (d.kind === "plan") return;
+    const to = d.kind === "today" ? [w.at, w.now] : [(i + 1) / 7, d.total];
+    g += `<path class="c-seg ${tone(d)}" d="${f.p([from, to])}"/>`;
+    from = to;
+  });
+  const today = w.days.find((d) => d.kind === "today");
+  g += `<line class="c-goal" x1="${f.x(w.at) - 9}" x2="${f.x(w.at) + 9}" y1="${f.y(w.goal)}" y2="${f.y(w.goal)}"/>`;
+  g += `<circle class="c-now ${tone(today)}" cx="${f.x(w.at)}" cy="${f.y(w.now)}" r="5.5"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The week's pace, a segment per day">${g}</svg>`;
+}
+
+// Days: a bar per day inside its allowance; the allowance neutral, the spend in the day's colour, the days ahead hatched.
+function bars(w, W, H) {
+  const f = frame(W, H, 40), inset = Math.max(4, f.col * 0.14);
+  let g = `<defs><pattern id="hatch" width="5" height="5" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect class="d-hatch" width="2" height="5"/></pattern></defs>`;
+  g += columns(w, f, H) + ticks(f, W, [0, 10, 20, 30, 40]);
+  w.days.forEach((d, i) => {
+    if (d.off) return;
+    const a = f.x(i / 7) + inset, width = f.col - 2 * inset, plan = d.kind === "plan";
+    const bar = `x="${a + 4}" y="${f.y(d.spent)}" width="${width - 8}" height="${f.y(0) - f.y(d.spent)}" rx="2"`;
+    g += plan ? `<rect fill="url(#hatch)" ${bar}/>` : `<rect class="d-bar ${tone(d)}" ${bar}/>`;
+    g += `<rect class="d-allow ${plan ? "ahead" : ""}" x="${a}" y="${f.y(d.allow)}" width="${width}" height="${f.y(0) - f.y(d.allow)}" rx="3"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each day's spend inside its allowance">${g}</svg>`;
+}
+
+function table(w, rows) {
+  const lifted = (d, edge) => (d.kind === "today" ? ` tc ${edge} ${tone(d)}` : "");
+  // E4, E5: the header of a day with a sheet opens it (a weekly day off, a dated one, or an exception of either); an
+  // exception says "work" where a day off says "off".
+  const go = (d) => (d.sheet ? ` role="button" tabindex="0" data-go="sheet=${d.sheet}"` : "");
+  const head = w.days.map((d) => `<div class="hd${lifted(d, "lift-top")}"${go(d)}>${d.wd}${d.off ? "<small>off</small>" : d.exc ? '<small class="wk">work</small>' : ""}</div>`).join("");
+  const body = rows.map(([label, cell], r) => `<div class="rl">${label}</div>` + w.days.map((d) => {
+    const [text, cls] = cell(d);
+    return `<div class="${cls}${lifted(d, r === rows.length - 1 ? "lift-bot" : "")}">${text}</div>`;
+  }).join("")).join("");
+  return `<div class="tbl"><div></div>${head}${body}</div>`;
+}
+const plan = (d, cls) => (d.kind === "plan" ? "fc" : cls);
+// The Week table holds the week's totals: its gap is to the adjusted goal, not a day's, so it stays in the text's colour.
+const weekTable = (w) => table(w, [
+  ["Adjusted", (d) => [d.adjusted, "ref"]],
+  ["Week", (d) => [d.total, plan(d, "val")]],
+  ["Gap", (d) => [signed(d.total - d.adjusted), plan(d, "")]],
+]);
+// The Days table holds each day: its gap takes the day's colour, by the same rule as its bar.
+const daysTable = (w) => table(w, [
+  ["Allowed", (d) => [`+${d.allow}`, "ref"]],
+  ["Spent", (d) => [`+${d.spent}`, plan(d, "val")]],
+  ["Gap", (d) => [signed(d.spent - d.allow), plan(d, `gap ${tone(d)}`)]],
+]);
+
+function board(w) {
+  const today = w.days.find((d) => d.kind === "today"), state = tone(today), over = state === "over", scale = Math.max(today.spent, today.allow);
+  const days = S.view === "days", lay = layout(), arranging = S.arrange;
+  const keys = `<p class="keys"><span class="key under"><i></i>under</span><span class="key within"><i></i>within</span><span class="key over"><i></i>over</span>${days ? `<span class="key limit"><i></i>allowed</span><span class="key ahead"><i></i>ahead</span>` : ""}${w.days.some((d) => d.exc) ? `<span class="key exc"><i></i><b>work</b>a day off that is a work day, an exception</span>` : ""}</p>`;
+  // C1: a card's title, its second words (expanded only), its key figure (collapsed only), its chip and its body.
+  const CARDS = {
+    week: { title: "Week", more: " · resets Mon 00:00", fig: `<span class="cx-fig">${w.now}%</span>`, chip: `<span class="stc" data-tone="ok">Steady</span>`,
+      body: `<p class="big">${w.now}%<small>used</small></p><p class="say">Inside the corridor, heading for ${w.end}%.</p>
+        <dl class="facts"><div><dt>Forecast</dt><dd>${w.end}%</dd></div><div><dt>Read</dt><dd>${w.read}</dd></div></dl>` },
+    today: { cls: tone(today), title: `Today, ${w.label}`, fig: `<span class="cx-fig">+${today.spent} <small>of +${today.allow}</small></span>`,
+      chip: `<span class="stc"${{ over: ' data-tone="over"', within: ' data-tone="ok"', under: ' data-tone="info"' }[state]}>${{ over: "Over limit", within: "Within limit", under: "Under limit" }[state]}</span>`,
+      body: `<p class="fig">+${today.spent} <small>of +${today.allow}</small></p>
+        <div class="meter"><span data-width="${100 * today.spent / scale}"></span><i data-left="${100 * today.allow / scale}"></i></div>
+        <p class="now">at ${w.now}% now · ${over ? `${w.now - w.goal} over ${w.goal}%` : `${w.goal - w.now} left until ${w.goal}%`}</p>` },
+    pace: { cls: "chart", heading: true, title: "Pace this week", fig: `<span class="cx-fig quiet">heading for ${w.end}%</span>`, body: `${keys}<div id="plot"></div>${weekTable(w)}` },
+    each: { cls: "chart", heading: true, title: "Each day against its allowance", body: `${keys}<div id="plot"></div>${daysTable(w)}` },
+  };
+  const card = (id) => {
+    const c = CARDS[id], folded = arranging || lay.collapsed.includes(id), seq = among(id), at = seq.indexOf(id);
+    const title = `<span class="${c.heading ? "card-t" : "card-l"} cx-title">${c.title}${folded ? "" : c.more || ""}</span>`;
+    // C3, C7: the handle is a button; the arrows move the card.
+    const handle = `<button class="ia cx-handle" data-card-handle="${id}" aria-label="Move ${NAME[id]}, position ${at + 1} of ${seq.length}. Drag it, or press the Up and Down arrows" title="Drag to move">${ic("drag")}</button>`;
+    const move = (by, icon, word) => `<button class="ia mv" data-card-move="${id}:${by}" aria-label="Move ${NAME[id]} ${word}" title="Move ${word}"${at + by < 0 || at + by >= seq.length ? " disabled" : ""}>${ic(icon)}</button>`;
+    const head = arranging ? `${handle}${title}${move(-1, "up", "up")}${move(1, "down", "down")}`
+      : `${handle}<button class="cx-toggle" data-card-toggle="${id}" aria-expanded="${!folded}" aria-controls="card-${id}">${title}${folded ? c.fig || "" : ""}${c.chip || ""}<span class="cx-chev">${ic("expand")}</span></button>`;
+    return `<section class="card cx ${c.cls || ""}${folded ? " folded" : ""}" data-card="${id}"><div class="card-h">${head}</div><div id="card-${id}"${folded ? " hidden" : ""}>${c.body}</div></section>`;
+  };
+  // C4: one column in the order on a phone; from 840 px the screen's two columns, each in the order.
+  const column = (size) => lay.order.filter((id) => SIZE[id] === size).map(card).join("");
+  return innerWidth < 840 ? `<div class="board scroll">${lay.order.map(card).join("")}</div>`
+    : `<div class="board scroll"><div class="side">${column("narrow")}</div><div class="side">${column("wide")}</div></div>`;
+}
+
+// The days off that open: the weekly rules and Christmas, a dated one. E1: each holds its exceptions, the work days on
+// its dates: [tile, date, when, earlier, reason]; the reason is optional (E7). The mockup's today is Thu 26 Nov 2026,
+// or Thu 24 Dec with wk=dec.
+const REASON_MOST = 40;
+const nov = () => S.wk !== "dec";
+const RULES = {
+  sa: { tile: "Sa", name: "Saturday", every: "Every Saturday", reason: "Weekend", kind: "Weekly", fact: "Every week", sheet: "exc", pick: "sat",
+    exc: () => (S.exc !== "sat" ? [] : [["14", "Sat 14 Nov", nov() ? "2 weeks ago" : "6 weeks ago", true, "Inventory"], ["28", "Sat 28 Nov", nov() ? "this week" : "4 weeks ago", !nov(), "Release"], ["12", "Sat 12 Dec", nov() ? "in 2 weeks" : "2 weeks ago", !nov(), ""]]) },
+  su: { tile: "Su", name: "Sunday", every: "Every Sunday", reason: "Weekend", kind: "Weekly", fact: "Every week", sheet: "exc", pick: "sat", exc: () => [] },
+  xm: { tile: "25", name: "Fri 25 Dec", every: "25 Dec 2026", reason: "Christmas", kind: "Dated", fact: "A date", dated: true, sheet: "xexc", pick: "xmas",
+    exc: () => (S.xmas === "work" ? [["25", "Fri 25 Dec", nov() ? "in 4 weeks" : "this week", false, "Year-end close"]] : []) },
+};
+const count = (n) => (n ? `${n} exception${n > 1 ? "s" : ""}` : "no exceptions");
+// E1, E2: an exception's row, the NDS list row with its one action (a swipe or a long press on a phone, hover from
+// 600 px); its second line leads with its reason when it has one (E7): "Day off again" removes the exception and
+// leaves the day off under it as it is.
+function excRow(rule, [tile, date, when, , why], open) {
+  return `<div class="swp sub${open ? " open" : ""}" data-n="1"><button class="r" data-go="sheet=${rule.sheet}"><span class="tile exc">${tile}</span><span class="r-name">${date}</span><span class="r-end">Work day</span><span class="r-meta">${why ? `${why} · exception` : `Exception to ${rule.dated ? rule.reason : rule.every}`} · ${when}</span></button>
+    <div class="swp-acts" role="group" aria-label="Actions"><button class="long" title="Day off again">${ic("undo")}<span>Day off again</span></button></div></div>`;
+}
+function daysOff() {
+  const chosen = S.item || "sa", wide = innerWidth >= 840, all = Object.values(RULES).reduce((sum, rule) => sum + rule.exc().length, 0);
+  let first = true;
+  const row = ([key, rule]) => {
+    const exc = rule.exc(), near = exc.filter((each) => !each[3]), earlier = exc.length - near.length;
+    const line = `${rule.every} · ${rule.reason}${rule.dated ? (exc.length ? ` · ${count(exc.length)}` : "") : ` · ${count(exc.length)}`}`;
+    const rows = near.map((each) => { const open = S.swipe && first; first = false; return excRow(rule, each, open); }).join("");
+    return `<button class="r" data-go="item=${key}"${wide && key === chosen ? ' aria-current="true"' : ""}><span class="tile">${rule.tile}</span><span class="r-name">${rule.name}</span><span class="r-end">${rule.kind}</span><span class="r-meta">${line}</span></button>`
+      + rows + (earlier ? `<div class="sub"><button class="text-btn fold" data-go="item=${key}">${earlier} earlier</button></div>` : "");
+  };
+  const entries = Object.entries(RULES), weekly = entries.filter(([, rule]) => !rule.dated).map(row).join("");
+  const dated = `<button class="r"><span class="tile">24</span><span class="r-name">Tue 24 Nov</span><span class="r-end">Dated</span><span class="r-meta">24 Nov 2026 · Sick</span></button>` + entries.filter(([, rule]) => rule.dated).map(row).join("");
+  const off = (nov() ? S.exc === "sat" : S.xmas === "work") ? 2 : 3;
+  const list = `<div class="lst"><div class="lst-head"><div class="sum"><i></i><b>${off} days off this week</b><span>4 in all${all ? ` · ${count(all)}` : ""}</span><button class="ia" aria-label="Refresh">${ic("refresh")}</button></div>
+    <label class="find">${ic("search")}<input placeholder="Filter days off" aria-label="Filter days off"></label>
+    <div class="chips"><button class="chip" aria-pressed="true">All <small>4</small></button><button class="chip">Every week <small>2</small></button><button class="chip">Dates <small>2</small></button></div></div>
+    <div class="lst-rows scroll"><p class="gt">Every week · 2</p>${weekly}<p class="gt">Dates · 2</p>${dated}</div></div>`;
+  // E6: the day off's item header and its Exceptions card: every exception, the earlier ones too, or the empty state.
+  // A dated day off holds one exception at most.
+  const rule = RULES[chosen], exc = rule.exc(), now = exc.some((each) => each[2] === "this week");
+  const add = `<div class="card-acts"><button class="outlined" data-go="sheet=work&pick=${rule.pick}">${ic("add")}Add a work day</button></div>`;
+  const said = rule.dated ? "This day off is a work day. The day off stays: undo the exception and the date is off again."
+    : `${rule.name}s that are work days. The rule stays: each date gets its own allowance, every other ${rule.name} is off.`;
+  const cardExc = `<section class="card"><div class="card-h"><h3 class="card-t">Exceptions</h3><span class="card-l">${count(exc.length)}</span></div>
+    ${exc.length ? `<p class="note">${said}</p>${exc.map((each) => excRow(rule, each, false)).join("")}`
+    : `<p class="empty">No exceptions. ${rule.dated ? rule.name : `Every ${rule.name}`} is a day off.</p>`}
+    ${rule.dated && exc.length ? "" : add}</section>`;
+  const item = `<div class="item scroll"><header class="ih"><div class="ih-top"><span class="tile lg">${rule.tile}</span><div class="ih-titles"><h2 class="ih-title"><span>${rule.name}</span></h2><p class="ih-line">${rule.every} · ${rule.reason}</p></div>
+    <div class="ih-acts"><button class="filled">Save</button><button class="ia" aria-label="More">${ic("more")}</button><button class="ia wide-only" aria-label="Full width">${ic("fullscreen")}</button><button class="ia" aria-label="Close" data-go="item=">${ic("close")}</button></div></div>
+    <dl class="facts"><div><dt>When</dt><dd>${rule.every}</dd></div><div><dt>Reason</dt><dd>${rule.reason}</dd></div><div><dt>Kind</dt><dd>${rule.fact}</dd></div><div><dt>Exceptions</dt><dd>${exc.length || "none"}</dd></div><div><dt>This week</dt><dd>${now ? "a work day" : rule.dated && nov() ? "not this week" : "counts"}</dd></div></dl></header>
+    <div class="item-body"><section class="card"><h3 class="card-t">Change it</h3><label class="lbl" for="reason">Reason</label><div class="find field"><input id="reason" value="${rule.reason}"></div></section>
+    ${cardExc}
+    <section class="card"><h3 class="card-t">What it changes</h3><p class="note">A day off leaves the week's allowance to the work days, so the pace and the forecast do not count it. An exception counts as a work day.</p></section>
+    <section class="card"><h3 class="card-t">This week</h3><dl class="kv"><div><dt>Work days</dt><dd>${7 - off}</dd></div><div><dt>Days off</dt><dd>${off}</dd></div><div><dt>Allowance a day</dt><dd>${nov() ? "+16 to +26" : "+20 to +21"}</dd></div></dl></section></div></div>`;
+  return `<div class="split${S.item ? " one" : ""}">${list}${item}</div>`;
+}
+
+// The sheets (the portal mockup v2's sheet: at the bottom on a phone, a dialog from 600 px).
+function sheet() {
+  if (!S.sheet) return "";
+  const top = (title) => `<div class="handle"></div><div class="sheet-top"><h2>${title}</h2><button class="ia" aria-label="Close" data-go="sheet=">${ic("close")}</button></div>`;
+  const opt = (icon, title, text, go, tag) => `<button class="opt" data-go="${go}"><span class="tile">${ic(icon)}</span><span><b>${title}${tag ? `<span class="stc">${tag}</span>` : ""}</b><small>${text}</small></span></button>`;
+  const cancel = `<div class="sheet-acts"><button class="text-btn" data-go="sheet=">Cancel</button></div>`;
+  const acts = (label, go) => `<div class="sheet-acts"><button class="text-btn" data-go="sheet=">Cancel</button><button class="filled" data-go="${go}">${label}</button></div>`;
+  // E7: the day off sheet's own reason field: the same most length (REASON_MOST in usage.js), hint and count.
+  const reason = (value, label = "Reason (optional)") => `<div class="form"><label class="lbl" for="why">${label}</label><div class="find field"><input id="why" maxlength="${REASON_MOST}" value="${value}" placeholder="Release"></div>
+    <p class="hint"><span>Shown on the day and in the calendar</span><span>${value.length}/${REASON_MOST}</span></p></div>`;
+  const xmas = S.pick === "xmas";
+  // E3: the form's days off ahead, weekly and dated: [date, the dated one's reason, the pick it stands for].
+  const ahead = nov() ? [["Sun 29 Nov"], ["Sat 5 Dec", "", "sat"], ["Sun 6 Dec"], ["Sun 13 Dec"], ["Fri 25 Dec", "Christmas", "xmas"]]
+    : [["Fri 25 Dec", "Christmas", "xmas"], ["Sat 26 Dec", "", "sat"], ["Sun 27 Dec"], ["Sat 2 Jan"], ["Sun 3 Jan"]];
+  const chosen = xmas ? "Fri 25 Dec 2026" : nov() ? "Sat 5 Dec 2026" : "Sat 26 Dec 2026";
+  const body = {
+    // E4: the sheet of a weekly day off. Today: "Free which days?" > "Only 28 Nov" / "This and the next Saturdays".
+    // One date, one answer: nothing here repeats or touches the rule.
+    day: () => top("Sat 28 Nov") + `<p class="scope">A day off by the rule <b>Every Saturday · Weekend</b>. Working this Saturday makes 28 Nov a work day with its own allowance, an exception. The rule stays: every other Saturday is still off.</p>
+      ${reason("")}
+      <p class="note">A past date works too. Its use still counts; the forecast and today's goal are computed again over the work days.</p>
+      ${acts("Work this Saturday", "sheet=&exc=sat")}`,
+    // E4, E7: the sheet of an exception's day: its reason, to change, and the way back; nothing else.
+    exc: () => top("Sat 28 Nov") + `<p class="scope">A work day, an exception to the rule <b>Every Saturday · Weekend</b>.</p>
+      ${reason("Release")}
+      <div class="opts">${opt("undo", "Day off again", "Removes the exception. The rule covers 28 Nov again, like every other Saturday.", "sheet=&exc=none")}</div>
+      ${acts("Save", "sheet=")}`,
+    // E4: the sheet of a dated day off: its reason, as today, and two actions that say how they differ.
+    hol: () => top("Fri 25 Dec") + `<p class="scope">A day off on this date: <b>Christmas</b>.</p>
+      ${reason("Christmas", "Reason")}
+      <div class="opts">${opt("work", "Work this day", "25 Dec becomes a work day with its own allowance. Christmas stays in the days off, with the exception under it: undo it and the day is off again.", "sheet=work&pick=xmas", "Exception")}${opt("delete", "Delete this day off", "Removes Christmas from the days off. 25 Dec is an ordinary work day and nothing is kept.", "sheet=")}</div>
+      ${acts("Save", "sheet=")}`,
+    // E4, E7: the sheet of an exception on a dated day off: the same as a weekly one's.
+    xexc: () => top("Fri 25 Dec") + `<p class="scope">A work day, an exception to the day off <b>Christmas</b>. The day off stays.</p>
+      ${reason("Year-end close")}
+      <div class="opts">${opt("undo", "Day off again", "Removes the exception. 25 Dec is a day off again, as Christmas.", "sheet=&xmas=off")}</div>
+      ${acts("Save", "sheet=")}`,
+    // E3: the FAB's two siblings.
+    add: () => top("Add") + `<div class="opts">${opt("event", "A day off", "Any date, only once or every week.", "sheet=")}${opt("work", "A work day", "A date that is a day off, weekly or dated, and is a work day, past or future. One date: the day off stays.", "sheet=work", "Exception")}</div>${cancel}`,
+    // E3, E7: the work day's form: one date that is a day off, weekly or dated, and its optional reason.
+    work: () => top("Add a work day") + `<p class="scope">An exception: one date that is a day off, weekly or dated, and is a work day. The day off stays.</p>
+      <div class="form"><span class="lbl">Days off ahead</span>
+      <div class="chips">${ahead.map(([date, why, key]) => `<button class="chip"${key ? ` data-go="pick=${key}"` : ""} aria-pressed="${key === S.pick}">${date}${why ? ` <small>· ${why}</small>` : ""}</button>`).join("")}</div>
+      <label class="lbl" for="date">Or any other day off, past or future</label><div class="find field">${ic("event")}<input id="date" value="${chosen}"></div>
+      <p class="covers">${chosen} · exception to ${xmas ? "<b>Christmas</b> · dated day off" : "<b>Every Saturday · Weekend</b>"}</p>
+      <p class="note">Only a day off can be chosen, weekly or dated: every other day is a work day already.</p></div>
+      ${reason("")}
+      ${acts("Add work day", xmas ? "sheet=&xmas=work" : "sheet=")}`,
+  }[S.sheet]();
+  return `<div class="scrim" data-go="sheet="></div><div class="sheet" role="dialog" aria-modal="true">${body}</div>`;
+}
+
+const MENU = [["status", "Status"], ["gauge", "Usage"]];
+function shell(content) {
+  const item = ([icon, label]) => `<button class="nv-item"${label === "Usage" ? ' aria-current="page"' : ""}><span class="nv-ind">${ic(icon)}</span><span class="nv-lbl">${label}</span></button>`;
+  const nav = `<nav class="nav" aria-label="Menu"><div class="nv-head"><span class="nv-mark">${LOGO}</span><span class="nv-prod"><b>Nereus</b><small>nereus-local</small></span></div>
+    <div class="nv-group">Platform</div>${MENU.map(item).join("")}
+    <div class="nv-foot">${item(["settings", "Settings"])}<button class="nv-acct"><span class="av">AE</span><span class="nv-who"><b>Ana Example</b><span>ana@example.com</span></span></button></div></nav>`;
+  const tab = (view, label, count) => `<button class="ptab" role="tab" data-set="view" data-value="${view}" aria-selected="${S.view === view}">${label}${count ? `<span class="count">${count}</span>` : ""}</button>`;
+  return `<div class="shell pinned">${nav}
+    <header class="top"><div class="top-path"><span class="av">AE</span></div>
+    <div class="top-title"><h1 class="ttl">Usage</h1><span class="grow"></span><button class="ia big" aria-label="Search">${ic("search")}</button></div></header>
+    ${S.arrange && S.view !== "off"
+    ? `<div class="ptabs abar" role="toolbar" aria-label="Arrange cards"><b>Arrange cards</b><span class="grow"></span><button class="text-btn" data-card-act="reset">Reset layout</button><button class="filled sm" data-card-act="done">Done</button></div>`
+    : `<div class="ptabs"><div class="tl" role="tablist">${tab("week", "Week")}${tab("days", "Days")}${tab("off", "Days off", 4)}</div>${S.view !== "off" ? `<span class="grow"></span><button class="text-btn arr" data-card-act="arrange" aria-label="Arrange cards">${ic("arrange")}<span>Arrange</span></button>` : ""}</div>`}
+    <main class="body">${content}</main>
+    <footer class="sbar"><i></i><b>Live</b><span>updated 10:10 PM</span><span class="grow"></span><button>nereus-local</button><button>English</button><button data-set="theme" data-value="${S.theme === "dark" ? "light" : "dark"}">${S.theme === "dark" ? "Dark theme" : "Light theme"}</button></footer>
+    <nav class="bnav" aria-label="Menu">${MENU.map(item).join("")}</nav></div>
+    <button class="fab" aria-label="Add" title="Add a day off or a work day" data-go="sheet=add">${ic("add")}</button>`;
+}
+function strip() {
+  const seg = (key, values) => `<div class="mseg">${values.map(([value, label]) => `<button data-set="${key}" data-value="${value}" aria-pressed="${S[key] === value}">${label}</button>`).join("")}</div>`;
+  return `<div class="mock"><span class="mock-tag">Usage · cards</span><small>Mockup: a card collapses, and the cards reorder</small>
+    ${seg("wk", [["nov", "Nov"], ["dec", "Xmas"]])}${seg("now", [["thu", "Thu"], ["exc", "Exc."]])}${seg("today", [["under", "Under"], ["within", "Within"], ["over", "Over"]])}${seg("theme", [["light", "Light"], ["dark", "Dark"]])}</div>`;
+}
+
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  const w = week(), app = document.getElementById("app");
+  app.className = S.arrange && S.view !== "off" ? "arranging" : "";
+  app.innerHTML = (S.bare ? "" : strip()) + shell(S.view === "off" ? daysOff() : board(w)) + sheet();
+  // Sizes and positions through the CSSOM, as the screen does under the portal's CSP (no style attribute).
+  app.querySelectorAll("[data-width]").forEach((el) => { el.style.width = `${el.dataset.width}%`; });
+  app.querySelectorAll("[data-left]").forEach((el) => { el.style.left = `${el.dataset.left}%`; });
+  const plot = document.getElementById("plot");
+  if (plot && plot.clientWidth) {
+    const W = Math.round(plot.clientWidth), H = W > 520 ? 260 : 210;
+    plot.innerHTML = S.view === "days" ? bars(w, W, H) : corridor(w, W, H);
+  }
+}
+document.addEventListener("click", (event) => {
+  const el = event.target.closest("[data-set], [data-go]");
+  if (!el) return;
+  // data-go sets several choices at once, written as an address: "sheet=&exc=sat".
+  if (el.dataset.go !== undefined) new URLSearchParams(el.dataset.go).forEach((value, key) => { S[key] = value; });
+  else S[el.dataset.set] = el.dataset.value;
+  S.swipe = false;
+  if (S.view === "off") S.arrange = false;
+  address();
+  render();
+});
+// The address follows the screen, the cards' layout included.
+function address() {
+  const next = new URLSearchParams({ view: S.view, today: S.today, theme: S.theme, exc: S.exc, wk: S.wk, xmas: S.xmas, now: S.now });
+  if (S.sheet === "work") next.set("pick", S.pick);
+  if (S.sheet) next.set("sheet", S.sheet);
+  if (S.item) next.set("item", S.item);
+  if (S.view !== "off") {
+    const lay = layout();
+    if (S.arrange) next.set("arrange", "1");
+    if (lay.order.join() !== OWN[S.view].join()) next.set("order", lay.order.join());
+    if (lay.collapsed.length) next.set("collapsed", lay.collapsed.join());
+  }
+  try { history.replaceState(null, "", `?${next}${S.bare ? "&bare" : ""}`); } catch (_) { /* a viewer's srcdoc iframe refuses it; the screen still follows */ }
+}
+// CARDS: a header collapses its card (C1); Arrange, Done and Reset layout (C2, C5); Move up and Move down (C2).
+document.addEventListener("click", (event) => {
+  const el = event.target.closest("[data-card-toggle], [data-card-move], [data-card-act]");
+  if (!el || el.disabled) return;
+  const lay = layout();
+  if (el.dataset.cardToggle) {
+    const id = el.dataset.cardToggle, folded = lay.collapsed.includes(id);
+    lay.collapsed = folded ? lay.collapsed.filter((each) => each !== id) : [...lay.collapsed, id];
+    settle(`${NAME[id]} ${folded ? "expanded" : "collapsed"}`, `[data-card-toggle="${id}"]`);
+  } else if (el.dataset.cardMove) {
+    const [id, by] = el.dataset.cardMove.split(":"), to = among(id).indexOf(id) + Number(by), last = to === 0 || to === among(id).length - 1;
+    // At an end the button used is disabled after the move: the focus goes to the card's handle.
+    place(id, to, last ? `[data-card-handle="${id}"]` : `[data-card-move="${id}:${by}"]`);
+  } else if (el.dataset.cardAct === "reset") {
+    lay.order = [...OWN[S.view]];
+    lay.collapsed = [];
+    settle("Layout reset: the screen's own order, every card expanded", '[data-card-act="reset"]');
+  } else {
+    S.arrange = el.dataset.cardAct === "arrange";
+    settle(S.arrange ? "Arranging cards" : "Done arranging", S.arrange ? '[data-card-act="done"]' : '[data-card-act="arrange"]');
+  }
+});
+// C7: with the focus on a handle, the arrows move its card.
+document.addEventListener("keydown", (event) => {
+  const el = event.target.closest("[data-card-handle]"), by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+  if (!el || !by) return;
+  event.preventDefault();
+  const id = el.dataset.cardHandle;
+  place(id, among(id).indexOf(id) + by, `[data-card-handle="${id}"]`);
+});
+// C2, C3: the handle drags its card among the cards of its column; a line shows where it lands.
+let drag = null;
+document.addEventListener("pointerdown", (event) => {
+  const el = event.target.closest("[data-card-handle]");
+  if (!el) return;
+  drag = { id: el.dataset.cardHandle, card: el.closest(".card"), from: event.clientY, to: -1 };
+  el.setPointerCapture(event.pointerId);
+});
+document.addEventListener("pointermove", (event) => {
+  if (!drag || Math.abs(event.clientY - drag.from) < 4 && drag.to < 0) return;
+  const others = [...drag.card.parentElement.children].filter((each) => each !== drag.card);
+  drag.card.classList.add("drag");
+  drag.card.style.transform = `translateY(${event.clientY - drag.from}px)`;
+  // The card lands before the first card whose middle its leading edge has not passed: its top going up, its bottom down.
+  const box = drag.card.getBoundingClientRect(), edge = event.clientY < drag.from ? box.top : box.bottom;
+  drag.to = others.filter((each) => { const b = each.getBoundingClientRect(); return b.top + b.height / 2 < edge; }).length;
+  others.forEach((each, i) => { each.classList.toggle("slot", i === drag.to); each.classList.toggle("slot-end", drag.to === others.length && i === others.length - 1); });
+});
+const drop = () => {
+  if (!drag) return;
+  const { id, to } = drag, at = among(id).indexOf(id);
+  drag = null;
+  if (to < 0 || to === at) render(); else place(id, to, `[data-card-handle="${id}"]`);
+};
+document.addEventListener("pointerup", drop);
+document.addEventListener("pointercancel", drop);
+addEventListener("resize", render);addEventListener("resize", render);
+render();
+</script>
+</body>
+</html>

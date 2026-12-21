@@ -8112,6 +8112,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#work-day-exceptions-3630" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Work-day exceptions (#3630)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cards-that-collapse-and-reorder-3631" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cards that collapse and reorder (#3631)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8246,6 +8268,23 @@
 <li><strong>The shell is today's:</strong> the top bar and the bottom navigation on a phone, the menu and the status bar on a desktop; the mockup v2's drawer is out of scope.</li>
 </ul>
 <p>The address chooses the state: <code>?view=week|days|off&amp;today=under|within|over&amp;theme=light|dark</code>, with <code>&amp;bare</code> to hide the mockup's strip.</p>
+<p>The mockup's buttons work inside a viewer's <code>srcdoc</code> frame too (2026-12-21): the address is written in a <code>try</code>, which such a frame refuses, so the screen still follows the choice.</p>
+<h2 id="work-day-exceptions-3630">Work-day exceptions (#3630)<a class="headerlink" href="#work-day-exceptions-3630" title="Permanent link">&para;</a></h2>
+<p><code>exceptions.html</code>, built from <code>nds-v3.html</code>, draws a work day on a day off, approved by the owner on 2026-12-21 after four rounds; its header comment lists every change (E1 to E8) and its address states.</p>
+<ul>
+<li><strong>One date, never repeated:</strong> an exception is a work day on one date, past or future, with an optional reason (the day off's own field); changing the weekly rule itself stays on the rule, in the Days off tab.</li>
+<li><strong>Over any day off:</strong> a weekly one (a Saturday) or a dated one (Christmas): the day off stays, and "Day off again" undoes the exception.</li>
+<li><strong>Drawn as a worked day:</strong> its allowance and the day's three colours, with the day off's grey reduced to a strip at the top of its column and the word "work" under the weekday.</li>
+<li><strong>The list:</strong> each day off lists its exceptions under it, this week's and later ones, the earlier folded into "N earlier"; "Add a work day" offers weekly and dated days off.</li>
+<li><strong>The model:</strong> a dated work day <code>{date, reason}</code> that wins over any day off, in place of the work week's <code>worked</code> dates; #3630 decides where it lives.</li>
+</ul>
+<h2 id="cards-that-collapse-and-reorder-3631">Cards that collapse and reorder (#3631)<a class="headerlink" href="#cards-that-collapse-and-reorder-3631" title="Permanent link">&para;</a></h2>
+<p><code>cards.html</code>, built from <code>exceptions.html</code>, draws the NDS card's two abilities on Usage, approved by the owner on 2026-12-21; its header comment lists the changes (C1 to C7).</p>
+<ul>
+<li><strong>Collapse:</strong> the card's header is one button; collapsed, it keeps the title, the key figure and the state chip.</li>
+<li><strong>Arrange:</strong> "Arrange", on the tabs' line, shows every card as its header with a handle, Move up and Move down, and "Reset layout"; the handle drags as a shortcut, and on a desktop a card moves within its column.</li>
+<li><strong>Kept in the browser:</strong> per screen tab, as the portal's other settings; keeping it in the account is #3632.</li>
+</ul>
 
 
 

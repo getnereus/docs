@@ -543,7 +543,7 @@ document.addEventListener("click", (event) => {
   if (!el) return;
   S[el.dataset.set] = el.dataset.value;
   const next = new URLSearchParams({ view: S.view, today: S.today, theme: S.theme });
-  history.replaceState(null, "", `?${next}${S.bare ? "&bare" : ""}`);
+  try { history.replaceState(null, "", `?${next}${S.bare ? "&bare" : ""}`); } catch (_) { /* a viewer's srcdoc iframe refuses it; the screen still follows */ }
   render();
 });
 addEventListener("resize", render);
