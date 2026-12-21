@@ -5,7 +5,7 @@ Every command of the storage Reef: a bucket per Bucket, owned by a node of the t
 ## Commands
 
 - [`nereus reef apply storage`](../../specs/cli/reefs/storage.html#reef-apply) The storage Reef: one kind, Bucket
-- [`nereus nereid apply seaweedfs`](../../specs/cli/reefs/storage.html#nereid-apply) [planned #3600] The seaweedfs Nereid makes the Reef's default Mandate
+- [`nereus nereid apply seaweedfs`](../../specs/cli/reefs/storage.html#nereid-apply) The seaweedfs Nereid makes the Reef's default Mandate
 - [`nereus storage bucket create nereus-backups`](../../specs/cli/reefs/storage.html#create) A Bucket names its owner, and create waits for Ready
 - [`nereus storage bucket get nereus-backups`](../../specs/cli/reefs/storage.html#get) Ready, with its credentials in a Secret
 - [`nereus storage bucket apply`](../../specs/cli/reefs/storage.html#apply) Apply takes a file: created, configured or unchanged
@@ -32,7 +32,7 @@ Next steps:
 
 ### nereid-apply
 
-SeaweedFS's S3 gateway; the reference Nereid stands in for it in make test-contract.
+SeaweedFS's S3 gateway, opt-in; the reference Nereid stands in for it in make test-contract.
 
 ```bash
 nereus nereid apply seaweedfs \
@@ -41,7 +41,7 @@ nereus nereid apply seaweedfs \
 
 ``` { .text .output title="output" }
 ✓ core/nereids/seaweedfs created, Ready: see 'nereus storage --help'
-  core/mandates/storage-seaweedfs created (reef: storage, nereid: seaweedfs, default)
+  core/mandates/seaweedfs created (reef: storage, nereid: seaweedfs, default)
 
 Next steps:
 
@@ -58,7 +58,7 @@ nereus storage bucket create nereus-backups \
 ```
 
 ``` { .text .output title="output" }
-✓ storage/buckets/nereus-backups created, Ready (mandate: storage-seaweedfs, nereid: seaweedfs)
+✓ storage/buckets/nereus-backups created, Ready (mandate: seaweedfs, nereid: seaweedfs)
 
 Next steps:
 
@@ -101,6 +101,6 @@ nereus storage bucket delete nereus-backups \
 ```
 
 ``` { .text .output title="output" }
-storage/buckets/nereus-backups would be deleted, with its objects and its binding Secret.
+storage/buckets/nereus-backups would be deleted, with its binding Secret; a bucket that holds objects waits until it is emptied.
 Nothing changed (--dry-run).
 ```

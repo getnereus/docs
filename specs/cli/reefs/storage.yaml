@@ -62,30 +62,29 @@ slides:
   - name: nereid-apply
     act: setup
     topic: "nereid apply"
-    status: planned
-    issue: 3600
+    status: built
     message: "The seaweedfs Nereid makes the Reef's default Mandate"
     accent: "default Mandate"
     terminal:
       steps:
-        - comment: "SeaweedFS's S3 gateway; the reference Nereid stands in for it in make test-contract"
+        - comment: "SeaweedFS's S3 gateway, opt-in; the reference Nereid stands in for it in make test-contract"
           run: "nereus nereid apply seaweedfs"
           options: ["--reef storage"]
           output: |-
             ✓ core/nereids/seaweedfs created, Ready: see 'nereus storage --help'
-              core/mandates/storage-seaweedfs created (reef: storage, nereid: seaweedfs, default)
+              core/mandates/seaweedfs created (reef: storage, nereid: seaweedfs, default)
 
             Next steps:
 
               nereus storage bucket create <name> --owner project/<name>
     notes: |-
-      **`reference-storage` answers the Reef with no Tool today:** a Bucket is Ready with an example.com endpoint and placeholder credentials, so the CLI, the API and MCP work end to end.
+      **SeaweedFS, released through the release Reef:** each Bucket becomes a SeaweedFS bucket with a user whose one key reaches it alone, in its binding Secret. `reference-storage` answers the Reef in the profile `reference`, with an example.com endpoint and placeholder credentials.
     pt:
       topic: "nereid apply"
       message: "A Nereid seaweedfs cria o Mandate default do Reef"
       accent: "Mandate default"
       notes: |-
-        **O `reference-storage` atende o Reef sem Tool hoje:** um Bucket fica Ready com um endpoint em example.com e credenciais de mentira, então o CLI, a API e o MCP funcionam de ponta a ponta.
+        **SeaweedFS, entregue pelo Reef release:** cada Bucket vira um bucket do SeaweedFS com um usuário cuja única chave alcança só ele, no seu binding Secret. O `reference-storage` atende o Reef no profile `reference`, com um endpoint em example.com e credenciais de mentira.
 
   - name: create
     act: use
@@ -99,7 +98,7 @@ slides:
           run: "nereus storage bucket create nereus-backups"
           options: ["--owner project/nereids"]
           output: |-
-            ✓ storage/buckets/nereus-backups created, Ready (mandate: storage-seaweedfs, nereid: seaweedfs)
+            ✓ storage/buckets/nereus-backups created, Ready (mandate: seaweedfs, nereid: seaweedfs)
 
             Next steps:
 
@@ -176,7 +175,7 @@ slides:
         - run: "nereus storage bucket delete nereus-backups"
           options: ["--dry-run"]
           output: |-
-            storage/buckets/nereus-backups would be deleted, with its objects and its binding Secret.
+            storage/buckets/nereus-backups would be deleted, with its binding Secret; a bucket that holds objects waits until it is emptied.
             Nothing changed (--dry-run).
         - run: "nereus storage bucket delete nereus-backups"
           output: |-
@@ -186,10 +185,10 @@ slides:
 
               nereus storage bucket list
     notes: |-
-      **The objects go with it**, and delete waits for the Nereid's finalizer; `--wait=false` returns while it is Terminating.
+      **A bucket is never emptied:** while it holds objects, the delete waits and the Bucket says `BucketNotEmpty`; empty it with its own credential, then the Nereid removes the Secret, the credential and the bucket. Delete waits for the Nereid's finalizer; `--wait=false` returns while it is Terminating.
     pt:
       topic: "bucket delete"
       message: "O delete remove o bucket e o seu Secret"
       accent: "e o seu Secret"
       notes: |-
-        **Os objetos vão junto**, e o delete espera o finalizer da Nereid; o `--wait=false` volta enquanto está Terminating.
+        **Um bucket nunca é esvaziado:** enquanto guarda objetos, o delete espera e o Bucket diz `BucketNotEmpty`; esvazie-o com a própria credencial, e a Nereid remove o Secret, a credencial e o bucket. O delete espera o finalizer da Nereid; o `--wait=false` volta enquanto está Terminating.

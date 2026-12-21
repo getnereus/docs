@@ -54,7 +54,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | environment | An Environment per agent, with an expiry; the kept cluster `nereus`. [ADR 0026](../adr/0026-environment-reef.md) | [built] |
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](../adr/0016-catalog-reef.md) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](../adr/0017-resource-reefs.md) | [built] |
-| storage | An S3 Bucket and its binding Secret, with the reference Nereid only; seaweedfs next. [#3600](https://github.com/getnereus/nereus/issues/3600) | [built] |
+| storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), or the reference Nereid's placeholder. [#3600](https://github.com/getnereus/nereus/issues/3600) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](../adr/0019-messaging-reef.md) | [built] |
 | registry | Registry, Repository, publish and purge, with the `zot` Nereid. [ADR 0021](../adr/0021-registry-reef.md) | [built] |
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](../specs/0009-build-security.md) | [built] |

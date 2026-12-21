@@ -8301,7 +8301,7 @@
 <ul>
 <li><a href="../../../specs/cli/reefs/storage.html#reef-apply"><code>nereus reef apply storage</code></a><br>
   The storage Reef: one kind, Bucket</li>
-<li><a href="../../../specs/cli/reefs/storage.html#nereid-apply"><code>nereus nereid apply seaweedfs</code></a> <span class="chip planned">planned #3600</span><br>
+<li><a href="../../../specs/cli/reefs/storage.html#nereid-apply"><code>nereus nereid apply seaweedfs</code></a><br>
   The seaweedfs Nereid makes the Reef's default Mandate</li>
 <li><a href="../../../specs/cli/reefs/storage.html#create"><code>nereus storage bucket create nereus-backups</code></a><br>
   A Bucket names its owner, and create waits for Ready</li>
@@ -8325,12 +8325,12 @@ Next steps:
   nereus nereid apply &lt;nereid&gt; --reef storage
 </code></pre></div>
 <h3 id="nereid-apply">nereid-apply<a class="headerlink" href="#nereid-apply" title="Permanent link">&para;</a></h3>
-<p>SeaweedFS's S3 gateway; the reference Nereid stands in for it in make test-contract.</p>
+<p>SeaweedFS's S3 gateway, opt-in; the reference Nereid stands in for it in make test-contract.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>seaweedfs<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>storage
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/nereids/seaweedfs created, Ready: see 'nereus storage --help'
-  core/mandates/storage-seaweedfs created (reef: storage, nereid: seaweedfs, default)
+  core/mandates/seaweedfs created (reef: storage, nereid: seaweedfs, default)
 
 Next steps:
 
@@ -8341,7 +8341,7 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>create<span class="w"> </span>nereus-backups<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--owner<span class="w"> </span>project/nereids
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ storage/buckets/nereus-backups created, Ready (mandate: storage-seaweedfs, nereid: seaweedfs)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ storage/buckets/nereus-backups created, Ready (mandate: seaweedfs, nereid: seaweedfs)
 
 Next steps:
 
@@ -8369,7 +8369,7 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>delete<span class="w"> </span>nereus-backups<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--dry-run
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>storage/buckets/nereus-backups would be deleted, with its objects and its binding Secret.
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>storage/buckets/nereus-backups would be deleted, with its binding Secret; a bucket that holds objects waits until it is emptied.
 Nothing changed (--dry-run).
 </code></pre></div>
 
