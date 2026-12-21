@@ -129,3 +129,5 @@ The docs site publishes this folder under `/nds/` (`scripts/docs/nds`, run after
 ```bash
 make docs-build
 ```
+
+`/nds/` itself is an index of every entry, grouped by kind, each with its version, maturity and approval: `scripts/docs/nds` generates it from the `entry.yaml` files at every build (#3669), so a new entry shows up there without an edit. The docs site's Reference links to it.
