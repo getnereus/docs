@@ -36,6 +36,7 @@ import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, linkOf, messageOf,
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, swipeList, swipeRow } from "./listrow.js";
 import { stateChip } from "./state.js";
+import { itemHeader } from "./item-header.js";
 import { ADMINISTRATORS, PROJECTS, READ_FOR, TEAMS, canIRequest, lettersOf, organizationsOf, pathOf, readRequest, refId, request, teamHashOf, treeOf } from "./organizations.js";
 
 export { CAN_I, INVITATIONS, TEAMS };
@@ -59,6 +60,8 @@ const TEXTS = {
     widen: "Use the whole width",
     narrow: "Show the list again",
     close: "Close",
+    // The list a chosen item's close returns to, by tab, as its link says on one pane (#3514).
+    returns: { teams: "All Teams", members: "All Members", invitations: "All Invitations", access: "All Access" },
     back: "Back",
     tabTeams: "Teams",
     tabMembers: "Members",
@@ -209,6 +212,7 @@ const TEXTS = {
     widen: "Usar a largura toda",
     narrow: "Mostrar a lista de novo",
     close: "Fechar",
+    returns: { teams: "Todos os Times", members: "Todos os Membros", invitations: "Todos os Convites", access: "Todo o Acesso" },
     back: "Voltar",
     tabTeams: "Times",
     tabMembers: "Membros",
@@ -951,36 +955,12 @@ export function teamsScreen(deps) {
   const nothingTitle = h("h2");
   const nothingLine = h("p");
   nothing.append(nothingIcon, nothingTitle, nothingLine);
-  const itemHead = h("header", "nk-item-head");
-  itemHead.id = "teams-head";
-  const top = h("div", "nk-item-top");
-  const tile = h("span", "nk-item-tile");
-  tile.setAttribute("aria-hidden", "true");
-  const titles = h("div", "nk-item-titles");
-  const title = h("h2", "nk-item-title");
-  const itemName = h("span");
-  itemName.id = "teams-name";
-  const itemTags = h("span", "teams-tags");
-  title.append(itemName, itemTags);
-  const line = h("p", "nk-item-line");
-  line.id = "teams-item-line";
-  titles.append(title, line);
-  const actions = h("div", "nk-item-actions");
-  const ownActions = h("span", "teams-actions");
-  const widen = iconButton(null, "fullscreen");
-  widen.classList.add("nk-item-widen");
-  widen.setAttribute("data-split-widen", "");
-  widen.append(deps.icon("fullscreen-exit"));
-  const close = iconButton("teams-close", "close");
-  close.setAttribute("data-split-close", "");
-  // The widen and close buttons, which an invitation's command glyph joins (#3531): they wrap together.
-  const actionsEnd = h("span", "teams-actions-end");
-  actionsEnd.append(widen, close);
-  actions.append(ownActions, actionsEnd);
-  top.append(tile, titles, actions);
-  const facts = h("dl", "nk-facts");
-  facts.id = "teams-facts";
-  itemHead.append(top, facts);
+  // The NDS's item header (#3514).
+  const header = itemHeader(doc, {
+    icon: deps.icon, tags: "teams-tags", own: "teams-actions",
+    ids: { head: "teams-head", name: "teams-name", line: "teams-item-line", facts: "teams-facts", back: "teams-back", close: "teams-close" },
+  });
+  const { head: itemHead, tile, name: itemName, tags: itemTags, line, facts } = header;
   // The NDS's list row (#3406): the facts fold on one pane, the rows swipe to their actions.
   const fold = factsFold(doc, facts);
   const body = h("div", "nk-item-body");
@@ -1909,7 +1889,6 @@ export function teamsScreen(deps) {
     const open = filled(words.open, "open");
     open.dataset.team = team.id;
     open.title = words.openTitle(team.name);
-    ownActions.replaceChildren(open, ...(mayEdit(team) ? [outlined(words.edit, "edit")] : []));
     // data-can-edit: whether can-i answered about editing this team (yes or no; "" while asked).
     const edits = state.data.edits.get(`${team.owner.kind}/${team.owner.id}`);
     one.dataset.canEdit = edits === true ? "yes" : edits === false ? "no" : "";
@@ -1928,7 +1907,7 @@ export function teamsScreen(deps) {
       admin.append(deps.icon("shield"), h("span", "", `${words.adminLine(orgName())} `), h("span", "teams-admin-access", words.adminAccess));
       parts.push(admin);
     }
-    ownActions.append(kit.commandButton(doc, commandOf("team", { team: team.id }), { compact: true, words: words.cli }));
+    header.act({ primary: [open], secondary: mayEdit(team) ? [outlined(words.edit, "edit")] : [], command: kit.commandButton(doc, commandOf("team", { team: team.id }), { compact: true, words: words.cli }) });
     main.replaceChildren(...parts);
   }
 
@@ -1939,7 +1918,7 @@ export function teamsScreen(deps) {
     itemTags.replaceChildren();
     line.textContent = person.user === user ? words.you : words.teamCount(person.teams.length);
     const can = !state.route.team && addable().length > 0;
-    ownActions.replaceChildren(...(can ? [outlined(words.add, "add-person")] : []));
+    header.act({ secondary: can ? [outlined(words.add, "add-person")] : [] });
     const leading = person.teams.filter((entry) => entry.member.lead).map((entry) => entry.team.name);
     facts.replaceChildren(fact(words.personTeams, String(person.teams.length)), fact(words.leads, leading.length ? leading.join(", ") : words.noneWord));
     const listed = h("ul", "nk-list");
@@ -2048,8 +2027,7 @@ export function teamsScreen(deps) {
       button.disabled = busy;
       kit.isBusy(`invitation-${button.dataset.role}:${invitation.name}`, button);
     }
-    ownActions.replaceChildren(...buttons);
-    actionsEnd.prepend(kit.commandButton(doc, commandOf("invitation", { invitation: invitation.name }), { compact: true, words: words.cli }));
+    header.act({ secondary: buttons, command: kit.commandButton(doc, commandOf("invitation", { invitation: invitation.name }), { compact: true, words: words.cli }) });
     facts.replaceChildren(
       ...(invitation.email ? [fact(words.email, invitation.email), fact(words.invitationWord, invitation.name)] : []),
       fact(words.teamWord, state.route.team ? team.name : linkButton(team.name, { team: team.id })),
@@ -2069,7 +2047,7 @@ export function teamsScreen(deps) {
     itemName.textContent = binding.role;
     itemTags.replaceChildren();
     line.textContent = `${words.at(where)} · ${words.binding(binding.name)}`;
-    ownActions.replaceChildren(kit.commandButton(doc, commandOf("binding", { name: binding.name }), { compact: true, words: words.cli }));
+    header.act({ command: kit.commandButton(doc, commandOf("binding", { name: binding.name }), { compact: true, words: words.cli }) });
     facts.replaceChildren(
       fact(words.teamWord, state.route.team ? team.name : linkButton(team.name, { team: team.id })),
       fact(words.node, where),
@@ -2084,8 +2062,8 @@ export function teamsScreen(deps) {
   function drawItem(words) {
     list.setAttribute("aria-label", words.list);
     one.setAttribute("aria-label", words.item);
-    close.setAttribute("aria-label", words.close);
     const tab = state.route.tab;
+    header.say({ close: words.close, back: words.returns[tab] });
     nothing.hidden = Boolean(pick);
     itemHead.hidden = !pick;
     body.hidden = !pick;
@@ -2096,8 +2074,6 @@ export function teamsScreen(deps) {
       return;
     }
     const notice = state.notice ? [noticeOf(state.notice)] : [];
-    actionsEnd.querySelector(".nk-cli-button")?.remove();
-    actionsEnd.toggleAttribute("data-invitation", Boolean(pick.invitation));
     if (pick.team) {
       teamItem(pick.team, words);
     } else if (pick.person) {

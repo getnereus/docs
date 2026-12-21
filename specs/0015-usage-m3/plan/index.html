@@ -8101,6 +8101,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-mockup-on-the-nds-3616" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The mockup on the NDS (#3616)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8223,6 +8234,18 @@
 <li>[ ] <strong>Step 1:</strong> <code>scripts/checks/which</code> on the Nereus worktree; run what it prints (expected <code>make checks</code> and <code>make scene-presentations</code>), each to a log named <code>etana-&lt;check&gt;.log</code>, its <code>tail -f</code> shown; <code>[ask]</code> the peers before a scene's cluster, <code>[release]</code> after.</li>
 <li>[ ] <strong>Step 2:</strong> PR with the spec, the plan and what ran; <code>gh pr merge --rebase --delete-branch</code> once green; the docs publish's log line read; <code>scripts/worktree/remove</code>.</li>
 </ul>
+<h2 id="the-mockup-on-the-nds-3616">The mockup on the NDS (#3616)<a class="headerlink" href="#the-mockup-on-the-nds-3616" title="Permanent link">&para;</a></h2>
+<p><code>nds-v3.html</code> redraws the screen on the Nereus Design System for the owner's review, before <code>usage.js</code> and <code>usage.css</code> follow it; it is built from <code>week-days.html</code>, the corridor mockups and the portal mockup v2 (<code>../0017-user-onboarding/project-picker-v2.html</code>), and its header comment lists every change with its reason. Decided by the owner on 2026-12-20, after the first review:</p>
+<ul>
+<li><strong>One rule for a day, wherever it is drawn, in three colours:</strong> blue while the day's spend is under its limit (its allowance), green within it, red over it, today included; the Days view's bars, the Week view's curve, a day's gap, today's card and today's lifted column all read it. Today is no longer the plain ink and keeps its lifted column.</li>
+<li><strong>The thresholds:</strong> with <code>gap</code> the day's spend minus its allowance, in whole points, a day is over when <code>gap &gt; 0</code> (no tolerance: red from one point over, where the screen allows one point today), under when <code>gap &lt; -1</code> (the screen's own threshold, <code>side</code> in <code>usage.js</code>, kept) and within for <code>gap</code> of <code>-1</code> or <code>0</code>.</li>
+<li><strong>A day's colours are theme tokens:</strong> blue is <code>--nereus-info</code>, a token this mockup proposes (<code>#00639b</code> light, <code>#5ec4ff</code> dark, the screen's own blue; the implementation adds it to <code>themes/light.css</code> and <code>themes/dark.css</code>, outside the block <code>m3-tokens</code> writes), green <code>--nereus-success</code> with its word in <code>--nereus-success-text</code>, red <code>--nereus-over</code>, a second token this mockup proposes the same way (<code>#b3261e</code> light, <code>#ff8a80</code> dark, the screen's own red: a limit passed is not an error, and <code>--nereus-error</code> in the dark theme is too pale for a bar). Every word is 4.5:1 or more on the card, on today's lifted column and on the state chip's tint, in both themes; the lowest is 4.85:1, the green word on its chip in the light theme.</li>
+<li><strong>The pace's palette is unchanged:</strong> the corridor's zones (slow, steady, push) and their names keep <code>usage.css</code>'s own colours, shared with the status bar.</li>
+<li><strong>The limit is neutral:</strong> a day's allowance and today's goal take the outline's and the text's colour, so the three colours only say how a day went; the Week table's gap, a total and not a day, stays in the text's colour.</li>
+<li><strong>The NDS pieces:</strong> the pace word (Push quiet, Steady ok, Slow an error) and today's state (Under limit info, a tone this mockup proposes for the chip, Within limit ok, Over limit in an over tone, the error tone's own recipe drawn in <code>--nereus-over</code>) are state chips, the cards take the 12 px radius, Days off draws the list row and the item header.</li>
+<li><strong>The shell is today's:</strong> the top bar and the bottom navigation on a phone, the menu and the status bar on a desktop; the mockup v2's drawer is out of scope.</li>
+</ul>
+<p>The address chooses the state: <code>?view=week|days|off&amp;today=under|within|over&amp;theme=light|dark</code>, with <code>&amp;bare</code> to hide the mockup's strip.</p>
 
 
 

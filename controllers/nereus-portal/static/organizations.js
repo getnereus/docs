@@ -30,6 +30,7 @@ import { ACT_FOR, CHECK_FOR, CAN_I, ORGANIZATIONS, asked, messageOf, nameRule } 
 import { envRowOf, itemsOf, textOf as itemTextOf } from "./projects.js";
 import { leadOf, membersOf, nodePathOf, pickOf, scopeOf, teamRequest } from "./teams.js";
 import { SORT_DEFAULT as LIST_SORT, nextSort, sortMenu, sortOf as keptSort } from "./listview.js";
+import { itemHeader } from "./item-header.js";
 
 export { ACT_FOR, CHECK_FOR, CAN_I, ORGANIZATIONS };
 export const ME = "/v1/me";
@@ -52,6 +53,8 @@ const TEXTS = {
     widen: "Use the whole width",
     narrow: "Show the list again",
     close: "Close",
+    // The list a chosen item's close returns to, by tab, as its link says on one pane (#3514).
+    returns: { organizations: "All Organizations", projects: "All Projects", teams: "All Teams", environments: "All Environments", admins: "All Administrators" },
     back: "Back",
     refresh: "Read again",
     tabOrganizations: "Organizations",
@@ -151,6 +154,7 @@ const TEXTS = {
     widen: "Usar a largura toda",
     narrow: "Mostrar a lista de novo",
     close: "Fechar",
+    returns: { organizations: "Todas as Organizações", projects: "Todos os Projetos", teams: "Todos os Times", environments: "Todos os Environments", admins: "Todos os Administradores" },
     back: "Voltar",
     refresh: "Ler de novo",
     tabOrganizations: "Organizações",
@@ -795,35 +799,16 @@ export function organizationsScreen(deps) {
   const nothingTitle = h("h2");
   const nothingLine = h("p");
   nothing.append(nothingIcon, nothingTitle, nothingLine);
-  const itemHead = h("header", "nk-item-head");
-  itemHead.id = "org-head";
-  const top = h("div", "nk-item-top");
-  const tile = h("span", "nk-item-tile");
-  tile.setAttribute("aria-hidden", "true");
-  const titles = h("div", "nk-item-titles");
-  const title = h("h2", "nk-item-title");
-  const itemName = h("span");
-  itemName.id = "org-name";
-  const itemTags = h("span", "projects-tags");
-  title.append(itemName, itemTags);
-  const line = h("p", "nk-item-line");
-  line.id = "org-item-line";
-  titles.append(title, line);
-  const actions = h("div", "nk-item-actions");
-  const ownActions = h("span", "projects-actions");
+  // The NDS's item header (#3514): the screen's pane button (folds the detail away) opens its end, before widen and close.
+  const header = itemHeader(doc, {
+    icon: deps.icon, tags: "projects-tags", own: "projects-actions",
+    ids: { head: "org-head", name: "org-name", line: "org-item-line", facts: "org-facts", back: "org-back", close: "org-close" },
+  });
+  const { head: itemHead, tile, name: itemName, tags: itemTags, line, facts } = header;
   const hide = iconButton("org-pane-button", "org-hide", "side-navigation");
   hide.setAttribute("aria-controls", "org-one");
   hide.setAttribute("aria-expanded", "true");
-  const widen = iconButton("nk-item-widen", null, "fullscreen");
-  widen.setAttribute("data-split-widen", "");
-  widen.append(deps.icon("fullscreen-exit"));
-  const close = iconButton("", "org-close", "close");
-  close.setAttribute("data-split-close", "");
-  actions.append(ownActions, hide, widen, close);
-  top.append(tile, titles, actions);
-  const facts = h("dl", "nk-facts");
-  facts.id = "org-facts";
-  itemHead.append(top, facts);
+  header.end.prepend(hide);
   const body = h("div", "nk-item-body");
   body.id = "org-body";
   const main = h("div", "nk-item-main");
@@ -1147,7 +1132,7 @@ export function organizationsScreen(deps) {
   }
 
   // ---- Drawing: the rows and items of an opened Organization are the Projects screen's (projects.js itemsOf).
-  const items = itemsOf(deps, { tile, itemName, itemTags, line, ownActions, facts, main }, () => ({
+  const items = itemsOf(deps, { tile, itemName, itemTags, line, act: header.act, facts, main }, () => ({
     tree: projects(), orgName: orgName(), counts: counts(), active: active(), envsServed: state.data.envsServed, activate: Boolean(deps.activate),
     newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: (team) => state.data.reads.get(team.id),
   }));
@@ -1287,7 +1272,7 @@ export function organizationsScreen(deps) {
     const open = filled(words.open, "open-org");
     open.dataset.id = org.id;
     open.title = words.openTitle(org.name);
-    ownActions.replaceChildren(open, kit.commandButton(doc, commandOf("get", { name: org.name }), { compact: true, words: words.cli }));
+    header.act({ primary: [open], command: kit.commandButton(doc, commandOf("get", { name: org.name }), { compact: true, words: words.cli }) });
     facts.replaceChildren(
       fact(words.facts.projects, String(numbers.projects)),
       fact(words.facts.teams, String(numbers.teams)),
@@ -1338,7 +1323,7 @@ export function organizationsScreen(deps) {
     itemName.textContent = person.user;
     itemTags.replaceChildren(...(person.you ? [youChip(words)] : []));
     line.textContent = person.line;
-    ownActions.replaceChildren(kit.commandButton(doc, commandOf("admins", { name: orgName() }), { compact: true, words: words.cli }));
+    header.act({ command: kit.commandButton(doc, commandOf("admins", { name: orgName() }), { compact: true, words: words.cli }) });
     facts.replaceChildren(fact(words.adminsThrough, words.adminsSources(person.via.length)));
     const card = h("section", "nk-card");
     const sources = h("ul", "nk-list");
@@ -1367,8 +1352,7 @@ export function organizationsScreen(deps) {
     body.hidden = !pick;
     list.setAttribute("aria-label", words.list);
     one.setAttribute("aria-label", words.item);
-    close.setAttribute("aria-label", words.close);
-    close.title = words.close;
+    header.say({ close: words.close, back: words.returns[state.route.org ? tab : "organizations"] });
     if (!pick) {
       nothingTitle.textContent = state.route.org ? orgName() : words.organizations;
       nothingLine.textContent = words.nothingLine[state.route.org ? tab : "organizations"];

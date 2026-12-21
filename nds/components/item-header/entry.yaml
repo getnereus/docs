@@ -1,0 +1,52 @@
+# The NDS's item header (#3514): the chosen item's header, one function of the kit for every screen that draws one, after
+# the phone review of 2026-12-19 (findings 13, 18, 20). The owner decided the close's words (2026-12-19): on a phone
+# "‹ All Projects", the list it returns to; beside a list the glyph and Close. Drawn as the mockup v2's itemHead;
+# approved by the owner (2026-12-20).
+name: item-header
+title: Item header
+kind: component
+maturity: Beta
+version: 0.1.0
+approved:
+  by: owner
+  date: 2026-12-20
+mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
+modules:
+  - controllers/nereus-portal/static/item-header.js
+  - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  One function (item-header.js's itemHeader) builds the chosen item's header of a Split: the tile, the title with its
+  state chip over a line, then the item's actions in one order, primary (filled), secondary (outlined, then an icon of
+  the item's own), the command button (compact), the menu (⋮); then, after a rule, whole width and close. The close says
+  where it goes: on one pane a link over the title that names the list it returns to ("‹ All Projects"), beside a list
+  the glyph and the word Close. Organizations, Projects and a Project's tabs, Teams and Settings build their header with
+  it; split.js closes the item from either close.
+usage:
+  when:
+    - The chosen item of a Split, beside its list or alone on a phone.
+  not-when:
+    - A whole screen with no list (a workload, the profile); it has its own back in the shell's top bar.
+    - A dialog or a sheet; they close with their own buttons.
+  states:
+    - "one-pane: on a phone the close is the link \"‹ All …\" over the title; whole width and Close are gone."
+    - "beside-a-list: the close is the glyph and Close, after whole width, at the end of the actions, past a rule."
+  content:
+    - The tile, the name with its state chip, the line under them.
+    - The actions in one order, primary, secondary, the command button, the menu, then whole width and close.
+    - The close names the list it returns to on one pane, in the screen's words of both languages.
+  do:
+    - Build the header with itemHeader and draw its actions with act({ primary, secondary, command, menu }), so the order is the kit's.
+    - Write the close's words with say({ close, back }) on every draw, the list's name from the tab shown ("All Teams", "All Invitations").
+    - Put a pane button of the screen's own (Organizations' Hide details) at the start of the end, before whole width.
+  dont:
+    - Draw a bare ✕ for the close, or an icon alone with only an aria-label.
+    - Put an action after the close, or the command button before a secondary.
+    - Draw a header of the screen's own beside one built with itemHeader.
+follows: [action-feedback]
+components: [state-chip, command-button]
+used-by:
+  - controllers/nereus-portal/static/organizations.js
+  - controllers/nereus-portal/static/projects.js
+  - controllers/nereus-portal/static/teams.js
+  - controllers/nereus-portal/static/settings.js

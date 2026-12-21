@@ -63,11 +63,12 @@ export function opensFirst(doc = globalThis.document) {
   return doc.documentElement.getAttribute("data-first-item") !== "off";
 }
 
-// Wires a frame: its [data-split-widen] and [data-split-close] buttons, Escape and its own width. words() gives the
+// Wires a frame: its [data-split-widen] button and every [data-split-close] (the item header's link on one pane and its
+// Close beside a list, #3514), Escape and its own width. words() gives the
 // widen button's two labels in the person's language, { widen, narrow }.
 export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
   const widen = frame.querySelector("[data-split-widen]");
-  const close = frame.querySelector("[data-split-close]");
+  const closes = frame.querySelectorAll("[data-split-close]");
   const state = { chosen: false, wide: false };
   let panes = null;
   const found = () => layout({ width: frame.clientWidth, chosen: state.chosen, wide: state.wide });
@@ -92,7 +93,7 @@ export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
       draw();
     });
   }
-  if (close) {
+  for (const close of closes) {
     close.addEventListener("click", () => {
       state.wide = false;
       onClose();

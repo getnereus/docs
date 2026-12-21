@@ -25,6 +25,7 @@ import {
 } from "./organizations.js";
 import { createQuestion, dayOf, leadOf, membersOf, nodePathOf, pickOf, teamRequest } from "./teams.js";
 import { envStateOf, stateChip } from "./state.js";
+import { itemHeader } from "./item-header.js";
 
 export const ENVIRONMENTS = "/v1/environment/environments";
 export const TABS = ["projects"];
@@ -42,6 +43,8 @@ const TEXTS = {
     widen: "Use the whole width",
     narrow: "Show the list again",
     close: "Close",
+    // The list a chosen item's close returns to, by tab, as its link says on one pane (#3514).
+    returns: { projects: "All Projects", environments: "All Environments", teams: "All Teams", "sub-projects": "All Sub-projects" },
     back: "Back",
     tabProjects: "Projects",
     tabs: { environments: "Environments", teams: "Teams", "sub-projects": "Sub-projects" },
@@ -114,6 +117,7 @@ const TEXTS = {
     widen: "Usar a largura toda",
     narrow: "Mostrar a lista de novo",
     close: "Fechar",
+    returns: { projects: "Todos os Projetos", environments: "Todos os Environments", teams: "Todos os Times", "sub-projects": "Todos os Subprojetos" },
     back: "Voltar",
     tabProjects: "Projetos",
     tabs: { environments: "Environments", teams: "Times", "sub-projects": "Subprojetos" },
@@ -345,12 +349,12 @@ export function fabOf({ tab, project, environments, team = false, chosen = false
 export const KEPT = { sort: "nereus.organizations.sort" };
 
 // The rows and items an opened Project and an opened Organization (#3327, organizations.js) draw alike: a row of a list,
-// a Project's, an Environment's and a team's item. nodes: the item's tile, itemName, itemTags, line, ownActions, facts and
+// a Project's, an Environment's and a team's item. nodes: the item's tile, itemName, itemTags, line, act (the item header's, #3514), facts and
 // main. at() answers what they read now: tree, orgName, counts (countsOf's), active (the active Project's id), envsServed,
 // activate and newEnvironment (whether each is offered), members(team) and read(team) (a team's members, its read).
 export function itemsOf(deps, nodes, at) {
   const { doc, kit } = deps;
-  const { tile, itemName, itemTags, line, ownActions, facts, main } = nodes;
+  const { tile, itemName, itemTags, line, act, facts, main } = nodes;
   const h = (tag, className, text) => {
     const node = doc.createElement(tag);
     if (className) {
@@ -438,7 +442,7 @@ export function itemsOf(deps, nodes, at) {
     const open = filled(words.open, "open");
     open.dataset.project = project.id;
     open.title = words.openTitle(project.name);
-    const parts = [open];
+    const parts = [];
     if (!isActive && at().activate) {
       const activate = outlined(words.makeActive, "activate");
       activate.dataset.project = project.id;
@@ -453,8 +457,7 @@ export function itemsOf(deps, nodes, at) {
       made.title = words.newEnvironmentFor(project.name);
       parts.push(made);
     }
-    parts.push(kit.commandButton(doc, commandOf("project", { path: pathOf(tree, project.id).join("/") }), { compact: true, words: words.cli }));
-    ownActions.replaceChildren(...parts);
+    act({ primary: [open], secondary: parts, command: kit.commandButton(doc, commandOf("project", { path: pathOf(tree, project.id).join("/") }), { compact: true, words: words.cli }) });
     facts.replaceChildren(
       ...(at().envsServed ? [fact(words.environments, numbers.envs === null ? "—" : String(numbers.envs))] : []),
       fact(words.teams, String(numbers.teams)),
@@ -473,7 +476,7 @@ export function itemsOf(deps, nodes, at) {
     // Its whole detail (its Workloads, its health) is the Environments screen's: the way there is the header's action.
     const shown = filled(words.envOnScreen, "env-screen");
     shown.dataset.env = env.name;
-    ownActions.replaceChildren(shown, kit.commandButton(doc, commandOf("environment", { name: env.name }), { compact: true, words: words.cli }));
+    act({ primary: [shown], command: kit.commandButton(doc, commandOf("environment", { name: env.name }), { compact: true, words: words.cli }) });
     facts.replaceChildren(
       fact(words.nereid, env.nereid || "—"),
       fact(words.expires, dayOf(env.expiresAt) || "—"),
@@ -516,7 +519,7 @@ export function itemsOf(deps, nodes, at) {
     const open = filled(words.open, "open-team");
     open.dataset.team = team.id;
     open.title = words.openTeamTitle(team.name);
-    ownActions.replaceChildren(open, kit.commandButton(doc, commandOf("team", { name: team.id }), { compact: true, words: words.cli }));
+    act({ primary: [open], command: kit.commandButton(doc, commandOf("team", { name: team.id }), { compact: true, words: words.cli }) });
     facts.replaceChildren(fact(words.lead, lead || words.noLead), fact(words.members, String(members.length)), fact(words.project, where));
     const parts = [];
     if (read && !read.ok) {
@@ -549,15 +552,6 @@ export function projectsScreen(deps) {
       node.textContent = text;
     }
     return node;
-  };
-  const iconButton = (id, icon) => {
-    const button = h("button", "nk-icon-action");
-    button.type = "button";
-    if (id) {
-      button.id = id;
-    }
-    button.append(deps.icon(icon));
-    return button;
   };
   const t = () => textOf(deps.lang());
   // can-i create teams/teams by opened Project (#3417): true, false, or null while asked.
@@ -620,33 +614,12 @@ export function projectsScreen(deps) {
   const nothingTitle = h("h2");
   const nothingLine = h("p");
   nothing.append(nothingIcon, nothingTitle, nothingLine);
-  const itemHead = h("header", "nk-item-head");
-  itemHead.id = "projects-head";
-  const top = h("div", "nk-item-top");
-  const tile = h("span", "nk-item-tile");
-  tile.setAttribute("aria-hidden", "true");
-  const titles = h("div", "nk-item-titles");
-  const title = h("h2", "nk-item-title");
-  const itemName = h("span");
-  itemName.id = "projects-name";
-  const itemTags = h("span", "projects-tags");
-  title.append(itemName, itemTags);
-  const line = h("p", "nk-item-line");
-  line.id = "projects-item-line";
-  titles.append(title, line);
-  const actions = h("div", "nk-item-actions");
-  const ownActions = h("span", "projects-actions");
-  const widen = iconButton(null, "fullscreen");
-  widen.classList.add("nk-item-widen");
-  widen.setAttribute("data-split-widen", "");
-  widen.append(deps.icon("fullscreen-exit"));
-  const close = iconButton("projects-close", "close");
-  close.setAttribute("data-split-close", "");
-  actions.append(ownActions, widen, close);
-  top.append(tile, titles, actions);
-  const facts = h("dl", "nk-facts");
-  facts.id = "projects-facts";
-  itemHead.append(top, facts);
+  // The NDS's item header (#3514).
+  const header = itemHeader(doc, {
+    icon: deps.icon, tags: "projects-tags", own: "projects-actions",
+    ids: { head: "projects-head", name: "projects-name", line: "projects-item-line", facts: "projects-facts", back: "projects-back", close: "projects-close" },
+  });
+  const { head: itemHead, tile, name: itemName, tags: itemTags, line, facts } = header;
   const body = h("div", "nk-item-body");
   const main = h("div", "nk-item-main");
   main.id = "projects-main";
@@ -835,7 +808,7 @@ export function projectsScreen(deps) {
   }
 
   // ---- Drawing: the rows and items an opened Organization draws alike (itemsOf, #3327).
-  const items = itemsOf(deps, { tile, itemName, itemTags, line, ownActions, facts, main }, () => ({
+  const items = itemsOf(deps, { tile, itemName, itemTags, line, act: header.act, facts, main }, () => ({
     tree: tree(), orgName: orgName(), counts: counts(), active: state.project, envsServed: state.data.envsServed, activate: Boolean(deps.activate),
     newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: (team) => state.data.reads.get(team.id),
   }));
@@ -947,8 +920,7 @@ export function projectsScreen(deps) {
   function drawItem(words) {
     list.setAttribute("aria-label", words.list);
     one.setAttribute("aria-label", words.item);
-    close.setAttribute("aria-label", words.close);
-    close.title = words.close;
+    header.say({ close: words.close, back: words.returns[state.route.project ? state.route.tab : "projects"] });
     nothing.hidden = Boolean(pick);
     itemHead.hidden = !pick;
     body.hidden = !pick;

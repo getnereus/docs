@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Item header · Nereus Design System</title>
+  <!-- The NDS's item header (#3514, as the approved mockup docs/specs/0017-user-onboarding/project-picker-v2.html draws
+       it, its itemHead): the portal's own stylesheets and modules (item-header.js's itemHeader, state.js's stateChip,
+       actions.js's commandButton, split.js's splitFrame), never a copy. Opened with ?theme=<id> it is the live page: one
+       header on one pane (a phone) and one beside a list; with no theme it shows it once per theme of the portal's list,
+       at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 620px; }
+    .nds-demo { display: grid; gap: 24px; max-width: 900px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo .nk-split { height: auto; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .nds-demo .nk-split[data-panes="one"] { max-width: 390px; }
+    .nds-demo .nk-pane-list { display: grid; place-items: center; padding: 16px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
+    import { commandButton } from "../../../controllers/nereus-portal/static/actions.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const button = (text, filled) => {
+      const node = h("button", "nk-button", text);
+      node.type = "button";
+      if (filled) node.dataset.variant = "filled";
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Item header"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-20"));
+
+    // One chosen Environment, as the Projects screen draws it: Open in Environments, Make active, the command.
+    const demo = (panes) => {
+      const frame = h("div", "nk-split");
+      frame.dataset.panes = panes;
+      frame.dataset.pane = "item";
+      if (panes === "two") frame.append(h("section", "nk-pane-list", "The list"));
+      const item = h("section", "nk-pane-item");
+      const header = itemHeader(doc, { icon: (name) => icon(doc, name) });
+      header.tile.append(icon(doc, "cloud"));
+      header.name.textContent = "pay-dev";
+      header.tags.append(stateChip(doc, "Ready", "Ready"));
+      header.line.textContent = "payments · 2 Workloads";
+      header.act({
+        primary: [button("Open in Environments", true)],
+        secondary: [button("Make active")],
+        command: commandButton(doc, "nereus environment get pay-dev", { compact: true }),
+      });
+      header.say({ close: "Close", back: "All Environments" });
+      const fact = (label, value) => {
+        const pair = h("div");
+        pair.append(h("dt", "", label), h("dd", "", value));
+        return pair;
+      };
+      header.facts.append(fact("Nereid", "reference-environments"), fact("Expires", "2026-12-31"));
+      item.append(header.head);
+      frame.append(item);
+      return { frame, head: header.head };
+    };
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const shown = h("div", "nds-demo");
+      const one = h("section");
+      one.id = "nds-one-pane";
+      const phone = demo("one");
+      phone.head.dataset.ndsState = "one-pane";
+      one.append(h("h2", "", "On one pane (a phone): the close names the list"), phone.frame);
+      const two = h("section");
+      two.id = "nds-beside-a-list";
+      const desk = demo("two");
+      desk.head.dataset.ndsState = "beside-a-list";
+      two.append(h("h2", "", "Beside a list: whole width, then Close"), desk.frame);
+      shown.append(one, two);
+      main.append(head, shown);
+    }
+  </script>
+</body>
+</html>

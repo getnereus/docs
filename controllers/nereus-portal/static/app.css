@@ -5431,26 +5431,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
   margin-left: 0;
 }
 
-.teams-actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-/* The head's widen and close buttons are the head's own flow, except on an invitation: its command glyph joins them and the
-   three wrap together, to the right end of the last row (#3531). */
-.teams-actions-end {
-  display: contents;
-}
-
-.teams-actions-end[data-invitation] {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
 .teams-link {
   padding: 0;
   border: 0;
@@ -5661,13 +5641,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
 
 .projects-tags .projects-active {
   margin-left: 0;
-}
-
-.projects-actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }
 
 .projects-rule {

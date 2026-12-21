@@ -7,7 +7,7 @@
 // never decide anything: the person decides on the screen. A tap opens the url only on the portal's own origin.
 "use strict";
 
-const CACHE = "nereus-portal-shell-30";
+const CACHE = "nereus-portal-shell-31";
 // The switch "Count on Approvals" and the last total, which the page mirrors here (badge.js): the worker has no localStorage.
 const PREFS = "nereus-prefs";
 const PREFS_URL = "/prefs/count";
@@ -49,6 +49,7 @@ const SHELL = [
   "/listview.js",
   "/listrow.js",
   "/state.js",
+  "/item-header.js",
   "/switcher.js",
   "/context.js",
   "/vendor/oidc-client-ts-3.5.0.min.js",

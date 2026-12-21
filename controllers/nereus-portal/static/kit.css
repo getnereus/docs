@@ -49,9 +49,10 @@
      matches, and an optional .nk-pane-foot.
    - .nk-item-state (data-tone ok, warn, error or neutral): a state, a dot and a word.
    - .nk-pane-item: the item's pane, with its own scroll. .nk-item-head stays while the rest scrolls: .nk-item-top (the
-     .nk-item-tile, .nk-item-titles of .nk-item-title and .nk-item-line, .nk-item-actions ending with .nk-item-widen
-     [data-split-widen] and the close button [data-split-close], both .nk-icon-action, under the name when it would keep
-     less than 150 px, #3396), then .nk-facts (a div per fact,
+     .nk-item-tile, .nk-item-titles of .nk-item-title and .nk-item-line, .nk-item-actions under the name when it would
+     keep less than 150 px, #3396: .nk-item-own, then .nk-item-end with .nk-item-widen [data-split-widen] and the
+     .nk-item-close [data-split-close], the glyph and Close, beside a list; on one pane .nk-item-back [data-split-close],
+     "‹ All …" over the title; the NDS item-header, item-header.js, #3514), then .nk-facts (a div per fact,
      dt over dd, wrapping; an optional .nk-facts-end for a control of the whole item), then optional .nk-notice lines
      (data-tone warn, neutral, error or warning, a caution with an icon).
    - .nk-item-body: .nk-item-main and, from a frame of 1256 px, a 320 px .nk-side; inside, .nk-card (.nk-card-title),
@@ -2519,6 +2520,95 @@ a.nk-card-row-head:hover {
   max-width: 100%;
 }
 
+/* The NDS's item header (#3514, nds/components/item-header, item-header.js): the item's own actions in one order
+   (primary, secondary, the command, the menu), then, separated by a rule, the end: a pane button, whole width and
+   close. On one pane the end is gone and the close is the link over the title that names the list it returns to. */
+/* The item's own actions are the actions' own flex items, so they, the command and the end wrap together: an
+   invitation's Resend, Copy link and Revoke fill a row, its command glyph, whole width and Close share the last (#3531). */
+.nk-item-own {
+  display: contents;
+}
+
+.nk-item-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--nk-mono-line);
+}
+
+.nk-item-own:empty + .nk-item-end {
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* At the start of a line the rule goes, never the end's width: the 9 px it leaves move to its right side, else the end,
+   narrower, would fit the line above, stop starting a line and take the rule back, a ResizeObserver loop. With no
+   action of the item's own (Settings) the end has no rule to give back. */
+.nk-item-own:not(:empty) + .nk-item-end[data-line-start] {
+  margin-right: 9px;
+  padding-left: 0;
+  border-left: 0;
+}
+
+:where(.nk-split[data-panes="one"]) .nk-item-end {
+  display: none;
+}
+
+/* Beside a list, the close says Close beside its glyph (the mockup's .ih-close). */
+.nk-item-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--nk-mono-muted);
+  font: 500 13px/18px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nk-item-close:hover {
+  background: var(--nk-mono-high);
+  color: var(--nk-mono-text);
+}
+
+.nk-item-close svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+/* On one pane, the close is a link over the title that names the list it returns to (the mockup's .ih-back). */
+.nk-item-back {
+  display: none;
+  align-items: center;
+  /* The ‹ is a span of its own (aria-hidden), whose trailing space a flex item drops: the gap stands for that space,
+     as wide as in the mockup's one text "‹ All …". */
+  gap: 4px;
+  min-height: 40px;
+  margin: -6px 0 2px -8px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--nk-primary);
+  font: 600 14px/20px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+:where(.nk-split[data-panes="one"]) .nk-item-back {
+  display: inline-flex;
+}
+
+.nk-item-back:hover {
+  background: var(--nk-mono-container);
+}
+
 .nk-facts {
   display: flex;
   flex-wrap: wrap;
@@ -2867,6 +2957,8 @@ a.nk-card-row-head:hover {
 }
 
 .nk-icon-action:focus-visible,
+.nk-item-close:focus-visible,
+.nk-item-back:focus-visible,
 .nk-pane-row:focus-visible,
 .nk-table-link:focus-visible,
 .nk-table-scroll:focus-visible {

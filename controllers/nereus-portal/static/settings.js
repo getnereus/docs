@@ -7,6 +7,8 @@
 // About reads what GET /v1/status and GET /v1/screens already answer. The pure part (the rows, the filter, the route)
 // has a node test (test_settings.mjs); settingsScreen() draws it, with every text through textContent.
 
+import { itemHeader } from "./item-header.js";
+
 export const TEXT = {
   en: {
     general: "General", about: "About",
@@ -31,7 +33,7 @@ export const TEXT = {
     nothingLine: "Choose one in the list to see it here.",
     now: "Now", appliesTo: "Applies to", group: "Group", keptIn: "Kept in", thisBrowser: "this browser", details: "Details",
     scopes: { device: "This device", account: "Your account", portal: "Portal", reefs: "Reefs" },
-    widen: "Use the whole width", narrow: "Show the list again", close: "Close",
+    widen: "Use the whole width", narrow: "Show the list again", close: "Close", returns: "All Settings",
     list: "Settings", item: "The setting chosen",
   },
   "pt-BR": {
@@ -57,7 +59,7 @@ export const TEXT = {
     nothingLine: "Escolha uma na lista para vê-la aqui.",
     now: "Agora", appliesTo: "Vale para", group: "Grupo", keptIn: "Guardada em", thisBrowser: "este navegador", details: "Detalhes",
     scopes: { device: "Este dispositivo", account: "Sua conta", portal: "Portal", reefs: "Reefs" },
-    widen: "Usar a largura toda", narrow: "Mostrar a lista de novo", close: "Fechar",
+    widen: "Usar a largura toda", narrow: "Mostrar a lista de novo", close: "Fechar", returns: "Todas as Configurações",
     list: "Configurações", item: "A configuração escolhida",
   },
 };
@@ -231,39 +233,15 @@ export function settingsScreen(deps) {
   const nothingLine = h("p");
   const nothingTiles = h("div", "nk-tiles");
   nothing.append(nothingIcon, nothingTitle, nothingLine, nothingTiles);
-  const itemHead = h("header", "nk-item-head");
-  itemHead.id = "set-head";
-  const top = h("div", "nk-item-top");
-  const tile = h("span", "nk-item-tile");
-  tile.setAttribute("aria-hidden", "true");
+  // The NDS's item header (#3514): the setting's value is the chip beside its name.
+  const header = itemHeader(doc, {
+    icon: deps.icon, tags: "nk-item-state",
+    ids: { head: "set-head", name: "set-name", line: "set-line", facts: "set-facts", back: "set-back", close: "set-close", widen: "set-widen" },
+  });
+  const { head: itemHead, tile, name, tags: value, line, facts } = header;
   tile.append(deps.icon("settings"));
-  const titles = h("div", "nk-item-titles");
-  const title = h("h2", "nk-item-title");
-  const name = h("span");
-  name.id = "set-name";
-  const value = h("span", "nk-item-state");
   value.id = "set-value";
   value.dataset.tone = "neutral";
-  title.append(name, value);
-  const line = h("p", "nk-item-line");
-  line.id = "set-line";
-  titles.append(title, line);
-  const actions = h("div", "nk-item-actions");
-  const widen = h("button", "nk-icon-action nk-item-widen");
-  widen.type = "button";
-  widen.id = "set-widen";
-  widen.setAttribute("data-split-widen", "");
-  widen.append(deps.icon("fullscreen"), deps.icon("fullscreen-exit"));
-  const close = h("button", "nk-icon-action");
-  close.type = "button";
-  close.id = "set-close";
-  close.setAttribute("data-split-close", "");
-  close.append(deps.icon("close"));
-  actions.append(widen, close);
-  top.append(tile, titles, actions);
-  const facts = h("dl", "nk-facts");
-  facts.id = "set-facts";
-  itemHead.append(top, facts);
   const body = h("div", "nk-item-body");
   body.id = "set-body";
   const main = h("div", "nk-item-main");
@@ -438,7 +416,7 @@ export function settingsScreen(deps) {
     name.textContent = item.name;
     value.textContent = item.value;
     line.textContent = item.line;
-    close.setAttribute("aria-label", words.close);
+    header.say({ close: words.close, back: words.returns });
     facts.replaceChildren(pair(words.now, item.value), pair(words.appliesTo, words.scopes[item.scope]));
     cardTitle.textContent = item.name;
     const text = h("div", "nk-setting-text");

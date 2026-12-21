@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Usage on the NDS (mockup v3)</title>
+<!-- The Usage screen redrawn on the Nereus Design System (#3616, a step of journey #3289), for the owner's review before
+     the screen (controllers/reference/ui/usage.js, usage.css) follows it. A mockup: nothing here is the portal's code.
+
+     Built from this folder's own mockups and from the portal mockup v2, never from scratch:
+     - week-days.html: the curve coloured by day, the bar per day inside its allowance, the table under the chart and
+       today's lifted column;
+     - corridor-phone.html and corridor-wide.html: the corridor with its three zones, flat on a day off;
+     - ../0017-user-onboarding/project-picker-v2.html: the shell (menu, path, title, tabs, status bar), the live line, the
+       card, the state chip (.stc), the FAB, the list row (.r) and the item header (.ih), with its icons.
+
+     What changes from today's screen, and why (owner, 2026-12-20, after the first review):
+     1. One rule for a day, wherever it is drawn, in the screen's three colours: blue while the day's spend is under its
+        limit (its allowance), green within it, red over it. Today follows it too: it is no longer the plain ink, and
+        keeps its lifted column. The Days view's bars, the Week view's curve, the gap under a day, today's card (meter,
+        chip) and today's lifted column all read tone() below, so they cannot disagree.
+     2. No tolerance over the limit: a day is red from one point over its allowance (the screen allows one point today).
+        Under keeps the screen's own threshold (usage.js's side): more than one point below the allowance; from one
+        point below up to the allowance itself a day is within.
+     3. A day's colours are theme tokens (controllers/nereus-portal/static/themes/light.css and dark.css), named here as
+        there: blue is --nereus-info (proposed here, a new token of both themes), green --nereus-success (its word --nereus-success-text), red
+        --nereus-over (proposed here too, the screen's own red), each word 4.5:1 or more on the card, on today's lifted column and on the chip's tint, in both
+        themes. The pace's palette (push, steady, slow) is usage.css's own, unchanged: the corridor's zones and their
+        names keep it.
+     4. The limit is neutral: a day's allowance (the box around a bar) and today's goal (the tick on the curve) are
+        drawn in the outline's and the text's colour, so the three colours only ever say how a day went.
+     5. The pace word is the NDS state chip (Steady is ok, Slow an error, Push quiet), as is today's Under limit (info, a tone
+        proposed here for the chip),
+        Within limit (ok) or Over limit (over, the error tone's recipe in --nereus-over), in place of the two pills of the screen's own.
+     6. The week's own figures stay neutral: the Week table's gap to the adjusted goal is a total, not a day, so it
+        keeps the text's colour.
+     7. The cards take the NDS's 12 px radius; Days off draws the NDS list row (its actions by swipe, long press or
+        hover, no kebab, the kind a plain word and not a state's dot) and, from 840 px, the item header beside it, with
+        the cards the screen has today.
+     What stays: the shell as it is today (the top bar, the bottom navigation on a phone, the menu and the status bar
+     on a desktop: the mockup v2's drawer is out of scope), the Week, Days and Days off tabs, the week's card with its
+     large figure, today's card with its meter, the corridor and its zones' colours, the bars, the table aligned to
+     the chart, today's lifted column, the hatched days ahead, the FAB.
+
+     The strip above the screen is the mockup's own control. The same choices go in the address, for a picture:
+     ?view=week|days|off&today=under|within|over&theme=light|dark&bare (bare hides the strip). Made-up figures: the week of
+     the screen's own baselines (a Thursday, a Tuesday off, the weekend off), but for Wednesday's allowance, so a past day
+     within its limit shows beside one over it; today under its limit is the baselines' own Thursday. -->
+<style>
+/* The themes' tokens, copied by name from controllers/nereus-portal/static/themes/light.css and dark.css. */
+:root {
+  --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252;
+  --nereus-primary: #000; --nereus-on-primary: #fff;
+  --nereus-surface-container: #f3f3f3; --nereus-surface-container-high: #eeeeee; --nereus-surface-container-highest: #e8e8e8;
+  --nereus-outline: #777777; --nereus-secondary-container: #d4d4d4;
+  --nereus-error: #b3261e; --nereus-warning: #b06a0f; --nereus-success: #1f7a3a;
+  --nereus-success-text: #1d7337; --nereus-warning-text: #8f560b;
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #6FF7F6; --md-sys-color-on-primary-container: #002020;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --mock-a: #fff4d6; --mock-b: #fbecc8; --mock-text: #5a4200;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --shell-bottom: 90px; --fab-room: 88px;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3;
+  --nereus-primary: #fff; --nereus-on-primary: #000;
+  --nereus-surface-container: #181818; --nereus-surface-container-high: #1f1f1f; --nereus-surface-container-highest: #2a2a2a;
+  --nereus-outline: #919191; --nereus-secondary-container: #474747;
+  --nereus-error: #f2b8b5; --nereus-warning: #e09a3a; --nereus-success: #5cc27e;
+  --nereus-success-text: var(--nereus-success); --nereus-warning-text: var(--nereus-warning);
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-primary-container: #004F4F; --md-sys-color-on-primary-container: #6FF7F6;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --mock-a: #2b2410; --mock-b: #33291a; --mock-text: #f3dfae;
+  color-scheme: dark;
+}
+/* PROPOSED for themes/light.css and themes/dark.css (#3616, owner 2026-12-20): a blue role, --nereus-info, the Usage
+   screen's own blue. The implementation adds it to both themes, outside the block m3-tokens writes. Its word is 4.5:1
+   or more on the card, on today's lifted column and on its chip's tint, in both themes. */
+/* PROPOSED the same way (#3616, owner 2026-12-20): --nereus-over, the red of a limit passed, the Usage screen's own red.
+   Not --nereus-error: nothing failed, a day went over its allowance, and the error's dark tone is too pale for a bar. */
+:root { --nereus-info: #00639b; --nereus-over: #b3261e; }
+:root[data-theme="dark"] { --nereus-info: #5ec4ff; --nereus-over: #ff8a80; }
+/* The mockup v2's short names, each one a token above. */
+:root {
+  --ink: var(--nereus-primary); --on-ink: var(--nereus-on-primary);
+  --c1: var(--nereus-surface-container); --c2: var(--nereus-surface-container-high); --c3: var(--nereus-surface-container-highest);
+  --outline: var(--nereus-outline); --pick: var(--nereus-secondary-container); --on-pick: var(--text);
+  --err: var(--nereus-error); --warn: var(--nereus-warning); --ok: var(--nereus-success);
+  --ok-text: var(--nereus-success-text); --warn-text: var(--nereus-warning-text);
+  --pri: var(--md-sys-color-primary); --pc: var(--md-sys-color-primary-container); --on-pc: var(--md-sys-color-on-primary-container);
+  --sc: var(--md-sys-color-secondary-container); --on-sc: var(--md-sys-color-on-secondary-container);
+  /* A day's colours (#3616): the mark and the word of a day under its limit, within it and over it, and nothing else. */
+  --day-under: var(--nereus-info); --day-under-text: var(--nereus-info);
+  --day-within: var(--nereus-success); --day-within-text: var(--nereus-success-text);
+  --day-over: var(--nereus-over); --day-over-text: var(--nereus-over);
+}
+@media (min-width: 600px) { :root { --shell-bottom: 30px; } }
+/* The pace's own palette, as usage.css has it today, unchanged (shared with the status bar): the corridor's zones only. */
+:root { --push: #00639b; --steady: #2e6b30; --slow: #b3261e; }
+:root[data-theme="dark"] { --push: #5ec4ff; --steady: #87d787; --slow: #ff8a80; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior-y: none; }
+body { background: var(--page); color: var(--text); font: 400 14px/20px var(--font); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+input { font: inherit; color: inherit; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+:focus-visible { outline: 2px solid var(--pri); outline-offset: -2px; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+/* The mockup's own control, outside the portal's frame: a striped strip above it (mockup v2's .mock). */
+.mock { flex: none; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px; background: repeating-linear-gradient(135deg, var(--mock-a) 0 10px, var(--mock-b) 10px 20px); border-bottom: 2px dashed var(--mock-text); color: var(--mock-text); font-size: 12px; }
+.mock-tag { flex: none; padding: 3px 8px; border-radius: 4px; background: var(--mock-text); color: var(--mock-a); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+.mock small { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mseg { display: flex; flex: 0 1 260px; min-width: 0; border: 1px solid var(--mock-text); border-radius: 16px; overflow: hidden; }
+.mseg button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0 6px; font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mseg button + button { border-left: 1px solid var(--mock-text); }
+.mseg button[aria-pressed="true"] { background: var(--mock-text); color: var(--mock-a); }
+@media (max-width: 599px) { .mock small { display: none; } .mseg { flex: 1; } }
+
+/* The shell as it is today (app.css, in the mockup v2's markup): on a phone the avatar's row, the title, the tabs, the
+   content, the live line and the bottom navigation; from 600 px the menu at the left and the status bar at the foot. */
+.shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "tabs" "body" "foot" "bnav"; }
+@media (min-width: 600px) { .shell { grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "nav top" "nav tabs" "nav body" "foot foot"; } }
+@media (min-width: 1200px) { .shell.pinned { grid-template-columns: 244px minmax(0, 1fr); } }
+.body { grid-area: body; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.nav { grid-area: nav; display: none; min-width: 0; min-height: 0; background: var(--page); }
+.nv-head, .nv-group, .nv-div, .nv-foot, .nv-prod, .nv-who { display: none; }
+.nv-item { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; gap: 2px; min-width: 48px; min-height: 48px; padding: 7px 2px; color: var(--muted); font: 500 11px/16px var(--font); text-align: center; }
+.nv-ind { display: flex; align-items: center; justify-content: center; width: 48px; height: 28px; border-radius: 14px; flex: none; }
+.nv-item[aria-current="page"] { color: var(--text); font-weight: 700; }
+.nv-item[aria-current="page"] .nv-ind { background: var(--pick); color: var(--on-pick); }
+.nv-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-mark svg { width: 40px; height: 27px; }
+.av { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c3); color: var(--text); font: 600 12px/1 var(--font); flex: none; }
+@media (min-width: 600px) {
+  .nav { display: flex; flex-direction: column; align-items: stretch; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+  .nv-item { flex: none; width: 100%; }
+  .nv-head { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 8px 14px; }
+  .nv-div { display: block; flex: none; height: 1px; margin: 6px 0; border: 0; background: var(--line); }
+  .nv-foot { display: block; flex: none; margin-top: auto; padding-top: 6px; }
+  .nv-acct { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 12px 0; border-top: 1px solid var(--line); font: 400 12px/16px var(--font); }
+}
+@media (min-width: 1200px) {
+  .pinned .nv-head { flex-direction: row; justify-content: flex-start; padding: 8px 12px 8px 16px; }
+  .pinned :is(.nv-prod, .nv-who, .nv-group) { display: block; }
+  .nv-prod { flex: 1; min-width: 0; }
+  .nv-prod b { display: block; font: 600 15px/20px var(--font); }
+  .nv-prod small { display: block; color: var(--muted); font: 400 12px/16px var(--font); }
+  .pinned .nv-group { margin: 0; padding: 14px 16px 4px; color: var(--muted); font: 400 12px/16px var(--font); }
+  .pinned .nv-div { display: none; }
+  .pinned .nv-item { flex-direction: row; gap: 12px; width: calc(100% - 16px); min-height: 40px; margin: 1px 8px; padding: 0 12px 0 8px; border-radius: 20px; font: 500 14px/20px var(--font); text-align: left; }
+  .pinned .nv-ind { width: 28px; background: none !important; }
+  .pinned .nv-item[aria-current="page"] { background: var(--pick); color: var(--on-pick); font-weight: 500; }
+  .pinned .nv-acct { justify-content: flex-start; padding: 12px 14px; text-align: left; }
+  .nv-who { min-width: 0; }
+  .nv-who b, .nv-who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nv-who b { font: 600 14px/18px var(--font); }
+  .nv-who span { color: var(--muted); }
+}
+.top { grid-area: top; position: relative; z-index: 5; display: flex; flex-direction: column; min-width: 0; border-bottom: 1px solid var(--line); background: var(--page); }
+.top-path, .top-title { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 4px 0 12px; }
+.top-path { height: 48px; justify-content: flex-end; padding-right: 12px; }
+.top-title { height: 56px; padding-left: 16px; }
+.grow { flex: 1; min-width: 0; }
+.ttl { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--text); font: 600 24px/32px var(--font); text-overflow: ellipsis; white-space: nowrap; }
+.ia { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
+.ia:hover { background: var(--c2); color: var(--text); }
+.ia svg { width: 20px; height: 20px; }
+.ia.big { width: 44px; height: 44px; }
+.ia.big svg { width: 22px; height: 22px; }
+@media (min-width: 600px) {
+  .top-path { display: none; }
+  .top-title { padding-right: 12px; }
+  .bnav { display: none; }
+}
+.ptabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; height: 42px; padding: 0 16px; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--page); scrollbar-width: none; }
+.ptab { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-width: 48px; height: 100%; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--font); white-space: nowrap; }
+.ptab[aria-selected="true"] { color: var(--pri); font-weight: 600; }
+.ptab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--pri); }
+.ptab .count { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--pri); color: var(--md-sys-color-on-primary); font: 600 11px/1 var(--font); }
+.sbar { grid-area: foot; display: flex; align-items: center; gap: 16px; min-width: 0; height: 26px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--page); color: var(--muted); font: 400 12px/16px var(--font); white-space: nowrap; }
+.sbar button { padding: 2px 6px; margin: 0 -6px; border-radius: 999px; }
+.sbar button:hover { background: var(--c2); color: var(--text); }
+.scroll { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--outline) transparent; }
+.sbar i { flex: none; width: 7px; height: 7px; margin-right: -8px; border-radius: 50%; background: var(--ok); }
+.sbar b { color: var(--text); font-weight: 600; }
+.bnav { grid-area: bnav; display: flex; height: 64px; border-top: 1px solid var(--line); background: var(--page); }
+@media (max-width: 599px) { .sbar button, .sbar .grow { display: none; } }
+.fab { position: fixed; right: 16px; bottom: calc(24px + var(--shell-bottom)); z-index: 6; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--pc); color: var(--on-pc); box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
+@media (max-width: 599px) { .fab { bottom: calc(16px + var(--shell-bottom)); } }
+
+/* The NDS pieces (mockup v2): the card, the state chip, the facts. */
+.card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+.card-t { margin: 0; font: 600 15px/20px var(--font); }
+.card-l { min-width: 0; color: var(--muted); font-size: 14px; }
+.stc { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--c2); color: var(--muted); font: 500 12px/16px var(--font); white-space: nowrap; }
+.stc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tone, currentColor); }
+.stc[data-tone="ok"] { --tone: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok-text, var(--ok)); }
+.stc[data-tone="warn"] { --tone: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--card)); color: var(--warn-text, var(--warn)); }
+/* PROPOSED for the NDS state chip (#3616): an info tone, as Under limit. */
+.stc[data-tone="info"] { background: color-mix(in srgb, var(--nereus-info) 14%, var(--card)); color: var(--nereus-info); }
+/* PROPOSED with it: an over tone, the error tone's own recipe in --nereus-over, as Over limit. */
+.stc[data-tone="over"] { background: color-mix(in srgb, var(--nereus-over) 14%, var(--card)); color: var(--nereus-over); }
+.stc[data-tone="error"] { background: color-mix(in srgb, var(--err) 14%, var(--card)); color: var(--err); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 0; }
+.facts div { min-width: 0; }
+.facts dt { color: var(--muted); font-size: 12px; }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* The board: the week's card and today's, beside the chart's card from 840 px (the screen's own frame, kept). */
+.board { display: grid; gap: 12px; align-content: start; flex: 1; min-height: 0; padding: 12px 12px calc(12px + var(--fab-room)); }
+.board .side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+@media (min-width: 840px) {
+  .board { grid-template-columns: 340px minmax(0, 1fr); gap: 20px; padding: 16px 20px calc(16px + var(--fab-room)); }
+  .board .side { gap: 20px; }
+}
+.big { margin: 4px 0 6px; font: 700 60px/64px var(--font); letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+.big small { margin-left: 4px; color: var(--muted); font: 400 16px/20px var(--font); letter-spacing: 0; }
+.say { margin: 0 0 12px; font-size: 15px; }
+.fig { margin: 2px 0 10px; font: 600 22px/28px var(--font); font-variant-numeric: tabular-nums; }
+.fig small { color: var(--muted); font: 400 14px/20px var(--font); }
+/* Today's meter: the day's spend in the day's colour, the limit a tick in the text's colour. */
+.meter { position: relative; height: 8px; margin: 0 0 10px; border-radius: 4px; background: var(--c3); }
+.meter span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--day); }
+.meter i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); }
+.now { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* A day's rule (#3616): under its limit, within it or over it, read by every mark and every word of that day. */
+.under { --day: var(--day-under); --day-text: var(--day-under-text); }
+.within { --day: var(--day-within); --day-text: var(--day-within-text); }
+.over { --day: var(--day-over); --day-text: var(--day-over-text); }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: 10px; height: 10px; border-radius: 3px; background: var(--day); }
+.key.limit i { border: 1.5px solid var(--outline); background: none; }
+.key.ahead i { background: repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 5px); }
+
+/* The chart's marks (week-days.html's overlay and bars, corridor-phone.html's corridor). */
+.chart svg { display: block; width: 100%; height: auto; fill: none; }
+.c-grid { stroke: var(--line); }
+.c-tick { fill: var(--muted); font-size: 12px; text-anchor: end; }
+.z-push { fill: var(--push); fill-opacity: .08; }
+.z-slow { fill: var(--slow); fill-opacity: .08; }
+.z-steady { fill: var(--steady); fill-opacity: .16; }
+.z-edge { stroke: var(--steady); stroke-opacity: .6; }
+.z-label { font-size: 13px; }
+.z-label.slow { fill: var(--slow); }
+.z-label.steady { fill: var(--steady); }
+.z-label.push { fill: var(--push); }
+.z-label.end { text-anchor: end; }
+.c-off { fill: var(--muted); fill-opacity: .1; }
+.c-today { fill: var(--text); fill-opacity: .05; }
+.c-seg { stroke: var(--day); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.c-proj { stroke: var(--text); stroke-opacity: .6; stroke-width: 2; stroke-dasharray: 6 6; }
+.c-end { stroke: var(--text); stroke-width: 2; }
+.c-goal { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.c-now { fill: var(--day); stroke: var(--card); stroke-width: 2; }
+.d-allow { stroke: var(--outline); stroke-width: 1.5; }
+.d-allow.ahead { stroke-opacity: .6; stroke-dasharray: 3 3; }
+.d-bar { fill: var(--day); }
+.d-hatch { fill: var(--muted); }
+
+/* The table under the chart: a label column, then one column per day, aligned to the chart's axis; today lifted. */
+.tbl { display: grid; grid-template-columns: 58px repeat(7, minmax(0, 1fr)); margin-top: 6px; padding-right: 10px; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.tbl > div { padding: 6px 0; }
+.tbl .rl { text-align: left; color: var(--muted); font-size: 12px; }
+.tbl .hd { color: var(--muted); font-size: 12px; line-height: 16px; }
+.tbl .hd small { display: block; font-size: 11px; }
+.tbl .ref { color: var(--muted); }
+.tbl .val { font-weight: 600; }
+.tbl .fc { color: var(--muted); font-style: italic; font-weight: 400; }
+.tbl .gap { color: var(--day-text, var(--text)); }
+.tbl .tc { background: var(--c2); }
+.tbl .tc.lift-top { border-radius: 8px 8px 0 0; box-shadow: inset 0 3px 0 var(--day); color: var(--day-text); font-weight: 700; }
+.tbl .tc.lift-bot { border-radius: 0 0 8px 8px; }
+@media (min-width: 840px) { .tbl { font-size: 15px; } .tbl > div { padding: 7px 0; } }
+
+/* Days off: the Split (mockup v2), the NDS list row and, beside it from 840 px, the item header. */
+.split { position: relative; display: grid; flex: 1; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+.split > .item { display: none; }
+@media (min-width: 840px) { .split { grid-template-columns: 340px minmax(0, 1fr); } .split > .item { display: block; } .split > .lst { border-right: 1px solid var(--line); } }
+.lst { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); }
+.lst-head { display: grid; flex: none; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+.sum { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 13px; }
+.sum b { color: var(--text); font-weight: 600; white-space: nowrap; }
+.sum i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.sum span { flex: 1; min-width: 0; }
+.sum .ia { margin: -8px -6px -8px 0; }
+.find { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--muted); }
+.find svg { width: 20px; height: 20px; }
+.find input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font: 400 13px/18px var(--font); white-space: nowrap; }
+.chip[aria-pressed="true"] { border-color: transparent; background: var(--pick); color: var(--on-pick); }
+.chip small { color: inherit; font-size: 11px; opacity: .8; }
+.lst-rows { flex: 1; min-height: 0; padding: 6px 8px calc(12px + var(--fab-room)); }
+.gt { margin: 12px 8px 4px; color: var(--muted); font: 500 12px/16px var(--font); }
+.r { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; width: 100%; padding: 8px; border-radius: 10px; color: var(--text); }
+.r:hover { background: var(--c1); }
+.r > .tile { grid-row: span 2; }
+.r-name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-end { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.r-meta { grid-column: 2 / 4; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 8px; background: var(--c3); color: var(--text); font: 700 13px/1 var(--font); letter-spacing: .02em; }
+.tile.lg { width: 44px; height: 44px; font-size: 15px; }
+@media (min-width: 840px) { .r[aria-current="true"] { background: var(--pick); color: var(--on-pick); } .r[aria-current="true"] :is(.r-meta, .r-end) { color: inherit; opacity: .85; } }
+.item { min-width: 0; min-height: 0; background: var(--page); }
+.ih { padding: 16px 24px 0; border-bottom: 1px solid var(--line); background: var(--page); }
+.ih-top { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ih-titles { flex: 1; min-width: 0; }
+.ih-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font: 600 22px/1.2 var(--font); }
+.ih-line { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.ih-acts { display: flex; flex: none; align-items: center; gap: 4px; }
+.ih .facts { padding: 14px 0; }
+.item-body { display: grid; gap: 16px; padding: 20px 24px; }
+.item-body .card-t { margin-bottom: 8px; }
+.lbl { display: block; margin: 0 0 4px; color: var(--muted); font-size: 12px; }
+.field { max-width: 360px; height: 40px; background: var(--card); }
+.note { margin: 0; }
+.kv { display: grid; gap: 8px; margin: 0; }
+.kv div { display: flex; justify-content: space-between; gap: 12px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.filled { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 20px; border-radius: 20px; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 600; flex: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+// The mockup v2's icons (Material Symbols) and the product's mark.
+const P = {
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  cloud: "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z",
+  org: "M17 11V3H7v4H3v14h8v-4h2v4h8V11h-4zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z",
+  tree: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z",
+  group: "M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z",
+  edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+  person: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88C7.55 15.8 9.68 15 12 15s4.45.8 6.14 2.12C16.43 19.18 14.03 20 12 20z",
+  more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  refresh: "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  status: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
+  gauge: "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
+  presentation: "M10 8v8l5-4-5-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z",
+  shield: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  fullscreen: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z",
+  delete: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+};
+const LOGO = `<svg viewBox="90.1 143.3 332.9 225.3" aria-hidden="true"><g fill="currentColor"><polygon points="208.0,216.0 242.6,236.0 242.6,276.0 208.0,296.0 173.4,276.0 173.4,236.0"/><polygon points="247.6,284.7 282.3,304.7 282.3,344.7 247.6,364.7 213.0,344.7 213.0,304.7"/><polygon points="168.4,284.7 203.0,304.7 203.0,344.7 168.4,364.7 133.7,344.7 133.7,304.7"/><polygon points="128.7,216.0 163.4,236.0 163.4,276.0 128.7,296.0 94.1,276.0 94.1,236.0"/><polygon points="168.4,147.3 203.0,167.3 203.0,207.3 168.4,227.3 133.7,207.3 133.7,167.3"/><polygon points="247.6,147.3 282.3,167.3 282.3,207.3 247.6,227.3 213.0,207.3 213.0,167.3"/><polygon points="391.3,224.0 419.0,240.0 419.0,272.0 391.3,288.0 363.6,272.0 363.6,240.0"/></g><polygon points="287.3,220.0 318.5,238.0 318.5,274.0 287.3,292.0 256.1,274.0 256.1,238.0" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="8 6"/><path d="M335.3 256H355.3M345.3 246V266" stroke="currentColor" stroke-width="7"/></svg>`;
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+const q = new URLSearchParams(location.search);
+const pick = (key, values) => (values.includes(q.get(key)) ? q.get(key) : values[0]);
+const S = { view: pick("view", ["week", "days", "off"]), today: pick("today", ["within", "under", "over"]), theme: pick("theme", ["light", "dark"]), bare: q.has("bare") };
+
+// The week of the screen's baselines: a Thursday, 19:10, a Tuesday off and the weekend off. Made-up figures. Today spends
+// 20 of its 26 (under, the baselines' own), 25 of them (within) or 28 (over); the week stays steady in all three, so only
+// the day's colour changes.
+function week() {
+  const [spent, end] = { under: [20, 92], within: [25, 95], over: [28, 97] }[S.today], now = 38 + spent, left = end - now;
+  return {
+    now, end, goal: 64, at: (3 + 19.17 / 24) / 7,
+    days: [
+      { wd: "Mon", kind: "gone", allow: 16, spent: 18, total: 18, adjusted: 16 },
+      { wd: "Tue", kind: "gone", off: true, allow: 0, spent: 0, total: 18, adjusted: 18 },
+      { wd: "Wed", kind: "gone", allow: 21, spent: 20, total: 38, adjusted: 36 },
+      { wd: "Thu", kind: "today", allow: 26, spent, total: now, adjusted: 54 },
+      { wd: "Fri", kind: "plan", allow: left, spent: left, total: end, adjusted: 100 },
+      { wd: "Sat", kind: "plan", off: true, allow: 0, spent: 0, total: end, adjusted: 100 },
+      { wd: "Sun", kind: "plan", off: true, allow: 0, spent: 0, total: end, adjusted: 100 },
+    ],
+  };
+}
+// The one rule for a day, wherever it is drawn (#3616): over from one point above its limit, with no tolerance; under
+// when more than one point below it (the screen's own threshold, usage.js's side); within between the two. A day ahead
+// has no colour yet.
+function tone(d) {
+  const gap = d.spent - d.allow;
+  return d.kind === "plan" ? "" : gap > 0 ? "over" : gap < -1 ? "under" : "within";
+}
+const signed = (g) => (g > 0 ? "+" : g < 0 ? "−" : "±") + Math.abs(g);
+
+const L = 58, R = 10, T = 8, B = 6;
+function frame(W, H, max) {
+  const x = (f) => L + f * (W - L - R), y = (v) => T + (1 - v / max) * (H - T - B);
+  const p = (pts) => pts.map(([a, b], i) => `${i ? "L" : "M"}${x(a).toFixed(1)},${y(b).toFixed(1)}`).join("");
+  return { x, y, p, col: x(1 / 7) - L };
+}
+function columns(w, f, H) {
+  return w.days.map((d, i) => (d.off || d.kind === "today"
+    ? `<rect class="${d.kind === "today" ? "c-today" : "c-off"}" x="${f.x(i / 7)}" y="${T}" width="${f.col}" height="${H - T - B}"/>` : "")).join("");
+}
+function ticks(f, W, values) {
+  return values.map((v) => `<line class="c-grid" x1="${L}" x2="${W - R}" y1="${f.y(v)}" y2="${f.y(v)}"/><text class="c-tick" x="${L - 8}" y="${f.y(v) + 4}">${v}</text>`).join("");
+}
+
+// Week: the corridor (flat on a day off, its zones in the pace's own palette), the curve one segment per day in the
+// day's colour, today's included.
+function corridor(w, W, H) {
+  const f = frame(W, H, 100), worked = [0];
+  w.days.forEach((d) => worked.push(worked.at(-1) + (d.off ? 0 : 1)));
+  const edge = (top) => worked.map((v, i) => [i / 7, top * v / worked.at(-1)]);
+  const up = edge(99), low = edge(70);
+  let g = `<path class="z-push" d="${f.p([...low, [1, 0], [0, 0]])}Z"/><path class="z-slow" d="${f.p([[0, 100], [1, 100], ...up.slice().reverse()])}Z"/>`;
+  g += `<path class="z-steady" d="${f.p([...up, ...low.slice().reverse()])}Z"/>` + columns(w, f, H) + ticks(f, W, [0, 25, 50, 75, 100]);
+  g += `<path class="z-edge" d="${f.p(up)}"/><path class="z-edge" d="${f.p(low)}"/>`;
+  g += `<text class="z-label slow" x="${L + 6}" y="${f.y(100) + 16}">slow</text><text class="z-label steady end" x="${W - R - 6}" y="${f.y(76)}">steady</text><text class="z-label push end" x="${W - R - 6}" y="${f.y(30)}">push</text>`;
+  const ahead = [[w.at, w.now], ...w.days.map((d, i) => [(i + 1) / 7, d.total]).filter((_, i) => w.days[i].kind === "plan")];
+  g += `<path class="c-proj" d="${f.p(ahead)}"/><circle class="c-end" cx="${f.x(1)}" cy="${f.y(w.end)}" r="4.5"/>`;
+  let from = [0, 0];
+  w.days.forEach((d, i) => {
+    if (d.kind === "plan") return;
+    const to = d.kind === "today" ? [w.at, w.now] : [(i + 1) / 7, d.total];
+    g += `<path class="c-seg ${tone(d)}" d="${f.p([from, to])}"/>`;
+    from = to;
+  });
+  const today = w.days.find((d) => d.kind === "today");
+  g += `<line class="c-goal" x1="${f.x(w.at) - 9}" x2="${f.x(w.at) + 9}" y1="${f.y(w.goal)}" y2="${f.y(w.goal)}"/>`;
+  g += `<circle class="c-now ${tone(today)}" cx="${f.x(w.at)}" cy="${f.y(w.now)}" r="5.5"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The week's pace, a segment per day">${g}</svg>`;
+}
+
+// Days: a bar per day inside its allowance; the allowance neutral, the spend in the day's colour, the days ahead hatched.
+function bars(w, W, H) {
+  const f = frame(W, H, 40), inset = Math.max(4, f.col * 0.14);
+  let g = `<defs><pattern id="hatch" width="5" height="5" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect class="d-hatch" width="2" height="5"/></pattern></defs>`;
+  g += columns(w, f, H) + ticks(f, W, [0, 10, 20, 30, 40]);
+  w.days.forEach((d, i) => {
+    if (d.off) return;
+    const a = f.x(i / 7) + inset, width = f.col - 2 * inset, plan = d.kind === "plan";
+    const bar = `x="${a + 4}" y="${f.y(d.spent)}" width="${width - 8}" height="${f.y(0) - f.y(d.spent)}" rx="2"`;
+    g += plan ? `<rect fill="url(#hatch)" ${bar}/>` : `<rect class="d-bar ${tone(d)}" ${bar}/>`;
+    g += `<rect class="d-allow ${plan ? "ahead" : ""}" x="${a}" y="${f.y(d.allow)}" width="${width}" height="${f.y(0) - f.y(d.allow)}" rx="3"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each day's spend inside its allowance">${g}</svg>`;
+}
+
+function table(w, rows) {
+  const lifted = (d, edge) => (d.kind === "today" ? ` tc ${edge} ${tone(d)}` : "");
+  const head = w.days.map((d) => `<div class="hd${lifted(d, "lift-top")}">${d.wd}${d.off ? "<small>off</small>" : ""}</div>`).join("");
+  const body = rows.map(([label, cell], r) => `<div class="rl">${label}</div>` + w.days.map((d) => {
+    const [text, cls] = cell(d);
+    return `<div class="${cls}${lifted(d, r === rows.length - 1 ? "lift-bot" : "")}">${text}</div>`;
+  }).join("")).join("");
+  return `<div class="tbl"><div></div>${head}${body}</div>`;
+}
+const plan = (d, cls) => (d.kind === "plan" ? "fc" : cls);
+// The Week table holds the week's totals: its gap is to the adjusted goal, not a day's, so it stays in the text's colour.
+const weekTable = (w) => table(w, [
+  ["Adjusted", (d) => [d.adjusted, "ref"]],
+  ["Week", (d) => [d.total, plan(d, "val")]],
+  ["Gap", (d) => [signed(d.total - d.adjusted), plan(d, "")]],
+]);
+// The Days table holds each day: its gap takes the day's colour, by the same rule as its bar.
+const daysTable = (w) => table(w, [
+  ["Allowed", (d) => [`+${d.allow}`, "ref"]],
+  ["Spent", (d) => [`+${d.spent}`, plan(d, "val")]],
+  ["Gap", (d) => [signed(d.spent - d.allow), plan(d, `gap ${tone(d)}`)]],
+]);
+
+function board(w) {
+  const today = w.days.find((d) => d.kind === "today"), state = tone(today), over = state === "over", scale = Math.max(today.spent, today.allow);
+  const weekCard = `<section class="card"><div class="card-h"><span class="card-l">Week · resets Mon 00:00</span><span class="stc" data-tone="ok">Steady</span></div>
+    <p class="big">${w.now}%<small>used</small></p><p class="say">Inside the corridor, heading for ${w.end}%.</p>
+    <dl class="facts"><div><dt>Forecast</dt><dd>${w.end}%</dd></div><div><dt>Read</dt><dd>Thu 19:06 · 4m ago</dd></div></dl></section>`;
+  const todayCard = `<section class="card ${tone(today)}"><div class="card-h"><span class="card-l">Today, Thu 26</span><span class="stc"${{ over: ' data-tone="over"', within: ' data-tone="ok"', under: ' data-tone="info"' }[state]}>${{ over: "Over limit", within: "Within limit", under: "Under limit" }[state]}</span></div>
+    <p class="fig">+${today.spent} <small>of +${today.allow}</small></p>
+    <div class="meter"><span data-width="${100 * today.spent / scale}"></span><i data-left="${100 * today.allow / scale}"></i></div>
+    <p class="now">at ${w.now}% now · ${over ? `${w.now - w.goal} over ${w.goal}%` : `${w.goal - w.now} left until ${w.goal}%`}</p></section>`;
+  const days = S.view === "days";
+  const keys = `<p class="keys"><span class="key under"><i></i>under</span><span class="key within"><i></i>within</span><span class="key over"><i></i>over</span>${days ? `<span class="key limit"><i></i>allowed</span><span class="key ahead"><i></i>ahead</span>` : ""}</p>`;
+  return `<div class="board scroll"><div class="side">${weekCard}${todayCard}</div>
+    <section class="card chart"><div class="card-h"><h2 class="card-t">${days ? "Each day against its allowance" : "Pace this week"}</h2></div>${keys}<div id="plot"></div>${days ? daysTable(w) : weekTable(w)}</section></div>`;
+}
+
+const OFF = [
+  ["Every week", [["Sa", "Saturday", "Every Saturday · Weekend", "Weekly"], ["Su", "Sunday", "Every Sunday · Weekend", "Weekly"]]],
+  ["Dates", [["24", "Tue 24 Nov", "24 Nov 2026 · Sick", "Dated"], ["25", "Fri 25 Dec", "25 Dec 2026 · Christmas", "Dated"]]],
+];
+function daysOff() {
+  const rows = OFF.map(([group, items], g) => `<p class="gt">${group} · ${items.length}</p>` + items.map(([tile, name, line, kind], i) =>
+    `<button class="r"${g + i === 0 ? ' aria-current="true"' : ""}><span class="tile">${tile}</span><span class="r-name">${name}</span><span class="r-end">${kind}</span><span class="r-meta">${line}</span></button>`).join("")).join("");
+  const list = `<div class="lst"><div class="lst-head"><div class="sum"><i></i><b>3 days off this week</b><span>4 in all</span><button class="ia" aria-label="Refresh">${ic("refresh")}</button></div>
+    <label class="find">${ic("search")}<input placeholder="Filter days off" aria-label="Filter days off"></label>
+    <div class="chips"><button class="chip" aria-pressed="true">All <small>4</small></button><button class="chip">Every week <small>2</small></button><button class="chip">Dates <small>2</small></button></div></div>
+    <div class="lst-rows scroll">${rows}</div></div>`;
+  const item = `<div class="item scroll"><header class="ih"><div class="ih-top"><span class="tile lg">Sa</span><div class="ih-titles"><h2 class="ih-title"><span>Saturday</span></h2><p class="ih-line">Every Saturday · Weekend</p></div>
+    <div class="ih-acts"><button class="filled">Save</button><button class="ia" aria-label="More">${ic("more")}</button><button class="ia" aria-label="Full width">${ic("fullscreen")}</button><button class="ia" aria-label="Close">${ic("close")}</button></div></div>
+    <dl class="facts"><div><dt>When</dt><dd>Every Saturday</dd></div><div><dt>Reason</dt><dd>Weekend</dd></div><div><dt>Kind</dt><dd>Every week</dd></div><div><dt>This week</dt><dd>counts</dd></div></dl></header>
+    <div class="item-body"><section class="card"><h3 class="card-t">Change it</h3><label class="lbl" for="reason">Reason</label><div class="find field"><input id="reason" value="Weekend"></div></section>
+    <section class="card"><h3 class="card-t">What it changes</h3><p class="note">A day off leaves the week's allowance to the worked days, so the pace and the forecast do not count it.</p></section>
+    <section class="card"><h3 class="card-t">This week</h3><dl class="kv"><div><dt>Worked days</dt><dd>4</dd></div><div><dt>Days off</dt><dd>3</dd></div><div><dt>Allowance a day</dt><dd>+16 to +26</dd></div></dl></section></div></div>`;
+  return `<div class="split">${list}${item}</div>`;
+}
+
+const MENU = [["status", "Status"], ["gauge", "Usage"]];
+function shell(content) {
+  const item = ([icon, label]) => `<button class="nv-item"${label === "Usage" ? ' aria-current="page"' : ""}><span class="nv-ind">${ic(icon)}</span><span class="nv-lbl">${label}</span></button>`;
+  const nav = `<nav class="nav" aria-label="Menu"><div class="nv-head"><span class="nv-mark">${LOGO}</span><span class="nv-prod"><b>Nereus</b><small>nereus-local</small></span></div>
+    <div class="nv-group">Platform</div>${MENU.map(item).join("")}
+    <div class="nv-foot">${item(["settings", "Settings"])}<button class="nv-acct"><span class="av">AE</span><span class="nv-who"><b>Ana Example</b><span>ana@example.com</span></span></button></div></nav>`;
+  const tab = (view, label, count) => `<button class="ptab" role="tab" data-set="view" data-value="${view}" aria-selected="${S.view === view}">${label}${count ? `<span class="count">${count}</span>` : ""}</button>`;
+  return `<div class="shell pinned">${nav}
+    <header class="top"><div class="top-path"><span class="av">AE</span></div>
+    <div class="top-title"><h1 class="ttl">Usage</h1><span class="grow"></span><button class="ia big" aria-label="Search">${ic("search")}</button></div></header>
+    <div class="ptabs" role="tablist">${tab("week", "Week")}${tab("days", "Days")}${tab("off", "Days off", 4)}</div>
+    <main class="body">${content}</main>
+    <footer class="sbar"><i></i><b>Live</b><span>updated 10:10 PM</span><span class="grow"></span><button>nereus-local</button><button>English</button><button data-set="theme" data-value="${S.theme === "dark" ? "light" : "dark"}">${S.theme === "dark" ? "Dark theme" : "Light theme"}</button></footer>
+    <nav class="bnav" aria-label="Menu">${MENU.map(item).join("")}</nav></div>
+    <button class="fab" aria-label="Add a day off" title="Add a day off">${ic("add")}</button>`;
+}
+function strip() {
+  const seg = (key, values) => `<div class="mseg">${values.map(([value, label]) => `<button data-set="${key}" data-value="${value}" aria-pressed="${S[key] === value}">${label}</button>`).join("")}</div>`;
+  return `<div class="mock"><span class="mock-tag">Usage · NDS v3</span><small>Mockup (#3616): a day is blue under its limit, green within it and red over it, today included</small>
+    ${seg("today", [["under", "Under"], ["within", "Within"], ["over", "Over"]])}${seg("theme", [["light", "Light"], ["dark", "Dark"]])}</div>`;
+}
+
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  const w = week(), app = document.getElementById("app");
+  app.innerHTML = (S.bare ? "" : strip()) + shell(S.view === "off" ? daysOff() : board(w));
+  // Sizes and positions through the CSSOM, as the screen does under the portal's CSP (no style attribute).
+  app.querySelectorAll("[data-width]").forEach((el) => { el.style.width = `${el.dataset.width}%`; });
+  app.querySelectorAll("[data-left]").forEach((el) => { el.style.left = `${el.dataset.left}%`; });
+  const plot = document.getElementById("plot");
+  if (plot) {
+    const W = Math.round(plot.clientWidth), H = W > 520 ? 260 : 210;
+    plot.innerHTML = S.view === "days" ? bars(w, W, H) : corridor(w, W, H);
+  }
+}
+document.addEventListener("click", (event) => {
+  const el = event.target.closest("[data-set]");
+  if (!el) return;
+  S[el.dataset.set] = el.dataset.value;
+  const next = new URLSearchParams({ view: S.view, today: S.today, theme: S.theme });
+  history.replaceState(null, "", `?${next}${S.bare ? "&bare" : ""}`);
+  render();
+});
+addEventListener("resize", render);
+render();
+</script>
+</body>
+</html>
