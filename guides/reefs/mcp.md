@@ -116,6 +116,15 @@ claude-code  nereus               all            https://nereus.example.com/mcp 
 claude-code  nereus-edge-catalog  edge, catalog  https://nereus.example.com/mcp?reefs=edge,catalog  user
 ```
 
+In claude.ai, open a chat with the connector on and ask for an object you can read, such as your usage window from [the usage Reef](usage.md): "Read `usage/windows/weekly` with Nereus". Its figures are those of the same read in the CLI:
+
+```bash
+nereus usage get weekly \
+  --output json
+```
+
+A tool that only reads says so (`readOnlyHint: true`), so a client may call it with no confirmation; one that changes something never does.
+
 ## Clean up
 
 ```bash

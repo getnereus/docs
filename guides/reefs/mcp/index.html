@@ -8475,6 +8475,11 @@ Next steps:
 claude-code  nereus               all            https://nereus.example.com/mcp                     user
 claude-code  nereus-edge-catalog  edge, catalog  https://nereus.example.com/mcp?reefs=edge,catalog  user
 </code></pre></div>
+<p>In claude.ai, open a chat with the connector on and ask for an object you can read, such as your usage window from <a href="../usage/">the usage Reef</a>: "Read <code>usage/windows/weekly</code> with Nereus". Its figures are those of the same read in the CLI:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>get<span class="w"> </span>weekly<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>json
+</code></pre></div>
+<p>A tool that only reads says so (<code>readOnlyHint: true</code>), so a client may call it with no confirmation; one that changes something never does.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mcp<span class="w"> </span>client<span class="w"> </span>remove<span class="w"> </span>claude-code
 nereus<span class="w"> </span>mcp<span class="w"> </span>client<span class="w"> </span>remove<span class="w"> </span>claude-code<span class="w"> </span>--reef<span class="w"> </span>edge,catalog
