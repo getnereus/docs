@@ -193,9 +193,9 @@ slides:
         - comment: "The rooms of the Reef"
           run: "nereus rooms list"
           output: |-
-            NAME    ORGANIZATION  PROJECT   PEERS  MESSAGES  LAST MESSAGE  AGE
-            nereus  example       -         3      -         -             12d
-            ops     example       payments  2      -         -             1m
+            NAME    ORGANIZATION  PROJECT   STATUS   PEERS  MESSAGES  LAST MESSAGE  AGE
+            nereus  example       -         Ready    3      -         -             12d
+            ops     example       payments  Pending  2      -         -             1m
         - comment: "One room and the Ready peers in it"
           run: "nereus rooms get ops"
           output: |-
@@ -207,7 +207,7 @@ slides:
     notes: |-
       **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes` and `spec.deletionPolicy`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
 
-      **`PEERS` counts the Ready Peers whose `spec.rooms` names the room,** `-` when you may not read the Peers. `MESSAGES` and `LAST MESSAGE` show `-` until the API reads the Topic. The outputs are the commands' contract.
+      **`STATUS` is the Room's phase (`Pending` while a Gate holds it for approval, `Rejected` when refused), else the reason of its Ready condition.** **`PEERS` counts the Ready Peers whose `spec.rooms` names the room,** `-` when you may not read the Peers. `MESSAGES` and `LAST MESSAGE` show `-` until the API reads the Topic. The outputs are the commands' contract.
     pt:
       topic: "list e get"
       message: "Uma sala mostra de quem é e os pares nela"
@@ -215,7 +215,7 @@ slides:
       notes: |-
         **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes` e `spec.deletionPolicy`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
 
-        **`PEERS` conta os Peers Ready cujo `spec.rooms` nomeia a sala,** `-` quando você não pode ler os Peers. `MESSAGES` e `LAST MESSAGE` mostram `-` até a API ler o Topic. As saídas são o contrato dos comandos.
+        **`STATUS` é a fase da sala (`Pending` enquanto um Gate a segura para aprovação, `Rejected` quando recusada), senão o motivo da condição Ready.** **`PEERS` conta os Peers Ready cujo `spec.rooms` nomeia a sala,** `-` quando você não pode ler os Peers. `MESSAGES` e `LAST MESSAGE` mostram `-` até a API ler o Topic. As saídas são o contrato dos comandos.
 
   - name: room-apply
     act: room

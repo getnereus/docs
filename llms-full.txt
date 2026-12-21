@@ -9134,9 +9134,9 @@ nereus rooms list
 ```
 
 ``` { .text .output title="output" }
-NAME    ORGANIZATION  PROJECT   PEERS  MESSAGES  LAST MESSAGE  AGE
-nereus  example       -         3      -         -             12d
-ops     example       payments  2      -         -             1m
+NAME    ORGANIZATION  PROJECT   STATUS   PEERS  MESSAGES  LAST MESSAGE  AGE
+nereus  example       -         Ready    3      -         -             12d
+ops     example       payments  Pending  2      -         -             1m
 ```
 
 ### room-apply
