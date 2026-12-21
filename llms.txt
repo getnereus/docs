@@ -78,6 +78,7 @@
 - [authorization](https://docs.getnereus.dev/reference/reefs/authorization.md): Every command of the authorization Reef
 - [build](https://docs.getnereus.dev/reference/reefs/build.md): Every command of the build Reef
 - [catalog](https://docs.getnereus.dev/reference/reefs/catalog.md): Every command of the catalog Reef
+- [data](https://docs.getnereus.dev/reference/reefs/data.md): Every command of the data Reef
 - [database](https://docs.getnereus.dev/reference/reefs/database.md): Every command of the database Reef
 - [delivery](https://docs.getnereus.dev/reference/reefs/delivery.md): Every command of the delivery Reef
 - [edge](https://docs.getnereus.dev/reference/reefs/edge.md): Every command of the edge Reef

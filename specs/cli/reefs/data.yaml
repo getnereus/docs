@@ -1,0 +1,184 @@
+deck:
+  name: data
+  title: "The data Reef"
+  subtitle: "Every command of the data Reef: a Product per ODCS contract, owned by a Team, governed and never stored"
+  accent: "a Product per ODCS contract"
+  pt:
+    title: "O Reef data"
+    subtitle: "Todos os comandos do Reef data: um Product por contrato ODCS, de um Team, governado e nunca armazenado"
+    accent: "um Product por contrato ODCS"
+
+acts:
+  - name: opening
+    title: "Opening"
+    pt: {title: "Abertura"}
+  - name: setup
+    title: "Setup"
+    question: "What answers a Product?"
+    pt: {title: "Preparação", question: "O que responde a um Product?"}
+  - name: use
+    title: "Use"
+    question: "How does a team declare its data?"
+    pt: {title: "Uso", question: "Como um time declara os seus dados?"}
+
+slides:
+  - name: cover
+    act: opening
+    cover: true
+    message: "The data Reef"
+    notes: |-
+      **`nereus data product apply --from-file nereus-checks.odcs.yaml` declares a dataset by its Open Data Contract Standard (ODCS) v3.2.0 contract** (#3597, ADR 0043 (data Reefs: storage, tables, query and data)). The Reef governs and never stores data. The contract says the data's shape only; where it lives is resolved per environment by a Mandate (ADR 0017).
+    pt:
+      message: "O Reef data"
+      notes: |-
+        **O `nereus data product apply --from-file nereus-checks.odcs.yaml` declara um conjunto de dados pelo seu contrato Open Data Contract Standard (ODCS) v3.2.0** (#3597, ADR 0043 (Reefs de dados: storage, tables, query e data)). O Reef governa e nunca armazena dados. O contrato diz só a forma dos dados; onde eles vivem é resolvido por ambiente por um Mandate (ADR 0017).
+
+  - name: reef-apply
+    act: setup
+    topic: "reef apply"
+    status: built
+    message: "The {reef:data} Reef: one kind, Product"
+    accent: "one kind"
+    terminal:
+      steps:
+        - comment: "Opt-in: no profile but reference applies it; a Product's owner is a Team of the teams Reef"
+          run: "nereus reef apply data"
+          output: |-
+            ✓ core/reefs/data 0.1.0 created (data.getnereus.dev/v1alpha1: products)
+
+            Next steps:
+
+              nereus data --help
+              nereus nereid apply <nereid> --reef data
+    notes: |-
+      **`nereus data <verb>` is `nereus data product <verb>`:** Product is the Reef's default kind (ADR 0013). Its owner is a Team, so the teams Reef comes first.
+    pt:
+      topic: "reef apply"
+      message: "O Reef {reef:data}: um kind, Product"
+      accent: "um kind"
+      notes: |-
+        **O `nereus data <verbo>` é o `nereus data product <verbo>`:** Product é o kind default do Reef (ADR 0013). O owner é um Team, então o Reef teams vem antes.
+
+  - name: nereid-apply
+    act: setup
+    topic: "nereid apply"
+    status: built
+    message: "The reference-data Nereid makes the Reef's default Mandate"
+    accent: "default Mandate"
+    terminal:
+      steps:
+        - comment: "It records each contract and stores no data; the profile reference installs it for make test-contract"
+          run: "nereus nereid apply reference-data"
+          options: ["--reef data"]
+          output: |-
+            ✓ core/nereids/reference-data created, Ready: see 'nereus data --help'
+              core/mandates/reference-data created (reef: data, nereid: reference-data, default)
+
+            Next steps:
+
+              nereus data product apply --from-file <contract>.odcs.yaml
+    notes: |-
+      **A Product whose Mandate names it is `Ready`, `Accepted`:** "the reference Nereid records the contract; no data is stored". The real table and the intake route come with #3598 (the data reef's first table and intake).
+    pt:
+      topic: "nereid apply"
+      message: "A Nereid reference-data cria o Mandate default do Reef"
+      accent: "Mandate default"
+      notes: |-
+        **Um Product cujo Mandate a nomeia fica `Ready`, `Accepted`:** "the reference Nereid records the contract; no data is stored". A tabela real e a rota de entrada vêm com a #3598 (a primeira tabela e a entrada do Reef data).
+
+  - name: apply
+    act: use
+    topic: "product apply"
+    status: built
+    message: "Apply takes an ODCS contract, and the API checks it"
+    accent: "the API checks it"
+    terminal:
+      steps:
+        - comment: "Nereus's own check records, owned by the team platform"
+          run: "nereus data product apply"
+          options: ["--from-file nereus-checks.odcs.yaml"]
+          output: |-
+            ✓ data/products/nereus-checks created (owner team/platform, classification internal, table check_runs)
+
+            Next steps:
+
+              nereus data product get nereus-checks
+        - comment: "team.name may hold the Team's id (tea-…) to avoid a name shared by Teams in other projects"
+          run: "nereus data product apply"
+          reference: true
+          options: ["--from-file lake-runs.odcs.yaml"]
+          output: |-
+            ✓ data/products/lake-runs created (owner team/lake, classification internal, table runs)
+
+            Next steps:
+
+              nereus data product get lake-runs
+        - comment: "Valid ODCS, whose schema requires no owner; Nereus's gate does"
+          run: "nereus data product apply"
+          reference: true
+          options: ["--from-file no-owner.odcs.yaml"]
+          output: |-
+            ✗ data/products/no-owner refused: the contract has no owner. Add team: {name: <team>}, the Team that owns the data (see 'nereus teams list')
+        - comment: "Where the data lives is never in the contract"
+          run: "nereus data product apply"
+          reference: true
+          options: ["--from-file with-servers.odcs.yaml"]
+          output: |-
+            ✗ data/products/nereus-checks refused: the contract has a servers block: where the data lives is resolved per environment by a Mandate, not in the contract: remove servers
+    notes: |-
+      **The CLI reads the file and sends it whole; the Nereus API checks it**, so a portal gets the same answer: the official ODCS v3.2.0 JSON Schema, vendored in the Reef, then Nereus's gate: an owner (`team.name`, a Team of the teams Reef), a schema, and a classification on every column. The `datacontract` CLI is not used. `--dry-run` writes nothing.
+    pt:
+      topic: "product apply"
+      message: "O apply recebe um contrato ODCS, e a API o confere"
+      accent: "a API o confere"
+      notes: |-
+        **O CLI lê o arquivo e o envia inteiro; a API do Nereus o confere**, e um portal recebe a mesma resposta: o JSON Schema oficial do ODCS v3.2.0, guardado no Reef, depois o gate do Nereus: um owner (`team.name`, um Team do Reef teams), um schema e uma classification em toda coluna. O CLI `datacontract` não é usado. O `--dry-run` não escreve nada.
+
+  - name: get
+    act: use
+    topic: "product get, list"
+    status: built
+    message: "Each column with its classification"
+    accent: "its classification"
+    terminal:
+      steps:
+        - run: "nereus data product get nereus-checks"
+          output: |-
+            PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES      NEREID          STATUS
+            nereus-checks  team/platform  1.0.0    internal        check_runs  reference-data  Ready
+            table check_runs: run_id (string, internal, primary key), suite (string, internal), started (timestamp, internal), duration_seconds (number, internal), status (string, internal)
+            sla: retention 90 d, freshness 1 d
+        - run: "nereus data list"
+          output: |-
+            PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES      NEREID          STATUS
+            nereus-checks  team/platform  1.0.0    internal        check_runs  reference-data  Ready
+    notes: |-
+      **Every read goes through the Nereus API, checked where the owning Team sits in the tenancy tree** (ADR 0015, ADR 0018). `--output yaml` prints the Product, the contract's typed projection.
+    pt:
+      topic: "product get, list"
+      message: "Cada coluna com a sua classification"
+      accent: "a sua classification"
+      notes: |-
+        **Toda leitura passa pela API do Nereus, conferida onde o Team dono fica na árvore de tenancy** (ADR 0015, ADR 0018). O `--output yaml` imprime o Product, a projeção tipada do contrato.
+
+  - name: delete
+    act: use
+    topic: "product delete"
+    status: built
+    message: "Delete removes the Product, never data"
+    accent: "never data"
+    terminal:
+      steps:
+        - run: "nereus data product delete nereus-checks"
+          options: ["--dry-run"]
+          output: |-
+            data/products/nereus-checks would be deleted; no data is removed: the data reef stores none.
+            Nothing changed (--dry-run).
+    notes: |-
+      **The data Reef stores no data:** a delete waits until its Nereid released the Product, unless `--wait=false`.
+    pt:
+      topic: "product delete"
+      message: "O delete remove o Product, nunca dados"
+      accent: "nunca dados"
+      notes: |-
+        **O Reef data não armazena dados:** o delete espera a Nereid liberar o Product, a menos que `--wait=false`.

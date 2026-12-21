@@ -3119,6 +3119,8 @@
       
         
       
+        
+      
     
     
     
@@ -3317,6 +3319,41 @@
     
   
     catalog
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data
   
 
     
@@ -6166,10 +6203,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-the-contract-is-an-odcs-file-and-nereus-adds-its-own-gate" class="md-nav__link">
+  <a href="#2-the-contract-is-an-odcs-file-checked-by-the-nereus-api-and-nereus-adds-its-own-gate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. The contract is an ODCS file, and Nereus adds its own gate
+        2. The contract is an ODCS file, checked by the Nereus API, and Nereus adds its own gate
       
     </span>
   </a>
@@ -8262,10 +8299,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-the-contract-is-an-odcs-file-and-nereus-adds-its-own-gate" class="md-nav__link">
+  <a href="#2-the-contract-is-an-odcs-file-checked-by-the-nereus-api-and-nereus-adds-its-own-gate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. The contract is an ODCS file, and Nereus adds its own gate
+        2. The contract is an ODCS file, checked by the Nereus API, and Nereus adds its own gate
       
     </span>
   </a>
@@ -8399,7 +8436,7 @@
 <h1 id="0043-data-reefs-storage-tables-query-and-data-with-data-contracts-temporary-access-and-the-lake">0043. Data reefs: storage, tables, query and data, with data contracts, temporary access and the lake<a class="headerlink" href="#0043-data-reefs-storage-tables-query-and-data-with-data-contracts-temporary-access-and-the-lake" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>Data gets four small Reefs, one contract each: <code>storage</code> (<code>Bucket</code>), <code>tables</code> (<code>Table</code>), <code>query</code> (<code>Endpoint</code>) and <code>data</code> (<code>DataProduct</code>, <code>DataAccess</code>), which governs and never stores. A product is declared by an Open Data Contract Standard (ODCS) file, linted offline, plus the owner and classification Nereus itself requires. Access is a <code>DataAccess</code> the producer's approvers grant, turned into a credential the store expires and drops (a PostgreSQL role with <code>VALID UNTIL</code>), and its <code>delete</code> also ends the consumer's open sessions. The first table is PostgreSQL; Apache Iceberg behind Apache Polaris comes second. Nereus's own check records are the first product.</p>
+<p>Data gets four small Reefs, one contract each: <code>storage</code> (<code>Bucket</code>), <code>tables</code> (<code>Table</code>), <code>query</code> (<code>Endpoint</code>) and <code>data</code> (<code>Product</code>, <code>Access</code>), which governs and never stores. A product is declared by an Open Data Contract Standard (ODCS) v3.2.0 file that carries only the data's shape, never where it lives; the Nereus API checks it against the official ODCS JSON Schema, then the owner and classification Nereus itself requires. Access is an <code>Access</code> the producer's approvers grant, turned into a credential the store expires and drops (a PostgreSQL role with <code>VALID UNTIL</code>), and its <code>delete</code> also ends the consumer's open sessions. The first table is PostgreSQL; Apache Iceberg behind Apache Polaris comes second. Nereus's own check records are the first product.</p>
 </div>
 <p><strong>Status:</strong> Accepted</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
@@ -8447,33 +8484,34 @@
 <tr>
 <td><code>data</code></td>
 <td>governance: a contract, an owner, a classification, consumers</td>
-<td><code>DataProduct</code>, <code>DataAccess</code></td>
+<td><code>Product</code>, <code>Access</code></td>
 <td>Nereus's own</td>
 <td>none</td>
 </tr>
 </tbody>
 </table>
-<p>Each is an API group <code>&lt;reef&gt;.getnereus.dev/v1alpha1</code> with a reference Nereid and contract tests (ADR 0042). <strong><code>data</code> never stores data:</strong> a <code>DataProduct</code> names its output ports (a <code>Table</code>, a <code>Database</code>, a <code>Topic</code>). It is not a kind of <code>catalog</code>: ADR 0016 keeps <code>catalog</code> for software (Workload and Package, the file is the truth) with no <code>Resource</code> kind.</p>
+<p>Each is an API group <code>&lt;reef&gt;.getnereus.dev/v1alpha1</code> with a reference Nereid and contract tests (ADR 0042). <strong><code>data</code> never stores data:</strong> a <code>Product</code> names its output ports (a <code>Table</code>, a <code>Database</code>, a <code>Topic</code>). Its kinds are <code>Product</code> and <code>Access</code>, not <code>DataProduct</code> and <code>DataAccess</code>: the Reef already says data (owner, 2026-12-21). It is not a kind of <code>catalog</code>: ADR 0016 keeps <code>catalog</code> for software (Workload and Package, the file is the truth) with no <code>Resource</code> kind.</p>
 <p><code>Bucket</code> follows ADR 0017's shape: <code>owner</code>, <code>engine</code>, and the fields every engine understands (<code>versioning</code>, <code>lifecycle</code>, <code>objectLock</code> with <code>mode</code> and <code>retention</code>). A Nereid that enforces Object Lock publishes that capability, and a <code>Bucket</code> that asks for it reaches only such Nereids. <code>Table</code> has <code>owner</code>, <code>engine</code> (<code>postgres</code>, <code>iceberg</code>), its schema, and where it lives (a <code>Database</code>; for <code>iceberg</code> a <code>Bucket</code> and a catalog).</p>
-<h3 id="2-the-contract-is-an-odcs-file-and-nereus-adds-its-own-gate">2. The contract is an ODCS file, and Nereus adds its own gate<a class="headerlink" href="#2-the-contract-is-an-odcs-file-and-nereus-adds-its-own-gate" title="Permanent link">&para;</a></h3>
-<p>A <code>DataProduct</code> is declared by an <a href="https://bitol-io.github.io/open-data-contract-standard/latest/">Open Data Contract Standard</a> file (ODCS, the Bitol project of the Linux Foundation, Apache-2.0), linted offline by the <a href="https://cli.datacontract.com"><code>datacontract</code> CLI</a> (MIT). The PoC linted ODCS v3.1.0 with <code>datacontract</code> 1.3.0 in a network namespace with no network.</p>
-<p>ODCS's schema does not require an owner: the PoC's contract with no <code>team</code> passed the lint. So <strong>the hard gate is Nereus's own:</strong> a product with no owner, no classification on its columns or no schema is refused at admission, after the ODCS lint.</p>
+<h3 id="2-the-contract-is-an-odcs-file-checked-by-the-nereus-api-and-nereus-adds-its-own-gate">2. The contract is an ODCS file, checked by the Nereus API, and Nereus adds its own gate<a class="headerlink" href="#2-the-contract-is-an-odcs-file-checked-by-the-nereus-api-and-nereus-adds-its-own-gate" title="Permanent link">&para;</a></h3>
+<p>A <code>Product</code> is declared by an <a href="https://bitol-io.github.io/open-data-contract-standard/latest/">Open Data Contract Standard</a> v3.2.0 file (ODCS, the Bitol project of the Linux Foundation, Apache-2.0). The CLI reads the file and sends it whole; <strong>the Nereus API checks it</strong>, never the CLI, so a portal gets the same answer: against the official ODCS v3.2.0 JSON Schema, vendored in the Reef with its source, tag and SHA-256 (<code>reefs/data/odcs/</code>). The <a href="https://cli.datacontract.com"><code>datacontract</code> CLI</a> (MIT) is not used by Nereus, to keep one vendor's tool off the path; a person may still run it locally.</p>
+<p><strong>The contract carries no physical detail of the real resource:</strong> no server, host, port, database or environment. The team declares only the data's shape; where it lives is resolved per environment by Mandates (ADR 0017, #3598). A contract with a <code>servers</code> block is refused.</p>
+<p>ODCS's schema does not require an owner: the PoC's contract with no <code>team</code> passed it. So <strong>the hard gate is Nereus's own:</strong> a product with no owner (<code>team.name</code>, which must name one Team of the teams Reef), no schema, an object with no properties or a column with no classification is refused, after the JSON Schema. The <code>Product</code> kind holds the same gate at admission.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>nereus-checks.odcs.yaml
-<span class="go">dataproduct/nereus-checks created (owner team/platform, classification internal, table check_runs on postgres)</span>
+<span class="go">✓ data/products/nereus-checks created (owner team/platform, classification internal, table check_runs)</span>
 
 <span class="gp">$ </span>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>no-owner.odcs.yaml
-<span class="go">error: dataproduct/no-owner refused: the contract has no owner</span>
+<span class="go">✗ data/products/no-owner refused: the contract has no owner. Add team: {name: &lt;team&gt;}, the Team that owns the data (see 'nereus teams list')</span>
 </code></pre></div>
 <h3 id="3-the-producers-approvers-approve">3. The producer's approvers approve<a class="headerlink" href="#3-the-producers-approvers-approve" title="Permanent link">&para;</a></h3>
-<p>A <code>DataAccess</code> is created on the producer's node; the consumer holds a <code>request</code> right there, so by ADR 0031 the Gate's approvers are the producer's. An <code>internal</code> product's access is approved by its owner's team; an auto-approval Gate for <code>internal</code> products is a later decision.</p>
+<p>An <code>Access</code> is created on the producer's node; the consumer holds a <code>request</code> right there, so by ADR 0031 the Gate's approvers are the producer's. An <code>internal</code> product's access is approved by its owner's team; an auto-approval Gate for <code>internal</code> products is a later decision.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>data<span class="w"> </span>access<span class="w"> </span>create<span class="w"> </span>live-view-checks<span class="w"> </span>--product<span class="w"> </span>nereus-checks<span class="w"> </span>--reason<span class="w"> </span><span class="s2">"test live view, #3448"</span>
-<span class="go">dataaccess/live-view-checks Pending (waits for an approver of team/platform)</span>
+<span class="go">data/accesses/live-view-checks Pending (waits for an approver of team/platform)</span>
 
 <span class="gp">$ </span>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>approve<span class="w"> </span>live-view-checks
-<span class="go">dataaccess/live-view-checks Granted</span>
+<span class="go">data/accesses/live-view-checks Granted</span>
 </code></pre></div>
 <h3 id="4-temporary-access-is-a-credential-the-store-expires-and-delete-ends-the-sessions">4. Temporary access is a credential the store expires, and <code>delete</code> ends the sessions<a class="headerlink" href="#4-temporary-access-is-a-credential-the-store-expires-and-delete-ends-the-sessions" title="Permanent link">&para;</a></h3>
-<p>A granted <code>DataAccess</code> becomes a credential the store itself expires: on PostgreSQL a login role with <code>VALID UNTIL</code> and <code>SELECT</code> on the product's tables; later a Polaris catalog role with vended credentials. An <code>Approval</code>'s expiry stays the request's deadline, not the access's.</p>
+<p>A granted <code>Access</code> becomes a credential the store itself expires: on PostgreSQL a login role with <code>VALID UNTIL</code> and <code>SELECT</code> on the product's tables; later a Polaris catalog role with vended credentials. An <code>Approval</code>'s expiry stays the request's deadline, not the access's.</p>
 <p>The PoC showed that <code>VALID UNTIL</code> refuses new logins after the expiry <strong>but leaves an open session running</strong>. So the Nereid, on the expiry and on <code>delete</code>, terminates the role's sessions (<code>pg_terminate_backend</code>) before it drops the role, and the revocation is immediate.</p>
 <h3 id="5-the-lake-postgresql-first-iceberg-behind-polaris-second">5. The lake: PostgreSQL first, Iceberg behind Polaris second<a class="headerlink" href="#5-the-lake-postgresql-first-iceberg-behind-polaris-second" title="Permanent link">&para;</a></h3>
 <p>The first <code>Table</code> engine is <code>postgres</code>, in a <code>Database</code> of the <code>cloudnative-pg</code> Nereid. Apache Iceberg behind the Iceberg REST Catalog of Apache Polaris, with its data in a SeaweedFS <code>Bucket</code>, is the second engine, and <code>check_runs</code> migrates to it. The object store is SeaweedFS (Apache-2.0): MinIO's repository was archived on 2026-04-25.</p>
@@ -8481,7 +8519,7 @@
 <p>Records enter only through the Nereus API: <code>nereus data send &lt;product&gt; --from-file &lt;file&gt;</code> sends versioned JSON Lines, checked against the contract (ADR 0025's pattern). Freshness and quality are checked by a scheduled query (<code>max(started)</code>, later an Iceberg snapshot's time), retention by a scheduled delete, never on every record; backups go to a <code>storage</code> bucket.</p>
 <h2 id="the-poc">The PoC<a class="headerlink" href="#the-poc" title="Permanent link">&para;</a></h2>
 <p>Run on 2026-12-20, by a script on a throwaway k3d cluster, not a Nereid: the <code>cloudnative-pg</code> chart 0.29.1 (checked by SHA-256), the operator 1.30.1 and PostgreSQL 18.6, each pinned by digest as <code>controllers/cloudnative-pg/cloudnative_pg.py</code> pins them. The consumer connects over TCP with a password, as a consumer would.</p>
-<p>The contract, linted with no network (<code>unshare -rn</code>, <code>datacontract</code> 1.3.0):</p>
+<p>The contract, linted with no network (<code>unshare -rn</code>, <code>datacontract</code> 1.3.0; Nereus itself checks it against the ODCS JSON Schema instead, section 2):</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>datacontract<span class="w"> </span>lint<span class="w"> </span>nereus-checks.odcs.yaml
 <span class="go">🟢 Data contract is valid. Ran 1 checks.</span>
 
@@ -8489,7 +8527,7 @@
 <span class="go">🟢 Data contract is valid. Ran 1 checks.</span>
 </code></pre></div>
 <p>The access, as the consumer <code>live_view_checks</code> on the product's table <code>check_runs</code>:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="go">== before: no DataAccess, no role</span>
+<div class="language-console highlight"><pre><span></span><code><span class="go">== before: no Access, no role</span>
 <span class="gp">$ </span>SELECT<span class="w"> </span>count<span class="o">(</span>*<span class="o">)</span><span class="w"> </span>FROM<span class="w"> </span>check_runs<span class="p">;</span>
 <span class="go">  FATAL:  password authentication failed for user "live_view_checks"</span>
 
@@ -8497,7 +8535,7 @@
 <span class="gp">$ </span>SELECT<span class="w"> </span>count<span class="o">(</span>*<span class="o">)</span><span class="w"> </span>FROM<span class="w"> </span>check_runs<span class="p">;</span>
 <span class="go">  ERROR:  permission denied for table check_runs</span>
 
-<span class="go">== during: DataAccess granted (SELECT, VALID UNTIL in 75 s)</span>
+<span class="go">== during: Access granted (SELECT, VALID UNTIL in 75 s)</span>
 <span class="gp">$ </span>SELECT<span class="w"> </span>count<span class="o">(</span>*<span class="o">)</span><span class="w"> </span>FROM<span class="w"> </span>check_runs<span class="p">;</span>
 <span class="go">  2</span>
 <span class="gp">$ </span>INSERT<span class="w"> </span>INTO<span class="w"> </span>check_runs<span class="w"> </span>VALUES<span class="w"> </span><span class="o">(</span><span class="s1">'r3'</span>,<span class="s1">'unit'</span>,now<span class="o">()</span>,1,<span class="s1">'pass'</span><span class="o">)</span><span class="p">;</span>
@@ -8539,12 +8577,14 @@
 <h2 id="alternatives">Alternatives<a class="headerlink" href="#alternatives" title="Permanent link">&para;</a></h2>
 <ul>
 <li>One <code>data</code> Reef holding tables, query and governance: a broad Reef every Nereid must implement (owner, 2026-12-10, 2026-12-20).</li>
-<li><code>DataProduct</code> as a kind of <code>catalog</code>: <code>catalog</code> has no <code>Resource</code> kind and keeps software apart from data (ADR 0016).</li>
+<li><code>Product</code> as a kind of <code>catalog</code>: <code>catalog</code> has no <code>Resource</code> kind and keeps software apart from data (ADR 0016).</li>
 <li>Iceberg in the first slice: it depends on SeaweedFS's STS with Polaris, still to prove, and row and column rules need Trino.</li>
+<li>The <code>datacontract</code> CLI as the check in the API: one vendor's tool on the path of every write; the official JSON Schema is the standard's own (owner, 2026-12-21).</li>
+<li>Where the data lives in the contract (ODCS <code>servers</code>): the same contract would name one environment's host; Mandates resolve it per environment instead (owner, 2026-12-21).</li>
 <li>DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.</li>
 <li>MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.</li>
 </ul>
-<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC.</em></p>
+<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract).</em></p>
 
 
 

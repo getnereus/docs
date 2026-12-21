@@ -1,7 +1,7 @@
 # 0043. Data reefs: storage, tables, query and data, with data contracts, temporary access and the lake
 
 !!! note "In short"
-    Data gets four small Reefs, one contract each: `storage` (`Bucket`), `tables` (`Table`), `query` (`Endpoint`) and `data` (`DataProduct`, `DataAccess`), which governs and never stores. A product is declared by an Open Data Contract Standard (ODCS) file, linted offline, plus the owner and classification Nereus itself requires. Access is a `DataAccess` the producer's approvers grant, turned into a credential the store expires and drops (a PostgreSQL role with `VALID UNTIL`), and its `delete` also ends the consumer's open sessions. The first table is PostgreSQL; Apache Iceberg behind Apache Polaris comes second. Nereus's own check records are the first product.
+    Data gets four small Reefs, one contract each: `storage` (`Bucket`), `tables` (`Table`), `query` (`Endpoint`) and `data` (`Product`, `Access`), which governs and never stores. A product is declared by an Open Data Contract Standard (ODCS) v3.2.0 file that carries only the data's shape, never where it lives; the Nereus API checks it against the official ODCS JSON Schema, then the owner and classification Nereus itself requires. Access is an `Access` the producer's approvers grant, turned into a credential the store expires and drops (a PostgreSQL role with `VALID UNTIL`), and its `delete` also ends the consumer's open sessions. The first table is PostgreSQL; Apache Iceberg behind Apache Polaris comes second. Nereus's own check records are the first product.
 
 **Status:** Accepted
 
@@ -22,41 +22,43 @@
 | `storage` | where bytes live | `Bucket` | `seaweedfs` | `versity` (write-once), cloud buckets |
 | `tables` | named tables with a schema, in an engine | `Table` | `postgres-tables` (on `database`) | `polaris` (Iceberg REST Catalog), `lakekeeper` |
 | `query` | a SQL endpoint that answers as the real person or agent | `Endpoint` | `trino` | `duckdb` |
-| `data` | governance: a contract, an owner, a classification, consumers | `DataProduct`, `DataAccess` | Nereus's own | none |
+| `data` | governance: a contract, an owner, a classification, consumers | `Product`, `Access` | Nereus's own | none |
 
-Each is an API group `<reef>.getnereus.dev/v1alpha1` with a reference Nereid and contract tests (ADR 0042). **`data` never stores data:** a `DataProduct` names its output ports (a `Table`, a `Database`, a `Topic`). It is not a kind of `catalog`: ADR 0016 keeps `catalog` for software (Workload and Package, the file is the truth) with no `Resource` kind.
+Each is an API group `<reef>.getnereus.dev/v1alpha1` with a reference Nereid and contract tests (ADR 0042). **`data` never stores data:** a `Product` names its output ports (a `Table`, a `Database`, a `Topic`). Its kinds are `Product` and `Access`, not `DataProduct` and `DataAccess`: the Reef already says data (owner, 2026-12-21). It is not a kind of `catalog`: ADR 0016 keeps `catalog` for software (Workload and Package, the file is the truth) with no `Resource` kind.
 
 `Bucket` follows ADR 0017's shape: `owner`, `engine`, and the fields every engine understands (`versioning`, `lifecycle`, `objectLock` with `mode` and `retention`). A Nereid that enforces Object Lock publishes that capability, and a `Bucket` that asks for it reaches only such Nereids. `Table` has `owner`, `engine` (`postgres`, `iceberg`), its schema, and where it lives (a `Database`; for `iceberg` a `Bucket` and a catalog).
 
-### 2. The contract is an ODCS file, and Nereus adds its own gate
+### 2. The contract is an ODCS file, checked by the Nereus API, and Nereus adds its own gate
 
-A `DataProduct` is declared by an [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/latest/) file (ODCS, the Bitol project of the Linux Foundation, Apache-2.0), linted offline by the [`datacontract` CLI](https://cli.datacontract.com) (MIT). The PoC linted ODCS v3.1.0 with `datacontract` 1.3.0 in a network namespace with no network.
+A `Product` is declared by an [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/latest/) v3.2.0 file (ODCS, the Bitol project of the Linux Foundation, Apache-2.0). The CLI reads the file and sends it whole; **the Nereus API checks it**, never the CLI, so a portal gets the same answer: against the official ODCS v3.2.0 JSON Schema, vendored in the Reef with its source, tag and SHA-256 (`reefs/data/odcs/`). The [`datacontract` CLI](https://cli.datacontract.com) (MIT) is not used by Nereus, to keep one vendor's tool off the path; a person may still run it locally.
 
-ODCS's schema does not require an owner: the PoC's contract with no `team` passed the lint. So **the hard gate is Nereus's own:** a product with no owner, no classification on its columns or no schema is refused at admission, after the ODCS lint.
+**The contract carries no physical detail of the real resource:** no server, host, port, database or environment. The team declares only the data's shape; where it lives is resolved per environment by Mandates (ADR 0017, #3598). A contract with a `servers` block is refused.
+
+ODCS's schema does not require an owner: the PoC's contract with no `team` passed it. So **the hard gate is Nereus's own:** a product with no owner (`team.name`, which must name one Team of the teams Reef), no schema, an object with no properties or a column with no classification is refused, after the JSON Schema. The `Product` kind holds the same gate at admission.
 
 ```console
 $ nereus data product apply --from-file nereus-checks.odcs.yaml
-dataproduct/nereus-checks created (owner team/platform, classification internal, table check_runs on postgres)
+✓ data/products/nereus-checks created (owner team/platform, classification internal, table check_runs)
 
 $ nereus data product apply --from-file no-owner.odcs.yaml
-error: dataproduct/no-owner refused: the contract has no owner
+✗ data/products/no-owner refused: the contract has no owner. Add team: {name: <team>}, the Team that owns the data (see 'nereus teams list')
 ```
 
 ### 3. The producer's approvers approve
 
-A `DataAccess` is created on the producer's node; the consumer holds a `request` right there, so by ADR 0031 the Gate's approvers are the producer's. An `internal` product's access is approved by its owner's team; an auto-approval Gate for `internal` products is a later decision.
+An `Access` is created on the producer's node; the consumer holds a `request` right there, so by ADR 0031 the Gate's approvers are the producer's. An `internal` product's access is approved by its owner's team; an auto-approval Gate for `internal` products is a later decision.
 
 ```console
 $ nereus data access create live-view-checks --product nereus-checks --reason "test live view, #3448"
-dataaccess/live-view-checks Pending (waits for an approver of team/platform)
+data/accesses/live-view-checks Pending (waits for an approver of team/platform)
 
 $ nereus authorization approval approve live-view-checks
-dataaccess/live-view-checks Granted
+data/accesses/live-view-checks Granted
 ```
 
 ### 4. Temporary access is a credential the store expires, and `delete` ends the sessions
 
-A granted `DataAccess` becomes a credential the store itself expires: on PostgreSQL a login role with `VALID UNTIL` and `SELECT` on the product's tables; later a Polaris catalog role with vended credentials. An `Approval`'s expiry stays the request's deadline, not the access's.
+A granted `Access` becomes a credential the store itself expires: on PostgreSQL a login role with `VALID UNTIL` and `SELECT` on the product's tables; later a Polaris catalog role with vended credentials. An `Approval`'s expiry stays the request's deadline, not the access's.
 
 The PoC showed that `VALID UNTIL` refuses new logins after the expiry **but leaves an open session running**. So the Nereid, on the expiry and on `delete`, terminates the role's sessions (`pg_terminate_backend`) before it drops the role, and the revocation is immediate.
 
@@ -72,7 +74,7 @@ Records enter only through the Nereus API: `nereus data send <product> --from-fi
 
 Run on 2026-12-20, by a script on a throwaway k3d cluster, not a Nereid: the `cloudnative-pg` chart 0.29.1 (checked by SHA-256), the operator 1.30.1 and PostgreSQL 18.6, each pinned by digest as `controllers/cloudnative-pg/cloudnative_pg.py` pins them. The consumer connects over TCP with a password, as a consumer would.
 
-The contract, linted with no network (`unshare -rn`, `datacontract` 1.3.0):
+The contract, linted with no network (`unshare -rn`, `datacontract` 1.3.0; Nereus itself checks it against the ODCS JSON Schema instead, section 2):
 
 ```console
 $ datacontract lint nereus-checks.odcs.yaml
@@ -85,7 +87,7 @@ $ datacontract lint no-owner.odcs.yaml        # the same contract with no team
 The access, as the consumer `live_view_checks` on the product's table `check_runs`:
 
 ```console
-== before: no DataAccess, no role
+== before: no Access, no role
 $ SELECT count(*) FROM check_runs;
   FATAL:  password authentication failed for user "live_view_checks"
 
@@ -93,7 +95,7 @@ $ SELECT count(*) FROM check_runs;
 $ SELECT count(*) FROM check_runs;
   ERROR:  permission denied for table check_runs
 
-== during: DataAccess granted (SELECT, VALID UNTIL in 75 s)
+== during: Access granted (SELECT, VALID UNTIL in 75 s)
 $ SELECT count(*) FROM check_runs;
   2
 $ INSERT INTO check_runs VALUES ('r3','unit',now(),1,'pass');
@@ -136,9 +138,11 @@ $ SELECT count(*) FROM check_runs;
 ## Alternatives
 
 - One `data` Reef holding tables, query and governance: a broad Reef every Nereid must implement (owner, 2026-12-10, 2026-12-20).
-- `DataProduct` as a kind of `catalog`: `catalog` has no `Resource` kind and keeps software apart from data (ADR 0016).
+- `Product` as a kind of `catalog`: `catalog` has no `Resource` kind and keeps software apart from data (ADR 0016).
 - Iceberg in the first slice: it depends on SeaweedFS's STS with Polaris, still to prove, and row and column rules need Trino.
+- The `datacontract` CLI as the check in the API: one vendor's tool on the path of every write; the official JSON Schema is the standard's own (owner, 2026-12-21).
+- Where the data lives in the contract (ODCS `servers`): the same contract would name one environment's host; Mandates resolve it per environment instead (owner, 2026-12-21).
 - DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.
 - MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.
 
-*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC.*
+*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract).*

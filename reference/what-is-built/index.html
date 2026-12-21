@@ -3124,6 +3124,8 @@
       
         
       
+        
+      
     
     
     
@@ -3322,6 +3324,41 @@
     
   
     catalog
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data
   
 
     
@@ -8411,6 +8448,11 @@
 <tr>
 <td>storage</td>
 <td>An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in <code>seaweedfs</code> Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in <code>versity</code> Nereid, placed by the capability <code>storage.&lt;domain&gt;/object-lock</code>), or the reference Nereid's placeholder. <a href="https://github.com/getnereus/nereus/issues/3600">#3600</a>, <a href="https://github.com/getnereus/nereus/issues/3601">#3601</a></td>
+<td><span class="chip built">built</span></td>
+</tr>
+<tr>
+<td>data</td>
+<td>A <code>Product</code> per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), with the reference Nereid only; <code>Access</code> next. <a href="../../adr/0043-data-reefs/">ADR 0043</a></td>
 <td><span class="chip built">built</span></td>
 </tr>
 <tr>

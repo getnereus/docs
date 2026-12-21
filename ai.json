@@ -735,6 +735,11 @@
       "md": "reference/reefs/catalog.md",
       "title": "catalog"
     },
+    "reference/reefs/data/": {
+      "goal": "Every command of the data Reef",
+      "md": "reference/reefs/data.md",
+      "title": "data"
+    },
     "reference/reefs/database/": {
       "goal": "Every command of the database Reef",
       "md": "reference/reefs/database.md",

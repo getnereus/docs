@@ -24,6 +24,8 @@ The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 
 
 The storage Reef, with `reference-storage`, is in this profile only: no other profile installs it ([#3600](https://github.com/getnereus/nereus/issues/3600)).
 
+The data Reef, with `reference-data`, is in this profile only too ([#3597](https://github.com/getnereus/nereus/issues/3597)).
+
 ## audit-strict
 
 `--profile audit-strict` ([#2570](https://github.com/getnereus/nereus/issues/2570)) installs the audit Reef's strict Nereid `nemertes`, with no Mandate, then `nats` with its Mandate `messaging-nats` (`jetstream: "true"`) and `openbao`, the secrets Reef's default.
