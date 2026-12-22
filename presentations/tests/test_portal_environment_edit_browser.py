@@ -341,3 +341,60 @@ def test_after_save_the_detail_shows_the_saved_object_at_once_and_a_read_from_be
   expect(title).to_have_text("Serves · 2 Projects")
   assert len(stand.got(ENV)) >= asked + 2
   expect(page.locator("body")).not_to_have_attribute("data-drawn-over", re.compile("."))
+
+
+EVENTS = "/v1/environment/events"
+EVENT_REFUSALS = [
+  ("404", (404, {}), {"en": "The API has no events to read here", "pt-BR": "A API não tem eventos para ler aqui"}),
+  ("403", (403, {}), {"en": "You are not allowed to read the events", "pt-BR": "Você não pode ler os eventos"}),
+  ("403-says", (403, {"error": {"code": "Forbidden", "message": "only an administrator may read the events"}}), {"en": "only an administrator may read the events", "pt-BR": "only an administrator may read the events"}),
+  ("500", (500, {}), {"en": "The API failed while reading them", "pt-BR": "A API falhou ao lê-los"}),
+  ("none", None, {"en": "The API could not be reached", "pt-BR": "Não foi possível falar com a API"}),
+]
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("case,answer,words", EVENT_REFUSALS, ids=[each[0] for each in EVENT_REFUSALS])
+def test_the_events_sheet_says_in_words_why_the_events_could_not_be_read_never_a_path_and_a_code(still_page, case, answer, words, lang):
+  """#3699: a refusal, a failure or no answer says what happened in the person's language, with Try again that reads again."""
+  opened, expect = still_page
+  stand = edit_stand()
+  if answer:
+    stand.reads[EVENTS] = answer
+  page = opened(stand, org.PHONE, "light", NOW, "#/environments")
+  if lang != "en":
+    page.locator(f'[data-language="{lang}"]').first.dispatch_event("click")
+  if not answer:
+    page.route(re.compile(r".*/v1/environment/events.*"), lambda route: route.abort())
+  expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
+  page.evaluate("() => { window.location.hash = '#/environments/checkout-dev'; }")
+  page.locator("#env-name").filter(has_text="checkout-dev").wait_for()
+  page.locator("#env-more").click()
+  page.locator(".nk-menu .nk-menu-item", has_text="Events").click()
+  sheet = page.locator(".nk-sheet")
+  said = sheet.locator(".env-events")
+  expect(said).to_contain_text(words[lang])
+  text = said.inner_text()
+  assert "/v1" not in text and not re.search(r"\b\d{3}\b", text), text
+  retry = sheet.locator(".env-events-retry")
+  expect(retry).to_have_text("Try again" if lang == "en" else "Tentar de novo")
+  if answer:
+    stand.reads[EVENTS] = (200, {"items": []})
+    retry.click()
+    expect(said).to_contain_text("No events in the last 2 hours." if lang == "en" else "Nenhum evento nas últimas 2 horas.")
+    expect(retry).to_be_hidden()
+
+
+def test_a_user_disabled_while_the_portal_is_open_gets_the_full_screen_from_the_events_sheet_too(still_page):
+  """#3699 keeps #3333's rule: a read refused UserDisabled shows the full screen that says so, not only a line in the sheet."""
+  opened, expect = still_page
+  stand = edit_stand()
+  message = "your account is disabled: ask an administrator"
+  stand.reads[EVENTS] = (403, {"error": {"code": "UserDisabled", "message": message}})
+  page = opened(stand, org.PHONE, "light", NOW, "#/environments")
+  expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
+  page.evaluate("() => { window.location.hash = '#/environments/checkout-dev'; }")
+  page.locator("#env-name").filter(has_text="checkout-dev").wait_for()
+  page.locator("#env-more").click()
+  page.locator(".nk-menu .nk-menu-item", has_text="Events").click()
+  expect(page.locator("#reason")).to_have_text(message)

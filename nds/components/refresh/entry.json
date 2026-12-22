@@ -1,0 +1,56 @@
+{
+ "name": "refresh",
+ "title": "Refresh",
+ "kind": "component",
+ "maturity": "Beta",
+ "version": "0.1.0",
+ "proposed": {
+  "by": "carol",
+  "date": "2026-12-22"
+ },
+ "mockup": "docs/specs/0017-user-onboarding/project-picker-v2.html",
+ "modules": [
+  "controllers/nereus-portal/static/refresh.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "One line (kit.css's .nk-refresh), drawn by the shell with refresh.js from the live state a screen declares: a dot, how old the data is and a round control. The control, Retry and, on a phone, a pull from the top call the screen's one refresh(). While it reads the control turns, marked aria-busy, and the data stays on screen, readable and tappable.",
+ "usage": {
+  "when": [
+   "Over the head of every list, and over a chosen item's body when its list is not beside it.",
+   "A screen with a poll or a watch: the line says Live and the rhythm."
+  ],
+  "not-when": [
+   "The first read of a screen; the kit's skeleton shows it (split.js's loading), the line saying Updating.",
+   "A form or a sheet: it holds what the person types, not what was read."
+  ],
+  "states": [
+   "live: a poll runs and answers, its rhythm and the time of the last read that worked.",
+   "manual: no poll, or one that missed two beats; when the data was read, with its day when that is not today.",
+   "updating: a read is in flight, the control turning, the time gone until it ends.",
+   "failed: the last read failed, the time of the last one that worked and Retry; Sign in again when the sign-in ended.",
+   "offline: the browser has no connection, whatever the screen declares.",
+   "pull: a phone's mark, following the finger, dark once letting go reads again."
+  ],
+  "content": [
+   "The dot, the words, Retry when a read failed, then the control, 36 x 36, named Refresh in aria-label and tooltip."
+  ],
+  "do": [
+   "Declare live: { on, every, updated, reading, failed }, updated in milliseconds, give the frame as liveFrame and answer refresh(); the shell does the rest.",
+   "Keep the old data, and the time it was read, when a read fails.",
+   "Draw what a read brought with keepFocus, once listrow.js's released says no finger holds a row."
+  ],
+  "dont": [
+   "Draw a refresh button, an updated line or a pull in a screen.",
+   "Say Live for data nothing keeps reading.",
+   "Disable the list, cover it or bring the skeleton back while it reads again."
+  ]
+ },
+ "follows": [
+  "refresh-and-live"
+ ],
+ "used-by": [
+  "controllers/nereus-portal/static/app.js",
+  "controllers/nereus-portal/static/projects.js",
+  "controllers/nereus-portal/static/teams.js"
+ ]
+}

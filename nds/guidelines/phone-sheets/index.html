@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phone sheets · Nereus Design System</title>
+  <!-- The NDS's phone-sheets guideline (#3517): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
+       docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't, each a
+       small phone with the kit's own pieces (kit.css's .nk-sheet, .nk-fab-menu and .nk-snack, actions.js's field and
+       commandButton), never a copy. The keyboard is drawn: a page cannot open one. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 24px; max-width: 1100px; padding: 16px; }
+    .nds-demo section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-pair { display: flex; flex-wrap: wrap; gap: 16px; }
+    .nds-pair figure { display: grid; gap: 6px; margin: 0; }
+    .nds-pair figcaption { font: 600 13px/18px system-ui, sans-serif; }
+    /* A small phone: its transform makes it the window of the fixed pieces inside it. */
+    .nds-window { position: relative; box-sizing: border-box; width: 320px; max-width: 100%; height: 480px; overflow: hidden; transform: translateZ(0); border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 16px; background: var(--md-sys-color-surface, #0e1514); }
+    .nds-window .nk-sheet { width: 100%; max-width: 100%; border: 0; border-radius: 0; box-shadow: none; padding: 16px; animation: none; }
+    /* The page's own buttons are the whole width (app.css): the kit's keep their size. */
+    .nds-window .nk-button { width: auto; min-height: 40px; }
+    .nds-window .nk-fab { width: 56px; height: 56px; min-height: 0; }
+    .nds-window .nk-row :is(.nk-row-title, .nk-row-line) { display: block; }
+    .nds-keys { position: absolute; right: 0; bottom: 0; left: 0; z-index: 70; display: grid; place-items: center; height: 170px; background: var(--md-sys-color-surface-container-highest, #2f3636); color: var(--md-sys-color-on-surface-variant, #bec9c8); font: 500 13px/20px system-ui, sans-serif; }
+    .nds-rows { height: 100%; box-sizing: border-box; overflow: auto; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, entryOf, framedTheme, gallery } from "../../nds.js";
+    import { commandButton, field } from "../../../controllers/nereus-portal/static/actions.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Phone sheets"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by carol on 2026-12-22"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"),
+      h("p", "nds-unproven", "The keyboard is a stand-in, here and in the checks (a shorter visual viewport in a desktop browser): to be checked on a real phone before Stable."));
+
+    // One side of a rule: a caption and a small phone with the pieces in it.
+    const side = (name, ...pieces) => {
+      const figure = h("figure");
+      figure.dataset.ndsSide = name;
+      const phone = h("div", "nds-window");
+      phone.append(...pieces);
+      figure.append(h("figcaption", "", name === "do" ? "Do" : "Don't"), phone);
+      return figure;
+    };
+    // The kit's sheet, drawn in place: its title, its rows and its actions.
+    const sheet = (title, verb, ...rows) => {
+      const box = h("div", "nk-sheet");
+      box.setAttribute("open", "");
+      const top = h("header", "nk-sheet-head");
+      top.append(h("h3", "nk-sheet-title", title));
+      const body = h("div", "nk-sheet-body");
+      body.append(...rows);
+      const foot = h("footer", "nk-sheet-actions");
+      for (const [label, variant] of [["Cancel", "text"], [verb, "filled"]]) {
+        const button = h("button", "nk-button", label);
+        button.type = "button";
+        button.dataset.variant = variant;
+        foot.append(button);
+      }
+      box.append(top, body, foot);
+      return box;
+    };
+    const name = () => field(doc, { name: "name", label: "Name", required: true, help: "Lowercase letters, digits and '-'" });
+    const user = () => field(doc, { name: "user", label: "User", value: "an", required: true, help: "Search the Users by handle or e-mail" });
+    const command = () => commandButton(doc, "nereus teams create audit");
+    const row = (title, line) => {
+      const node = h("div", "nk-row");
+      const text = h("span", "nk-row-text");
+      text.append(h("span", "nk-row-title", title), h("span", "nk-row-line", line));
+      node.append(text);
+      return node;
+    };
+    const lower = (node, by) => {
+      node.style.marginTop = by;
+      return node;
+    };
+    const keys = () => h("div", "nds-keys", "The phone's keyboard");
+    // What actions.js's modal writes on a sheet while the keyboard is open.
+    const over = (box, height) => {
+      box.dataset.keys = "";
+      box.style.setProperty("--nk-view-top", "0px");
+      box.style.setProperty("--nk-view-height", `${height}px`);
+      return box;
+    };
+    const wide = (box) => {
+      box.querySelector("input").style.width = "calc(100% + 40px)";
+      return box;
+    };
+    // A list scrolled to its end, the FAB and a snackbar over it; room: what the list keeps at its end.
+    const list = (room, raised) => {
+      const rows = h("div", "nds-rows");
+      rows.style.paddingBottom = room;
+      for (let at = 1; at <= 9; at += 1) rows.append(row(`payments-${at}`, "Team of payments"));
+      const zone = h("div", "nk-fab-menu");
+      zone.style.setProperty("--nk-snack-room", raised);
+      const fab = h("button", "nk-fab");
+      fab.type = "button";
+      fab.setAttribute("aria-label", "New team");
+      fab.append(icon(doc, "add"));
+      zone.append(fab);
+      const bar = h("div", "nk-snack");
+      bar.style.maxWidth = "calc(100% - 32px)";
+      bar.append(h("span", "nk-snack-text", "Team deleted"));
+      requestAnimationFrame(() => { rows.scrollTop = rows.scrollHeight; });
+      return [rows, zone, bar];
+    };
+
+    // A rule's block: its id and its words, read from entry.json (never written again here), the do beside the don't.
+    const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
+    const block = (id, good, bad) => {
+      const section = h("section");
+      section.dataset.ndsRule = id;
+      const pair = h("div", "nds-pair");
+      pair.append(good, bad);
+      section.append(h("h2", "", words[id] ? `${id} · ${words[id]}` : id), pair);
+      return section;
+    };
+
+    if (!theme) {
+      // The rules, then the gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      demo.append(
+        block("PS1", side("do", sheet("New team", "Create", name(), command())), side("dont", sheet("New team", "Create", name(), lower(command(), "110px")))),
+        block("PS2", side("do", sheet("Add to payments", "Add", user(), row("ana", "ana@example.com"))),
+          side("dont", sheet("Add to payments", "Add", user(), lower(row("ana", "ana@example.com"), "120px")))),
+        block("PS3", side("do", over(sheet("New team", "Create", name(), command()), 308), keys()), side("dont", sheet("New team", "Create", name(), command()), keys())),
+        block("PS4", side("do", sheet("New team", "Create", name())), side("dont", wide(sheet("New team", "Create", name())))),
+        block("PS5", side("do", ...list("152px", "56px")), side("dont", ...list("0px", "0px"))),
+      );
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

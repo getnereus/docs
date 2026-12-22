@@ -279,7 +279,7 @@ def test_each_tab_is_a_split_side_by_side_with_nothing_cut(opened, size, locale,
     return
   expect(chosen(page)).to_have_attribute("data-name", "env-pr-2799" if view == "decide" else "env-demo-tv")
   expect(nk.locator(".nk-item-head")).to_be_visible()
-  expect(nk.locator(".nk-item-head .item-buttons button")).to_have_count(2 if view == "decide" else 0)
+  expect(nk.locator(".nk-item-own .nk-button")).to_have_count(2 if view == "decide" else 0)
   expect(nk.locator(".nk-item-body .nk-card")).to_have_count(3)
   if view == "decide":
     labels = nk.locator(".nk-facts dt").all_inner_texts()
@@ -326,7 +326,7 @@ def test_the_item_takes_the_whole_width_and_the_close_button_leaves_nothing_chos
   page.keyboard.press("Escape")
   expect(nk.locator(".nk-pane-list")).to_be_visible()
   expect(chosen(page)).to_have_attribute("data-name", "env-pr-2799")
-  nk.locator("[data-split-close]").click()
+  nk.locator(".nk-item-close").click()
   expect(chosen(page)).to_have_count(0)
   expect(nk.locator(".nk-nothing")).to_contain_text("No request chosen")
   expect(page.locator("#app-title")).to_have_text("Approvals")

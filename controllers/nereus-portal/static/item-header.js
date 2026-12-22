@@ -6,6 +6,8 @@
 // link over the title that names the list it returns to ("‹ All Projects"), beside a list the glyph and the word Close.
 // Both carry data-split-close, so split.js's splitFrame closes the item from either. Every text through textContent.
 
+import { icon as kitIcon } from "./icons.js";
+
 // The actions in the one order of the header: primary, secondary, the command, the menu (each optional).
 export function actionsInOrder({ primary = [], secondary = [], command = null, menu = null } = {}) {
   return [...primary, ...secondary, ...(command ? [command] : []), ...(menu ? [menu] : [])];
@@ -17,12 +19,13 @@ export function backWords(list, close) {
   return typeof list === "string" && list ? list : close;
 }
 
-// Builds the header. doc: the document; icon(name): an icon's svg; ids: the ids a screen and its tests rely on
+// Builds the header. doc: the document; icon(name): an icon's svg, the kit's own when none is given (a Reef's screen, which
+// gets this module as element.itemHeader, #3617, draws the portal's glyphs that way); ids: the ids a screen and its tests rely on
 // ({ head, name, line, facts, back, close, widen }, each optional); tags and own: a class each for the title's chips and
 // the item's own actions, beside the kit's. Returns its parts ({ head, top, tile, titles, title, name, tags, line,
 // actions, own, end, widen, close, back, facts }), act(spec) that draws the actions in the one order (spec as
 // actionsInOrder's) and say({ close, back }) that writes the close's words: Close, and the list it returns to.
-export function itemHeader(doc, { icon, ids = {}, tags: tagsClass = "", own: ownClass = "" } = {}) {
+export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {}, tags: tagsClass = "", own: ownClass = "" } = {}) {
   const h = (tag, className, id) => {
     const node = doc.createElement(tag);
     if (className) {

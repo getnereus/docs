@@ -23,6 +23,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab` |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
+| Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
 | FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`; a screen draws none |
 | Menu | `.nk-menu` (#3153, Material 3 Expressive): `.nk-menu-group` boxes of `.nk-menu-item` entries, the destructive ones last in red (`data-danger`), `aria-checked` for a radio. Drawn by `menu(anchor, groups)` of `actions.js` |
 | Dialog | `.nk-dialog` (#3153): the delete confirmation, a modal `<dialog role="alertdialog">`: `.nk-dialog-icon`, `.nk-dialog-title`, `.nk-dialog-text`, the command behind a "Show CLI command" button (`commandButton`, which opens the `.nk-cli` modal over the dialog, #3528), and `.nk-dialog-actions` with Cancel beside `.nk-button[data-variant="filled"][data-tone="error"]` (with `spec.tone: "primary"` the filled button has no tone and the dialog's `data-tone="primary"` colours the icon, which `spec.icon` names, #3527). Drawn by `confirm(anchor, spec)` of `actions.js` |
@@ -152,7 +153,7 @@ Another element with widths of its own, such as Usage's board, gets them from `m
 | State | `.nk-item-state[data-tone]` (`ok`, `warn`, `error`, `neutral`): a dot and a word, for a value of a setting or a Nereid's state |
 | Item's pane | `.nk-pane-item`, with its own scroll |
 | Item's header | `.nk-item-head`, which stays while the body scrolls: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`, `.nk-item-actions`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`, `warning`: a caution with an icon, #3526) |
-| Item's actions | The NDS's item header (#3514, `nds/components/item-header`): a portal screen builds the whole header with `itemHeader(document, { icon, ids, tags, own })` of `static/item-header.js` and draws its actions with its `act({ primary, secondary, command, menu })`, in that order, and the close's words with `say({ close, back })`. `.nk-item-actions` holds `.nk-item-own` (the item's own actions; the command is `actions.js`'s `commandButton`, compact, `nds/components/command-button`) then, past a rule, `.nk-item-end`: a screen's pane button, `.nk-item-widen` with `data-split-widen` and `.nk-item-close` with `data-split-close`, the glyph and the word Close, beside a list only. On one pane the close is `.nk-item-back` with `data-split-close`, over the title, the list it returns to ("‹ All Projects"). The actions sit beside the name while `.nk-item-titles` keeps 150 px, else they take a line of their own under it (#3396): on a phone the name never squeezes. A Reef's screen still writes the markup itself, the close with `data-split-close` |
+| Item's actions | The NDS's item header (#3514, `nds/components/item-header`): a portal screen builds the whole header with `itemHeader(document, { icon, ids, tags, own })` of `static/item-header.js` and draws its actions with its `act({ primary, secondary, command, menu })`, in that order, and the close's words with `say({ close, back })`. `.nk-item-actions` holds `.nk-item-own` (the item's own actions; the command is `actions.js`'s `commandButton`, compact, `nds/components/command-button`) then, past a rule, `.nk-item-end`: a screen's pane button, `.nk-item-widen` with `data-split-widen` and `.nk-item-close` with `data-split-close`, the glyph and the word Close, beside a list only. On one pane the close is `.nk-item-back` with `data-split-close`, over the title, the list it returns to ("‹ All Projects"). The actions sit beside the name while `.nk-item-titles` keeps 150 px, else they take a line of their own under it (#3396): on a phone the name never squeezes. A Reef's screen builds the same header from `element.itemHeader` (below) |
 | Item's body | `.nk-item-body`: `.nk-item-main` and `.nk-side` |
 | Card | `.nk-card` with a `.nk-card-title` |
 | Tiles | `.nk-tiles > .nk-tile`: `.nk-tile-label`, `.nk-tile-value`, an optional `.nk-tile-note` and `.nk-meter > .nk-meter-fill` (`data-level` `warning` or `error`) |
@@ -185,6 +186,19 @@ const { splitFrame } = await import(this.split);
 ```
 
 A screen keeps another body for a portal that sets no `element.split`.
+
+The chosen item's header is the NDS item header (#3617, `nds/components/item-header`). A Reef's screen receives its URL as `element.itemHeader`, builds the header before `splitFrame` wires the frame, and draws the portal's glyphs when it gives no `icon`:
+
+```js
+const { itemHeader } = await import(this.itemHeader);
+const header = itemHeader(document, { tags: "nk-item-state" });
+itemPane.insertBefore(header.head, itemBody);
+header.name.textContent = item.name;
+header.act({ primary: [approve], secondary: [reject], menu: more });
+header.say({ close: "Close", back: "All Requests" });
+```
+
+A portal that sets no `element.itemHeader` is an older one: the screen keeps the same body it has with no `element.split`.
 
 A screen that is a frame sets `data-frame="split"` on its host. The shell then gives it the whole content area, with no padding and no scroll of its own: the panes scroll.
 
@@ -237,7 +251,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
   tabs: [{ id: "decide", label: "To decide", count: 4 }, { id: "history", label: "History" }],
   tab: "decide",
   actions: [{ id: "new", label: "New request", icon: "add" }],
-  live: { on: true, updated: "2026-12-08T14:10:00Z" },
+  live: { on: true, every: 30, updated: "2026-12-08T14:10:00Z" },
 } }));
 ```
 
@@ -247,7 +261,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `back` | the word for where the arrow returns; `false` for a title with no arrow (the item beside its list) | the back arrow | `element.back()` |
 | `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
 | `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's `aria-label` and tooltip; two to six the speed dial "Create" | `element.act(id)` |
-| `live` | `{on, updated}`: whether the screen reads on its own, and when it last read | the status bar | |
+| `live` | `{on, every, updated, reading, failed}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
 
@@ -329,6 +343,17 @@ const name = await modal(fab, (box, close) => {
   create.addEventListener("click", () => close("core-1"));
   return first;
 });
+```
+
+With a phone's keyboard open and at least 300 px left, every modal keeps to what is in view (NDS PS3, `nds/guidelines/phone-sheets/`): `modal` writes `data-keys`, `--nk-view-top` and `--nk-view-height` on the `<dialog>`.
+
+The kit's sheets, dialogs and CLI modal use them already; a large dialog with its own CSS does it itself:
+
+```css
+.env-wiz[data-keys] {
+  top: var(--nk-view-top);
+  bottom: calc(100% - var(--nk-view-top) - var(--nk-view-height));
+}
 ```
 
 A delete that takes other things along passes `typeName: true` to `confirm`: the red button wakes only once the name is typed.

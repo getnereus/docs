@@ -782,6 +782,50 @@ export function codeButtons(doc, { command, yaml = null, words = {} }) {
 // once it closes.
 const modals = [];
 
+// The least height a modal shrinks to, in px.
+const VIEW_LEAST = 300;
+
+// NDS PS3 (#3517): with a phone's keyboard open a modal keeps to what is in view. The keyboard shortens the visual viewport
+// alone: a fixed box as tall as the window goes on behind it, its actions too. While it is open the box has data-keys and
+// where it may be, --nk-view-top and --nk-view-height, for kit.css (the Safari of iPadOS 15 has visualViewport). With
+// less than VIEW_LEAST px left (a phone on its side) its title and actions would leave the field no room, and on a zoomed
+// page the view is a piece of the window: the box stays as it is and the browser's own panning reaches it all. Returns
+// what stops it.
+function followKeyboard(box, root) {
+  const doc = box.ownerDocument;
+  const seen = doc.defaultView.visualViewport;
+  if (!seen) {
+    return () => {};
+  }
+  let shown = 0;
+  const follow = () => {
+    const tall = Math.round(seen.height);
+    if (seen.scale !== 1 || tall < VIEW_LEAST || tall >= doc.documentElement.clientHeight - 1) {
+      shown = 0;
+      box.removeAttribute("data-keys");
+      box.style.removeProperty("--nk-view-top");
+      box.style.removeProperty("--nk-view-height");
+      return;
+    }
+    box.style.setProperty("--nk-view-top", `${Math.max(0, Math.round(seen.offsetTop))}px`);
+    box.style.setProperty("--nk-view-height", `${tall}px`);
+    box.setAttribute("data-keys", "");
+    // The box is shorter now: the field being typed in stays in view, with its hint.
+    const active = root.activeElement || doc.activeElement;
+    if (tall !== shown && active && box.contains(active)) {
+      (active.closest(".nk-field") || active).scrollIntoView({ block: "nearest" });
+    }
+    shown = tall;
+  };
+  seen.addEventListener("resize", follow);
+  seen.addEventListener("scroll", follow);
+  follow();
+  return () => {
+    seen.removeEventListener("resize", follow);
+    seen.removeEventListener("scroll", follow);
+  };
+}
+
 // A modal <dialog> in the anchor's root: the rest of the page out of reach, and Tab going round inside it. Escape is its
 // own (a Split behind it keeps its whole width), a click on the scrim closes it, and on closing the focus
 // goes back to the anchor. A box with data-holding (a sheet while its save runs, #3417, #3434) stays: Escape, the scrim
@@ -796,6 +840,7 @@ export function modal(anchor, build) {
   return new Promise((resolve) => {
     let open = true;
     let gone = null;
+    let unfollow = () => {};
     const close = (answer) => {
       if (!open) {
         return;
@@ -812,6 +857,7 @@ export function modal(anchor, build) {
           modals.splice(at, 1);
         }
         doc.removeEventListener("keydown", keys, true);
+        unfollow();
         if (box.open) {
           box.close();
         }
@@ -906,6 +952,7 @@ export function modal(anchor, build) {
     gone.observe(host, { childList: true, subtree: true });
     modals.push(box);
     box.showModal();
+    unfollow = followKeyboard(box, root);
     if (first) {
       first.focus();
     }

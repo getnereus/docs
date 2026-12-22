@@ -38,7 +38,7 @@ actions:
   action:removeMember: {issue: 2889}
   action:resend: {issue: 2892}
   action:revoke: {issue: 2892}
-  action:teamDelete: {issue: 3430}
+  action:teamDelete: {issue: 3697}
   action:uProfile: {issue: 3419}
   action:uTeams: {issue: 3419}
   action:unlead: {issue: 3293}

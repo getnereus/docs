@@ -6,6 +6,7 @@ import functools
 import http.server
 import importlib.machinery
 import importlib.util
+import os
 import pathlib
 import threading
 
@@ -13,6 +14,8 @@ import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
+# Where to keep pictures of the page, for a person to look at; none by default.
+SHOTS = os.environ.get("NEREUS_SHOTS")
 
 
 def load(name, path):
@@ -112,5 +115,42 @@ def test_nv1_s_do_keeps_the_menu_button_at_every_level_and_its_dont_loses_it(sit
     bad.locator(".app-back").click()
     bad.locator(".app-back").click()
     expect(bad.locator(".menu")).to_be_visible()
+    browser.close()
+  assert errors == []
+
+
+def test_the_phone_sheets_page_draws_each_rule_with_the_kit_s_own_sheet(site):
+  """#3517: the do of PS3 has its actions over the drawn keyboard and the don't under it; PS5's do ends above its FAB."""
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  expect = sync_api.expect
+  errors = []
+  with sync_api.sync_playwright() as playwright:
+    browser = navigation.chromium(playwright)
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{site}guidelines/phone-sheets/index.html")
+    expect(page.locator(".nds-rules [data-nds-rule]")).to_have_count(5)
+    expect(page.locator(".nds-head")).to_contain_text("Proposed: awaiting the owner's approval")
+    page.goto(f"{site}guidelines/phone-sheets/index.html?theme=light")
+    expect(page.locator(".nds-demo [data-nds-rule] h2")).to_have_count(5)
+    expect(page.locator('.nds-demo [data-nds-rule="PS3"] h2')).to_contain_text("PS3 · The sheet's actions and the field being typed in stay in the visual viewport")
+    expect(page.locator(".nds-unproven")).to_contain_text("to be checked on a real phone before Stable")
+
+    def ends(rule, name, piece, over):
+      """Whether the last piece of a side ends above the top of what may cover it."""
+      return page.locator(f'.nds-demo [data-nds-rule="{rule}"] [data-nds-side="{name}"]').evaluate(
+        "(side, [piece, over]) => [...side.querySelectorAll(piece)].pop().getBoundingClientRect().bottom <= side.querySelector(over).getBoundingClientRect().top", [piece, over])
+
+    page.wait_for_function("() => [...document.querySelectorAll('.nds-rows')].every((rows) => rows.scrollTop > 0)")
+    shown = {(rule, name): ends(rule, name, piece, over) for rule, piece, over in (("PS3", ".nk-sheet-actions button", ".nds-keys"), ("PS5", ".nk-row", ".nk-fab")) for name in ("do", "dont")}
+    assert shown == {("PS3", "do"): True, ("PS3", "dont"): False, ("PS5", "do"): True, ("PS5", "dont"): False}
+    if SHOTS:
+      page.screenshot(path=f"{SHOTS}/nds-390.png", full_page=True)
+      page.set_viewport_size({"width": 1280, "height": 844})
+      page.emulate_media(color_scheme="dark")
+      page.goto(f"{site}guidelines/phone-sheets/index.html?theme=dark")
+      expect(page.locator(".nds-demo [data-nds-rule] h2")).to_have_count(5)
+      page.screenshot(path=f"{SHOTS}/nds-dark-1280.png", full_page=True)
     browser.close()
   assert errors == []

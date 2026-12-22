@@ -1148,3 +1148,23 @@ def test_the_add_sheet_packs_its_rows_at_the_top_and_keeps_every_field_inside_th
     const kids = [...document.querySelector(".teams-add .teams-form").children].filter((each) => each.getBoundingClientRect().height > 0);
     return kids.slice(1).every((each, at) => each.getBoundingClientRect().top - kids[at].getBoundingClientRect().bottom <= 32);
   })()""")
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_a_member_s_teams_card_starts_each_team_s_name_and_its_line_at_the_same_left_edge_and_cuts_neither(still_page, size):
+  """#3698: the team's name is a link button; it keeps the left edge of the line under it and shows its whole text."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), size, route="#/teams/members/bruno")
+  page.locator("#teams-main .nk-row-title .teams-link").first.wait_for()
+  measured = page.evaluate("""(() => [...document.querySelectorAll("#teams-main .nk-row")].filter((row) => row.querySelector(".nk-row-title .teams-link")).map((row) => {
+    const text = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+    const link = row.querySelector(".nk-row-title .teams-link");
+    const line = row.querySelector(".nk-row-line");
+    const box = row.querySelector(".nk-row-text").getBoundingClientRect();
+    return { name: link.textContent, nameLeft: text(link).left, lineLeft: text(line).left, nameRight: text(link).right, boxLeft: box.left, boxRight: box.right, scroll: link.scrollWidth - link.clientWidth };
+  }))()""")
+  assert measured, measured
+  for each in measured:
+    assert abs(each["nameLeft"] - each["lineLeft"]) <= 1, each
+    assert each["nameLeft"] >= each["boxLeft"] - 1 and each["nameRight"] <= each["boxRight"] + 1, each
+    assert each["scroll"] <= 0, each

@@ -1,0 +1,29 @@
+# The NDS's refresh-and-live guideline (#3510): how a screen says how old its data is and reads it again, proposed for the
+# owner's approval on the published /nds/ page. Its rules are cited by id (NDS RL1) in code comments and allowlist reasons.
+name: refresh-and-live
+title: Refresh and Live
+kind: guideline
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: carol
+  date: 2026-12-22
+summary: >-
+  Every list and every chosen item refreshes the same way, and the line that says so is true at every moment. The shell
+  draws it (the refresh component) from what the screen declares, a button and, on a phone, a pull calling one function.
+rules:
+  - id: RL1
+    rule: Every list and every chosen item has the same refresh, drawn by the shell from what the screen declares; a screen draws none of its own.
+    check: action-ratchet own-refresh
+  - id: RL2
+    rule: The line says Live, with its rhythm, only while a poll or a watch runs and answers; otherwise it says when the data was last read, or that the window is offline. The status bar's chip, on a screen with no line yet, follows the same rule when that screen declares every, its poll's rhythm.
+    check: controllers/nereus-portal/test_refresh.mjs
+  - id: RL3
+    rule: A refresh never blocks, so the list stays readable, scrollable and tappable, and its redraw keeps the open row, the chosen item, the scroll and the focus.
+    check: docs/presentations/tests/test_refresh_browser.py
+  - id: RL4
+    rule: After a write the screen redraws at once from the answer, then reads again.
+    judgement: each write's answer brings something else, so no check knows what the redraw owes; the screens still wait for the second read
+  - id: RL5
+    rule: A read that fails says so on the line with Retry, keeps the data on screen and never moves the time of the last read that worked.
+    check: docs/presentations/tests/test_refresh_browser.py

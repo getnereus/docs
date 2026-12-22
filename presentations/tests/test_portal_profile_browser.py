@@ -92,7 +92,7 @@ def test_the_more_card_opens_the_devices_tab_on_the_split_with_this_device_first
   expect(devices.locator('.nk-pane-row[aria-current="true"] .nk-pane-row-name')).to_have_text("This device")
   expect(page.locator("#app-title")).to_have_text("This device")
   expect(page.locator("#app-subtitle")).to_have_text("Your profile")
-  expect(devices.locator('#actions [data-action="sign-out"]')).to_have_text("Sign out")
+  expect(devices.locator('.nk-item-own [data-action="sign-out"]')).to_have_text("Sign out")
   expect(devices.locator('#body .nk-switch[data-action="toggle"]')).to_be_disabled()
   expect(devices.locator('#body .nk-switch[data-action="count"]')).to_be_visible()
   expect(page.locator("#shell-live")).to_be_visible()
@@ -109,18 +109,18 @@ def test_another_device_takes_a_test_and_is_removed_after_a_second_tap(portal_pa
   devices.locator('[data-pick="s-3f9a1c"]').click()
   expect(devices.locator("#name")).to_have_text("Chrome on Android")
   expect(devices.locator("#facts dd").first).to_have_text("Phone")
-  expect(devices.locator('#actions [data-action="sign-out"]')).to_have_count(0)
-  devices.locator('#actions [data-action="test"]').click()
+  expect(devices.locator('.nk-item-own [data-action="sign-out"]')).to_have_count(0)
+  devices.locator('.nk-item-own [data-action="test"]').click()
   expect(devices.locator("#body .nk-notice")).to_have_text("Sent. Look at your lock screen.", timeout=10000)
-  devices.locator('#actions [data-action="remove"]').click()
-  expect(devices.locator('#actions [data-action="remove"]')).to_have_text("Remove it")
-  devices.locator('#actions [data-action="remove"]').click()
+  devices.locator('.nk-item-own [data-action="remove"]').click()
+  expect(devices.locator('.nk-item-own [data-action="remove"]')).to_have_text("Remove it")
+  devices.locator('.nk-item-own [data-action="remove"]').click()
   expect(devices.locator('[data-pick="s-3f9a1c"]')).to_have_count(0)
   assert f"POST {PATH}/s-3f9a1c/test" in page.stand.asked and f"DELETE {PATH}/s-3f9a1c" in page.stand.asked
   # A stopped device takes no test; Remove stays.
   devices.locator('[data-pick="s-aa0001"]').click()
-  expect(devices.locator('#actions [data-action="test"]')).to_have_count(0)
-  expect(devices.locator('#actions [data-action="remove"]')).to_be_visible()
+  expect(devices.locator('.nk-item-own [data-action="test"]')).to_have_count(0)
+  expect(devices.locator('.nk-item-own [data-action="remove"]')).to_be_visible()
 
 
 def test_sign_out_on_this_device_s_item_signs_the_person_out(portal_page, monkeypatch):
@@ -128,7 +128,7 @@ def test_sign_out_on_this_device_s_item_signs_the_person_out(portal_page, monkey
   page = profile(opened, monkeypatch)
   # The stand's sign-in library has no sign-out: give it one that says it ran.
   page.evaluate("window.oidc.UserManager.prototype.signoutRedirect = function () { document.body.dataset.signedOut = 'yes'; return Promise.resolve(); }")
-  screen(page).locator('#actions [data-action="sign-out"]').click()
+  screen(page).locator('.nk-item-own [data-action="sign-out"]').click()
   expect(page.locator("body")).to_have_attribute("data-signed-out", "yes")
 
 
@@ -152,7 +152,7 @@ def test_the_devices_tab_speaks_portuguese(portal_page, monkeypatch):
   devices = screen(page)
   expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Perfil", "Dispositivos"])
   expect(devices.locator(".nk-group-title")).to_have_text(["Este dispositivo · 1", "Outros dispositivos · 3"])
-  expect(devices.locator('#actions [data-action="sign-out"]')).to_have_text("Sair")
+  expect(devices.locator('.nk-item-own [data-action="sign-out"]')).to_have_text("Sair")
 
 
 # The browser's install prompt (#2894), stood in for: a beforeinstallprompt whose prompt() counts its calls and whose userChoice

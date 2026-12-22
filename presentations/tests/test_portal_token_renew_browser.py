@@ -136,8 +136,9 @@ def test_a_renewal_that_fails_asks_to_sign_in_again_and_keeps_the_live_line(port
   expect(page.locator("#env-error h2")).to_have_text("Your sign-in ended")
   expect(page.locator("#env-error")).not_to_contain_text("invalid token")
   expect(page.locator("#env-retry")).to_have_text("Sign in again")
-  # The status bar keeps Live and the time of the last answer beside the error (the owner's screenshot lost it).
-  expect(page.locator("#shell-live")).to_have_text("Live")
+  # The status bar keeps its chip and the time of the last answer beside the error (the owner's screenshot lost it), and
+  # says the read failed, never Live (#3510).
+  expect(page.locator("#shell-live")).to_have_text("Could not update")
   expect(page.locator("#shell-updated")).to_contain_text("updated ")
   page.locator("#env-retry").click()
   waited(page, lambda: page.evaluate("Boolean(window.__redirected)"))

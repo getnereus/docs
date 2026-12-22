@@ -140,7 +140,7 @@ def test_the_projects_tree_the_context_reaches_and_a_project_s_item(still_page, 
   expect(page.locator("#projects-facts dt")).to_have_text(["Environments", "Teams", "Sub-projects"])
   expect(page.locator("#projects-facts dd")).to_have_text(["2", "2", "3"])
   expect(page.locator(".projects-rule")).to_have_text("Open payments to see its Environments, its Teams and its Sub-projects, each in a tab.")
-  shows_command(page, expect, "#projects-one", "nereus project get payments")
+  shows_command(page, expect, "#projects-one", "nereus project get example/payments")
   # No link cards on a Project's item.
   expect(page.locator("#projects-main .nk-card")).to_have_count(0)
   baseline.assert_no_overflow(page)
@@ -155,6 +155,18 @@ def test_the_projects_tree_the_context_reaches_and_a_project_s_item(still_page, 
     expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
     still(page)
     baseline.matches(page, name("list", size, scheme))
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_a_sub_project_s_command_names_it_as_the_cli_finds_it(still_page, named):
+  """#3693: two levels down, the path of NAMEs from the Organization; its id alone while the Organization's NAME is not
+  known, since the CLI finds no path that starts at an id."""
+  opened, expect = still_page
+  me = org.ME if named else {**org.ME, "organizations": [{**each, "name": ""} for each in org.ME["organizations"]]}
+  page = opened_on(opened, org.org_stand(me=me), DESK, route=f"#/projects/projects/{HOOKS}")
+  expect(page.locator("#projects-name")).to_have_text("webhooks")
+  page.locator('#projects-one .nk-item-actions [data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ nereus project get " + ("example/payments/payments-api/webhooks" if named else HOOKS))
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])

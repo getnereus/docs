@@ -11,6 +11,8 @@ import { icon } from "./icons.js";
 // How wide each action is under a row on a phone, and how long a press opens the menu.
 export const ACTION_WIDTH = 76;
 export const PRESS_MS = 550;
+// The longest label drawn on one line of an action's width.
+const LONG_LABEL = 10;
 // The hint plays the first 3 times on a device, or until the person swipes once.
 export const HINT_TIMES = 3;
 export const HINT_KEY = "nereus.listRow.hint";
@@ -97,8 +99,9 @@ const wordsOf = (doc) => WORDS[String(doc.documentElement.lang || "").slice(0, 2
 const made = new WeakMap();
 
 // A list row with its actions: row is the list's own row (a button or a link, its data-id the row's key), actions
-// [{ id, label, icon, danger }] only the ones the person may do, the destructive last; run(id, from) acts as the item's
-// own action would. With no action the row comes back alone. Its list's swipeList() gives it the gestures.
+// [{ id, label, icon, danger }] only the ones the person may do, the destructive last; run(id, from, row) acts as the item's
+// own action would, from what was pressed; row is what a dialog gives the focus back to, since a closed row's
+// actions are out of sight (#3430). With no action the row comes back alone. Its list's swipeList() gives it the gestures.
 export function swipeRow(doc, row, actions, run) {
   if (!actions.length) {
     return row;
@@ -122,8 +125,10 @@ export function swipeRow(doc, row, actions, run) {
     }
     const label = doc.createElement("span");
     label.textContent = each.label;
+    // A label of two words breaks in two lines, a little smaller, as the mockup draws it (#3430).
+    button.toggleAttribute("data-long", each.label.length > LONG_LABEL);
     button.append(icon(doc, each.icon || "default"), label);
-    button.addEventListener("click", () => run(each.id, button));
+    button.addEventListener("click", () => run(each.id, button, row));
     acts.append(button);
   }
   // Its long press, or Shift+F10, opens the actions as a menu.
@@ -132,6 +137,31 @@ export function swipeRow(doc, row, actions, run) {
   made.set(box, { actions, run });
   focusable(box);
   return box;
+}
+
+// Once no row is pressed or dragged: a read that ends then draws the rows, never under the finger that holds one (#3510). A
+// release that was lost holds it at most this long.
+export function released(doc, most = 5000) {
+  const root = doc.documentElement;
+  if (!root.hasAttribute(PRESSING)) {
+    return Promise.resolve();
+  }
+  const view = doc.defaultView;
+  return new Promise((done) => {
+    let timer = 0;
+    const seen = new view.MutationObserver(() => {
+      if (!root.hasAttribute(PRESSING)) {
+        finish();
+      }
+    });
+    const finish = () => {
+      seen.disconnect();
+      view.clearTimeout(timer);
+      done();
+    };
+    timer = view.setTimeout(finish, most);
+    seen.observe(root, { attributes: true, attributeFilter: [PRESSING] });
+  });
 }
 
 // On a phone the actions of a closed row are out of the Tab order; open, or on a wider window, they are in it.
@@ -162,6 +192,8 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
   let ate = false;
   let ateTimer = 0;
   let hinted;
+  // The key of the row left open, so the same list drawn again (a read that ends late) keeps it open (#3430).
+  let openKey = null;
   const phone = () => view.matchMedia(PHONE).matches;
   const boxes = () => container.querySelectorAll(".nk-swipe");
   // The click that ends a gesture is swallowed once; a touch swipe sends none, so the mark lapses soon after.
@@ -179,6 +211,7 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
     }
   });
   const open = (chosen) => {
+    openKey = chosen ? chosen.dataset.key : null;
     for (const box of boxes()) {
       box.toggleAttribute("data-open", box === chosen);
       focusable(box);
@@ -190,7 +223,7 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
     open(null);
     const picked = await menu(row, menuGroups(own.actions));
     if (picked) {
-      own.run(picked, row);
+      own.run(picked, row, row);
     }
   };
   const root = doc.documentElement;
@@ -325,9 +358,13 @@ export function swipeList(container, { store = deviceStore(container.ownerDocume
   const list = {
     hint(key) {
       if (key === hinted) {
+        if (openKey !== null) {
+          open([...boxes()].find((box) => box.dataset.key === openKey) || null);
+        }
         return;
       }
       hinted = key;
+      openKey = null;
       const first = container.querySelector(".nk-swipe, .nk-pane-row, .nk-row");
       const times = store.get(HINT_KEY);
       const swipes = Boolean(first && first.classList.contains("nk-swipe"));

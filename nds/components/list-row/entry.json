@@ -3,7 +3,7 @@
  "title": "List row",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.1.1",
+ "version": "0.1.2",
  "approved": {
   "by": "owner",
   "date": "2026-12-17"
@@ -41,6 +41,8 @@
   ]
  },
  "used-by": [
-  "controllers/nereus-portal/static/teams.js"
+  "controllers/nereus-portal/static/teams.js",
+  "controllers/nereus-portal/static/projects.js",
+  "controllers/nereus-portal/static/organizations.js"
  ]
 }

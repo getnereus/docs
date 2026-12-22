@@ -1,9 +1,9 @@
-# The NDS's list row (#3406): a row of a list with its actions, from the mockup v2 the owner approved (#3405). 0.1.1 (#3508): its usage.
+# The NDS's list row (#3406): a row of a list with its actions, from the mockup v2 the owner approved (#3405). 0.1.1 (#3508): its usage. 0.1.2 (#3430): an action's label of two words breaks in two lines, as the mockup draws it.
 name: list-row
 title: List row
 kind: component
 maturity: Beta
-version: 0.1.1
+version: 0.1.2
 approved:
   by: owner
   date: 2026-12-17
@@ -37,3 +37,5 @@ usage:
     - Show an action the person may not do, dimmed.
 used-by:
   - controllers/nereus-portal/static/teams.js
+  - controllers/nereus-portal/static/projects.js
+  - controllers/nereus-portal/static/organizations.js

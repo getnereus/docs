@@ -252,7 +252,7 @@ def test_sessions_close_leaves_nothing_chosen_and_a_row_chooses_again(screen):
   _, page = opened(0)
   drive = "nereus-presentations-drive"
   expect(page.locator(f"{drive} .nk-item-head")).to_be_visible()
-  page.locator(f"{drive} [data-split-close]").click()
+  page.locator(f"{drive} .nk-item-close").click()
   expect(page.locator(f"{drive} .nk-nothing")).to_be_visible()
   expect(page.locator(f"{drive} .nk-nothing h2")).to_have_text("No Session chosen")
   expect(page.locator(f"{drive} .nk-nothing .nk-tile-value")).to_have_text(["3", "1", "2"])
@@ -353,7 +353,7 @@ def test_staff_opens_its_first_session_with_ask_to_drive_in_the_head_and_no_main
   expect(page.locator(f"{staff} .nk-side")).to_contain_text("As staff")
   expect(page.locator("#shell-fab")).to_be_hidden()
   shot(page, "staff-chosen-1440")
-  page.locator(f"{staff} [data-split-close]").click()
+  page.locator(f"{staff} .nk-item-close").click()
   expect(page.locator(f"{staff} .nk-nothing h2")).to_have_text("No Session chosen")
 
 

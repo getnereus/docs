@@ -1354,15 +1354,22 @@ body:has(.tabs[data-open]) .shell-fab {
 }
 
 /* While the shell shows its FAB, the room it takes from the content's end (#3237): its 56 px, the 24 px under it and 16 px
-   over it. The content area and the kit's panes (a shadow root inherits it) keep it free at their end. */
+   over it, and what a snackbar raises it by (NDS PS5, #3517, actions.js's snackRoom). The content area and the kit's panes
+   (a shadow root inherits it) keep it free at their end. */
 body:has(#shell-fab-zone:not([hidden])) {
-  --nereus-fab-room: 96px;
+  --nereus-fab-room: calc(96px + var(--nk-snack-room, 0px));
 }
 
 /* On Environments the chip opens Live or Manual (#3153); elsewhere it only says the state. */
 .status-bar .status-live:disabled {
   cursor: default;
   opacity: 1;
+}
+
+/* Offline, or a read that failed (#3510): no pulse, and not the live tone. */
+.status-bar .status-live[data-troubled] .nk-live-dot {
+  background: var(--nereus-error);
+  animation: none;
 }
 
 .status-bar .status-live:not(:disabled) {
@@ -1607,6 +1614,10 @@ body:has(#app-bar:not([hidden])) .lang {
    refresh keeps Chrome's own pull from reloading the page while the home screen shows. */
 html:has(#status:not([hidden])),
 html:has(#status:not([hidden])) body,
+html:has(#projects:not([hidden])),
+html:has(#projects:not([hidden])) body,
+html:has(#teams:not([hidden])),
+html:has(#teams:not([hidden])) body,
 html:has(#status:not([hidden])) .card {
   overscroll-behavior-y: contain;
 }
@@ -4436,6 +4447,18 @@ body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
   animation: nk-pop 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* NDS PS3 (#3517): with a phone's keyboard open, as tall as what is in view (kit.css, .nk-sheet[data-keys]). */
+.env-wiz[data-keys] {
+  top: var(--nk-view-top);
+  bottom: calc(100% - var(--nk-view-top) - var(--nk-view-height));
+  height: auto;
+  max-height: var(--nk-view-height);
+}
+
+.env-wiz[data-keys] .env-wiz-foot {
+  padding-bottom: 12px;
+}
+
 .env-wiz[open] {
   display: flex;
   flex-direction: column;
@@ -4969,6 +4992,11 @@ body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
     box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
   }
 
+  .env-wiz[data-keys] {
+    height: fit-content;
+    max-height: calc(var(--nk-view-height) - 16px);
+  }
+
   .env-wiz-head {
     padding: 8px 16px 0;
   }
@@ -5046,6 +5074,11 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 .org-fields {
   display: grid;
   gap: 16px;
+}
+
+/* The grid's gap spaces the rows: a kit field's own bottom margin would double it (NDS PS1, #3517). */
+.org-fields > .nk-field {
+  margin: 0;
 }
 
 /* ---- The Organizations screen (#3259): the tabs Projects, Teams and Admin access, the Projects tree and a Project's
@@ -5188,7 +5221,8 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
   padding-left: calc(var(--org-depth, 0) * 18px);
 }
 
-.org-node > .nk-pane-row {
+.org-node > .nk-pane-row,
+.org-node > .nk-swipe {
   flex: 1;
   min-width: 0;
 }
@@ -5230,7 +5264,8 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 /* The Projects tree (#3536): a parent's chevron is a target of its own, 48 px, with its hover and pressed state, apart from
    the row that opens the Project (the row gives up its left padding for the room); the row ends in a › as every row that
    opens. */
-#projects-rows .org-node > .nk-pane-row {
+#projects-rows .org-node > .nk-pane-row,
+#projects-rows .org-node > .nk-swipe > .nk-pane-row {
   padding-left: 0;
 }
 
@@ -5422,6 +5457,10 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 }
 
 .teams-link {
+  /* The page's full-width button would centre the text in a row's title and cut it (#3698): it takes its text's width, from the start. */
+  width: auto;
+  max-width: 100%;
+  text-align: start;
   padding: 0;
   border: 0;
   background: none;
@@ -5434,7 +5473,8 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 }
 
 /* A fact's value keeps its text on the line of the other values; a link elsewhere keeps the touch target (#3523). */
-.nk-facts dd .teams-link {
+.nk-facts dd .teams-link,
+.nk-row-title .teams-link {
   min-height: 0;
 }
 

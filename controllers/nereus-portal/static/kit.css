@@ -31,6 +31,8 @@
    - .nk-state-chip (data-tone ok, warning, error, quiet, info or over, state.js's stateChip, #3515): a state, said once, filled in its
      tone so it never reads as a button, the same in a row and in a header.
    - .nk-detail-head: a detail screen's head, a .nk-detail-head-icon, .nk-detail-head-titles (h2 over .nk-supporting) and a state chip.
+   - .nk-refresh: the line over a list, and over an item alone, that says how old its data is, with the control that reads
+     again; the shell draws it (refresh.js, #3510), with .nk-refresh-pull, the pull's mark on a phone.
    - .nk-live-bar: a footer, a .nk-live (with a pulsing .nk-live-dot) and the time of the last update.
    - .nk-group-title: the title of a group of rows.
    - .nk-split: the Split frame (#2945), a list at the left and the chosen item at the right, on the frame's own width
@@ -845,7 +847,8 @@ button.nk-row {
   margin-top: 24px;
 }
 
-/* A side sheet (#3153): modal, 400 px at the window's right; under 600 px the whole window. */
+/* A side sheet (#3153): modal, 400 px at the window's right; under 600 px the whole window. Its rules on a phone are the
+   NDS's phone-sheets (#3517). */
 .nk-sheet {
   box-sizing: border-box;
   position: fixed;
@@ -880,6 +883,33 @@ button.nk-row {
   }
 }
 
+/* NDS PS3 (#3517): with a phone's keyboard open (data-keys, --nk-view-top and --nk-view-height, actions.js's modal) a sheet
+   is as tall as what is in view, so its actions sit over the keyboard and only its body scrolls; a bottom sheet stands on
+   the keyboard. The keyboard covers the home indicator: no room for it. */
+.nk-sheet[data-keys]:not([data-form="popover"]) {
+  top: var(--nk-view-top);
+  bottom: auto;
+  height: var(--nk-view-height);
+  padding-bottom: 16px;
+}
+
+.nk-dialog[data-keys] {
+  top: var(--nk-view-top);
+  bottom: calc(100% - var(--nk-view-top) - var(--nk-view-height));
+  max-height: calc(var(--nk-view-height) - 32px);
+  padding-bottom: 0;
+  scroll-padding-bottom: 88px;
+}
+
+/* It scrolls as one piece: its actions stay at its end, over what it says. */
+.nk-dialog[data-keys] .nk-dialog-actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: 8px;
+  padding: 16px 0 24px;
+  background: var(--nk-container-high);
+}
+
 @keyframes nk-slide {
   from {
     opacity: 0;
@@ -910,6 +940,8 @@ button.nk-row {
 .nk-sheet-body {
   flex: 1;
   min-height: 0;
+  /* Scrolled to its end, the last control keeps this from the actions' divider. */
+  padding-bottom: 16px;
   overflow: auto;
 }
 
@@ -964,6 +996,14 @@ button.nk-row {
 .nk-sheet[data-form="popover"] .nk-icon-action {
   width: 44px;
   height: 44px;
+}
+
+@media (max-width: 599px) {
+  .nk-sheet[data-form="popover"][data-keys] {
+    bottom: calc(100% - var(--nk-view-top) - var(--nk-view-height));
+    max-height: calc(var(--nk-view-height) - 16px);
+    padding-bottom: 12px;
+  }
 }
 
 @media (min-width: 600px) {
@@ -2220,6 +2260,127 @@ a.nk-card-row-head:hover {
   display: none;
 }
 
+/* The refresh line (#3510, the NDS's refresh, static/refresh.js), drawn by the shell: a dot in the state's tone, how old the
+   data is, Retry after a failure and the control. Over the list's head; over the item's body only when the list is not
+   beside it (one pane, or the item at the whole width). */
+.nk-refresh {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  color: var(--nk-mono-muted);
+  font: 400 12px/16px var(--nereus-font, system-ui, sans-serif);
+}
+
+.nk-refresh > i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nk-mono-muted);
+}
+
+.nk-refresh[data-state="live"] > i {
+  background: var(--nk-mono-ok);
+}
+
+.nk-refresh[data-state="failed"] > i {
+  background: var(--nk-mono-error);
+}
+
+.nk-refresh[data-state="failed"],
+.nk-refresh[data-state="offline"] {
+  color: var(--nk-mono-text);
+}
+
+.nk-refresh-text {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  /* Long words wrap, two lines in the same 36 px: the time is never cut. */
+  font-variant-numeric: tabular-nums;
+}
+
+.nk-refresh-retry {
+  flex: none;
+  width: auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--nk-mono-text);
+  font: 600 13px/18px var(--nereus-font, system-ui, sans-serif);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.nk-refresh-retry:hover {
+  background: var(--nk-mono-high);
+}
+
+.nk-refresh-retry:focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: -2px;
+}
+
+/* While it reads the control turns, and stays a control: never dimmed, never disabled. */
+.nk-refresh .nk-icon-action[aria-busy="true"] {
+  opacity: 1;
+}
+
+.nk-refresh .nk-icon-action[aria-busy="true"] svg {
+  animation: nk-refresh-turn 0.8s linear infinite;
+}
+
+@keyframes nk-refresh-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nk-split[data-panes="two"]:not([data-wide]) > .nk-pane-item > .nk-refresh {
+  display: none;
+}
+
+/* The pull's mark on a phone: it follows the finger from the frame's top, and darkens when letting go reads again. */
+.nk-refresh-pull {
+  position: fixed;
+  z-index: 7;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  border: 1px solid var(--nereus-outline-variant);
+  border-radius: 50%;
+  background: var(--nereus-surface-container-high, var(--nereus-surface-container));
+  color: var(--nereus-on-surface-variant);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nk-refresh-pull[data-on] {
+  opacity: 1;
+}
+
+.nk-refresh-pull[data-ready] {
+  border-color: var(--nereus-on-surface);
+  color: var(--nereus-on-surface);
+}
+
+.nk-refresh-pull svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
 /* The list's head: the one-line summary with refresh, the filter field, the chips. */
 .nk-pane-head {
   display: grid;
@@ -3424,6 +3585,15 @@ a.nk-card-row-head:hover {
   transition: opacity 200ms cubic-bezier(0.05, 0.7, 0.1, 1), transform 200ms cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
+/* NDS PS3: it stands on the keyboard of the form it was opened from, as a bottom sheet does. */
+@media (max-width: 599px) {
+  .nk-cli[data-keys] {
+    bottom: calc(100% - var(--nk-view-top) - var(--nk-view-height));
+    max-height: calc(var(--nk-view-height) - 16px);
+    padding-bottom: 0;
+  }
+}
+
 .nk-cli::backdrop {
   background: rgb(0 0 0 / 50%);
 }
@@ -3673,6 +3843,14 @@ a.nk-card-row-head:hover {
   fill: currentColor;
 }
 
+/* A label of two words breaks in two lines, a little smaller, inside the action's 76 px (#3430, the mockup's). */
+.nk-swipe-act[data-long] span {
+  max-width: 74px;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+}
+
 .nk-swipe-act:focus-visible {
   outline: 2px solid var(--nk-primary);
   outline-offset: -2px;
@@ -3714,10 +3892,9 @@ a.nk-card-row-head:hover {
     bottom: auto;
     z-index: 2;
     gap: 4px;
-    width: auto;
-    padding-right: 8px;
-    overflow: visible;
-    visibility: hidden;
+    /* Out of sight by its width, never by visibility: an action keeps taking the focus, from the keyboard either way and
+       back from its dialog (#3430). */
+    width: 0;
     transform: translateY(-50%);
     transition: none;
     animation: none;
@@ -3725,7 +3902,9 @@ a.nk-card-row-head:hover {
 
   .nk-swipe:hover .nk-swipe-acts,
   .nk-swipe:focus-within .nk-swipe-acts {
-    visibility: visible;
+    width: auto;
+    padding-right: 8px;
+    overflow: visible;
   }
 
   /* The row's own click opens its details: the hover keeps the other actions off the row's middle (#3383). */
@@ -3904,5 +4083,16 @@ a.nk-card-row-head:hover {
   .nk-facts-toggle svg {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* The refresh control (#3510) dims in place of turning. */
+@media (prefers-reduced-motion: reduce) {
+  .nk-refresh .nk-icon-action[aria-busy="true"] svg {
+    animation: none;
+  }
+
+  .nk-refresh .nk-icon-action[aria-busy="true"] {
+    opacity: 0.6;
   }
 }

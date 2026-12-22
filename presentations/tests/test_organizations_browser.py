@@ -439,7 +439,7 @@ def test_a_project_and_a_team_open_on_their_screens_and_back_returns_to_the_tab_
   expect(page.locator("#org-item-line")).to_have_text("Project of example")
   expect(page.locator("#org-facts dd")).to_have_text(["2", "2", "3"])
   expect(page.locator('#org-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
-  shows_command(page, expect, "#org-one", "nereus project get payments")
+  shows_command(page, expect, "#org-one", "nereus project get example/payments")
   expect(page.locator("#org-main .nk-card")).to_have_count(0)
   assert "example.com" not in page.locator("#organizations").inner_text()
   baseline.assert_no_overflow(page)

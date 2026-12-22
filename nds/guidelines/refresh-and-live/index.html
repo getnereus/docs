@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Refresh and Live · Nereus Design System</title>
+  <!-- The NDS's refresh-and-live guideline (#3510): its rules are drawn from entry.yaml (nds.js's about, from the entry.json
+       the docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't,
+       the line drawn by the portal's own module (refresh.js), never a copy. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 1100px; }
+    .nds-demo { display: grid; gap: 20px; max-width: 1100px; padding: 16px; }
+    .nds-demo section { display: grid; gap: 8px; }
+    .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .nds-pair figure { display: grid; gap: 6px; margin: 0; padding: 10px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-pair figcaption { font: 600 13px/18px system-ui, sans-serif; }
+    .nds-pair p { margin: 0; font-size: 13px; line-height: 18px; }
+    .nds-pair .nk-split { height: auto; }
+    @media (min-width: 748px) { .nds-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, entryOf, framedTheme, gallery } from "../../nds.js";
+    import { refreshLine } from "../../../controllers/nereus-portal/static/refresh.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Refresh and Live"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by carol on 2026-12-22"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const now = Date.now();
+      const drawn = (live, context = {}) => {
+        const line = refreshLine(doc, () => {});
+        line.draw(live, { now, ...context });
+        const frame = h("div", "nk-split");
+        const pane = h("div", "nk-pane-list");
+        pane.append(line.node);
+        frame.append(pane);
+        return frame;
+      };
+      const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
+      const side = (name, ...nodes) => {
+        const figure = h("figure");
+        figure.dataset.ndsSide = name;
+        figure.append(h("figcaption", "", name === "do" ? "Do" : "Don't"), ...nodes);
+        return figure;
+      };
+      const block = (id, good, bad) => {
+        const section = h("section");
+        section.dataset.ndsRule = id;
+        const pair = h("div", "nds-pair");
+        pair.append(side("do", ...good), side("dont", ...bad));
+        section.append(h("h2", "", words[id] ? `${id} · ${words[id]}` : id), pair);
+        demo.append(section);
+      };
+      const old = now - 12 * 60 * 1000;
+      block("RL1", [drawn({ updated: now })], [h("p", "", "A Read again button in the list's head, drawn by the screen, and a line of its own at the window's bottom.")]);
+      block("RL2", [drawn({ on: true, every: 30, updated: now }), drawn({ updated: old })], [h("p", "", "Live · updated, over data twelve minutes old that nothing reads again.")]);
+      block("RL3", [drawn({ updated: old, reading: true }), h("p", "", "The rows stay, and a tap on one opens it.")], [h("p", "", "The skeleton again, or a sheet of grey over the list, until the read ends.")]);
+      block("RL4", [h("p", "", "Remove as lead: the row says Member at once, then the list is read again.")], [h("p", "", "The row still says Lead until the person finds a way to reload.")]);
+      block("RL5", [drawn({ updated: old, failed: true })], [h("p", "", "An empty list, or the old time under Live, as if the read had worked.")]);
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

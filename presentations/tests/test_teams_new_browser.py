@@ -11,6 +11,7 @@ filled and binds again after Create. Edit team (owner, 2026-12-19, on #3417): Na
 a link to the team's Access tab, Save writing the description, only for who may update the team. Screenshot baselines
 (#2706) at 390 x 844: New team's sheet, light and dark (teams-new-team), and Edit team's (teams-edit-team). Skips when
 there is no browser."""
+import copy
 import json
 import pathlib
 
@@ -220,10 +221,10 @@ def test_create_sends_the_team_then_its_developer_binding_and_chooses_the_new_te
   expect(form.locator("#team-new-owner .team-owner-path")).to_have_text("payments")
   expect(form.locator("#team-new-owner-help")).to_have_text("A Project, the active one")
   expect(form.locator("#team-new-access")).to_have_text("developer · payments")
-  runs(page, expect, form).to_have_text("$ " + TEAM_CREATE.format(name="<name>", path="payments") + "\n" + BINDING_CREATE.format(name="<name>", path="payments"))
+  runs(page, expect, form).to_have_text("$ " + TEAM_CREATE.format(name="<name>", path="example/payments") + "\n" + BINDING_CREATE.format(name="<name>", path="example/payments"))
   shut(page, expect)
   name.fill("audit")
-  runs(page, expect, form).to_have_text("$ " + TEAM_CREATE.format(name="audit", path="payments") + "\n" + BINDING_CREATE.format(name="audit", path="payments"))
+  runs(page, expect, form).to_have_text("$ " + TEAM_CREATE.format(name="audit", path="example/payments") + "\n" + BINDING_CREATE.format(name="audit", path="example/payments"))
   shut(page, expect)
   if size == PHONE:
     page.evaluate("document.activeElement && document.activeElement.blur()")
@@ -290,8 +291,32 @@ def test_a_refused_binding_keeps_the_team_and_says_so_with_the_command_that_give
   # The team stays, chosen in the list; the command that gives the binding, from the snack.
   expect(page.locator("#teams-name")).to_have_text("audit")
   snack.locator(".nk-snack-action").click()
-  expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ " + BINDING_CREATE.format(name="audit", path="payments"))
+  expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ " + BINDING_CREATE.format(name="audit", path="example/payments"))
   assert stand.sent("DELETE", "/v1/teams/teams/audit") == []
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_new_team_in_a_sub_project_names_its_owner_as_the_cli_finds_it(still_page, named):
+  """#3693: two levels down, both commands and the refused binding's take the path of NAMEs from the Organization; the
+  Project's id alone while the Organization's NAME is not known. The Owner on screen stays the path without it."""
+  opened, expect = still_page
+  me = org.ME if named else {**org.ME, "organizations": [{**each, "name": ""} for each in org.ME["organizations"]]}
+  stand = Stand(can_teams={org.HOOKS: ALLOWED}, me=me)
+  stand.projects.extend(copy.deepcopy(org.SUBPROJECTS))
+  stand.answers[("PUT", "/v1/authorization/bindings/audit-developer")] = (403, {"error": {"code": "Forbidden", "message": "you may not create bindings there"}})
+  page = opened_with(opened, stand, DESK, project=org.HOOKS)
+  path = "example/payments/payments-api/webhooks" if named else org.HOOKS
+  # No team there yet, so nothing is chosen and the + is New team itself.
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New team")
+  page.locator("#shell-fab").click()
+  form = sheet(page)
+  expect(form.locator("#team-new-owner .team-owner-path")).to_have_text("payments › payments-api › webhooks")
+  form.locator('input[name="name"]').fill("audit")
+  runs(page, expect, form).to_have_text("$ " + TEAM_CREATE.format(name="audit", path=path) + "\n" + BINDING_CREATE.format(name="audit", path=path))
+  shut(page, expect)
+  form.locator('[data-act="ok"]').click()
+  page.locator(".nk-snack .nk-snack-action").click()
+  expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ " + BINDING_CREATE.format(name="audit", path=path))
 
 
 def test_the_owner_is_the_context_panel_s_pick_and_the_active_project_stays(still_page):
@@ -311,7 +336,7 @@ def test_the_owner_is_the_context_panel_s_pick_and_the_active_project_stays(stil
   expect(form.locator("#team-new-owner-help")).to_have_text("A Project")
   expect(form.locator("#team-new-access")).to_have_text("developer · checkout")
   form.locator('input[name="name"]').fill("audit")
-  runs(page, expect, form).to_contain_text("--owner project/checkout")
+  runs(page, expect, form).to_contain_text("--owner project/example/checkout")
   shut(page, expect)
   # The bar's context did not move.
   until(page, f"JSON.parse(window.localStorage.getItem('nereus.project'))['{ORG}'] === '{PAY}'")
@@ -675,7 +700,8 @@ def test_a_refused_binding_from_the_serves_card_says_so_and_still_binds_again(po
   expect(snack.locator(".nk-snack-text")).to_have_text(
     "Team website created, without its developer binding: you may not create bindings on project/website; Bound: website's team may deploy into shop-dev")
   snack.locator(".nk-snack-action").click()
-  expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ " + BINDING_CREATE.format(name="website", path="website"))
+  # This person's context lists no Organization with the Project: its id, not a path the CLI would not find (#3693).
+  expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ " + BINDING_CREATE.format(name="website", path="prj-website"))
 
 
 @pytest.mark.parametrize("other", ["owner", "members", "older"])
@@ -728,6 +754,6 @@ def test_the_serves_card_makes_a_missing_team_of_a_long_name_and_says_its_bindin
     f"Team {long} created, without its developer binding: its binding {long}-developer passes 63 characters: pick a shorter binding name in its command; ")
   # The command it offers names no binding the API would refuse: a placeholder to fill.
   page.locator(".nk-snack .nk-snack-action").click()
-  expect(page.locator(".nk-cli .nk-term pre")).to_have_text(f"$ nereus authorization binding create <binding> \\\n    --role developer \\\n    --team {long} \\\n    --owner project/website")
+  expect(page.locator(".nk-cli .nk-term pre")).to_have_text(f"$ nereus authorization binding create <binding> \\\n    --role developer \\\n    --team {long} \\\n    --owner project/prj-website")
   keys = [key for key, _ in page.stand.bodies if key.startswith("PUT ")]
   assert f"PUT /v1/teams/teams/{long}" in keys and not [key for key in keys if "/bindings/" in key], keys

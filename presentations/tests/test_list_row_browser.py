@@ -378,3 +378,265 @@ def test_after_a_long_press_a_tap_on_a_menu_item_runs_it_and_the_next_presses_gu
   page.keyboard.press("Escape")
   expect(page.locator(".nk-menu")).to_have_count(0)
   long_press_guards(page, expect, FIRST, ".nk-pane-row-name")
+
+
+# The other lists of the portal that swipe to their actions (#3430): each row's are what the mockup v2 draws on it and the
+# item's own header or menu already does, so the same right gives them and the same request runs them.
+org, projects = teams.org, load("projects_browser", HERE / "test_projects_browser.py")
+CAN = {("members", teams.PAY): (200, org.ADMIN_BINDING), ("teams", teams.PAY): (200, {"allowed": True})}
+
+
+def row_of(screen, key):
+  return f'#{screen}-rows .nk-swipe[data-key="{key}"]'
+
+
+# Per list: its stand, its screen, how it opens, a row, and the row's actions in English and in pt-BR.
+LISTS = {
+  "members": (lambda: Stand(can=CAN), "teams", teams.opened_on, f"#/teams/open/{PAYMENTS}/members", "bruno",
+    ["Make lead", "Remove from team"], ["Tornar lead", "Remover do time"]),
+  "teams": (lambda: Stand(can=CAN), "teams", teams.opened_on, "#/teams", PAYMENTS, ["Edit"], ["Editar"]),
+  "projects": (org.org_stand, "projects", projects.opened_on, "#/projects", org.API,
+    ["New environment", "Make active"], ["Novo environment", "Tornar ativo"]),
+  "sub-projects": (org.org_stand, "projects", projects.opened_on, f"#/projects/open/{org.PAY}/sub-projects", org.API,
+    ["New environment", "Make active"], ["Novo environment", "Tornar ativo"]),
+  "organizations": (org.org_stand, "org", org.opened_on, "#/organizations", org.ORG, ["Open"], ["Abrir"]),
+  "organization-projects": (org.org_stand, "org", org.opened_on, org.OPENED, org.API,
+    ["New environment", "Make active"], ["Novo environment", "Tornar ativo"]),
+}
+
+
+def press_long(page, selector):
+  page.mouse.move(*middle(page, selector))
+  page.mouse.down()
+  page.locator(".nk-menu .nk-menu-item").first.wait_for()
+  page.mouse.up()
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("kind", LISTS)
+def test_every_list_s_row_swipes_to_its_actions_and_a_long_press_opens_the_same_menu_3430(still_page, kind, lang):
+  opened, expect = still_page
+  make, screen, open_on, route, key, english, portuguese = LISTS[kind]
+  words = english if lang == "en" else portuguese
+  page = open_on(opened, make(), PHONE, route=route)
+  if lang != "en":
+    page.evaluate("window.localStorage.setItem('nereus.language', 'pt-BR')")
+    page.reload()
+  row, split = row_of(screen, key), page.locator(f"#{screen}-split")
+  acts = page.locator(f"{row} .nk-swipe-acts button")
+  expect(acts).to_have_text(words)
+  expect(page.locator(f"{row} > .nk-pane-row")).to_have_attribute("aria-haspopup", "menu")
+  # Out of the Tab order while the row is closed; the swipe opens them, whole, and chooses nothing.
+  expect(acts.first).to_have_attribute("tabindex", "-1")
+  swipe(page, row, -200)
+  expect(page.locator(row)).to_have_attribute("data-open", "")
+  expect(acts.first).to_have_attribute("tabindex", "0")
+  expect(split).to_have_attribute("data-pane", "list")
+  # No label is cut inside its action.
+  page.wait_for_function("(at) => [...document.querySelectorAll(at)].every((each) => each.scrollWidth <= each.clientWidth && each.scrollHeight <= each.clientHeight)", arg=f"{row} .nk-swipe-act")
+  # A tap on the open row closes it and chooses nothing.
+  page.locator(f"{row} > .nk-pane-row").click(position={"x": 100 if len(words) == 1 else 180, "y": 20})
+  expect(page.locator(row)).not_to_have_attribute("data-open", "")
+  expect(split).to_have_attribute("data-pane", "list")
+  # The page's own scroll up or down opens nothing and stays the browser's.
+  expect(page.locator(row)).to_have_css("touch-action", "pan-y")
+  x, y = middle(page, row)
+  page.mouse.move(x, y)
+  page.mouse.down()
+  page.mouse.move(x - 12, y + 60, steps=6)
+  page.mouse.up()
+  expect(page.locator(row)).not_to_have_attribute("data-open", "")
+  press_long(page, row)
+  expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(words)
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-menu")).to_have_count(0)
+  # A tap still chooses the row.
+  page.locator(f"{row} > .nk-pane-row").click()
+  expect(split).to_have_attribute("data-pane", "item")
+
+
+def tap(page, row, label):
+  page.locator(f"{row} .nk-swipe-acts button", has_text=label).wait_for(state="attached")
+  swipe(page, row, -200)
+  page.locator(f"{row} .nk-swipe-acts button", has_text=label).click()
+
+
+def test_a_member_s_row_makes_the_lead_and_removes_or_leaves_with_the_item_s_confirm_3430(still_page):
+  opened, expect = still_page
+  stand = Stand(can=CAN)
+  page = opened_on(opened, stand, PHONE, route=f"#/teams/open/{PAYMENTS}/members")
+  bruno, me = row_of("teams", "bruno"), row_of("teams", "dora-lima")
+  release = stand.hold("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")
+  tap(page, bruno, "Make lead")
+  # In flight the row's actions, drawn again, are busy.
+  expect(page.locator(f"{bruno} .nk-swipe-acts button").first).to_have_attribute("aria-busy", "true")
+  release.set()
+  expect(page.locator(".nk-snack")).to_contain_text("Lead made")
+  assert stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno") == [{"spec": {"team": PAYMENTS, "user": "bruno", "kind": "person", "position": "tech-lead"}, "mustNotExist": False}]
+  tap(page, bruno, "Remove from team")
+  page.locator('.nk-dialog [data-act="cancel"]').click()
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  assert stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno") == []
+  tap(page, bruno, "Remove from team")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator(bruno)).to_have_count(0)
+  assert stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno") == [None]
+  # One's own row leaves.
+  expect(page.locator(f"{me} .nk-swipe-acts button")).to_have_text(["Remove as lead", "Leave team"])
+  tap(page, me, "Leave team")
+  expect(page.locator(".nk-dialog")).to_be_visible()
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("You left the team")
+  assert len(stand.sent("DELETE", f"/v1/teams/teams/{PAYMENTS}/membership")) == 1
+
+
+def test_a_refused_remove_from_a_phone_s_row_says_why_on_the_list_3430(still_page):
+  opened, expect = still_page
+  stand = Stand(can=CAN)
+  stand.answers[("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")] = org.FORBIDDEN
+  page = opened_on(opened, stand, PHONE, route=f"#/teams/open/{PAYMENTS}/members")
+  bruno = row_of("teams", "bruno")
+  tap(page, bruno, "Remove from team")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("only the tech-lead of the team payments")
+  expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
+  expect(page.locator(f"{bruno} .nk-swipe-acts button").last).to_be_enabled()
+
+
+def test_on_a_desktop_a_refusal_from_another_row_names_it_in_a_snack_never_in_the_chosen_item_3430(still_page):
+  opened, expect = still_page
+  stand = Stand(can=CAN)
+  stand.answers[("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")] = org.FORBIDDEN
+  stand.answers[("DELETE", "/v1/authentication/invitations/inv-7qk2m4")] = (403, {"error": {"code": "Forbidden", "message": "not yours to revoke"}})
+
+  def refused(row, label, said):
+    page.locator(row).hover()
+    page.locator(f"{row} .nk-swipe-act", has_text=label).click()
+    page.locator('.nk-dialog [data-act="ok"]').click()
+    expect(page.locator(".nk-snack-text")).to_have_text(re.compile(said))
+    expect(page.locator("#teams-main .teams-notice[data-tone=error]")).to_have_count(0)
+
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members")
+  # The first row is chosen by itself; the refused one is another.
+  expect(page.locator("#teams-name")).to_have_text("dora-lima")
+  refused(row_of("teams", "bruno"), "Remove from team", "^bruno: .*only the tech-lead of the team payments")
+  page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-1ab2cd")
+  expect(page.locator("#teams-name")).to_have_text("eli@example.com")
+  refused(row_of("teams", "inv-7qk2m4"), "Revoke", "^inv-7qk2m4: not yours to revoke")
+  # From the chosen item's own row its item says it, once, with no snack.
+  page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members/bruno")
+  expect(page.locator("#teams-name")).to_have_text("bruno")
+  row = row_of("teams", "bruno")
+  page.locator(row).hover()
+  page.locator(f"{row} .nk-swipe-act", has_text="Remove from team").click()
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator("#teams-main .teams-notice[data-tone=error]")).to_contain_text("only the tech-lead")
+  expect(page.locator(".nk-snack")).to_have_count(0)
+
+
+def test_the_teams_projects_and_organizations_rows_run_their_items_own_actions_3430(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(can=CAN), PHONE)
+  tap(page, row_of("teams", PAYMENTS), "Edit")
+  expect(page.locator('.nk-sheet[aria-label="Edit team payments"]')).to_be_visible()
+  page = projects.opened_on(opened, org.org_stand(), PHONE)
+  api = row_of("projects", org.API)
+  tap(page, api, "New environment")
+  expect(page.locator(f'.env-wiz .env-srv-row[data-project="{org.API}"]')).to_have_count(1)
+  page.keyboard.press("Escape")
+  expect(page.locator(".env-wiz")).to_have_count(0)
+  tap(page, api, "Make active")
+  expect(page.locator(".nk-snack")).to_contain_text("payments-api")
+  # Active now: the row keeps New environment alone.
+  expect(page.locator(f"{api} .nk-swipe-acts button")).to_have_text(["New environment"])
+  stand = org.org_stand()
+  page = org.opened_on(opened, stand, PHONE, route="#/organizations")
+  tap(page, row_of("org", org.ORG), "Open")
+  expect(page).to_have_url(re.compile(re.escape(org.OPENED)))
+  # The same Project's row in the Organization opened.
+  page = org.opened_on(opened, org.org_stand(), PHONE)
+  tap(page, row_of("org", org.API), "New environment")
+  expect(page.locator(f'.env-wiz .env-srv-row[data-project="{org.API}"]')).to_have_count(1)
+
+
+def test_a_row_offers_only_what_the_person_may_do_3430(still_page):
+  opened, expect = still_page
+  # Neither lead nor administrator of the team, no can-i: no action on a Member, nor on a team.
+  page = opened_on(opened, Stand(can={}), PHONE, route=f"#/teams/open/{org.CHECKOUT_TEAM}/members")
+  expect(page.locator('#teams-rows [data-id="carla"]')).to_be_visible()
+  expect(page.locator("#teams-rows .nk-swipe")).to_have_count(0)
+  page = opened_on(opened, Stand(can={}), PHONE, route=f"#/teams/teams/{PAYMENTS}")
+  expect(page.locator("#teams-one")).to_have_attribute("data-can-edit", "no")
+  expect(page.locator("#teams-rows .nk-swipe")).to_have_count(0)
+  # A person of several teams has no one team to act on, and a Binding has no action of the portal's yet (#3418).
+  for tab, kind in (("members", "person"), ("access", "binding")):
+    page = opened_on(opened, Stand(), PHONE, route=f"#/teams/{tab}")
+    expect(page.locator(f'#teams-rows [data-kind="{kind}"]').first).to_be_visible()
+    expect(page.locator("#teams-rows .nk-swipe")).to_have_count(0)
+  # An instance with no environment Reef offers no New environment.
+  stand = org.org_stand()
+  stand.reads["/v1/environment/environments"] = (404, {"error": {"code": "ReefMissing", "message": "no environment Reef"}})
+  page = projects.opened_on(opened, stand, PHONE)
+  expect(page.locator(f"{row_of('projects', org.API)} .nk-swipe-acts button")).to_have_text(["Make active"])
+
+
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_a_tree_s_rows_swipe_and_still_fold_and_keep_their_indent_3430(still_page, screen):
+  opened, expect = still_page
+  open_on, route = (projects.opened_on, "#/projects") if screen == "projects" else (org.opened_on, org.OPENED)
+  page = open_on(opened, org.org_stand(), PHONE, route=route)
+  parent, child = row_of(screen, org.PAY), row_of(screen, org.LEDGER)
+  node = f'#{screen}-rows [data-node="{org.PAY}"]'
+  # A child's row starts 18 px to the right of its parent's and both end at the same edge.
+  page.wait_for_function("""([a, b]) => {
+    const [one, two] = [a, b].map((at) => document.querySelector(at).getBoundingClientRect());
+    return Math.abs(two.left - one.left - 18) < 1 && Math.abs(two.right - one.right) < 1;
+  }""", arg=[parent, child])
+  swipe(page, parent, -200)
+  expect(page.locator(parent)).to_have_attribute("data-open", "")
+  # The fold is a control of its own beside the row: with the row open its tap only folds.
+  twisty = page.locator(f"{node} .org-twisty")
+  twisty.click()
+  expect(twisty).to_have_attribute("aria-expanded", "false")
+  expect(page.locator(child)).to_have_count(0)
+  twisty.click()
+  expect(page.locator(child)).to_have_count(1)
+  expect(page.locator(f"#{screen}-split")).to_have_attribute("data-pane", "list")
+
+
+def test_a_row_swiped_open_stays_open_when_the_same_list_is_drawn_again_3430(still_page):
+  opened, expect = still_page
+  page = projects.opened_on(opened, org.org_stand(), PHONE)
+  api = row_of("projects", org.API)
+  swipe(page, api, -200)
+  expect(page.locator(api)).to_have_attribute("data-open", "")
+  # The filter's input draws the list again, as a read that ends late does; the fresh row is a new element.
+  page.evaluate("(at) => { document.querySelector(at).dataset.old = ''; document.querySelector('#projects-filter').dispatchEvent(new Event('input')); }", api)
+  expect(page.locator(api)).not_to_have_attribute("data-old", "")
+  expect(page.locator(api)).to_have_attribute("data-open", "")
+  expect(page.locator(f"{api} .nk-swipe-act").first).to_have_attribute("tabindex", "0")
+  page.locator("#projects-filter").click()
+  expect(page.locator(api)).not_to_have_attribute("data-open", "")
+
+
+def test_on_a_desktop_the_keyboard_reaches_a_row_s_actions_and_cancel_gives_the_focus_back_to_the_row_3430(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, Stand(can=CAN), DESK, route=f"#/teams/open/{PAYMENTS}/members")
+  bruno = row_of("teams", "bruno")
+  acts = page.locator(f"{bruno} .nk-swipe-acts button")
+  expect(acts).to_have_count(2)
+  shown = page.locator(f"{bruno} .nk-swipe-acts")
+  expect(shown).to_be_hidden()
+  row = page.locator(f"{bruno} > .nk-pane-row")
+  row.focus()
+  expect(shown).to_be_visible()
+  page.keyboard.press("Tab")
+  page.keyboard.press("Tab")
+  expect(acts.last).to_be_focused()
+  page.keyboard.press("Enter")
+  page.locator('.nk-dialog [data-act="cancel"]').click()
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  expect(row).to_be_focused()
+  # Shift+F10, the context menu's key, opens the same actions.
+  row.dispatch_event("contextmenu")
+  expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(["Make lead", "Remove from team"])

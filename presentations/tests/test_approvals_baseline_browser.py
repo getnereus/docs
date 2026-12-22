@@ -329,14 +329,80 @@ OVERFLOW = """() => {
 }"""
 
 
+# NDS PS1, PS4 (#3517, nds/guidelines/phone-sheets): the sheet on top (the kit's .nk-sheet or .nk-dialog, New environment's .env-wiz), its
+# head and its body measured by what is drawn in them: the lines of text, the controls, the pictures and a card's top and
+# bottom lines (its lines alone: a hole inside a card is still a hole). Two of them that
+# follow each other down the sheet are at most 32 px apart, and nothing passes the sheet's edge, a field the body's own
+# padding included. The footer is no neighbour: on a phone the sheet is the whole window and its actions sit at its end.
+SHEET_GAP = 32
+SHEET = """(most) => {
+  const open = [];
+  const walk = (root) => {
+    for (const element of root.querySelectorAll("*")) {
+      if (element.matches("dialog.nk-sheet[open], dialog.env-wiz[open], dialog.nk-dialog[open]")) open.push(element);
+      if (element.shadowRoot) walk(element.shadowRoot);
+    }
+  };
+  walk(document);
+  const sheet = open.pop();
+  if (!sheet) return [];
+  const found = [];
+  const edge = sheet.getBoundingClientRect();
+  const parts = sheet.matches(".nk-dialog") ? [sheet] : [".nk-sheet-head, .env-wiz-top", ".nk-sheet-body, .env-wiz-pane"].map((each) => sheet.querySelector(each)).filter(Boolean);
+  const shown = (element) => element.checkVisibility({ visibilityProperty: true }) && element.getBoundingClientRect().width > 1 && element.getBoundingClientRect().height > 1;
+  const words = (text) => text.trim().replace(/\\s+/g, " ").slice(0, 40);
+  const drawn = [];
+  for (const part of parts) {
+    const inner = getComputedStyle(part);
+    const right = part.getBoundingClientRect().left + part.clientLeft + part.clientWidth - parseFloat(inner.paddingRight);
+    for (const element of part.querySelectorAll("*")) {
+      if (!shown(element) || element.closest("svg") && element.tagName !== "svg") continue;
+      const rect = element.getBoundingClientRect();
+      const named = `${element.tagName.toLowerCase()}${element.getAttribute("name") ? `[name=${element.getAttribute("name")}]` : ""}${element.classList.length ? `.${[...element.classList].join(".")}` : ""}`;
+      const field = element.matches("input, select, textarea");
+      let scrolled = false;
+      for (let at = element.parentElement; at && at !== part; at = at.parentElement) scrolled = scrolled || getComputedStyle(at).overflowX !== "visible";
+      if (!scrolled && (rect.left < edge.left - 0.5 || rect.right > (field ? right : edge.right) + 0.5)) {
+        found.push(`PS4: ${named} passes the sheet's edge: ${Math.round(rect.left)} to ${Math.round(rect.right)}, the ${field ? "body ends" : "sheet ends"} at ${Math.round(field ? right : edge.right)}`);
+      }
+      if (field || element.matches("button, svg, img, canvas")) drawn.push([rect.top, rect.bottom, named]);
+      const style = getComputedStyle(element);
+      for (const [edge, top] of [["Top", rect.top], ["Bottom", rect.bottom - parseFloat(style.borderBottomWidth)]]) {
+        const thick = parseFloat(style[`border${edge}Width`]);
+        if (thick > 0 && !/, 0\\)$/.test(style[`border${edge}Color`])) drawn.push([top, top + thick, `the edge of ${named}`]);
+      }
+      for (const node of element.childNodes) {
+        if (node.nodeType !== 3 || !node.data.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const line of range.getClientRects()) drawn.push([line.top, line.bottom, `"${words(node.data)}"`]);
+      }
+    }
+  }
+  drawn.sort((one, other) => one[0] - other[0]);
+  let last = drawn[0];
+  for (const next of drawn.slice(1)) {
+    if (next[0] - last[1] > most) found.push(`PS1: ${Math.round(next[0] - last[1])} px of nothing between ${last[2]} and ${next[2]}, at most ${most}`);
+    if (next[1] > last[1]) last = next;
+  }
+  return found;
+}"""
+
+
+def sheet_offenders(page):
+  """What breaks NDS PS1 or PS4 in the sheet open on top, named and measured (SHEET); none when no sheet is open."""
+  return page.evaluate(SHEET, SHEET_GAP)
+
+
 def overflow_offenders(page):
   """Each piece of the screen that passes the window or its card, named (OVERFLOW)."""
   return page.evaluate(OVERFLOW)
 
 
 def assert_no_overflow(page):
-  """Fails, naming each piece, when a piece of the screen passes the window or its card."""
-  found = overflow_offenders(page)
+  """Fails, naming each piece, when a piece of the screen passes the window or its card, or the open sheet comes apart
+  (NDS PS1, PS4)."""
+  found = overflow_offenders(page) + sheet_offenders(page)
   assert not found, "at {}x{} a piece does not fit:\n  ".format(page.viewport_size["width"], page.viewport_size["height"]) + "\n  ".join(found)
 
 

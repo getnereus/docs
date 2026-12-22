@@ -1325,6 +1325,13 @@ def test_a_nereid_not_installed_says_so_and_an_error_offers_a_retry(portal_page)
   page.locator("#detail-retry").click()
   expect(page.locator("#detail-body")).to_be_visible()
   expect(page.locator("#detail-error")).to_be_hidden()
+  # A later read that fails never leaves Live in the status bar: the Nereid's, not the home's under it (#3510).
+  expect(page.locator("#shell-live")).to_have_text("Live")
+  page.stand.details["release/flux"] = DOWN
+  page.locator('#nereid [data-range="24h"]').click()
+  expect(page.locator("#detail-error")).to_be_visible()
+  expect(page.locator("#shell-live")).to_have_text("Could not update")
+  expect(page.locator("#shell-updated")).to_have_text(re.compile(r"^updated \d\d?:\d\d"))
 
 
 def test_the_screen_asks_again_every_step_while_visible_and_stops_once_left(portal_page):

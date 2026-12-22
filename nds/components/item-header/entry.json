@@ -3,7 +3,7 @@
  "title": "Item header",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-20"
@@ -14,7 +14,7 @@
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "One function (item-header.js's itemHeader) builds the chosen item's header of a Split: the tile, the title with its state chip over a line, then the item's actions in one order, primary (filled), secondary (outlined, then an icon of the item's own), the command button (compact), the menu (\u22ee); then, after a rule, whole width and close. The close says where it goes: on one pane a link over the title that names the list it returns to (\"\u2039 All Projects\"), beside a list the glyph and the word Close. Organizations, Projects and a Project's tabs, Teams and Settings build their header with it; split.js closes the item from either close.",
+ "summary": "One function (item-header.js's itemHeader) builds the chosen item's header of a Split: the tile, the title with its state chip over a line, then the item's actions in one order, primary (filled), secondary (outlined, then an icon of the item's own), the command button (compact), the menu (\u22ee); then, after a rule, whole width and close. The close says where it goes: on one pane a link over the title that names the list it returns to (\"\u2039 All Projects\"), beside a list the glyph and the word Close. Organizations, Projects and a Project's tabs, Teams and Settings build their header with it, and so do the Reefs' screens, which get the module as element.itemHeader; split.js closes the item from either close.",
  "usage": {
   "when": [
    "The chosen item of a Split, beside its list or alone on a phone."
@@ -54,6 +54,10 @@
   "controllers/nereus-portal/static/organizations.js",
   "controllers/nereus-portal/static/projects.js",
   "controllers/nereus-portal/static/teams.js",
-  "controllers/nereus-portal/static/settings.js"
+  "controllers/nereus-portal/static/settings.js",
+  "controllers/leagore/ui/frame.js",
+  "controllers/openfga/ui/approvals.js",
+  "controllers/reference/ui/usage.js",
+  "controllers/webpush/ui/devices.js"
  ]
 }

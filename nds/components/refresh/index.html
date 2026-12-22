@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Refresh · Nereus Design System</title>
+  <!-- The NDS's refresh (#3510): the portal's own stylesheets and module (refresh.js), never a copy. Opened with
+       ?theme=<id> it is the live page: a list whose control reads again, and each state of the line; with no theme it
+       shows it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 20px; max-width: 520px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-box { overflow: hidden; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; background: var(--card); }
+    .nds-box .nk-split { height: auto; }
+    .nds-box .nk-refresh:last-child { border-bottom: 0; }
+    .nds-stage { position: relative; height: 72px; overflow: hidden; transform: translateZ(0); }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { PULL, refreshLine } from "../../../controllers/nereus-portal/static/refresh.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Refresh"), h("p", "", "Component · Beta · 0.1.0 · proposed by carol on 2026-12-22"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // The kit's tokens are set on its frame, so a line stands in one, as in a screen.
+      const boxed = (title, ...nodes) => {
+        const section = h("section");
+        const box = h("div", "nds-box");
+        const frame = h("div", "nk-split");
+        const pane = h("div", "nk-pane-list");
+        pane.append(...nodes);
+        frame.append(pane);
+        box.append(frame);
+        section.append(h("h2", "", title), box);
+        return section;
+      };
+      // A list that works: the control reads again for a second and a half, the rows staying as they are.
+      let live = { on: false, updated: Date.now(), reading: false, failed: false };
+      const line = refreshLine(doc, () => {
+        live = { ...live, reading: true };
+        line.draw(live);
+        setTimeout(() => {
+          live = { ...live, reading: false, updated: Date.now() };
+          line.draw(live);
+        }, 1500);
+      });
+      line.node.id = "nds-live-line";
+      line.draw(live);
+      const rows = h("div", "nk-pane-rows");
+      for (const [name, meta] of [["checkout", "2 Environments · 1 team"], ["payments", "3 Environments · 2 teams"]]) {
+        const row = h("button", "nk-pane-row");
+        row.type = "button";
+        row.append(h("span", "nk-pane-row-tile", name.slice(0, 2).toUpperCase()), " ", h("span", "nk-pane-row-name", name), " ", h("span", "nk-pane-row-meta", meta));
+        rows.append(row);
+      }
+      demo.append(boxed("Press the control", line.node, rows));
+
+      // Each state as refresh.js draws it. The control of these does nothing.
+      const now = Date.now();
+      const shown = (title, declared, context = {}) => {
+        const each = refreshLine(doc, () => {});
+        each.draw(declared, { now, ...context });
+        demo.append(boxed(title, each.node));
+        return each.node;
+      };
+      shown("Live: a poll runs", { on: true, every: 30, updated: now }).dataset.ndsState = "live";
+      shown("Manual: no poll", { on: false, updated: now }).dataset.ndsState = "manual";
+      shown("Updating: a read in flight", { on: false, updated: now, reading: true }).dataset.ndsState = "updating";
+      shown("Failed: the last read did not answer", { on: false, updated: now, failed: true }).dataset.ndsState = "failed";
+      shown("Offline", { on: true, every: 30, updated: now }, { offline: true }).dataset.ndsState = "offline";
+
+      // The pull's mark as it is once letting go reads again; in the portal it follows the finger from the frame's top.
+      const pulled = h("section");
+      const stage = h("div", "nds-box nds-stage");
+      const mark = h("div", "nk-refresh-pull");
+      mark.dataset.ndsState = "pull";
+      mark.dataset.on = "";
+      mark.dataset.ready = "";
+      mark.style.top = "18px";
+      mark.style.transform = `rotate(${PULL * 3}deg)`;
+      mark.append(icon(doc, "refresh"));
+      stage.append(mark);
+      pulled.append(h("h2", "", "Pull: a phone's mark, ready to read again"), stage);
+      demo.append(pulled);
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>
