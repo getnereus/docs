@@ -28,11 +28,11 @@ slides:
     cover: true
     message: "The audit Reef"
     notes: |-
-      **The source of truth for the commands of the audit Reef** (ADR 0033, the audit Reef). #2404 builds its first slice: the kind `Trail`, the Nereus API's routes `/v1/audit/trails`, `nereus audit trail list` and `get`, and the reference Nereid `reference-audit`. #2413 adds the kinds `Hold` and `Export`, their routes and commands, and the strict Nereid `nemertes`. The group is `audit.getnereus.dev/v1alpha1`, cluster-scoped. The local journal's `nereus audit list` and `verify` are the core's (#2385); the permissive Nereid and the hand-over are #2386's.
+      **The source of truth for the commands of the audit Reef** (ADR 0033, the audit Reef). #2404 builds its first slice: the kind `Trail`, the Nereus API's routes `/v1/audit/trails`, `nereus audit trail list` and `get`, and the reference Nereid `reference-audit`. #2413 adds the kinds `Hold` and `Export`, their routes and commands, and the strict Nereid `nemertes`. The group is `audit.getnereus.dev/v1alpha1`, cluster-scoped. The core's are `nereus audit list` and `verify`, which read the trail (#3755), and the local journal's `nereus audit journal` (#2385); the permissive Nereid and the hand-over are #2386's.
     pt:
       message: "O Reef audit"
       notes: |-
-        **A fonte da verdade dos comandos do Reef audit** (ADR 0033, o Reef audit). A #2404 constrói a primeira fatia: o kind `Trail`, as rotas `/v1/audit/trails` da Nereus API, `nereus audit trail list` e `get` e o Nereid de referência `reference-audit`. A #2413 traz os kinds `Hold` e `Export`, suas rotas e comandos, e o Nereid estrito `nemertes`. O grupo é `audit.getnereus.dev/v1alpha1`, com escopo de cluster. O `nereus audit list` e o `verify` do journal local são do core (#2385); o Nereid permissivo e a passagem são da #2386.
+        **A fonte da verdade dos comandos do Reef audit** (ADR 0033, o Reef audit). A #2404 constrói a primeira fatia: o kind `Trail`, as rotas `/v1/audit/trails` da Nereus API, `nereus audit trail list` e `get` e o Nereid de referência `reference-audit`. A #2413 traz os kinds `Hold` e `Export`, suas rotas e comandos, e o Nereid estrito `nemertes`. O grupo é `audit.getnereus.dev/v1alpha1`, com escopo de cluster. Os do core são o `nereus audit list` e o `verify`, que leem a trilha (#3755), e o `nereus audit journal` do journal local (#2385); o Nereid permissivo e a passagem são da #2386.
 
   - name: kinds
     act: opening

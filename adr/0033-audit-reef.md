@@ -1,9 +1,9 @@
 # 0033. The audit Reef: the trail's destination is a kind, its rigour is the Nereid the Mandate names
 
 !!! note "In short"
-    The `audit` Reef keeps the installation's audit trail. The CLI starts it at `nereus init`, the Reef's Nereid takes it over through the Nereus API, and the Mandate chooses how strictly it is kept: a permissive Nereid for a demo, a strict one for a regulated company. Status: Accepted (2026-11-28).
+    The `audit` Reef keeps the installation's audit trail. The CLI starts it at `nereus init`, the Reef's Nereid takes it over through the Nereus API, and the Mandate chooses how strictly it is kept: a permissive Nereid for a demo, a strict one for a regulated company. Status: Accepted (2026-11-28, amended 2026-12-22).
 
-**Status:** Accepted (2026-11-28)
+**Status:** Accepted (2026-11-28, amended 2026-12-22)
 
 ## Context
 
@@ -57,7 +57,7 @@ One writer per field (ADR 0005): a person writes `spec`, the Nereid writes `stat
 
 The local journal stays on the machine as the person's own copy.
 
-**Who sends the hand-over, and when: the CLI at the end of `nereus login`** (owner, 2026-11-28, #2386, #2406). It is the first moment the CLI holds a token: `nereus init` never calls the Nereus API, and every route of the API asks for a token. Only the admins may hand over in this first slice, as only they read the trail (`POST /v1/audit/trails/default/handover`; owner, 2026-11-28), so no other signed-in person can start or seal the trail; the authorization Reef widens it later; the Nereid records who sent it in its hand-over entry (`data.sentBy`). A hand-over left pending is tried again by the `nereus audit` commands. On an installation where nobody ever logs in, the journal stays on the machine and the Trail answers `AwaitingHandOver`. The Nereid refuses a journal line that claims to be one of its own entries (its types, its actor or its source), so no line sent can fake the hand-over.
+**Who sends the hand-over, and when: the CLI at the end of `nereus login`** (owner, 2026-11-28, #2386, #2406). It is the first moment the CLI holds a token: the first `nereus init` never calls the Nereus API, and every route of the API asks for a token. An `init` run again while signed in to that same installation hands its entries over when it ends (#3755). Only the admins may hand over in this first slice, as only they read the trail (`POST /v1/audit/trails/default/handover`; owner, 2026-11-28), so no other signed-in person can start or seal the trail; the authorization Reef widens it later; the Nereid records who sent it in its hand-over entry (`data.sentBy`). A hand-over left pending is tried again by the next `nereus login`, or sent by `nereus audit journal handover`; no command that reads the trail hands anything over (owner, 2026-12-22, #3755). On an installation where nobody ever logs in, the journal stays on the machine and the Trail answers `AwaitingHandOver`. The Nereid refuses a journal line that claims to be one of its own entries (its types, its actor or its source), so no line sent can fake the hand-over.
 
 **A line the CLI writes after the hand-over reaches the trail inside an entry of the Nereid.** A second `init` while the API is down still writes to the local journal; those lines chain to the journal, not to the trail, so they cannot be appended unchanged. The Nereid writes one entry of its own per such line, carrying the line verbatim, so both chains still verify and nothing the CLI did stays only on one machine. The watermark covers them as it covers the first hand-over.
 
@@ -65,23 +65,25 @@ The local journal stays on the machine as the person's own copy.
 $ nereus init --profile internal-developer-platform
 ...
 ✓ audit/trails/default Ready (apseudes)
-✓ Audit journal handed over: 14 entries, head sha256:9c41e0d2
+✓ Audit journal handed over: 14 entries sent
 
 $ nereus audit trail get default
 NAME     NEREID    READY  SEQUENCE  HEAD             HANDED OVER
 default  apseudes  True   17        sha256:5b7a02ce  14 (sha256:9c41e0d2)
 
-$ nereus audit list --since 1h
-SEQUENCE  TIME                  TYPE                                     ACTOR           OUTCOME
-14        2026-11-28T09:06:41Z  dev.getnereus.core.installation.init.v1  local:f5198a52  succeeded
-15        2026-11-28T09:06:44Z  dev.getnereus.audit.trail.handedover.v1  nereid:audit    succeeded
+$ nereus audit list
+WHEN (-03:00)   WHO              ACTION      OBJECT                                             OUTCOME
+11-28 06:06:41  local:f5198a52   init        installation/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b  succeeded
+11-28 06:06:44  nereid:apseudes  handedover  trail/default                                      succeeded
+
+Entries of the last 24h. A longer period: nereus audit list --since 7d
 
 $ nereus audit verify
 ✓ The trail's chain holds: 17 entries, head sha256:5b7a02ce
 ✓ The local journal's head (sequence 14, sha256:9c41e0d2) is in the trail
 ```
 
-**`verify` never trusts the Nereid's word.** The CLI reads the trail's lines through the read API and recomputes the chain on the person's machine, then compares the local journal's head with the trail's line of the same sequence. `nereus audit list` and `nereus audit verify` read the trail once the hand-over is done, and the local journal with `--local` or when no API answers.
+**`verify` never trusts the Nereid's word.** The CLI reads the trail's lines through the read API and recomputes the chain on the person's machine, then finds in the trail the last line of the local journal it acknowledged. When it compares nothing it says so and why, and it fails when the instance is not the installation this machine knows at that address. `nereus audit list` and `nereus audit verify` read only the trail, never the local journal in its place: when the trail cannot be read, they say why. The local journal is read by `nereus audit journal list` and `verify` (owner, 2026-12-22, #3755).
 
 **The read API is `list` and `get` of entries, by sequence and by time.** It is designed so that a cache can sit in front of it later without changing what a person types; the trail stays the source, and a cached answer is never what `verify` reads.
 
@@ -117,3 +119,5 @@ $ nereus audit verify
 - **A write-only role on Azure:** the built-in role that writes blobs also deletes them; a custom role without delete is to be checked with the strict Nereid.
 
 *Origin: the owner's decisions of 2026-11-28 in a design session on the platform's events and the audit, recorded on #2173 and #2386; the journal of #2385. Raw data in Drive `#pontos/raw/2026-11-28/`.*
+
+*Amended 2026-12-22 from the owner's decisions on #3755: `list` and `verify` read only the trail and never hand over; the local journal has its own commands, `nereus audit journal`; every hand-over refuses a journal bound to another instance (ADR 0034, the folder-aware verbs).*

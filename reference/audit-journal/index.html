@@ -4342,10 +4342,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#where-it-is" class="md-nav__link">
+  <a href="#read-the-audit-log" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where it is
+        Read the audit log
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-journal-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the journal is
       
     </span>
   </a>
@@ -8313,10 +8324,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#where-it-is" class="md-nav__link">
+  <a href="#read-the-audit-log" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where it is
+        Read the audit log
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-journal-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the journal is
       
     </span>
   </a>
@@ -8421,25 +8443,117 @@
 
 
 <h1 id="the-audit-journal">The audit journal<a class="headerlink" href="#the-audit-journal" title="Permanent link">&para;</a></h1>
-<p>The audit journal is the installation's history from <code>nereus init</code> on: a file on the machine that runs <code>init</code>, one CloudEvent per line, each chained to the line before by its hash (<a href="https://github.com/getnereus/nereus/issues/2385">#2385</a>).</p>
-<h2 id="where-it-is">Where it is<a class="headerlink" href="#where-it-is" title="Permanent link">&para;</a></h2>
+<p>Who did what, to which object, and when, on the instance you are signed in to (<a href="https://github.com/getnereus/nereus/issues/3755">#3755</a>):</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>list
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>WHEN (-03:00)   WHO  ACTION  OBJECT                OUTCOME
+12-21 16:33:50  ana  delete  environment/old-demo  requested
+12-21 16:33:52  ana  delete  environment/old-demo  errored
+
+Entries of the last 24h. A longer period: nereus audit list --since 7d
+</code></pre></div>
+<p>It reads only the platform's trail, and changes nothing. This machine's own record is the audit journal: <code>nereus audit journal list</code>.</p>
+<h2 id="read-the-audit-log">Read the audit log<a class="headerlink" href="#read-the-audit-log" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> </span>--since<span class="w"> </span>7d
+nereus<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> </span>--only-changes
+nereus<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> </span>--output<span class="w"> </span>json
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WHEN</code></td>
+<td>when it happened, in the machine's time zone; <code>-</code> for a time that is none</td>
+</tr>
+<tr>
+<td><code>WHO</code></td>
+<td>who did it, in one of the forms below</td>
+</tr>
+<tr>
+<td><code>AGENT</code></td>
+<td>the agent the person's request claims; shown only when a row has one</td>
+</tr>
+<tr>
+<td><code>ACTION</code></td>
+<td>what was asked: <code>create</code>, <code>apply</code>, <code>delete</code></td>
+</tr>
+<tr>
+<td><code>OBJECT</code></td>
+<td><code>&lt;kind&gt;/&lt;name&gt;</code>, with the path of an object that has one: <code>project/acme/web</code></td>
+</tr>
+<tr>
+<td><code>OUTCOME</code></td>
+<td>how it ended</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th><code>WHO</code></th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ana</code></td>
+<td>a <code>User</code>, on the platform's word: a name alone is always one</td>
+</tr>
+<tr>
+<td><code>user:11111111</code></td>
+<td>a signed-in person you may not read the name of, or with no <code>User</code></td>
+</tr>
+<tr>
+<td><code>user:11111111@id.example.com</code></td>
+<td>the same, when two issuers give the same subject</td>
+</tr>
+<tr>
+<td><code>nereid:openbao</code></td>
+<td>a Nereid</td>
+</tr>
+<tr>
+<td><code>local:f5198a52</code></td>
+<td>a person with no login, from a machine's journal</td>
+</tr>
+<tr>
+<td><code>user:11111111?</code>, <code>ana?</code></td>
+<td>a claim: only a machine's journal, or an actor of no known form, says so</td>
+</tr>
+</tbody>
+</table>
+<p>One row per entry: a write has its <code>requested</code>, then its outcome. Nothing is hidden by default.</p>
+<p>The period is when the trail wrote the entry. An event that reached it late, after an outage or from a wrong clock, is shown with its own, older <code>WHEN</code>.</p>
+<p><code>--only-changes</code> leaves out <code>requested</code>, <code>started</code> and <code>unchanged</code>, and keeps what changed something or failed: <code>written</code>, <code>succeeded</code>, <code>held</code>, <code>refused</code>, <code>errored</code>, <code>failed</code>.</p>
+<p><code>--output json</code> prints the trail's lines as they are written, and the period on stderr.</p>
+<p>Entries written before <a href="https://github.com/getnereus/nereus/issues/3764">#3764</a> say <code>written</code> when the object did not change, even if nothing was written. The table shows them as <code>unchanged?</code>, and <code>--only-changes</code> keeps them; a usage reading not taken (<code>kept</code>) wrote nothing and shows <code>unchanged</code>.</p>
+<p>When it cannot read the trail, it says why:</p>
+<div class="language-text highlight"><pre><span></span><code>✗ You are not signed in, so the audit log was not read.
+  Sign in: nereus login
+</code></pre></div>
+<h2 id="where-the-journal-is">Where the journal is<a class="headerlink" href="#where-the-journal-is" title="Permanent link">&para;</a></h2>
+<p>The journal is the installation's history from <code>nereus init</code> on, a file on the machine that runs <code>init</code>: one CloudEvent per line, each chained to the line before by its hash (<a href="https://github.com/getnereus/nereus/issues/2385">#2385</a>).</p>
 <p>One file per installation, under the CLI's state folder: <code>${XDG_STATE_HOME:-~/.local/state}/nereus/installations/&lt;installation id&gt;/audit/journal.jsonl</code>, the file <code>0600</code> in folders <code>0700</code>. <code>init</code> prints its path:</p>
 <div class="language-text highlight"><pre><span></span><code>Audit journal: ~/.local/state/nereus/installations/&lt;installation id&gt;/audit/journal.jsonl
 </code></pre></div>
 <p>A second <code>init</code> of the same installation continues the same chain. A run that fails before the cluster holds its Installation writes to the settings file's id, else to a journal of its own.</p>
 <h2 id="what-init-records">What init records<a class="headerlink" href="#what-init-records" title="Permanent link">&para;</a></h2>
-<p>Init started, each Reef and Nereid installed or failed, and init ended, succeeded or failed. A failed <code>init</code> still leaves its entries. <a href="../../specs/cli/core.html#audit-list"><code>nereus audit list</code></a> prints them, oldest first:</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>list
+<p>Init started, each Reef and Nereid installed or failed, and init ended, succeeded or failed. A failed <code>init</code> still leaves its entries. <a href="../../specs/cli/core.html#audit-journal"><code>nereus audit journal list</code></a> prints them, oldest first:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>journal<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>SEQUENCE  TIME                  TYPE                                     ACTOR           OUTCOME
-1         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52  started
-2         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52  succeeded
-3         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52  succeeded
-4         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52  succeeded
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>SEQUENCE  TIME                  TYPE                                     ACTOR           AGENT  CORRELATION  OUTCOME
+1         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52         3f2a9c1d     started
+2         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52         3f2a9c1d     succeeded
+3         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52         3f2a9c1d     succeeded
+4         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52         3f2a9c1d     succeeded
 
 Next steps:
 
-  nereus audit verify
+  nereus audit journal verify
 </code></pre></div>
 <p><code>--since 1d12h</code> keeps the entries of the last day and a half (days <code>d</code>, hours <code>h</code> and minutes <code>m</code>); <code>--output json</code> prints the lines as they are written; <code>--installation &lt;id&gt;</code> reads another installation's journal.</p>
 <h2 id="the-entry">The entry<a class="headerlink" href="#the-entry" title="Permanent link">&para;</a></h2>
@@ -8508,40 +8622,50 @@ Next steps:
 <p>Whoever holds both the salt and the journal can test a guessed user or host name against its hash.</p>
 </div>
 <h2 id="verify-it">Verify it<a class="headerlink" href="#verify-it" title="Permanent link">&para;</a></h2>
-<p><a href="../../specs/cli/core.html#audit-verify"><code>nereus audit verify</code></a> checks that every entry carries the hash of the one before:</p>
+<p><a href="../../specs/cli/core.html#audit-verify"><code>nereus audit verify</code></a> recomputes the trail's chain on the machine, then finds in it the last entry this machine handed over:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>verify
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ The trail's chain holds: 15 entries, head sha256:5b7a02ce
+✓ The local journal's head (sequence 14, sha256:9c41e0d2) is in the trail
+</code></pre></div>
+<p>A trail with no entry fails, since nothing was verified. With no journal here to compare, <code>verify</code> warns and says why. It fails when the instance is not the installation this machine knows at that address.</p>
+<p>The journal alone, with no Nereus API:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>journal<span class="w"> </span>verify
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ Verified 4 entries of ~/.local/state/nereus/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b/audit/journal.jsonl: the chain is whole, its head is sha256:ea72889cd7ff.
 
 Next steps:
 
-  nereus audit list
+  nereus audit journal list
 </code></pre></div>
 <p>After a byte of entry 2 changed, it names the first broken entry and exits 1; a line removed or two lines swapped are named the same way (<code>Entry 2 is missing</code>, <code>Entry 2 is out of place</code>):</p>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit list --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit journal list --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
 </code></pre></div>
 <h2 id="handed-over-at-login">Handed over at login<a class="headerlink" href="#handed-over-at-login" title="Permanent link">&para;</a></h2>
 <p>At the end of <code>nereus login</code>, the CLI hands the journal over to the <code>audit</code> Reef's Nereid through the Nereus API, in batches of at most 1 MiB (<a href="https://github.com/getnereus/nereus/issues/2406">#2406</a>, ADR 0033).</p>
 <p>It keeps the last sequence acknowledged and its hash in <code>watermark.json</code> beside the journal, and resumes from it:</p>
-<div class="language-text highlight"><pre><span></span><code>✓ Audit journal handed over: 4 entries, head sha256:ea72889c
+<div class="language-text highlight"><pre><span></span><code>✓ Audit journal handed over: 4 entries sent
 </code></pre></div>
 <p>The trail records the hand-over in an entry of its own, which names who sent it: <code>data.sentBy</code> is <code>user:&lt;subject&gt;</code> and <code>data.actor</code> holds the person's <code>type</code>, <code>issuer</code> and <code>subject</code> (<a href="https://github.com/getnereus/nereus/issues/2516">#2516</a>).</p>
 <p>That form needs the toggle <code>handover-actor-v2</code> on (<a href="../feature-toggles/">Feature toggles</a>). With it off, the API sends <code>&lt;issuer&gt;#&lt;subject&gt;</code> and the entry has no <code>data.actor</code>.</p>
 <p>Entries handed over before keep <code>&lt;issuer&gt;#&lt;subject&gt;</code> in <code>data.sentBy</code>, with no <code>data.actor</code>: the chain is immutable, and <code>verify</code> reads neither field, so both forms verify.</p>
-<p>From then on <code>nereus audit list</code> and <code>nereus audit verify</code> read the trail: <code>verify</code> recomputes the trail's chain on the machine and finds the journal's head in it.</p>
-<p><code>--local</code> reads this file, as they do when no API answers. A hand-over that failed is tried again by the next <code>nereus audit list</code> or <code>verify</code>.</p>
+<p><code>nereus audit list</code> and <code>nereus audit verify</code> never hand anything over. A hand-over that failed is tried again by the next <code>nereus login</code>, or now:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>journal<span class="w"> </span>handover
+</code></pre></div>
+<p><code>--dry-run</code> says how many entries would be sent, and sends none. A journal bound to another instance is refused.</p>
+<p>A <code>nereus init</code> run again while signed in to the same installation hands its entries over when it ends.</p>
 <h2 id="each-write-through-the-api">Each write through the API<a class="headerlink" href="#each-write-through-the-api" title="Permanent link">&para;</a></h2>
 <p>Each write through the Nereus API adds two events to the trail: <code>requested</code> before the write, then its outcome (<a href="https://github.com/getnereus/nereus/issues/2508">#2508</a>, ADR 0035). The API stamps the request's correlation id on the object it writes, as the annotation <code>getnereus.dev/correlation-id</code>:</p>
 <div class="language-text highlight"><pre><span></span><code>$ NEREUS_AGENT=ploto nereus secrets apply --from-file app.yaml
 ✓ secrets/vaults/default/secrets/app created
 
 $ nereus audit list
-SEQUENCE  TIME                  TYPE                                       ACTOR        AGENT        CORRELATION  OUTCOME
-41        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.requested.v1  user:&lt;sub8&gt;  agent:ploto  9b2f6c1e
-42        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.created.v1    user:&lt;sub8&gt;  agent:ploto  9b2f6c1e     written
-43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao            9b2f6c1e
+WHEN (-03:00)   WHO             AGENT  ACTION   OBJECT      OUTCOME
+12-01 07:14:03  ana             ploto  apply    secret/app  requested
+12-01 07:14:03  ana             ploto  apply    secret/app  written
+12-01 07:14:05  nereid:openbao  -      applied  secret/app  -
 </code></pre></div>
-<p>The actor is always the person. <code>NEREUS_AGENT</code>, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session.</p>
+<p>The actor is always the person. <code>NEREUS_AGENT</code>, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session; <code>--output json</code> prints it.</p>
 <p>A write whose <code>requested</code> event the audit's Queue does not take is refused with <code>503 AuditUnavailable</code>, and nothing is written. A dry run emits nothing.</p>
 <p>The outcome's <code>data.outcome</code> is <code>written</code>, <code>held</code>, <code>refused</code>, <code>errored</code>, or <code>unchanged</code> when the request wrote nothing: an apply of the same object, or a usage reading not taken (types <code>….unchanged.v1</code> and <code>….kept.v1</code>, <a href="https://github.com/getnereus/nereus/issues/3764">#3764</a>, ADR 0035).</p>
 <p>A request that left its own object as it was and wrote another beside it has the type <code>….unchanged.v1</code>, the outcome <code>written</code> and <code>data.beside</code> set to <code>true</code>.</p>
@@ -8568,9 +8692,9 @@ SEQUENCE  TIME                  TYPE                                       ACTOR
 <p>Who made such a change is in the Kubernetes audit log, not in the trail:</p>
 <div class="language-text highlight"><pre><span></span><code>$ kubectl -n team-a edit secret.secrets.getnereus.dev app
 $ nereus audit list
-SEQUENCE  TIME                  TYPE                                       ACTOR           AGENT  CORRELATION  OUTCOME
-43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao         9b2f6c1e
-44        2026-12-01T10:20:41Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao
+WHEN (-03:00)   WHO             ACTION   OBJECT             OUTCOME
+12-01 07:14:05  nereid:openbao  applied  secret/team-a/app  -
+12-01 07:20:41  nereid:openbao  applied  secret/team-a/app  -
 </code></pre></div>
 <h2 id="what-it-does-not-prove-yet">What it does not prove yet<a class="headerlink" href="#what-it-does-not-prove-yet" title="Permanent link">&para;</a></h2>
 <p>The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line before the hand-over holds its hash on both sides.</p>

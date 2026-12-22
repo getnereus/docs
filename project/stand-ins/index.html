@@ -8516,7 +8516,7 @@
 <td>Azure immutable storage or S3 Object Lock in an account administered by other people, reached with an identity (step 3 of <a href="https://github.com/getnereus/nereus/issues/2173">#2173</a>)</td>
 </tr>
 <tr>
-<td>The audit journal is a file on the machine that runs <code>nereus init</code>, written by the CLI, and <code>nereus audit list</code> and <code>verify</code> read that file, not the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2385">#2385</a>)</td>
+<td>The audit journal is a file on the machine that runs <code>nereus init</code>, written by the CLI and read with <code>nereus audit journal</code>, until <code>nereus login</code> hands it over (<a href="https://github.com/getnereus/nereus/issues/2385">#2385</a>)</td>
 <td>The <code>audit</code> Reef, whose Nereid takes the journal over and serves it through the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
 </tr>
 <tr>

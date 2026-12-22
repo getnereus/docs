@@ -50,8 +50,8 @@ acts:
     pt: {title: "MCP", question: "Quais ferramentas o claude.ai recebe?"}
   - name: audit
     title: "Audit"
-    question: "What happened since init?"
-    pt: {title: "Audit", question: "O que aconteceu desde o init?"}
+    question: "Who did what, and when?"
+    pt: {title: "Audit", question: "Quem fez o quê, e quando?"}
   - name: adopt
     title: "Adopt"
     question: "Which recipe does each component of a repository get?"
@@ -1494,56 +1494,110 @@ slides:
     act: audit
     topic: "audit list"
     status: built
-    message: "The installation's history from init on, one entry per step"
-    accent: "from init on"
+    message: "Who did what, to which object, and when"
+    accent: "Who did what"
+    terminal:
+      steps:
+        - comment: "The last 24 hours of the instance you are signed in to"
+          run: "nereus audit list"
+          output: |-
+            WHEN (-03:00)   WHO  ACTION  OBJECT                OUTCOME
+            12-21 16:33:50  ana  delete  environment/old-demo  requested
+            12-21 16:33:52  ana  delete  environment/old-demo  errored
+
+            Entries of the last 24h. A longer period: nereus audit list --since 7d
+        - comment: "Only what changed something or failed"
+          run: "nereus audit list"
+          options: ["--only-changes"]
+          output: |-
+            WHEN (-03:00)   WHO  ACTION  OBJECT                OUTCOME
+            12-21 16:33:52  ana  delete  environment/old-demo  errored
+
+            Entries of the last 24h, only what changed something or failed. A longer period: nereus audit list --since 7d
+        - comment: "Signed out"
+          run: "nereus audit list"
+          output: |-
+            ✗ You are not signed in, so the audit log was not read.
+              Sign in: nereus login
+    notes: |-
+      **Read only from the platform's trail** (#3755, ADR 0033), through the Nereus API: never this machine's journal, and nothing is written or handed over. One row per entry, so a write has its `requested` and its outcome. WHO is the `User`'s name, resolved when shown and never written to the trail (ADR 0035); a short id when the reader may not read the Users; `?` marks who only a machine's journal says it was. AGENT is a column only when some row has one. WHEN is the event's time in the machine's zone; the period is when the trail wrote the entry. `--output json` prints the lines as they are written.
+
+      **Signed out, no right to read it, an instance that does not answer and an empty period** each have their own message.
+    pt:
+      topic: "audit list"
+      message: "Quem fez o quê, em qual objeto, e quando"
+      accent: "Quem fez o quê"
+      notes: |-
+        **Lido só da trilha da plataforma** (#3755, ADR 0033), pela Nereus API: nunca do journal desta máquina, e nada é escrito nem passado adiante. Uma linha por entrada, então uma escrita tem o seu `requested` e o seu resultado. WHO é o nome do `User`, resolvido ao mostrar e nunca escrito na trilha (ADR 0035); um id curto quando quem lê não pode ler os Users; `?` marca quem só o journal de uma máquina diz que foi. AGENT só é coluna quando alguma linha tem um. WHEN é a hora do evento no fuso da máquina; o período é o de quando a trilha escreveu a entrada. `--output json` imprime as linhas como foram escritas.
+
+        **Sem login, sem direito de ler, instância que não responde e período vazio** têm cada um a sua mensagem.
+
+  - name: audit-journal
+    act: audit
+    topic: "audit journal list | verify | handover"
+    status: built
+    message: "This machine's own record, from init on, until it is handed over"
+    accent: "This machine's own record"
     terminal:
       steps:
         - comment: "The entries of the last init's journal, oldest first"
-          run: "nereus audit list"
+          run: "nereus audit journal list"
           output: |-
-            SEQUENCE  TIME                  TYPE                                     ACTOR           OUTCOME
-            1         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52  started
-            2         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52  succeeded
-            3         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52  succeeded
-            4         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52  succeeded
+            SEQUENCE  TIME                  TYPE                                     ACTOR           AGENT  CORRELATION  OUTCOME
+            1         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52         3f2a9c1d     started
+            2         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52         3f2a9c1d     succeeded
+            3         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52         3f2a9c1d     succeeded
+            4         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52         3f2a9c1d     succeeded
 
             Next steps:
 
-              nereus audit verify
-    notes: |-
-      **The journal init starts on the machine that runs it** (#2385, journey #2173): `~/.local/state/nereus/installations/<id>/audit/journal.jsonl`, one CloudEvent 1.0 per line, chained by `previoushash`. `--since 1d12h` keeps the last day and a half (days, hours, minutes); `--output json` prints the lines as they are written; `--installation <id>` reads another installation's journal. Once `nereus login` hands the journal over to the audit Reef's Nereid (#2406), it reads the trail through the Nereus API; `--local`, or no API answering, reads the machine's journal.
-
-      **The output is from an offline run**: a journal written as init writes it, under a throwaway home.
-    pt:
-      topic: "audit list"
-      message: "O histórico da instalação desde o init, uma entrada por passo"
-      accent: "desde o init"
-      notes: |-
-        **O journal que o init começa na máquina que o roda** (#2385, jornada #2173): `~/.local/state/nereus/installations/<id>/audit/journal.jsonl`, um CloudEvent 1.0 por linha, encadeados por `previoushash`. `--since 1d12h` mantém o último dia e meio (dias, horas, minutos); `--output json` imprime as linhas como foram escritas; `--installation <id>` lê o journal de outra instalação. Depois que o `nereus login` passa o journal ao Nereid do Reef audit (#2406), ele lê a trilha pela Nereus API; `--local`, ou nenhuma API respondendo, lê o journal da máquina.
-
-        **A saída é de uma execução offline**: um journal escrito como o init o escreve, num home descartável.
-
-  - name: audit-verify
-    act: audit
-    topic: "audit verify"
-    status: built
-    message: "The hash chain checked, and the first entry changed named"
-    accent: "the first entry changed"
-    terminal:
-      steps:
-        - comment: "An untouched journal"
-          run: "nereus audit verify"
+              nereus audit journal verify
+        - comment: "Its hash chain, with no Nereus API"
+          run: "nereus audit journal verify"
           output: |-
             ✓ Verified 4 entries of ~/.local/state/nereus/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b/audit/journal.jsonl: the chain is whole, its head is sha256:ea72889cd7ff.
 
             Next steps:
 
-              nereus audit list
+              nereus audit journal list
         - comment: "After a byte of entry 2 changed"
-          run: "nereus audit verify"
+          run: "nereus audit journal verify"
           output: |-
-            ✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit list --local --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
-        - comment: "Once handed over: the trail's chain recomputed here, and the local head found in it"
+            ✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit journal list --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
+        - comment: "What nereus login could not hand over, sent now"
+          run: "nereus audit journal handover"
+          output: |-
+            ✓ Audit journal handed over: 4 entries sent
+
+            Next steps:
+
+              nereus audit list
+    notes: |-
+      **The journal init starts on the machine that runs it** (#2385, journey #2173): `~/.local/state/nereus/installations/<id>/audit/journal.jsonl`, one CloudEvent 1.0 per line, chained by `previoushash`. `--installation <id>` reads another installation's journal; `--since 1d12h` keeps the last day and a half.
+
+      **The hand-over is `nereus login`'s, at its end** (#2406); `handover` sends what is pending when a person asks (#3755), `--dry-run` says how many entries and sends none. No other `nereus audit` command writes.
+
+      A line changed, removed or swapped is named (`Entry 2 is missing`, `Entry 2 is out of place`). It does not stop whoever owns the machine from rewriting the whole file: that is the audit Reef's Nereids, WORM and signed checkpoints (#2173).
+    pt:
+      topic: "audit journal list | verify | handover"
+      message: "O registro desta máquina, desde o init, até ser passado adiante"
+      accent: "O registro desta máquina"
+      notes: |-
+        **O journal que o init começa na máquina que o roda** (#2385, jornada #2173): `~/.local/state/nereus/installations/<id>/audit/journal.jsonl`, um CloudEvent 1.0 por linha, encadeados por `previoushash`. `--installation <id>` lê o journal de outra instalação; `--since 1d12h` mantém o último dia e meio.
+
+        **A passagem é do `nereus login`, no fim dele** (#2406); o `handover` envia o que está pendente quando a pessoa pede (#3755), e `--dry-run` diz quantas entradas e não envia nenhuma. Nenhum outro comando `nereus audit` escreve.
+
+        Uma linha alterada, removida ou trocada é nomeada (`Entry 2 is missing`, `Entry 2 is out of place`). Isso não impede quem é dono da máquina de reescrever o arquivo inteiro: isso é dos Nereids do Reef audit, WORM e checkpoints assinados (#2173).
+
+  - name: audit-verify
+    act: audit
+    topic: "audit verify"
+    status: built
+    message: "The trail's hash chain, recomputed on your machine"
+    accent: "recomputed on your machine"
+    terminal:
+      steps:
+        - comment: "The trail's chain recomputed here, and the last entry this machine handed over found in it"
           run: "nereus audit verify"
           output: |-
             ✓ The trail's chain holds: 15 entries, head sha256:5b7a02ce
@@ -1564,19 +1618,15 @@ slides:
             ✗ the trail does not extend the pinned checkpoint of 2026-12-02T10:00:00Z, it serves no digest at that time: it was rolled back or replaced; check: nereus audit checkpoint
     dependsOn: [audit-list]
     notes: |-
-      **Each entry carries the SHA-256 of the line before** (#2385), the first one a genesis value of 64 zeros: a line changed, removed or swapped is named (`Entry 2 is missing`, `Entry 2 is out of place`). It does not stop whoever owns the machine from rewriting the whole file: that is the audit Reef's Nereids, WORM and signed checkpoints (#2173). Once handed over (#2406), it reads the trail's lines and recomputes their chain on the machine, never trusting the Nereid, then finds the local journal's head in the trail; `--local` checks the machine's journal alone.
-
-      **The output is from an offline run**, the second after one byte of entry 2 changed by hand.
+      **Each entry carries the SHA-256 of the line before** (#2385): the CLI reads the trail's lines and recomputes their chain on the machine, never trusting the Nereid (ADR 0033), then finds there the last entry of this machine's journal the trail acknowledged. It only reads (#3755): entries not handed over yet are counted, with the command that sends them. The journal alone is `nereus audit journal verify`.
 
       **A rollback** (#2590): `--checkpoint <file>` keeps the newest digest a green verify accepted, and the next one fails unless the served chain holds it; the newest digest must also be younger than twice the interval, or `--max-age`.
     pt:
       topic: "audit verify"
-      message: "A cadeia de hashes verificada, e a primeira entrada alterada nomeada"
-      accent: "a primeira entrada alterada"
+      message: "A cadeia de hashes da trilha, recalculada na sua máquina"
+      accent: "recalculada na sua máquina"
       notes: |-
-        **Cada entrada carrega o SHA-256 da linha anterior** (#2385), a primeira um valor gênese de 64 zeros: uma linha alterada, removida ou trocada é nomeada (`Entry 2 is missing`, `Entry 2 is out of place`). Isso não impede quem é dono da máquina de reescrever o arquivo inteiro: isso é dos Nereids do Reef audit, WORM e checkpoints assinados (#2173). Depois da passagem (#2406), ele lê as linhas da trilha e recalcula a cadeia na máquina, sem confiar no Nereid, e acha a cabeça do journal local na trilha; `--local` verifica só o journal da máquina.
-
-        **A saída é de uma execução offline**, a segunda depois de um byte da entrada 2 alterado à mão.
+        **Cada entrada carrega o SHA-256 da linha anterior** (#2385): a CLI lê as linhas da trilha e recalcula a cadeia na máquina, sem confiar no Nereid (ADR 0033), e acha nela a última entrada do journal desta máquina que a trilha reconheceu. Só lê (#3755): as entradas ainda não passadas são contadas, com o comando que as envia. O journal sozinho é o `nereus audit journal verify`.
 
         **Um rollback** (#2590): `--checkpoint <arquivo>` guarda o digest mais novo que um verify verde aceitou, e o próximo falha se a cadeia servida não o contiver; o digest mais novo também precisa ser mais novo que duas vezes o intervalo, ou `--max-age`.
 

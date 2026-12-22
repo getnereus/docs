@@ -166,7 +166,7 @@
       "title": "Machines assume a role"
     },
     "adr/0033-audit-reef/": {
-      "goal": "Status: Accepted (2026-11-28)",
+      "goal": "Status: Accepted (2026-11-28, amended 2026-12-22)",
       "md": "adr/0033-audit-reef.md",
       "title": "The audit Reef"
     },
@@ -661,7 +661,7 @@
       "title": "The audit digest"
     },
     "reference/audit-journal/": {
-      "goal": "Find, read and verify the audit journal init starts on the machine that runs it",
+      "goal": "Read the audit log, and the journal each machine keeps until it is handed over",
       "md": "reference/audit-journal.md",
       "title": "The audit journal"
     },

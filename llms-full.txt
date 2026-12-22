@@ -12106,9 +12106,68 @@ Every `init` writes its entries to the installation's audit journal on this mach
 
 Source: https://docs.getnereus.dev/reference/audit-journal.md
 
-The audit journal is the installation's history from `nereus init` on: a file on the machine that runs `init`, one CloudEvent per line, each chained to the line before by its hash ([#2385](https://github.com/getnereus/nereus/issues/2385)).
+Who did what, to which object, and when, on the instance you are signed in to ([#3755](https://github.com/getnereus/nereus/issues/3755)):
 
-## Where it is
+```bash
+nereus audit list
+```
+
+``` { .text .output title="output" }
+WHEN (-03:00)   WHO  ACTION  OBJECT                OUTCOME
+12-21 16:33:50  ana  delete  environment/old-demo  requested
+12-21 16:33:52  ana  delete  environment/old-demo  errored
+
+Entries of the last 24h. A longer period: nereus audit list --since 7d
+```
+
+It reads only the platform's trail, and changes nothing. This machine's own record is the audit journal: `nereus audit journal list`.
+
+## Read the audit log
+
+```bash
+nereus audit list --since 7d
+nereus audit list --only-changes
+nereus audit list --output json
+```
+
+| Column | What it says |
+|---|---|
+| `WHEN` | when it happened, in the machine's time zone; `-` for a time that is none |
+| `WHO` | who did it, in one of the forms below |
+| `AGENT` | the agent the person's request claims; shown only when a row has one |
+| `ACTION` | what was asked: `create`, `apply`, `delete` |
+| `OBJECT` | `<kind>/<name>`, with the path of an object that has one: `project/acme/web` |
+| `OUTCOME` | how it ended |
+
+| `WHO` | Who |
+|---|---|
+| `ana` | a `User`, on the platform's word: a name alone is always one |
+| `user:11111111` | a signed-in person you may not read the name of, or with no `User` |
+| `user:11111111@id.example.com` | the same, when two issuers give the same subject |
+| `nereid:openbao` | a Nereid |
+| `local:f5198a52` | a person with no login, from a machine's journal |
+| `user:11111111?`, `ana?` | a claim: only a machine's journal, or an actor of no known form, says so |
+
+One row per entry: a write has its `requested`, then its outcome. Nothing is hidden by default.
+
+The period is when the trail wrote the entry. An event that reached it late, after an outage or from a wrong clock, is shown with its own, older `WHEN`.
+
+`--only-changes` leaves out `requested`, `started` and `unchanged`, and keeps what changed something or failed: `written`, `succeeded`, `held`, `refused`, `errored`, `failed`.
+
+`--output json` prints the trail's lines as they are written, and the period on stderr.
+
+Entries written before [#3764](https://github.com/getnereus/nereus/issues/3764) say `written` when the object did not change, even if nothing was written. The table shows them as `unchanged?`, and `--only-changes` keeps them; a usage reading not taken (`kept`) wrote nothing and shows `unchanged`.
+
+When it cannot read the trail, it says why:
+
+```text
+✗ You are not signed in, so the audit log was not read.
+  Sign in: nereus login
+```
+
+## Where the journal is
+
+The journal is the installation's history from `nereus init` on, a file on the machine that runs `init`: one CloudEvent per line, each chained to the line before by its hash ([#2385](https://github.com/getnereus/nereus/issues/2385)).
 
 One file per installation, under the CLI's state folder: `${XDG_STATE_HOME:-~/.local/state}/nereus/installations/<installation id>/audit/journal.jsonl`, the file `0600` in folders `0700`. `init` prints its path:
 
@@ -12120,22 +12179,22 @@ A second `init` of the same installation continues the same chain. A run that fa
 
 ## What init records
 
-Init started, each Reef and Nereid installed or failed, and init ended, succeeded or failed. A failed `init` still leaves its entries. [`nereus audit list`](https://docs.getnereus.dev/specs/cli/core.html#audit-list) prints them, oldest first:
+Init started, each Reef and Nereid installed or failed, and init ended, succeeded or failed. A failed `init` still leaves its entries. [`nereus audit journal list`](https://docs.getnereus.dev/specs/cli/core.html#audit-journal) prints them, oldest first:
 
 ```bash
-nereus audit list
+nereus audit journal list
 ```
 
 ``` { .text .output title="output" }
-SEQUENCE  TIME                  TYPE                                     ACTOR           OUTCOME
-1         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52  started
-2         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52  succeeded
-3         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52  succeeded
-4         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52  succeeded
+SEQUENCE  TIME                  TYPE                                     ACTOR           AGENT  CORRELATION  OUTCOME
+1         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52         3f2a9c1d     started
+2         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52         3f2a9c1d     succeeded
+3         2026-11-28T09:06:36Z  dev.getnereus.core.reef.installed.v1     local:f5198a52         3f2a9c1d     succeeded
+4         2026-11-28T09:06:36Z  dev.getnereus.core.installation.init.v1  local:f5198a52         3f2a9c1d     succeeded
 
 Next steps:
 
-  nereus audit verify
+  nereus audit journal verify
 ```
 
 `--since 1d12h` keeps the entries of the last day and a half (days `d`, hours `h` and minutes `m`); `--output json` prints the lines as they are written; `--installation <id>` reads another installation's journal.
@@ -12176,10 +12235,23 @@ The operating system's user and the host name go in only as SHA-256 hashes, salt
 
 ## Verify it
 
-[`nereus audit verify`](https://docs.getnereus.dev/specs/cli/core.html#audit-verify) checks that every entry carries the hash of the one before:
+[`nereus audit verify`](https://docs.getnereus.dev/specs/cli/core.html#audit-verify) recomputes the trail's chain on the machine, then finds in it the last entry this machine handed over:
 
 ```bash
 nereus audit verify
+```
+
+``` { .text .output title="output" }
+✓ The trail's chain holds: 15 entries, head sha256:5b7a02ce
+✓ The local journal's head (sequence 14, sha256:9c41e0d2) is in the trail
+```
+
+A trail with no entry fails, since nothing was verified. With no journal here to compare, `verify` warns and says why. It fails when the instance is not the installation this machine knows at that address.
+
+The journal alone, with no Nereus API:
+
+```bash
+nereus audit journal verify
 ```
 
 ``` { .text .output title="output" }
@@ -12187,13 +12259,13 @@ nereus audit verify
 
 Next steps:
 
-  nereus audit list
+  nereus audit journal list
 ```
 
 After a byte of entry 2 changed, it names the first broken entry and exits 1; a line removed or two lines swapped are named the same way (`Entry 2 is missing`, `Entry 2 is out of place`):
 
 ``` { .text .output title="output" }
-✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit list --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
+✗ Entry 2 does not match the hash entry 3 carries: the journal was changed after it was written; check: nereus audit journal list --installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b --output json
 ```
 
 ## Handed over at login
@@ -12203,7 +12275,7 @@ At the end of `nereus login`, the CLI hands the journal over to the `audit` Reef
 It keeps the last sequence acknowledged and its hash in `watermark.json` beside the journal, and resumes from it:
 
 ```text
-✓ Audit journal handed over: 4 entries, head sha256:ea72889c
+✓ Audit journal handed over: 4 entries sent
 ```
 
 The trail records the hand-over in an entry of its own, which names who sent it: `data.sentBy` is `user:<subject>` and `data.actor` holds the person's `type`, `issuer` and `subject` ([#2516](https://github.com/getnereus/nereus/issues/2516)).
@@ -12212,9 +12284,15 @@ That form needs the toggle `handover-actor-v2` on ([Feature toggles](https://doc
 
 Entries handed over before keep `<issuer>#<subject>` in `data.sentBy`, with no `data.actor`: the chain is immutable, and `verify` reads neither field, so both forms verify.
 
-From then on `nereus audit list` and `nereus audit verify` read the trail: `verify` recomputes the trail's chain on the machine and finds the journal's head in it.
+`nereus audit list` and `nereus audit verify` never hand anything over. A hand-over that failed is tried again by the next `nereus login`, or now:
 
-`--local` reads this file, as they do when no API answers. A hand-over that failed is tried again by the next `nereus audit list` or `verify`.
+```bash
+nereus audit journal handover
+```
+
+`--dry-run` says how many entries would be sent, and sends none. A journal bound to another instance is refused.
+
+A `nereus init` run again while signed in to the same installation hands its entries over when it ends.
 
 ## Each write through the API
 
@@ -12225,13 +12303,13 @@ $ NEREUS_AGENT=ploto nereus secrets apply --from-file app.yaml
 ✓ secrets/vaults/default/secrets/app created
 
 $ nereus audit list
-SEQUENCE  TIME                  TYPE                                       ACTOR        AGENT        CORRELATION  OUTCOME
-41        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.requested.v1  user:<sub8>  agent:ploto  9b2f6c1e
-42        2026-12-01T10:14:03Z  dev.getnereus.secrets.secret.created.v1    user:<sub8>  agent:ploto  9b2f6c1e     written
-43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao            9b2f6c1e
+WHEN (-03:00)   WHO             AGENT  ACTION   OBJECT      OUTCOME
+12-01 07:14:03  ana             ploto  apply    secret/app  requested
+12-01 07:14:03  ana             ploto  apply    secret/app  written
+12-01 07:14:05  nereid:openbao  -      applied  secret/app  -
 ```
 
-The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session.
+The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session; `--output json` prints it.
 
 A write whose `requested` event the audit's Queue does not take is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
 
@@ -12282,9 +12360,9 @@ Who made such a change is in the Kubernetes audit log, not in the trail:
 ```text
 $ kubectl -n team-a edit secret.secrets.getnereus.dev app
 $ nereus audit list
-SEQUENCE  TIME                  TYPE                                       ACTOR           AGENT  CORRELATION  OUTCOME
-43        2026-12-01T10:14:05Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao         9b2f6c1e
-44        2026-12-01T10:20:41Z  dev.getnereus.secrets.secret.applied.v1    nereid:openbao
+WHEN (-03:00)   WHO             ACTION   OBJECT             OUTCOME
+12-01 07:14:05  nereid:openbao  applied  secret/team-a/app  -
+12-01 07:20:41  nereid:openbao  applied  secret/team-a/app  -
 ```
 
 ## What it does not prove yet
