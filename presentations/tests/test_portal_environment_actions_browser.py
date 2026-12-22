@@ -133,7 +133,7 @@ def test_edit_shows_the_edited_object_and_sends_it(portal_page):
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("Edit staging")
   expect(sheet.locator('[name="name"]')).to_have_attribute("readonly", "")
-  expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply --from-file staging.yaml")
+  expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply \\\n    --from-file staging.yaml")
   # The Projects are the Serves card of New environment (#3296), never a text box: it starts on the Project it serves.
   # Choosing others in the context panel: test_portal_environment_edit_browser.py.
   expect(sheet.locator('[name="project"]')).to_have_count(0)
@@ -239,10 +239,10 @@ def test_apply_a_file_copies_its_command(portal_page):
   page.locator("#shell-fab").click()
   page.locator("#shell-fab-items .nk-fab-menu-item", has_text="Apply a file").click()
   sheet = page.locator(".nk-sheet")
-  expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply --from-file environment.yaml")
+  expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply \\\n    --from-file environment.yaml")
   sheet.locator('[data-act="ok"]').click()
   expect(snack(page)).to_contain_text("Command copied")
-  assert page.evaluate("navigator.clipboard.readText()") == "nereus environment apply --from-file environment.yaml"
+  assert page.evaluate("navigator.clipboard.readText()") == "nereus environment apply \\\n    --from-file environment.yaml"
 
 
 @pytest.mark.parametrize("scheme", ["dark", "light"])

@@ -28,8 +28,11 @@ actions:
   action:newBinding: {issue: 3418}
   action:newEnvFor: {issue: 3326}
   action:openEdit: {issue: 3154}
+  action:openEnv: {issue: 3530}
   action:openOrg: {issue: 3430}
   action:openTeam: {issue: 3417, uses: [nk-button, actions.js sheet]}
+  action:org: {issue: 2893}
+  action:pick: {issue: 3292}
   action:pickInvite: {issue: 3383}
   action:refresh: {issue: 3510}
   action:removeMember: {issue: 2889}
@@ -37,6 +40,7 @@ actions:
   action:revoke: {issue: 2892}
   action:teamDelete: {issue: 3430}
   action:uProfile: {issue: 3419}
+  action:uTeams: {issue: 3419}
   action:unlead: {issue: 3293}
   action:useProj: {issue: 3292}
   action:userDelete: {issue: 3419}

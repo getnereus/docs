@@ -705,7 +705,7 @@ def test_on_a_phone_the_avatar_opens_the_profile_with_the_account(portal_page, s
   # #2045: the instance, the API's host, not the portal's, and the line that signs the CLI in, drawn as a terminal.
   expect(page.locator("#profile-instance .nk-setting-label")).to_have_text("nereus-local")
   expect(page.locator("#profile-instance .nk-setting-line")).to_have_text("nereus.example.com")
-  assert page.locator("#profile-command").inner_text() == "# sign the CLI in to this instance\n$ nereus login \\\n    https://nereus.example.com"
+  assert page.locator("#profile-command").inner_text() == "# sign the CLI in to this instance\n$ nereus login https://nereus.example.com"
   expect(page.locator('#profile-signout [data-action="signout"]')).to_be_visible()
   # A phone's menu has no foot: its way to Settings is the More card.
   expect(page.locator("#profile-settings")).to_be_visible()
@@ -714,7 +714,7 @@ def test_on_a_phone_the_avatar_opens_the_profile_with_the_account(portal_page, s
 
 
 def test_the_profile_s_copy_button_copies_the_nereus_login_line(portal_page):
-  """#2045: a person signed in on the portal signs the CLI in with the line the profile copies, on one line."""
+  """#2045: a person signed in on the portal signs the CLI in with the line the profile copies, as the terminal shows it (#3410)."""
   opened, expect = portal_page
   page = home(opened([]))
   page.context.grant_permissions(["clipboard-read", "clipboard-write"])
@@ -722,7 +722,23 @@ def test_the_profile_s_copy_button_copies_the_nereus_login_line(portal_page):
   expect(page.locator("#profile-copy")).to_have_attribute("aria-label", "Copy the login command")
   page.locator("#profile-copy").click()
   expect(page.locator("#profile-copy")).to_have_attribute("aria-label", "Copied")
-  assert page.evaluate("navigator.clipboard.readText()") == "nereus login https://nereus.example.com"
+  assert page.evaluate("navigator.clipboard.readText()") == "# sign the CLI in to this instance\nnereus login https://nereus.example.com"
+
+
+def test_a_long_address_wraps_inside_the_profile_s_terminal_on_a_phone(portal_page, monkeypatch):
+  """#3410: the sign-in command is formatCommand's text; a long address wraps like any long word, inside the terminal."""
+  monkeypatch.setitem(INSTALLATION, "url", "https://a-very-long-instance-name-for-the-nereus-platform.eu-west-1.clusters.example.com")
+  opened, expect = portal_page
+  page = home(opened([*PRESENTATIONS]))
+  open_profile(page)
+  expect(page.locator("#profile-command")).to_contain_text("nereus login https://a-very-long-instance-name")
+  found = page.evaluate("""() => {
+    const term = document.querySelector('#profile-term').getBoundingClientRect();
+    const pre = document.querySelector('#profile-term pre');
+    return { out: term.right > innerWidth + 0.5, sideways: pre.scrollWidth > pre.clientWidth + 1 };
+  }""")
+  assert found == {"out": False, "sideways": False}
+  shot(page, "profile-phone-long-address")
 
 
 def test_an_instance_with_no_address_hides_its_host_and_the_terminal(portal_page):

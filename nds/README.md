@@ -77,6 +77,7 @@ The maturities keep their meaning for a guideline: Alpha, written, its checks ma
 `make nds-check` (`scripts/checks/nds-check`) refuses, besides a screen with no Stable entry and an action of the mockup with no issue (#3407):
 
 - a Beta or Stable component, pattern or screen with no `usage:`;
+- a `modules:` that is no list of paths;
 - a state with no `data-nds-state` on its page;
 - a rule with neither `check` nor `judgement`;
 - a `check` that is not a check of `scripts/checks/` with counters (`KINDS`) and one of them, nor an existing test file of the repository (`test_*.py`, `test_*.mjs`, `*.test.*`);
@@ -129,5 +130,7 @@ The docs site publishes this folder under `/nds/` (`scripts/docs/nds`, run after
 ```bash
 make docs-build
 ```
+
+Of the portal (`controllers/nereus-portal/static/`) the site serves only what the pages use: every script, stylesheet and module they link or import, and what those import, followed transitively (`import`, `export ... from`, `import()`, `@import`), plus the themes' stylesheets, which `theme.js` loads by a path built at run time (#3429). The set is derived from the pages, so `modules:` in an `entry.yaml` is documentation, never what gets published; a reference to a portal file that does not exist stops the build with the page's name.
 
 `/nds/` itself is an index of every entry, grouped by kind, each with its version, maturity and approval: `scripts/docs/nds` generates it from the `entry.yaml` files at every build (#3669), so a new entry shows up there without an edit. The docs site's Reference links to it.

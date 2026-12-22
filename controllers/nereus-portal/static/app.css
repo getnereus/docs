@@ -5453,6 +5453,18 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
   outline-offset: 2px;
 }
 
+/* A Binding's second line says the role, to whom and where: it wraps, never cut (#3415, the mockup's "r wrap"). */
+.nk-pane-row[data-kind="binding"] .nk-pane-row-meta {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.teams-admin-line .teams-link {
+  white-space: nowrap;
+}
+
 .teams-admin-line {
   display: flex;
   align-items: center;

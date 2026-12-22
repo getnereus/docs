@@ -36,7 +36,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Command button"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-20"));
+    head.append(h("h1", "", "Command button"), h("p", "", "Component · Beta · 0.1.1 · approved by the owner on 2026-12-20"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -66,7 +66,14 @@
       const form = h("div", "nds-row");
       form.append(input, button);
       labelled.append(form);
-      demo.append(compact, labelled);
+      // A long command, one flag per line (#3410): the same text is what Copy copies.
+      const long = h("section");
+      long.id = "nds-long";
+      long.append(h("h2", "", "A long command, one flag per line"));
+      const longButton = commandButton(doc, "nereus invitation create --team delta --email ana@example.com --position developer --invitation-expires 1d");
+      longButton.dataset.ndsState = "long";
+      long.append(longButton);
+      demo.append(compact, labelled, long);
       main.append(head, demo);
     }
   </script>

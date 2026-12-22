@@ -12745,6 +12745,7 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
 | `denylist` | no name from the denylist each person keeps outside the repository (`--denylist` or `NEREUS_DENYLIST`) in the tracked files; skipped with a warning when there is none (#3068) | `denylist.json` |
 | `retired-words` | no word the project retired (#3465: the old name of the end-to-end tests) in a file or a path, but in history (`docs/research`, the numbered specs, the accepted ADRs) and in `scripts/checks/retired-words-allowlist`, whose counts only go down (#3465) | `retired-words.json` |
+| `ratchets` | no line, and no higher count, that the branch adds to a `scripts/checks/*-allowlist` since its merge-base with `origin/main` (#3435) | `ratchets.json` |
 
 ## Before a pull request
 

@@ -216,7 +216,7 @@ def test_the_members_tab_lists_each_person_once_and_makes_or_removes_the_lead_an
   # Remove asks first, with the command; Cancel sends nothing.
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
   page.locator(".nk-dialog").locator('[data-act="cli"]').click()
-  expect(page.locator(".nk-cli .nk-term")).to_contain_text(f"nereus teams member delete bruno --team {PAYMENTS}")
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text(f"nereus teams member delete bruno \\\n    --team {PAYMENTS}")
   page.keyboard.press("Escape")
   expect(page.locator(".nk-cli")).to_have_count(0)
   page.locator('.nk-dialog [data-act="cancel"]').click()
@@ -251,13 +251,13 @@ def test_add_searches_the_users_and_sends_the_clis_body(still_page):
   expect(show).to_have_text("Show CLI command")
   show.click()
   modal = page.locator(".nk-cli")
-  expect(modal.locator(".nk-term pre")).to_have_text(f"$ nereus teams member create ana --team {PAYMENTS} --position backend")
+  expect(modal.locator(".nk-term pre")).to_have_text(f"$ nereus teams member create ana \\\n    --team {PAYMENTS} \\\n    --position backend")
   expect(modal.locator(".nk-cli-hint")).to_have_text("The portal runs the same as this command.")
   expect(modal.locator('[data-act="copy"]')).to_be_focused()
   modal.locator('[data-act="copy"]').click()
   expect(modal.locator('[data-act="copy"]')).to_have_text("Copied")
   expect(modal.locator('[role="status"]')).to_have_text("Copied")
-  page.wait_for_function("(want) => JSON.stringify(window.__copied) === JSON.stringify(want)", arg=[f"nereus teams member create ana --team {PAYMENTS} --position backend"])
+  page.wait_for_function("(want) => JSON.stringify(window.__copied) === JSON.stringify(want)", arg=[f"nereus teams member create ana \\\n    --team {PAYMENTS} \\\n    --position backend"])
   page.keyboard.press("Escape")
   expect(modal).to_have_count(0)
   expect(dialog).to_be_visible()
@@ -322,7 +322,7 @@ def test_invite_by_email_refuses_a_link_over_30_days_and_shows_the_link_once(sti
   expect(ok).to_have_text("Invite by e-mail")
   # The sheet shows the command of the button offered, with the e-mail typed (#3400).
   dialog.locator('[data-act="cli"]').click()
-  expect(page.locator(".nk-cli .nk-term pre")).to_have_text(f"$ nereus invitation create --team {PAYMENTS} --email dana@example.com --invitation-expires 7d")
+  expect(page.locator(".nk-cli .nk-term pre")).to_have_text(f"$ nereus invitation create \\\n    --team {PAYMENTS} \\\n    --email dana@example.com \\\n    --invitation-expires 7d")
   page.locator('.nk-cli [data-act="close"]').click()
   expect(page.locator(".nk-cli")).to_have_count(0)
   ok.click()
@@ -350,7 +350,7 @@ def test_invite_by_email_refuses_a_link_over_30_days_and_shows_the_link_once(sti
   expect(dialog.locator('.nk-expiry-chips [data-expiry="1h"]')).to_have_css("min-width", "60px")
   dialog.locator('[data-expiry="30d"]').click()
   dialog.locator('[data-act="cli"]').click()
-  expect(page.locator(".nk-cli .nk-term")).to_contain_text(f"nereus invitation create --team {PAYMENTS} --email dana@example.com --invitation-expires 30d")
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text(f"nereus invitation create \\\n    --team {PAYMENTS} \\\n    --email dana@example.com \\\n    --invitation-expires 30d")
   page.locator('.nk-cli [data-act="close"]').click()
   expect(page.locator(".nk-cli")).to_have_count(0)
   expect(ok).to_be_enabled()
@@ -663,6 +663,111 @@ def test_the_teams_tab_names_its_chips_group_for_what_it_does(still_page):
   opened, expect = still_page
   page = opened_on(opened, Stand(), DESK)
   expect(page.locator("#teams-chips")).to_have_attribute("aria-label", "Group by and sort")
+
+
+INVITE_TAB_NOTE = "An invitation lasts 30 days at most."
+BIND_TAB_NOTE = "Each row is a Binding: it gives one role to a team, at a node and everything under it."
+
+
+@pytest.mark.parametrize("kind", ["invitation", "binding"])
+def test_a_row_keeps_its_two_lines_when_chosen_and_the_chosen_item_heads_with_the_same_two_and_the_tab_s_note_stays(still_page, kind):
+  """#3412, #3415: an invitation's row and a Binding's row read the same closed and chosen (the item's header says what
+  the row said), and the list's note does not change on choosing one. A Binding is titled by its name, then the role it
+  gives, to whom and where."""
+  opened, expect = still_page
+  route, row_id, title, line, note = {
+    "invitation": ("#/teams/invitations", "inv-1ab2cd", "eli@example.com", "inv-1ab2cd · team payments · expires 2026-12-19", INVITE_TAB_NOTE),
+    "binding": ("#/teams/access", "payments-leads", "payments-leads", "gives team-lead to team payments, tech-lead only, at payments", BIND_TAB_NOTE),
+  }[kind]
+  page = opened_on(opened, Stand(), PHONE, route=route)
+  row = page.locator(f'#teams-rows [data-id="{row_id}"]')
+  expect(row.locator(".nk-pane-row-name")).to_have_text(title)
+  expect(row.locator(".nk-pane-row-meta")).to_have_text(line)
+  expect(page.locator("#teams-note")).to_have_text(note)
+  row.click()
+  expect(page.locator("#teams-split")).to_have_attribute("data-pane", "item")
+  expect(page.locator("#teams-name")).to_have_text(title)
+  expect(page.locator("#teams-item-line")).to_have_text(line)
+  expect(row.locator(".nk-pane-row-name")).to_have_text(title)
+  expect(row.locator(".nk-pane-row-meta")).to_have_text(line)
+  expect(page.locator("#teams-note")).to_have_text(note)
+  expect(page.locator("#teams-note")).to_be_hidden()  # the list is behind the item on a phone, its note unchanged
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_a_binding_s_row_wraps_its_line_so_where_is_never_cut_on_a_phone(still_page, lang):
+  """#3415: the row of the Binding with a position shows its whole second line (nothing cut in width or in height), in
+  English and in Portuguese, whose line is longer."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE, route="#/teams/access")
+  if lang == "pt-BR":
+    page.evaluate("window.localStorage.setItem('nereus.language', 'pt-BR')")
+    page.reload()
+  meta = page.locator('#teams-rows [data-id="payments-leads"] .nk-pane-row-meta')
+  expect(meta).to_have_text("gives team-lead to team payments, tech-lead only, at payments" if lang == "en" else "dá team-lead ao time payments, só tech-lead, em payments")
+  page.wait_for_function("""() => {
+    const meta = document.querySelector('#teams-rows [data-id="payments-leads"] .nk-pane-row-meta');
+    const box = meta.getBoundingClientRect(), row = meta.closest('.nk-pane-row').getBoundingClientRect();
+    return box.height > 0 && meta.scrollWidth <= meta.clientWidth && meta.scrollHeight <= meta.clientHeight && box.bottom <= row.bottom;
+  }""")
+
+
+def test_a_binding_s_list_says_each_row_is_a_binding_and_a_chosen_one_names_its_role(still_page):
+  """#3415: the Access tab's note, the title of a Binding's row (never the role's name) and the chosen Binding's Role fact."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), DESK, route="#/teams/access/payments-developers")
+  expect(page.locator("#teams-note")).to_have_text(BIND_TAB_NOTE)
+  expect(page.locator("#teams-rows [data-kind=binding] .nk-pane-row-name")).to_have_text(["example-administrators", "payments-developers", "payments-leads"])
+  expect(page.locator('#teams-rows [data-id="payments-developers"] .nk-pane-row-meta')).to_have_text("gives developer to team payments at payments")
+  expect(page.locator("#teams-name")).to_have_text("payments-developers")
+  expect(page.locator("#teams-item-line")).to_have_text("gives developer to team payments at payments")
+  expect(page.locator("#teams-facts dt").first).to_have_text("Role")
+  expect(page.locator("#teams-facts dd").first).to_have_text("developer")
+
+
+def test_the_list_s_last_row_ends_above_the_fab_at_the_end_of_a_long_list_on_a_phone(still_page):
+  """#3412: at the end of the Invitations list of an opened team the last row (or note) is not under the FAB, measured by
+  rectangles, not by a CSS value."""
+  opened, expect = still_page
+  stand = Stand()
+  stand.invitations.extend({"metadata": {"name": f"inv-more{at:02d}"}, "spec": {"team": PAYMENTS, "expiresAt": "2026-12-19T12:00:00Z"}} for at in range(12))
+  page = opened_on(opened, stand, PHONE, route=f"#/teams/open/{PAYMENTS}/invitations")
+  expect(page.locator("#shell-fab")).to_be_visible()
+  expect(page.locator('#teams-rows [data-kind="invitation"]')).to_have_count(14)
+  page.evaluate("document.querySelector('#teams-rows').scrollTop = 1e6")
+  page.wait_for_function("""() => {
+    const rows = document.querySelector('#teams-rows'), last = rows.lastElementChild.getBoundingClientRect();
+    const fab = document.querySelector('#shell-fab').getBoundingClientRect();
+    return rows.scrollTop + rows.clientHeight >= rows.scrollHeight - 1 && last.bottom <= fab.top;
+  }""")
+
+
+def test_the_administrators_team_s_admin_access_is_a_link_on_one_line_that_leads_to_the_organization_s_admin_access(still_page):
+  """#3414: "Admin access" in the admin team's line is a link (an anchor with the link's colour and underline, reachable by
+  the keyboard), on one line on a phone; followed, it shows the Organization's Admin access tab with its rows, and going
+  back returns to the team."""
+  opened, expect = still_page
+  stand = Stand()
+  stand.reads[org.HOLDERS] = (200, org.HELD)
+  page = opened_on(opened, stand, PHONE, route=f"#/teams/teams/{ADMINS}")
+  link = page.locator(".teams-admin-line a")
+  expect(link).to_have_text("Admin access")
+  expect(link).to_have_attribute("href", f"#/organizations/open/{ORG}/admin-access")
+  expect(link).to_have_css("text-decoration-line", "underline")
+  page.wait_for_function("""() => {
+    const a = document.querySelector('.teams-admin-line a'), box = a.getBoundingClientRect();
+    return box.height > 0 && box.height < 1.5 * parseFloat(getComputedStyle(a).lineHeight);
+  }""")
+  link.focus()
+  page.keyboard.press("Enter")
+  expect(page).to_have_url(f"{stand.url}/#/organizations/open/{ORG}/admin-access")
+  expect(page.locator('#reef-tabs [data-own="admins"]')).to_have_attribute("aria-selected", "true")
+  rows = page.locator("#org-rows [data-kind=admin]")
+  expect(rows).to_have_count(3)
+  expect(rows.first).to_be_visible()
+  page.go_back()
+  expect(page).to_have_url(f"{stand.url}/#/teams/teams/{ADMINS}")
+  expect(page.locator("#teams-name")).to_have_text("administrators")
 
 
 def test_an_invitation_s_details_name_who_made_it_when_and_its_state(still_page):

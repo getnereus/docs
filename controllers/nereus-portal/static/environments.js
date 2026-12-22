@@ -1121,7 +1121,8 @@ export function createCommand(chosen) {
   if (chosen.expiry && !chosen.expiry.error && chosen.expiry.cli) {
     options.push(`--expires ${chosen.expiry.cli}`);
   }
-  return [`nereus environment create ${chosen.name || "<name>"}`, ...options].join(" \\\n  ");
+  // One line: the kit's formatCommand breaks it into one flag per line where it is shown (#3410).
+  return [`nereus environment create ${chosen.name || "<name>"}`, ...options].join(" ");
 }
 
 // What Create sends (PUT, refused when it exists): one Project as the owner, by its id, as the spec stores it (#2803);

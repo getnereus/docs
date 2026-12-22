@@ -646,7 +646,7 @@ def test_new_project_sends_the_clis_body_and_opens_it_once_the_list_is_read_agai
   expect(sheet.locator(".nk-field-error")).to_contain_text("lowercase letters")
   assert stand.sent("POST", "/v1/tenancy/projects") == []
   sheet.locator('input[name="name"]').fill("ledger")
-  expect(sheet.locator(".nk-term")).to_contain_text(f"nereus proj create ledger --parent organization/{ORG}")
+  expect(sheet.locator(".nk-term")).to_contain_text(f"nereus proj create ledger \\\n    --parent organization/{ORG}")
   sheet.locator('[data-act="ok"]').click()
   expect(page.locator("#org-name")).to_have_text("ledger")
   assert stand.sent("POST", "/v1/tenancy/projects") == [{"name": "ledger", "spec": {"parent": {"kind": "Organization", "id": ORG}}}]
@@ -1552,7 +1552,7 @@ def test_admin_access_opens_a_person_s_detail_listing_each_source_a_team_linking
   expect(source.locator(".nk-row-title")).to_have_text("administrators")
   expect(source.locator(".nk-row-line")).to_have_text("binding example-administrators")
   expect(source).to_have_attribute("href", f"{OPENED}/teams/{ADMINS}")
-  shows_command(page, expect, "#org-one", "nereus authorization binding list --role administrator --organization example --by-user")
+  shows_command(page, expect, "#org-one", "nereus authorization binding list \\\n    --role administrator \\\n    --organization example \\\n    --by-user")
   screen_fits(page)
   still(page)
   baseline.matches(page, name("admins", size))

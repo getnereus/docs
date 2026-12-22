@@ -293,6 +293,104 @@ export function doneText(noun, verb) {
   return `${text(noun, NAME_MOST)} ${past}`;
 }
 
+// The one formatter every command the portal shows passes through (#3410, the bash scripts' convention): the command
+// words and its first argument on the first line, then one flag with its value per line, four spaces in, every line but
+// the last ending in " \\". A command with no flag is short and stays on one line. A quoted value is never split; a
+// pipe or a redirect stays at the end of the last line; several commands, one per line, are each formatted on their
+// own; a command already broken with backslashes comes out the same (idempotent); a leading "$ " is dropped (the
+// terminal draws its own prompt). What Copy copies is this text, as shown.
+const SHELL_OPERATORS = new Set(["|", "||", "&&", ";", ">", ">>", "<", "2>", "2>&1"]);
+
+// The commands of a text, read as bash reads words: outside quotes a backslash takes the next character literally (before a
+// newline it continues the line), inside single quotes nothing is special, inside double quotes a backslash keeps the next
+// character (so \" does not close them); whitespace and newlines split only outside quotes, and a quoted value keeps every
+// byte. Each command is a list of its words, as written, or { comment } for a line that starts with "#"; a leading "$" word
+// (a prompt) is dropped on every line.
+function commandsOf(text) {
+  const out = [];
+  let words = [];
+  let word = null;
+  let quote = "";
+  const endWord = () => {
+    if (word !== null) {
+      words.push(word);
+      word = null;
+    }
+  };
+  const endCommand = () => {
+    endWord();
+    if (words[0] === "$") {
+      words.shift();
+    }
+    if (words.length) {
+      out.push(words);
+    }
+    words = [];
+  };
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+    if (quote) {
+      word += char;
+      if (char === "\\" && quote === '"') {
+        at += 1;
+        word += text[at] || "";
+      } else if (char === quote) {
+        quote = "";
+      }
+    } else if (char === "\\" && text[at + 1] === "\n") {
+      at += 1;
+    } else if (char === "\\") {
+      at += 1;
+      word = (word || "") + char + (text[at] || "");
+    } else if (char === "'" || char === '"') {
+      quote = char;
+      word = (word || "") + char;
+    } else if (char === "\n") {
+      endCommand();
+    } else if (/\s/.test(char)) {
+      endWord();
+    } else if (char === "#" && word === null && (!words.length || words.join("") === "$")) {
+      let end = text.indexOf("\n", at);
+      end = end < 0 ? text.length : end;
+      out.push({ comment: text.slice(at, end).trimEnd() });
+      words = [];
+      at = end - 1;
+    } else {
+      word = (word || "") + char;
+    }
+  }
+  endCommand();
+  return out;
+}
+
+const isFlag = (word) => /^--?[A-Za-z]/.test(word);
+
+function formatOne(words) {
+  const end = words.findIndex((word) => SHELL_OPERATORS.has(word));
+  const tail = end < 0 ? [] : words.slice(end);
+  const head = end < 0 ? words : words.slice(0, end);
+  const first = head.findIndex(isFlag);
+  if (first < 0) {
+    return words.join(" ");
+  }
+  const lines = [head.slice(0, first).join(" ")];
+  for (const word of head.slice(first)) {
+    if (isFlag(word)) {
+      lines.push(`    ${word}`);
+    } else {
+      lines[lines.length - 1] += ` ${word}`;
+    }
+  }
+  if (tail.length) {
+    lines[lines.length - 1] += ` ${tail.join(" ")}`;
+  }
+  return lines.join(" \\\n");
+}
+
+export function formatCommand(command) {
+  return typeof command === "string" ? commandsOf(command).map((each) => (Array.isArray(each) ? formatOne(each) : each.comment)).join("\n") : "";
+}
+
 // A command's tokens as the decks colour them, one list of [kind, text] per line: the prompt, the CLI, its group and
 // verb, then names and options; a continued line's option takes its value as a name. Joined, less the prompt, the
 // tokens are the command as typed, which is what Copy copies.
@@ -301,8 +399,16 @@ export function tokensOf(command) {
   if (!typed) {
     return [];
   }
-  return typed.split("\n").map((line, at) => {
-    const out = at === 0 ? [["prompt", "$ "]] : [];
+  let start = true;
+  let prompted = false;
+  return typed.split("\n").map((line) => {
+    if (start && line.startsWith("#")) {
+      return [["comment", line]];
+    }
+    const begins = start;
+    start = !line.trimEnd().endsWith("\\");
+    const out = prompted ? [] : [["prompt", "$ "]];
+    prompted = true;
     const parts = line.split(/(\s+)/);
     let word = 0;
     let option = false;
@@ -315,14 +421,14 @@ export function tokensOf(command) {
         continue;
       }
       let kind;
-      if (at === 0 && word < 3) {
+      if (begins && word < 3) {
         kind = ["cli", "group", "verb"][word];
       } else if (part === "\\") {
         kind = "plain";
       } else if (part.startsWith("--")) {
         kind = "opt";
       } else {
-        kind = at === 0 || option ? "name" : "plain";
+        kind = begins || option ? "name" : "plain";
       }
       option = kind === "opt";
       word += 1;
@@ -338,7 +444,8 @@ const COPIED_MS = 2000;
 // seconds once the command is on the clipboard. When the clipboard refuses, the command is selected for a copy by hand,
 // and the button says so: it never says "Copied" for what was not.
 export function terminal(doc, command, where = "~") {
-  const { box, bar, pre } = termOf(doc, command, where);
+  const shown = formatCommand(command);
+  const { box, bar, pre } = termOf(doc, shown, where);
   const copy = doc.createElement("button");
   copy.type = "button";
   copy.className = "nk-term-copy";
@@ -357,7 +464,7 @@ export function terminal(doc, command, where = "~") {
     }, COPIED_MS);
   };
   copy.addEventListener("click", () => {
-    const typed = command.trim();
+    const typed = shown;
     const refused = () => {
       const range = doc.createRange();
       range.selectNodeContents(pre);
@@ -467,7 +574,7 @@ function termOf(doc, command, where) {
 export function commandModal(anchor, command, words = {}) {
   const doc = anchor.ownerDocument;
   const said = { ...COMMAND_WORDS, ...words };
-  const typed = typeof command === "string" ? command.trim() : "";
+  const typed = formatCommand(command);
   // Copied's way back to Copy: cleared once the modal closes, so it never writes into a box that is gone.
   let timer = null;
   const shown = modal(anchor, (box, close) => {

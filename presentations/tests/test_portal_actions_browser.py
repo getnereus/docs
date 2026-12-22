@@ -190,9 +190,9 @@ def test_edit_opens_a_side_sheet_on_a_desktop_and_the_whole_window_on_a_phone(po
   navigation.shot(page, f"actions-sheet-{width}")
   # The command follows what is typed.
   term = sheet.locator(".nk-term pre")
-  expect(term).to_have_text("$ nereus environment edit trial-env-1702 --owner web")
+  expect(term).to_have_text("$ nereus environment edit trial-env-1702 \\\n    --owner web")
   sheet.locator("input").fill("data")
-  expect(term).to_have_text("$ nereus environment edit trial-env-1702 --owner data")
+  expect(term).to_have_text("$ nereus environment edit trial-env-1702 \\\n    --owner data")
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
   expect(page.locator("nereus-acts .said")).to_have_text("sheet:true ")

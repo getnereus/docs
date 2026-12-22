@@ -37,8 +37,8 @@ serves = load("environment_serves_new_team", HERE / "test_portal_environment_ser
 NOW, PHONE, DESK = teams.NOW, teams.PHONE, teams.DESK
 ORG, PAY, CHECKOUT = org.ORG, org.PAY, org.CHECKOUT
 ALLOWED = (200, {"allowed": True})
-TEAM_CREATE = "nereus teams create {name} --owner project/{path}"
-BINDING_CREATE = "nereus authorization binding create {name}-developer --role developer --team {name} --owner project/{path}"
+TEAM_CREATE = "nereus teams create {name} \\\n    --owner project/{path}"
+BINDING_CREATE = "nereus authorization binding create {name}-developer \\\n    --role developer \\\n    --team {name} \\\n    --owner project/{path}"
 
 
 class Stand(teams.Stand):
@@ -313,7 +313,7 @@ def test_an_organization_administrator_may_make_a_team_of_the_organization_with_
   expect(form.locator("#team-new-owner-help")).to_have_text("The Organization")
   expect(form.locator("#team-new-access")).to_be_hidden()
   form.locator('input[name="name"]').fill("oncall")
-  expect(form.locator(".nk-sheet-runs pre")).to_have_text("$ nereus teams create oncall --owner organization/example")
+  expect(form.locator(".nk-sheet-runs pre")).to_have_text("$ nereus teams create oncall \\\n    --owner organization/example")
   form.locator("#team-new-owner").click()
   panel = page.locator('#context-panel[data-for="one"]')
   expect(panel.locator('.nk-pick-choose[data-id=""]')).to_have_attribute("aria-checked", "true")
@@ -348,7 +348,7 @@ def test_new_team_on_an_opened_project_s_teams_tab_is_owned_by_that_project(stil
 
 # ---- Edit team (owner, 2026-12-19, on #3417): read-only Name and Owner, Access read-only, Save writes the description.
 
-EDIT_COMMAND = "$ nereus teams get payments --output yaml > payments.yaml\nnereus teams apply --from-file payments.yaml"
+EDIT_COMMAND = "$ nereus teams get payments \\\n    --output yaml > payments.yaml\nnereus teams apply \\\n    --from-file payments.yaml"
 
 
 def edit_sheet(page):
@@ -687,6 +687,6 @@ def test_the_serves_card_makes_a_missing_team_of_a_long_name_and_says_its_bindin
     f"Team {long} created, without its developer binding: its binding {long}-developer passes 63 characters: pick a shorter binding name in its command; ")
   # The command it offers names no binding the API would refuse: a placeholder to fill.
   page.locator(".nk-snack .nk-snack-action").click()
-  expect(page.locator(".nk-cli .nk-term pre")).to_have_text(f"$ nereus authorization binding create <binding> --role developer --team {long} --owner project/website")
+  expect(page.locator(".nk-cli .nk-term pre")).to_have_text(f"$ nereus authorization binding create <binding> \\\n    --role developer \\\n    --team {long} \\\n    --owner project/website")
   keys = [key for key, _ in page.stand.bodies if key.startswith("PUT ")]
   assert f"PUT /v1/teams/teams/{long}" in keys and not [key for key in keys if "/bindings/" in key], keys
