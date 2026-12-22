@@ -4,7 +4,8 @@ Connect an organisation of a source host to Nereus through the GitHub App an scm
 
 ## Before you start
 
-- The App's Mandate `github`, `Ready`, from [Prove a GitHub App installed](../access/github-app.md). For GitHub to deliver events, give that Mandate the App's webhook secret in `--param webhookSecret=<secret>`.
+- Logged in with `nereus login`: every `nereus scm` command goes through the Nereus API, never a kubeconfig. Creating and deleting need the group `nereus-admins`.
+- The App's Mandate `github`, `Ready`, from [Prove a GitHub App installed](../access/github-app.md). It is never the authentication Reef's default here: the default signs people in. For GitHub to deliver events, give that Mandate the App's webhook secret in `--param webhookSecret=<secret>`.
 
 ## Steps
 

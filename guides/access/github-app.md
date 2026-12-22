@@ -44,6 +44,8 @@ Next steps:
 
 [`nereus mandate create`](../../specs/cli/core.html#mandate-create) names the App, its key's secret and who may ask a token. Each `allow` is `<namespace>:<repository or *>:<permission>=<level>`; with none, no token is ever made.
 
+On an instance people log in to, leave `--default` out: the Reef's default Mandate is the one that signs them in, and the App's would end every login. Then name the App in step 4 with `--mandate github`.
+
 ```bash
 nereus mandate create github \
   --reef authentication \

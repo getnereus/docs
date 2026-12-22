@@ -2436,6 +2436,8 @@ Next steps:
 
 [`nereus mandate create`](https://docs.getnereus.dev/specs/cli/core.html#mandate-create) names the App, its key's secret and who may ask a token. Each `allow` is `<namespace>:<repository or *>:<permission>=<level>`; with none, no token is ever made.
 
+On an instance people log in to, leave `--default` out: the Reef's default Mandate is the one that signs them in, and the App's would end every login. Then name the App in step 4 with `--mandate github`.
+
 ```bash
 nereus mandate create github \
   --reef authentication \
@@ -3324,7 +3326,8 @@ Connect an organisation of a source host to Nereus through the GitHub App an scm
 
 ## Before you start
 
-- The App's Mandate `github`, `Ready`, from [Prove a GitHub App installed](https://docs.getnereus.dev/guides/access/github-app/). For GitHub to deliver events, give that Mandate the App's webhook secret in `--param webhookSecret=<secret>`.
+- Logged in with `nereus login`: every `nereus scm` command goes through the Nereus API, never a kubeconfig. Creating and deleting need the group `nereus-admins`.
+- The App's Mandate `github`, `Ready`, from [Prove a GitHub App installed](https://docs.getnereus.dev/guides/access/github-app/). It is never the authentication Reef's default here: the default signs people in. For GitHub to deliver events, give that Mandate the App's webhook secret in `--param webhookSecret=<secret>`.
 
 ## Steps
 
@@ -3478,6 +3481,7 @@ Copy a public Git repository into the cluster, where the `forgejo` Nereid keeps 
 
 ## Before you start
 
+- Logged in with `nereus login`: every `nereus scm` command goes through the Nereus API, never a kubeconfig. Creating and deleting need the group `nereus-admins`.
 - The release Reef with the flux Nereid, and the secrets Reef with the openbao Nereid and the vault `default`: Forgejo comes from its upstream chart through the release Reef, and its admin is sealed into the vault.
 - The profile `internal-developer-platform` brings the scm Reef and the forgejo Nereid already: then go to step 2.
 

@@ -8425,7 +8425,8 @@
 <p>Connect an organisation of a source host to Nereus through the GitHub App an scm Mandate names: you write the organisation, and the <code>github</code> Nereid writes whether the App reaches it. A Connection holds no key and no token.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The App's Mandate <code>github</code>, <code>Ready</code>, from <a href="../../access/github-app/">Prove a GitHub App installed</a>. For GitHub to deliver events, give that Mandate the App's webhook secret in <code>--param webhookSecret=&lt;secret&gt;</code>.</li>
+<li>Logged in with <code>nereus login</code>: every <code>nereus scm</code> command goes through the Nereus API, never a kubeconfig. Creating and deleting need the group <code>nereus-admins</code>.</li>
+<li>The App's Mandate <code>github</code>, <code>Ready</code>, from <a href="../../access/github-app/">Prove a GitHub App installed</a>. It is never the authentication Reef's default here: the default signs people in. For GitHub to deliver events, give that Mandate the App's webhook secret in <code>--param webhookSecret=&lt;secret&gt;</code>.</li>
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-apply-the-scm-reef-and-the-github-nereid">1. Apply the scm Reef and the github Nereid<a class="headerlink" href="#1-apply-the-scm-reef-and-the-github-nereid" title="Permanent link">&para;</a></h3>

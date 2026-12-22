@@ -8472,6 +8472,7 @@ Next steps:
 </code></pre></div>
 <h3 id="3-create-the-apps-mandate">3. Create the App's Mandate<a class="headerlink" href="#3-create-the-apps-mandate" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/core.html#mandate-create"><code>nereus mandate create</code></a> names the App, its key's secret and who may ask a token. Each <code>allow</code> is <code>&lt;namespace&gt;:&lt;repository or *&gt;:&lt;permission&gt;=&lt;level&gt;</code>; with none, no token is ever made.</p>
+<p>On an instance people log in to, leave <code>--default</code> out: the Reef's default Mandate is the one that signs them in, and the App's would end every login. Then name the App in step 4 with <code>--mandate github</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="w"> </span>github<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>authentication<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--nereid<span class="w"> </span>github<span class="w"> </span><span class="se">\</span>

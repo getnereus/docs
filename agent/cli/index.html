@@ -8467,7 +8467,7 @@
 </tr>
 <tr>
 <td><strong>scm</strong></td>
-<td>The Reef that holds what a source host is to Nereus (ADR "The scm Reef", #927): <code>scm.getnereus.dev/v1alpha1</code>, its kind <code>Connection</code> (one organisation of a host, reached through the GitHub App that its scm Mandate's param <code>identity</code> names; the default kind). Who the platform is towards the host (the App, a short-lived <code>Token</code>) is the authentication Reef's (ADR 0006). The <code>github</code> Nereid serves both Reefs, opt-in. See <a href="../../specs/cli/reefs/scm.html">its deck</a>.</td>
+<td>The Reef that holds what a source host is to Nereus (ADR "The scm Reef", #927): <code>scm.getnereus.dev/v1alpha1</code>, its kind <code>Connection</code> (one organisation of a host, reached through the GitHub App that its scm Mandate's param <code>identity</code> names; the default kind). Who the platform is towards the host (the App, a short-lived <code>Token</code>) is the authentication Reef's (ADR 0006). The <code>github</code> Nereid serves both Reefs, opt-in. Its kind <code>Mirror</code> (#1255) is a Git repository copied into the cluster. Its commands reach the platform only through the Nereus API (<code>/v1/scm</code>, #3649). See <a href="../../specs/cli/reefs/scm.html">its deck</a>.</td>
 <td>none</td>
 </tr>
 <tr>

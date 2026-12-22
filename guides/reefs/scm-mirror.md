@@ -4,6 +4,7 @@ Copy a public Git repository into the cluster, where the `forgejo` Nereid keeps 
 
 ## Before you start
 
+- Logged in with `nereus login`: every `nereus scm` command goes through the Nereus API, never a kubeconfig. Creating and deleting need the group `nereus-admins`.
 - The release Reef with the flux Nereid, and the secrets Reef with the openbao Nereid and the vault `default`: Forgejo comes from its upstream chart through the release Reef, and its admin is sealed into the vault.
 - The profile `internal-developer-platform` brings the scm Reef and the forgejo Nereid already: then go to step 2.
 
