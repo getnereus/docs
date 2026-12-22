@@ -784,7 +784,8 @@ const modals = [];
 
 // A modal <dialog> in the anchor's root: the rest of the page out of reach, and Tab going round inside it. Escape is its
 // own (a Split behind it keeps its whole width), a click on the scrim closes it, and on closing the focus
-// goes back to the anchor. Resolves with what close was given. Exported for a screen's own large dialog (Environments'
+// goes back to the anchor. A box with data-holding (a sheet while its save runs, #3417, #3434) stays: Escape, the scrim
+// and the browser's own back wait for the save. Resolves with what close was given. Exported for a screen's own large dialog (Environments'
 // New environment, #3201): build(box, close) fills the <dialog> and returns what takes the focus first. A box with
 // data-leave (a number of ms) stays that long after it closes, without data-in, for its way out (none under reduced motion).
 export function modal(anchor, build) {
@@ -831,6 +832,12 @@ export function modal(anchor, build) {
       }
       resolve(answer);
     };
+    // The person leaves it: not while it holds, since nothing is written into a box that is gone.
+    const dismiss = () => {
+      if (!box.hasAttribute("data-holding")) {
+        close(false);
+      }
+    };
     const first = build(box, close);
     // On the document, in capture: Escape and Tab are the modal's even when the focus fell to the page (a click on its
     // text, Safari's click that focuses no button), and a Split behind it never sees the Escape.
@@ -848,10 +855,7 @@ export function modal(anchor, build) {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        // A modal that holds (a sheet while its save runs, #3417) waits: nothing is written into a box that is gone.
-        if (!box.hasAttribute("data-holding")) {
-          close(false);
-        }
+        dismiss();
       } else if (event.key === "Tab") {
         // The browser would let Tab leave a modal for its own bar: the focus goes round inside it.
         const stops = [...box.querySelectorAll("button, input, select, textarea, summary, [href], [tabindex]:not([tabindex='-1'])")].filter((each) => !each.disabled && each.getClientRects().length);
@@ -866,7 +870,16 @@ export function modal(anchor, build) {
     doc.addEventListener("keydown", keys, true);
     box.addEventListener("cancel", (event) => {
       event.preventDefault();
-      close(false);
+      dismiss();
+    });
+    // The browser may close it with no cancel to refuse (Android's back pressed twice): one that holds opens again.
+    box.addEventListener("close", () => {
+      if (open && box.isConnected && !box.open) {
+        dismiss();
+        if (open) {
+          box.showModal();
+        }
+      }
     });
     // The scrim: a press and its release both outside the box (a drag that selects text and ends outside closes nothing).
     const outside = (event) => {
@@ -879,7 +892,7 @@ export function modal(anchor, build) {
     });
     box.addEventListener("click", (event) => {
       if (pressed && outside(event)) {
-        close(false);
+        dismiss();
       }
       pressed = false;
     });

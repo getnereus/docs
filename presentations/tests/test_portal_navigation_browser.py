@@ -374,6 +374,34 @@ def test_more_than_five_destinations_go_to_a_modal_drawer(portal_page):
   expect(page.locator("nereus-extra-1")).to_be_visible()
 
 
+def test_the_menu_opens_from_an_opened_team_and_reaches_another_screen_in_one_tap(portal_page):
+  """#3512 (NDS NV1): on a phone with the drawer, three levels down (the Teams, a team opened, one of its members), the
+  menu button is still on the top row: it opens the menu, and one tap there leaves for another screen."""
+  opened, expect = portal_page
+  org, team = "org-4p7k3m9q2x", "team-bbbbbbbbbb"
+  owner = {"kind": "Organization", "id": org}
+  item = {"metadata": {"name": team}, "spec": {"name": "payments", "owner": owner}}
+  members = [{"metadata": {"name": f"{team}.bruno"}, "spec": {"team": team, "user": "bruno", "kind": "person"}}]
+  person = {**ANA, "organizations": [{"id": org, "name": "example", "teams": [{"id": team, "name": "payments", "owner": owner}]}]}
+  page = opened([*PRESENTATIONS, TIDE, USAGE, *MORE], person=person, api={
+    "/v1/tenancy/projects": (200, {"items": []}), "/v1/teams/teams": (200, {"items": [item]}),
+    f"/v1/teams/teams/{team}": (200, {"object": item, "members": members}), "/v1/authentication/invitations": (200, {"items": []})})
+  expect(page.locator("html")).to_have_attribute("data-nav", "drawer")
+  page.locator("#menu").click()
+  page.locator('#tabs [data-tab="teams"]').click()
+  page.locator(f'#teams-rows [data-id="{team}"]').click()
+  page.locator('#teams-one [data-role="open"]').click()
+  page.locator('#teams-rows [data-id="bruno"]').click()
+  expect(page.locator("#teams-split")).to_have_attribute("data-pane", "item")
+  expect(page.locator("#app-back")).to_be_visible()
+  page.locator("#menu").click(timeout=5000)
+  expect(page.locator("#tabs")).to_have_attribute("data-open", "")
+  page.locator('#tabs [data-tab="extra-1"]').click()
+  expect(page.locator("#scrim")).to_be_hidden()
+  expect(page.locator("nereus-extra-1")).to_be_visible()
+  expect(page.locator("#app-back")).to_be_hidden()
+
+
 def in_the_drawer_by_tab(page, presses=40):
   """The ids of the stops Tab reaches inside #tabs, over a number of presses from the page's start."""
   page.evaluate("() => document.activeElement && document.activeElement.blur()")

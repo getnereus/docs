@@ -939,15 +939,15 @@ html[data-nav] .tabs[data-moving] {
   display: none;
 }
 
-/* A reef's screen showing one item (#2730): the back arrow is the title row's first item; a phone's menu button gives way. */
+/* A screen showing one item (#2730): the back arrow is the title row's first item and goes up one level; the menu button
+   stays on the row above it (#3512, NDS NV1). */
 .app-bar .app-back {
   flex: none;
   margin: 0 0 0 -12px;
   color: var(--md-sys-color-on-surface, var(--nereus-on-surface));
 }
 
-.app-back[hidden],
-#app-bar[data-back] .menu {
+.app-back[hidden] {
   display: none;
 }
 
@@ -1103,9 +1103,9 @@ html[data-nav] .tabs[data-moving] {
     display: block;
   }
 
-  /* With the drawer the account is at its foot, as from 600 px: the bar's top row keeps its room for the context (#3323).
-     An item's bar trades the menu button for the back arrow, so the account stays on the bar there. */
-  html[data-nav="drawer"] #app-bar:not([data-back]):has(.menu:not([hidden])) .avatar {
+  /* With the drawer the account is at its foot, as from 600 px: the bar's top row keeps its room for the context (#3323),
+     at every depth, since the menu button is always there (#3512). */
+  html[data-nav="drawer"] #app-bar:has(.menu:not([hidden])) .avatar {
     display: none;
   }
 }

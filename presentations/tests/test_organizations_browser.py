@@ -832,6 +832,8 @@ def test_a_person_in_two_organizations_switches_from_the_context_panel(still_pag
   expect(page.locator("#org-list [data-org]")).to_have_count(0)
   crumb_fits(page, size)
   still(page)
+  # The Projects list's own New Project (#3434), drawn once can-i says yes.
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
   baseline.matches(page, name("context", size))
   # The panel: the Organization's line has Change, which lists every Organization in /v1/me's order, the current checked.
   org_part.click()
@@ -1036,6 +1038,9 @@ def test_the_context_is_whole_on_a_tablet_with_all_projects_a_project_open_and_a
   expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text(want)
   if width == 768:
     still(page)
+    # The Projects list's own New Project (#3434), drawn once can-i says yes.
+    if case == "all":
+      expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project" if lang == "en" else "Novo Projeto")
     baseline.matches(page, name(f"context-tablet-{case}-{lang}", size))
 
 
@@ -1113,9 +1118,9 @@ def test_the_bar_is_option_g_at_every_width(still_page, width):
   crumb_fits(page, size)
 
 
-def test_on_a_phone_with_the_drawer_an_item_keeps_the_account_and_the_keyboard_follows_the_bar(still_page):
-  """#3323 (the review): on a phone with the drawer, an item's bar trades the menu button for the back arrow, so the
-  account stays on the bar's top row; Tab walks the context's row, the account, then the back arrow and the search."""
+def test_on_a_phone_with_the_drawer_an_item_keeps_the_menu_button_and_the_keyboard_follows_the_bar(still_page):
+  """#3512 (NDS NV1): on a phone with the drawer, an item's bar keeps the menu button on its top row, and the account
+  stays at the drawer's foot; Tab walks the menu button and the context, then the back arrow and the search."""
   opened, expect = still_page
   page = context_on(opened, Stand(me=BOTH), PHONE)
   # Once the count chose the menu's mode, or a later choice of the count turns the drawer back into the bar.
@@ -1128,15 +1133,15 @@ def test_on_a_phone_with_the_drawer_an_item_keeps_the_account_and_the_keyboard_f
   page.locator("#projects-name", has_text="payments").wait_for()
   page.locator("#app-bar[data-back]").wait_for()
   expect(page.locator("#app-back")).to_be_visible()
-  expect(page.locator("#menu")).to_be_hidden()
-  expect(page.locator("#avatar")).to_be_visible()
+  expect(page.locator("#menu")).to_be_visible()
+  expect(page.locator("#avatar")).to_be_hidden()
   still(page)
   # The closed drawer's destinations, off screen, are off the keyboard's path (#3336).
   expect(page.locator("html")).to_have_attribute("data-nav", "drawer")
   expect(page.locator("#tabs")).to_have_attribute("inert", "")
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
-  baseline.keys_in_order(stops, "button kind=org", "avatar", "app-back", "jump-open")
+  baseline.keys_in_order(stops, "menu", "button kind=org", "app-back", "jump-open")
 
 
 def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_reaches_it_before_the_account(still_page):
@@ -1167,6 +1172,8 @@ def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_rea
   page.keyboard.press("Escape")
   expect(crumb.locator('[data-kind="all"]')).to_be_focused()
   still(page)
+  # The Projects list's own New Project (#3434), drawn once can-i says yes.
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
   baseline.matches(page, name("context", NARROW_DESK))
 
 

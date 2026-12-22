@@ -1,7 +1,8 @@
 """One screenshot baseline per screen on the Split (#2954, the checks of the redesign #2942): every screen the frame check
 (scripts/checks/frame-ratchet) finds in a frame of the kit is named here with its baseline, and each baseline has its four
 PNGs in baselines/: 1440 x 900 and 390 x 844, in light and in dark. A new screen on the Split fails here until it gets a
-baseline test of its own beside the others (docs/agent/decks.md, Screenshot baselines). No browser: it reads the files."""
+baseline test of its own beside the others (docs/agent/decks.md, Screenshot baselines). These read the files, with no
+browser; the last test opens one, for what holds on every Split of the core at any depth (#3512, NDS NV1)."""
 import ast
 import importlib.machinery
 import importlib.util
@@ -32,7 +33,19 @@ SCREENS = {
   "controllers/webpush/ui/device-list.js": ["profile-devices"],  # test_profile_baseline_browser.py
   "controllers/webpush/ui/devices.js": "Settings' Notifications tab: the deck tests have no stand-in for its preferences routes yet",
 }
+PHONE = (390, 844)
 FORMS = ["desktop-1440x900-light", "desktop-1440x900-dark", "390x844-light", "390x844-dark"]
+
+
+def load(name, path):
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+org = load("organizations_browser", HERE / "test_organizations_browser.py")
+still_page = org.baseline.still_page
 
 
 def frame_check():
@@ -160,3 +173,57 @@ def test_the_comparison_waits_for_the_portal_s_menu():
   assert "page.wait_for_function(FRAMED)" in ast.get_source_segment(text, function_of("test_approvals_baseline_browser.py", "matches"))
   assert 'menu.hasAttribute("data-ready")' in text
   assert 'setAttribute("data-ready", "")' in (REPO / "controllers/nereus-portal/static/app.js").read_text()
+
+
+# The core's screens a person goes down in: the route, the row to choose, its Open and the rows of what it opens.
+DEPTHS = {
+  "organizations": ("#/organizations", f'#org-rows [data-id="{org.ORG}"]', '#org-one [data-role="open-org"]', "#org-rows [data-id]"),
+  "projects": ("#/projects", f'#projects-rows [data-id="{org.PAY}"]', '#projects-one [data-role="open"]', "#projects-rows [data-id]"),
+  "teams": ("#/teams", f'#teams-rows [data-id="{org.PAYMENTS}"]', '#teams-one [data-role="open"]', "#teams-rows [data-id]"),
+}
+REEFS = [{"reef": f"extra-{n}", "tab": f"Extra {n}", "element": f"nereus-extra-{n}", "module": "x.js", "icon": "nowhere"} for n in range(2)]
+
+
+@pytest.mark.parametrize("language", ["en", "pt-BR"])
+@pytest.mark.parametrize("mode", ["drawer", "bar"])
+@pytest.mark.parametrize("screen", sorted(DEPTHS))
+def test_on_a_phone_the_menu_is_in_the_window_at_every_depth(still_page, screen, mode, language):
+  """#3512 (NDS NV1): the list, an item chosen, the item opened and one of its own chosen. With more than five destinations
+  the menu button is on the top row, left of the context and above the back arrow; with five or fewer the bar at the bottom
+  is the menu, and there is no button: never two menus on one screen."""
+  opened, expect = still_page
+  stand = org.org_stand()
+  if mode == "drawer":
+    stand.reads["/v1/screens"] = (200, {"items": REEFS})
+  route, row, open_button, inner = DEPTHS[screen]
+  page = opened(stand, PHONE, "light", org.NOW, route)
+  expect(page.locator("html")).to_have_attribute("data-nav", mode)
+  page.locator("#tabs[data-ready]").wait_for(state="attached")
+  page.locator(f'[data-language="{language}"]').first.dispatch_event("click")
+  expect(page.locator("html")).to_have_attribute("lang", language)
+
+  def menu_shows(deep):
+    expect(page.locator("#app-back")).to_be_visible(visible=deep)
+    if mode == "bar":
+      expect(page.locator("#tabs")).to_be_in_viewport(ratio=1)
+      expect(page.locator("#menu")).to_be_hidden()
+      return
+    expect(page.locator("#menu")).to_be_in_viewport(ratio=1)
+    expect(page.locator("#avatar")).to_be_hidden()
+    page.wait_for_function("""(deep) => {
+      const box = (id) => document.getElementById(id).getBoundingClientRect();
+      const menu = box("menu"), crumb = box("context-crumb"), back = box("app-back");
+      return menu.width >= 44 && menu.height >= 44 && menu.right <= crumb.left && (!deep || menu.bottom <= back.top);
+    }""", arg=deep)
+
+  page.locator(row).first.wait_for()
+  menu_shows(False)
+  page.locator(row).first.click()
+  page.locator(open_button).first.wait_for()
+  menu_shows(True)
+  page.locator(open_button).first.click()
+  page.locator("#reef-tabs [data-own]").first.wait_for()
+  menu_shows(True)
+  page.locator(inner).first.click()
+  expect(page.locator(".nk-split:visible")).to_have_attribute("data-pane", "item")
+  menu_shows(True)

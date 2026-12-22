@@ -1,0 +1,19 @@
+# The NDS's navigation guideline (#3512): how a person moves between the portal's screens and out of an item, proposed for the
+# owner's approval on the published /nds/ page. Its rules are cited by id (NDS NV1) in code comments, allowlist reasons and
+# issues; NV2 to NV5 come with #3513.
+name: navigation
+title: Navigation
+kind: guideline
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: carol
+  date: 2026-12-21
+summary: >-
+  However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the
+  back arrow goes up one level. Under 600 px the menu is a drawer behind the ☰ with more than five destinations, and the bar
+  at the bottom, with no ☰, with five or fewer; from 600 px it is at the side.
+rules:
+  - id: NV1
+    rule: "The main menu is reachable at every depth: a drawer's ☰ stays on the top row, left of the context, and the back arrow stays on the title row and only goes up one level."
+    check: docs/presentations/tests/test_split_baselines.py

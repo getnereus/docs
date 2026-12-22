@@ -151,6 +151,8 @@ def test_the_projects_tree_the_context_reaches_and_a_project_s_item(still_page, 
     # The list is the phone's baseline: the arrow gives it back.
     page.locator("#app-back").click()
     expect(page.locator("#projects-split")).to_have_attribute("data-pane", "list")
+    # The list's own New Project (#3434), drawn once can-i says yes.
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
     still(page)
     baseline.matches(page, name("list", size, scheme))
 

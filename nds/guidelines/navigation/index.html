@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Navigation · Nereus Design System</title>
+  <!-- The NDS's navigation guideline (#3512): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
+       docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't, on the
+       portal's own top bar (app.css's .app-bar, icons.js), never a copy. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 16px; max-width: 1100px; padding: 16px; }
+    .nds-demo section { display: grid; gap: 8px; }
+    .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 8px; }
+    .nds-pair figure { display: grid; gap: 6px; align-content: start; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-pair figcaption { font: 600 13px/18px system-ui, sans-serif; }
+    /* The bar sits in its picture, not in the shell's grid. */
+    .nds-pair .app-bar { grid-area: auto; }
+    .nds-places { display: flex; flex-wrap: wrap; gap: 4px; min-height: 40px; }
+    .nds-context { padding: 0 8px; font: 600 16px/24px system-ui, sans-serif; }
+    /* The phone's bar on a desktop's frame too: app.css shows the drawer's button under 600 px alone. */
+    .nds-demo .menu:not([hidden]) { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; margin: 0 0 0 -12px; padding: 0; border: 0; background: none; color: var(--nereus-on-surface-variant); }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, entryOf, framedTheme, gallery } from "../../nds.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const button = (cls, name, label) => {
+      const node = h("button", cls);
+      node.type = "button";
+      node.setAttribute("aria-label", label);
+      node.append(icon(doc, name));
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Navigation"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by carol on 2026-12-21"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    // One side of NV1: a phone's top bar three levels down. The arrow goes up one level; the ☰ opens the destinations, and
+    // one tap on one leaves for it. keeps: whether the ☰ stays below the first level.
+    const side = (name, keeps) => {
+      const figure = h("figure");
+      figure.dataset.ndsSide = name;
+      const bar = h("div", "app-bar");
+      const path = h("div", "app-path");
+      const row = h("div", "app-head");
+      const menu = button("menu", "menu", "Menu");
+      const back = button("icon-button app-back", "back", "Back");
+      const title = h("p", "app-title");
+      const places = h("div", "nds-places");
+      let levels = ["Teams", "payments", "bruno"];
+      let open = false;
+      const draw = () => {
+        title.textContent = levels.at(-1);
+        back.hidden = levels.length === 1;
+        menu.hidden = !keeps && levels.length > 1;
+        menu.setAttribute("aria-expanded", String(open));
+        places.replaceChildren(...(open ? ["Status", "Organizations", "Projects", "Teams"] : []).map((place) => {
+          const go = h("button", "nk-button", place);
+          go.type = "button";
+          go.dataset.variant = "text";
+          go.addEventListener("click", () => { levels = [place]; open = false; draw(); });
+          return go;
+        }));
+      };
+      menu.addEventListener("click", () => { open = !open; draw(); });
+      back.addEventListener("click", () => { levels = levels.slice(0, -1); open = false; draw(); });
+      path.append(menu, h("span", "nds-context", "example"));
+      row.append(back, title);
+      bar.append(path, row);
+      figure.append(h("figcaption", "", name === "do" ? "Do" : "Don't"), bar, places);
+      draw();
+      return figure;
+    };
+    // A rule's block: its id and its words, read from entry.json (never written again here), the do beside the don't.
+    const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
+    const block = (id, good, bad) => {
+      const section = h("section");
+      section.dataset.ndsRule = id;
+      const pair = h("div", "nds-pair");
+      pair.append(good, bad);
+      section.append(h("h2", "", words[id] ? `${id} · ${words[id]}` : id), pair);
+      return section;
+    };
+
+    if (!theme) {
+      // The rules, then the gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      demo.append(block("NV1", side("do", true), side("dont", false)));
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

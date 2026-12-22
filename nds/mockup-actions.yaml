@@ -14,10 +14,10 @@ actions:
   fab:Add member: {issue: 3411}
   fab:Apply a file: {issue: 3200}
   fab:Invite: {issue: 3416}
-  fab:New Project: {issue: 3434}
+  fab:New Project: {issue: 3434, uses: [nk-fab, actions.js sheet, project-form.js nameSheet]}
   fab:New environment: {issue: 3296}
   fab:New organization: {issue: 3327}
-  fab:New sub-project: {issue: 3434}
+  fab:New sub-project: {issue: 3434, uses: [nk-fab, actions.js sheet, project-form.js nameSheet]}
   fab:New team: {issue: 3417, uses: [nk-fab, actions.js sheet, context.js chooseOne]}
   fab:New user: {issue: 3419}
   action:applyFile: {issue: 3200}

@@ -1,6 +1,7 @@
 """The NDS's guidelines and usage (#3508, nds/README.md): on the site the docs build publishes, nds/nds.js draws a guideline's
 rules, one block per rule (data-nds-rule) with its check or its judgement, and a component's usage above its gallery; the
-action-feedback page's live block for AF1 sends its write through the kit's busy button. Skips when there is no browser."""
+action-feedback page's live block for AF1 sends its write through the kit's busy button; the navigation page's for NV1 keeps
+the menu button three levels down (#3512). Skips when there is no browser."""
 import functools
 import http.server
 import importlib.machinery
@@ -81,5 +82,35 @@ def test_af1_s_do_sends_its_write_through_the_busy_button_and_its_dont_sends_twi
     expect(block.locator('[data-nds-side="do"] .nds-sent')).to_have_text("1 write sent")
     bad.dblclick()
     expect(block.locator('[data-nds-side="dont"] .nds-sent')).to_have_text("2 writes sent")
+    browser.close()
+  assert errors == []
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_nv1_s_do_keeps_the_menu_button_at_every_level_and_its_dont_loses_it(site, width):
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  expect = sync_api.expect
+  errors = []
+  with sync_api.sync_playwright() as playwright:
+    browser = navigation.chromium(playwright)
+    page = browser.new_page(viewport={"width": width, "height": 844})
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{site}guidelines/navigation/index.html?theme=light")
+    block = page.locator('.nds-demo [data-nds-rule="NV1"]')
+    expect(block.locator("h2")).to_contain_text("NV1 · The main menu is reachable at every depth")
+    good, bad = block.locator('[data-nds-side="do"]'), block.locator('[data-nds-side="dont"]')
+    expect(good.locator(".app-title")).to_have_text("bruno")
+    expect(good.locator(".menu")).to_be_visible()
+    expect(bad.locator(".menu")).to_be_hidden()
+    good.locator(".app-back").click()
+    expect(good.locator(".app-title")).to_have_text("payments")
+    good.locator(".menu").click()
+    good.get_by_role("button", name="Projects").click()
+    expect(good.locator(".app-title")).to_have_text("Projects")
+    expect(good.locator(".app-back")).to_be_hidden()
+    bad.locator(".app-back").click()
+    bad.locator(".app-back").click()
+    expect(bad.locator(".menu")).to_be_visible()
     browser.close()
   assert errors == []

@@ -359,9 +359,9 @@ def test_new_team_on_an_opened_project_s_teams_tab_is_owned_by_that_project(stil
   assert sent_until(page, stand, "PUT", "/v1/teams/teams/audit") == [{"spec": {"owner": {"kind": "Project", "id": CHECKOUT}}, "mustNotExist": True}]
   # The Project's Teams tab lists it.
   expect(page.locator("#projects-rows [data-kind=team]", has_text="audit")).to_have_count(1)
-  # Only on its Teams tab: Sub-projects has none.
+  # Only on its Teams tab: Sub-projects has the list's own New Project alone (#3434).
   page.locator('#reef-tabs [data-own="sub-projects"]').click()
-  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
 
 
 # ---- Edit team (owner, 2026-12-19, on #3417): read-only Name and Owner, Access read-only, Save writes the description.
