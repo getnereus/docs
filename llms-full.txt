@@ -12235,6 +12235,12 @@ The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, 
 
 A write whose `requested` event the audit's Queue does not take is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
 
+The outcome's `data.outcome` is `written`, `held`, `refused`, `errored`, or `unchanged` when the request wrote nothing: an apply of the same object, or a usage reading not taken (types `….unchanged.v1` and `….kept.v1`, [#3764](https://github.com/getnereus/nereus/issues/3764), ADR 0035).
+
+A request that left its own object as it was and wrote another beside it has the type `….unchanged.v1`, the outcome `written` and `data.beside` set to `true`.
+
+An `unchanged` or `kept` type with the outcome `written` and no `beside` is an event published before #3764: a `kept` one wrote nothing, an `unchanged` one may have written beside its object.
+
 The API also writes the status of the core Nereid, `nereids/core`, with no request behind it. That write emits the same two events, with the actor `nereid:core` and `data.subresource` set to `status` ([#2672](https://github.com/getnereus/nereus/issues/2672)).
 
 So is a write while the API has no Writer `api-audit`'s credential yet; `nereus doctor` names it in its `audit` row ([#2553](https://github.com/getnereus/nereus/issues/2553)).
@@ -12460,9 +12466,13 @@ A write of path B is an accepted `create`, `update`, `patch`, `delete` or `delet
 | Nereids and the platform's controllers | another ServiceAccount of the platform's namespace: its own status and finalizers |
 | outside the Nereus API | anyone else, such as `kubectl` |
 
-An outcome is a trail event of the Nereus API whose `data.outcome` is `written` or `held`. One with a `resourceVersion` that no write of path B holds, by either key, means path B lost lines.
+An outcome is a trail event of the Nereus API whose `data.outcome` is `written`, `held` or `unchanged`.
 
-An `unchanged` apply wrote nothing and never counts. Matches are searched 5 minutes beyond the window.
+A `written` or `held` one with a `resourceVersion` that no write of path B holds, by either key, means path B lost lines.
+
+An outcome `unchanged`, or `written` with the verb `unchanged` (the request wrote only other objects), names a `resourceVersion` it did not make: its calls match by Audit-ID alone, and it is never trail-only ([#3764](https://github.com/getnereus/nereus/issues/3764)).
+
+Matches are searched 5 minutes beyond the window.
 
 The API's own writes made outside a request (thetis's built-ins, sweepers) carry no stamp, so they show as gaps: each source gets an issue that gives it an event.
 

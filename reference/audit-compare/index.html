@@ -8444,8 +8444,10 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w
 </tr>
 </tbody>
 </table>
-<p>An outcome is a trail event of the Nereus API whose <code>data.outcome</code> is <code>written</code> or <code>held</code>. One with a <code>resourceVersion</code> that no write of path B holds, by either key, means path B lost lines.</p>
-<p>An <code>unchanged</code> apply wrote nothing and never counts. Matches are searched 5 minutes beyond the window.</p>
+<p>An outcome is a trail event of the Nereus API whose <code>data.outcome</code> is <code>written</code>, <code>held</code> or <code>unchanged</code>.</p>
+<p>A <code>written</code> or <code>held</code> one with a <code>resourceVersion</code> that no write of path B holds, by either key, means path B lost lines.</p>
+<p>An outcome <code>unchanged</code>, or <code>written</code> with the verb <code>unchanged</code> (the request wrote only other objects), names a <code>resourceVersion</code> it did not make: its calls match by Audit-ID alone, and it is never trail-only (<a href="https://github.com/getnereus/nereus/issues/3764">#3764</a>).</p>
+<p>Matches are searched 5 minutes beyond the window.</p>
 <p>The API's own writes made outside a request (thetis's built-ins, sweepers) carry no stamp, so they show as gaps: each source gets an issue that gives it an event.</p>
 <p>Every write made with the API's credential belongs in the trail. The core Nereid's status, which the API writes on a thread of its own, has its events as <code>nereid:core</code> and joins by its Audit-ID (<a href="https://github.com/getnereus/nereus/issues/2672">#2672</a>).</p>
 <p>The Notifications the audit Queue's alert webhook writes (<code>POST /v1/metrics/alerts</code>) have theirs as <code>nereid:victoriametrics</code>, the Nereid that points the VMAlertmanager at the API (<a href="https://github.com/getnereus/nereus/issues/2694">#2694</a>).</p>

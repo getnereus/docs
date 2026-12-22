@@ -88,6 +88,26 @@ In a hash-chained file (the journal, the trail), `sequence` is the line's place 
 
 **No personal data the audit does not need** (LGPD, decision 7 of 2026-11-28). In clear: the client's version, operating system, architecture and session id, the IP the entrance sees. The operating system's user and the host name go in only as SHA-256 hashes salted with the installation's salt, which never enters an event or the trail. Never an e-mail or a person's name; a person is their token's subject.
 
+### The outcomes of the Nereus API's writes
+
+`data.outcome` says how the request ended, and the type's verb what was asked or answered; `requested` has none ([#3764](https://github.com/getnereus/nereus/issues/3764), owner, 2026-12-22).
+
+| `data.outcome` | The request |
+|---|---|
+| `written` | answered, and wrote |
+| `held` | answered, its create held by a Gate (ADR 0031) |
+| `unchanged` | answered that its object stays as it was, and no call it sent to Kubernetes wrote; the verb stays the result's word, `unchanged` or `kept` (a usage reading not taken) |
+| `refused` | refused (4xx) |
+| `errored` | failed (5xx, or an error) |
+
+The answer is about the request's own object, so the API decides from every call the request sent, to any API group. A create, patch, delete or replace beside that object makes the request `written`: a creator's label cleared on a node, a RoleBinding made again, a status.
+
+These calls wrote nothing: a read, a dry run, an access or token review, a call Kubernetes refused (4xx), and a replace answered with the `resourceVersion` it sent. When the API cannot tell (no answer, a 5xx), the outcome is `written`.
+
+`nereus audit compare` matches the calls of a request that left its object unchanged by Audit-ID alone, and never counts it as trail-only.
+
+A `written` outcome whose type says `unchanged` or `kept` carries `data.beside: true`, and no other event has the field. An `unchanged` or `kept` type with the outcome `written` and no `beside` is an event published before #3764: a `kept` one wrote nothing, an `unchanged` one may have written beside its object.
+
 ### Three retentions
 
 | Retention | Where | How long | What it is for |

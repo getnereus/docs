@@ -6105,6 +6105,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-outcomes-of-the-nereus-apis-writes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The outcomes of the Nereus API's writes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#three-retentions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8425,6 +8436,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-outcomes-of-the-nereus-apis-writes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The outcomes of the Nereus API's writes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#three-retentions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8690,6 +8712,42 @@
 <p><strong>The <code>resourceVersion</code>.</strong> An event about a Kubernetes object carries the object's <code>metadata.resourceVersion</code> in <code>data.resourceVersion</code>, next to <code>data.name</code> and <code>data.namespace</code>, so a consumer reads the object at that version or knows it saw a later one. An object's own version (a Secret's <code>status.version</code>) stays in <code>data.version</code>.</p>
 <p><strong>Never a secret, never a value.</strong> No token, header, password, key's name, <code>location</code> or condition <code>message</code>; a credential is named by its identity (an issuer, a subject, a token id), as ADR 0033 says. An event of a Secret carries its name, phase and version only (decision 8 of 2026-11-28).</p>
 <p><strong>No personal data the audit does not need</strong> (LGPD, decision 7 of 2026-11-28). In clear: the client's version, operating system, architecture and session id, the IP the entrance sees. The operating system's user and the host name go in only as SHA-256 hashes salted with the installation's salt, which never enters an event or the trail. Never an e-mail or a person's name; a person is their token's subject.</p>
+<h3 id="the-outcomes-of-the-nereus-apis-writes">The outcomes of the Nereus API's writes<a class="headerlink" href="#the-outcomes-of-the-nereus-apis-writes" title="Permanent link">&para;</a></h3>
+<p><code>data.outcome</code> says how the request ended, and the type's verb what was asked or answered; <code>requested</code> has none (<a href="https://github.com/getnereus/nereus/issues/3764">#3764</a>, owner, 2026-12-22).</p>
+<table>
+<thead>
+<tr>
+<th><code>data.outcome</code></th>
+<th>The request</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>written</code></td>
+<td>answered, and wrote</td>
+</tr>
+<tr>
+<td><code>held</code></td>
+<td>answered, its create held by a Gate (ADR 0031)</td>
+</tr>
+<tr>
+<td><code>unchanged</code></td>
+<td>answered that its object stays as it was, and no call it sent to Kubernetes wrote; the verb stays the result's word, <code>unchanged</code> or <code>kept</code> (a usage reading not taken)</td>
+</tr>
+<tr>
+<td><code>refused</code></td>
+<td>refused (4xx)</td>
+</tr>
+<tr>
+<td><code>errored</code></td>
+<td>failed (5xx, or an error)</td>
+</tr>
+</tbody>
+</table>
+<p>The answer is about the request's own object, so the API decides from every call the request sent, to any API group. A create, patch, delete or replace beside that object makes the request <code>written</code>: a creator's label cleared on a node, a RoleBinding made again, a status.</p>
+<p>These calls wrote nothing: a read, a dry run, an access or token review, a call Kubernetes refused (4xx), and a replace answered with the <code>resourceVersion</code> it sent. When the API cannot tell (no answer, a 5xx), the outcome is <code>written</code>.</p>
+<p><code>nereus audit compare</code> matches the calls of a request that left its object unchanged by Audit-ID alone, and never counts it as trail-only.</p>
+<p>A <code>written</code> outcome whose type says <code>unchanged</code> or <code>kept</code> carries <code>data.beside: true</code>, and no other event has the field. An <code>unchanged</code> or <code>kept</code> type with the outcome <code>written</code> and no <code>beside</code> is an event published before #3764: a <code>kept</code> one wrote nothing, an <code>unchanged</code> one may have written beside its object.</p>
 <h3 id="three-retentions">Three retentions<a class="headerlink" href="#three-retentions" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

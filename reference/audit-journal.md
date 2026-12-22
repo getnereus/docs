@@ -129,6 +129,12 @@ The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, 
 
 A write whose `requested` event the audit's Queue does not take is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
 
+The outcome's `data.outcome` is `written`, `held`, `refused`, `errored`, or `unchanged` when the request wrote nothing: an apply of the same object, or a usage reading not taken (types `….unchanged.v1` and `….kept.v1`, [#3764](https://github.com/getnereus/nereus/issues/3764), ADR 0035).
+
+A request that left its own object as it was and wrote another beside it has the type `….unchanged.v1`, the outcome `written` and `data.beside` set to `true`.
+
+An `unchanged` or `kept` type with the outcome `written` and no `beside` is an event published before #3764: a `kept` one wrote nothing, an `unchanged` one may have written beside its object.
+
 The API also writes the status of the core Nereid, `nereids/core`, with no request behind it. That write emits the same two events, with the actor `nereid:core` and `data.subresource` set to `status` ([#2672](https://github.com/getnereus/nereus/issues/2672)).
 
 So is a write while the API has no Writer `api-audit`'s credential yet; `nereus doctor` names it in its `audit` row ([#2553](https://github.com/getnereus/nereus/issues/2553)).

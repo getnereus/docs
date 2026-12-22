@@ -74,9 +74,13 @@ A write of path B is an accepted `create`, `update`, `patch`, `delete` or `delet
 | Nereids and the platform's controllers | another ServiceAccount of the platform's namespace: its own status and finalizers |
 | outside the Nereus API | anyone else, such as `kubectl` |
 
-An outcome is a trail event of the Nereus API whose `data.outcome` is `written` or `held`. One with a `resourceVersion` that no write of path B holds, by either key, means path B lost lines.
+An outcome is a trail event of the Nereus API whose `data.outcome` is `written`, `held` or `unchanged`.
 
-An `unchanged` apply wrote nothing and never counts. Matches are searched 5 minutes beyond the window.
+A `written` or `held` one with a `resourceVersion` that no write of path B holds, by either key, means path B lost lines.
+
+An outcome `unchanged`, or `written` with the verb `unchanged` (the request wrote only other objects), names a `resourceVersion` it did not make: its calls match by Audit-ID alone, and it is never trail-only ([#3764](https://github.com/getnereus/nereus/issues/3764)).
+
+Matches are searched 5 minutes beyond the window.
 
 The API's own writes made outside a request (thetis's built-ins, sweepers) carry no stamp, so they show as gaps: each source gets an issue that gives it an event.
 
