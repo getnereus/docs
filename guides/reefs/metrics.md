@@ -47,6 +47,17 @@ The duration is a histogram. The 95th percentile over the last five minutes, per
 histogram_quantile(0.95, sum by (nereid, le) (rate(nereus_nereid_reconcile_duration_seconds_bucket[5m])))
 ```
 
+### 5. Send a number of your own
+
+A number of a script of yours goes beside the platform's, through the Nereus API:
+
+```bash
+nereus metrics source create journeys --owner project/nereus --prefix journeys_
+nereus metrics send journeys --name journeys_decisions_open --value 3 --label journey=continuous-deploy
+```
+
+[Inside the metrics Reef](../../reference/metrics-reef.md#samples-from-outside-the-cluster) has the limits and the labels the platform stamps.
+
 ## Check it worked
 
 The same port answers the Prometheus query API, for scripts: the first query returns one series per Nereid. A target that fails shows as down, and nothing else stops.

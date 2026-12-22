@@ -2303,6 +2303,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-send-a-number-of-your-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Send a number of your own
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3321,6 +3332,8 @@
       
         
       
+        
+      
     
     
     
@@ -3764,6 +3777,41 @@
     
   
     messaging
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/reefs/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    metrics
   
 
     
@@ -8363,6 +8411,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-send-a-number-of-your-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Send a number of your own
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8449,6 +8508,12 @@
 <p>The duration is a histogram. The 95th percentile over the last five minutes, per Nereid:</p>
 <div class="language-text highlight"><pre><span></span><code>histogram_quantile(0.95, sum by (nereid, le) (rate(nereus_nereid_reconcile_duration_seconds_bucket[5m])))
 </code></pre></div>
+<h3 id="5-send-a-number-of-your-own">5. Send a number of your own<a class="headerlink" href="#5-send-a-number-of-your-own" title="Permanent link">&para;</a></h3>
+<p>A number of a script of yours goes beside the platform's, through the Nereus API:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>metrics<span class="w"> </span><span class="nb">source</span><span class="w"> </span>create<span class="w"> </span>journeys<span class="w"> </span>--owner<span class="w"> </span>project/nereus<span class="w"> </span>--prefix<span class="w"> </span>journeys_
+nereus<span class="w"> </span>metrics<span class="w"> </span>send<span class="w"> </span>journeys<span class="w"> </span>--name<span class="w"> </span>journeys_decisions_open<span class="w"> </span>--value<span class="w"> </span><span class="m">3</span><span class="w"> </span>--label<span class="w"> </span><span class="nv">journey</span><span class="o">=</span>continuous-deploy
+</code></pre></div>
+<p><a href="../../../reference/metrics-reef/#samples-from-outside-the-cluster">Inside the metrics Reef</a> has the limits and the labels the platform stamps.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>The same port answers the Prometheus query API, for scripts: the first query returns one series per Nereid. A target that fails shows as down, and nothing else stops.</p>
 <div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>

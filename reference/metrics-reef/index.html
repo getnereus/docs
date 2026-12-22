@@ -3158,6 +3158,8 @@
       
         
       
+        
+      
     
     
     
@@ -3601,6 +3603,41 @@
     
   
     messaging
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    metrics
   
 
     
@@ -4574,6 +4611,17 @@
     <span class="md-ellipsis">
       
         The audit Queue's alerts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#samples-from-outside-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Samples from outside the cluster
       
     </span>
   </a>
@@ -8342,6 +8390,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#samples-from-outside-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Samples from outside the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#who-reaches-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8440,12 +8499,54 @@
 <p>The 48 h and 12 h alerts are a <code>note</code>, the 4 h one an <code>ask</code>, and its resolution a <code>done</code>. The text says the Queue's fill and time to full as the API reads them, never the alert's labels.</p>
 <p><code>nereus status</code> says who each alert tells, or <code>no one told</code> with the fix.</p>
 <p>Alertmanager's config sits in the pinned spec of the VMAlertmanager, never in a Secret.</p>
+<h2 id="samples-from-outside-the-cluster">Samples from outside the cluster<a class="headerlink" href="#samples-from-outside-the-cluster" title="Permanent link">&para;</a></h2>
+<p>A script, a pipeline or an agent sends its own metrics with <code>nereus metrics send</code>, as a declared source (<a href="https://github.com/getnereus/nereus/issues/3758">#3758</a>, <a href="../../adr/0025-metrics-intake/">ADR 0025</a>). The commands are in <a href="../reefs/metrics/">The metrics Reef</a>.</p>
+<ul>
+<li><strong>The source:</strong> a <code>MetricSource</code> has an owner, an Organization or a Project, and a prefix. Every metric it sends starts with the prefix, and no two sources' prefixes overlap.</li>
+<li><strong>The right:</strong> <code>create</code> on <code>metrics/samples</code> at the source's owner, apart from the rights on the source.</li>
+<li><strong>The path:</strong> <code>POST /v1/metrics/sources/&lt;name&gt;</code> on the Nereus API, as <code>application/vnd.nereus.metrics.v1+jsonl</code>, one sample per line. The API checks each sample and hands the good ones to the Nereid, which writes them to the VMSingle.</li>
+<li><strong>The credential:</strong> the API calls the Nereid with a ServiceAccount token for the audience <code>nereus-metrics</code> alone, which the Nereid checks with a TokenReview.</li>
+<li><strong>The stamped labels:</strong> <code>source</code>, and <code>owner</code> as <code>project/&lt;id&gt;</code>. A sample that brings either, or <code>job</code>, <code>instance</code>, <code>namespace</code>, <code>nereid</code> or a label under <code>getnereus.dev/</code>, is refused.</li>
+<li><strong>The time:</strong> no older than 7 days and at most 5 minutes ahead. The same series and time sent twice is one sample, so a retry is safe.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request</td>
+<td>1 MiB, 1000 samples</td>
+</tr>
+<tr>
+<td>Line</td>
+<td>64 KiB</td>
+</tr>
+<tr>
+<td>Requests of a source</td>
+<td>60 per minute</td>
+</tr>
+<tr>
+<td>Series of a source</td>
+<td>1000 over the 14 days kept</td>
+</tr>
+<tr>
+<td>Labels of a sample</td>
+<td>20</td>
+</tr>
+</tbody>
+</table>
+<p>A refused sample is named by its line, with the reason, and the others are kept. The audit records who sent, the source and the counts, never a sample.</p>
 <h2 id="who-reaches-it">Who reaches it<a class="headerlink" href="#who-reaches-it" title="Permanent link">&para;</a></h2>
-<p>The query API has no credentials yet. A NetworkPolicy, applied by <code>nereus nereid apply</code>, lets only the VMAgent, vmalert and the Nereus API reach port 8428.</p>
+<p>The query API has no credentials yet. A NetworkPolicy, applied by <code>nereus nereid apply</code>, lets only the VMAgent, vmalert, the Nereus API and the Nereid itself reach port 8428.</p>
+<p>Another lets only the Nereus API and the VMAgent reach the Nereid's own port, where the API hands over the samples of the next section.</p>
 <p>Three more policies let only vmalert reach Alertmanager and nothing reach vmalert or the VMAgent. A port-forward is not subject to them.</p>
 <p>Deleting series takes a random key nobody is given (<code>-deleteAuthKey</code>, from the Secret <code>victoriametrics-delete-key</code>). An admission policy holds every object the Nereid writes to its name and its whole spec.</p>
 <h2 id="the-proof">The proof<a class="headerlink" href="#the-proof" title="Permanent link">&para;</a></h2>
-<p><code>make test-e2e-metrics</code> installs the Reef on a throwaway cluster and runs the three queries of <a href="../../guides/reefs/metrics/">Collect metrics</a>, expecting one series per Nereid.</p>
+<p><code>make test-e2e-metrics</code> installs the Reef on a throwaway cluster and runs the three queries of <a href="../../guides/reefs/metrics/">Collect metrics</a>, expecting one series per Nereid. It also sends a sample with <code>nereus metrics send</code> and reads it back with a query.</p>
 
 
 

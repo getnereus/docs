@@ -770,6 +770,11 @@
       "md": "reference/reefs/messaging.md",
       "title": "messaging"
     },
+    "reference/reefs/metrics/": {
+      "goal": "Every command of the metrics Reef",
+      "md": "reference/reefs/metrics.md",
+      "title": "metrics"
+    },
     "reference/reefs/notifications/": {
       "goal": "Every command of the notifications Reef",
       "md": "reference/reefs/notifications.md",

@@ -86,6 +86,7 @@
 - [environment](https://docs.getnereus.dev/reference/reefs/environment.md): Every command of the environment Reef
 - [ideas](https://docs.getnereus.dev/reference/reefs/ideas.md): Every command of the ideas Reef
 - [messaging](https://docs.getnereus.dev/reference/reefs/messaging.md): Every command of the messaging Reef
+- [metrics](https://docs.getnereus.dev/reference/reefs/metrics.md): Every command of the metrics Reef
 - [notifications](https://docs.getnereus.dev/reference/reefs/notifications.md): Every command of the notifications Reef
 - [portal](https://docs.getnereus.dev/reference/reefs/portal.md): Every command of the portal Reef
 - [presentations](https://docs.getnereus.dev/reference/reefs/presentations.md): Every command of the presentations Reef

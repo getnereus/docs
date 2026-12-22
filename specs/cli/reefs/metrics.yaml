@@ -1,0 +1,171 @@
+deck:
+  name: metrics
+  title: "The metrics Reef"
+  subtitle: "Every command of the metrics Reef: a source is declared, then it sends"
+  accent: "a source is declared"
+  pt:
+    title: "O Reef metrics"
+    subtitle: "Todos os comandos do Reef metrics: uma fonte é declarada, depois envia"
+    accent: "uma fonte é declarada"
+
+acts:
+  - name: opening
+    title: "Opening"
+    pt: {title: "Abertura"}
+  - name: declare
+    title: "Declare"
+    question: "Who may send, and under which names?"
+    pt: {title: "Declarar", question: "Quem pode enviar, e com quais nomes?"}
+  - name: send
+    title: "Send"
+    question: "How does a number reach the platform?"
+    pt: {title: "Enviar", question: "Como um número chega à plataforma?"}
+
+slides:
+  - name: cover
+    act: opening
+    cover: true
+    message: "The metrics Reef"
+    notes: |-
+      **`nereus metrics send journeys --name journeys_decisions_open --value 3` puts a number of yours beside the platform's** (#3758, ADR 0025 (metrics enter through the CLI and the Nereus API)). The Reef already collects what the Nereids show; this is the way in from outside the cluster.
+    pt:
+      message: "O Reef metrics"
+      notes: |-
+        **O `nereus metrics send journeys --name journeys_decisions_open --value 3` põe um número seu ao lado dos da plataforma** (#3758, ADR 0025 (métricas entram pela CLI e pela API do Nereus)). O Reef já coleta o que as Nereidas mostram; esta é a entrada de fora do cluster.
+
+  - name: source-create
+    act: declare
+    topic: "source create"
+    status: built
+    message: "A source has an owner and the only names it may write"
+    accent: "the only names"
+    terminal:
+      steps:
+        - comment: "Every metric it sends starts with journeys_"
+          run: "nereus metrics source create journeys"
+          options: ["--owner project/nereus", "--prefix journeys_"]
+          output: |-
+            ✓ metrics/sources/journeys created
+
+            Next steps:
+
+              nereus metrics send journeys --name journeys_<name> --value <number>
+        - comment: "A prefix is one source's alone"
+          run: "nereus metrics source create decisions"
+          reference: true
+          options: ["--owner project/nereus", "--prefix journeys_decisions_"]
+          output: |-
+            ✗ metrics/sources/decisions: the prefix journeys_decisions_ overlaps journeys_, of the source journeys. Choose another with --prefix. Nothing was changed.
+    notes: |-
+      **The kind is `MetricSource`,** of `metrics.getnereus.dev/v1alpha1`: `spec` has the `owner`, a node of the tenancy tree, and the `prefix`. The prefixes of the platform and of the tools it runs (`nereus_`, `nereid_`, `kube_`, `container_`, `vm_`, `istio_` and the like) are refused, so a source never passes for one of them. Whoever may create one at its owner declares it (ADR 0015).
+    pt:
+      topic: "source create"
+      message: "Uma fonte tem um dono e os únicos nomes que pode escrever"
+      accent: "os únicos nomes"
+      notes: |-
+        **O kind é `MetricSource`,** de `metrics.getnereus.dev/v1alpha1`: o `spec` tem o `owner`, um nó da árvore de tenancy, e o `prefix`. Os prefixos da plataforma e das ferramentas que ela roda (`nereus_`, `nereid_`, `kube_`, `container_`, `vm_`, `istio_` e parecidos) são recusados, então uma fonte nunca se passa por uma delas. Quem pode criar uma no seu dono a declara (ADR 0015).
+
+  - name: source-get
+    act: declare
+    topic: "source get, list"
+    status: built
+    message: "Each source, whose it is and what it may write"
+    accent: "whose it is"
+    terminal:
+      steps:
+        - run: "nereus metrics source list"
+          output: |-
+            SOURCE    OWNER                PREFIX
+            journeys  project/acme/nereus  journeys_
+        - run: "nereus metrics source get journeys"
+          output: |-
+            SOURCE    OWNER                PREFIX
+            journeys  project/acme/nereus  journeys_
+    notes: |-
+      **`list` shows only the sources whose owner you may read.** When a source was last heard, and whether it is late, come next (#1565 (the metrics intake's walking skeleton)).
+    pt:
+      topic: "source get, list"
+      message: "Cada fonte, de quem é e o que pode escrever"
+      accent: "de quem é"
+      notes: |-
+        **O `list` mostra só as fontes cujo dono você pode ler.** Quando uma fonte foi ouvida pela última vez, e se está atrasada, vem depois (#1565 (o walking skeleton da entrada de métricas)).
+
+  - name: source-delete
+    act: declare
+    topic: "source delete"
+    status: built
+    message: "Delete ends the sending and keeps what was sent"
+    accent: "keeps what was sent"
+    terminal:
+      steps:
+        - run: "nereus metrics source delete journeys"
+          options: ["--dry-run"]
+          output: |-
+            metrics/sources/journeys would be deleted; the samples it sent stay until they expire.
+            Nothing changed (--dry-run).
+        - run: "nereus metrics source delete journeys"
+          output: |-
+            ✓ metrics/sources/journeys deleted (the samples it sent stay until they expire)
+
+            Next steps:
+
+              nereus metrics source list
+    notes: |-
+      **The prefix is free again at once.** The samples stay for the store's retention, 14 days in the victoriametrics Nereid, with the label `source` they came with.
+    pt:
+      topic: "source delete"
+      message: "O delete encerra o envio e guarda o que foi enviado"
+      accent: "guarda o que foi enviado"
+      notes: |-
+        **O prefixo fica livre na hora.** As amostras ficam pela retenção do armazenamento, 14 dias na Nereida victoriametrics, com o label `source` com que vieram.
+
+  - name: send
+    act: send
+    topic: "metrics send"
+    status: built
+    message: "One number, sent through the Nereus API"
+    accent: "through the Nereus API"
+    terminal:
+      steps:
+        - comment: "The time is now, stamped by the CLI"
+          run: "nereus metrics send journeys"
+          options: ["--name journeys_decisions_open", "--value 3", "--label journey=continuous-deploy"]
+          output: |-
+            ✓ metrics/sources/journeys: 1 sample accepted
+        - comment: "A name outside the source's prefix. The exit code is 1"
+          run: "nereus metrics send journeys"
+          reference: true
+          options: ["--name nereid_requests_total", "--value 1"]
+          output: |-
+            ✗ nereid_requests_total is not a name journeys may write: its names start with journeys_. Nothing was sent.
+    notes: |-
+      **Sending is its own right**, `create` on `metrics/samples` at the source's owner, for a person or a machine: `nereus can-i create metrics/samples --project nereus`. The API checks the name, the labels and the time, stamps the labels `source` and `owner`, which no sample may bring, and hands it to the metrics Reef's Nereid with a token of its own: only the Nereid writes to its store. The limits of ADR 0025 hold: 1 MiB and 1000 samples per request, 60 requests per minute and 1000 series per source.
+    pt:
+      topic: "metrics send"
+      message: "Um número, enviado pela API do Nereus"
+      accent: "pela API do Nereus"
+      notes: |-
+        **Enviar é um direito próprio**, `create` em `metrics/samples` no dono da fonte, para uma pessoa ou uma máquina: `nereus can-i create metrics/samples --project nereus`. A API confere o nome, os labels e a hora, carimba os labels `source` e `owner`, que nenhuma amostra pode trazer, e a entrega à Nereida do Reef metrics com um token próprio: só a Nereida escreve no seu armazenamento. Valem os limites da ADR 0025: 1 MiB e 1000 amostras por requisição, 60 requisições por minuto e 1000 séries por fonte.
+
+  - name: send-file
+    act: send
+    topic: "metrics send --from-file"
+    status: planned
+    issue: 1565
+    message: "A file, a heartbeat and OpenTelemetry come next"
+    accent: "come next"
+    terminal:
+      steps:
+        - comment: "A batch, one JSON object per line"
+          run: "nereus metrics send journeys"
+          options: ["--from-file samples.jsonl"]
+          output: |-
+            ✓ metrics/sources/journeys: 120 samples accepted
+    notes: |-
+      **The route takes a batch from the first slice;** the CLI sends one sample until this step. The spool, the late-send alerts, OTLP and Prometheus remote write (#3765) follow in #1565 (the metrics intake's walking skeleton).
+    pt:
+      topic: "metrics send --from-file"
+      message: "Um arquivo, um heartbeat e o OpenTelemetry vêm depois"
+      accent: "vêm depois"
+      notes: |-
+        **A rota aceita um lote desde a primeira fatia;** a CLI envia uma amostra até este passo. O spool, os alertas de atraso, o OTLP e o remote write do Prometheus (#3765) seguem na #1565 (o walking skeleton da entrada de métricas).

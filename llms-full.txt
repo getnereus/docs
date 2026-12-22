@@ -3301,6 +3301,17 @@ The duration is a histogram. The 95th percentile over the last five minutes, per
 histogram_quantile(0.95, sum by (nereid, le) (rate(nereus_nereid_reconcile_duration_seconds_bucket[5m])))
 ```
 
+### 5. Send a number of your own
+
+A number of a script of yours goes beside the platform's, through the Nereus API:
+
+```bash
+nereus metrics source create journeys --owner project/nereus --prefix journeys_
+nereus metrics send journeys --name journeys_decisions_open --value 3 --label journey=continuous-deploy
+```
+
+[Inside the metrics Reef](https://docs.getnereus.dev/reference/metrics-reef/#samples-from-outside-the-cluster) has the limits and the labels the platform stamps.
+
 ## Check it worked
 
 The same port answers the Prometheus query API, for scripts: the first query returns one series per Nereid. A target that fails shows as down, and nothing else stops.
@@ -8127,6 +8138,115 @@ spec:
   subject: created
 ```
 
+# metrics
+
+Source: https://docs.getnereus.dev/reference/reefs/metrics.md
+
+Every command of the metrics Reef: a source is declared, then it sends.
+
+## Commands
+
+- [`nereus metrics source create journeys`](https://docs.getnereus.dev/specs/cli/reefs/metrics.html#source-create) A source has an owner and the only names it may write
+- [`nereus metrics source list`](https://docs.getnereus.dev/specs/cli/reefs/metrics.html#source-get) Each source, whose it is and what it may write
+- [`nereus metrics source delete journeys`](https://docs.getnereus.dev/specs/cli/reefs/metrics.html#source-delete) Delete ends the sending and keeps what was sent
+- [`nereus metrics send journeys`](https://docs.getnereus.dev/specs/cli/reefs/metrics.html#send) One number, sent through the Nereus API
+- [`nereus metrics send journeys`](https://docs.getnereus.dev/specs/cli/reefs/metrics.html#send-file) [planned #1565] A file, a heartbeat and OpenTelemetry come next
+
+## Examples
+
+### source-create
+
+Every metric it sends starts with journeys_.
+
+```bash
+nereus metrics source create journeys \
+  --owner project/nereus \
+  --prefix journeys_
+```
+
+``` { .text .output title="output" }
+✓ metrics/sources/journeys created
+
+Next steps:
+
+  nereus metrics send journeys --name journeys_<name> --value <number>
+```
+
+A prefix is one source's alone.
+
+```bash
+nereus metrics source create decisions \
+  --owner project/nereus \
+  --prefix journeys_decisions_
+```
+
+``` { .text .output title="output" }
+✗ metrics/sources/decisions: the prefix journeys_decisions_ overlaps journeys_, of the source journeys. Choose another with --prefix. Nothing was changed.
+```
+
+### source-get
+
+```bash
+nereus metrics source list
+```
+
+``` { .text .output title="output" }
+SOURCE    OWNER                PREFIX
+journeys  project/acme/nereus  journeys_
+```
+
+### source-delete
+
+```bash
+nereus metrics source delete journeys \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+metrics/sources/journeys would be deleted; the samples it sent stay until they expire.
+Nothing changed (--dry-run).
+```
+
+### send
+
+The time is now, stamped by the CLI.
+
+```bash
+nereus metrics send journeys \
+  --name journeys_decisions_open \
+  --value 3 \
+  --label journey=continuous-deploy
+```
+
+``` { .text .output title="output" }
+✓ metrics/sources/journeys: 1 sample accepted
+```
+
+A name outside the source's prefix. The exit code is 1.
+
+```bash
+nereus metrics send journeys \
+  --name nereid_requests_total \
+  --value 1
+```
+
+``` { .text .output title="output" }
+✗ nereid_requests_total is not a name journeys may write: its names start with journeys_. Nothing was sent.
+```
+
+### send-file
+
+A batch, one JSON object per line.
+
+```bash
+nereus metrics send journeys \
+  --from-file samples.jsonl
+```
+
+``` { .text .output title="output" }
+✓ metrics/sources/journeys: 120 samples accepted
+```
+
 # notifications
 
 Source: https://docs.getnereus.dev/reference/reefs/notifications.md
@@ -12693,9 +12813,32 @@ The 48 h and 12 h alerts are a `note`, the 4 h one an `ask`, and its resolution 
 
 Alertmanager's config sits in the pinned spec of the VMAlertmanager, never in a Secret.
 
+## Samples from outside the cluster
+
+A script, a pipeline or an agent sends its own metrics with `nereus metrics send`, as a declared source ([#3758](https://github.com/getnereus/nereus/issues/3758), [ADR 0025](https://docs.getnereus.dev/adr/0025-metrics-intake/)). The commands are in [The metrics Reef](https://docs.getnereus.dev/reference/reefs/metrics/).
+
+- **The source:** a `MetricSource` has an owner, an Organization or a Project, and a prefix. Every metric it sends starts with the prefix, and no two sources' prefixes overlap.
+- **The right:** `create` on `metrics/samples` at the source's owner, apart from the rights on the source.
+- **The path:** `POST /v1/metrics/sources/<name>` on the Nereus API, as `application/vnd.nereus.metrics.v1+jsonl`, one sample per line. The API checks each sample and hands the good ones to the Nereid, which writes them to the VMSingle.
+- **The credential:** the API calls the Nereid with a ServiceAccount token for the audience `nereus-metrics` alone, which the Nereid checks with a TokenReview.
+- **The stamped labels:** `source`, and `owner` as `project/<id>`. A sample that brings either, or `job`, `instance`, `namespace`, `nereid` or a label under `getnereus.dev/`, is refused.
+- **The time:** no older than 7 days and at most 5 minutes ahead. The same series and time sent twice is one sample, so a retry is safe.
+
+| Limit | Value |
+|---|---|
+| Request | 1 MiB, 1000 samples |
+| Line | 64 KiB |
+| Requests of a source | 60 per minute |
+| Series of a source | 1000 over the 14 days kept |
+| Labels of a sample | 20 |
+
+A refused sample is named by its line, with the reason, and the others are kept. The audit records who sent, the source and the counts, never a sample.
+
 ## Who reaches it
 
-The query API has no credentials yet. A NetworkPolicy, applied by `nereus nereid apply`, lets only the VMAgent, vmalert and the Nereus API reach port 8428.
+The query API has no credentials yet. A NetworkPolicy, applied by `nereus nereid apply`, lets only the VMAgent, vmalert, the Nereus API and the Nereid itself reach port 8428.
+
+Another lets only the Nereus API and the VMAgent reach the Nereid's own port, where the API hands over the samples of the next section.
 
 Three more policies let only vmalert reach Alertmanager and nothing reach vmalert or the VMAgent. A port-forward is not subject to them.
 
@@ -12703,7 +12846,7 @@ Deleting series takes a random key nobody is given (`-deleteAuthKey`, from the S
 
 ## The proof
 
-`make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics/), expecting one series per Nereid.
+`make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics/), expecting one series per Nereid. It also sends a sample with `nereus metrics send` and reads it back with a query.
 
 # What is built
 

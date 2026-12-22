@@ -176,7 +176,7 @@ nereus config set check_interval 24h
 | `-i` | `--image`, `--installation`, `--interval`, `--whoami` |
 | `-j` | `--project` |
 | `-k` | `--key`, `--kind`, `--kinds`, `--vkey` |
-| `-l` | `--deletion-policy`, `--local` |
+| `-l` | `--deletion-policy`, `--label`, `--local` |
 | `-L` | `--audit-log`, `--object-lock` |
 | `-m` | `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |
 | `-M` | `--mandate` |
@@ -184,7 +184,7 @@ nereus config set check_interval 24h
 | `-N` | `--display-name`, `--installation-name`, `--nameservers-from`, `--no-wake` |
 | `-O` | `--off`, `--once`, `--orange`, `--org`, `--organization`, `--outside-reach` |
 | `-p` | `--as-person`, `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--product`, `--profile`, `--purge-unused` |
-| `-P` | `--ingress-port`, `--path`, `--publish` |
+| `-P` | `--ingress-port`, `--path`, `--prefix`, `--publish` |
 | `-q` | `--questions`, `--queue` |
 | `-r` | `--reason`, `--red`, `--reef`, `--refresh`, `--region`, `--remove`, `--replace`, `--repository`, `--role`, `--role-admin`, `--room`, `--rule`, `--runs` |
 | `-R` | `--re`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore`, `--retention` |
@@ -194,7 +194,7 @@ nereus config set check_interval 24h
 | `-T` | `--talk`, `--target`, `--to`, `--type` |
 | `-u` | `--public-url`, `--url`, `--used`, `--user` |
 | `-U` | `--unpublish` |
-| `-v` | `--show-requests`, `--values-file`, `--vault`, `--venue`, `--verbs`, `--version` |
+| `-v` | `--show-requests`, `--value`, `--values-file`, `--vault`, `--venue`, `--verbs`, `--version` |
 | `-V` | `--versioning` |
 | `-w` | `--owner`, `--wait`, `--waiting`, `--watch`, `--worked`, `--workload` |
 | `-W` | `--without` |

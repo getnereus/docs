@@ -111,9 +111,32 @@ The 48 h and 12 h alerts are a `note`, the 4 h one an `ask`, and its resolution 
 
 Alertmanager's config sits in the pinned spec of the VMAlertmanager, never in a Secret.
 
+## Samples from outside the cluster
+
+A script, a pipeline or an agent sends its own metrics with `nereus metrics send`, as a declared source ([#3758](https://github.com/getnereus/nereus/issues/3758), [ADR 0025](../adr/0025-metrics-intake.md)). The commands are in [The metrics Reef](reefs/metrics.md).
+
+- **The source:** a `MetricSource` has an owner, an Organization or a Project, and a prefix. Every metric it sends starts with the prefix, and no two sources' prefixes overlap.
+- **The right:** `create` on `metrics/samples` at the source's owner, apart from the rights on the source.
+- **The path:** `POST /v1/metrics/sources/<name>` on the Nereus API, as `application/vnd.nereus.metrics.v1+jsonl`, one sample per line. The API checks each sample and hands the good ones to the Nereid, which writes them to the VMSingle.
+- **The credential:** the API calls the Nereid with a ServiceAccount token for the audience `nereus-metrics` alone, which the Nereid checks with a TokenReview.
+- **The stamped labels:** `source`, and `owner` as `project/<id>`. A sample that brings either, or `job`, `instance`, `namespace`, `nereid` or a label under `getnereus.dev/`, is refused.
+- **The time:** no older than 7 days and at most 5 minutes ahead. The same series and time sent twice is one sample, so a retry is safe.
+
+| Limit | Value |
+|---|---|
+| Request | 1 MiB, 1000 samples |
+| Line | 64 KiB |
+| Requests of a source | 60 per minute |
+| Series of a source | 1000 over the 14 days kept |
+| Labels of a sample | 20 |
+
+A refused sample is named by its line, with the reason, and the others are kept. The audit records who sent, the source and the counts, never a sample.
+
 ## Who reaches it
 
-The query API has no credentials yet. A NetworkPolicy, applied by `nereus nereid apply`, lets only the VMAgent, vmalert and the Nereus API reach port 8428.
+The query API has no credentials yet. A NetworkPolicy, applied by `nereus nereid apply`, lets only the VMAgent, vmalert, the Nereus API and the Nereid itself reach port 8428.
+
+Another lets only the Nereus API and the VMAgent reach the Nereid's own port, where the API hands over the samples of the next section.
 
 Three more policies let only vmalert reach Alertmanager and nothing reach vmalert or the VMAgent. A port-forward is not subject to them.
 
@@ -121,4 +144,4 @@ Deleting series takes a random key nobody is given (`-deleteAuthKey`, from the S
 
 ## The proof
 
-`make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](../guides/reefs/metrics.md), expecting one series per Nereid.
+`make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](../guides/reefs/metrics.md), expecting one series per Nereid. It also sends a sample with `nereus metrics send` and reads it back with a query.

@@ -3153,6 +3153,8 @@
       
         
       
+        
+      
     
     
     
@@ -3596,6 +3598,41 @@
     
   
     messaging
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    metrics
   
 
     
@@ -8217,6 +8254,10 @@
 <tr>
 <td>OpenBao's unseal key in the Kubernetes Secret <code>openbao-seal</code>, read by its static seal (#797, <a href="https://github.com/getnereus/nereus/tree/main/controllers/openbao">controllers/openbao</a>)</td>
 <td>Auto-unseal by a cloud KMS, the key outside the cluster</td>
+</tr>
+<tr>
+<td>A metrics source's 60 requests a minute are counted in the Nereus API's memory, which runs one replica (<a href="https://github.com/getnereus/nereus/issues/3758">#3758</a>)</td>
+<td>A count the replicas share, before the API runs more than one</td>
 </tr>
 <tr>
 <td>The Reefs with no kinds by design, pinned in the CLI (<code>contracts.REEFS_WITHOUT_KINDS</code>, <a href="https://github.com/getnereus/nereus/issues/794">#794</a>)</td>
