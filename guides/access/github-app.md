@@ -4,6 +4,7 @@ Connect a GitHub App as a Mandate of the authentication Reef's Nereid `github`: 
 
 ## Before you start
 
+- Logged in with `nereus login`, in the group `nereus-admins`: `nereus authentication token` goes through the Nereus API, never a kubeconfig.
 - A cluster with the secrets Reef and its vault `default`, from [Keep a secret](../reefs/secrets.md).
 - An App you already have: its id, and its private key (a `.pem` file). With no App yet, [`nereus authentication app-register`](../../specs/cli/reefs/authentication.html#app-register) creates one in the browser, and only the Nereid ever holds its key; skip to step 4.
 - [Reef, Nereid and Mandate](../../concepts/model.md): the App is a Mandate, its id and key its params.
