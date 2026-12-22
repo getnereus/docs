@@ -4596,6 +4596,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#usage-readings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage readings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8368,6 +8379,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#usage-readings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage readings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8457,7 +8479,7 @@
 <p>The admission policy pins the VMAgent at the interval read at <code>nereus nereid apply</code>: after changing the param, apply the Nereid again.</p>
 <h2 id="what-it-scrapes">What it scrapes<a class="headerlink" href="#what-it-scrapes" title="Permanent link">&para;</a></h2>
 <p>The VMPodScrape <code>nereids</code> selects every pod labelled <code>core.getnereus.dev/metrics: "true"</code> in <code>nereus-system</code>, on its port <code>http</code> and path <code>/metrics</code>. Each Nereid built on nereid-sdk carries that label (<a href="https://github.com/getnereus/nereus/issues/741">#741</a>), so no Nereid is ever named.</p>
-<p>A pod also labelled <code>core.getnereus.dev/metrics-port</code> is scraped on its port <code>metrics</code> instead, since its command port lets in only the Nereus API: apseudes, doris and leagore (<a href="https://github.com/getnereus/nereus/issues/2444">#2444</a>).</p>
+<p>A pod also labelled <code>core.getnereus.dev/metrics-port</code> is scraped on its port <code>metrics</code> instead, since its command port lets in only the Nereus API: apseudes, doris and leagore (<a href="https://github.com/getnereus/nereus/issues/2444">#2444</a>), or since its metrics are private: reference-usage (<a href="https://github.com/getnereus/nereus/issues/3757">#3757</a>).</p>
 <p>The label <code>nereid</code> of each series comes from the pod's <code>app.kubernetes.io/name</code>, never from what the pod serves, so no pod can pose as a Nereid.</p>
 <p>The VMNodeScrape <code>kubelet-cadvisor</code> reads each node's kubelet at <code>/metrics/cadvisor</code>: CPU and memory per container. A target that fails shows as down, and nothing else stops.</p>
 <p>The VMServiceScrape <code>kubernetes-apiserver</code> reads the Kubernetes API server's <code>/metrics</code> through the Service <code>kubernetes</code> in <code>default</code> (<a href="https://github.com/getnereus/nereus/issues/2417">#2417</a>) and keeps only <code>apiserver_resource_objects</code> (Kubernetes 1.34 on) and <code>apiserver_storage_objects</code> (before it).</p>
@@ -8479,6 +8501,43 @@
 <p>It writes one VerticalPodAutoscaler per Nereid Deployment, <code>updateMode: "Off"</code>: a CPU and a memory request are recommended, never applied. The recommender has a Role in <code>nereus-system</code> and no ClusterRole.</p>
 <p>The recommender keeps the history in the VPA's checkpoints in <code>nereus-system</code>: a recommendation takes about 24 h after it starts and survives its restarts.</p>
 <p>Its series keep their own <code>namespace</code> and <code>pod</code> (<code>honorLabels: true</code>): those of the pods they describe.</p>
+<h2 id="usage-readings">Usage readings<a class="headerlink" href="#usage-readings" title="Permanent link">&para;</a></h2>
+<p>Each usage window's reading is two series, published by <code>reference-usage</code> (<a href="https://github.com/getnereus/nereus/issues/3757">#3757</a>):</p>
+<div class="language-text highlight"><pre><span></span><code>$ kubectl exec deployment/reference-usage --namespace nereus-system -- python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9090/metrics').read().decode())" | grep '^nereus_usage'
+nereus_usage_window_used_ratio{account="5be07c1a",user="850f4383",window="weekly"} 0.34
+nereus_usage_window_reset_timestamp_seconds{account="5be07c1a",user="850f4383",window="weekly"} 1.798344e+09
+</code></pre></div>
+<p>Only the VMAgent reaches that port: the NetworkPolicy <code>reference-usage</code> lets in the Nereus API on port 8080, the portal on the screen's port 8086 and the VMAgent on 9090. A cluster admin reads it as above.</p>
+<p>Whoever queries the metrics Reef's VMSingle sees every person's series, under their random ids.</p>
+<p>The history of the last 14 days, as a query:</p>
+<div class="language-text highlight"><pre><span></span><code>nereus_usage_window_used_ratio{window="weekly"}
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>window</code></td>
+<td><code>weekly</code>, the only name published</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>a random id, the same on each window of a person, kept in <code>status.seriesUser</code>: a name or an e-mail never leads to it</td>
+</tr>
+<tr>
+<td><code>account</code></td>
+<td>a random id of the person's account, kept in <code>status.seriesAccount</code>, never made from the account's key; <code>none</code> for a reading with no account</td>
+</tr>
+</tbody>
+</table>
+<p>A person has at most 5 accounts published, the ones read last.</p>
+<p>A window that is deleted, reset since its reading, of no person or with an account that is no key has no series from the next pass (5s).</p>
+<p>A deleted window's samples already collected stay in the VMSingle for up to 14 days, under the old ids.</p>
+<p>A person who deletes every window of theirs gets new <code>user</code> and <code>account</code> ids with the next report.</p>
 <h2 id="the-contract">The contract<a class="headerlink" href="#the-contract" title="Permanent link">&para;</a></h2>
 <p>The Mandate <code>victoriametrics</code> publishes <code>status.query.url</code>, the in-cluster address of the query API, <code>status.query.scrapeInterval</code> (<code>30s</code>), <code>status.query.queueRateWindow</code> (<code>6h</code>, <a href="https://github.com/getnereus/nereus/issues/2620">#2620</a>) and its Ready condition, which <code>nereus mandate get victoriametrics</code> shows.</p>
 <p>It names no backend: another Nereid of the metrics Reef would publish the same fields.</p>

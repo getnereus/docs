@@ -4260,6 +4260,7 @@ Sun 15/11  ~111%  100%      +11  +8%      ~+17%  plan
 
 ## Next
 
+- [The readings as series](https://docs.getnereus.dev/reference/metrics-reef/#usage-readings), with their history.
 - [The usage Reef's commands](https://docs.getnereus.dev/reference/reefs/usage/), with `apply`, `list` and `delete`.
 
 # Run the CLI from a checkout
@@ -12916,7 +12917,7 @@ The admission policy pins the VMAgent at the interval read at `nereus nereid app
 
 The VMPodScrape `nereids` selects every pod labelled `core.getnereus.dev/metrics: "true"` in `nereus-system`, on its port `http` and path `/metrics`. Each Nereid built on nereid-sdk carries that label ([#741](https://github.com/getnereus/nereus/issues/741)), so no Nereid is ever named.
 
-A pod also labelled `core.getnereus.dev/metrics-port` is scraped on its port `metrics` instead, since its command port lets in only the Nereus API: apseudes, doris and leagore ([#2444](https://github.com/getnereus/nereus/issues/2444)).
+A pod also labelled `core.getnereus.dev/metrics-port` is scraped on its port `metrics` instead, since its command port lets in only the Nereus API: apseudes, doris and leagore ([#2444](https://github.com/getnereus/nereus/issues/2444)), or since its metrics are private: reference-usage ([#3757](https://github.com/getnereus/nereus/issues/3757)).
 
 The label `nereid` of each series comes from the pod's `app.kubernetes.io/name`, never from what the pod serves, so no pod can pose as a Nereid.
 
@@ -12959,6 +12960,40 @@ It writes one VerticalPodAutoscaler per Nereid Deployment, `updateMode: "Off"`: 
 The recommender keeps the history in the VPA's checkpoints in `nereus-system`: a recommendation takes about 24 h after it starts and survives its restarts.
 
 Its series keep their own `namespace` and `pod` (`honorLabels: true`): those of the pods they describe.
+
+## Usage readings
+
+Each usage window's reading is two series, published by `reference-usage` ([#3757](https://github.com/getnereus/nereus/issues/3757)):
+
+```text
+$ kubectl exec deployment/reference-usage --namespace nereus-system -- python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9090/metrics').read().decode())" | grep '^nereus_usage'
+nereus_usage_window_used_ratio{account="5be07c1a",user="850f4383",window="weekly"} 0.34
+nereus_usage_window_reset_timestamp_seconds{account="5be07c1a",user="850f4383",window="weekly"} 1.798344e+09
+```
+
+Only the VMAgent reaches that port: the NetworkPolicy `reference-usage` lets in the Nereus API on port 8080, the portal on the screen's port 8086 and the VMAgent on 9090. A cluster admin reads it as above.
+
+Whoever queries the metrics Reef's VMSingle sees every person's series, under their random ids.
+
+The history of the last 14 days, as a query:
+
+```text
+nereus_usage_window_used_ratio{window="weekly"}
+```
+
+| Label | What it holds |
+|---|---|
+| `window` | `weekly`, the only name published |
+| `user` | a random id, the same on each window of a person, kept in `status.seriesUser`: a name or an e-mail never leads to it |
+| `account` | a random id of the person's account, kept in `status.seriesAccount`, never made from the account's key; `none` for a reading with no account |
+
+A person has at most 5 accounts published, the ones read last.
+
+A window that is deleted, reset since its reading, of no person or with an account that is no key has no series from the next pass (5s).
+
+A deleted window's samples already collected stay in the VMSingle for up to 14 days, under the old ids.
+
+A person who deletes every window of theirs gets new `user` and `account` ids with the next report.
 
 ## The contract
 

@@ -140,4 +140,5 @@ Sun 15/11  ~111%  100%      +11  +8%      ~+17%  plan
 
 ## Next
 
+- [The readings as series](../../reference/metrics-reef.md#usage-readings), with their history.
 - [The usage Reef's commands](../../reference/reefs/usage.md), with `apply`, `list` and `delete`.
