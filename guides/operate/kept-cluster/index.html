@@ -8516,7 +8516,7 @@
 <span class="w">  </span>--param<span class="w"> </span><span class="nv">googleAdmins</span><span class="o">=</span>owner@example.com<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--param<span class="w"> </span><span class="nv">googleTeam</span><span class="o">=</span>teammate@example.com
 </code></pre></div>
-<p><code>googleTeam</code> is Triton's team; each person then runs <code>nereus login https://api.getnereus.dev</code>.</p>
+<p><code>googleTeam</code> is Triton's team; each person runs <code>nereus login https://api.getnereus.dev</code>. <a href="https://github.com/getnereus/nereus/tree/main/controllers/keycloak#microsoft">Microsoft</a>.</p>
 <h3 id="6-set-the-portals-address-and-bring-up-triton">6. Set the portal's address and bring up Triton<a class="headerlink" href="#6-set-the-portals-address-and-bring-up-triton" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/core.html#mandate-apply"><code>nereus mandate apply</code></a> <code>nereus-portal</code> with <code>--param publicUrl=https://portal.getnereus.dev</code>.</p>
 <p>Then the Mandate <code>messaging-nats</code> is the messaging Reef's default with no match (<code>--default</code>, no <code>--match</code>), so it holds the Rooms' Topics, which name no engine (ADR 0030).</p>

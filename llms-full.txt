@@ -1112,7 +1112,7 @@ nereus mandate apply keycloak \
   --param googleTeam=teammate@example.com
 ```
 
-`googleTeam` is Triton's team; each person then runs `nereus login https://api.getnereus.dev`.
+`googleTeam` is Triton's team; each person runs `nereus login https://api.getnereus.dev`. [Microsoft](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#microsoft).
 
 ### 6. Set the portal's address and bring up Triton
 
