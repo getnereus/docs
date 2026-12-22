@@ -38,7 +38,7 @@ ODCS's schema does not require an owner: the PoC's contract with no `team` passe
 
 ```console
 $ nereus data product apply --from-file nereus-checks.odcs.yaml
-✓ data/products/nereus-checks created (owner team/platform, classification internal, table check_runs)
+✓ data/products/nereus-checks created (owner team/platform, classification internal, tables check_runs, check_steps)
 
 $ nereus data product apply --from-file no-owner.odcs.yaml
 ✗ data/products/no-owner refused: the contract has no owner. Add team: {name: <team>}, the Team that owns the data (see 'nereus teams list')
@@ -68,6 +68,13 @@ A granted `Access` becomes a credential the store itself expires: on PostgreSQL 
 How long the access lasts is the request's `--expires` (`spec.expires`): people get a temporary access by default, the data Mandate's `accessExpires` (8h), and a routine that always runs may ask for a permanent one with `--expires never`, a role with no `VALID UNTIL`; the held line says `permanent access` before anyone decides. Recertifying permanent grants is a later issue (amended with #3597, 2026-12-21).
 
 The PoC showed that `VALID UNTIL` refuses new logins after the expiry **but leaves an open session running**. So the Nereid, on the expiry and on `delete`, terminates the role's sessions (`pg_terminate_backend`) before it drops the role, and the revocation is immediate.
+
+How it works (amended with #3688, 2026-12-22):
+
+- **The Nereid of the product's tables makes the credential** (`panope`), since it owns the store; the `data` Nereid answers the `Access` and each writes its own part of the status (ADR 0005, one writer per field).
+- **One Secret per `Access`**, `<access>-access`, in the Service Binding layout. The API and the CLI name it and never read it.
+- **A role is ended, never kept for later:** each pass ends every role whose `Access` does not stand now, so a missed event leaves nothing open. An `Access` made again gets another role and password, and so does a credential that lost its Secret or its role: that is its rotation in this first cut.
+- **All of a product's tables in one Database**, or no credential: one Secret opens one Database.
 
 ### 5. The lake: PostgreSQL first, Iceberg behind Polaris second
 
@@ -148,7 +155,7 @@ $ SELECT count(*) FROM check_runs;
 - The write-once store of #2566 becomes a `Bucket` served by `versity`.
 - Every Nereid of these Reefs follows ADR 0042: contract tests against its reference Nereid, the real tool only in a real-tools test on a throwaway cluster.
 - The metrics intake (ADR 0025) and the data intake share one pattern.
-- A consumer's credential is a password; its rotation and where the consumer keeps it is the `data` Nereid's to settle.
+- A consumer's credential is a password; where it is kept and how it is made again is settled in section 4 (#3688).
 
 ## Open questions
 
@@ -166,4 +173,4 @@ $ SELECT count(*) FROM check_runs;
 - DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.
 - MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.
 
-*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract; the `Access` held by a Gate by configuration only, and permanent access with `--expires never`), and with #3686 (the `Table` made by its own command, the records' right, the API's call to its Nereid).*
+*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract; the `Access` held by a Gate by configuration only, and permanent access with `--expires never`), and with #3686 (the `Table` made by its own command, the records' right, the API's call to its Nereid); on 2026-12-22 with #3688 (who makes an `Access`'s credential, its Secret and its end).*

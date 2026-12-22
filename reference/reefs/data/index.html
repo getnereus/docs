@@ -8541,7 +8541,7 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-file<span class="w"> </span>nereus-checks.odcs.yaml
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ data/products/nereus-checks created (owner team/platform, classification internal, table check_runs)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ data/products/nereus-checks created (owner team/platform, classification internal, tables check_runs, check_steps)
 
 Next steps:
 
@@ -8572,9 +8572,10 @@ Next steps:
 <h3 id="get">get<a class="headerlink" href="#get" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>get<span class="w"> </span>nereus-checks
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES      NEREID          STATUS
-nereus-checks  team/platform  1.0.0    internal        check_runs  reference-data  Ready
-table check_runs: run_id (string, internal, primary key), suite (string, internal), started (timestamp, internal), duration_seconds (number, internal), status (string, internal)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
+nereus-checks  team/platform  1.0.0    internal        check_runs,check_steps  reference-data  Ready
+table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal)
+table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
 </code></pre></div>
 <h3 id="delete">delete<a class="headerlink" href="#delete" title="Permanent link">&para;</a></h3>
@@ -8595,6 +8596,7 @@ Nothing changed (--dry-run).
 </code></pre></div>
 <p>Before the product has a table.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>send<span class="w"> </span>nereus-checks<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--table<span class="w"> </span>check_runs<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-file<span class="w"> </span>runs.jsonl
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ table check_runs of product nereus-checks has nowhere to live yet. Make it:

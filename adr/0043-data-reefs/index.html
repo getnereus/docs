@@ -8564,7 +8564,7 @@
 <p><strong>The contract carries no physical detail of the real resource:</strong> no server, host, port, database or environment. The team declares only the data's shape; where it lives is resolved per environment by Mandates (ADR 0017, #3598). A contract with a <code>servers</code> block is refused.</p>
 <p>ODCS's schema does not require an owner: the PoC's contract with no <code>team</code> passed it. So <strong>the hard gate is Nereus's own:</strong> a product with no owner (<code>team.name</code>, which must name one Team of the teams Reef), no schema, an object with no properties or a column with no classification is refused, after the JSON Schema. The <code>Product</code> kind holds the same gate at admission.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>nereus-checks.odcs.yaml
-<span class="go">✓ data/products/nereus-checks created (owner team/platform, classification internal, table check_runs)</span>
+<span class="go">✓ data/products/nereus-checks created (owner team/platform, classification internal, tables check_runs, check_steps)</span>
 
 <span class="gp">$ </span>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>no-owner.odcs.yaml
 <span class="go">✗ data/products/no-owner refused: the contract has no owner. Add team: {name: &lt;team&gt;}, the Team that owns the data (see 'nereus teams list')</span>
@@ -8585,6 +8585,13 @@
 <p>A granted <code>Access</code> becomes a credential the store itself expires: on PostgreSQL a login role with <code>VALID UNTIL</code> and <code>SELECT</code> on the product's tables; later a Polaris catalog role with vended credentials. An <code>Approval</code>'s expiry stays the request's deadline, not the access's.</p>
 <p>How long the access lasts is the request's <code>--expires</code> (<code>spec.expires</code>): people get a temporary access by default, the data Mandate's <code>accessExpires</code> (8h), and a routine that always runs may ask for a permanent one with <code>--expires never</code>, a role with no <code>VALID UNTIL</code>; the held line says <code>permanent access</code> before anyone decides. Recertifying permanent grants is a later issue (amended with #3597, 2026-12-21).</p>
 <p>The PoC showed that <code>VALID UNTIL</code> refuses new logins after the expiry <strong>but leaves an open session running</strong>. So the Nereid, on the expiry and on <code>delete</code>, terminates the role's sessions (<code>pg_terminate_backend</code>) before it drops the role, and the revocation is immediate.</p>
+<p>How it works (amended with #3688, 2026-12-22):</p>
+<ul>
+<li><strong>The Nereid of the product's tables makes the credential</strong> (<code>panope</code>), since it owns the store; the <code>data</code> Nereid answers the <code>Access</code> and each writes its own part of the status (ADR 0005, one writer per field).</li>
+<li><strong>One Secret per <code>Access</code></strong>, <code>&lt;access&gt;-access</code>, in the Service Binding layout. The API and the CLI name it and never read it.</li>
+<li><strong>A role is ended, never kept for later:</strong> each pass ends every role whose <code>Access</code> does not stand now, so a missed event leaves nothing open. An <code>Access</code> made again gets another role and password, and so does a credential that lost its Secret or its role: that is its rotation in this first cut.</li>
+<li><strong>All of a product's tables in one Database</strong>, or no credential: one Secret opens one Database.</li>
+</ul>
 <h3 id="5-the-lake-postgresql-first-iceberg-behind-polaris-second">5. The lake: PostgreSQL first, Iceberg behind Polaris second<a class="headerlink" href="#5-the-lake-postgresql-first-iceberg-behind-polaris-second" title="Permanent link">&para;</a></h3>
 <p>The first <code>Table</code> engine is <code>postgres</code>, in a <code>Database</code> of the <code>cloudnative-pg</code> Nereid. Apache Iceberg behind the Iceberg REST Catalog of Apache Polaris, with its data in a SeaweedFS <code>Bucket</code>, is the second engine, and <code>check_runs</code> migrates to it. The object store is SeaweedFS (Apache-2.0): MinIO's repository was archived on 2026-04-25.</p>
 <h3 id="6-records-through-the-api-checks-off-the-data-path">6. Records through the API, checks off the data path<a class="headerlink" href="#6-records-through-the-api-checks-off-the-data-path" title="Permanent link">&para;</a></h3>
@@ -8650,7 +8657,7 @@
 <li>The write-once store of #2566 becomes a <code>Bucket</code> served by <code>versity</code>.</li>
 <li>Every Nereid of these Reefs follows ADR 0042: contract tests against its reference Nereid, the real tool only in a real-tools test on a throwaway cluster.</li>
 <li>The metrics intake (ADR 0025) and the data intake share one pattern.</li>
-<li>A consumer's credential is a password; its rotation and where the consumer keeps it is the <code>data</code> Nereid's to settle.</li>
+<li>A consumer's credential is a password; where it is kept and how it is made again is settled in section 4 (#3688).</li>
 </ul>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8668,7 +8675,7 @@
 <li>DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.</li>
 <li>MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.</li>
 </ul>
-<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract; the <code>Access</code> held by a Gate by configuration only, and permanent access with <code>--expires never</code>), and with #3686 (the <code>Table</code> made by its own command, the records' right, the API's call to its Nereid).</em></p>
+<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract; the <code>Access</code> held by a Gate by configuration only, and permanent access with <code>--expires never</code>), and with #3686 (the <code>Table</code> made by its own command, the records' right, the API's call to its Nereid); on 2026-12-22 with #3688 (who makes an <code>Access</code>'s credential, its Secret and its end).</em></p>
 
 
 

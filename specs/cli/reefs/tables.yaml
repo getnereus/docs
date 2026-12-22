@@ -73,7 +73,7 @@ slides:
           output: |-
             ✓ core/nereids/panope created, Ready: see 'nereus tables --help'
               core/mandates/panope created (reef: tables, nereid: panope, default)
-              networkpolicies/panope applied (only core and vmagent-nereus reach panope)
+              networkpolicies/panope applied (only core and vmagent-nereus reach panope); validatingadmissionpolicies/controller-panope-secrets, -accesses and -access-status applied (of Secrets it writes only an Access's, and on an Access only its own finalizer and note)
 
             Next steps:
 
@@ -189,7 +189,7 @@ slides:
           output: |-
             NAME        ENGINE    WHERE            PRODUCT        STATUS
             check-runs  postgres  database/checks  nereus-checks  Ready
-            table check_runs (contract nereus-checks 1.0.0): run_id (string, internal, primary key), suite (string, internal), started (timestamp, internal), duration_seconds (number, internal), status (string, internal)
+            table check_runs (contract nereus-checks 1.0.0): run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal)
     notes: |-
       **WHERE is the Mandate's database, as the Nereid wrote it in the status.** Records go in with [`nereus data send`](data.html#send).
     pt:

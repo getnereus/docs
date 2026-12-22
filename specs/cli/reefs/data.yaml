@@ -102,7 +102,7 @@ slides:
           run: "nereus data product apply"
           options: ["--from-file nereus-checks.odcs.yaml"]
           output: |-
-            ✓ data/products/nereus-checks created (owner team/platform, classification internal, table check_runs)
+            ✓ data/products/nereus-checks created (owner team/platform, classification internal, tables check_runs, check_steps)
 
             Next steps:
 
@@ -148,14 +148,15 @@ slides:
       steps:
         - run: "nereus data product get nereus-checks"
           output: |-
-            PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES      NEREID          STATUS
-            nereus-checks  team/platform  1.0.0    internal        check_runs  reference-data  Ready
-            table check_runs: run_id (string, internal, primary key), suite (string, internal), started (timestamp, internal), duration_seconds (number, internal), status (string, internal)
+            PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
+            nereus-checks  team/platform  1.0.0    internal        check_runs,check_steps  reference-data  Ready
+            table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal)
+            table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
             sla: retention 90 d, freshness 1 d
         - run: "nereus data list"
           output: |-
-            PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES      NEREID          STATUS
-            nereus-checks  team/platform  1.0.0    internal        check_runs  reference-data  Ready
+            PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
+            nereus-checks  team/platform  1.0.0    internal        check_runs,check_steps  reference-data  Ready
     notes: |-
       **Every read goes through the Nereus API, checked where the owning Team sits in the tenancy tree** (ADR 0015, ADR 0018). `--output yaml` prints the Product, the contract's typed projection.
     pt:
@@ -211,19 +212,19 @@ slides:
         - comment: "Before the product has a table"
           run: "nereus data send nereus-checks"
           reference: true
-          options: ["--from-file runs.jsonl"]
+          options: ["--table check_runs", "--from-file runs.jsonl"]
           output: |-
             ✗ table check_runs of product nereus-checks has nowhere to live yet. Make it:
               nereus tables table create check-runs --product nereus-checks --table check_runs
               Nothing was kept.
     notes: |-
-      **Sending is its own right**, `create` on `data/records` at the node of the Product's owner Team, for a person or a machine: `nereus can-i create data/records --project core`. The API checks each record against the contract (ADR 0025's versioned JSON Lines) and hands the good ones to the Nereid of the [Table](tables.html)'s Mandate. A refusal carries the line, the column and the reason, never a value. A larger file goes in several requests, its line numbers kept; `--from-file -` reads a pipe. `--dry-run` only checks.
+      **Sending is its own right**, `create` on `data/records` at the node of the Product's owner Team, for a person or a machine: `nereus can-i create data/records --project core`. The API checks each record against the contract (ADR 0025's versioned JSON Lines) and hands the good ones to the Nereid of the [Table](tables.html)'s Mandate. A refusal carries the line, the column and the reason, never a value. A larger file goes in several requests, its line numbers kept; `--from-file -` reads a pipe. `--dry-run` only checks. A product with one table needs no `--table`. Nereus's own checks send their runs this way (#3689, `scripts/checks/checks record`, off unless a person names the product).
     pt:
       topic: "data send"
       message: "O send confere cada registro, e diz a linha do que recusa"
       accent: "a linha"
       notes: |-
-        **Enviar é um direito próprio**, `create` em `data/records` no nó do Team dono do Product, para uma pessoa ou uma máquina: `nereus can-i create data/records --project core`. A API confere cada registro com o contrato (o JSON Lines versionado do ADR 0025) e entrega os bons à Nereid do Mandate da [Table](tables.html). Uma recusa traz a linha, a coluna e o motivo, nunca um valor. Um arquivo maior vai em vários pedidos, com os seus números de linha; o `--from-file -` lê de um pipe. O `--dry-run` só confere.
+        **Enviar é um direito próprio**, `create` em `data/records` no nó do Team dono do Product, para uma pessoa ou uma máquina: `nereus can-i create data/records --project core`. A API confere cada registro com o contrato (o JSON Lines versionado do ADR 0025) e entrega os bons à Nereid do Mandate da [Table](tables.html). Uma recusa traz a linha, a coluna e o motivo, nunca um valor. Um arquivo maior vai em vários pedidos, com os seus números de linha; o `--from-file -` lê de um pipe. O `--dry-run` só confere. Um produto com uma só tabela dispensa o `--table`. Os checks do próprio Nereus enviam as suas execuções assim (#3689, `scripts/checks/checks record`, desligado até uma pessoa nomear o produto).
 
   - name: access-create
     act: access
@@ -296,14 +297,15 @@ slides:
             reason: test live view, #3448
             granted at: 2026-12-21T18:00:00Z
             expires at: 2026-12-22T02:00:00Z
+            secret: nereus-system/live-view-checks-access (host, port, dbname, username, password, uri)
     notes: |-
-      **Granted changes only the status:** the reference Nereid makes no credential and no role. The PostgreSQL role with `VALID UNTIL` comes with #3598 (the data reef's first table and intake). The requester is told `approval.approved` through the notifications Reef. Once its time runs out the Access reads `AccessExpired`, never the gate's `Expired` (an Approval no one decided in time); once its Product is gone, made again or owned by another Team, or that Team sits on another node, it reads `Revoked` (`ProductNotFound`, `OwnerChanged`), and stays so.
+      **The credential is in the Secret, never on the screen:** the Nereid of the product's tables makes it (`panope`, #3688 (an Access becomes a read-only PostgreSQL role)): a role that reads the product's tables and nothing else, until the access ends. While there is none, `get` says why, as a product with no Table yet; the reference Nereids make none. The requester is told `approval.approved` through the notifications Reef. Once its time runs out the Access reads `AccessExpired`, never the gate's `Expired` (an Approval no one decided in time); once its Product is gone, made again or owned by another Team, or that Team sits on another node, it reads `Revoked` (`ProductNotFound`, `OwnerChanged`), and stays so.
     pt:
       topic: "approval approve, access get"
       message: "Aprovado, o Access fica Granted"
       accent: "Granted"
       notes: |-
-        **Granted muda só o status:** a Nereid de referência não cria credencial nem role. A role do PostgreSQL com `VALID UNTIL` vem com a #3598 (a primeira tabela e a entrada do Reef data). Quem pediu é avisado com `approval.approved` pelo Reef notifications. Quando o tempo acaba, o Access fica `AccessExpired`, nunca o `Expired` do gate (uma Approval que ninguém decidiu a tempo); quando o Product some, é criado de novo ou passa a outro Team, ou esse Team passa a outro nó, fica `Revoked` (`ProductNotFound`, `OwnerChanged`), e assim fica.
+        **A credencial fica no Secret, nunca na tela:** quem a cria é a Nereid das tabelas do produto (`panope`, #3688 (um Access vira uma role do PostgreSQL só de leitura)): uma role que lê as tabelas do produto e nada mais, até o acesso acabar. Enquanto não há uma, o `get` diz por quê, como um produto ainda sem Table; as Nereids de referência não criam nenhuma. Quem pediu é avisado com `approval.approved` pelo Reef notifications. Quando o tempo acaba, o Access fica `AccessExpired`, nunca o `Expired` do gate (uma Approval que ninguém decidiu a tempo); quando o Product some, é criado de novo ou passa a outro Team, ou esse Team passa a outro nó, fica `Revoked` (`ProductNotFound`, `OwnerChanged`), e assim fica.
 
   - name: access-apply
     act: access
@@ -355,10 +357,14 @@ slides:
 
               nereus data access list
     notes: |-
+      **The delete closes the door at once:** it returns once the consumer's role and Secret are gone and its open sessions ended (`panope`, #3688 (an Access becomes a read-only PostgreSQL role)); an expiry does the same by itself.
+
       **Who may delete:** revoking a Granted Access needs `delete` on `data/accesses` at the producer's node, the Project its owner Team sits on. The person who asked withdraws it with no such right only while its Approval is undecided (ADR 0031). An Access never changes: another access is another request, so it is deleted and asked again.
     pt:
       topic: "access delete"
       message: "O delete revoga o Access, ou o retira enquanto Pending"
       accent: "revoga"
       notes: |-
+        **O delete fecha a porta na hora:** ele volta quando a role e o Secret do consumidor já não existem e as sessões abertas acabaram (`panope`, #3688 (um Access vira uma role do PostgreSQL só de leitura)); uma expiração faz o mesmo sozinha.
+
         **Quem pode apagar:** revogar um Access Granted pede `delete` em `data/accesses` no nó do produtor, o Project onde fica o seu Team dono. Quem pediu o retira sem esse direito só enquanto a Approval não foi decidida (ADR 0031). Um Access nunca muda: outro acesso é outro pedido, então ele é apagado e pedido de novo.

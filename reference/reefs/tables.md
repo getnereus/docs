@@ -42,7 +42,7 @@ nereus nereid apply panope \
 ``` { .text .output title="output" }
 ✓ core/nereids/panope created, Ready: see 'nereus tables --help'
   core/mandates/panope created (reef: tables, nereid: panope, default)
-  networkpolicies/panope applied (only core and vmagent-nereus reach panope)
+  networkpolicies/panope applied (only core and vmagent-nereus reach panope); validatingadmissionpolicies/controller-panope-secrets, -accesses and -access-status applied (of Secrets it writes only an Access's, and on an Access only its own finalizer and note)
 
 Next steps:
 

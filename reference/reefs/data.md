@@ -62,7 +62,7 @@ nereus data product apply \
 ```
 
 ``` { .text .output title="output" }
-✓ data/products/nereus-checks created (owner team/platform, classification internal, table check_runs)
+✓ data/products/nereus-checks created (owner team/platform, classification internal, tables check_runs, check_steps)
 
 Next steps:
 
@@ -113,9 +113,10 @@ nereus data product get nereus-checks
 ```
 
 ``` { .text .output title="output" }
-PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES      NEREID          STATUS
-nereus-checks  team/platform  1.0.0    internal        check_runs  reference-data  Ready
-table check_runs: run_id (string, internal, primary key), suite (string, internal), started (timestamp, internal), duration_seconds (number, internal), status (string, internal)
+PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
+nereus-checks  team/platform  1.0.0    internal        check_runs,check_steps  reference-data  Ready
+table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal)
+table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
 ```
 
@@ -150,6 +151,7 @@ Before the product has a table.
 
 ```bash
 nereus data send nereus-checks \
+  --table check_runs \
   --from-file runs.jsonl
 ```
 

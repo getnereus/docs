@@ -104,6 +104,44 @@ unit         test                         8m58s   10m     1 flaky, 45 real /235 
 contract     catalog-check test-contract  9m40s   10m     3 flaky, 2 real /144    649
 ```
 
+## Send the runs to a data product
+
+`checks record` can also send each run to the data product `nereus-checks` (#3689): the run to its table `check_runs`, its parts to `check_steps`. **It is off** until a person names the product, in one variable of their own shell:
+
+```bash
+export NEREUS_CHECKS_SEND=https://nereus.example.com/v1/data/products/nereus-checks
+```
+
+Without it `record` opens no connection. An agent never sets it: the product may be a production instance's.
+
+**Before turning it on**, once per instance, with the contract of `reefs/data/samples/nereus-checks.odcs.yaml`:
+
+```bash
+nereus data product apply --from-file reefs/data/samples/nereus-checks.odcs.yaml
+nereus tables table create check-runs --product nereus-checks
+nereus tables table create check-steps --product nereus-checks
+nereus authorization role create data-records-sender --rule 'data:records:create' --project core
+nereus authorization binding create checks-sender --role data-records-sender --user <user> --project core
+```
+
+No built-in role gives that right, and `core` stands for the Project of the Team that owns the product. The machine then sends as whoever ran `nereus login` on it, through `nereus data send`, never with a cluster's credential. Name only the instance that login is for: the CLI gives its token to the address in the variable.
+
+**The check never depends on the send:** its result, its two lines and its exit code are the same.
+
+- A send takes at most 10 s, once the check's time is taken, and says at most one line, on stderr, starting with `record:`.
+- What was not confirmed waits for the next `record`, the oldest first, up to 100 runs a send. The local history stays the source, and a run sent twice adds nothing: its `run_id` is the primary key.
+- One send runs at a time on a machine: a `record` that finds another one sending leaves its run to the next, and says so when that one has not ended in 5 min.
+- A check never sees the variable, so the made-up runs of a test go nowhere. A `record` inside another one leaves its run to the outer one.
+- A run a signal stopped is sent too, with the status `stopped`, not `fail`.
+
+The state is in `send/`, beside the histories, one pair of files per product:
+
+- **`<key>.confirmed`** has the ids already sent. Delete it to send every run again, to a product made anew for example.
+- **`<key>.refused`** has the runs the contract does not take, set aside with the column and the reason, and said once. Delete it, after the contract is fixed, to try them again.
+- **`machine`** has this machine's name in the records, made up at the first send (`machine-` and eight random digits), never the host's name. Write another one there, one that names no person.
+
+What is sent is what the history has, with the local paths already out (`public()`), less the command and the text of a failure: `failure` is only the id of the first failed test (`cli/tests/test_a.py::test_one`), empty when the run names none, since a message may hold an address or a person's name. Every column is `internal` in the contract. A run from before #3689 has no `run_id` and is never sent.
+
 ## Ratchets, reference Nereids and fakes
 
 - **A check's exceptions live in a ratchet** (owner, 2026-11-16, [vision](../vision.md)): when a new check finds what exists today, its exceptions go to an allowlist that only shrinks (the check fails on a new line or a higher count, compared with `origin/main`), and the change that fixes one lowers it in the same PR. `make ratchets` (`scripts/checks/ratchets`, #3435) makes that comparison for every `scripts/checks/*-allowlist` at once, with the merge-base of `HEAD` and `origin/main`, so a line `main` removed meanwhile never fails a branch. Three things pass: a list the merge-base does not have, the lines of a counter that its check's `KINDS` does not have there (both seeded with today's breaches), and the line of a file git sees as renamed, up to its old count. With no `origin/main` or no merge-base it fails. Never add an exception to get a change through; fix it or ask the owner. The personal-data check (#1680) is the exception: its ratchet only warns until there is an audit trail (owner, 2026-11-16). Credit: [Ratchets in software development](https://qntm.org/ratchet) (qntm, 2021).
