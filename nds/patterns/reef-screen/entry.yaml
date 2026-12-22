@@ -1,0 +1,62 @@
+# The NDS's pattern of a Reef's screen (#3725): the kinds of one Reef listed, opened, created, edited and deleted, the same
+# for every Reef and with any Nereid (ADR 0022). The owner approved its mockup on 2026-12-22 (reef-screen.html, and the menu
+# in reef-menu.html); this entry is proposed, for the owner's approval on the published /nds/ page.
+# Alpha: no screen of the portal uses it yet. The page draws the pattern with the portal's modules, from a kind declared as
+# data; the module that draws it for every Reef, and the menu's panel, come to the portal with the first screen.
+name: reef-screen
+title: Reef screen
+kind: pattern
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: carol
+  date: 2026-12-22
+mockup: docs/specs/portal-pattern/reef-screen.html
+modules:
+  - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/listrow.js
+  - controllers/nereus-portal/static/listview.js
+  - controllers/nereus-portal/static/refresh.js
+  - controllers/nereus-portal/static/item-header.js
+  - controllers/nereus-portal/static/state.js
+  - controllers/nereus-portal/static/actions.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  One screen per Reef: a tab for each of its kinds with its count, the list of the kind beside the chosen item, and what
+  the API serves to create, edit and delete one. The Reef's contract declares the columns, the fields, the form, the
+  actions and the words as data, and one module draws them, so every Reef looks and answers the same with any Nereid.
+usage:
+  when:
+    - The kinds of a Reef, listed, opened and changed by a person.
+  not-when:
+    - "A screen that is not a list of kinds (Tide): a Web Component its Nereid serves (ADR 0022)."
+    - "A Reef's settings: they are a tab of Settings."
+  states:
+    - "ready: the list beside its item, or one of them at a time on a phone."
+    - "loading: the kit's skeleton on the first read, the line saying Updating."
+    - "empty: the kind has no object yet; one sentence says what an object of it does."
+    - "failed: the first read did not answer; it says nothing was changed, with Retry."
+    - "refused: the API refused the delete of an object in use; its item says so, with what uses it."
+    - "reader: the person may only read, so nothing that writes is drawn."
+    - "nereids: more than one Nereid looks after the kind, so each row names its own and chips filter by it."
+    - "no-screen: the Reef is installed and declares no screen; the same words for every Reef, with its command."
+    - "not-installed: the instance does not have the Reef; the commands that add it."
+  content:
+    - The tabs, one per kind with its count; a Reef with one kind keeps its one tab.
+    - "The list: the refresh line, the filter, the sort, then a row per object with its state and one line of facts."
+    - "The item: its header, a notice with the reason when it is not Ready, Used by, Points at, Fields."
+    - "The menu's place: an area (Ship, Data, Network...) opens a panel with its Reefs and their kinds, a kind under its Reef's icon; on a phone the panel takes the menu's place, with a back arrow. Drawn in docs/specs/portal-pattern/reef-menu.html."
+    - "A Reef that names no area sits in Platform, under Other Reefs."
+  do:
+    - Declare the kind as data, and let the one module draw it.
+    - Leave out an action the API does not serve or can-i denies, and say under Fields why a kind cannot change.
+    - Ask for the object's name before a delete, on every kind.
+    - "Show the first three objects that refuse a delete, each opening its own, and the rest behind Show more."
+    - "Ask for the Mandate in the form only when there is a choice, with the default already chosen."
+  dont:
+    - Add a column, a field or an action for one Nereid; what two need goes into the Reef's contract.
+    - Draw a disabled button for what the person may not do.
+    - Name a Nereid in the list or the form when there is only one.
+    - Leave an installed Reef out of the menu because it has no screen.
+follows: [action-feedback, navigation, phone-sheets, refresh-and-live]
+components: [list-row, item-header, state-chip, command-button, fab, refresh]
