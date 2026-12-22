@@ -143,7 +143,7 @@
 - [Messaging reef](https://docs.getnereus.dev/adr/0019-messaging-reef.md): Status: Proposed (2026-10-26, amended 2026-11-30)
 - [Delivery reef](https://docs.getnereus.dev/adr/0020-delivery-reef.md): Status: Proposed (2026-11-03)
 - [Registry reef](https://docs.getnereus.dev/adr/0021-registry-reef.md): Status: Proposed (2026-11-05)
-- [Reef screens in the portal](https://docs.getnereus.dev/adr/0022-reef-screens-in-the-portal.md): Status: Accepted (2026-11-08)
+- [Reef screens in the portal](https://docs.getnereus.dev/adr/0022-reef-screens-in-the-portal.md): Status: Accepted (2026-11-08, amended 2026-12-22)
 - [External registry push credential](https://docs.getnereus.dev/adr/0023-external-registry-push-credential.md): Status: Proposed
 - [SCM reef](https://docs.getnereus.dev/adr/0024-scm-reef.md): Status: Proposed
 - [Metrics intake](https://docs.getnereus.dev/adr/0025-metrics-intake.md): Status: Accepted (2026-11-14, by the owner; proposed the same day)

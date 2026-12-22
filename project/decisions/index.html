@@ -8274,9 +8274,9 @@
 <td>A <code>registry</code> Reef with <code>Registry</code> and <code>Repository</code> kinds; images are read with one read-only credential per Registry, over TLS, and published through the platform.</td>
 </tr>
 <tr>
-<td><a href="../../adr/0022-reef-screens-in-the-portal/">0022. A Reef adds a screen to the portal as a Web Component its Nereid serves</a></td>
+<td><a href="../../adr/0022-reef-screens-in-the-portal/">0022. A Reef's contract declares its screen and the portal draws it; any other screen is a Web Component its Nereid serves</a></td>
 <td>Accepted</td>
-<td>A Reef adds a screen to the portal as a Web Component its Nereid serves, named in its contract, loaded at runtime.</td>
+<td>The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime.</td>
 </tr>
 <tr>
 <td><a href="../../adr/0023-external-registry-push-credential/">0023. An external registry's push credential is the Repository's secret</a></td>
