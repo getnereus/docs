@@ -1,0 +1,76 @@
+# 0019. Ways to sign in: a person links and unlinks Microsoft or Google on their profile
+
+**Status:** Accepted (2026-12-22), on #3797 (link and unlink Microsoft or Google on the portal's account screen). The mockup is `docs/specs/portal-pattern/sign-ins.html`.
+
+## Intent
+
+A person signed in one way adds the other, sees which accounts sign them in, and takes one away, without meeting a page, an address or a word of the login tool.
+
+## Approaches
+
+- **A. The login theme confirms by itself.** A script sends the tool's confirmation page. Rejected: on an error it can send itself again and loop.
+- **B. The login Nereid links on its own,** with a redirect of its own to the provider. Rejected: it would rebuild what the tool already does and proves.
+- **C. The tool's confirmation page stays, in Nereus's look and words.** Chosen by the owner: texts and CSS only, no template of our own.
+
+## What a person sees
+
+- **The card "Ways to sign in"**, after "You" on the profile: each way with its account's e-mail and "In use" on the one of this session. The only way in has no Unlink.
+- **Link** opens the confirmation page; Continue goes to the provider; the way back is the same screen, with its message.
+- **Unlink** asks first. The session goes on, even when the way in use is the one unlinked.
+- **An account of another Nereus user** stops on the login's error page, "Could not continue", whose button is "Back to Nereus".
+- **A login with nothing to manage** (the local user, a Nereid without these routes) shows no card.
+
+## The routes
+
+The Nereus API, for the signed-in person alone; unlinking is refused through an MCP tool:
+
+```text
+GET    /v1/me/sign-ins             200 {"items": [...]}; 404 NoSignIns
+DELETE /v1/me/sign-ins/{provider}  200 {"name", "result": "deleted"}; 404 NotLinked; 409 LastSignIn
+```
+
+```json
+{"items": [
+  {"provider": "google", "name": "Google", "linked": true, "account": "ana@example.com", "inUse": true},
+  {"provider": "microsoft", "name": "Microsoft", "linked": false, "inUse": false,
+   "link": {"parameters": {"kc_action": "idp_link:microsoft", "kc_idp_hint": "google"},
+            "answer": {"parameter": "kc_action_status", "done": "success", "left": "cancelled"}}}
+]}
+```
+
+The portal adds `link.parameters` to its own sign-in redirect and reads `link.answer` on the way back, so it knows no tool's parameter. The API checks both before it passes them on: a Nereid's answer is untrusted, and a parameter of the sign-in itself (`redirect_uri`, `client_id`, `state`) is refused.
+
+The login Nereid, to the API's pods alone (ADR 0006):
+
+```text
+POST   /sign-ins             {"issuer", "sub"}
+DELETE /sign-ins/{provider}  {"issuer", "sub"}
+```
+
+The person travels in the body, so no request line logs them.
+
+## An unlinked Google stays out
+
+Google's first login finds the user by e-mail, so an unlinked Google account would link itself again at its next sign-in (proven on Keycloak 26.8.1). The Nereid marks the user (`nereus-unlinked`) before it unlinks, and both of Google's first-login flows deny a marked user, with a page that says to link it in the profile. Linking by the card does not pass through that flow, so it works with the mark on; the next list takes the mark away.
+
+Microsoft needs no mark: an account nobody linked is always refused.
+
+## Security
+
+- **Broken access control (OWASP A01):** the person comes from the verified token, never from the request; the provider is the only thing named in a path. Only accounts the Nereid made are answered for, so never the local user or a machine's.
+- **Lockout:** the last way in is refused by the Nereid, under one lock, so two unlinks at once leave one.
+- **Audit:** the unlink is an audited write of the API; the link is an event of the login tool.
+
+## Plan
+
+Test first in every step: the new test is seen failing before the code.
+
+1. **The login Nereid** (`controllers/keycloak/sign_ins.py`, `server.py`, `keycloak.py`): the two routes, the mark, the denying step of both flows. Tests: `test_sign_ins.py`, `test_server.py`, `test_keycloak.py`.
+2. **The API** (`api/sign_ins.py`, `server.py`): the two routes and the checks of the Nereid's answer. Test: `api/test_sign_ins.py`.
+3. **The theme and the clients** (`controllers/keycloak/theme`, `keycloak.py`): the confirmation and error pages, the portal client's `baseUrl`, Microsoft's choice of account.
+4. **The portal** (`static/sign-ins.js`, `profile.js`, `app.js`): the card, the question, the way back. Tests: `test_sign_ins.mjs` and `test_portal_sign_ins_browser.py`.
+5. **The CLI's line and the docs:** `nereus login`'s next step names the portal's profile; ADR 0006, the Nereid's README, the authentication Reef's page.
+
+## The e-mail stays
+
+Google's name and e-mail were copied to the user at every login, so linking a different Google account gave the user an e-mail no list or User names, and the next pass disabled the user, Microsoft included. Now the name is still copied at every login and the e-mail only when the user is made. The price, accepted by the owner: an e-mail changed at Google no longer takes the person off the lists; a list changes only when somebody changes it.

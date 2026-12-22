@@ -180,6 +180,7 @@
 - [Authorization first slice](https://docs.getnereus.dev/specs/0011-authorization-first-slice.md): Status: Proposed (2026-11-15)
 - [Presentations first slice](https://docs.getnereus.dev/specs/0012-presentations-first-slice.md): The walking skeleton of the presentations Reef (ADR 0028, journey #1688): a phone drives a Session's step, another phone
 - [Nereids screens](https://docs.getnereus.dev/specs/0013-nereids-screens.md): Status: Proposed (2026-11-23)
+- [Ways to sign in](https://docs.getnereus.dev/specs/0019-sign-ins.md): Status: Accepted (2026-12-22), on #3797 (link and unlink Microsoft or Google on the portal's account screen).
 - [Research](https://docs.getnereus.dev/project/research.md): Find the research note behind a choice of tool or design
 - [Platform orchestrators](https://docs.getnereus.dev/research/platform-orchestrators.md): Historical page (2026-10-19): it uses the model's words of that time (Interface, Implementation, platform); today's are
 - [kagent for Amphitrite](https://docs.getnereus.dev/research/kagent.md): Amphitrite is the Nereid that will give the platform its AI agents: a Reef whose kind is Agent (plural agents), used by

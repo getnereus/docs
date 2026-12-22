@@ -41,7 +41,7 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 Next steps:
 
   nereus whoami
-  https://auth.example.com/realms/nereus/account/account-security/signing-in   (set a password, optional)
+  https://portal.example.com/#/profile   (link another way to sign in, optional)
 ```
 
 ### login-device
@@ -60,7 +60,7 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 Next steps:
 
   nereus whoami
-  https://auth.example.com/realms/nereus/account/account-security/signing-in   (set a password, optional)
+  https://portal.example.com/#/profile   (link another way to sign in, optional)
 ```
 
 ### login-initial-admin
@@ -80,7 +80,6 @@ logged in as nereus (nereus-admins), issuer https://auth.example.com/realms/nere
 Next steps:
 
   nereus whoami
-  https://auth.example.com/realms/nereus/account/account-security/signing-in   (set a password, optional)
 ```
 
 ### login-refresh

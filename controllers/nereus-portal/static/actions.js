@@ -263,10 +263,12 @@ export function confirmOf(spec) {
   }
   const what = Array.isArray(spec.what) ? spec.what : [spec.what];
   return {
-    title: `${capital(verb)} ${name}?`,
+    // title, button and cancel (#3797): a screen that speaks the person's language gives its own words.
+    title: text(spec.title, NAME_MOST + LABEL_MOST) || `${capital(verb)} ${name}?`,
     lines: what.map((line) => text(line, LINE_MOST)).filter(Boolean),
     command: typeof spec.command === "string" ? spec.command.trim() : "",
-    button: capital(verb),
+    button: text(spec.button, LABEL_MOST) || capital(verb),
+    ...(spec.cancel ? { cancel: text(spec.cancel, LABEL_MOST) } : {}),
     typeName: spec.typeName ? name : "",
     typeLabel: spec.typeName ? `Type ${name} to confirm` : "",
     // What the dialog draws: a delete by default (#3527); "primary" is the filled button with no tone.
@@ -1013,7 +1015,7 @@ export function confirm(anchor, spec) {
     }
     const actions = doc.createElement("div");
     actions.className = "nk-dialog-actions";
-    const cancel = actionButton(doc, "Cancel", "cancel", "text");
+    const cancel = actionButton(doc, said.cancel || "Cancel", "cancel", "text");
     cancel.className = "nk-button cancel";
     const ok = actionButton(doc, said.button, "ok", "filled", said.tone === "primary" ? undefined : "error");
     actions.append(cancel, ok);

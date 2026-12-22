@@ -965,6 +965,11 @@
       "md": "specs/0013-nereids-screens.md",
       "title": "Nereids screens"
     },
+    "specs/0019-sign-ins/": {
+      "goal": "Status: Accepted (2026-12-22), on #3797 (link and unlink Microsoft or Google on the portal's account screen).",
+      "md": "specs/0019-sign-ins.md",
+      "title": "Ways to sign in"
+    },
     "start/clean-up/": {
       "goal": "Delete the Nereid and the cluster",
       "md": "start/clean-up.md",

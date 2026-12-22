@@ -4001,6 +4001,10 @@ body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
   border-top: 0;
 }
 
+.profile-card .nk-notice + .nk-setting {
+  border-top: 0;
+}
+
 .profile-card .nk-setting-label {
   font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
 }

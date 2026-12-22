@@ -16,3 +16,4 @@ The specs of Nereus: the plan or the design of one slice, written before its cod
 | [0010. Build trigger](../specs/0010-build-trigger.md) | Proposed | A new commit on a Mirror builds a Workload |
 | [0011. Authorization first slice](../specs/0011-authorization-first-slice.md) | Proposed | The first slice of teams and authorization |
 | [0012. Presentations first slice](../specs/0012-presentations-first-slice.md) | Not stated | Drive and follow: a phone drives a Session, others follow |
+| [0019. Ways to sign in](../specs/0019-sign-ins.md) | Accepted | A person links and unlinks Microsoft or Google on their profile |

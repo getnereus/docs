@@ -66,7 +66,7 @@ slides:
             Next steps:
 
               nereus whoami
-              https://auth.example.com/realms/nereus/account/account-security/signing-in   (set a password, optional)
+              https://portal.example.com/#/profile   (link another way to sign in, optional)
     notes: |-
       **Authorization code with PKCE (S256):** the CLI listens on a random port of `127.0.0.1`, opens the browser at the identity provider and prints the URL too, for a browser that does not open. The code comes back to the listener, which checks the `state` and refuses another `Host` (DNS rebinding); the CLI trades it for the tokens with the verifier.
 
@@ -102,7 +102,7 @@ slides:
             Next steps:
 
               nereus whoami
-              https://auth.example.com/realms/nereus/account/account-security/signing-in   (set a password, optional)
+              https://portal.example.com/#/profile   (link another way to sign in, optional)
     notes: |-
       **The device grant (RFC 8628)**, for SSH sessions and containers: the person opens the page on any device and types the code the terminal shows, which is the check that the browser confirms this terminal. The CLI polls the identity provider, waits five seconds more at each `slow_down`, and stops when the code expires.
     pt:
@@ -131,7 +131,6 @@ slides:
             Next steps:
 
               nereus whoami
-              https://auth.example.com/realms/nereus/account/account-security/signing-in   (set a password, optional)
     notes: |-
       **The initial admin (#1932)**: before the authentication Reef the kubeconfig is the administrator; once it is installed, the realm's user `nereus`, in `nereus-admins`, is the instance's initial admin, and `nereus init` ends naming it. `--initial-admin` reads its password from the Secret `keycloak-user` of `nereus-system` with the person's kubeconfig and copies it with `wl-copy`, `xclip` or `pbcopy`, through the tool's stdin; with none of them it names the Secret and the `kubectl` line that reads it. The value is never printed. The login page always asks, `nereus` filled in, even with another session open in the realm (`prompt=login`, `login_hint`, #1995), and `nereus whoami` asks no User for it.
     pt:
