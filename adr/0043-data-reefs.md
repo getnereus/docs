@@ -50,15 +50,22 @@ An `Access` is created on the producer's node; the consumer holds a `request` ri
 
 ```console
 $ nereus data access create live-view-checks --product nereus-checks --reason "test live view, #3448"
-data/accesses/live-view-checks Pending (waits for an approver of team/platform)
+✓ data/accesses/live-view-checks created (access for 8h), waiting for approval (authorization/approvals/live-view-checks-create-4c1e; approvers: team/platform)
 
-$ nereus authorization approval approve live-view-checks
-data/accesses/live-view-checks Granted
+$ nereus authorization approval approve live-view-checks-create-4c1e
+✓ authorization/approvals/live-view-checks-create-4c1e approved; data/accesses/live-view-checks released
+
+$ nereus data access delete live-view-checks
+✓ data/accesses/live-view-checks deleted
 ```
+
+The hold is a Gate by configuration only, as a Room's (#2102): the Nereus API writes the `Access` on the node the Product's owner Team sits on (its `spec.owner`), and a Gate of `data/accesses` there lists the owner Team as its approvers; the data Reef writes no approval flow of its own (amended with #3597, 2026-12-21).
 
 ### 4. Temporary access is a credential the store expires, and `delete` ends the sessions
 
 A granted `Access` becomes a credential the store itself expires: on PostgreSQL a login role with `VALID UNTIL` and `SELECT` on the product's tables; later a Polaris catalog role with vended credentials. An `Approval`'s expiry stays the request's deadline, not the access's.
+
+How long the access lasts is the request's `--expires` (`spec.expires`): people get a temporary access by default, the data Mandate's `accessExpires` (8h), and a routine that always runs may ask for a permanent one with `--expires never`, a role with no `VALID UNTIL`; the held line says `permanent access` before anyone decides. Recertifying permanent grants is a later issue (amended with #3597, 2026-12-21).
 
 The PoC showed that `VALID UNTIL` refuses new logins after the expiry **but leaves an open session running**. So the Nereid, on the expiry and on `delete`, terminates the role's sessions (`pg_terminate_backend`) before it drops the role, and the revocation is immediate.
 
@@ -145,4 +152,4 @@ $ SELECT count(*) FROM check_runs;
 - DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.
 - MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.
 
-*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract).*
+*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract; the `Access` held by a Gate by configuration only, and permanent access with `--expires never`).*

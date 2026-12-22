@@ -8535,13 +8535,18 @@
 <h3 id="3-the-producers-approvers-approve">3. The producer's approvers approve<a class="headerlink" href="#3-the-producers-approvers-approve" title="Permanent link">&para;</a></h3>
 <p>An <code>Access</code> is created on the producer's node; the consumer holds a <code>request</code> right there, so by ADR 0031 the Gate's approvers are the producer's. An <code>internal</code> product's access is approved by its owner's team; an auto-approval Gate for <code>internal</code> products is a later decision.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>data<span class="w"> </span>access<span class="w"> </span>create<span class="w"> </span>live-view-checks<span class="w"> </span>--product<span class="w"> </span>nereus-checks<span class="w"> </span>--reason<span class="w"> </span><span class="s2">"test live view, #3448"</span>
-<span class="go">data/accesses/live-view-checks Pending (waits for an approver of team/platform)</span>
+<span class="go">✓ data/accesses/live-view-checks created (access for 8h), waiting for approval (authorization/approvals/live-view-checks-create-4c1e; approvers: team/platform)</span>
 
-<span class="gp">$ </span>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>approve<span class="w"> </span>live-view-checks
-<span class="go">data/accesses/live-view-checks Granted</span>
+<span class="gp">$ </span>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>approve<span class="w"> </span>live-view-checks-create-4c1e
+<span class="go">✓ authorization/approvals/live-view-checks-create-4c1e approved; data/accesses/live-view-checks released</span>
+
+<span class="gp">$ </span>nereus<span class="w"> </span>data<span class="w"> </span>access<span class="w"> </span>delete<span class="w"> </span>live-view-checks
+<span class="go">✓ data/accesses/live-view-checks deleted</span>
 </code></pre></div>
+<p>The hold is a Gate by configuration only, as a Room's (#2102): the Nereus API writes the <code>Access</code> on the node the Product's owner Team sits on (its <code>spec.owner</code>), and a Gate of <code>data/accesses</code> there lists the owner Team as its approvers; the data Reef writes no approval flow of its own (amended with #3597, 2026-12-21).</p>
 <h3 id="4-temporary-access-is-a-credential-the-store-expires-and-delete-ends-the-sessions">4. Temporary access is a credential the store expires, and <code>delete</code> ends the sessions<a class="headerlink" href="#4-temporary-access-is-a-credential-the-store-expires-and-delete-ends-the-sessions" title="Permanent link">&para;</a></h3>
 <p>A granted <code>Access</code> becomes a credential the store itself expires: on PostgreSQL a login role with <code>VALID UNTIL</code> and <code>SELECT</code> on the product's tables; later a Polaris catalog role with vended credentials. An <code>Approval</code>'s expiry stays the request's deadline, not the access's.</p>
+<p>How long the access lasts is the request's <code>--expires</code> (<code>spec.expires</code>): people get a temporary access by default, the data Mandate's <code>accessExpires</code> (8h), and a routine that always runs may ask for a permanent one with <code>--expires never</code>, a role with no <code>VALID UNTIL</code>; the held line says <code>permanent access</code> before anyone decides. Recertifying permanent grants is a later issue (amended with #3597, 2026-12-21).</p>
 <p>The PoC showed that <code>VALID UNTIL</code> refuses new logins after the expiry <strong>but leaves an open session running</strong>. So the Nereid, on the expiry and on <code>delete</code>, terminates the role's sessions (<code>pg_terminate_backend</code>) before it drops the role, and the revocation is immediate.</p>
 <h3 id="5-the-lake-postgresql-first-iceberg-behind-polaris-second">5. The lake: PostgreSQL first, Iceberg behind Polaris second<a class="headerlink" href="#5-the-lake-postgresql-first-iceberg-behind-polaris-second" title="Permanent link">&para;</a></h3>
 <p>The first <code>Table</code> engine is <code>postgres</code>, in a <code>Database</code> of the <code>cloudnative-pg</code> Nereid. Apache Iceberg behind the Iceberg REST Catalog of Apache Polaris, with its data in a SeaweedFS <code>Bucket</code>, is the second engine, and <code>check_runs</code> migrates to it. The object store is SeaweedFS (Apache-2.0): MinIO's repository was archived on 2026-04-25.</p>
@@ -8614,7 +8619,7 @@
 <li>DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.</li>
 <li>MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.</li>
 </ul>
-<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract).</em></p>
+<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract; the <code>Access</code> held by a Gate by configuration only, and permanent access with <code>--expires never</code>).</em></p>
 
 
 

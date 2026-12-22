@@ -1,11 +1,11 @@
 deck:
   name: data
   title: "The data Reef"
-  subtitle: "Every command of the data Reef: a Product per ODCS contract, owned by a Team, governed and never stored"
+  subtitle: "Every command of the data Reef: a Product per ODCS contract, owned by a Team, governed and never stored, and the Accesses its Team grants"
   accent: "a Product per ODCS contract"
   pt:
     title: "O Reef data"
-    subtitle: "Todos os comandos do Reef data: um Product por contrato ODCS, de um Team, governado e nunca armazenado"
+    subtitle: "Todos os comandos do Reef data: um Product por contrato ODCS, de um Team, governado e nunca armazenado, e os Accesses que o seu Team concede"
     accent: "um Product por contrato ODCS"
 
 acts:
@@ -20,6 +20,10 @@ acts:
     title: "Use"
     question: "How does a team declare its data?"
     pt: {title: "Uso", question: "Como um time declara os seus dados?"}
+  - name: access
+    title: "Access"
+    question: "How does a consumer get to read a product?"
+    pt: {title: "Acesso", question: "Como um consumidor passa a ler um produto?"}
 
 slides:
   - name: cover
@@ -37,14 +41,14 @@ slides:
     act: setup
     topic: "reef apply"
     status: built
-    message: "The {reef:data} Reef: one kind, Product"
-    accent: "one kind"
+    message: "The {reef:data} Reef: two kinds, Product and Access"
+    accent: "two kinds"
     terminal:
       steps:
         - comment: "Opt-in: no profile but reference applies it; a Product's owner is a Team of the teams Reef"
           run: "nereus reef apply data"
           output: |-
-            ✓ core/reefs/data 0.1.0 created (data.getnereus.dev/v1alpha1: products)
+            ✓ core/reefs/data 0.1.0 created (data.getnereus.dev/v1alpha1: accesses, products)
 
             Next steps:
 
@@ -54,8 +58,8 @@ slides:
       **`nereus data <verb>` is `nereus data product <verb>`:** Product is the Reef's default kind (ADR 0013). Its owner is a Team, so the teams Reef comes first.
     pt:
       topic: "reef apply"
-      message: "O Reef {reef:data}: um kind, Product"
-      accent: "um kind"
+      message: "O Reef {reef:data}: dois kinds, Product e Access"
+      accent: "dois kinds"
       notes: |-
         **O `nereus data <verbo>` é o `nereus data product <verbo>`:** Product é o kind default do Reef (ADR 0013). O owner é um Team, então o Reef teams vem antes.
 
@@ -182,3 +186,141 @@ slides:
       accent: "nunca dados"
       notes: |-
         **O Reef data não armazena dados:** o delete espera a Nereid liberar o Product, a menos que `--wait=false`.
+
+  - name: access-create
+    act: access
+    topic: "access create"
+    status: built
+    message: "A consumer asks; the owner Team's approvers decide"
+    accent: "the owner Team's approvers decide"
+    terminal:
+      steps:
+        - comment: "A Gate of data/accesses at the owner Team's Project holds a person who may request and not create"
+          run: "nereus authorization gate create platform-data-accesses"
+          options: ["--reef data", "--kinds accesses", "--verbs create", "--approvers team/platform", "--project core"]
+          output: |-
+            ✓ authorization/gates/platform-data-accesses created
+
+            Next steps:
+
+              nereus authorization gate list
+        - comment: "Held, Pending, with how long the access would last: 8h, the data Mandate's accessExpires"
+          run: "nereus data access create live-view-checks"
+          options: ["--product nereus-checks", "--reason \"test live view, #3448\""]
+          output: |-
+            ✓ data/accesses/live-view-checks created (access for 8h), waiting for approval (authorization/approvals/live-view-checks-create-4c1e; approvers: team/platform)
+
+            Next steps:
+
+              nereus data access get live-view-checks
+        - comment: "A routine that always runs asks for a permanent access, and the approvers see it"
+          run: "nereus data access create nightly-export"
+          reference: true
+          options: ["--product nereus-checks", "--reason \"the nightly export\"", "--expires never"]
+          output: |-
+            ✓ data/accesses/nightly-export created (permanent access), waiting for approval (authorization/approvals/nightly-export-create-9b02; approvers: team/platform)
+
+            Next steps:
+
+              nereus data access get nightly-export
+        - comment: "A product that does not exist, as an administrator or whoever may create Accesses on the whole instance sees it; anyone else gets 403, never told which products exist"
+          run: "nereus data access create live-view-checks"
+          reference: true
+          options: ["--product nope", "--reason \"test live view\""]
+          output: |-
+            ✗ data/accesses/live-view-checks refused: product nope not found. To see the products, run:
+              nereus data product list
+    notes: |-
+      **An Access is held by a Gate by configuration only** (ADR 0031 (gates and approvals: a hard gate refuses, a soft gate holds the object Pending until an approver decides)), as a Room's: the data Reef writes no approval flow of its own. The Nereus API writes the Access on the producer's node, where the Product's owner Team sits; there the Gate holds it, and the approvers it lists, `team/platform`, are told. `--expires` takes 30m, 4h, 3d or never; people get a temporary access by default (ADR 0043 (data Reefs: storage, tables, query and data)). A product that does not exist answers 422 only to whoever may ask on the whole instance: the request of anyone else is asked there too, since no owner Team is known, and is refused 403 (fail closed, as a Product's), in the words of every refusal of an Access, which name no node.
+    pt:
+      topic: "access create"
+      message: "Um consumidor pede; os aprovadores do Team dono decidem"
+      accent: "os aprovadores do Team dono decidem"
+      notes: |-
+        **Um Access é retido por um Gate só por configuração** (ADR 0031 (gates e aprovações: um gate rígido recusa, um gate brando retém o objeto Pending até um aprovador decidir)), como o de um Room: o Reef data não escreve um fluxo de aprovação próprio. A API do Nereus grava o Access no nó do produtor, onde fica o Team dono do Product; ali o Gate o retém, e os aprovadores que ele lista, `team/platform`, são avisados. O `--expires` recebe 30m, 4h, 3d ou never; pessoas recebem acesso temporário por padrão (ADR 0043 (Reefs de dados: storage, tables, query e data)). Um produto que não existe responde 422 só a quem pode pedir na instância inteira: o pedido de qualquer outra pessoa é conferido ali também, já que nenhum Team dono é conhecido, e é recusado com 403 (fail closed, como o de um Product), nas palavras de toda recusa de um Access, que não nomeiam nó nenhum.
+
+  - name: access-approve
+    act: access
+    topic: "approval approve, access get"
+    status: built
+    message: "Approved, the Access is Granted"
+    accent: "Granted"
+    terminal:
+      steps:
+        - comment: "A member of team/platform approves"
+          run: "nereus authorization approval approve live-view-checks-create-4c1e"
+          output: |-
+            ✓ authorization/approvals/live-view-checks-create-4c1e approved; data/accesses/live-view-checks released
+        - run: "nereus data access get live-view-checks"
+          output: |-
+            ACCESS            PRODUCT        EXPIRES  NEREID          STATUS
+            live-view-checks  nereus-checks  8h       reference-data  Granted
+            reason: test live view, #3448
+            granted at: 2026-12-21T18:00:00Z
+            expires at: 2026-12-22T02:00:00Z
+    notes: |-
+      **Granted changes only the status:** the reference Nereid makes no credential and no role. The PostgreSQL role with `VALID UNTIL` comes with #3598 (the data reef's first table and intake). The requester is told `approval.approved` through the notifications Reef. Once its time runs out the Access reads `AccessExpired`, never the gate's `Expired` (an Approval no one decided in time); once its Product is gone, made again or owned by another Team, or that Team sits on another node, it reads `Revoked` (`ProductNotFound`, `OwnerChanged`), and stays so.
+    pt:
+      topic: "approval approve, access get"
+      message: "Aprovado, o Access fica Granted"
+      accent: "Granted"
+      notes: |-
+        **Granted muda só o status:** a Nereid de referência não cria credencial nem role. A role do PostgreSQL com `VALID UNTIL` vem com a #3598 (a primeira tabela e a entrada do Reef data). Quem pediu é avisado com `approval.approved` pelo Reef notifications. Quando o tempo acaba, o Access fica `AccessExpired`, nunca o `Expired` do gate (uma Approval que ninguém decidiu a tempo); quando o Product some, é criado de novo ou passa a outro Team, ou esse Team passa a outro nó, fica `Revoked` (`ProductNotFound`, `OwnerChanged`), e assim fica.
+
+  - name: access-apply
+    act: access
+    topic: "access apply"
+    status: built
+    message: "Apply takes Accesses from a file: created, or unchanged"
+    accent: "created, or unchanged"
+    terminal:
+      steps:
+        - comment: "A file of Accesses, as 'get --output yaml' prints them; the API writes the owner"
+          run: "nereus data access apply"
+          options: ["--from-file live-view-checks.yaml"]
+          output: |-
+            data/accesses/live-view-checks unchanged
+
+            Next steps:
+
+              nereus data access get live-view-checks
+        - comment: "An Access never changes"
+          run: "nereus data access apply"
+          reference: true
+          options: ["--from-file live-view-checks-never.yaml"]
+          output: |-
+            ✗ data/accesses/live-view-checks does not change: another access is another request. Delete it and ask again:
+              nereus data access delete live-view-checks
+    notes: |-
+      **Every noun takes the five verbs** (ADR 0013 (command conventions)): `apply` reads each Access first. One that does not exist goes through the create a Gate holds, so a requester's apply prints the held line as `create` does; one that exists, Pending or Granted, is never written: the same is unchanged, another refused. `--dry-run` writes nothing.
+    pt:
+      topic: "access apply"
+      message: "O apply recebe Accesses de um arquivo: criados, ou inalterados"
+      accent: "criados, ou inalterados"
+      notes: |-
+        **Todo substantivo aceita os cinco verbos** (ADR 0013 (convenções de comando)): o `apply` lê cada Access antes. Um que não existe passa pelo create que um Gate retém, então o apply de quem só pode pedir imprime a linha de retenção como o `create`; um que existe, Pending ou Granted, nunca é escrito: o mesmo fica inalterado, outro é recusado. O `--dry-run` não escreve nada.
+
+  - name: access-delete
+    act: access
+    topic: "access delete"
+    status: built
+    message: "Delete revokes the Access, or withdraws it while Pending"
+    accent: "revokes"
+    terminal:
+      steps:
+        - comment: "Revoking a Granted Access needs delete at the producer's node; whoever asked withdraws it only while its Approval is undecided"
+          run: "nereus data access delete live-view-checks"
+          output: |-
+            ✓ data/accesses/live-view-checks deleted
+
+            Next steps:
+
+              nereus data access list
+    notes: |-
+      **Who may delete:** revoking a Granted Access needs `delete` on `data/accesses` at the producer's node, the Project its owner Team sits on. The person who asked withdraws it with no such right only while its Approval is undecided (ADR 0031). An Access never changes: another access is another request, so it is deleted and asked again.
+    pt:
+      topic: "access delete"
+      message: "O delete revoga o Access, ou o retira enquanto Pending"
+      accent: "revoga"
+      notes: |-
+        **Quem pode apagar:** revogar um Access Granted pede `delete` em `data/accesses` no nó do produtor, o Project onde fica o seu Team dono. Quem pediu o retira sem esse direito só enquanto a Approval não foi decidida (ADR 0031). Um Access nunca muda: outro acesso é outro pedido, então ele é apagado e pedido de novo.

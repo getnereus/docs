@@ -1,14 +1,18 @@
 # The data Reef
 
-Every command of the data Reef: a Product per ODCS contract, owned by a Team, governed and never stored.
+Every command of the data Reef: a Product per ODCS contract, owned by a Team, governed and never stored, and the Accesses its Team grants.
 
 ## Commands
 
-- [`nereus reef apply data`](../../specs/cli/reefs/data.html#reef-apply) The data Reef: one kind, Product
+- [`nereus reef apply data`](../../specs/cli/reefs/data.html#reef-apply) The data Reef: two kinds, Product and Access
 - [`nereus nereid apply reference-data`](../../specs/cli/reefs/data.html#nereid-apply) The reference-data Nereid makes the Reef's default Mandate
 - [`nereus data product apply`](../../specs/cli/reefs/data.html#apply) Apply takes an ODCS contract, and the API checks it
 - [`nereus data product get nereus-checks`](../../specs/cli/reefs/data.html#get) Each column with its classification
 - [`nereus data product delete nereus-checks`](../../specs/cli/reefs/data.html#delete) Delete removes the Product, never data
+- [`nereus authorization gate create platform-data-accesses`](../../specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
+- [`nereus authorization approval approve live-view-checks-create-4c1e`](../../specs/cli/reefs/data.html#access-approve) Approved, the Access is Granted
+- [`nereus data access apply`](../../specs/cli/reefs/data.html#access-apply) Apply takes Accesses from a file: created, or unchanged
+- [`nereus data access delete live-view-checks`](../../specs/cli/reefs/data.html#access-delete) Delete revokes the Access, or withdraws it while Pending
 
 ## Examples
 
@@ -21,7 +25,7 @@ nereus reef apply data
 ```
 
 ``` { .text .output title="output" }
-✓ core/reefs/data 0.1.0 created (data.getnereus.dev/v1alpha1: products)
+✓ core/reefs/data 0.1.0 created (data.getnereus.dev/v1alpha1: accesses, products)
 
 Next steps:
 
@@ -124,4 +128,112 @@ nereus data product delete nereus-checks \
 ``` { .text .output title="output" }
 data/products/nereus-checks would be deleted; no data is removed: the data reef stores none.
 Nothing changed (--dry-run).
+```
+
+### access-create
+
+A Gate of data/accesses at the owner Team's Project holds a person who may request and not create.
+
+```bash
+nereus authorization gate create platform-data-accesses \
+  --reef data \
+  --kinds accesses \
+  --verbs create \
+  --approvers team/platform \
+  --project core
+```
+
+``` { .text .output title="output" }
+✓ authorization/gates/platform-data-accesses created
+
+Next steps:
+
+  nereus authorization gate list
+```
+
+A routine that always runs asks for a permanent access, and the approvers see it.
+
+```bash
+nereus data access create nightly-export \
+  --product nereus-checks \
+  --reason "the nightly export" \
+  --expires never
+```
+
+``` { .text .output title="output" }
+✓ data/accesses/nightly-export created (permanent access), waiting for approval (authorization/approvals/nightly-export-create-9b02; approvers: team/platform)
+
+Next steps:
+
+  nereus data access get nightly-export
+```
+
+A product that does not exist, as an administrator or whoever may create Accesses on the whole instance sees it; anyone else gets 403, never told which products exist.
+
+```bash
+nereus data access create live-view-checks \
+  --product nope \
+  --reason "test live view"
+```
+
+``` { .text .output title="output" }
+✗ data/accesses/live-view-checks refused: product nope not found. To see the products, run:
+  nereus data product list
+```
+
+### access-approve
+
+A member of team/platform approves.
+
+```bash
+nereus authorization approval approve live-view-checks-create-4c1e
+```
+
+``` { .text .output title="output" }
+✓ authorization/approvals/live-view-checks-create-4c1e approved; data/accesses/live-view-checks released
+```
+
+### access-apply
+
+A file of Accesses, as 'get --output yaml' prints them; the API writes the owner.
+
+```bash
+nereus data access apply \
+  --from-file live-view-checks.yaml
+```
+
+``` { .text .output title="output" }
+data/accesses/live-view-checks unchanged
+
+Next steps:
+
+  nereus data access get live-view-checks
+```
+
+An Access never changes.
+
+```bash
+nereus data access apply \
+  --from-file live-view-checks-never.yaml
+```
+
+``` { .text .output title="output" }
+✗ data/accesses/live-view-checks does not change: another access is another request. Delete it and ask again:
+  nereus data access delete live-view-checks
+```
+
+### access-delete
+
+Revoking a Granted Access needs delete at the producer's node; whoever asked withdraws it only while its Approval is undecided.
+
+```bash
+nereus data access delete live-view-checks
+```
+
+``` { .text .output title="output" }
+✓ data/accesses/live-view-checks deleted
+
+Next steps:
+
+  nereus data access list
 ```
