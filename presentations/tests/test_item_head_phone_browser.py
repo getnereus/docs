@@ -439,5 +439,9 @@ def test_the_nds_pages_draw_the_header_on_one_pane_and_beside_a_list_and_both_co
     page.goto(f"{nds_url}/command-button/index.html?theme=light")
     expect(page.locator('[data-nds-state="compact"]')).to_have_attribute("aria-label", "Show CLI command")
     expect(page.locator('[data-nds-state="labelled"]')).to_have_text("Show CLI command")
+    # With a YAML (#3409): both buttons, and the modal's two views.
+    expect(page.locator('[data-nds-state="with-yaml"] button')).to_have_text(["Show YAML", "Show CLI command"])
+    page.locator('[data-nds-state="with-yaml"] [data-act="yaml"]').click()
+    expect(page.locator(".nk-cli .nk-cli-title")).to_have_text("staging as code")
     browser.close()
   assert errors == []

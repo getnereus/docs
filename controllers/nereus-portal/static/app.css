@@ -4353,17 +4353,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
   }
 }
 
-/* The Environments' sheets (#3200): the edited object as YAML, the events, and the expiry field's line, presets and help. */
-.env-yaml {
-  margin: 0 0 8px;
-  padding: 12px;
-  border-radius: var(--md-sys-shape-corner-small, 8px);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-  font: 13px/1.5 var(--nereus-mono, ui-monospace, monospace);
-  white-space: pre-wrap;
-}
-
+/* The Environments' sheets (#3200): the events, and the expiry field's line, presets and help. */
 .env-events {
   margin: 0;
   padding: 0;

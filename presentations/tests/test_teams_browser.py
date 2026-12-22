@@ -770,6 +770,72 @@ def test_the_administrators_team_s_admin_access_is_a_link_on_one_line_that_leads
   expect(page.locator("#teams-name")).to_have_text("administrators")
 
 
+NAME_LINES = """(() => {
+  const name = document.querySelector('#teams-name'), range = document.createRange();
+  range.selectNodeContents(name);
+  const rects = [...range.getClientRects()];
+  const top = name.closest('.nk-item-top'), pane = top.getBoundingClientRect();
+  const tile = top.querySelector('.nk-item-tile').getBoundingClientRect(), titles = top.querySelector('.nk-item-titles').getBoundingClientRect();
+  const text = name.firstChild, words = [];
+  let at = 0;
+  for (const word of text.textContent.split('-')) {
+    range.setStart(text, at);
+    range.setEnd(text, at + word.length);
+    words.push(new Set([...range.getClientRects()].map(box => Math.round(box.top))).size);
+    at += word.length + 1;
+  }
+  return {lines: new Set(rects.map(box => Math.round(box.top))).size, right: Math.max(...rects.map(box => box.right)), paneRight: pane.right,
+    beside: titles.top < tile.bottom, brokenWords: words.filter(each => each > 1).length,
+    wide: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+})()"""
+
+
+def measured(page, done):
+  """The name's measures once `done` holds of them, or the last ones read after 3 s (so a failure shows the values)."""
+  seen = None
+  for _ in range(30):
+    seen = page.evaluate(f"() => {NAME_LINES}")
+    if done(seen):
+      break
+    page.wait_for_timeout(100)
+  return seen
+
+
+def a_team_named(opened, name_of):
+  stand = Stand()
+  stand.teams.append({"metadata": {"name": "team-ffffffffff"}, "spec": {"name": name_of, "owner": {"kind": "Organization", "id": ORG}}})
+  page = opened_on(opened, stand, PHONE, route="#/teams/teams/team-ffffffffff")
+  return page
+
+
+def test_a_chosen_team_s_name_is_never_broken_in_a_word_it_can_fit_the_actions_take_their_own_line_instead(still_page):
+  """#3683: on a phone the header of the team "administrators" draws its name on one line, with the page not scrolling
+  sideways (the actions go under it before the word breaks); a name of one word wider than the pane less the tile still
+  wraps inside it, the last resort, and its title stays beside the tile; a hyphenated name breaks only at its hyphens."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), PHONE, route=f"#/teams/teams/{ADMINS}")
+  expect(page.locator("#teams-name")).to_have_text("administrators")
+  seen = measured(page, lambda each: each["lines"] == 1)
+  assert seen["lines"] == 1 and seen["wide"] <= 0 and seen["beside"], seen
+  baseline.assert_no_overflow(page)
+  still(page)
+  baseline.matches(page, name("title-one-line", PHONE))
+  # One word wider than the pane less the tile (32 letters, 70 letters): it wraps inside the pane, beside the tile.
+  for long in ("platformengineeringobservability", "internationalizationlocalizationandaccessibilityplatformengineeringteam"):
+    page = a_team_named(opened, long)
+    expect(page.locator("#teams-name")).to_have_text(long)
+    seen = measured(page, lambda each: each["lines"] > 1 and each["beside"])
+    assert seen["lines"] > 1 and seen["beside"] and seen["right"] <= seen["paneRight"] + 1 and seen["wide"] <= 0, seen
+    baseline.assert_no_overflow(page)
+  # A hyphenated name wider than its line breaks at its hyphens, never inside one of its words.
+  hyphenated = "platform-engineering-observability-team"
+  page = a_team_named(opened, hyphenated)
+  expect(page.locator("#teams-name")).to_have_text(hyphenated)
+  seen = measured(page, lambda each: each["lines"] > 1)
+  assert seen["lines"] > 1 and seen["brokenWords"] == 0 and seen["beside"] and seen["wide"] <= 0, seen
+  baseline.assert_no_overflow(page)
+
+
 def test_an_invitation_s_details_name_who_made_it_when_and_its_state(still_page):
   """#3383: the chosen invitation's facts carry what the API reads of it: the e-mail, the id, the team, who created it,
   when, its state and when it expires."""

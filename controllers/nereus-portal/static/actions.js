@@ -445,7 +445,7 @@ const COPIED_MS = 2000;
 // and the button says so: it never says "Copied" for what was not.
 export function terminal(doc, command, where = "~") {
   const shown = formatCommand(command);
-  const { box, bar, pre } = termOf(doc, shown, where);
+  const { box, bar, pre } = termOf(doc, tokensOf(shown), where);
   const copy = doc.createElement("button");
   copy.type = "button";
   copy.className = "nk-term-copy";
@@ -490,6 +490,10 @@ export function terminal(doc, command, where = "~") {
 // for 2 s, announced) and Close; Escape and the scrim close it, the focus stays inside and goes back to the button. A
 // bottom sheet under 600 px, a centred dialog above, over the form that opened it; 200 ms in, 150 ms out, none under
 // reduced motion (kit.css's .nk-cli).
+//
+// A form with a YAML too (#3409, the mockup project-picker-v2.html's Edit Environment) has a button for each, "Show YAML"
+// and "Show CLI command", drawn by codeButtons; both open the one modal, titled "<name> as code", on the view of the
+// button pressed, its two views (YAML, CLI) switched at the top. Copy copies the view shown.
 
 export const COMMAND_WORDS = {
   show: "Show CLI command",
@@ -497,6 +501,14 @@ export const COMMAND_WORDS = {
   runs: "The portal runs the same as this command.",
   shows: "The portal shows the same as this command.",
   command: "The command",
+  // With a YAML beside the command (#3409).
+  showYaml: "Show YAML",
+  asCode: "{name} as code",
+  view: "What to show",
+  yamlView: "YAML",
+  cliView: "CLI",
+  file: "The file: what Save applies, as the CLI takes it.",
+  yaml: "The YAML",
   copy: "Copy",
   copied: "Copied",
   selected: "Selected",
@@ -507,50 +519,59 @@ export const COMMAND_WORDS = {
 // value (a member named get, a file named list) and never decides.
 const VERBS = new Set(["get", "list", "create", "delete", "apply", "update", "leave", "kubeconfig", "add", "remove", "set", "edit", "patch", "approve", "reject", "login", "logout"]);
 
-// Whether the modal says the portal shows (a get or a list) or runs (any other verb) the same as the command.
+// Whether the modal says the portal shows (a get or a list) or runs (any other verb) the same as the command: of several
+// (Edit team's get, then apply), one that writes is enough to run.
 export function readsOnly(command) {
-  const words = String(command || "").split("\n")[0].trim().split(/\s+/).slice(1);
-  const ending = words.findIndex((word) => word.startsWith("-"));
-  const verb = (ending < 0 ? words : words.slice(0, ending)).find((word) => VERBS.has(word));
-  return verb === "get" || verb === "list";
+  const commands = commandsOf(String(command || "")).filter(Array.isArray);
+  return commands.length > 0 && commands.every((each) => {
+    const words = each.slice(1);
+    const ending = words.findIndex((word) => word.startsWith("-"));
+    const verb = (ending < 0 ? words : words.slice(0, ending)).find((word) => VERBS.has(word));
+    return verb === "get" || verb === "list";
+  });
+}
+
+// A YAML's tokens, one list of [kind, text] per line (#3409): a comment, a mapping's key, a value, and a number for what
+// is not a string (a number, a boolean, null); the indent, the dashes, the colons and an empty [] or {} are plain.
+// Joined, the tokens are the text as given, which is what Copy copies; the s flag takes any character a line holds.
+export function yamlTokens(yaml) {
+  return String(yaml || "").split("\n").map((line) => {
+    if (/^\s*#/.test(line)) {
+      return [["comment", line]];
+    }
+    const [, lead, key = "", colon = "", value] = /^(\s*(?:- +)*)(?:([^\s"'#:][^\s:]*)(:(?: +|$)))?(.*)$/s.exec(line);
+    const kind = /^(\[\]|\{\}|-)$/.test(value) ? "plain" : /^(-?\d+(\.\d+)?|true|false|null)$/.test(value) ? "number" : "value";
+    return [["plain", lead], ["key", key], ["plain", colon], [kind, value]].filter(([, part]) => part);
+  });
 }
 
 const SVG = "http://www.w3.org/2000/svg";
 
-// The terminal glyph: a rounded square with >_ inside, drawn with the DOM (the CSP stays default-src 'self').
-function cliGlyph(doc) {
+const TERMINAL_GLYPH = [["rect", { x: "3", y: "4", width: "18", height: "16", rx: "3" }], ["path", { d: "M7.5 9.5 10 12l-2.5 2.5M12 15h4.5" }]];
+const FILE_GLYPH = [["path", { d: "M6.5 3.5h7l4 4v13h-11z" }], ["path", { d: "M13.5 3.5v4h4M9 12h6M9 15.5h4" }]];
+
+// A Show button's glyph, the terminal (a rounded square with >_ inside) or the YAML's file, drawn with the DOM (the CSP
+// stays default-src 'self').
+function showGlyph(doc, shapes) {
   const svg = doc.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("class", "nk-cli-glyph");
-  const shape = (tag, attributes) => {
+  // Stroked on the shapes themselves: a container's svg { fill } (an item's header) never fills the square.
+  const line = { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" };
+  for (const [tag, attributes] of shapes) {
     const node = doc.createElementNS(SVG, tag);
-    for (const [key, value] of Object.entries(attributes)) {
+    for (const [key, value] of Object.entries({ ...attributes, ...line })) {
       node.setAttribute(key, value);
     }
     svg.append(node);
-  };
-  // Stroked on the shapes themselves: a container's svg { fill } (an item's header) never fills the square.
-  const line = { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" };
-  shape("rect", { x: "3", y: "4", width: "18", height: "16", rx: "3", ...line });
-  shape("path", { d: "M7.5 9.5 10 12l-2.5 2.5M12 15h4.5", ...line });
+  }
   return svg;
 }
 
-function termOf(doc, command, where) {
-  const box = doc.createElement("div");
-  box.className = "nk-term";
-  const bar = doc.createElement("div");
-  bar.className = "nk-term-bar";
-  for (let dot = 0; dot < 3; dot += 1) {
-    bar.append(doc.createElement("i"));
-  }
-  const place = doc.createElement("span");
-  place.className = "nk-term-where";
-  place.textContent = where;
-  bar.append(place);
-  const pre = doc.createElement("pre");
-  tokensOf(command).forEach((line, at) => {
+// Writes a text's tokens (tokensOf's or yamlTokens') into pre, a span per colour, always as text.
+function writeTokens(doc, pre, lines) {
+  lines.forEach((line, at) => {
     if (at) {
       pre.append("\n");
     }
@@ -565,16 +586,39 @@ function termOf(doc, command, where) {
       }
     }
   });
-  box.append(bar, pre);
-  return { box, bar, pre };
 }
 
-// The "CLI command" modal for a command, opened from anchor. words: COMMAND_WORDS's, in the screen's language. Resolves
-// once it closes.
-export function commandModal(anchor, command, words = {}) {
+function termOf(doc, lines, where) {
+  const box = doc.createElement("div");
+  box.className = "nk-term";
+  const bar = doc.createElement("div");
+  bar.className = "nk-term-bar";
+  for (let dot = 0; dot < 3; dot += 1) {
+    bar.append(doc.createElement("i"));
+  }
+  const place = doc.createElement("span");
+  place.className = "nk-term-where";
+  place.textContent = where;
+  bar.append(place);
+  const pre = doc.createElement("pre");
+  writeTokens(doc, pre, lines);
+  box.append(bar, pre);
+  return { box, bar, pre, place };
+}
+
+// The "CLI command" modal for a command, opened from anchor. words: COMMAND_WORDS's, in the screen's language. yaml
+// ({ name, file, text, hint }, #3409): the YAML the command takes, the modal's other view, hint a line in place of
+// words.file when Save would not apply it; view: the one it opens on, "cli" or
+// "yaml". Resolves once it closes.
+export function commandModal(anchor, command, words = {}, { yaml = null, view = "cli" } = {}) {
   const doc = anchor.ownerDocument;
   const said = { ...COMMAND_WORDS, ...words };
   const typed = formatCommand(command);
+  const views = {
+    ...(yaml ? { yaml: { tab: said.yamlView, hint: yaml.hint || said.file, label: said.yaml, where: yaml.file, text: yaml.text, lines: yamlTokens(yaml.text) } } : {}),
+    cli: { tab: said.cliView, hint: readsOnly(typed) ? said.shows : said.runs, label: said.command, where: "~", text: typed, lines: tokensOf(typed) },
+  };
+  let on = views[view] || views.cli;
   // Copied's way back to Copy: cleared once the modal closes, so it never writes into a box that is gone.
   let timer = null;
   const shown = modal(anchor, (box, close) => {
@@ -592,17 +636,17 @@ export function commandModal(anchor, command, words = {}) {
     const title = doc.createElement("h2");
     title.className = "nk-cli-title";
     title.id = `${id}-title`;
-    title.textContent = said.title;
+    title.textContent = yaml ? said.asCode.replace("{name}", () => yaml.name) : said.title;
     const hint = doc.createElement("p");
     hint.className = "nk-cli-hint";
     hint.id = `${id}-hint`;
-    hint.textContent = readsOnly(typed) ? said.shows : said.runs;
+    hint.textContent = on.hint;
     head.append(title, hint);
     const body = doc.createElement("div");
     body.className = "nk-cli-body";
-    const term = termOf(doc, typed, "~");
+    const term = termOf(doc, on.lines, on.where);
     term.pre.tabIndex = 0;
-    term.pre.setAttribute("aria-label", said.command);
+    term.pre.setAttribute("aria-label", on.label);
     body.append(term.box);
     const foot = doc.createElement("footer");
     foot.className = "nk-cli-actions";
@@ -616,18 +660,51 @@ export function commandModal(anchor, command, words = {}) {
     status.setAttribute("role", "status");
     foot.append(shut, copy, status);
     box.append(handle, head, body, foot);
+    const quiet = () => {
+      clearTimeout(timer);
+      word.textContent = said.copy;
+      status.textContent = "";
+      copy.removeAttribute("data-done");
+    };
     const say = (words, done) => {
       word.textContent = words;
       status.textContent = words;
       copy.toggleAttribute("data-done", done);
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        word.textContent = said.copy;
-        status.textContent = "";
-        copy.removeAttribute("data-done");
-      }, COPIED_MS);
+      timer = setTimeout(quiet, COPIED_MS);
     };
-    // A clipboard that refuses: the command is selected for a copy by hand, and the button says so, never "Copied".
+    if (yaml) {
+      const tabs = doc.createElement("div");
+      tabs.className = "nk-cli-views";
+      tabs.setAttribute("role", "group");
+      tabs.setAttribute("aria-label", said.view);
+      for (const each of Object.values(views)) {
+        const tab = doc.createElement("button");
+        tab.type = "button";
+        tab.textContent = each.tab;
+        tab.setAttribute("aria-pressed", String(each === on));
+        tab.addEventListener("click", () => {
+          if (each === on) {
+            return;
+          }
+          on = each;
+          for (const other of tabs.children) {
+            other.setAttribute("aria-pressed", String(other === tab));
+          }
+          hint.textContent = on.hint;
+          term.place.textContent = on.where;
+          term.pre.setAttribute("aria-label", on.label);
+          term.pre.replaceChildren();
+          writeTokens(doc, term.pre, on.lines);
+          term.pre.scrollTop = 0;
+          // "Copied" was the other view's.
+          quiet();
+        });
+        tabs.append(tab);
+      }
+      head.after(tabs);
+    }
+    // A clipboard that refuses: the text is selected for a copy by hand, and the button says so, never "Copied".
     const refused = () => {
       const range = doc.createRange();
       range.selectNodeContents(term.pre);
@@ -642,7 +719,9 @@ export function commandModal(anchor, command, words = {}) {
         refused();
         return;
       }
-      board.writeText(typed).then(() => say(said.copied, true), refused);
+      const copied = on;
+      // Answered after a switch to the other view, it says nothing of the one shown now.
+      board.writeText(copied.text).then(() => copied === on && say(said.copied, true), () => copied === on && refused());
     });
     shut.addEventListener("click", () => close(false));
     doc.defaultView.requestAnimationFrame(() => box.setAttribute("data-in", ""));
@@ -654,28 +733,48 @@ export function commandModal(anchor, command, words = {}) {
   });
 }
 
+// A button that opens the modal, act naming it ("cli", "yaml"): its glyph and words, or the glyph alone (compact).
+function showButton(doc, { act, label, shapes, compact = false }, open) {
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = compact ? "nk-icon-action nk-cli-button" : "nk-cli-button";
+  button.dataset.act = act;
+  button.setAttribute("aria-haspopup", "dialog");
+  button.title = label;
+  button.append(showGlyph(doc, shapes));
+  if (compact) {
+    button.setAttribute("aria-label", label);
+  } else {
+    const words = doc.createElement("span");
+    words.textContent = label;
+    button.append(words);
+  }
+  button.addEventListener("click", () => open(button));
+  return button;
+}
+
+const answerOf = (value) => (typeof value === "function" ? value() : value);
+
 // The button that opens it: labelled in a form, the glyph alone (compact) in an item's header. command: the text, or a
 // function that answers it when the button is pressed (a form's command follows its fields).
 export function commandButton(doc, command, { compact = false, words = {} } = {}) {
   const said = { ...COMMAND_WORDS, ...words };
-  const button = doc.createElement("button");
-  button.type = "button";
-  button.className = compact ? "nk-icon-action nk-cli-button" : "nk-cli-button";
-  button.dataset.act = "cli";
-  button.setAttribute("aria-haspopup", "dialog");
-  button.title = said.show;
-  button.append(cliGlyph(doc));
-  if (compact) {
-    button.setAttribute("aria-label", said.show);
-  } else {
-    const label = doc.createElement("span");
-    label.textContent = said.show;
-    button.append(label);
+  return showButton(doc, { act: "cli", label: said.show, shapes: TERMINAL_GLYPH, compact }, (button) => commandModal(button, answerOf(command), said));
+}
+
+// A form's Show buttons in one row (#3409): "Show YAML", when it has one, then "Show CLI command", each opening the one
+// modal on its own view. command: as commandButton's; yaml: { name, file, text, hint }, or a function that answers it when a
+// button is pressed.
+export function codeButtons(doc, { command, yaml = null, words = {} }) {
+  const said = { ...COMMAND_WORDS, ...words };
+  const row = doc.createElement("div");
+  row.className = "nk-cli-show";
+  const opens = (view) => (button) => commandModal(button, answerOf(command), said, { yaml: answerOf(yaml), view });
+  if (yaml) {
+    row.append(showButton(doc, { act: "yaml", label: said.showYaml, shapes: FILE_GLYPH }, opens("yaml")));
   }
-  button.addEventListener("click", () => {
-    commandModal(button, typeof command === "function" ? command() : command, said);
-  });
-  return button;
+  row.append(showButton(doc, { act: "cli", label: said.show, shapes: TERMINAL_GLYPH }, opens("cli")));
+  return row;
 }
 
 // The modals open now, the last on top: a modal opened from another (the CLI command over a form, #3295, the context
@@ -968,11 +1067,12 @@ export function checked(root) {
 }
 
 // A side sheet (.nk-sheet) for a change to the item: its title and a close, the screen's body (its fields), the command
-// it runs under "Runs" (a function of the body, drawn again on every input), and Cancel beside the verb. save(), when
+// it runs and, when given, the YAML it applies, each behind its Show button (codeButtons, #3409; a function is read when
+// the button is pressed; words: COMMAND_WORDS's, in the screen's language), and Cancel beside the verb. save(), when
 // given, may return false to keep the sheet open (a required field is empty), or a promise of it (a write the API may
 // refuse, said in the sheet): while it runs the verb is busy, the sheet's buttons and Escape wait, one write at a time. On a
 // desktop it slides in at the right; on a phone it takes the whole window. Resolves true once saved, false when closed.
-export function sheet(anchor, { title, body, verb = "Save", command, save } = {}) {
+export function sheet(anchor, { title, body, verb = "Save", command, yaml, words, save } = {}) {
   const doc = anchor.ownerDocument;
   const name = text(title, NAME_MOST);
   return modal(anchor, (box, close) => {
@@ -996,27 +1096,10 @@ export function sheet(anchor, { title, body, verb = "Save", command, save } = {}
     if (body) {
       content.append(body);
     }
-    const runs = doc.createElement("div");
-    runs.className = "nk-sheet-runs";
-    let shown = null;
-    const drawn = () => {
-      const typed = typeof command === "function" ? command(body) : command;
-      if (typed === shown) {
-        return;
-      }
-      shown = typed;
-      if (typeof typed === "string" && typed.trim()) {
-        const label = doc.createElement("span");
-        label.textContent = "Runs";
-        runs.replaceChildren(label, terminal(doc, typed));
-      } else {
-        runs.replaceChildren();
-      }
-    };
-    drawn();
-    content.append(runs);
-    box.addEventListener("input", drawn);
-    box.addEventListener("change", drawn);
+    const shows = command ? codeButtons(doc, { command: typeof command === "function" ? () => command(body) : command, yaml, words }) : null;
+    if (shows) {
+      content.append(shows);
+    }
     const actions = doc.createElement("footer");
     actions.className = "nk-sheet-actions";
     const cancel = actionButton(doc, "Cancel", "cancel", "text");
@@ -1025,6 +1108,8 @@ export function sheet(anchor, { title, body, verb = "Save", command, save } = {}
     box.append(head, content, actions);
     shut.addEventListener("click", () => close(false));
     cancel.addEventListener("click", () => close(false));
+    // What waits while a save runs: the Show buttons too, so no modal opens over a sheet about to go away.
+    const waits = [ok, cancel, shut, ...(shows ? shows.children : [])];
     let saving = false;
     ok.addEventListener("click", async () => {
       if (saving) {
@@ -1039,7 +1124,7 @@ export function sheet(anchor, { title, body, verb = "Save", command, save } = {}
       }
       saving = true;
       box.setAttribute("data-holding", "");
-      for (const node of [ok, cancel, shut]) {
+      for (const node of waits) {
         node.disabled = true;
       }
       ok.setAttribute("aria-busy", "true");
@@ -1051,7 +1136,7 @@ export function sheet(anchor, { title, body, verb = "Save", command, save } = {}
       }
       saving = false;
       box.removeAttribute("data-holding");
-      for (const node of [ok, cancel, shut]) {
+      for (const node of waits) {
         node.disabled = false;
       }
       ok.removeAttribute("aria-busy");

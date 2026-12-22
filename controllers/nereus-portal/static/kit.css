@@ -90,13 +90,14 @@
      "Show CLI command" button (commandButton, #3528), and .nk-dialog-actions: Cancel beside a .nk-button[data-variant="filled"][data-tone="error"] that repeats
      the verb. actions.js's confirm(anchor, {verb, name, what, command}) draws it.
    - .nk-sheet (#3153): a modal side sheet, 400 px at the window's right, the whole window under 600 px: a .nk-sheet-head
-     (.nk-sheet-title and a close), the screen's .nk-sheet-body with the command under "Runs" (.nk-sheet-runs), and
-     .nk-sheet-actions. actions.js's sheet(anchor, {title, body, verb, command, save}) draws it.
+     (.nk-sheet-title and a close), the screen's .nk-sheet-body with the command, and the YAML when it has one, behind their Show
+     buttons (.nk-cli-show, #3409), and .nk-sheet-actions. actions.js's sheet(anchor, {title, body, verb, command, yaml,
+     words, save}) draws it.
    - .nk-snack (#3153): the snackbar, one line in the action's own verb ("Environment deleted", actions.js's doneText),
      an optional .nk-snack-action (Undo) and a .nk-snack-close, above the shell's status bar. actions.js's snack.
    - .nk-term (#3153): the terminal, in the decks' fixed palette, dark in either scheme: a .nk-term-bar of three dots,
      where it runs and .nk-term-copy ("Copied" for 2 s, data-done), over a pre of .nk-term-prompt, -cli, -group, -verb,
-     -name and -opt. actions.js's terminal(doc, command). These four join the kit ahead of their second use, for #3154
+     -name and -opt; a YAML's -comment, -key, -value and -number (#3409). actions.js's terminal(doc, command). These four join the kit ahead of their second use, for #3154
      and #3155 (ADR 0038's amendment).
    - .nk-field (#3200): a label over its input, white (surface-container-lowest) so it reads as editable; [data-required]
      puts a red asterisk after the label, .nk-field-optional says why an optional one may stay empty, .nk-field-help a
@@ -122,7 +123,8 @@
      when it does not fit, and .nk-cli-actions (Close, Copy, a .nk-cli-said that announces "Copied"); [data-in] once
      shown, 200 ms in and 150 ms out. .nk-cli-button opens it: the terminal glyph (.nk-cli-glyph) and "Show CLI command"
      in a form, the glyph alone as a .nk-icon-action in an item's header. actions.js's commandButton(doc, command,
-     {compact, words}) and commandModal(anchor, command, words).
+     {compact, words}) and commandModal(anchor, command, words). A form with a YAML too (#3409): .nk-cli-show, the row of
+     "Show YAML" and "Show CLI command" (codeButtons(doc, {command, yaml, words})), and .nk-cli-views, the modal's two views.
    - .nk-swipe (#3406, the NDS's list row, nds/components/list-row): a row and its .nk-swipe-acts (.nk-swipe-act, the
      destructive last, [data-danger]); on a phone a swipe slides the row left and uncovers them ([data-open]), the hint
      ([data-hint]) shows their edge once; from 600 px they show over the row's end on hover or focus. listrow.js's
@@ -179,6 +181,7 @@
   --nk-term-prompt: var(--nereus-term-prompt, #4a9ef4);
   --nk-term-group: var(--nereus-term-group, #c3a6ff);
   --nk-term-name: var(--nereus-term-name, #e5c07b);
+  --nk-term-comment: var(--nereus-term-comment, #6b7d91);
   /* The Nereids' own monochrome roles (the --nereus-* ones the portal sets), for the pieces of its home and details. */
   --nk-mono-surface: var(--nereus-surface, var(--nk-surface));
   --nk-mono-low: var(--nereus-surface-container-low, var(--md-sys-color-surface-container-low, #161d1c));
@@ -910,14 +913,8 @@ button.nk-row {
   overflow: auto;
 }
 
-.nk-sheet-runs {
+.nk-sheet-body .nk-cli-show {
   margin-top: 20px;
-  font-size: 12px;
-  color: var(--nk-on-surface-variant);
-}
-
-.nk-sheet-runs .nk-term {
-  margin-top: 6px;
 }
 
 .nk-sheet-actions {
@@ -1521,6 +1518,23 @@ button.nk-tile:focus-visible {
   color: var(--nk-term-opt);
 }
 
+/* A YAML in the same palette (#3409): a comment, a key, a value and what is not a string. */
+.nk-term-comment {
+  color: var(--nk-term-comment);
+}
+
+.nk-term-key {
+  color: var(--nk-term-opt);
+}
+
+.nk-term-value {
+  color: var(--nk-term-name);
+}
+
+.nk-term-number {
+  color: var(--nk-term-group);
+}
+
 /* A settings row: a label and its line, a control at the end. */
 .nk-setting {
   display: flex;
@@ -1736,7 +1750,7 @@ button.nk-tile:focus-visible {
 }
 
 .nk-item-title:has(.nk-state-chip) > :first-child {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* The 10 px between the name and its chip is a space, not a margin: a space at a line break goes away, so a chip that
@@ -2506,9 +2520,13 @@ a.nk-card-row-head:hover {
   border-radius: var(--nk-medium);
 }
 
+/* The name's basis is its longest word (min-content, which overflow-wrap: break-word leaves whole, unlike anywhere) and
+   never under 150 px (#3396), so the actions take a line of their own before that word breaks (#3683); max-width (the
+   line beside the tile: its 44 px and 14 px gap) keeps a word wider than that inside it, beside the tile, where it wraps as the last resort. */
 .nk-item-titles {
-  flex: 1 1 150px;
-  min-width: 0;
+  flex: 1 1 min-content;
+  min-width: min(150px, 100%);
+  max-width: calc(100% - 58px);
 }
 
 .nk-item-title {
@@ -2517,7 +2535,14 @@ a.nk-card-row-head:hover {
   align-items: center;
   gap: 4px 12px;
   font: 600 22px/1.2 system-ui, sans-serif;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+/* break-word leaves a word's min-content whole, so a flex item of the title (the name, a tag) is held to the line: a word
+   wider than the pane wraps inside it instead of running past it. */
+.nk-item-title > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .nk-item-line {
@@ -3335,9 +3360,26 @@ a.nk-card-row-head:hover {
   color: var(--nk-on-surface);
 }
 
+.nk-cli-button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
 .nk-cli-button:focus-visible {
   outline: 2px solid var(--nk-primary);
   outline-offset: 2px;
+}
+
+/* A form's Show YAML and Show CLI command, side by side (#3409). */
+.nk-cli-show {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nk-cli-show .nk-cli-button {
+  width: auto;
+  min-height: 40px;
 }
 
 .nk-cli-glyph {
@@ -3408,6 +3450,43 @@ a.nk-card-row-head:hover {
 .nk-cli-hint {
   margin: 4px 0 0;
   color: var(--nk-on-surface-variant);
+}
+
+/* With a YAML, the modal's two views, one pressed (#3409). */
+.nk-cli-views {
+  display: flex;
+  flex: none;
+  margin: 0 24px 12px;
+  border: 1px solid var(--nk-outline);
+  border-radius: var(--nk-full);
+  overflow: hidden;
+}
+
+.nk-cli-views button {
+  flex: 1 1 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--nk-on-surface);
+  font: 600 14px/20px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nk-cli-views button + button {
+  border-left: 1px solid var(--nk-outline);
+}
+
+.nk-cli-views button[aria-pressed="true"] {
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+}
+
+.nk-cli-views button:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -4px;
 }
 
 .nk-cli-body {

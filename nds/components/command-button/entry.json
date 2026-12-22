@@ -2,39 +2,45 @@
  "name": "command-button",
  "title": "Command button",
  "kind": "component",
- "maturity": "Beta",
- "version": "0.1.1",
+ "maturity": "Stable",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
-  "date": "2026-12-20"
+  "date": "2026-12-21"
  },
  "mockup": "docs/specs/0017-user-onboarding/project-picker-v2.html",
  "modules": [
   "controllers/nereus-portal/static/actions.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "One function (actions.js's commandButton) shows the CLI command that does or shows the same as the screen: the terminal glyph alone (compact) in an item's header, the glyph and \"Show CLI command\" in a form. Either opens the command in a modal with a Copy button; a form's command follows its fields. A screen never draws the kit's terminal inline in its detail (the action-ratchet's inline-command, held at 0). Every command passes through actions.js's formatCommand (#3410): a command with no flag stays on one line, one with flags puts its words and first argument on the first line, then one flag and its value per line, four spaces in, each line but the last ending in \" \\\"; Copy copies exactly the text shown, so it pastes and runs in bash as is.",
+ "summary": "One function (actions.js's commandButton) shows the CLI command that does or shows the same as the screen: the terminal glyph alone (compact) in an item's header, the glyph and \"Show CLI command\" in a form. Either opens the command in a modal with a Copy button; a form's command follows its fields. A screen never draws the kit's terminal inline in its detail (the action-ratchet's inline-command, held at 0). Every command passes through actions.js's formatCommand (#3410): a command with no flag stays on one line, one with flags puts its words and first argument on the first line, then one flag and its value per line, four spaces in, each line but the last ending in \" \\\"; Copy copies exactly the text shown, so it pastes and runs in bash as is. A form that applies a YAML (#3409) has \"Show YAML\" beside it (codeButtons); both open the one modal, titled \"<name> as code\", on their own view, the YAML highlighted.",
  "usage": {
   "when": [
    "An item's header, after its secondary actions and before the menu, compact.",
-   "A form or a sheet whose write is a CLI command, labelled, its command read from the fields when pressed."
+   "A form or a sheet whose write is a CLI command, labelled, its command read from the fields when pressed.",
+   "A form or a sheet that applies a YAML: Show YAML, then Show CLI command (codeButtons)."
   ],
   "not-when": [
    "A command drawn inline in a detail; the button shows it on demand (inline-command).",
+   "A YAML drawn inline in a form; Show YAML shows it on demand.",
    "A write; the command only shows, the screen's own button sends."
   ],
   "states": [
    "compact: the glyph alone, 36 x 36, its name in aria-label and in the tooltip, in an item's header.",
    "labelled: the glyph and \"Show CLI command\", in a form.",
-   "long: a command with flags, opened in the modal one flag and its value per line (#3410)."
+   "long: a command with flags, opened in the modal one flag and its value per line (#3410).",
+   "with-yaml: Show YAML beside Show CLI command, in a form; the modal has two views, YAML and CLI (#3409)."
   ],
   "content": [
-   "The terminal glyph, and the words \"Show CLI command\" in the person's language when labelled."
+   "The terminal glyph, and the words \"Show CLI command\" in the person's language when labelled.",
+   "The file glyph and the words \"Show YAML\" before it when the form has a YAML."
   ],
   "do": [
    "Pass the command as one line or already broken: formatCommand breaks it, and a command broken by hand comes out the same.",
    "Build it with commandButton(doc, command, { compact, words }), the screen's words for the modal.",
-   "Pass a function as the command in a form, so it follows the fields."
+   "Pass a function as the command in a form, so it follows the fields.",
+   "In the kit's sheet, pass command, yaml and words: the sheet draws the buttons.",
+   "Pass the YAML as { name, file, text }: Copy copies that text as it is; hint replaces the modal's line when Save would refuse the form."
   ],
   "dont": [
    "Break a command's lines in the screen; the formatter does it, the same in every screen.",
@@ -43,9 +49,11 @@
   ]
  },
  "used-by": [
+  "controllers/nereus-portal/static/app.js",
   "controllers/nereus-portal/static/env-create.js",
   "controllers/nereus-portal/static/organizations.js",
   "controllers/nereus-portal/static/projects.js",
+  "controllers/nereus-portal/static/team-form.js",
   "controllers/nereus-portal/static/teams.js"
  ]
 }

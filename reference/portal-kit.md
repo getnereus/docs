@@ -26,13 +26,13 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`; a screen draws none |
 | Menu | `.nk-menu` (#3153, Material 3 Expressive): `.nk-menu-group` boxes of `.nk-menu-item` entries, the destructive ones last in red (`data-danger`), `aria-checked` for a radio. Drawn by `menu(anchor, groups)` of `actions.js` |
 | Dialog | `.nk-dialog` (#3153): the delete confirmation, a modal `<dialog role="alertdialog">`: `.nk-dialog-icon`, `.nk-dialog-title`, `.nk-dialog-text`, the command behind a "Show CLI command" button (`commandButton`, which opens the `.nk-cli` modal over the dialog, #3528), and `.nk-dialog-actions` with Cancel beside `.nk-button[data-variant="filled"][data-tone="error"]` (with `spec.tone: "primary"` the filled button has no tone and the dialog's `data-tone="primary"` colours the icon, which `spec.icon` names, #3527). Drawn by `confirm(anchor, spec)` of `actions.js` |
-| Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with `.nk-sheet-runs`, and `.nk-sheet-actions`. Drawn by `sheet(anchor, options)` |
+| Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`. Drawn by `sheet(anchor, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js` |
 | Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
-| CLI command | `.nk-cli` (#3295): the "CLI command" modal, a bottom sheet under 600 px (`.nk-cli-handle`), a centred dialog from 600 px, over the form that opened it: `.nk-cli-head` (`.nk-cli-title`, `.nk-cli-hint`), `.nk-cli-body` with the `.nk-term`, which scrolls inside only when the command does not fit, and `.nk-cli-actions` (Close, Copy: "Copied" for 2 s, announced by `.nk-cli-said`); Escape and the scrim close it and the focus goes back; 200 ms in, 150 ms out, none under reduced motion. `.nk-cli-button` opens it: the terminal glyph and "Show CLI command" in a form, the glyph alone as a `.nk-icon-action` in an item's header. Drawn by `commandButton(doc, command, {compact, words})` and `commandModal(anchor, command, words)` of `actions.js` |
-| Terminal | `.nk-term` (#3153): the decks' palette, dark in either scheme: `.nk-term-bar` (three dots, `.nk-term-where`, `.nk-term-copy`, "Copied" for 2 s with `data-done`) over a `pre` of `.nk-term-prompt`, `-cli`, `-group`, `-verb`, `-name` and `-opt`. Drawn by `terminal(doc, command)` |
+| CLI command | `.nk-cli` (#3295): the "CLI command" modal, a bottom sheet under 600 px (`.nk-cli-handle`), a centred dialog from 600 px, over the form that opened it: `.nk-cli-head` (`.nk-cli-title`, `.nk-cli-hint`), `.nk-cli-body` with the `.nk-term`, which scrolls inside only when the command does not fit, and `.nk-cli-actions` (Close, Copy: "Copied" for 2 s, announced by `.nk-cli-said`); Escape and the scrim close it and the focus goes back; 200 ms in, 150 ms out, none under reduced motion. `.nk-cli-button` opens it: the terminal glyph and "Show CLI command" in a form, the glyph alone as a `.nk-icon-action` in an item's header. Drawn by `commandButton(doc, command, {compact, words})` and `commandModal(anchor, command, words)` of `actions.js`. With a YAML (#3409), `codeButtons(doc, {command, yaml, words})` draws `.nk-cli-show`, "Show YAML" beside "Show CLI command"; both open the modal, titled "<name> as code", on their own view of `.nk-cli-views` (YAML, CLI) |
+| Terminal | `.nk-term` (#3153): the decks' palette, dark in either scheme: `.nk-term-bar` (three dots, `.nk-term-where`, `.nk-term-copy`, "Copied" for 2 s with `data-done`) over a `pre` of `.nk-term-prompt`, `-cli`, `-group`, `-verb`, `-name` and `-opt`; a YAML's `-comment`, `-key`, `-value` and `-number` (#3409). Drawn by `terminal(doc, command)` |
 
 A piece joins the kit when two screens use it. Approvals (`controllers/openfga/ui/`) is the first screen on it.
 
@@ -292,7 +292,7 @@ if (picked === "delete" && await confirm(more, {
 }
 ```
 
-A change opens `sheet(anchor, options)`: the screen's fields in `body`, the command under "Runs" (drawn again on every input when `command` is a function), and `save(body)`, whose `false` or promise of it keeps it open. It resolves `true` once saved:
+A change opens `sheet(anchor, options)`: the screen's fields in `body`, the command behind "Show CLI command" (a function is read when pressed), and `save(body)`, whose `false` or promise of it keeps it open. It resolves `true` once saved:
 
 ```js
 const saved = await sheet(more, {
@@ -302,6 +302,13 @@ const saved = await sheet(more, {
   command: () => `nereus environment edit trial-env-1702 --owner ${owner.value}`,
   save: () => owner.value.trim() !== "",
 });
+```
+
+A sheet that applies a YAML passes it too, and gets "Show YAML" beside the command's button (#3409); `words` holds the texts in the screen's language:
+
+```js
+yaml: () => ({ name: "staging", file: "staging.yaml", text: objectYaml("staging", edited()) }),
+words: texts.cli,
 ```
 
 A sheet's fields come from the kit. `checked(body)` marks each empty required field, focuses the first and answers `false`, so Save refuses:

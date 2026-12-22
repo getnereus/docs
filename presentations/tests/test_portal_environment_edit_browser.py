@@ -39,12 +39,12 @@ def edit_stand():
   return stand
 
 
-def edit_sheet(page, env):
+def edit_sheet(page, env, lang="en"):
   page.evaluate(f"() => {{ window.location.hash = '#/environments/{env}'; }}")
   page.locator("#env-name").filter(has_text=env).wait_for()
   page.locator("#env-more").click()
   page.locator(".nk-menu .nk-menu-item", has_text="Edit").click()
-  return page.locator(".nk-sheet").filter(has_text=f"Edit {env}")
+  return page.locator(".nk-sheet").filter(has_text=f"{'Edit' if lang == 'en' else 'Editar'} {env}")
 
 
 def many_panel(page):
@@ -91,7 +91,10 @@ def test_edit_environment_takes_its_projects_through_the_serves_card(still_page,
   expect(card.locator(".env-srv-row .env-srv-path")).to_have_text(["payments"])
   expect(card.locator(".env-srv-tag")).to_have_text("active")
   expect(sheet.locator(".env-srv-warn")).to_have_text("Stop deploying here once saved: checkout.")
-  expect(sheet.locator(".env-yaml")).to_contain_text(f"    id: {PAY}")
+  sheet.locator('[data-act="yaml"]').click()
+  expect(page.locator(".nk-cli .nk-term pre")).to_contain_text(f"    id: {PAY}")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   # Only for this form: the active Project stays payments.
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("payments")
   sheet.locator('[data-act="ok"]').click()
@@ -99,6 +102,106 @@ def test_edit_environment_takes_its_projects_through_the_serves_card(still_page,
   spec = stand.sent("PUT", f"{ENV}/checkout-dev")[-1]["spec"]
   assert spec["owner"] == {"kind": "Project", "id": PAY}
   assert "serves" not in spec
+
+
+COPY = "Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { document.body.dataset.wrote = text; } } })"
+EDIT_WORDS = {
+  "en": {"yaml": "Show YAML", "cli": "Show CLI command", "title": "checkout-dev as code", "view": "What to show", "copied": "Copied",
+         "file": "The file: what Save applies, as the CLI takes it.", "runs": "The portal runs the same as this command.",
+         "refused": "Save refuses the form until the expiry typed is valid.", "kept": "# checkout-dev.yaml: the expiry typed is not valid, so the current one is kept here"},
+  "pt-BR": {"yaml": "Mostrar o YAML", "cli": "Mostrar o comando da CLI", "title": "checkout-dev como código", "view": "O que mostrar", "copied": "Copiado",
+            "file": "O arquivo: o que o Save aplica, como a CLI o recebe.", "runs": "O portal faz o mesmo que este comando.",
+            "refused": "O Save recusa o formulário até a validade digitada ser válida.", "kept": "# checkout-dev.yaml: a validade digitada não é válida, então a atual fica aqui"},
+}
+
+
+@pytest.mark.parametrize("size,lang,scheme", [(org.PHONE, "en", "light"), (org.DESK, "en", "light"), (org.PHONE, "pt-BR", "dark"), (org.DESK, "pt-BR", "dark")])
+def test_the_yaml_and_the_command_show_only_behind_their_buttons(still_page, size, lang, scheme):
+  """#3409: the sheet draws neither; each button opens the one modal on its view, the YAML highlighted and read from the
+  fields when pressed, the two views switched inside it; Copy copies the text shown."""
+  opened, expect = still_page
+  words = EDIT_WORDS[lang]
+  page = opened(edit_stand(), size, scheme, NOW, "#/environments")
+  if lang != "en":
+    page.locator(f'[data-language="{lang}"]').first.dispatch_event("click")
+  expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
+  page.evaluate(COPY)
+  sheet = edit_sheet(page, "checkout-dev", lang)
+  yaml, cli = sheet.locator('[data-act="yaml"]'), sheet.locator('[data-act="cli"]')
+  expect(yaml).to_have_text(words["yaml"])
+  expect(cli).to_have_text(words["cli"])
+  expect(sheet).not_to_contain_text("apiVersion")
+  expect(sheet).not_to_contain_text("nereus environment apply")
+  expect(page.locator("pre:visible")).to_have_count(0)
+  org.baseline.assert_no_overflow(page)
+  org.navigation.shot(page, f"3409-sheet-{size[0]}-{lang}")
+  # Show YAML: the modal on the YAML, its file's name in the bar, the focus on Copy.
+  yaml.click()
+  modal = page.locator(".nk-cli")
+  pre, views = modal.locator(".nk-term pre"), modal.locator(".nk-cli-views button")
+  expect(modal.locator(".nk-cli-title")).to_have_text(words["title"])
+  expect(modal.locator(".nk-cli-hint")).to_have_text(words["file"])
+  expect(modal.locator(".nk-cli-views")).to_have_attribute("aria-label", words["view"])
+  expect(views).to_have_text(["YAML", "CLI"])
+  expect(views.nth(0)).to_have_attribute("aria-pressed", "true")
+  expect(modal.locator(".nk-term-where")).to_have_text("checkout-dev.yaml")
+  expect(modal.locator('[data-act="copy"]')).to_be_focused()
+  expect(pre).to_contain_text(f"apiVersion: environment.getnereus.dev/v1alpha1\nkind: Environment\nmetadata:\n  name: checkout-dev\nspec:\n  owner:\n    kind: Project\n    id: {CHECKOUT}\n")
+  expect(pre.locator(".nk-term-comment")).to_have_count(1)
+  expect(pre.locator(".nk-term-key").first).to_have_text("apiVersion")
+  expect(pre.locator(".nk-term-value", has_text="checkout-dev")).to_have_count(1)
+  org.baseline.assert_no_overflow(page)
+  org.navigation.shot(page, f"3409-yaml-{size[0]}-{lang}")
+  modal.locator('[data-act="copy"]').click()
+  expect(modal.locator('[data-act="copy"]')).to_have_text(words["copied"])
+  org.until(page, "() => document.body.dataset.wrote === document.querySelector('.nk-cli .nk-term pre').textContent")
+  # The other view, in the same modal: the command, and Copy copies it, less the prompt.
+  views.nth(1).click()
+  expect(views.nth(1)).to_have_attribute("aria-pressed", "true")
+  expect(views.nth(0)).to_have_attribute("aria-pressed", "false")
+  expect(modal.locator(".nk-cli-hint")).to_have_text(words["runs"])
+  expect(modal.locator(".nk-term-where")).to_have_text("~")
+  expect(pre).to_have_text("$ nereus environment apply \\\n    --from-file checkout-dev.yaml")
+  org.navigation.shot(page, f"3409-cli-{size[0]}-{lang}")
+  modal.locator('[data-act="copy"]').click()
+  expect(page.locator("body")).to_have_attribute("data-wrote", "nereus environment apply \\\n    --from-file checkout-dev.yaml")
+  # The focus stays inside; Escape closes the modal only and gives the focus back to the button that opened it.
+  for _ in range(6):
+    page.keyboard.press("Tab")
+    org.until(page, "() => Boolean(document.activeElement.closest('.nk-cli'))")
+  page.keyboard.press("Escape")
+  expect(modal).to_have_count(0)
+  expect(sheet).to_be_visible()
+  expect(yaml).to_be_focused()
+  # A field changed: the YAML follows it when the button is pressed again.
+  sheet.locator('[data-expiry="never"]').click()
+  yaml.click()
+  expect(pre).not_to_contain_text("expires:")
+  page.keyboard.press("Escape")
+  expect(modal).to_have_count(0)
+  sheet.locator('[name="expires"]').fill("30d")
+  yaml.click()
+  expect(pre).to_contain_text("  expires: ")
+  page.keyboard.press("Escape")
+  expect(modal).to_have_count(0)
+  # An expiry it cannot read, which Save refuses: the file keeps the current one and says so, never "what Save applies".
+  sheet.locator('[name="expires"]').fill("soon")
+  yaml.click()
+  expect(pre.locator(".nk-term-comment")).to_have_text(words["kept"])
+  expect(modal.locator(".nk-cli-hint")).to_have_text(words["refused"])
+  page.keyboard.press("Escape")
+  expect(modal).to_have_count(0)
+  sheet.locator('[name="expires"]').fill("30d")
+  yaml.click()
+  expect(modal.locator(".nk-cli-hint")).to_have_text(words["file"])
+  page.keyboard.press("Escape")
+  expect(modal).to_have_count(0)
+  # Show CLI command: the same modal on its other view.
+  cli.click()
+  expect(views.nth(1)).to_have_attribute("aria-pressed", "true")
+  expect(pre).to_contain_text("--from-file checkout-dev.yaml")
+  page.keyboard.press("Escape")
+  expect(cli).to_be_focused()
 
 
 def test_two_projects_are_sent_as_serves_and_none_left_is_refused(still_page):
@@ -120,6 +223,12 @@ def test_two_projects_are_sent_as_serves_and_none_left_is_refused(still_page):
   expect(sheet.locator(".env-srv-missing")).to_be_visible()
   expect(change).to_be_focused()
   assert not stand.sent("PUT", f"{ENV}/checkout-dev")
+  # The YAML of a form Save refuses never says it is what Save applies (#3409).
+  sheet.locator('[data-act="yaml"]').click()
+  expect(page.locator(".nk-cli .nk-term-comment")).to_have_text("# checkout-dev.yaml: no Project chosen, so Save does not apply it")
+  expect(page.locator(".nk-cli-hint")).to_have_text("Save refuses the form until it serves a Project.")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   # checkout and payments: spec.serves by id, no owner written (the API computes it); nothing stops deploying.
   change.click()
   chooser.locator(f'.nk-pick-choose[data-id="{CHECKOUT}"]').click()

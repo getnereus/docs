@@ -63,6 +63,18 @@ def snack(page):
   return page.locator(".nk-snack")
 
 
+def behind(page, expect, sheet, act):
+  """What a sheet's Show button (yaml or cli) opens, read as text, its modal closed again: the sheet draws neither (#3409)."""
+  expect(sheet.locator("pre")).to_have_count(0)
+  sheet.locator(f'[data-act="{act}"]').click()
+  shown = page.locator(".nk-cli .nk-term pre")
+  shown.wait_for()
+  text = shown.text_content()
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
+  return text
+
+
 def test_the_fab_offers_new_environment_and_apply_a_file(portal_page):
   opened, expect = portal_page
   page = opened_on(opened)
@@ -133,12 +145,12 @@ def test_edit_shows_the_edited_object_and_sends_it(portal_page):
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("Edit staging")
   expect(sheet.locator('[name="name"]')).to_have_attribute("readonly", "")
-  expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply \\\n    --from-file staging.yaml")
+  assert behind(page, expect, sheet, "cli") == "$ nereus environment apply \\\n    --from-file staging.yaml"
   # The Projects are the Serves card of New environment (#3296), never a text box: it starts on the Project it serves.
   # Choosing others in the context panel: test_portal_environment_edit_browser.py.
   expect(sheet.locator('[name="project"]')).to_have_count(0)
   expect(sheet.locator(".env-srv-row .env-srv-path")).to_have_text(["shop"])
-  expect(sheet.locator(".env-yaml")).to_contain_text("    name: shop")
+  assert "    name: shop\n" in behind(page, expect, sheet, "yaml")
   sheet.locator('[data-act="ok"]').click()
   expect(snack(page)).to_contain_text("environments/staging configured")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
@@ -177,7 +189,7 @@ def test_extend_expiry_counts_the_value_from_the_creation(portal_page):
   expect(sheet.locator('[data-expiry="4h"]')).to_have_attribute("aria-pressed", "false")
   expect(expires).to_be_focused()
   expect(expires).to_have_value("4h")
-  expect(sheet.locator(".env-yaml")).to_contain_text("  expires: 14h")
+  assert "  expires: 14h\n" in behind(page, expect, sheet, "yaml")
   sheet.locator('[data-expiry="never"]').click()
   expect(sheet.locator(".nk-expiry-read")).to_contain_text("Never expires")
   expires.fill("10")
@@ -239,7 +251,7 @@ def test_apply_a_file_copies_its_command(portal_page):
   page.locator("#shell-fab").click()
   page.locator("#shell-fab-items .nk-fab-menu-item", has_text="Apply a file").click()
   sheet = page.locator(".nk-sheet")
-  expect(sheet.locator(".nk-sheet-runs .nk-term pre")).to_have_text("$ nereus environment apply \\\n    --from-file environment.yaml")
+  assert behind(page, expect, sheet, "cli") == "$ nereus environment apply \\\n    --from-file environment.yaml"
   sheet.locator('[data-act="ok"]').click()
   expect(snack(page)).to_contain_text("Command copied")
   assert page.evaluate("navigator.clipboard.readText()") == "nereus environment apply \\\n    --from-file environment.yaml"

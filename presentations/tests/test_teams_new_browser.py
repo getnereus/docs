@@ -111,6 +111,20 @@ def sent_until(page, stand, method, path, count=1, tries=50):
   pytest.fail(f"never sent {count}: {method} {path}")
 
 
+def runs(page, expect, form):
+  """The command of the form, behind its Show CLI command button: the sheet draws none (#3409)."""
+  expect(form.locator("pre")).to_have_count(0)
+  form.locator('[data-act="cli"]').click()
+  return expect(page.locator(".nk-cli .nk-term pre"))
+
+
+def shut(page, expect):
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
+  # The pointer leaves the button, so a picture taken next shows it at rest.
+  page.mouse.move(0, 0)
+
+
 def sheet(page):
   return page.locator('.nk-sheet[aria-label="New team"]')
 
@@ -206,9 +220,11 @@ def test_create_sends_the_team_then_its_developer_binding_and_chooses_the_new_te
   expect(form.locator("#team-new-owner .team-owner-path")).to_have_text("payments")
   expect(form.locator("#team-new-owner-help")).to_have_text("A Project, the active one")
   expect(form.locator("#team-new-access")).to_have_text("developer · payments")
-  expect(form.locator(".nk-sheet-runs pre")).to_have_text("$ " + TEAM_CREATE.format(name="<name>", path="payments") + "\n" + BINDING_CREATE.format(name="<name>", path="payments"))
+  runs(page, expect, form).to_have_text("$ " + TEAM_CREATE.format(name="<name>", path="payments") + "\n" + BINDING_CREATE.format(name="<name>", path="payments"))
+  shut(page, expect)
   name.fill("audit")
-  expect(form.locator(".nk-sheet-runs pre")).to_have_text("$ " + TEAM_CREATE.format(name="audit", path="payments") + "\n" + BINDING_CREATE.format(name="audit", path="payments"))
+  runs(page, expect, form).to_have_text("$ " + TEAM_CREATE.format(name="audit", path="payments") + "\n" + BINDING_CREATE.format(name="audit", path="payments"))
+  shut(page, expect)
   if size == PHONE:
     page.evaluate("document.activeElement && document.activeElement.blur()")
     baseline.assert_no_overflow(page)
@@ -295,7 +311,8 @@ def test_the_owner_is_the_context_panel_s_pick_and_the_active_project_stays(stil
   expect(form.locator("#team-new-owner-help")).to_have_text("A Project")
   expect(form.locator("#team-new-access")).to_have_text("developer · checkout")
   form.locator('input[name="name"]').fill("audit")
-  expect(form.locator(".nk-sheet-runs pre")).to_contain_text("--owner project/checkout")
+  runs(page, expect, form).to_contain_text("--owner project/checkout")
+  shut(page, expect)
   # The bar's context did not move.
   until(page, f"JSON.parse(window.localStorage.getItem('nereus.project'))['{ORG}'] === '{PAY}'")
   form.locator('[data-act="ok"]').click()
@@ -313,7 +330,8 @@ def test_an_organization_administrator_may_make_a_team_of_the_organization_with_
   expect(form.locator("#team-new-owner-help")).to_have_text("The Organization")
   expect(form.locator("#team-new-access")).to_be_hidden()
   form.locator('input[name="name"]').fill("oncall")
-  expect(form.locator(".nk-sheet-runs pre")).to_have_text("$ nereus teams create oncall \\\n    --owner organization/example")
+  runs(page, expect, form).to_have_text("$ nereus teams create oncall \\\n    --owner organization/example")
+  shut(page, expect)
   form.locator("#team-new-owner").click()
   panel = page.locator('#context-panel[data-for="one"]')
   expect(panel.locator('.nk-pick-choose[data-id=""]')).to_have_attribute("aria-checked", "true")
@@ -378,7 +396,8 @@ def test_edit_team_locks_name_and_owner_shows_access_and_saves_the_description(s
   expect(form.locator(".team-lock")).to_have_count(2)
   expect(form.locator("#team-edit-access .team-access-row")).to_have_text(["developer · payments", "team-lead · payments · tech-lead only"])
   expect(form.locator("#team-edit-access a")).to_have_attribute("href", f"#/teams/open/{teams.PAYMENTS}/access")
-  expect(form.locator(".nk-sheet-runs pre")).to_have_text(EDIT_COMMAND)
+  runs(page, expect, form).to_have_text(EDIT_COMMAND)
+  shut(page, expect)
   if size == PHONE:
     page.evaluate("document.activeElement && document.activeElement.blur()")
     baseline.assert_no_overflow(page)
@@ -539,6 +558,8 @@ def test_a_slow_create_keeps_the_sheet_busy_a_double_click_sends_one_and_escape_
   sent_until(page, stand, "PUT", "/v1/authorization/bindings/audit-developer")
   expect(form.locator('[data-act="ok"]')).to_have_attribute("aria-busy", "true")
   expect(form.locator('[data-act="cancel"]')).to_be_disabled()
+  # No modal opens over a sheet about to go away (#3409).
+  expect(form.locator('[data-act="cli"]')).to_be_disabled()
   page.keyboard.press("Escape")
   expect(form).to_be_visible()
   held.set()
@@ -546,6 +567,26 @@ def test_a_slow_create_keeps_the_sheet_busy_a_double_click_sends_one_and_escape_
   expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team audit created")
   assert len(stand.sent("PUT", "/v1/teams/teams/audit")) == 1
   assert len(stand.sent("PUT", "/v1/authorization/bindings/audit-developer")) == 1
+
+
+def test_a_refused_create_gives_the_show_button_back(still_page):
+  """#3409: while the save runs the Show button waits with the sheet's others; refused, the sheet stays and it opens again."""
+  opened, expect = still_page
+  stand = Stand()
+  stand.answers[("PUT", "/v1/teams/teams/audit")] = (403, {"error": {"code": "Forbidden", "message": "you may not create teams on project/payments"}})
+  held = stand.hold("PUT", "/v1/teams/teams/audit")
+  page = opened_with(opened, stand, DESK, project=PAY)
+  form = open_sheet(page, expect)
+  form.locator('input[name="name"]').fill("audit")
+  form.locator('[data-act="ok"]').click()
+  expect(form.locator('[data-act="ok"]')).to_have_attribute("aria-busy", "true")
+  expect(form.locator('[data-act="cli"]')).to_be_disabled()
+  held.set()
+  expect(form.locator(".nk-notice[role=alert]")).to_be_visible()
+  expect(form.locator('[data-act="cli"]')).to_be_enabled()
+  runs(page, expect, form).to_contain_text("nereus teams create audit")
+  shut(page, expect)
+  expect(form.locator('[data-act="cli"]')).to_be_focused()
 
 
 def test_a_create_whose_answer_was_lost_goes_on_to_the_binding_on_the_next_try(still_page):

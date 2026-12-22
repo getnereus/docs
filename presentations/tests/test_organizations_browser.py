@@ -374,7 +374,11 @@ def test_new_organization_shows_only_to_who_may_create_one_and_opens_the_one_mad
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New organization")
   sheet.locator('input[name="name"]').fill("acme")
-  expect(sheet.locator(".nk-term")).to_contain_text("nereus org create acme")
+  expect(sheet.locator(".nk-term")).to_have_count(0)
+  sheet.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus org create acme")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   sheet.locator('[data-act="ok"]').click()
   page.wait_for_function("(want) => window.location.hash === want", arg="#/organizations/organizations/org-6d6d6d6d6d")
   assert stand.sent("POST", "/v1/tenancy/organizations") == [{"name": "acme", "spec": {}}]
@@ -646,7 +650,11 @@ def test_new_project_sends_the_clis_body_and_opens_it_once_the_list_is_read_agai
   expect(sheet.locator(".nk-field-error")).to_contain_text("lowercase letters")
   assert stand.sent("POST", "/v1/tenancy/projects") == []
   sheet.locator('input[name="name"]').fill("ledger")
-  expect(sheet.locator(".nk-term")).to_contain_text(f"nereus proj create ledger \\\n    --parent organization/{ORG}")
+  expect(sheet.locator(".nk-term")).to_have_count(0)
+  sheet.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli .nk-term")).to_contain_text(f"nereus proj create ledger \\\n    --parent organization/{ORG}")
+  page.keyboard.press("Escape")
+  expect(page.locator(".nk-cli")).to_have_count(0)
   sheet.locator('[data-act="ok"]').click()
   expect(page.locator("#org-name")).to_have_text("ledger")
   assert stand.sent("POST", "/v1/tenancy/projects") == [{"name": "ledger", "spec": {"parent": {"kind": "Organization", "id": ORG}}}]

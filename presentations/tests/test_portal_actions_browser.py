@@ -188,11 +188,19 @@ def test_edit_opens_a_side_sheet_on_a_desktop_and_the_whole_window_on_a_phone(po
   else:
     assert box["width"] == pytest.approx(width, abs=1) and box["height"] == pytest.approx(height, abs=1), box
   navigation.shot(page, f"actions-sheet-{width}")
-  # The command follows what is typed.
-  term = sheet.locator(".nk-term pre")
-  expect(term).to_have_text("$ nereus environment edit trial-env-1702 \\\n    --owner web")
-  sheet.locator("input").fill("data")
-  expect(term).to_have_text("$ nereus environment edit trial-env-1702 \\\n    --owner data")
+  # The command waits behind its button (#3409) and follows what is typed, read when the button is pressed.
+  expect(sheet.locator(".nk-term")).to_have_count(0)
+  expect(sheet.locator('[data-act="yaml"]')).to_have_count(0)
+  term = page.locator("nereus-acts .nk-cli .nk-term pre")
+  for owner in ("web", "data"):
+    sheet.locator("input").fill(owner)
+    sheet.locator('[data-act="cli"]').click()
+    expect(term).to_have_text(f"$ nereus environment edit trial-env-1702 \\\n    --owner {owner}")
+    # With no YAML the modal has one view, its title the command's.
+    expect(page.locator("nereus-acts .nk-cli-views")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(term).to_have_count(0)
+    assert focused(page) == "cli"
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
   expect(page.locator("nereus-acts .said")).to_have_text("sheet:true ")
