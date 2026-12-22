@@ -82,13 +82,13 @@ slides:
 
               nereus data product apply --from-file <contract>.odcs.yaml
     notes: |-
-      **A Product whose Mandate names it is `Ready`, `Accepted`:** "the reference Nereid records the contract; no data is stored". The real table and the intake route come with #3598 (the data reef's first table and intake).
+      **A Product whose Mandate names it is `Ready`, `Accepted`:** "the reference Nereid records the contract; no data is stored". Its records go to a Table of the [tables Reef](tables.html).
     pt:
       topic: "nereid apply"
       message: "A Nereid reference-data cria o Mandate default do Reef"
       accent: "Mandate default"
       notes: |-
-        **Um Product cujo Mandate a nomeia fica `Ready`, `Accepted`:** "the reference Nereid records the contract; no data is stored". A tabela real e a rota de entrada vêm com a #3598 (a primeira tabela e a entrada do Reef data).
+        **Um Product cujo Mandate a nomeia fica `Ready`, `Accepted`:** "the reference Nereid records the contract; no data is stored". Os seus registros vão para uma Table do [Reef tables](tables.html).
 
   - name: apply
     act: use
@@ -186,6 +186,44 @@ slides:
       accent: "nunca dados"
       notes: |-
         **O Reef data não armazena dados:** o delete espera a Nereid liberar o Product, a menos que `--wait=false`.
+
+  - name: send
+    act: use
+    topic: "data send"
+    status: built
+    message: "Send checks each record, and names a refused one by its line"
+    accent: "by its line"
+    terminal:
+      steps:
+        - comment: "One JSON object per line; line 3 says duration_seconds as text. The exit code is 1"
+          run: "nereus data send nereus-checks"
+          options: ["--table check_runs", "--from-file runs.jsonl"]
+          output: |-
+            2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+              line 3: duration_seconds is not a number
+        - comment: "The same file again adds nothing: the contract's primary key tells a record sent before"
+          run: "nereus data send nereus-checks"
+          options: ["--table check_runs", "--from-file runs.jsonl"]
+          output: |-
+            2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+              line 3: duration_seconds is not a number
+              2 were there already: nothing was added for them
+        - comment: "Before the product has a table"
+          run: "nereus data send nereus-checks"
+          reference: true
+          options: ["--from-file runs.jsonl"]
+          output: |-
+            ✗ table check_runs of product nereus-checks has nowhere to live yet. Make it:
+              nereus tables table create check-runs --product nereus-checks --table check_runs
+              Nothing was kept.
+    notes: |-
+      **Sending is its own right**, `create` on `data/records` at the node of the Product's owner Team, for a person or a machine: `nereus can-i create data/records --project core`. The API checks each record against the contract (ADR 0025's versioned JSON Lines) and hands the good ones to the Nereid of the [Table](tables.html)'s Mandate. A refusal carries the line, the column and the reason, never a value. A larger file goes in several requests, its line numbers kept; `--from-file -` reads a pipe. `--dry-run` only checks.
+    pt:
+      topic: "data send"
+      message: "O send confere cada registro, e diz a linha do que recusa"
+      accent: "a linha"
+      notes: |-
+        **Enviar é um direito próprio**, `create` em `data/records` no nó do Team dono do Product, para uma pessoa ou uma máquina: `nereus can-i create data/records --project core`. A API confere cada registro com o contrato (o JSON Lines versionado do ADR 0025) e entrega os bons à Nereid do Mandate da [Table](tables.html). Uma recusa traz a linha, a coluna e o motivo, nunca um valor. Um arquivo maior vai em vários pedidos, com os seus números de linha; o `--from-file -` lê de um pipe. O `--dry-run` só confere.
 
   - name: access-create
     act: access

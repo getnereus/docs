@@ -112,6 +112,43 @@ slides:
       notes: |-
         **A Nereid cria um Cluster `db-keycloak` do CloudNativePG** (uma instância, 1Gi, o `params.storage` do Mandate para mudar); o prefixo `db-` o mantém longe das ServiceAccounts das Nereids.
 
+  - name: create-role-admin
+    act: use
+    topic: "database create --role-admin"
+    status: built
+    message: "Its user may manage roles of its own, when asked"
+    accent: "roles of its own"
+    terminal:
+      steps:
+        - comment: "For a controller that gives each consumer a login of its own"
+          run: "nereus database create checks"
+          options: ["--owner project/nereids", "--engine postgres", "--role-admin"]
+          output: |-
+            ✓ database/databases/checks created (mandate: cloudnative-pg, nereid: cloudnative-pg)
+
+            Next steps:
+
+              nereus database get checks
+        - run: "nereus database get checks"
+          output: |-
+            Name:          checks
+            Organization:  getnereus
+            Project:       nereus/nereids
+            Engine:        postgres
+            Role admin:    yes
+            Mandate:       cloudnative-pg
+            Nereid:        cloudnative-pg
+            Ready:         True
+            Connection:    secret nereus-system/checks-database (host, port, dbname, username, password, uri)
+    notes: |-
+      **`spec.roleAdmin` lets the Secret's user create roles, and grant and drop the ones it created** (#3695), never a superuser. An `apply` gives it to an existing Database or takes it back: drop the roles first. A Database whose Nereid cannot serve it is not Ready and says why.
+    pt:
+      topic: "database create --role-admin"
+      message: "O seu usuário pode cuidar dos próprios roles, quando pedido"
+      accent: "próprios roles"
+      notes: |-
+        **O `spec.roleAdmin` deixa o usuário do Secret criar roles, e dar e apagar os que criou** (#3695), nunca um superuser. Um `apply` o dá a uma Database existente ou o tira: apague os roles antes. Uma Database cuja Nereid não consegue servi-lo não fica Ready e diz por quê.
+
   - name: get
     act: use
     topic: "database get, list"

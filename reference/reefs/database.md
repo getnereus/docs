@@ -7,6 +7,7 @@ Every command of the database Reef: a PostgreSQL per Database, owned by a node o
 - [`nereus reef apply database`](../../specs/cli/reefs/database.html#reef-apply) The database Reef: one kind, Database
 - [`nereus nereid apply cloudnative-pg`](../../specs/cli/reefs/database.html#nereid-apply) The cloudnative-pg Nereid makes the Reef's default Mandate
 - [`nereus database create keycloak`](../../specs/cli/reefs/database.html#create) A Database names its owner in the tenancy tree
+- [`nereus database create checks`](../../specs/cli/reefs/database.html#create-role-admin) Its user may manage roles of its own, when asked
 - [`nereus database get keycloak`](../../specs/cli/reefs/database.html#get) Ready, with its connection in a Secret
 - [`nereus database create orders`](../../specs/cli/reefs/database.html#refused) An owner missing from the tree is refused
 - [`nereus database delete keycloak`](../../specs/cli/reefs/database.html#delete) Delete removes the Secret, then the Cluster and its volume
@@ -64,6 +65,25 @@ nereus database create keycloak \
 Next steps:
 
   nereus database get keycloak
+```
+
+### create-role-admin
+
+For a controller that gives each consumer a login of its own.
+
+```bash
+nereus database create checks \
+  --owner project/nereids \
+  --engine postgres \
+  --role-admin
+```
+
+``` { .text .output title="output" }
+✓ database/databases/checks created (mandate: cloudnative-pg, nereid: cloudnative-pg)
+
+Next steps:
+
+  nereus database get checks
 ```
 
 ### get

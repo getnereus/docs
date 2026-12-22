@@ -815,6 +815,11 @@
       "md": "reference/reefs/storage.md",
       "title": "storage"
     },
+    "reference/reefs/tables/": {
+      "goal": "Every command of the tables Reef",
+      "md": "reference/reefs/tables.md",
+      "title": "tables"
+    },
     "reference/reefs/teams/": {
       "goal": "Every command of the teams Reef",
       "md": "reference/reefs/teams.md",

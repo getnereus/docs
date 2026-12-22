@@ -3156,6 +3156,8 @@
       
         
       
+        
+      
     
     
     
@@ -3914,6 +3916,41 @@
     
   
     storage
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    tables
   
 
     
@@ -8482,7 +8519,12 @@
 </tr>
 <tr>
 <td>data</td>
-<td>A <code>Product</code> per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an <code>Access</code> to read one, held by a Gate until an approver of the owner Team grants it (no credential yet, #3598), with the reference Nereid only. <a href="../../adr/0043-data-reefs/">ADR 0043</a></td>
+<td>A <code>Product</code> per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an <code>Access</code> to read one, held by a Gate until an approver of the owner Team grants it (no credential yet, #3688), with the reference Nereid only. <code>nereus data send</code> sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. <a href="../../adr/0043-data-reefs/">ADR 0043</a></td>
+<td><span class="chip built">built</span></td>
+</tr>
+<tr>
+<td>tables</td>
+<td>A <code>Table</code> per table of a data <code>Product</code>: its columns the contract's, its database the Mandate's, its rows only what <code>nereus data send</code> brings; one that holds rows is not deleted. In a PostgreSQL <code>Database</code> with the opt-in <code>panope</code> Nereid; the reference Nereid makes no table. <a href="../../adr/0043-data-reefs/">ADR 0043</a></td>
 <td><span class="chip built">built</span></td>
 </tr>
 <tr>

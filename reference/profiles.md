@@ -24,7 +24,7 @@ The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 
 
 The storage Reef, with `reference-storage`, is in this profile only: no other profile installs it ([#3600](https://github.com/getnereus/nereus/issues/3600)).
 
-The data Reef, with `reference-data`, is in this profile only too ([#3597](https://github.com/getnereus/nereus/issues/3597)).
+The data Reef, with `reference-data`, is in this profile only too ([#3597](https://github.com/getnereus/nereus/issues/3597)). So is the tables Reef, with `reference-tables`, whose Mandate names the database `checks` ([#3686](https://github.com/getnereus/nereus/issues/3686)).
 
 ## audit-strict
 

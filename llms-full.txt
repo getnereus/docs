@@ -6594,6 +6594,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus data product apply`](https://docs.getnereus.dev/specs/cli/reefs/data.html#apply) Apply takes an ODCS contract, and the API checks it
 - [`nereus data product get nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#get) Each column with its classification
 - [`nereus data product delete nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#delete) Delete removes the Product, never data
+- [`nereus data send nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#send) Send checks each record, and names a refused one by its line
 - [`nereus authorization gate create platform-data-accesses`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
 - [`nereus authorization approval approve live-view-checks-create-4c1e`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-approve) Approved, the Access is Granted
 - [`nereus data access apply`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-apply) Apply takes Accesses from a file: created, or unchanged
@@ -6715,6 +6716,34 @@ data/products/nereus-checks would be deleted; no data is removed: the data reef 
 Nothing changed (--dry-run).
 ```
 
+### send
+
+One JSON object per line; line 3 says duration_seconds as text. The exit code is 1.
+
+```bash
+nereus data send nereus-checks \
+  --table check_runs \
+  --from-file runs.jsonl
+```
+
+``` { .text .output title="output" }
+2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+  line 3: duration_seconds is not a number
+```
+
+Before the product has a table.
+
+```bash
+nereus data send nereus-checks \
+  --from-file runs.jsonl
+```
+
+``` { .text .output title="output" }
+✗ table check_runs of product nereus-checks has nowhere to live yet. Make it:
+  nereus tables table create check-runs --product nereus-checks --table check_runs
+  Nothing was kept.
+```
+
 ### access-create
 
 A Gate of data/accesses at the owner Team's Project holds a person who may request and not create.
@@ -6834,6 +6863,7 @@ Every command of the database Reef: a PostgreSQL per Database, owned by a node o
 - [`nereus reef apply database`](https://docs.getnereus.dev/specs/cli/reefs/database.html#reef-apply) The database Reef: one kind, Database
 - [`nereus nereid apply cloudnative-pg`](https://docs.getnereus.dev/specs/cli/reefs/database.html#nereid-apply) The cloudnative-pg Nereid makes the Reef's default Mandate
 - [`nereus database create keycloak`](https://docs.getnereus.dev/specs/cli/reefs/database.html#create) A Database names its owner in the tenancy tree
+- [`nereus database create checks`](https://docs.getnereus.dev/specs/cli/reefs/database.html#create-role-admin) Its user may manage roles of its own, when asked
 - [`nereus database get keycloak`](https://docs.getnereus.dev/specs/cli/reefs/database.html#get) Ready, with its connection in a Secret
 - [`nereus database create orders`](https://docs.getnereus.dev/specs/cli/reefs/database.html#refused) An owner missing from the tree is refused
 - [`nereus database delete keycloak`](https://docs.getnereus.dev/specs/cli/reefs/database.html#delete) Delete removes the Secret, then the Cluster and its volume
@@ -6891,6 +6921,25 @@ nereus database create keycloak \
 Next steps:
 
   nereus database get keycloak
+```
+
+### create-role-admin
+
+For a controller that gives each consumer a login of its own.
+
+```bash
+nereus database create checks \
+  --owner project/nereids \
+  --engine postgres \
+  --role-admin
+```
+
+``` { .text .output title="output" }
+✓ database/databases/checks created (mandate: cloudnative-pg, nereid: cloudnative-pg)
+
+Next steps:
+
+  nereus database get checks
 ```
 
 ### get
@@ -10257,6 +10306,177 @@ storage/buckets/nereus-backups would be deleted, with its binding Secret; a buck
 Nothing changed (--dry-run).
 ```
 
+# tables
+
+Source: https://docs.getnereus.dev/reference/reefs/tables.md
+
+Every command of the tables Reef: the table of a data Product, its columns the contract's.
+
+## Commands
+
+- [`nereus reef apply tables`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#reef-apply) The tables Reef: one kind, Table
+- [`nereus nereid apply panope`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#nereid-apply) The Mandate names the database the tables live in
+- [`nereus tables table create check-runs`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#create) Create copies the columns of the Product's contract
+- [`nereus tables table apply`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#apply) Apply takes a new column of the contract, and only that
+- [`nereus tables table list`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#list) The list says where each table lives
+- [`nereus tables table delete check-runs`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#delete) A table that holds rows is never deleted
+
+## Examples
+
+### reef-apply
+
+Opt-in: no profile but reference applies it; a Table is of a Product of the data Reef.
+
+```bash
+nereus reef apply tables
+```
+
+``` { .text .output title="output" }
+✓ core/reefs/tables 0.1.0 created (tables.getnereus.dev/v1alpha1: tables)
+
+Next steps:
+
+  nereus tables --help
+  nereus nereid apply <nereid> --reef tables
+```
+
+### nereid-apply
+
+Each Table is a table in a PostgreSQL Database, which it asks the database Reef for; opt-in.
+
+```bash
+nereus nereid apply panope \
+  --reef tables
+```
+
+``` { .text .output title="output" }
+✓ core/nereids/panope created, Ready: see 'nereus tables --help'
+  core/mandates/panope created (reef: tables, nereid: panope, default)
+  networkpolicies/panope applied (only core and vmagent-nereus reach panope)
+
+Next steps:
+
+  nereus tables table create <name> --product <product>
+```
+
+Again, so that it may use the database the Mandate names now, and no other.
+
+```bash
+nereus nereid apply panope \
+  --reef tables
+```
+
+``` { .text .output title="output" }
+✓ core/nereids/panope configured, Ready, pinned to sha256:3f2a9c1d7e4b: validatingadmissionpolicy/controller-panope-pinned updated, role/controller-panope updated; see 'nereus tables --help'
+```
+
+The one of make test-contract: it keeps the primary keys of the records in memory and makes no table.
+
+```bash
+nereus nereid apply reference-tables \
+  --reef tables
+```
+
+``` { .text .output title="output" }
+✓ core/nereids/reference-tables created, Ready: see 'nereus tables --help'
+  networkpolicies/reference-tables applied (only core and vmagent-nereus reach reference-tables)
+
+Next steps:
+
+  nereus mandate create reference-tables --reef tables --nereid reference-tables --param database=<database> --default
+```
+
+### create
+
+check-runs is the contract's check_runs: an object's name takes no underscore.
+
+```bash
+nereus tables table create check-runs \
+  --product nereus-checks
+```
+
+``` { .text .output title="output" }
+✓ tables/tables/check-runs created (engine postgres, product nereus-checks)
+
+Next steps:
+
+  nereus tables table get check-runs
+```
+
+A product with several tables, and a name that is none of them: --table says which.
+
+```bash
+nereus tables table create runs \
+  --product nereus-checks
+```
+
+``` { .text .output title="output" }
+✗ tables/tables/runs refused: none of the tables of product nereus-checks is named runs: say which one with --table: check_runs, check_steps
+```
+
+### apply
+
+After the Product's contract gained a column; the file is what 'get --output yaml' prints.
+
+```bash
+nereus tables table apply \
+  --from-file check-runs.yaml
+```
+
+``` { .text .output title="output" }
+✓ tables/tables/check-runs configured (engine postgres, product nereus-checks)
+
+Next steps:
+
+  nereus tables table get check-runs
+```
+
+A column that changed its type, or is gone, is refused.
+
+```bash
+nereus tables table apply \
+  --from-file check-runs.yaml
+```
+
+``` { .text .output title="output" }
+✗ tables/tables/check-runs refused: column duration_seconds changed from number to string, and a column's type never changes. Nothing was changed.
+```
+
+### list
+
+```bash
+nereus tables table list
+```
+
+``` { .text .output title="output" }
+NAME        ENGINE    WHERE            PRODUCT        STATUS
+check-runs  postgres  database/checks  nereus-checks  Ready
+```
+
+### delete
+
+```bash
+nereus tables table delete check-runs
+```
+
+``` { .text .output title="output" }
+✗ tables/tables/check-runs holds rows, and a table that does is never deleted. Nothing was changed.
+```
+
+One that holds none goes, once its Nereid removed it.
+
+```bash
+nereus tables table delete check-steps
+```
+
+``` { .text .output title="output" }
+✓ tables/tables/check-steps deleted
+
+Next steps:
+
+  nereus tables table list
+```
+
 # teams
 
 Source: https://docs.getnereus.dev/reference/reefs/teams.md
@@ -12167,7 +12387,7 @@ The authorization Reef's, `reference-authorization`, is the gate Nereid of [ADR 
 
 The storage Reef, with `reference-storage`, is in this profile only: no other profile installs it ([#3600](https://github.com/getnereus/nereus/issues/3600)).
 
-The data Reef, with `reference-data`, is in this profile only too ([#3597](https://github.com/getnereus/nereus/issues/3597)).
+The data Reef, with `reference-data`, is in this profile only too ([#3597](https://github.com/getnereus/nereus/issues/3597)). So is the tables Reef, with `reference-tables`, whose Mandate names the database `checks` ([#3686](https://github.com/getnereus/nereus/issues/3686)).
 
 ## audit-strict
 
@@ -12540,7 +12760,8 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
 | storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder. [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
-| data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it (no credential yet, #3598), with the reference Nereid only. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
+| data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it (no credential yet, #3688), with the reference Nereid only. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
+| tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is not deleted. In a PostgreSQL `Database` with the opt-in `panope` Nereid; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |
 | registry | Registry, Repository, publish and purge, with the `zot` Nereid. [ADR 0021](https://docs.getnereus.dev/adr/0021-registry-reef/) | [built] |
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |

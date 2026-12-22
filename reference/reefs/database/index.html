@@ -3158,6 +3158,8 @@
       
         
       
+        
+      
     
     
     
@@ -3541,6 +3543,17 @@
     <span class="md-ellipsis">
       
         create
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#create-role-admin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        create-role-admin
       
     </span>
   </a>
@@ -4064,6 +4077,41 @@
     
   
     storage
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    tables
   
 
     
@@ -8303,6 +8351,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#create-role-admin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        create-role-admin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8372,6 +8431,8 @@
   The cloudnative-pg Nereid makes the Reef's default Mandate</li>
 <li><a href="../../../specs/cli/reefs/database.html#create"><code>nereus database create keycloak</code></a><br>
   A Database names its owner in the tenancy tree</li>
+<li><a href="../../../specs/cli/reefs/database.html#create-role-admin"><code>nereus database create checks</code></a><br>
+  Its user may manage roles of its own, when asked</li>
 <li><a href="../../../specs/cli/reefs/database.html#get"><code>nereus database get keycloak</code></a><br>
   Ready, with its connection in a Secret</li>
 <li><a href="../../../specs/cli/reefs/database.html#refused"><code>nereus database create orders</code></a><br>
@@ -8414,6 +8475,19 @@ Next steps:
 Next steps:
 
   nereus database get keycloak
+</code></pre></div>
+<h3 id="create-role-admin">create-role-admin<a class="headerlink" href="#create-role-admin" title="Permanent link">&para;</a></h3>
+<p>For a controller that gives each consumer a login of its own.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>database<span class="w"> </span>create<span class="w"> </span>checks<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--owner<span class="w"> </span>project/nereids<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--engine<span class="w"> </span>postgres<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role-admin
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ database/databases/checks created (mandate: cloudnative-pg, nereid: cloudnative-pg)
+
+Next steps:
+
+  nereus database get checks
 </code></pre></div>
 <h3 id="get">get<a class="headerlink" href="#get" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>database<span class="w"> </span>get<span class="w"> </span>keycloak

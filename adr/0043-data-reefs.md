@@ -20,13 +20,13 @@
 | Reef | Contract | Kinds | First Nereid | Later Nereids |
 |---|---|---|---|---|
 | `storage` | where bytes live | `Bucket` | `seaweedfs` | `versity` (write-once), cloud buckets |
-| `tables` | named tables with a schema, in an engine | `Table` | `postgres-tables` (on `database`) | `polaris` (Iceberg REST Catalog), `lakekeeper` |
+| `tables` | named tables with a schema, in an engine | `Table` | `panope` (PostgreSQL, on `database`) | `polaris` (Iceberg REST Catalog), `lakekeeper` |
 | `query` | a SQL endpoint that answers as the real person or agent | `Endpoint` | `trino` | `duckdb` |
 | `data` | governance: a contract, an owner, a classification, consumers | `Product`, `Access` | Nereus's own | none |
 
 Each is an API group `<reef>.getnereus.dev/v1alpha1` with a reference Nereid and contract tests (ADR 0042). **`data` never stores data:** a `Product` names its output ports (a `Table`, a `Database`, a `Topic`). Its kinds are `Product` and `Access`, not `DataProduct` and `DataAccess`: the Reef already says data (owner, 2026-12-21). It is not a kind of `catalog`: ADR 0016 keeps `catalog` for software (Workload and Package, the file is the truth) with no `Resource` kind.
 
-`Bucket` follows ADR 0017's shape: `owner`, `engine`, and the fields every engine understands (`versioning`, `lifecycle`, `objectLock` with `mode` and `retention`). A Nereid that enforces Object Lock publishes that capability, and a `Bucket` that asks for it reaches only such Nereids. `Table` has `owner`, `engine` (`postgres`, `iceberg`), its schema, and where it lives (a `Database`; for `iceberg` a `Bucket` and a catalog).
+`Bucket` follows ADR 0017's shape: `owner`, `engine`, and the fields every engine understands (`versioning`, `lifecycle`, `objectLock` with `mode` and `retention`). A Nereid that enforces Object Lock publishes that capability, and a `Bucket` that asks for it reaches only such Nereids. `Table` has `owner`, `engine` (`postgres`, `iceberg`), the `Product` which of its tables it is, and its schema; the Nereus API writes the owner's node and the schema from the Product, never from the client. Where it lives is its Mandate's parameter (`database`; for `iceberg` a `Bucket` and a catalog), never its spec. It is made by its own command, never by applying the Product; an apply takes a new column of the contract and refuses one gone or changed; one that holds rows is not deleted (amended with #3686, 2026-12-21).
 
 ### 2. The contract is an ODCS file, checked by the Nereus API, and Nereus adds its own gate
 
@@ -76,6 +76,20 @@ The first `Table` engine is `postgres`, in a `Database` of the `cloudnative-pg` 
 ### 6. Records through the API, checks off the data path
 
 Records enter only through the Nereus API: `nereus data send <product> --from-file <file>` sends versioned JSON Lines, checked against the contract (ADR 0025's pattern). Freshness and quality are checked by a scheduled query (`max(started)`, later an Iceberg snapshot's time), retention by a scheduled delete, never on every record; backups go to a `storage` bucket.
+
+```console
+$ nereus data send nereus-checks --table check_runs --from-file runs.jsonl
+2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+  line 3: duration_seconds is not a number
+```
+
+How it works (amended with #3686, 2026-12-21):
+
+- **Its own right:** `create` on `data/records` at the node of the Product's owner Team, for a person or a machine; no right on the contract gives it, and no Gate holds it, since a record is no object.
+- **The API checks, the Nereid writes:** the API checks each record against the Table's columns, copied from the contract, and hands the good ones to the Nereid of the Table's Mandate over HTTP inside the cluster, with a ServiceAccount token of its own for the audience `nereus-tables` that the Nereid checks with a TokenReview, as the machine token exchange does (ADR 0032). The contract between them is in `api/tables_nereid.py`.
+- **A repeated record adds nothing:** the contract's primary key tells it by its value (1 and 1.0 are one, as an instant written in two zones is), so a table needs one, and a file is sent again with no harm.
+- **A Table is closed before it is deleted**, or given to a Product made again under its name: the Nereid closes one that holds no row, so no record lands in between, and opens it again when the write never comes.
+- **A refusal** carries the line, the column and the reason, never a value; the audit keeps the sender, the product, the table and the counts.
 
 ## The PoC
 
@@ -140,7 +154,7 @@ $ SELECT count(*) FROM check_runs;
 
 - Whether the API runs a product's fixed queries or hands the consumer a connection: the first slice runs them through the API (#3597).
 - SeaweedFS's STS with Polaris, proved in #3602 before Iceberg; RustFS or Polaris's no-STS mode if it fails.
-- The names `Endpoint` and `Table`, and `nereus data send`, settled with the first slice of each Reef.
+- The name `Endpoint`, settled with the first slice of its Reef (`Table` and `nereus data send`: #3686).
 
 ## Alternatives
 
@@ -152,4 +166,4 @@ $ SELECT count(*) FROM check_runs;
 - DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.
 - MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.
 
-*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract; the `Access` held by a Gate by configuration only, and permanent access with `--expires never`).*
+*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract; the `Access` held by a Gate by configuration only, and permanent access with `--expires never`), and with #3686 (the `Table` made by its own command, the records' right, the API's call to its Nereid).*

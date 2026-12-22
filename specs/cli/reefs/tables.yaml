@@ -1,0 +1,229 @@
+deck:
+  name: tables
+  title: "The tables Reef"
+  subtitle: "Every command of the tables Reef: the table of a data Product, its columns the contract's"
+  accent: "the table of a data Product"
+  pt:
+    title: "O Reef tables"
+    subtitle: "Todos os comandos do Reef tables: a tabela de um Product de dados, com as colunas do contrato"
+    accent: "a tabela de um Product de dados"
+
+acts:
+  - name: opening
+    title: "Opening"
+    pt: {title: "Abertura"}
+  - name: setup
+    title: "Setup"
+    question: "What makes a Table?"
+    pt: {title: "Preparação", question: "O que faz uma Table?"}
+  - name: use
+    title: "Use"
+    question: "How does a Product get its table?"
+    pt: {title: "Uso", question: "Como um Product ganha a sua tabela?"}
+
+slides:
+  - name: cover
+    act: opening
+    cover: true
+    message: "The tables Reef"
+    notes: |-
+      **`nereus tables table create check-runs --product nereus-checks` gives a data Product a table** (#3686, ADR 0043 (data Reefs: storage, tables, query and data)). The contract says the shape; the Mandate says the database.
+    pt:
+      message: "O Reef tables"
+      notes: |-
+        **O `nereus tables table create check-runs --product nereus-checks` dá uma tabela a um Product de dados** (#3686, ADR 0043 (Reefs de dados: storage, tables, query e data)). O contrato diz a forma; o Mandate diz o banco.
+
+  - name: reef-apply
+    act: setup
+    topic: "reef apply"
+    status: built
+    message: "The {reef:tables} Reef: one kind, Table"
+    accent: "one kind"
+    terminal:
+      steps:
+        - comment: "Opt-in: no profile but reference applies it; a Table is of a Product of the data Reef"
+          run: "nereus reef apply tables"
+          output: |-
+            ✓ core/reefs/tables 0.1.0 created (tables.getnereus.dev/v1alpha1: tables)
+
+            Next steps:
+
+              nereus tables --help
+              nereus nereid apply <nereid> --reef tables
+    notes: |-
+      **`nereus tables <verb>` is `nereus tables table <verb>`:** Table is the Reef's default kind (ADR 0013).
+    pt:
+      topic: "reef apply"
+      message: "O Reef {reef:tables}: um kind, Table"
+      accent: "um kind"
+      notes: |-
+        **O `nereus tables <verbo>` é o `nereus tables table <verbo>`:** Table é o kind default do Reef (ADR 0013).
+
+  - name: nereid-apply
+    act: setup
+    topic: "nereid apply"
+    status: built
+    message: "The Mandate names the database the tables live in"
+    accent: "names the database"
+    terminal:
+      steps:
+        - comment: "Each Table is a table in a PostgreSQL Database, which it asks the database Reef for; opt-in"
+          run: "nereus nereid apply panope"
+          options: ["--reef tables"]
+          output: |-
+            ✓ core/nereids/panope created, Ready: see 'nereus tables --help'
+              core/mandates/panope created (reef: tables, nereid: panope, default)
+              networkpolicies/panope applied (only core and vmagent-nereus reach panope)
+
+            Next steps:
+
+              nereus tables table create <name> --product <product>
+        - comment: "Where the data lives is said here, per environment, never in a contract; panope when it says none"
+          run: "nereus mandate apply panope"
+          options: ["--reef tables", "--nereid panope", "--param database=checks", "--default"]
+          output: |-
+            ✓ core/mandates/panope configured (reef: tables, nereid: panope, default)
+        - comment: "Again, so that it may use the database the Mandate names now, and no other"
+          run: "nereus nereid apply panope"
+          reference: true
+          options: ["--reef tables"]
+          output: |-
+            ✓ core/nereids/panope configured, Ready, pinned to sha256:3f2a9c1d7e4b: validatingadmissionpolicy/controller-panope-pinned updated, role/controller-panope updated; see 'nereus tables --help'
+        - comment: "The one of make test-contract: it keeps the primary keys of the records in memory and makes no table"
+          run: "nereus nereid apply reference-tables"
+          reference: true
+          options: ["--reef tables"]
+          output: |-
+            ✓ core/nereids/reference-tables created, Ready: see 'nereus tables --help'
+              networkpolicies/reference-tables applied (only core and vmagent-nereus reach reference-tables)
+
+            Next steps:
+
+              nereus mandate create reference-tables --reef tables --nereid reference-tables --param database=<database> --default
+    notes: |-
+      **The Nereus API hands the records to the Nereid over HTTP inside the cluster**, with a token of its own for the audience `nereus-tables`, which the Nereid checks with a TokenReview; the NetworkPolicy is a second layer (ADR 0025 (metrics intake)). `panope` keeps each Product's tables in a schema of its own, `p_nereus_checks` for `nereus-checks`. Its Role names the databases of its Mandates alone, so a new name takes another `nereid apply`. The rows never move: a Mandate that names another database once a Table is made leaves it not Ready.
+    pt:
+      topic: "nereid apply"
+      message: "O Mandate diz em que banco as tabelas ficam"
+      accent: "diz em que banco"
+      notes: |-
+        **A API do Nereus entrega os registros à Nereid por HTTP dentro do cluster**, com um token próprio para a audience `nereus-tables`, que a Nereid confere com um TokenReview; a NetworkPolicy é uma segunda camada (ADR 0025 (entrada de métricas)). A `panope` guarda as tabelas de cada Product num schema só dele, `p_nereus_checks` para o `nereus-checks`. A sua Role cita só os bancos dos seus Mandates, então um nome novo pede outro `nereid apply`. As linhas nunca mudam de lugar: um Mandate que diz outro banco depois da Table feita a deixa fora de Ready.
+
+  - name: create
+    act: use
+    topic: "table create"
+    status: built
+    message: "Create copies the columns of the Product's contract"
+    accent: "copies the columns"
+    terminal:
+      steps:
+        - comment: "check-runs is the contract's check_runs: an object's name takes no underscore"
+          run: "nereus tables table create check-runs"
+          options: ["--product nereus-checks"]
+          output: |-
+            ✓ tables/tables/check-runs created (engine postgres, product nereus-checks)
+
+            Next steps:
+
+              nereus tables table get check-runs
+        - comment: "A product with several tables, and a name that is none of them: --table says which"
+          run: "nereus tables table create runs"
+          reference: true
+          options: ["--product nereus-checks"]
+          output: |-
+            ✗ tables/tables/runs refused: none of the tables of product nereus-checks is named runs: say which one with --table: check_runs, check_steps
+    notes: |-
+      **A Table is made by its own command, never by applying the Product:** deleting a Product promises to remove no data. The API copies the columns from the contract, never from the client, and writes the Table at the node of the Product's owner Team, where its rights are asked. The table needs a `logicalType` on each column and a primary key, whose value tells a record sent again. One table of a Product has one Table: of two made at once, the older stands. `--dry-run` writes nothing.
+    pt:
+      topic: "table create"
+      message: "O create copia as colunas do contrato do Product"
+      accent: "copia as colunas"
+      notes: |-
+        **Uma Table é feita pelo seu próprio comando, nunca ao aplicar o Product:** apagar um Product promete não remover dado nenhum. A API copia as colunas do contrato, nunca do cliente, e escreve a Table no nó do Team dono do Product, onde os seus direitos são perguntados. A tabela precisa de um `logicalType` em cada coluna e de uma chave primária, cujo valor reconhece um registro enviado de novo. Uma tabela de um Product tem uma só Table: de duas feitas ao mesmo tempo, fica a mais antiga. O `--dry-run` não escreve nada.
+
+  - name: apply
+    act: use
+    topic: "table apply"
+    status: built
+    message: "Apply takes a new column of the contract, and only that"
+    accent: "a new column"
+    terminal:
+      steps:
+        - comment: "After the Product's contract gained a column; the file is what 'get --output yaml' prints"
+          run: "nereus tables table apply"
+          options: ["--from-file check-runs.yaml"]
+          output: |-
+            ✓ tables/tables/check-runs configured (engine postgres, product nereus-checks)
+
+            Next steps:
+
+              nereus tables table get check-runs
+        - comment: "A column that changed its type, or is gone, is refused"
+          run: "nereus tables table apply"
+          reference: true
+          options: ["--from-file check-runs.yaml"]
+          output: |-
+            ✗ tables/tables/check-runs refused: column duration_seconds changed from number to string, and a column's type never changes. Nothing was changed.
+    notes: |-
+      **The Product changes no Table by itself.** The columns a file holds are ignored: the API reads them from the contract again. The product, the table, the engine and the Mandate never change: the rows live in that Mandate's database.
+    pt:
+      topic: "table apply"
+      message: "O apply recebe uma coluna nova do contrato, e só isso"
+      accent: "uma coluna nova"
+      notes: |-
+        **O Product não muda nenhuma Table sozinho.** As colunas que um arquivo traz são ignoradas: a API as lê de novo do contrato. O product, a tabela, a engine e o Mandate nunca mudam: as linhas ficam no banco daquele Mandate.
+
+  - name: list
+    act: use
+    topic: "table list and get"
+    status: built
+    message: "The list says where each table lives"
+    accent: "where each table lives"
+    terminal:
+      steps:
+        - run: "nereus tables table list"
+          output: |-
+            NAME        ENGINE    WHERE            PRODUCT        STATUS
+            check-runs  postgres  database/checks  nereus-checks  Ready
+        - run: "nereus tables table get check-runs"
+          output: |-
+            NAME        ENGINE    WHERE            PRODUCT        STATUS
+            check-runs  postgres  database/checks  nereus-checks  Ready
+            table check_runs (contract nereus-checks 1.0.0): run_id (string, internal, primary key), suite (string, internal), started (timestamp, internal), duration_seconds (number, internal), status (string, internal)
+    notes: |-
+      **WHERE is the Mandate's database, as the Nereid wrote it in the status.** Records go in with [`nereus data send`](data.html#send).
+    pt:
+      topic: "table list e get"
+      message: "A lista diz onde cada tabela fica"
+      accent: "onde cada tabela fica"
+      notes: |-
+        **O WHERE é o banco do Mandate, como a Nereid o escreveu no status.** Os registros entram com o [`nereus data send`](data.html#send).
+
+  - name: delete
+    act: use
+    topic: "table delete"
+    status: built
+    message: "A table that holds rows is never deleted"
+    accent: "never deleted"
+    terminal:
+      steps:
+        - run: "nereus tables table delete check-runs"
+          output: |-
+            ✗ tables/tables/check-runs holds rows, and a table that does is never deleted. Nothing was changed.
+        - comment: "One that holds none goes, once its Nereid removed it"
+          run: "nereus tables table delete check-steps"
+          reference: true
+          output: |-
+            ✓ tables/tables/check-steps deleted
+
+            Next steps:
+
+              nereus tables table list
+    notes: |-
+      **The API has the Nereid close the Table first**, which it does only when it holds no row, so no record lands before the delete, and a refused one leaves the Table working, never `Terminating`. The same guards a Table whose Product was deleted and made again: only an empty one is given to it, by `apply`. A Table deleted past the API keeps its Nereid's finalizer while it holds rows: `Ready` is False, `TableNotEmpty`.
+    pt:
+      topic: "table delete"
+      message: "Uma tabela com linhas nunca é apagada"
+      accent: "nunca é apagada"
+      notes: |-
+        **A API pede antes que a Nereid feche a Table**, o que ela só faz quando não há linhas, então nenhum registro entra antes do delete, e um recusado deixa a Table funcionando, nunca `Terminating`. O mesmo protege uma Table cujo Product foi apagado e feito de novo: só uma vazia passa a ele, com o `apply`. Uma Table apagada por fora da API mantém o finalizer da sua Nereid enquanto tem linhas: `Ready` fica False, `TableNotEmpty`.

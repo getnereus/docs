@@ -9,6 +9,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus data product apply`](../../specs/cli/reefs/data.html#apply) Apply takes an ODCS contract, and the API checks it
 - [`nereus data product get nereus-checks`](../../specs/cli/reefs/data.html#get) Each column with its classification
 - [`nereus data product delete nereus-checks`](../../specs/cli/reefs/data.html#delete) Delete removes the Product, never data
+- [`nereus data send nereus-checks`](../../specs/cli/reefs/data.html#send) Send checks each record, and names a refused one by its line
 - [`nereus authorization gate create platform-data-accesses`](../../specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
 - [`nereus authorization approval approve live-view-checks-create-4c1e`](../../specs/cli/reefs/data.html#access-approve) Approved, the Access is Granted
 - [`nereus data access apply`](../../specs/cli/reefs/data.html#access-apply) Apply takes Accesses from a file: created, or unchanged
@@ -128,6 +129,34 @@ nereus data product delete nereus-checks \
 ``` { .text .output title="output" }
 data/products/nereus-checks would be deleted; no data is removed: the data reef stores none.
 Nothing changed (--dry-run).
+```
+
+### send
+
+One JSON object per line; line 3 says duration_seconds as text. The exit code is 1.
+
+```bash
+nereus data send nereus-checks \
+  --table check_runs \
+  --from-file runs.jsonl
+```
+
+``` { .text .output title="output" }
+2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+  line 3: duration_seconds is not a number
+```
+
+Before the product has a table.
+
+```bash
+nereus data send nereus-checks \
+  --from-file runs.jsonl
+```
+
+``` { .text .output title="output" }
+✗ table check_runs of product nereus-checks has nowhere to live yet. Make it:
+  nereus tables table create check-runs --product nereus-checks --table check_runs
+  Nothing was kept.
 ```
 
 ### access-create

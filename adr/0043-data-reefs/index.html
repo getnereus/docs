@@ -3151,6 +3151,8 @@
       
         
       
+        
+      
     
     
     
@@ -3909,6 +3911,41 @@
     
   
     storage
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    tables
   
 
     
@@ -8501,7 +8538,7 @@
 <td><code>tables</code></td>
 <td>named tables with a schema, in an engine</td>
 <td><code>Table</code></td>
-<td><code>postgres-tables</code> (on <code>database</code>)</td>
+<td><code>panope</code> (PostgreSQL, on <code>database</code>)</td>
 <td><code>polaris</code> (Iceberg REST Catalog), <code>lakekeeper</code></td>
 </tr>
 <tr>
@@ -8521,7 +8558,7 @@
 </tbody>
 </table>
 <p>Each is an API group <code>&lt;reef&gt;.getnereus.dev/v1alpha1</code> with a reference Nereid and contract tests (ADR 0042). <strong><code>data</code> never stores data:</strong> a <code>Product</code> names its output ports (a <code>Table</code>, a <code>Database</code>, a <code>Topic</code>). Its kinds are <code>Product</code> and <code>Access</code>, not <code>DataProduct</code> and <code>DataAccess</code>: the Reef already says data (owner, 2026-12-21). It is not a kind of <code>catalog</code>: ADR 0016 keeps <code>catalog</code> for software (Workload and Package, the file is the truth) with no <code>Resource</code> kind.</p>
-<p><code>Bucket</code> follows ADR 0017's shape: <code>owner</code>, <code>engine</code>, and the fields every engine understands (<code>versioning</code>, <code>lifecycle</code>, <code>objectLock</code> with <code>mode</code> and <code>retention</code>). A Nereid that enforces Object Lock publishes that capability, and a <code>Bucket</code> that asks for it reaches only such Nereids. <code>Table</code> has <code>owner</code>, <code>engine</code> (<code>postgres</code>, <code>iceberg</code>), its schema, and where it lives (a <code>Database</code>; for <code>iceberg</code> a <code>Bucket</code> and a catalog).</p>
+<p><code>Bucket</code> follows ADR 0017's shape: <code>owner</code>, <code>engine</code>, and the fields every engine understands (<code>versioning</code>, <code>lifecycle</code>, <code>objectLock</code> with <code>mode</code> and <code>retention</code>). A Nereid that enforces Object Lock publishes that capability, and a <code>Bucket</code> that asks for it reaches only such Nereids. <code>Table</code> has <code>owner</code>, <code>engine</code> (<code>postgres</code>, <code>iceberg</code>), the <code>Product</code> which of its tables it is, and its schema; the Nereus API writes the owner's node and the schema from the Product, never from the client. Where it lives is its Mandate's parameter (<code>database</code>; for <code>iceberg</code> a <code>Bucket</code> and a catalog), never its spec. It is made by its own command, never by applying the Product; an apply takes a new column of the contract and refuses one gone or changed; one that holds rows is not deleted (amended with #3686, 2026-12-21).</p>
 <h3 id="2-the-contract-is-an-odcs-file-checked-by-the-nereus-api-and-nereus-adds-its-own-gate">2. The contract is an ODCS file, checked by the Nereus API, and Nereus adds its own gate<a class="headerlink" href="#2-the-contract-is-an-odcs-file-checked-by-the-nereus-api-and-nereus-adds-its-own-gate" title="Permanent link">&para;</a></h3>
 <p>A <code>Product</code> is declared by an <a href="https://bitol-io.github.io/open-data-contract-standard/latest/">Open Data Contract Standard</a> v3.2.0 file (ODCS, the Bitol project of the Linux Foundation, Apache-2.0). The CLI reads the file and sends it whole; <strong>the Nereus API checks it</strong>, never the CLI, so a portal gets the same answer: against the official ODCS v3.2.0 JSON Schema, vendored in the Reef with its source, tag and SHA-256 (<code>reefs/data/odcs/</code>). The <a href="https://cli.datacontract.com"><code>datacontract</code> CLI</a> (MIT) is not used by Nereus, to keep one vendor's tool off the path; a person may still run it locally.</p>
 <p><strong>The contract carries no physical detail of the real resource:</strong> no server, host, port, database or environment. The team declares only the data's shape; where it lives is resolved per environment by Mandates (ADR 0017, #3598). A contract with a <code>servers</code> block is refused.</p>
@@ -8552,6 +8589,18 @@
 <p>The first <code>Table</code> engine is <code>postgres</code>, in a <code>Database</code> of the <code>cloudnative-pg</code> Nereid. Apache Iceberg behind the Iceberg REST Catalog of Apache Polaris, with its data in a SeaweedFS <code>Bucket</code>, is the second engine, and <code>check_runs</code> migrates to it. The object store is SeaweedFS (Apache-2.0): MinIO's repository was archived on 2026-04-25.</p>
 <h3 id="6-records-through-the-api-checks-off-the-data-path">6. Records through the API, checks off the data path<a class="headerlink" href="#6-records-through-the-api-checks-off-the-data-path" title="Permanent link">&para;</a></h3>
 <p>Records enter only through the Nereus API: <code>nereus data send &lt;product&gt; --from-file &lt;file&gt;</code> sends versioned JSON Lines, checked against the contract (ADR 0025's pattern). Freshness and quality are checked by a scheduled query (<code>max(started)</code>, later an Iceberg snapshot's time), retention by a scheduled delete, never on every record; backups go to a <code>storage</code> bucket.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>data<span class="w"> </span>send<span class="w"> </span>nereus-checks<span class="w"> </span>--table<span class="w"> </span>check_runs<span class="w"> </span>--from-file<span class="w"> </span>runs.jsonl
+<span class="go">2 records accepted, 1 refused (contract nereus-checks 1.0.0)</span>
+<span class="go">  line 3: duration_seconds is not a number</span>
+</code></pre></div>
+<p>How it works (amended with #3686, 2026-12-21):</p>
+<ul>
+<li><strong>Its own right:</strong> <code>create</code> on <code>data/records</code> at the node of the Product's owner Team, for a person or a machine; no right on the contract gives it, and no Gate holds it, since a record is no object.</li>
+<li><strong>The API checks, the Nereid writes:</strong> the API checks each record against the Table's columns, copied from the contract, and hands the good ones to the Nereid of the Table's Mandate over HTTP inside the cluster, with a ServiceAccount token of its own for the audience <code>nereus-tables</code> that the Nereid checks with a TokenReview, as the machine token exchange does (ADR 0032). The contract between them is in <code>api/tables_nereid.py</code>.</li>
+<li><strong>A repeated record adds nothing:</strong> the contract's primary key tells it by its value (1 and 1.0 are one, as an instant written in two zones is), so a table needs one, and a file is sent again with no harm.</li>
+<li><strong>A Table is closed before it is deleted</strong>, or given to a Product made again under its name: the Nereid closes one that holds no row, so no record lands in between, and opens it again when the write never comes.</li>
+<li><strong>A refusal</strong> carries the line, the column and the reason, never a value; the audit keeps the sender, the product, the table and the counts.</li>
+</ul>
 <h2 id="the-poc">The PoC<a class="headerlink" href="#the-poc" title="Permanent link">&para;</a></h2>
 <p>Run on 2026-12-20, by a script on a throwaway k3d cluster, not a Nereid: the <code>cloudnative-pg</code> chart 0.29.1 (checked by SHA-256), the operator 1.30.1 and PostgreSQL 18.6, each pinned by digest as <code>controllers/cloudnative-pg/cloudnative_pg.py</code> pins them. The consumer connects over TCP with a password, as a consumer would.</p>
 <p>The contract, linted with no network (<code>unshare -rn</code>, <code>datacontract</code> 1.3.0; Nereus itself checks it against the ODCS JSON Schema instead, section 2):</p>
@@ -8607,7 +8656,7 @@
 <ul>
 <li>Whether the API runs a product's fixed queries or hands the consumer a connection: the first slice runs them through the API (#3597).</li>
 <li>SeaweedFS's STS with Polaris, proved in #3602 before Iceberg; RustFS or Polaris's no-STS mode if it fails.</li>
-<li>The names <code>Endpoint</code> and <code>Table</code>, and <code>nereus data send</code>, settled with the first slice of each Reef.</li>
+<li>The name <code>Endpoint</code>, settled with the first slice of its Reef (<code>Table</code> and <code>nereus data send</code>: #3686).</li>
 </ul>
 <h2 id="alternatives">Alternatives<a class="headerlink" href="#alternatives" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8619,7 +8668,7 @@
 <li>DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.</li>
 <li>MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.</li>
 </ul>
-<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract; the <code>Access</code> held by a Gate by configuration only, and permanent access with <code>--expires never</code>).</em></p>
+<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract; the <code>Access</code> held by a Gate by configuration only, and permanent access with <code>--expires never</code>), and with #3686 (the <code>Table</code> made by its own command, the records' right, the API's call to its Nereid).</em></p>
 
 
 

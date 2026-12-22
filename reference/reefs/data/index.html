@@ -3158,6 +3158,8 @@
       
         
       
+        
+      
     
     
     
@@ -3528,6 +3530,17 @@
     <span class="md-ellipsis">
       
         delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#send" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        send
       
     </span>
   </a>
@@ -4097,6 +4110,41 @@
     
   
     storage
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    tables
   
 
     
@@ -8358,6 +8406,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#send" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        send
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#access-create" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8442,6 +8501,8 @@
   Each column with its classification</li>
 <li><a href="../../../specs/cli/reefs/data.html#delete"><code>nereus data product delete nereus-checks</code></a><br>
   Delete removes the Product, never data</li>
+<li><a href="../../../specs/cli/reefs/data.html#send"><code>nereus data send nereus-checks</code></a><br>
+  Send checks each record, and names a refused one by its line</li>
 <li><a href="../../../specs/cli/reefs/data.html#access-create"><code>nereus authorization gate create platform-data-accesses</code></a><br>
   A consumer asks; the owner Team's approvers decide</li>
 <li><a href="../../../specs/cli/reefs/data.html#access-approve"><code>nereus authorization approval approve live-view-checks-create-4c1e</code></a><br>
@@ -8522,6 +8583,23 @@ sla: retention 90 d, freshness 1 d
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>data/products/nereus-checks would be deleted; no data is removed: the data reef stores none.
 Nothing changed (--dry-run).
+</code></pre></div>
+<h3 id="send">send<a class="headerlink" href="#send" title="Permanent link">&para;</a></h3>
+<p>One JSON object per line; line 3 says duration_seconds as text. The exit code is 1.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>send<span class="w"> </span>nereus-checks<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--table<span class="w"> </span>check_runs<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>runs.jsonl
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+  line 3: duration_seconds is not a number
+</code></pre></div>
+<p>Before the product has a table.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>send<span class="w"> </span>nereus-checks<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>runs.jsonl
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ table check_runs of product nereus-checks has nowhere to live yet. Make it:
+  nereus tables table create check-runs --product nereus-checks --table check_runs
+  Nothing was kept.
 </code></pre></div>
 <h3 id="access-create">access-create<a class="headerlink" href="#access-create" title="Permanent link">&para;</a></h3>
 <p>A Gate of data/accesses at the owner Team's Project holds a person who may request and not create.</p>
