@@ -1366,6 +1366,7 @@ See and change the time objective `nereus init` is measured against: 11 minutes 
 
 ## Before you start
 
+- An instance you are logged in to with `nereus login`, in the group `nereus-admins`: `nereus config slo` goes through the Nereus API, never a kubeconfig, so core alone, with no sign-in, does not take it.
 - A cluster from [Prepare the cluster](https://docs.getnereus.dev/start/init/). The defaults live in the CLI; the cluster may override them in one `ServiceLevelObjective` object in `nereus-system`, whose name and shape are provisional.
 
 ## Steps
@@ -4855,7 +4856,7 @@ Source: https://docs.getnereus.dev/guides/troubleshoot/name-taken.md
 ✗ names                         0.1s  storage account issuers0b7e4c1a93d24f6e is taken in Azure
   total                         0.2s  slo 20m, 0% green
   Record it for issuer.storage, then prepare the undercloud again with it:
-    nereus config installation set --naming-override issuer.storage=issuers0b7e4c1a93d24f6e2
+    kubectl patch installations.installation.getnereus.dev tailwind --namespace nereus-system --type merge --patch '{"spec":{"naming":{"overrides":{"issuer":{"storage":"issuers0b7e4c1a93d24f6e2"}}}}}'
     nereus init --target azure
 ```
 
@@ -4865,20 +4866,16 @@ A storage account name is unique across Azure, and the issuer's is `issuers<id16
 
 ## Fix
 
-Record the suggested name with [`nereus config installation set`](https://docs.getnereus.dev/specs/cli/core.html#installation-set), then prepare the undercloud again:
-
-```bash
-nereus config installation set \
-  --naming-override issuer.storage=issuers0b7e4c1a93d24f6e2
-nereus init --target azure
-```
-
-In a terminal without `--yes`, `init` asks instead, and a yes does the same:
+In a terminal, run [`nereus init --target azure`](https://docs.getnereus.dev/specs/cli/core.html#init) without `--yes`: it asks, and a yes records the name in the cluster and in the settings file, then prepares the undercloud again.
 
 ``` { .text .output title="output" }
 ? Use issuers0b7e4c1a93d24f6e2 for issuer.storage? (Y/n) y
 ✓ installation tailwind  naming.overrides.issuer.storage = issuers0b7e4c1a93d24f6e2
 ```
+
+Or run the lines it printed. They use `kubectl` because an undercloud holds core alone, and no one can log in to it.
+
+Where the instance offers sign-in, `init` prints [`nereus config installation set --naming-override`](https://docs.getnereus.dev/specs/cli/core.html#installation-set) instead, which goes through the Nereus API.
 
 ## Check
 
@@ -11787,7 +11784,7 @@ Source: https://docs.getnereus.dev/reference/installation.md
 
 Every installation has a name, an id and an alias, held by one `Installation` object in `nereus-system` that the first `nereus init` creates ([spec 0006](https://docs.getnereus.dev/specs/0006-installation-identity/)).
 
-See it with [`nereus config installation show`](https://docs.getnereus.dev/specs/cli/core.html#installation-show).
+See it with [`nereus config installation show`](https://docs.getnereus.dev/specs/cli/core.html#installation-show). `show` and `set` go through the Nereus API with the token of `nereus login`, never a kubeconfig, so they need an instance that offers sign-in.
 
 ## Name
 

@@ -8305,21 +8305,18 @@
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ names                         0.1s  storage account issuers0b7e4c1a93d24f6e is taken in Azure
   total                         0.2s  slo 20m, 0% green
   Record it for issuer.storage, then prepare the undercloud again with it:
-    nereus config installation set --naming-override issuer.storage=issuers0b7e4c1a93d24f6e2
+    kubectl patch installations.installation.getnereus.dev tailwind --namespace nereus-system --type merge --patch '{"spec":{"naming":{"overrides":{"issuer":{"storage":"issuers0b7e4c1a93d24f6e2"}}}}}'
     nereus init --target azure
 </code></pre></div>
 <h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
 <p>A storage account name is unique across Azure, and the issuer's is <code>issuers&lt;id16&gt;</code>. The likely owner is a deleted installation with the same id.</p>
 <h2 id="fix">Fix<a class="headerlink" href="#fix" title="Permanent link">&para;</a></h2>
-<p>Record the suggested name with <a href="../../../specs/cli/core.html#installation-set"><code>nereus config installation set</code></a>, then prepare the undercloud again:</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>config<span class="w"> </span>installation<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--naming-override<span class="w"> </span>issuer.storage<span class="o">=</span>issuers0b7e4c1a93d24f6e2
-nereus<span class="w"> </span>init<span class="w"> </span>--target<span class="w"> </span>azure
-</code></pre></div>
-<p>In a terminal without <code>--yes</code>, <code>init</code> asks instead, and a yes does the same:</p>
+<p>In a terminal, run <a href="../../../specs/cli/core.html#init"><code>nereus init --target azure</code></a> without <code>--yes</code>: it asks, and a yes records the name in the cluster and in the settings file, then prepares the undercloud again.</p>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>? Use issuers0b7e4c1a93d24f6e2 for issuer.storage? (Y/n) y
 ✓ installation tailwind  naming.overrides.issuer.storage = issuers0b7e4c1a93d24f6e2
 </code></pre></div>
+<p>Or run the lines it printed. They use <code>kubectl</code> because an undercloud holds core alone, and no one can log in to it.</p>
+<p>Where the instance offers sign-in, <code>init</code> prints <a href="../../../specs/cli/core.html#installation-set"><code>nereus config installation set --naming-override</code></a> instead, which goes through the Nereus API.</p>
 <h2 id="check">Check<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
 <p>The next <code>init</code> recreates the cluster with the new issuer and runs to the end: every line starts with <code>✓</code>.</p>
 

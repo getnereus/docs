@@ -4,6 +4,7 @@ See and change the time objective `nereus init` is measured against: 11 minutes 
 
 ## Before you start
 
+- An instance you are logged in to with `nereus login`, in the group `nereus-admins`: `nereus config slo` goes through the Nereus API, never a kubeconfig, so core alone, with no sign-in, does not take it.
 - A cluster from [Prepare the cluster](../../start/init.md). The defaults live in the CLI; the cluster may override them in one `ServiceLevelObjective` object in `nereus-system`, whose name and shape are provisional.
 
 ## Steps

@@ -8363,7 +8363,7 @@
 
 <h1 id="the-installation">The installation<a class="headerlink" href="#the-installation" title="Permanent link">&para;</a></h1>
 <p>Every installation has a name, an id and an alias, held by one <code>Installation</code> object in <code>nereus-system</code> that the first <code>nereus init</code> creates (<a href="../../specs/0006-installation-identity/">spec 0006</a>).</p>
-<p>See it with <a href="../../specs/cli/core.html#installation-show"><code>nereus config installation show</code></a>.</p>
+<p>See it with <a href="../../specs/cli/core.html#installation-show"><code>nereus config installation show</code></a>. <code>show</code> and <code>set</code> go through the Nereus API with the token of <code>nereus login</code>, never a kubeconfig, so they need an instance that offers sign-in.</p>
 <h2 id="name">Name<a class="headerlink" href="#name" title="Permanent link">&para;</a></h2>
 <p>The object's name; it never changes. It prefixes every name the platform creates outside itself, such as the Azure resource group <code>&lt;installation&gt;-platform</code> (<a href="../../specs/0005-cloud-reef/">spec 0005</a>).</p>
 <p>It defaults to the cluster name; <code>--installation-name</code> sets another on the first <code>init</code>. A name is lowercase letters, digits and <code>-</code>, starts with a letter, at most 63 characters.</p>

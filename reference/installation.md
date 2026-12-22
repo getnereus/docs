@@ -2,7 +2,7 @@
 
 Every installation has a name, an id and an alias, held by one `Installation` object in `nereus-system` that the first `nereus init` creates ([spec 0006](../specs/0006-installation-identity.md)).
 
-See it with [`nereus config installation show`](../specs/cli/core.html#installation-show).
+See it with [`nereus config installation show`](../specs/cli/core.html#installation-show). `show` and `set` go through the Nereus API with the token of `nereus login`, never a kubeconfig, so they need an instance that offers sign-in.
 
 ## Name
 
