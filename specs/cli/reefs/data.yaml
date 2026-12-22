@@ -149,14 +149,14 @@ slides:
         - run: "nereus data product get nereus-checks"
           output: |-
             PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-            nereus-checks  team/platform  1.0.0    internal        check_runs,check_steps  reference-data  Ready
-            table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal)
+            nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
+            table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
             table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
             sla: retention 90 d, freshness 1 d
         - run: "nereus data list"
           output: |-
             PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-            nereus-checks  team/platform  1.0.0    internal        check_runs,check_steps  reference-data  Ready
+            nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
     notes: |-
       **Every read goes through the Nereus API, checked where the owning Team sits in the tenancy tree** (ADR 0015, ADR 0018). `--output yaml` prints the Product, the contract's typed projection.
     pt:
@@ -200,13 +200,13 @@ slides:
           run: "nereus data send nereus-checks"
           options: ["--table check_runs", "--from-file runs.jsonl"]
           output: |-
-            2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+            2 records accepted, 1 refused (contract nereus-checks 1.1.0)
               line 3: duration_seconds is not a number
         - comment: "The same file again adds nothing: the contract's primary key tells a record sent before"
           run: "nereus data send nereus-checks"
           options: ["--table check_runs", "--from-file runs.jsonl"]
           output: |-
-            2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+            2 records accepted, 1 refused (contract nereus-checks 1.1.0)
               line 3: duration_seconds is not a number
               2 were there already: nothing was added for them
         - comment: "Before the product has a table"
@@ -306,6 +306,46 @@ slides:
       accent: "Granted"
       notes: |-
         **A credencial fica no Secret, nunca na tela:** quem a cria é a Nereid das tabelas do produto (`panope`, #3688 (um Access vira uma role do PostgreSQL só de leitura)): uma role que lê as tabelas do produto e nada mais, até o acesso acabar. Enquanto não há uma, o `get` diz por quê, como um produto ainda sem Table; as Nereids de referência não criam nenhuma. Quem pediu é avisado com `approval.approved` pelo Reef notifications. Quando o tempo acaba, o Access fica `AccessExpired`, nunca o `Expired` do gate (uma Approval que ninguém decidiu a tempo); quando o Product some, é criado de novo ou passa a outro Team, ou esse Team passa a outro nó, fica `Revoked` (`ProductNotFound`, `OwnerChanged`), e assim fica.
+
+  - name: query
+    act: access
+    topic: "data query"
+    status: built
+    message: "A query has a name, and needs a granted Access of one's own"
+    accent: "of one's own"
+    terminal:
+      steps:
+        - comment: "The product's fixed queries; anyone signed in reads the list"
+          run: "nereus data query list nereus-checks"
+          output: |-
+            QUERY          SHOWS
+            last-runs      the last runs of each layer
+            layer-budgets  each layer's time against its budget
+        - comment: "Each layer's time: the sum of its checks' medians over their last 20 passing runs"
+          run: "nereus data query run nereus-checks layer-budgets"
+          reference: true
+          output: |-
+            LAYER  MEDIAN  BUDGET  STATUS
+            unit   20m52s  10m     over budget
+        - comment: "Without a granted Access to the product, an administrator included"
+          run: "nereus data query run nereus-checks layer-budgets"
+          reference: true
+          output: |-
+            ✗ reading nereus-checks needs an approved Access. Ask for one: nereus data access create <name> --product nereus-checks --reason "<why>"
+        - comment: "The last 5 runs of each layer, with who ran each; no agent is a person's run"
+          run: "nereus data query run nereus-checks last-runs"
+          reference: true
+          output: |-
+            LAYER  SUITE  STATUS  STARTED               DURATION  AGENT  SESSION TITLE     MACHINE
+            unit   test   pass    2026-12-22T10:00:00Z  20m52s    ellie  the data queries  machine-0a1b2c3d
+    notes: |-
+      **Nobody sends SQL:** the queries are Nereus's own, of `nereus-checks` alone (#3599), and a product with none says so. The API runs one only for whoever holds a Granted Access of their own, looked at on each call: Pending, expired, revoked or another person's opens nothing, and no role stands in for it. With `panope` the query logs in to PostgreSQL as that Access's own role, so the store refuses it too once the Access ended. A run sent with no layer is left out, never counted as zero.
+    pt:
+      topic: "data query"
+      message: "Uma consulta tem um nome, e pede um Access concedido e próprio"
+      accent: "próprio"
+      notes: |-
+        **Ninguém envia SQL:** as consultas são do próprio Nereus, só do `nereus-checks` (#3599), e um produto sem nenhuma diz isso. A API só executa uma para quem tem um Access próprio e Granted, conferido a cada chamada: um Pending, expirado, revogado ou de outra pessoa não abre nada, e nenhum papel o substitui. Com a `panope`, a consulta entra no PostgreSQL com a role daquele Access, então o banco também a recusa quando o Access acaba. Uma execução enviada sem camada fica de fora, nunca conta como zero.
 
   - name: access-apply
     act: access

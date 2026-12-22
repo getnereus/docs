@@ -12,6 +12,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus data send nereus-checks`](../../specs/cli/reefs/data.html#send) Send checks each record, and names a refused one by its line
 - [`nereus authorization gate create platform-data-accesses`](../../specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
 - [`nereus authorization approval approve live-view-checks-create-4c1e`](../../specs/cli/reefs/data.html#access-approve) Approved, the Access is Granted
+- [`nereus data query list nereus-checks`](../../specs/cli/reefs/data.html#query) A query has a name, and needs a granted Access of one's own
 - [`nereus data access apply`](../../specs/cli/reefs/data.html#access-apply) Apply takes Accesses from a file: created, or unchanged
 - [`nereus data access delete live-view-checks`](../../specs/cli/reefs/data.html#access-delete) Delete revokes the Access, or withdraws it while Pending
 
@@ -114,8 +115,8 @@ nereus data product get nereus-checks
 
 ``` { .text .output title="output" }
 PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-nereus-checks  team/platform  1.0.0    internal        check_runs,check_steps  reference-data  Ready
-table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal)
+nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
+table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
 table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
 ```
@@ -143,7 +144,7 @@ nereus data send nereus-checks \
 ```
 
 ``` { .text .output title="output" }
-2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+2 records accepted, 1 refused (contract nereus-checks 1.1.0)
   line 3: duration_seconds is not a number
 ```
 
@@ -222,6 +223,52 @@ nereus authorization approval approve live-view-checks-create-4c1e
 
 ``` { .text .output title="output" }
 ✓ authorization/approvals/live-view-checks-create-4c1e approved; data/accesses/live-view-checks released
+```
+
+### query
+
+The product's fixed queries; anyone signed in reads the list.
+
+```bash
+nereus data query list nereus-checks
+```
+
+``` { .text .output title="output" }
+QUERY          SHOWS
+last-runs      the last runs of each layer
+layer-budgets  each layer's time against its budget
+```
+
+Each layer's time: the sum of its checks' medians over their last 20 passing runs.
+
+```bash
+nereus data query run nereus-checks layer-budgets
+```
+
+``` { .text .output title="output" }
+LAYER  MEDIAN  BUDGET  STATUS
+unit   20m52s  10m     over budget
+```
+
+Without a granted Access to the product, an administrator included.
+
+```bash
+nereus data query run nereus-checks layer-budgets
+```
+
+``` { .text .output title="output" }
+✗ reading nereus-checks needs an approved Access. Ask for one: nereus data access create <name> --product nereus-checks --reason "<why>"
+```
+
+The last 5 runs of each layer, with who ran each; no agent is a person's run.
+
+```bash
+nereus data query run nereus-checks last-runs
+```
+
+``` { .text .output title="output" }
+LAYER  SUITE  STATUS  STARTED               DURATION  AGENT  SESSION TITLE     MACHINE
+unit   test   pass    2026-12-22T10:00:00Z  20m52s    ellie  the data queries  machine-0a1b2c3d
 ```
 
 ### access-apply

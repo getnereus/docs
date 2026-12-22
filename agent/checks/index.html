@@ -8553,6 +8553,39 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span 
 <li>A check never sees the variable, so the made-up runs of a test go nowhere. A <code>record</code> inside another one leaves its run to the outer one.</li>
 <li>A run a signal stopped is sent too, with the status <code>stopped</code>, not <code>fail</code>.</li>
 </ul>
+<p><strong>What says who ran it, and where</strong> (#3599): the run keeps these from its start in the local history, so a run another session sends later still names its own.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>layer</code>, <code>budget_seconds</code></td>
+<td>the check's layer and its budget, as <code>checks layers</code> has them; none for a check of no layer</td>
+</tr>
+<tr>
+<td><code>agent</code></td>
+<td><code>AGENT_NAME</code>; empty for a person's run</td>
+</tr>
+<tr>
+<td><code>session_title</code></td>
+<td>the session's title at the start, else <code>AGENT_TITLE</code>; cleaned as the other texts, then cut at 80 characters</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A product already in use gets the new contract first</strong>, before the <code>record</code> of a checkout with these columns sends to it. Otherwise the contract refuses the runs, and they are set aside in <code>.refused</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>reefs/data/samples/nereus-checks.odcs.yaml
+nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>get<span class="w"> </span>check-runs<span class="w"> </span>--output<span class="w"> </span>yaml<span class="w"> </span>&gt;<span class="w"> </span>check-runs.yaml
+nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>check-runs.yaml
+</code></pre></div>
+<p>Then read them back, with a granted Access of your own; the number is the one <code>checks layers</code> prints for the same runs, except when a check was renamed or taken out of <code>LAYERS</code> since: its rows keep the old name, so it stays in the sum of its old layer:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>access<span class="w"> </span>create<span class="w"> </span>layer-times<span class="w"> </span>--product<span class="w"> </span>nereus-checks<span class="w"> </span>--reason<span class="w"> </span><span class="s2">"the layers against their budgets"</span>
+nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>layer-budgets
+</code></pre></div>
+<p>A run from before these columns is in no answer of a query, never counted as zero.</p>
 <p>The state is in <code>send/</code>, beside the histories, one pair of files per product:</p>
 <ul>
 <li><strong><code>&lt;key&gt;.confirmed</code></strong> has the ids already sent. Delete it to send every run again, to a product made anew for example.</li>

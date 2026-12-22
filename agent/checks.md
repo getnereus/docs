@@ -136,6 +136,31 @@ No built-in role gives that right, and `core` stands for the Project of the Team
 - A check never sees the variable, so the made-up runs of a test go nowhere. A `record` inside another one leaves its run to the outer one.
 - A run a signal stopped is sent too, with the status `stopped`, not `fail`.
 
+**What says who ran it, and where** (#3599): the run keeps these from its start in the local history, so a run another session sends later still names its own.
+
+| Column | What it holds |
+| --- | --- |
+| `layer`, `budget_seconds` | the check's layer and its budget, as `checks layers` has them; none for a check of no layer |
+| `agent` | `AGENT_NAME`; empty for a person's run |
+| `session_title` | the session's title at the start, else `AGENT_TITLE`; cleaned as the other texts, then cut at 80 characters |
+
+**A product already in use gets the new contract first**, before the `record` of a checkout with these columns sends to it. Otherwise the contract refuses the runs, and they are set aside in `.refused`:
+
+```bash
+nereus data product apply --from-file reefs/data/samples/nereus-checks.odcs.yaml
+nereus tables table get check-runs --output yaml > check-runs.yaml
+nereus tables table apply --from-file check-runs.yaml
+```
+
+Then read them back, with a granted Access of your own; the number is the one `checks layers` prints for the same runs, except when a check was renamed or taken out of `LAYERS` since: its rows keep the old name, so it stays in the sum of its old layer:
+
+```bash
+nereus data access create layer-times --product nereus-checks --reason "the layers against their budgets"
+nereus data query run nereus-checks layer-budgets
+```
+
+A run from before these columns is in no answer of a query, never counted as zero.
+
 The state is in `send/`, beside the histories, one pair of files per product:
 
 - **`<key>.confirmed`** has the ids already sent. Delete it to send every run again, to a product made anew for example.

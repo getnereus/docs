@@ -8628,6 +8628,7 @@
 <li><strong>One Secret per <code>Access</code></strong>, <code>&lt;access&gt;-access</code>, in the Service Binding layout. The API and the CLI name it and never read it.</li>
 <li><strong>A role is ended, never kept for later:</strong> each pass ends every role whose <code>Access</code> does not stand now, so a missed event leaves nothing open. An <code>Access</code> made again gets another role and password, and so does a credential that lost its Secret or its role: that is its rotation in this first cut.</li>
 <li><strong>All of a product's tables in one Database</strong>, or no credential: one Secret opens one Database.</li>
+<li><strong>The API runs a product's fixed queries</strong> (amended with #3599, 2026-12-22), and a consumer may still connect with its own credential. A query is asked by its name, never as SQL, by whoever holds a granted <code>Access</code> of their own, and the Nereid runs it as that <code>Access</code>'s role: PostgreSQL refuses it too once the access ended.</li>
 </ul>
 <h3 id="5-the-lake-postgresql-first-iceberg-behind-polaris-second">5. The lake: PostgreSQL first, Iceberg behind Polaris second<a class="headerlink" href="#5-the-lake-postgresql-first-iceberg-behind-polaris-second" title="Permanent link">&para;</a></h3>
 <p>The first <code>Table</code> engine is <code>postgres</code>, in a <code>Database</code> of the <code>cloudnative-pg</code> Nereid. Apache Iceberg behind the Iceberg REST Catalog of Apache Polaris, with its data in a SeaweedFS <code>Bucket</code>, is the second engine, and <code>check_runs</code> migrates to it. The object store is SeaweedFS (Apache-2.0): MinIO's repository was archived on 2026-04-25.</p>
@@ -8698,7 +8699,6 @@
 </ul>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Whether the API runs a product's fixed queries or hands the consumer a connection: the first slice runs them through the API (#3597).</li>
 <li>SeaweedFS's STS with Polaris, proved in #3602 before Iceberg; RustFS or Polaris's no-STS mode if it fails.</li>
 <li>The name <code>Endpoint</code>, settled with the first slice of its Reef (<code>Table</code> and <code>nereus data send</code>: #3686).</li>
 </ul>
@@ -8712,7 +8712,7 @@
 <li>DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.</li>
 <li>MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.</li>
 </ul>
-<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract; the <code>Access</code> held by a Gate by configuration only, and permanent access with <code>--expires never</code>), and with #3686 (the <code>Table</code> made by its own command, the records' right, the API's call to its Nereid); on 2026-12-22 with #3688 (who makes an <code>Access</code>'s credential, its Secret and its end).</em></p>
+<p><em>Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive <code>#pontos/beach/proposals/20261219-1011-data-reefs-design/</code>, raw data in <code>#pontos/raw/2026-12-19/</code> and <code>#pontos/raw/2026-12-20/</code>. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no <code>servers</code> in a contract; the <code>Access</code> held by a Gate by configuration only, and permanent access with <code>--expires never</code>), and with #3686 (the <code>Table</code> made by its own command, the records' right, the API's call to its Nereid); on 2026-12-22 with #3688 (who makes an <code>Access</code>'s credential, its Secret and its end), and with #3599 (the API runs the fixed queries, as the <code>Access</code>'s own role).</em></p>
 
 
 

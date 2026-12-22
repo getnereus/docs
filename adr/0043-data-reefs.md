@@ -75,6 +75,7 @@ How it works (amended with #3688, 2026-12-22):
 - **One Secret per `Access`**, `<access>-access`, in the Service Binding layout. The API and the CLI name it and never read it.
 - **A role is ended, never kept for later:** each pass ends every role whose `Access` does not stand now, so a missed event leaves nothing open. An `Access` made again gets another role and password, and so does a credential that lost its Secret or its role: that is its rotation in this first cut.
 - **All of a product's tables in one Database**, or no credential: one Secret opens one Database.
+- **The API runs a product's fixed queries** (amended with #3599, 2026-12-22), and a consumer may still connect with its own credential. A query is asked by its name, never as SQL, by whoever holds a granted `Access` of their own, and the Nereid runs it as that `Access`'s role: PostgreSQL refuses it too once the access ended.
 
 ### 5. The lake: PostgreSQL first, Iceberg behind Polaris second
 
@@ -159,7 +160,6 @@ $ SELECT count(*) FROM check_runs;
 
 ## Open questions
 
-- Whether the API runs a product's fixed queries or hands the consumer a connection: the first slice runs them through the API (#3597).
 - SeaweedFS's STS with Polaris, proved in #3602 before Iceberg; RustFS or Polaris's no-STS mode if it fails.
 - The name `Endpoint`, settled with the first slice of its Reef (`Table` and `nereus data send`: #3686).
 
@@ -173,4 +173,4 @@ $ SELECT count(*) FROM check_runs;
 - DuckLake as the lake: whoever holds the catalog's and the bucket's credentials reads everything.
 - MinIO (archived) and Garage (AGPL, no Object Lock) as the object store.
 
-*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract; the `Access` held by a Gate by configuration only, and permanent access with `--expires never`), and with #3686 (the `Table` made by its own command, the records' right, the API's call to its Nereid); on 2026-12-22 with #3688 (who makes an `Access`'s credential, its Secret and its end).*
+*Origin: the owner's decisions of 2026-12-04 (#2675) and 2026-12-20 (journey #3596), in the design sessions of the data reefs; design in Drive `#pontos/beach/proposals/20261219-1011-data-reefs-design/`, raw data in `#pontos/raw/2026-12-19/` and `#pontos/raw/2026-12-20/`. Accepted by the owner on 2026-12-20, after the PoC; amended on 2026-12-21 with #3597 (the kind names, the API's check against the vendored JSON Schema, no `servers` in a contract; the `Access` held by a Gate by configuration only, and permanent access with `--expires never`), and with #3686 (the `Table` made by its own command, the records' right, the API's call to its Nereid); on 2026-12-22 with #3688 (who makes an `Access`'s credential, its Secret and its end), and with #3599 (the API runs the fixed queries, as the `Access`'s own role).*

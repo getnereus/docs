@@ -3572,6 +3572,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#query" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        query
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#access-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8476,6 +8487,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#query" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        query
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#access-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8544,6 +8566,8 @@
   A consumer asks; the owner Team's approvers decide</li>
 <li><a href="../../../specs/cli/reefs/data.html#access-approve"><code>nereus authorization approval approve live-view-checks-create-4c1e</code></a><br>
   Approved, the Access is Granted</li>
+<li><a href="../../../specs/cli/reefs/data.html#query"><code>nereus data query list nereus-checks</code></a><br>
+  A query has a name, and needs a granted Access of one's own</li>
 <li><a href="../../../specs/cli/reefs/data.html#access-apply"><code>nereus data access apply</code></a><br>
   Apply takes Accesses from a file: created, or unchanged</li>
 <li><a href="../../../specs/cli/reefs/data.html#access-delete"><code>nereus data access delete live-view-checks</code></a><br>
@@ -8610,8 +8634,8 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>get<span class="w"> </span>nereus-checks
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-nereus-checks  team/platform  1.0.0    internal        check_runs,check_steps  reference-data  Ready
-table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal)
+nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
+table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
 table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
 </code></pre></div>
@@ -8628,7 +8652,7 @@ Nothing changed (--dry-run).
 <span class="w">  </span>--table<span class="w"> </span>check_runs<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-file<span class="w"> </span>runs.jsonl
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>2 records accepted, 1 refused (contract nereus-checks 1.0.0)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>2 records accepted, 1 refused (contract nereus-checks 1.1.0)
   line 3: duration_seconds is not a number
 </code></pre></div>
 <p>Before the product has a table.</p>
@@ -8680,6 +8704,31 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>approve<span class="w"> </span>live-view-checks-create-4c1e
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authorization/approvals/live-view-checks-create-4c1e approved; data/accesses/live-view-checks released
+</code></pre></div>
+<h3 id="query">query<a class="headerlink" href="#query" title="Permanent link">&para;</a></h3>
+<p>The product's fixed queries; anyone signed in reads the list.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>list<span class="w"> </span>nereus-checks
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>QUERY          SHOWS
+last-runs      the last runs of each layer
+layer-budgets  each layer's time against its budget
+</code></pre></div>
+<p>Each layer's time: the sum of its checks' medians over their last 20 passing runs.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>layer-budgets
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>LAYER  MEDIAN  BUDGET  STATUS
+unit   20m52s  10m     over budget
+</code></pre></div>
+<p>Without a granted Access to the product, an administrator included.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>layer-budgets
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ reading nereus-checks needs an approved Access. Ask for one: nereus data access create &lt;name&gt; --product nereus-checks --reason "&lt;why&gt;"
+</code></pre></div>
+<p>The last 5 runs of each layer, with who ran each; no agent is a person's run.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>last-runs
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>LAYER  SUITE  STATUS  STARTED               DURATION  AGENT  SESSION TITLE     MACHINE
+unit   test   pass    2026-12-22T10:00:00Z  20m52s    ellie  the data queries  machine-0a1b2c3d
 </code></pre></div>
 <h3 id="access-apply">access-apply<a class="headerlink" href="#access-apply" title="Permanent link">&para;</a></h3>
 <p>A file of Accesses, as 'get --output yaml' prints them; the API writes the owner.</p>
