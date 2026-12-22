@@ -3,17 +3,101 @@
  "title": "Navigation",
  "kind": "guideline",
  "maturity": "Alpha",
- "version": "0.1.0",
+ "version": "0.2.0",
  "proposed": {
   "by": "carol",
-  "date": "2026-12-21"
+  "date": "2026-12-22"
  },
- "summary": "However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the back arrow goes up one level. Under 600 px the menu is a drawer behind the \u2630 with more than five destinations, and the bar at the bottom, with no \u2630, with five or fewer; from 600 px it is at the side.",
+ "summary": "However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the back arrow returns where the person came from. Under 600 px the menu is a drawer behind the \u2630 with more than five destinations, and the bar at the bottom, with no \u2630, with five or fewer; from 600 px it is at the side.",
  "rules": [
   {
    "id": "NV1",
-   "rule": "The main menu is reachable at every depth: a drawer's \u2630 stays on the top row, left of the context, and the back arrow stays on the title row and only goes up one level.",
+   "rule": "The main menu is reachable at every depth: a drawer's \u2630 stays on the top row, left of the context, and the back arrow stays on the title row and never replaces the \u2630.",
    "check": "docs/presentations/tests/test_split_baselines.py"
+  },
+  {
+   "id": "NV2",
+   "rule": "Back returns where the person came from: the route is kept when a screen opens something on another, in one from-stack that the browser's own back walks too; a link opened cold falls back to the parent in the hierarchy.",
+   "check": "docs/presentations/tests/test_back_journeys_browser.py"
+  },
+  {
+   "id": "NV3",
+   "rule": "A control that leaves the current context says where it goes (Open in Environments), and Back from there returns.",
+   "check": "docs/presentations/tests/test_back_journeys_browser.py"
+  },
+  {
+   "id": "NV4",
+   "rule": "Closing a chosen item returns to its list and reads as that (\u2039 All Projects); it is never called Back.",
+   "check": "docs/presentations/tests/test_item_head_phone_browser.py"
+  },
+  {
+   "id": "NV5",
+   "rule": "The chosen tab is scrolled whole into view, on a tap and on load.",
+   "check": "docs/presentations/tests/test_projects_browser.py"
+  }
+ ],
+ "journeys": [
+  {
+   "name": "a team opened from a Project's Teams tab",
+   "start": "#/projects",
+   "clicks": [
+    "#projects-rows [data-id=\"{payments}\"]",
+    "#projects-one [data-role=\"open\"]",
+    "#reef-tabs [data-own=\"teams\"]",
+    "#projects-rows [data-id=\"{oncall}\"]",
+    "#projects-one [data-role=\"open-team\"]"
+   ],
+   "opens": "#/teams/open/{oncall}",
+   "says": "on the Teams screen",
+   "back": [
+    "#/projects/open/{payments}/teams/{oncall}"
+   ]
+  },
+  {
+   "name": "an Environment opened from a Project",
+   "start": "#/projects/open/{payments}",
+   "clicks": [
+    "#projects-rows [data-id=\"shared-qa\"]",
+    "#projects-one [data-role=\"env-screen\"]"
+   ],
+   "opens": "#/environments/shared-qa",
+   "says": "Open in Environments",
+   "back": [
+    "#/projects/open/{payments}/environments/shared-qa"
+   ]
+  },
+  {
+   "name": "an Environment opened from an Organization",
+   "start": "#/organizations/open/{organization}/environments/shared-qa",
+   "clicks": [
+    "#org-one [data-role=\"env-screen\"]"
+   ],
+   "opens": "#/environments/shared-qa",
+   "says": "Open in Environments",
+   "back": [
+    "#/organizations/open/{organization}/environments/shared-qa"
+   ]
+  },
+  {
+   "name": "the Admin access of the Organization, from its administrators team",
+   "start": "#/teams/teams/{administrators}",
+   "clicks": [
+    "#teams-one a.teams-link"
+   ],
+   "opens": "#/organizations/open/{organization}/admin-access",
+   "says": "Admin access",
+   "back": [
+    "#/teams/teams/{administrators}"
+   ]
+  },
+  {
+   "name": "a team's link opened cold",
+   "start": "#/teams/open/{oncall}",
+   "clicks": [],
+   "opens": "#/teams/open/{oncall}",
+   "back": [
+    "#/teams/teams/{oncall}"
+   ]
   }
  ]
 }

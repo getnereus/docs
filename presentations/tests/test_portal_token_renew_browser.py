@@ -123,23 +123,25 @@ def test_a_tab_back_with_an_expired_token_renews_before_it_asks(portal_page):
   assert page.evaluate("window.__renewals") == 1
 
 
-def test_a_renewal_that_fails_asks_to_sign_in_again_and_keeps_the_live_line(portal_page):
+def test_a_renewal_that_fails_asks_to_sign_in_again_and_keeps_the_list(portal_page):
   opened, expect = portal_page
   gate = Gate()
   page = navigation.environments(navigation.home(opened([], api=navigation.ENVIRONMENTS, before=gate)))
   expect(page.locator("#env-rows")).to_be_visible()
-  expect(page.locator("#shell-updated")).to_contain_text("updated ")
+  line = page.locator("#env-list > .nk-refresh")
+  words = line.locator(".nk-refresh-text")
+  expect(words).to_contain_text("Live, every 30 s · updated ")
+  time = words.text_content().partition("updated ")[2]
   page.evaluate("window.__renewFails = true")
   gate.refusing = True
-  page.locator("#env-refresh").click()
-  expect(page.locator("#env-error")).to_be_visible()
-  expect(page.locator("#env-error h2")).to_have_text("Your sign-in ended")
-  expect(page.locator("#env-error")).not_to_contain_text("invalid token")
-  expect(page.locator("#env-retry")).to_have_text("Sign in again")
-  # The status bar keeps its chip and the time of the last answer beside the error (the owner's screenshot lost it), and
-  # says the read failed, never Live (#3510).
+  line.locator('[data-act="refresh"]').click()
+  # The list stays with the time of the last answer, the line says why (#3511), and the status bar's chip never says Live.
+  expect(words).to_have_text(f"Your sign-in ended · last read {time}")
+  expect(page.locator("#env-rows")).to_be_visible()
+  expect(page.locator("#env-error")).to_be_hidden()
   expect(page.locator("#shell-live")).to_have_text("Could not update")
-  expect(page.locator("#shell-updated")).to_contain_text("updated ")
-  page.locator("#env-retry").click()
+  retry = line.locator('[data-act="retry"]')
+  expect(retry).to_have_text("Sign in again")
+  retry.click()
   waited(page, lambda: page.evaluate("Boolean(window.__redirected)"))
   assert page.evaluate("window.__redirected.state.route").startswith("#/environments")

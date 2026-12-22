@@ -1708,9 +1708,9 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   expect(page.locator("#app-subtitle")).to_be_hidden()
   expect(page.locator("#env-summary")).to_have_class(re.compile(r"\bnk-pane-summary\b"))
   expect(page.locator("#env-summary-title")).to_have_text("2 need attention")
-  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^2 ready · checked \d\d:\d\d"))
-  expect(page.locator("#env-summary #env-refresh.nk-icon-action")).to_be_visible()
-  expect(page.locator("#app-bar #env-refresh")).to_have_count(0)
+  expect(page.locator("#env-summary-line")).to_have_text("2 ready")
+  expect(page.locator(f'{ENV_LINE} .nk-icon-action[data-act="refresh"]')).to_be_visible()
+  expect(page.locator("#env-refresh")).to_have_count(0)
   # The four number tiles and the Live / Manual switch on top are gone; so are the summary's card and its count chips.
   expect(page.locator("#env-counts, #env-mode, #env-up, #env-deleting, #env-table, #env-count-chips, #env-summary-checked")).to_have_count(0)
   expect(page.locator("#env-list .nk-pane-head .nk-chips")).to_be_visible()
@@ -1739,9 +1739,9 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   expect(page.locator("#env-rows .nk-spark")).to_have_count(0)
   expect(page.locator("#env-fold")).to_have_count(0)
   expect(page.locator("#env-list .nk-icon-button, #env-list .nk-search")).to_have_count(0)
-  # Live and the time of the last read: the shell's status line (#2944), under the content and above the bottom bar.
+  # The time of the last read is on the line over the list (#3511); the status bar's chip (#2944) switches Live and Manual.
   expect(page.locator("#shell-live")).to_have_text("Live")
-  expect(page.locator("#shell-updated")).to_have_text(re.compile(r"^updated \d\d:\d\d"))
+  expect(page.locator(f"{ENV_LINE} .nk-refresh-text")).to_have_text(re.compile(r"^Live, every 30 s · updated \d\d:\d\d"))
   expect(page.locator("#env-live")).to_be_hidden()
   shot(page, f"environments-list-{scheme}")
   # The filter field is always there: no button opens it.
@@ -1769,7 +1769,7 @@ def test_with_every_environment_ready_the_summary_says_all_good_and_has_no_atten
   items = [each for each in ENVIRONMENTS["/v1/environment/environments"][1]["items"] if each["metadata"]["name"] in ("staging", "billing-dev")]
   page = environments(home(opened([], width=360, api={**ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items})})))
   expect(page.locator("#env-summary-title")).to_have_text("All good")
-  expect(page.locator("#env-summary-line")).to_have_text(re.compile(r"^2 ready · checked \d\d:\d\d"))
+  expect(page.locator("#env-summary-line")).to_have_text("2 ready")
   expect(page.locator("#env-chips [data-filter] .nk-chip-count")).to_have_text(["2", "0", "2", "0"])
   expect(page.locator("#env-attention-title")).to_be_hidden()
   expect(page.locator("#env-good-title")).to_have_text("Ready · 2")
@@ -1869,12 +1869,11 @@ def test_nothing_on_the_environments_passes_the_phone_s_edge(portal_page, width,
 def test_expired_environments_are_behind_the_expired_chip_and_a_rejected_one_is_no_row(portal_page):
   """#2945: the Expired chip holds the expired ones ("Show 2 expired", a fold at the end of the list, before it, #2709), as
   Expired with how long ago, never expires in 0m; the summary and the other chips count only the live ones; the rejected
-  one never shows; "Check again" is in the list's summary."""
+  one never shows."""
   opened, expect = portal_page
   page = environments(home(opened([], api=expired_and_rejected())))
   expect(page.locator("#env-summary-title")).to_have_text("2 need attention")
-  expect(page.locator("#env-summary #env-refresh")).to_be_visible()
-  expect(page.locator("#app-bar #env-refresh")).to_have_count(0)
+  expect(page.locator(ENV_LINE)).to_be_visible()
   expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["pr-2291", "shop-dev", "billing-dev", "staging"])
   expect(page.locator("#env-chips [data-filter] .nk-chip-count")).to_have_text(["4", "2", "2", "2"])
   expect(page.locator("#env-fold")).to_have_count(0)
@@ -1929,6 +1928,10 @@ def test_the_chips_filter_the_list_and_all_shows_every_row_again(portal_page):
   shot(page, "environments-counts")
 
 
+# The shell's refresh over the Environments' list (#3511).
+ENV_LINE = "#env-list > .nk-refresh"
+
+
 def open_env_menu(page, expect):
   """Live or Manual, from the status bar's Live chip (#3153): the kit's menu."""
   page.locator("#shell-live").click()
@@ -1937,10 +1940,10 @@ def open_env_menu(page, expect):
 
 def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
   """#2737, #2874, #2944, #3153: Manual (in the Live chip's menu, in the status bar) keeps what is on screen; the status bar says Manual;
-  a reload counts the rows added, removed or with another state, and the tap on the list's footer applies them; the choice
+  the poll counts the rows added, removed or with another state, and the tap on the list's footer applies them; the choice
   is kept on the device."""
   opened, expect = portal_page
-  page = environments(home(opened([], width=360, api=deleting_too())))
+  page = environments(home(opened([], width=360, clock=True, api=deleting_too())))
   expect(page.locator("#shell-live")).to_have_text("Live")
   expect(page.locator("#env-live")).to_be_hidden()
   expect(page.locator("#env-pending")).to_be_hidden()
@@ -1955,16 +1958,17 @@ def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
   expect(page.locator(".nk-menu")).to_have_count(0)
   expect(page.locator("#shell-live")).to_have_text("Manual")
   expect(page.locator("#shell-updated")).to_be_hidden()
-  expect(page.locator("#env-live #env-pending")).to_be_visible()
+  # Nothing to apply yet: no footer.
+  expect(page.locator("#env-live")).to_be_hidden()
   # old-pr is gone and a new one is going up: two changes, the screen still shows the old list.
   items = [each for each in deleting_too()["/v1/environment/environments"][1]["items"] if each["metadata"]["name"] != "old-pr"]
   page.stand.api["/v1/environment/environments"] = (200, {"items": [*items, environment("pr-2300", "Pending")]})
-  page.locator("#env-refresh").click()
+  page.clock.fast_forward(31000)
   expect(page.locator("#env-pending")).to_have_text("2 changes")
   expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["old-pr", "pr-2291", "shop-dev", "billing-dev", "staging"])
   page.locator("#env-pending").click()
   expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["pr-2291", "pr-2300", "shop-dev", "billing-dev", "staging"])
-  expect(page.locator("#env-pending")).to_have_text("Refresh")
+  expect(page.locator("#env-pending")).to_be_hidden()
   page.locator('#tabs [data-tab="status"]').click()
   environments(page)
   expect(page.locator("#shell-live")).to_have_text("Manual")
@@ -1972,7 +1976,7 @@ def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
   expect(page.locator(".nk-menu [data-id='manual']")).to_have_attribute("aria-checked", "true")
   page.locator(".nk-menu [data-id='live']").click()
   expect(page.locator("#shell-live")).to_have_text("Live")
-  expect(page.locator("#shell-updated")).to_have_text(re.compile(r"^updated \d\d:\d\d"))
+  expect(page.locator(f"{ENV_LINE} .nk-refresh-text")).to_have_text(re.compile(r"^Live, every 30 s · updated \d\d:\d\d"))
   open_env_menu(page, expect)
   page.locator(".nk-menu [data-id='manual']").click()
   shot(page, "environments-manual")
@@ -2704,8 +2708,8 @@ def desktop_api(base=None):
   return {**found, "/v1/environment/environments": (200, {"items": items}), **signals}
 
 
-def desk(opened, size=(1920, 1080), locale="en-US", api=None):
-  page = environments(home(opened([], width=size[0], height=size[1], locale=locale, api=api or desktop_api())))
+def desk(opened, size=(1920, 1080), locale="en-US", api=None, clock=False):
+  page = environments(home(opened([], width=size[0], height=size[1], locale=locale, clock=clock, api=api or desktop_api())))
   page.locator("#env-attention .nk-pane-row").first.wait_for()
   return page
 
@@ -2836,8 +2840,7 @@ def test_the_desktop_top_bar_has_the_wall_and_the_summary_the_refresh(portal_pag
   middles = [each["y"] + each["height"] / 2 for each in boxes]
   assert max(middles) - min(middles) < 12, middles
   assert [each["x"] for each in boxes] == sorted(each["x"] for each in boxes)
-  expect(page.locator("#app-bar #env-refresh")).to_have_count(0)
-  expect(page.locator("#env-summary #env-refresh")).to_be_visible()
+  expect(page.locator(ENV_LINE)).to_be_visible()
   expect(page.locator("#env-mode-bar, #env-mode")).to_have_count(0)
 
 
@@ -2869,20 +2872,19 @@ def test_the_desktop_list_s_head_has_the_summary_the_filter_field_and_the_chips_
 
 def test_the_desktop_says_live_in_the_status_bar_and_manual_s_changes_at_the_bottom_of_the_list(portal_page):
   opened, expect = portal_page
-  page = desk(opened)
+  page = desk(opened, clock=True)
   expect(page.locator("#shell-live")).to_have_text("Live")
   expect(page.locator("#env-live")).to_be_hidden()
   open_env_menu(page, expect)
   page.locator(".nk-menu [data-id='manual']").click()
   expect(page.locator("#shell-live")).to_have_text("Manual")
-  expect(page.locator("#env-pending")).to_have_text("Refresh")
+  page.stand.api["/v1/environment/environments"] = (200, {"items": [environment("pr-2300", "Pending")]})
+  page.clock.fast_forward(31000)
+  expect(page.locator("#env-pending")).to_contain_text("changes")
+  expect(page.locator("#env-live #env-pending")).to_have_count(1)
   live, listing = box(page, "#env-live"), box(page, "#env-list")
   assert listing["x"] <= live["x"] and live["x"] + live["width"] <= listing["x"] + listing["width"] + 1
   assert live["y"] >= box(page, "#env-good .nk-pane-row-wrap:last-child .nk-pane-row")["y"]
-  page.stand.api["/v1/environment/environments"] = (200, {"items": [environment("pr-2300", "Pending")]})
-  page.locator("#env-refresh").click()
-  expect(page.locator("#env-pending")).to_contain_text("changes")
-  expect(page.locator("#env-live #env-pending")).to_have_count(1)
 
 
 def test_the_desktop_keeps_the_expired_ones_behind_their_chip_and_dims_them(portal_page):

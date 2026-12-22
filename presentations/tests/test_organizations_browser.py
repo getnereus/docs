@@ -602,7 +602,10 @@ def test_on_the_narrowest_desktop_the_list_sits_beside_the_project_and_the_keybo
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
   # The screen's tabs (#3259), the list's head (refresh, the filter), its rows, the edge, then the Project's.
-  baseline.keys_in_order(stops, "jump-open", "org-refresh", "org-filter", "button kind=project", "org-edge", "button role=open", "org-hide", "org-close")
+  baseline.keys_in_order(stops, "jump-open", "org-filter", "button kind=project", "org-edge", "button role=open", "org-hide", "org-close")
+  # The shell's refresh (#3511), which has no id, is the stop before the filter.
+  keys = [stop["key"] for stop in stops]
+  assert keys[keys.index("org-filter") - 1] == "button", keys
   # The list's controls, then the Project's: no stop of the list after the first of the item.
   panes = ["list" if in_pane(stop, listed) else "one" for stop in stops if in_pane(stop, listed) or in_pane(stop, one)]
   assert panes == sorted(panes), panes
@@ -742,6 +745,37 @@ def test_new_project_reads_me_again_so_the_context_follows(still_page):
   assert len(stand.got("/v1/me")) > reads
   panel = open_panel(page)
   expect(panel.locator(".nk-picker-list .nk-pick-title")).to_have_text(["All Projects", "checkout", "ledger", "payments"])
+
+
+def test_a_project_created_as_the_person_leaves_an_organization_gone_never_brings_them_back(still_page):
+  """#3511: the person leaves while the create is sent, and is no longer in the Organization once /v1/me is read again: the
+  screen left, hidden, writes no address."""
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, DESK, route=f"{OPENED}/projects/{PAY}")
+  item_ready(page, "payments")
+  page.wait_for_load_state("networkidle")
+  sent = stand.hold("POST", "/v1/tenancy/projects")
+  page.locator("#shell-fab").click()
+  page.locator('.nk-sheet input[name="name"]').fill("ledger")
+  page.locator('.nk-sheet [data-act="ok"]').click()
+  expect(page.locator(".nk-sheet")).to_have_count(0)
+  page.locator('#tabs [data-tab="teams"]').click()
+  expect(page.locator("#teams")).to_be_visible()
+  expect(page.locator("#teams-rows [data-kind=team]").first).to_be_visible()
+  stand.me = {**ME, "organizations": [{"id": OTHER, "name": "other", "teams": []}]}
+  stand.reads["/v1/tenancy/projects"] = (200, {"items": []})
+  reads = len(stand.got("/v1/me"))
+  sent.set()
+  # Read with the lists, then once more for the context.
+  for _ in range(100):
+    if len(stand.got("/v1/me")) >= reads + 2:
+      break
+    page.wait_for_timeout(50)
+  assert len(stand.got("/v1/me")) >= reads + 2
+  page.wait_for_timeout(500)
+  expect(page.locator("#teams")).to_be_visible()
+  expect(page).to_have_url(f"{stand.url}/#/teams")
 
 
 BOTH = {**ME, "organizations": [*ME["organizations"], {"id": OTHER, "name": "other", "teams": []}]}

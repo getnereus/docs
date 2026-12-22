@@ -1614,6 +1614,10 @@ body:has(#app-bar:not([hidden])) .lang {
    refresh keeps Chrome's own pull from reloading the page while the home screen shows. */
 html:has(#status:not([hidden])),
 html:has(#status:not([hidden])) body,
+html:has(#environments:not([hidden])),
+html:has(#environments:not([hidden])) body,
+html:has(#organizations:not([hidden])),
+html:has(#organizations:not([hidden])) body,
 html:has(#projects:not([hidden])),
 html:has(#projects:not([hidden])) body,
 html:has(#teams:not([hidden])),
@@ -2388,25 +2392,14 @@ body:has(#app-bar:not([hidden])) .card:has(> #environments:not([hidden])) {
   padding: 0 14px;
   border: 0;
   border-radius: var(--nk-full);
-  background: var(--nk-container-high);
-  color: var(--nk-on-surface);
+  background: var(--nk-primary-container);
+  color: var(--nk-on-primary-container);
   font: 500 13px/18px system-ui, sans-serif;
   white-space: nowrap;
 }
 
-#env-list .env-pending[data-pending="true"] {
-  background: var(--nk-primary-container);
-  color: var(--nk-on-primary-container);
-}
-
 #env-list .env-pending[hidden] {
   display: none;
-}
-
-#env-list .env-pending svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
 }
 
 /* A reef's screen that is one of the kit's frames (#2948: it sets data-frame on its element, "split" today) gets the
@@ -5648,13 +5641,15 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   font: 600 13px/1 system-ui, sans-serif;
 }
 
-.projects-sort {
+.projects-sort,
+.teams-sort {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.projects-sort svg {
+.projects-sort svg,
+.teams-sort svg {
   width: 16px;
   height: 16px;
   fill: currentColor;

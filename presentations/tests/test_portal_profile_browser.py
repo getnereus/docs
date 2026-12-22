@@ -128,8 +128,11 @@ def test_sign_out_on_this_device_s_item_signs_the_person_out(portal_page, monkey
   page = profile(opened, monkeypatch)
   # The stand's sign-in library has no sign-out: give it one that says it ran.
   page.evaluate("window.oidc.UserManager.prototype.signoutRedirect = function () { document.body.dataset.signedOut = 'yes'; return Promise.resolve(); }")
+  # The step Back keeps in the tab (#3513) leaves with the person.
+  page.evaluate("window.sessionStorage.setItem('nereus.back', '{}')")
   screen(page).locator('.nk-item-own [data-action="sign-out"]').click()
   expect(page.locator("body")).to_have_attribute("data-signed-out", "yes")
+  page.wait_for_function("() => window.sessionStorage.getItem('nereus.back') === null")
 
 
 def test_a_phone_shows_one_pane_a_tap_opens_the_device_and_the_back_arrow_returns(portal_page, monkeypatch):

@@ -1,7 +1,7 @@
 """The NDS's guidelines and usage (#3508, nds/README.md): on the site the docs build publishes, nds/nds.js draws a guideline's
 rules, one block per rule (data-nds-rule) with its check or its judgement, and a component's usage above its gallery; the
 action-feedback page's live block for AF1 sends its write through the kit's busy button; the navigation page's for NV1 keeps
-the menu button three levels down (#3512). Skips when there is no browser."""
+the menu button three levels down (#3512), and those for NV2 to NV5 return, name, close and scroll as the rule says (#3513). Skips when there is no browser."""
 import functools
 import http.server
 import importlib.machinery
@@ -152,5 +152,51 @@ def test_the_phone_sheets_page_draws_each_rule_with_the_kit_s_own_sheet(site):
       page.goto(f"{site}guidelines/phone-sheets/index.html?theme=dark")
       expect(page.locator(".nds-demo [data-nds-rule] h2")).to_have_count(5)
       page.screenshot(path=f"{SHOTS}/nds-dark-1280.png", full_page=True)
+    browser.close()
+  assert errors == []
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_nv2_to_nv5_s_do_and_dont_each_show_their_rule(site, width):
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  expect = sync_api.expect
+  errors = []
+  with sync_api.sync_playwright() as playwright:
+    browser = navigation.chromium(playwright)
+    page = browser.new_page(viewport={"width": width, "height": 844})
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{site}guidelines/navigation/index.html?theme=light")
+    expect(page.locator(".nds-demo [data-nds-rule]")).to_have_count(5)
+    side = lambda rule, name: page.locator(f'.nds-demo [data-nds-rule="{rule}"] [data-nds-side="{name}"]')
+    # NV2: Back returns to the Project, never to the Teams screen's list.
+    for name, lands in (("do", "payments"), ("dont", "Teams")):
+      side("NV2", name).get_by_role("button", name="Open on the Teams screen").click()
+      expect(side("NV2", name).locator(".app-title")).to_have_text("payments-oncall")
+      side("NV2", name).locator(".app-back").click()
+      expect(side("NV2", name).locator(".app-title")).to_have_text(lands)
+    # NV3: the control names the screen, and Back returns; the don't has no way back.
+    side("NV3", "do").get_by_role("button", name="Open in Environments").click()
+    side("NV3", "do").locator(".app-back").click()
+    expect(side("NV3", "do").locator(".app-title")).to_have_text("payments")
+    side("NV3", "dont").get_by_role("button", name="Show", exact=True).click()
+    expect(side("NV3", "dont").locator(".app-title")).to_have_text("shared-qa")
+    expect(side("NV3", "dont").locator(".app-back")).to_be_hidden()
+    # NV4: the close names the list.
+    expect(side("NV4", "do").locator(".nk-item-back")).to_have_text("‹ All Projects")
+    expect(side("NV4", "dont").locator(".nk-item-back")).to_have_text("‹ Back")
+    # NV5: a dispatched click scrolls nothing by itself; only the do brings the tab whole into its row.
+    for name in ("do", "dont"):
+      side("NV5", name).get_by_role("tab", name="Sub-projects").dispatch_event("click")
+      expect(side("NV5", name).get_by_role("tab", name="Sub-projects")).to_have_attribute("aria-selected", "true")
+    for name in ("do", "dont"):
+      side("NV5", name).locator(".nds-row").scroll_into_view_if_needed()
+      last = expect(side("NV5", name).get_by_role("tab", name="Sub-projects"))
+      if name == "do":
+        last.to_be_in_viewport(ratio=1)
+      else:
+        last.not_to_be_in_viewport(ratio=1)
+    if SHOTS:
+      page.screenshot(path=str(pathlib.Path(SHOTS) / f"nds-navigation-{width}.png"), full_page=True)
     browser.close()
   assert errors == []

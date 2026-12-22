@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Navigation · Nereus Design System</title>
-  <!-- The NDS's navigation guideline (#3512): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
+  <!-- The NDS's navigation guideline (#3512, #3513): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
        docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't, on the
        portal's own top bar (app.css's .app-bar, icons.js), never a copy. -->
   <script src="../../../controllers/nereus-portal/static/theme.js"></script>
@@ -22,6 +22,8 @@
     /* The bar sits in its picture, not in the shell's grid. */
     .nds-pair .app-bar { grid-area: auto; }
     .nds-places { display: flex; flex-wrap: wrap; gap: 4px; min-height: 40px; }
+    .nds-row { display: flex; gap: 4px; overflow-x: auto; max-width: 280px; }
+    .nds-row .nk-button { flex: none; }
     .nds-context { padding: 0 8px; font: 600 16px/24px system-ui, sans-serif; }
     /* The phone's bar on a desktop's frame too: app.css shows the drawer's button under 600 px alone. */
     .nds-demo .menu:not([hidden]) { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; margin: 0 0 0 -12px; padding: 0; border: 0; background: none; color: var(--nereus-on-surface-variant); }
@@ -32,6 +34,7 @@
   <script type="module">
     import { about, entryOf, framedTheme, gallery } from "../../nds.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
 
     const doc = document;
     const main = doc.getElementById("nds");
@@ -51,7 +54,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Navigation"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by carol on 2026-12-21"),
+    head.append(h("h1", "", "Navigation"), h("p", "", "Guideline · Alpha · 0.2.0 · proposed by carol on 2026-12-22"),
       h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // One side of NV1: a phone's top bar three levels down. The arrow goes up one level; the ☰ opens the destinations, and
@@ -90,6 +93,73 @@
       draw();
       return figure;
     };
+    const figureOf = (name, ...pieces) => {
+      const figure = h("figure");
+      figure.dataset.ndsSide = name;
+      figure.append(h("figcaption", "", name === "do" ? "Do" : "Don't"), ...pieces);
+      return figure;
+    };
+    const kitButton = (text, run) => {
+      const node = h("button", "nk-button", text);
+      node.type = "button";
+      node.dataset.variant = "outlined";
+      node.addEventListener("click", run);
+      return node;
+    };
+    // A small screen with the bar's arrow and title and one control: places is { name: { back, opens, says } }, back the
+    // place its arrow leads to.
+    const walk = (name, places, first) => {
+      const bar = h("div", "app-bar");
+      const row = h("div", "app-head");
+      const back = button("icon-button app-back", "back", "Back");
+      const title = h("p", "app-title");
+      const controls = h("div", "nds-places");
+      let at = first;
+      const show = (next) => {
+        at = next;
+        title.textContent = at;
+        back.hidden = !places[at].back;
+        controls.replaceChildren(...(places[at].opens ? [kitButton(places[at].says, () => show(places[at].opens))] : []));
+      };
+      back.addEventListener("click", () => show(places[at].back));
+      row.append(back, title);
+      bar.append(row);
+      show(first);
+      return figureOf(name, bar, controls);
+    };
+    // NV4: the kit's own item header, its close naming the list; the don't says Back.
+    const closes = (name, word) => {
+      const header = itemHeader(doc);
+      const frame = h("div", "nk-split");
+      frame.dataset.panes = "one";
+      frame.dataset.pane = "item";
+      header.name.textContent = "payments";
+      header.line.textContent = "Project of example";
+      header.say({ close: "Close", back: word });
+      frame.append(header.head);
+      return figureOf(name, frame);
+    };
+    // NV5: a row of tabs wider than its place; the chosen one is brought whole into view, or left cut.
+    const tabs = (name, brings) => {
+      const row = h("div", "nds-row");
+      row.setAttribute("role", "tablist");
+      const all = ["Environments", "Teams", "Sub-projects"].map((text) => {
+        const tab = h("button", "nk-button", text);
+        tab.type = "button";
+        tab.dataset.variant = "text";
+        tab.setAttribute("role", "tab");
+        tab.addEventListener("click", () => {
+          all.forEach((each) => each.setAttribute("aria-selected", String(each === tab)));
+          if (brings) {
+            tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }
+        });
+        return tab;
+      });
+      all[0].setAttribute("aria-selected", "true");
+      row.append(...all);
+      return figureOf(name, row);
+    };
     // A rule's block: its id and its words, read from entry.json (never written again here), the do beside the don't.
     const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
     const block = (id, good, bad) => {
@@ -106,7 +176,15 @@
       main.append(head, await about(doc), gallery(doc));
     } else {
       const demo = h("div", "nds-demo");
-      demo.append(block("NV1", side("do", true), side("dont", false)));
+      const opening = (back, says) => ({ payments: { opens: "payments-oncall", says }, "payments-oncall": { back }, Teams: {} });
+      const leaving = (says, back) => ({ payments: { opens: "shared-qa", says }, "shared-qa": { back } });
+      demo.append(
+        block("NV1", side("do", true), side("dont", false)),
+        block("NV2", walk("do", opening("payments", "Open on the Teams screen"), "payments"), walk("dont", opening("Teams", "Open on the Teams screen"), "payments")),
+        block("NV3", walk("do", leaving("Open in Environments", "payments"), "payments"), walk("dont", leaving("Show", null), "payments")),
+        block("NV4", closes("do", "All Projects"), closes("dont", "Back")),
+        block("NV5", tabs("do", true), tabs("dont", false)),
+      );
       main.append(head, demo);
     }
   </script>

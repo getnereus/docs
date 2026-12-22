@@ -241,7 +241,7 @@ def test_a_reload_keeps_the_chosen_organization_s_dial_while_its_can_i_is_asked_
   expect(fab).to_have_attribute("aria-label", "Create")
   held.clear()
   try:
-    page.locator("#org-refresh").click()
+    page.locator('#org-list > .nk-refresh [data-act="refresh"]').click()
     asked(page, stand, PROJECT_IN_ORG, times=2)
     # Asked again and still held: the earlier answer keeps the dial.
     expect(fab).to_have_attribute("aria-label", "Create")
@@ -259,7 +259,7 @@ def test_a_revoked_right_turns_the_dial_back_to_new_organization_on_a_reload(sti
   expect(page.locator("#organizations")).to_have_attribute("data-project-in", "yes")
   expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Create")
   stand.can[("projects", orgs.ORG)] = REFUSED
-  page.locator("#org-refresh").click()
+  page.locator('#org-list > .nk-refresh [data-act="refresh"]').click()
   expect(page.locator("#organizations")).to_have_attribute("data-project-in", "no")
   expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New organization")
 

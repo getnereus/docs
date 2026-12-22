@@ -3,7 +3,7 @@
  "title": "Refresh",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.1.0",
+ "version": "0.1.1",
  "proposed": {
   "by": "carol",
   "date": "2026-12-22"
@@ -50,6 +50,7 @@
  ],
  "used-by": [
   "controllers/nereus-portal/static/app.js",
+  "controllers/nereus-portal/static/organizations.js",
   "controllers/nereus-portal/static/projects.js",
   "controllers/nereus-portal/static/teams.js"
  ]

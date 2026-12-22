@@ -321,8 +321,9 @@ def test_after_save_the_detail_shows_the_saved_object_at_once_and_a_read_from_be
   held = stand.hold_once("GET", ENV)
   stand.reads.refusing = stale == "refused"
   asked = len(stand.got(ENV))
-  page.locator("#env-refresh").dispatch_event("click")
-  expect(page.locator("#env-refresh")).to_have_attribute("aria-busy", "true")
+  refresh = page.locator('#env-list > .nk-refresh [data-act="refresh"]')
+  refresh.dispatch_event("click")
+  expect(refresh).to_have_attribute("aria-busy", "true")
   sheet = edit_sheet(page, "checkout-dev")
   sheet.locator(".env-srv-foot [data-act='change']").click()
   chooser = many_panel(page)
@@ -337,7 +338,7 @@ def test_after_save_the_detail_shows_the_saved_object_at_once_and_a_read_from_be
   expect(tags).to_have_text(["Deploys", "Deploys"])
   # The held read answers the object before the edit: dropped, and the list read again, which answers the saved one.
   held.set()
-  org.until(page, f"() => document.getElementById('env-refresh').getAttribute('aria-busy') === 'false'")
+  expect(refresh).to_have_attribute("aria-busy", "false")
   expect(title).to_have_text("Serves · 2 Projects")
   assert len(stand.got(ENV)) >= asked + 2
   expect(page.locator("body")).not_to_have_attribute("data-drawn-over", re.compile("."))

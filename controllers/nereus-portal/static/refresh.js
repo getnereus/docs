@@ -38,7 +38,7 @@ export function stateOf(live, { offline = false, now = Date.now() } = {}) {
   return polls ? "live" : "manual";
 }
 
-// What the status bar's chip says, for a screen with no line of its own (#3511): the line's rule, over the mode it shows.
+// What the status bar's chip says, for a screen with no line of its own and for the Environments, where it switches Live and Manual (#3511): the line's rule, over the mode it shows.
 // "stale" is a poll that missed two beats. Before the first answer it is the mode, and so for a screen that says no every.
 export function chipOf(live, context) {
   const state = stateOf({ ...live, reading: false }, context);

@@ -139,7 +139,7 @@ def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
   expect(page.locator("#env-split")).to_have_attribute("data-density", "compact")
   expect(page.locator("#shell-live-text")).to_have_text("Manual")
   # The 24-hour clock: the time of the last read has no AM or PM.
-  expect(page.locator("#shell-updated")).not_to_have_text(re.compile("AM|PM"))
+  expect(page.locator("#env-list > .nk-refresh .nk-refresh-text")).to_have_text(re.compile(r"^Atualizado às \d\d:\d\d$"))
 
 
 def test_a_reef_s_screen_placed_in_settings_is_its_tab_and_about_names_the_instance(portal_page):

@@ -199,13 +199,13 @@ def test_the_30_second_refresh_of_a_list_that_shows_data_never_brings_the_skelet
   expect(page.locator("#env-health-cpu .nk-tile-value")).to_have_text("42%")
   held = Held(page)
   page.clock.fast_forward(31000)
-  expect(page.locator("#env-refresh")).to_have_attribute("aria-busy", "true")
+  expect(page.locator('#env-list > .nk-refresh [data-act="refresh"]')).to_have_attribute("aria-busy", "true")
   expect(page.locator("#env-split")).not_to_have_attribute("data-loading", "")
   expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
   expect(page.locator("#env-rows .nk-pane-row-name").first).to_have_text(FIRST)
   held.release("list")
   held.release("signals")
-  expect(page.locator("#env-refresh")).to_have_attribute("aria-busy", "false")
+  expect(page.locator('#env-list > .nk-refresh [data-act="refresh"]')).to_have_attribute("aria-busy", "false")
 
 
 def test_choosing_a_row_settles_the_item_with_a_short_fade(portal_page):
@@ -310,14 +310,16 @@ def test_while_the_first_answer_is_on_its_way_the_menu_has_the_destination_and_t
   expect(destination.locator(".label")).to_have_text("Environments")
   expect(page.locator("#shell-live")).to_be_visible()
   expect(page.locator("#shell-live-text")).to_have_text("Live")
-  # No read has ended yet: there is no time to show.
+  # No read has ended yet: there is no time to show, and the list's line says it reads.
   expect(page.locator("#shell-updated")).to_be_hidden()
+  line = page.locator("#env-list > .nk-refresh .nk-refresh-text")
+  expect(line).to_have_text("Updating…")
   held.release("list")
   held.release("signals")
   page.locator("#env-split:not([data-loading])").wait_for()
   expect(destination).to_have_count(1)
   expect(destination).to_have_attribute("aria-current", "page")
-  expect(page.locator("#shell-updated")).to_contain_text("updated ")
+  expect(line).to_contain_text("Live, every 30 s · updated ")
 
 
 def test_an_api_that_serves_no_environments_takes_the_destination_away_again(portal_page):

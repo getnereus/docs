@@ -1,5 +1,5 @@
 """The NDS's refresh (#3510, nds/components/refresh, nds/guidelines/refresh-and-live) in the real portal, on the Teams and
-the Projects screens' stand-in API: the line the shell draws over the list, and over an item alone, says when the data was
+the Projects screens' stand-in API, an opened Organization and the Environments (#3511): the line the shell draws over the list, and over an item alone, says when the data was
 read; the control reads it again with the list still readable and tappable (aria-busy on the control, never data-loading on
 the frame); a redraw keeps the row swiped open, the item chosen, the scroll and the focus, and waits for a finger that
 holds a row; a read that fails keeps the data, says so with Retry and never moves the time; offline says so; and on a
@@ -28,8 +28,11 @@ teams = rows.teams
 projects = load("projects_browser", HERE / "test_projects_browser.py")
 still_page = teams.still_page
 Stand, PHONE, DESK, ORG, PAYMENTS = teams.Stand, teams.PHONE, teams.DESK, teams.ORG, teams.PAYMENTS
-OPENED = {"teams": teams.opened_on, "projects": projects.opened_on}
-READ = {"teams": "/v1/teams/teams", "projects": "/v1/tenancy/projects"}
+org = teams.org
+# org: an opened Organization's Projects (#3511), its elements' ids start with org.
+SCREENS = ["teams", "projects", "org"]
+OPENED = {"teams": teams.opened_on, "projects": projects.opened_on, "org": org.opened_on}
+READ = {"teams": "/v1/teams/teams", "projects": "/v1/tenancy/projects", "org": "/v1/tenancy/projects"}
 BROKEN = (503, {"error": {"code": "Unavailable", "message": "try later"}})
 LIST = "#{0}-list > .nk-refresh"
 ITEM = "#{0}-one > .nk-refresh"
@@ -87,7 +90,7 @@ def drag(touch, x, y, dx, dy, release=True):
 
 
 @pytest.mark.parametrize("size", [PHONE, DESK])
-@pytest.mark.parametrize("screen", ["teams", "projects"])
+@pytest.mark.parametrize("screen", SCREENS)
 def test_the_control_reads_again_while_the_list_stays_readable_and_the_line_moves_its_time(still_page, screen, size):
   opened, expect = still_page
   stand = Stand()
@@ -123,7 +126,7 @@ def test_the_control_reads_again_while_the_list_stays_readable_and_the_line_move
   assert reads(stand, READ[screen]) == asked
 
 
-@pytest.mark.parametrize("screen", ["teams", "projects"])
+@pytest.mark.parametrize("screen", SCREENS)
 def test_a_read_that_fails_keeps_the_list_and_the_old_time_says_so_and_retry_reads_again(still_page, screen):
   opened, expect = still_page
   stand = Stand()
@@ -153,7 +156,7 @@ def test_a_read_that_fails_keeps_the_list_and_the_old_time_says_so_and_retry_rea
 
 
 REFUSED = (403, {"error": {"code": "Forbidden", "message": "you may not list these"}})
-OTHER = {"teams": "/v1/tenancy/projects", "projects": "/v1/teams/teams"}
+OTHER = {"teams": "/v1/tenancy/projects", "projects": "/v1/teams/teams", "org": "/v1/teams/teams"}
 
 
 def read_again(expect, line, act, state):
@@ -165,7 +168,7 @@ def read_again(expect, line, act, state):
   expect(line).to_have_attribute("data-state", state)
 
 
-@pytest.mark.parametrize("screen", ["teams", "projects"])
+@pytest.mark.parametrize("screen", SCREENS)
 @pytest.mark.parametrize("which", [READ, OTHER])
 def test_a_first_read_that_fails_twice_still_says_why_the_list_is_empty(still_page, screen, which):
   """Either of the two reads the list needs: Retry that fails too never turns the failure into "there are none"."""
@@ -186,7 +189,7 @@ def test_a_first_read_that_fails_twice_still_says_why_the_list_is_empty(still_pa
   expect(page.locator(f"#{screen}-rows [data-kind]").first).to_be_visible()
 
 
-@pytest.mark.parametrize("screen", ["teams", "projects"])
+@pytest.mark.parametrize("screen", SCREENS)
 def test_a_refusal_is_an_answer_with_its_time_and_a_lost_read_after_it_keeps_it(still_page, screen):
   opened, expect = still_page
   stand = Stand()
@@ -208,7 +211,7 @@ def test_a_refusal_is_an_answer_with_its_time_and_a_lost_read_after_it_keeps_it(
   expect(notice).to_have_text(re.compile("you may not list these"))
 
 
-@pytest.mark.parametrize("screen", ["teams", "projects"])
+@pytest.mark.parametrize("screen", SCREENS)
 def test_an_answer_that_is_not_the_api_s_is_a_failed_read_and_keeps_the_list(still_page, screen):
   """A 200 with no object in it, as a proxy's page: the list stays, and so does its time."""
   opened, expect = still_page
@@ -225,7 +228,7 @@ def test_an_answer_that_is_not_the_api_s_is_a_failed_read_and_keeps_the_list(sti
   expect(page.locator(f"#{screen}-rows [data-kind]")).to_have_count(shown)
 
 
-@pytest.mark.parametrize("screen", ["teams", "projects"])
+@pytest.mark.parametrize("screen", SCREENS)
 def test_a_read_that_throws_never_leaves_the_line_on_updating(still_page, screen):
   """What was read cannot be drawn: the line says it failed with the old time, and Retry reads."""
   opened, expect = still_page
@@ -245,7 +248,16 @@ def test_a_read_that_throws_never_leaves_the_line_on_updating(still_page, screen
   expect(line).to_have_attribute("data-state", "failed")
   expect(line.locator(".nk-refresh-text")).to_have_text("Could not update · last read 12:00 PM")
   page.evaluate("window.__mend()")
-  line.locator('[data-act="retry"]').click()
+  if screen == "org":
+    # A tab opened after it reads its own part, and the line settles once it answers.
+    gate = held(stand, org.HOLDERS)
+    page.locator('#reef-tabs [data-own="admins"]').click()
+    expect(line.locator(".nk-refresh-text")).to_have_text("Updating…")
+    gate.set()
+    expect(line.locator(".nk-refresh-text")).to_have_text("Updated 12:00 PM")
+    line.locator(CONTROL).click()
+  else:
+    line.locator('[data-act="retry"]').click()
   expect(line.locator(".nk-refresh-text")).to_have_text("Updated 12:10 PM")
 
 
@@ -344,7 +356,7 @@ def test_a_read_that_ends_under_a_finger_waits_for_the_row_to_be_let_go(still_pa
   expect(page.locator(bruno)).to_have_attribute("data-open", "")
 
 
-@pytest.mark.parametrize("screen", ["teams", "projects"])
+@pytest.mark.parametrize("screen", SCREENS)
 def test_a_redraw_keeps_the_item_the_scroll_and_the_focus(still_page, screen):
   opened, expect = still_page
   stand = Stand()
@@ -383,7 +395,7 @@ def test_the_first_item_the_list_chose_stays_chosen_when_a_read_puts_another_fir
   expect(page.locator("#projects-name")).to_have_text(first)
 
 
-@pytest.mark.parametrize("screen", ["teams", "projects"])
+@pytest.mark.parametrize("screen", SCREENS)
 def test_on_a_phone_a_pull_from_the_top_calls_the_same_read_and_nothing_else_does(still_page, screen):
   opened, expect = still_page
   stand = Stand()
@@ -422,6 +434,38 @@ def test_on_a_phone_a_pull_from_the_top_calls_the_same_read_and_nothing_else_doe
   expect(item.locator(".nk-refresh-text")).to_have_text(UPDATED)
   drag(touch, 195, 400, 0, 160)
   reads_are(page, stand, READ[screen], asked + 3)
+
+
+@pytest.mark.parametrize("tab, path", [("projects", "/v1/tenancy/projects"), ("teams", "/v1/teams/teams"), ("environments", "/v1/environment/environments")])
+def test_a_pull_on_each_tab_of_an_opened_organization_reads_a_long_list_again_from_its_top(still_page, tab, path):
+  """The rows are what scrolls there, never the page: a pull reads at their top, and lower down it only scrolls them."""
+  opened, expect = still_page
+  stand = org.org_stand()
+  for at in range(30):
+    stand.projects.append(more("projects", f"many-{at:02}"))
+    stand.teams.append(more("teams", f"many-{at:02}"))
+  stand.reads["/v1/environment/environments"] = (200, {"items": [an_environment(f"many-{at:02}") for at in range(30)]})
+  page = org.opened_on(opened, stand, PHONE, route=org.OPENED if tab == "projects" else f"{org.OPENED}/{tab}")
+  line, pane = page.locator(LIST.format("org")), page.locator("#org-rows")
+  expect(line).to_have_attribute("data-state", "manual")
+  assert page.viewport_size == {"width": 390, "height": 844}
+  page.wait_for_function("() => { const pane = document.getElementById('org-rows'); return pane.matches('.nk-pane-rows') && pane.scrollHeight > pane.clientHeight + 200; }")
+  # The shell's own reads of the start are over (the menu counts the Environments).
+  page.wait_for_load_state("networkidle")
+  touch, asked = finger(page), reads(stand, path)
+  drag(touch, 195, 400, 0, 160)
+  reads_are(page, stand, path, asked + 1)
+  expect(line).to_have_attribute("data-state", "manual")
+  # Scrolled by the finger, a drag down is a scroll; back at the top, a pull again.
+  drag(touch, 195, 600, 0, -300)
+  page.wait_for_function("() => document.getElementById('org-rows').scrollTop > 100")
+  drag(touch, 195, 400, 0, 90)
+  page.wait_for_timeout(300)
+  assert reads(stand, path) == asked + 1
+  pane.evaluate("(node) => node.scrollTo(0, 0)")
+  expect(pane).to_have_js_property("scrollTop", 0)
+  drag(touch, 195, 400, 0, 160)
+  reads_are(page, stand, path, asked + 2)
 
 
 def test_a_pull_starts_inside_a_reef_s_shadow_root_and_not_under_its_sheet(still_page):
@@ -532,3 +576,330 @@ def test_the_longest_line_is_whole_and_no_taller_in_the_narrow_list_beside_an_it
   expect(words).to_have_text("Não atualizou · lido em 12 de dez., 12:00")
   teams.org.until(page, "(() => { const node = document.querySelector('#teams-list .nk-refresh-text'); return node.scrollWidth <= node.clientWidth; })()")
   expect(line).to_have_js_property("offsetHeight", tall)
+
+
+# The Organizations (#3511): the list is GET /v1/me's, and an opened one's tabs read what is theirs.
+ME = "/v1/me"
+
+
+def test_the_organizations_list_reads_me_again_and_says_when_that_read_failed(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = org.opened_on(opened, stand, PHONE, route="#/organizations")
+  line = page.locator(LIST.format("org"))
+  expect(line).to_have_attribute("data-state", "manual")
+  expect(page.locator("#org-refresh")).to_have_count(0)
+  expect(page.locator("#org-rows [data-kind]")).to_have_count(1)
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  stand.reads[ME] = BROKEN
+  read_again(expect, line, "refresh", "failed")
+  expect(line.locator(".nk-refresh-text")).to_have_text("Could not update · last read 12:00 PM")
+  expect(page.locator("#org-rows [data-kind]")).to_have_count(1)
+  stand.reads.pop(ME)
+  stand.me = org.BOTH
+  read_again(expect, line, "retry", "manual")
+  expect(line.locator(".nk-refresh-text")).to_have_text("Updated 12:10 PM")
+  expect(page.locator("#org-rows [data-kind]")).to_have_count(2)
+
+
+@pytest.mark.parametrize("tab, path", [("teams", f"/v1/teams/teams/{PAYMENTS}"), ("admin-access", org.HOLDERS)])
+def test_an_opened_organization_s_tab_that_does_not_answer_keeps_what_it_read_and_says_so(still_page, tab, path):
+  opened, expect = still_page
+  stand = org.org_stand()
+  stand.reads[org.HOLDERS] = (200, org.HELD)
+  page = org.opened_on(opened, stand, PHONE, route=f"{org.OPENED}/{tab}")
+  line = page.locator(LIST.format("org"))
+  expect(line).to_have_attribute("data-state", "manual")
+  rows_shown = page.locator("#org-rows .nk-pane-row-meta")
+  expect(rows_shown.first).to_be_visible()
+  shown = rows_shown.all_text_contents()
+  kept = stand.reads.get(path)
+  stand.reads[path] = BROKEN
+  read_again(expect, line, "refresh", "failed")
+  expect(rows_shown).to_have_text(shown)
+  if kept:
+    stand.reads[path] = kept
+  else:
+    stand.reads.pop(path)
+  read_again(expect, line, "retry", "manual")
+  expect(rows_shown).to_have_text(shown)
+
+
+def test_a_tab_opened_later_never_moves_the_time_of_the_lists(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  page = org.opened_on(opened, stand, PHONE)
+  words = page.locator(LIST.format("org") + " .nk-refresh-text")
+  expect(words).to_have_text("Updated 12:00 PM")
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  gate = held(stand, f"/v1/teams/teams/{PAYMENTS}")
+  page.locator('#reef-tabs [data-own="teams"]').click()
+  expect(words).to_have_text("Updating…")
+  gate.set()
+  expect(words).to_have_text("Updated 12:00 PM")
+
+
+def test_a_read_that_ends_after_the_person_left_never_brings_them_back(still_page):
+  """The opened Organization is gone by the answer: the screen left, hidden, writes no address."""
+  opened, expect = still_page
+  stand = Stand()
+  page = org.opened_on(opened, stand, DESK)
+  line = page.locator(LIST.format("org"))
+  expect(line).to_have_attribute("data-state", "manual")
+  stand.me = {**org.ME, "organizations": [{"id": org.OTHER, "name": "other", "teams": []}]}
+  gate = held(stand, READ["org"])
+  line.locator(CONTROL).click()
+  expect(line).to_have_attribute("data-state", "updating")
+  page.locator('#tabs [data-tab="teams"]').click()
+  expect(page.locator("#teams")).to_be_visible()
+  with page.expect_response(f"**{READ['org']}*"):
+    gate.set()
+  page.wait_for_timeout(500)
+  expect(page.locator("#teams")).to_be_visible()
+  expect(page).to_have_url(re.compile("#/teams"))
+
+
+# The Environments (#3511): they poll every 30 seconds, so their line says Live and the rhythm, and the status bar's chip
+# stays as the switch of Live and Manual.
+ENVS = "/v1/environment/environments"
+LIVE = "Live, every 30 s · updated 12:00 PM"
+LIVE_LATER = "Live, every 30 s · updated 12:10 PM"
+
+
+def environments_on(opened, size, envs=("alpha", "beta"), stand=None, scheme="light"):
+  stand = stand or Stand()
+  stand.reads.setdefault(ENVS, (200, {"items": [an_environment(name) for name in envs]}))
+  stand.reads.setdefault("/v1/environment/workloads", (200, {"items": []}))
+  page = opened(stand, size, scheme, org.NOW, "#/environments")
+  page.locator("#environments:not([hidden]) #env-split").wait_for()
+  return stand, page, page.locator(LIST.format("env"))
+
+
+def an_environment(name):
+  return org.environment(name, "Organization", ORG)
+
+
+def back_after(page, time):
+  """The person comes back to the tab at that time: the poll's read, due by then."""
+  page.clock.set_fixed_time(f"2026-12-12T{time}:00Z")
+  page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_the_environments_say_live_with_the_rhythm_and_the_control_brings_the_new_one(still_page, size):
+  opened, expect = still_page
+  stand, page, line = environments_on(opened, size)
+  words, control, names = line.locator(".nk-refresh-text"), line.locator(CONTROL), page.locator("#env-rows .nk-pane-row-name")
+  expect(words).to_have_text(LIVE)
+  expect(page.locator("#env-refresh")).to_have_count(0)
+  expect(page.locator("#shell-live")).to_have_text("Live")
+  # The time once, on the line.
+  expect(page.locator("#shell-updated")).to_be_hidden()
+  expect(names).to_have_text(["alpha", "beta"])
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  stand.reads[ENVS] = (200, {"items": [an_environment(name) for name in ("aaa", "alpha", "beta")]})
+  row = page.locator("#env-rows a.nk-pane-row", has_text="beta")
+  row.focus()
+  gate = held(stand, ENVS)
+  # Pressed by script: the person's focus stays on the row.
+  control.evaluate("(node) => node.click()")
+  expect(control).to_have_attribute("aria-busy", "true")
+  expect(words).to_have_text("Updating…")
+  expect(page.locator("#env-split")).not_to_have_attribute("data-loading", "")
+  expect(names).to_have_text(["alpha", "beta"])
+  expect(row).to_be_focused()
+  gate.set()
+  expect(names).to_have_text(["aaa", "alpha", "beta"])
+  expect(words).to_have_text(LIVE_LATER)
+  expect(row).to_be_focused()
+
+
+def test_an_environments_read_that_fails_twice_keeps_the_list_and_neither_the_line_nor_the_chip_says_live(still_page):
+  opened, expect = still_page
+  stand, page, line = environments_on(opened, PHONE)
+  words, chip, names = line.locator(".nk-refresh-text"), page.locator("#shell-live"), page.locator("#env-rows .nk-pane-row-name")
+  expect(words).to_have_text(LIVE)
+  good = stand.reads[ENVS]
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  # No answer of the API's, then a 200 with no list in it, then a sign-in that ended.
+  for broken, act, said in ((BROKEN, "refresh", "Could not update"), ((200, {}), "retry", "Could not update"), ((401, {}), "retry", "Your sign-in ended")):
+    stand.reads[ENVS] = broken
+    read_again(expect, line, act, "failed")
+    expect(words).to_have_text(f"{said} · last read 12:00 PM")
+    expect(chip).to_have_text("Could not update")
+    expect(names).to_have_text(["alpha", "beta"])
+    expect(page.locator("#env-error")).to_be_hidden()
+    expect(page.locator("#env-empty")).to_be_hidden()
+  expect(line.locator('[data-act="retry"]')).to_have_text("Sign in again")
+  stand.reads[ENVS] = good
+  read_again(expect, line, "refresh", "live")
+  expect(words).to_have_text(LIVE_LATER)
+  expect(chip).to_have_text("Live")
+
+
+def test_the_environments_first_read_that_fails_twice_says_why_and_never_that_there_are_none(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  stand.reads[ENVS] = BROKEN
+  _, page, line = environments_on(opened, PHONE, stand=stand)
+  expect(line.locator(".nk-refresh-text")).to_have_text("Could not read")
+  expect(page.locator("#env-error-reason")).to_have_text("try later")
+  read_again(expect, line, "retry", "failed")
+  expect(page.locator("#env-error-reason")).to_have_text("try later")
+  expect(page.locator("#env-empty")).to_be_hidden()
+  stand.reads[ENVS] = (200, {"items": [an_environment("alpha")]})
+  read_again(expect, line, "retry", "live")
+  expect(page.locator("#env-error")).to_be_hidden()
+  expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["alpha"])
+
+
+def test_the_environments_refused_are_an_answer_and_a_lost_read_after_it_keeps_it(still_page):
+  opened, expect = still_page
+  stand, page, line = environments_on(opened, PHONE)
+  words, reason = line.locator(".nk-refresh-text"), page.locator("#env-error-reason")
+  expect(words).to_have_text(LIVE)
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  stand.reads[ENVS] = REFUSED
+  read_again(expect, line, "refresh", "live")
+  expect(words).to_have_text(LIVE_LATER)
+  expect(reason).to_have_text("you may not list these")
+  expect(page.locator("#env-rows")).to_be_hidden()
+  stand.reads[ENVS] = BROKEN
+  read_again(expect, line, "refresh", "failed")
+  expect(words).to_have_text("Could not update · last read 12:10 PM")
+  expect(reason).to_have_text("you may not list these")
+
+
+def test_an_environments_read_that_throws_never_leaves_the_line_on_updating(still_page):
+  opened, expect = still_page
+  _, page, line = environments_on(opened, PHONE)
+  words = line.locator(".nk-refresh-text")
+  expect(words).to_have_text(LIVE)
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  page.evaluate("""() => {
+    window.addEventListener("unhandledrejection", (event) => event.reason.message === "stand-in" && event.preventDefault());
+    const rows = document.getElementById("env-groups");
+    window.__mend = () => { delete rows.replaceChildren; };
+    rows.replaceChildren = () => { throw new Error("stand-in"); };
+  }""")
+  line.locator(CONTROL).click()
+  expect(words).to_have_text("Could not update · last read 12:00 PM")
+  page.evaluate("window.__mend()")
+  line.locator('[data-act="retry"]').click()
+  expect(words).to_have_text(LIVE_LATER)
+
+
+def test_the_environments_after_the_device_slept_say_no_live_until_the_poll_answers(still_page):
+  opened, expect = still_page
+  stand, page, line = environments_on(opened, PHONE)
+  words, chip = line.locator(".nk-refresh-text"), page.locator("#shell-live")
+  expect(words).to_have_text(LIVE)
+  # Awake, before any read: two beats passed with no answer.
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  page.evaluate("window.dispatchEvent(new Event('online'))")
+  expect(words).to_have_text("Updated 12:00 PM")
+  expect(chip).to_have_text("Not updating")
+  gate = held(stand, ENVS)
+  back_after(page, "12:10")
+  expect(words).to_have_text("Updating…")
+  gate.set()
+  expect(words).to_have_text(LIVE_LATER)
+  expect(chip).to_have_text("Live")
+
+
+def test_manual_dates_the_list_it_holds_and_the_refresh_draws_what_it_brings(still_page):
+  """The poll only counts the changes; the person's own refresh applies them, as on every screen."""
+  opened, expect = still_page
+  stand, page, line = environments_on(opened, PHONE)
+  words, names, pending = line.locator(".nk-refresh-text"), page.locator("#env-rows .nk-pane-row-name"), page.locator("#env-pending")
+  expect(words).to_have_text(LIVE)
+  page.locator("#shell-live").click()
+  page.locator(".nk-menu [data-id='manual']").click()
+  expect(page.locator("#shell-live")).to_have_text("Manual")
+  expect(words).to_have_text("Updated 12:00 PM")
+  expect(pending).to_be_hidden()
+  stand.reads[ENVS] = (200, {"items": [an_environment(name) for name in ("alpha", "beta", "gamma")]})
+  back_after(page, "12:10")
+  expect(pending).to_have_text("1 change")
+  expect(names).to_have_text(["alpha", "beta"])
+  expect(words).to_have_text("Updated 12:00 PM")
+  page.clock.set_fixed_time("2026-12-12T12:20:00Z")
+  line.locator(CONTROL).click()
+  expect(names).to_have_text(["alpha", "beta", "gamma"])
+  expect(words).to_have_text("Updated 12:20 PM")
+  expect(pending).to_be_hidden()
+  # What the poll found, applied by the tap, has the poll's time.
+  stand.reads[ENVS] = (200, {"items": [an_environment("alpha")]})
+  back_after(page, "12:30")
+  expect(pending).to_have_text("2 changes")
+  page.clock.set_fixed_time("2026-12-12T12:31:00Z")
+  pending.click()
+  expect(names).to_have_text(["alpha"])
+  expect(words).to_have_text("Updated 12:30 PM")
+
+
+SIGNALS = f"{ENVS}/alpha/signals"
+
+
+def test_a_signals_read_that_does_not_answer_never_holds_the_line_on_updating(still_page):
+  opened, expect = still_page
+  stand, page, line = environments_on(opened, PHONE)
+  words = line.locator(".nk-refresh-text")
+  expect(words).to_have_text(LIVE)
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  gate = held(stand, SIGNALS)
+  line.locator(CONTROL).click()
+  expect(words).to_have_text(LIVE_LATER)
+  # The control reads again meanwhile.
+  asked = reads(stand, ENVS)
+  line.locator(CONTROL).click()
+  reads_are(page, stand, ENVS, asked + 1)
+  gate.set()
+  expect(words).to_have_text(LIVE_LATER)
+
+
+def test_a_refresh_in_manual_applies_its_own_answer_and_never_the_next_poll_s(still_page):
+  opened, expect = still_page
+  stand, page, line = environments_on(opened, PHONE)
+  names, pending = page.locator("#env-rows .nk-pane-row-name"), page.locator("#env-pending")
+  expect(line.locator(".nk-refresh-text")).to_have_text(LIVE)
+  page.locator("#shell-live").click()
+  page.locator(".nk-menu [data-id='manual']").click()
+  expect(page.locator("#shell-live")).to_have_text("Manual")
+  stand.reads[ENVS] = (200, {"items": [an_environment(name) for name in ("alpha", "beta", "gamma")]})
+  # Its signals are still on their way when the poll reads.
+  gate = held(stand, SIGNALS)
+  line.locator(CONTROL).click()
+  expect(names).to_have_text(["alpha", "beta", "gamma"])
+  stand.reads[ENVS] = (200, {"items": [an_environment("alpha")]})
+  back_after(page, "12:30")
+  expect(pending).to_have_text("2 changes")
+  expect(names).to_have_text(["alpha", "beta", "gamma"])
+  gate.set()
+
+
+def test_on_a_phone_a_pull_reads_the_environments_and_the_chosen_one_has_its_line(still_page):
+  opened, expect = still_page
+  stand, page, line = environments_on(opened, PHONE)
+  expect(line.locator(".nk-refresh-text")).to_have_text(LIVE)
+  expect(page.locator("html")).to_have_css("overscroll-behavior-y", "contain")
+  touch, asked = finger(page), reads(stand, ENVS)
+  drag(touch, 195, 400, 0, 160)
+  reads_are(page, stand, ENVS, asked + 1)
+  expect(line).to_have_attribute("data-state", "live")
+  page.locator("#env-rows a.nk-pane-row").first.click()
+  item = page.locator(ITEM.format("env"))
+  expect(item).to_be_visible()
+  expect(item.locator(".nk-refresh-text")).to_have_text(LIVE)
+  asked = reads(stand, ENVS)
+  drag(touch, 195, 400, 0, 160)
+  reads_are(page, stand, ENVS, asked + 1)
+
+
+def test_the_sort_chip_of_teams_draws_its_arrow_as_projects_does(still_page):
+  opened, expect = still_page
+  page = teams.opened_on(opened, Stand(), PHONE)
+  arrow = page.locator("#teams-sort svg")
+  expect(arrow).to_have_css("width", "16px")
+  expect(arrow).to_have_css("height", "16px")
+  expect(arrow).to_have_css("fill", page.locator("#teams-sort").evaluate("(node) => getComputedStyle(node).color"))

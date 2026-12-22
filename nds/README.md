@@ -72,6 +72,18 @@ A code comment, an allowlist reason and an issue cite a rule by its id: `NDS AF1
 
 The maturities keep their meaning for a guideline: Alpha, written, its checks may still be missing; Beta, its checks run, with an allowlist of today's breaches that only shrinks; Stable, only when every allowlist its checks name is empty for the rule's counter (owner, 2026-12-19), so Stable on the `/nds/` page means the portal obeys it.
 
+A guideline about moving between screens may also list `journeys:` (#3513), walked in the portal by one test (`docs/presentations/tests/test_back_journeys_browser.py`): from `start`, the `clicks` (selectors, in order) reach `opens`, the last control says `says`, then each Back reaches the next route of `back`. A `{name}` is an id of the test's stand-in API.
+
+```yaml
+journeys:
+  - name: an Environment opened from a Project
+    start: "#/projects/open/{payments}"
+    clicks: ['#projects-rows [data-id="shared-qa"]', '#projects-one [data-role="env-screen"]']
+    opens: "#/environments/shared-qa"
+    says: Open in Environments
+    back: ["#/projects/open/{payments}/environments/shared-qa"]
+```
+
 ## What nds-check refuses
 
 `make nds-check` (`scripts/checks/nds-check`) refuses, besides a screen with no Stable entry and an action of the mockup with no issue (#3407):
