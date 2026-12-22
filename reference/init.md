@@ -34,13 +34,13 @@ installation:
   name: nereus-local
   id: 1521c310-295d-49e9-a8ef-ed097f23fc46
   alias: nereus-local
-profile: internal-developer-platform
+  profile:
+    name: internal-developer-platform
+    registry: localhost:5111
+    tag: 0.1.0-nereus-local
 thetis:
   image: localhost:5111/thetis-controller:0.1.0-nereus-local
   localRegistry: localhost:5111=k3d-nereus-registry.localhost:5000
-nereids:
-  registry: localhost:5111
-  tag: 0.1.0-nereus-local
 ingress:
   address: http://localhost:8080
 ```
@@ -67,7 +67,9 @@ Once Flux `HelmRelease`s in `nereus-system` hold the releases `nereus-reefs` and
 
 ## The profile
 
-`init` runs no step of the profile itself. The value `profile` makes the chart run [thetis](https://github.com/getnereus/nereus/tree/main/controllers/thetis), the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order ([The profiles](profiles.md)).
+`init` runs no step of the profile itself. The value `installation.profile.name` makes the chart run [thetis](https://github.com/getnereus/nereus/tree/main/controllers/thetis), the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order ([The profiles](profiles.md)).
+
+`--values values.yaml` passes values of the chart too: the Nereids this installation leaves out, adds or fixes the image of ([Change what a profile installs](profiles.md#change-what-a-profile-installs)).
 
 The step `ready` waits until each Nereid is Ready and prints how many and the slowest; each Nereid's time goes to the SLO report as a step of its own (`ready keycloak`).
 

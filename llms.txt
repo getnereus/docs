@@ -108,7 +108,7 @@
 - [The audit digest](https://docs.getnereus.dev/reference/audit-digest.md): Read, write or verify the signed digests the strict audit Nereid publishes, from this page alone
 - [The audit comparison](https://docs.getnereus.dev/reference/audit-compare.md): Read what nereus audit compare reports and how each write of path B is matched in the trail
 - [The feature toggles](https://docs.getnereus.dev/reference/feature-toggles.md): The ConfigMap nereus-features, the toggles the Nereus API reads from it and how to switch one
-- [The profiles](https://docs.getnereus.dev/reference/profiles.md): The built-in profiles, what each installs, and how to apply one on a running installation
+- [The profiles](https://docs.getnereus.dev/reference/profiles.md): The built-in profiles, what each installs, and how an installation changes one
 - [Reefs and Nereids](https://docs.getnereus.dev/reference/reefs-and-nereids.md): How the CLI applies, lists and deletes a Reef and a Nereid, and the objects behind them
 - [Inside the metrics reef](https://docs.getnereus.dev/reference/metrics-reef.md): What the metrics Reef's Nereid victoriametrics installs, what it scrapes and who reaches it
 - [What is built](https://docs.getnereus.dev/reference/what-is-built.md): What works today, what is planned and what is an idea
@@ -147,14 +147,14 @@
 - [Reef screens in the portal](https://docs.getnereus.dev/adr/0022-reef-screens-in-the-portal.md): Status: Accepted (2026-11-08, amended 2026-12-22)
 - [External registry push credential](https://docs.getnereus.dev/adr/0023-external-registry-push-credential.md): Status: Proposed
 - [SCM reef](https://docs.getnereus.dev/adr/0024-scm-reef.md): Status: Proposed
-- [Metrics intake](https://docs.getnereus.dev/adr/0025-metrics-intake.md): Status: Accepted (2026-11-14, by the owner; proposed the same day)
+- [Metrics intake](https://docs.getnereus.dev/adr/0025-metrics-intake.md): Status: Accepted (2026-11-14, by the owner; proposed the same day), amended 2026-12-22 (Prometheus remote write)
 - [Environment reef](https://docs.getnereus.dev/adr/0026-environment-reef.md): Status: Proposed (2026-11-14)
 - [Teams, roles and Users](https://docs.getnereus.dev/adr/0027-teams-roles-and-users.md): Status: Accepted (2026-11-16)
 - [Presentations reef](https://docs.getnereus.dev/adr/0028-presentations-reef.md): Status: Accepted (2026-11-16)
 - [MCP tools](https://docs.getnereus.dev/adr/0029-mcp-tools.md): Status: Accepted
 - [Triton, the rooms Nereid](https://docs.getnereus.dev/adr/0030-triton-rooms-nereid.md): Status: Accepted
 - [Gates and approvals](https://docs.getnereus.dev/adr/0031-gates-and-approvals.md): Status: Accepted (2026-11-24, by the owner)
-- [Machines assume a role](https://docs.getnereus.dev/adr/0032-machines-assume-a-role.md): Status: Accepted (2026-11-28), amended 2026-12-05 by ADR 0039
+- [Machines assume a role](https://docs.getnereus.dev/adr/0032-machines-assume-a-role.md): Status: Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form)
 - [The audit Reef](https://docs.getnereus.dev/adr/0033-audit-reef.md): Status: Accepted (2026-11-28)
 - [Folder-aware verbs](https://docs.getnereus.dev/adr/0034-folder-aware-verbs.md): Status: Accepted (2026-11-30)
 - [The event contract](https://docs.getnereus.dev/adr/0035-event-contract.md): Status: Accepted (2026-12-01)

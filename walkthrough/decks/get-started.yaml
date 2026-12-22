@@ -97,7 +97,7 @@ slides:
       - "**4 · Prepare the cluster:** core in two Helm releases, then thetis installs the profile · [`nereus init --profile internal-developer-platform`](../../specs/cli/core.html#init-profile) · built"
       - "**Check it worked:** one row per Reef and its Nereid · [`nereus status`](../../specs/cli/core.html#status) · built"
     notes: |-
-      **`make nereids` builds and pushes the Nereids' images first.** With this profile the instance offers sign-in, so log in right after: [`nereus login`](../../specs/cli/reefs/authentication.html#login). Profiles are listed, described and applied from the laptop too: [`profile list`](../../specs/cli/core.html#profile-list), [`profile describe`](../../specs/cli/core.html#profile-describe), [`profile apply`](../../specs/cli/core.html#profile-apply). Run it again and it reuses everything, in seconds ([`nereus init`](../../specs/cli/core.html#init); [Prepare the cluster](../../reference/init.md)).
+      **`make nereids` builds and pushes the Nereids' images first.** With this profile the instance offers sign-in, so log in right after: [`nereus login`](../../specs/cli/reefs/authentication.html#login). Profiles are listed and described with [`profile list`](../../specs/cli/core.html#profile-list) and [`profile describe`](../../specs/cli/core.html#profile-describe); [`init --values`](../../specs/cli/core.html#init-values) leaves a Nereid out. Run it again and it reuses everything, in seconds ([`nereus init`](../../specs/cli/core.html#init); [Prepare the cluster](../../reference/init.md)).
     pt:
       topic: "init"
       message: "Prepare o cluster: o core, depois um profile"
@@ -106,7 +106,7 @@ slides:
         - "**4 · Preparar o cluster:** o core em duas releases do Helm, depois o thetis instala o profile · [`nereus init --profile internal-developer-platform`](../../specs/cli/core.html#init-profile) · pronto"
         - "**Conferir:** uma linha por Reef e a sua Nereid · [`nereus status`](../../specs/cli/core.html#status) · pronto"
       notes: |-
-        **O `make nereids` constrói e publica as imagens das Nereids primeiro.** Com este profile a instância oferece login, então entre logo depois: [`nereus login`](../../specs/cli/reefs/authentication.html#login). Os profiles também são listados, descritos e aplicados do laptop: [`profile list`](../../specs/cli/core.html#profile-list), [`profile describe`](../../specs/cli/core.html#profile-describe), [`profile apply`](../../specs/cli/core.html#profile-apply). Rode de novo e ele reusa tudo, em segundos ([`nereus init`](../../specs/cli/core.html#init); [Preparar o cluster](../../reference/init.md)).
+        **O `make nereids` constrói e publica as imagens das Nereids primeiro.** Com este profile a instância oferece login, então entre logo depois: [`nereus login`](../../specs/cli/reefs/authentication.html#login). Os profiles são listados e descritos com [`profile list`](../../specs/cli/core.html#profile-list) e [`profile describe`](../../specs/cli/core.html#profile-describe); o [`init --values`](../../specs/cli/core.html#init-values) deixa uma Nereid de fora. Rode de novo e ele reusa tudo, em segundos ([`nereus init`](../../specs/cli/core.html#init); [Preparar o cluster](../../reference/init.md)).
 
   - name: slo
     act: cluster

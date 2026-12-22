@@ -5599,10 +5599,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#amendment-2026-12-16-the-profile-is-the-catalog-the-installation-holds-what-this-installation-adds" class="md-nav__link">
+  <a href="#amendment-2026-12-22-what-an-installation-changes-in-its-profile-is-the-charts-values" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Amendment (2026-12-16): the Profile is the catalog, the Installation holds what this installation adds
+        Amendment (2026-12-22): what an installation changes in its profile is the chart's values
       
     </span>
   </a>
@@ -8507,10 +8507,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#amendment-2026-12-16-the-profile-is-the-catalog-the-installation-holds-what-this-installation-adds" class="md-nav__link">
+  <a href="#amendment-2026-12-22-what-an-installation-changes-in-its-profile-is-the-charts-values" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Amendment (2026-12-16): the Profile is the catalog, the Installation holds what this installation adds
+        Amendment (2026-12-22): what an installation changes in its profile is the chart's values
       
     </span>
   </a>
@@ -8707,83 +8707,53 @@ nereus<span class="w"> </span>init<span class="w"> </span>--profile<span class="
 <h2 id="amendment-2026-11-28-the-cores-nereid-serves-core-tenancy-and-teams">Amendment (2026-11-28): the core's Nereid serves core, tenancy and teams<a class="headerlink" href="#amendment-2026-11-28-the-cores-nereid-serves-core-tenancy-and-teams" title="Permanent link">&para;</a></h2>
 <p><strong>The Nereus API is the Nereid named <code>core</code></strong> (ADR 0002, ADR 0018), and it serves the Reefs <code>core</code>, <code>tenancy</code> and <code>teams</code>. The amendment of 2026-10-30 still holds: every installation applies the tenancy Reef, and core installs no Reef a person did not ask for. What changes is how it reads: the tenancy and teams Reefs are served by the core's Nereid, no longer <code>Ready</code> with no Nereid, and <code>nereus status</code> lists them under <code>core</code>. On the portal's Status screen they have no card of their own: the card of <code>core</code> names them (#2416).</p>
 <p><em>Origin: decided by the owner on 2026-11-28 in the journey #2420, recorded in #2391; raw data in Drive <code>#pontos/raw/2026-11-28/</code>.</em></p>
-<h2 id="amendment-2026-12-16-the-profile-is-the-catalog-the-installation-holds-what-this-installation-adds">Amendment (2026-12-16): the Profile is the catalog, the Installation holds what this installation adds<a class="headerlink" href="#amendment-2026-12-16-the-profile-is-the-catalog-the-installation-holds-what-this-installation-adds" title="Permanent link">&para;</a></h2>
-<p><strong>Status of this amendment:</strong> Accepted (2026-12-16).</p>
-<p><strong>A profile is a catalog: the Reefs, Nereids, images and versions of one version of it. The <code>Profile</code> holds the catalog applied, written by the chart only. The <code>Installation</code> holds what this installation adds, pins and leaves out, written by the CLI only. thetis keeps the merged list and writes it to the <code>Installation</code>'s status, each Nereid with its origin</strong> (#3349).</p>
-<p>Customising an installation is native: adding the edge Reef with its <code>cloudflare</code> Nereid is a normal operation, never a step thetis does not know.</p>
-<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>cloudflare<span class="w"> </span>--reef<span class="w"> </span>edge
-<span class="go">Added cloudflare to Installation nereus: thetis installs it with the release (localhost:5111, 0.1.83).</span>
-<span class="go">✓ core/nereids/cloudflare Ready</span>
+<h2 id="amendment-2026-12-22-what-an-installation-changes-in-its-profile-is-the-charts-values">Amendment (2026-12-22): what an installation changes in its profile is the chart's values<a class="headerlink" href="#amendment-2026-12-22-what-an-installation-changes-in-its-profile-is-the-charts-values" title="Permanent link">&para;</a></h2>
+<p><strong>Status of this amendment:</strong> Accepted (2026-12-22). It replaces the amendment of 2026-12-16, which kept these choices in the <code>Installation</code>, written by the CLI, and was never built.</p>
+<p><strong>The chart <code>nereus</code> renders one <code>Profile</code> with the final list: the profile's file, less what the installation leaves out, plus what it adds, with the images it pins. thetis installs that list. Nobody but the chart writes the <code>Profile</code></strong> (#3361). The profile defines what to install, so what an installation changes in it is a value of the chart, never a write of the CLI or of the Nereus API.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">installation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">profile</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">internal-developer-platform</span>
+<span class="w">    </span><span class="nt">nereids</span><span class="p">:</span>
+<span class="w">      </span><span class="c1"># Left out, each with its reason.</span>
+<span class="w">      </span><span class="nt">exclude</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">buildkit</span>
+<span class="w">          </span><span class="nt">reason</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">the builds run elsewhere</span>
 
-<span class="gp">$ </span>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>triton<span class="w"> </span>--reef<span class="w"> </span>rooms<span class="w"> </span>--set<span class="w"> </span><span class="nv">TRITON_ISSUER</span><span class="o">=</span>https://auth.example.com/realms/nereus
-<span class="go">Added triton to Installation nereus (settings: TRITON_ISSUER): thetis installs it with the release (localhost:5111, 0.1.83).</span>
-<span class="go">✓ core/nereids/triton Ready</span>
+<span class="w">      </span><span class="c1"># Not in the profile; with no image, it follows the release's registry and tag.</span>
+<span class="w">      </span><span class="nt">add</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">reef</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">edge</span>
+<span class="w">          </span><span class="nt">nereid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cloudflare</span>
+<span class="w">          </span><span class="nt">mandates</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cloudflare</span>
+<span class="w">              </span><span class="nt">default</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">              </span><span class="nt">params</span><span class="p">:</span><span class="w"> </span><span class="c1"># never a secret, only the name of one</span>
+<span class="w">                </span><span class="nt">tunnel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nereus</span>
+<span class="w">                </span><span class="nt">credentialsSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">edge/cloudflare-tunnel</span>
 
-<span class="gp">$ </span>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>keycloak<span class="w"> </span>--image<span class="w"> </span>ghcr.io/getnereus/nereus/keycloak-controller@sha256:&lt;digest&gt;<span class="w"> </span>--reason<span class="w"> </span><span class="s2">"security fix"</span>
-<span class="go">Pinned keycloak in Installation nereus: sha256:1f2e… (the profile: 0.1.83). thetis keeps the pin across releases.</span>
-<span class="go">✓ core/nereids/keycloak Ready</span>
-
-<span class="gp">$ </span>nereus<span class="w"> </span>profile<span class="w"> </span>describe
-<span class="go">internal-developer-platform 0.1.83: 19 reefs, 20 nereids</span>
-<span class="go">Added to this installation: edge (cloudflare), rooms (triton)</span>
-<span class="go">Pinned: keycloak sha256:1f2e… (security fix), since profile 0.1.83</span>
-
-<span class="gp">$ </span>make<span class="w"> </span>kept-update<span class="w">                          </span><span class="c1"># after a release moved the profile to 0.1.84</span>
-<span class="go">✗ keycloak is pinned since profile 0.1.83 (security fix); the profile is now 0.1.84.</span>
-<span class="go">  fix  keep it: make kept-update KEEP_PINS=1, or drop it: nereus nereid apply keycloak --image profile</span>
-</code></pre></div>
-<p>With no name, <code>profile describe</code> shows this installation: its <code>Profile</code> and what the <code>Installation</code> adds and pins. With a name, it reads the profile's file, as today. <code>--reason</code> has no short form: <code>-r</code> is <code>--reef</code>'s.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Profile</span><span class="w">                       </span><span class="c1"># the catalog applied: the chart only</span>
-<span class="nt">spec</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">internal-developer-platform</span>
-<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1.83</span><span class="w">                   </span><span class="c1"># the profile's version, the chart's</span>
-<span class="w">  </span><span class="nt">nereids</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">registry</span><span class="p">:</span><span class="w"> </span><span class="nv">localhost</span><span class="p p-Indicator">:</span><span class="nv">5111</span><span class="p p-Indicator">,</span><span class="nt"> tag</span><span class="p">:</span><span class="w"> </span><span class="nv">0.1.83</span><span class="p p-Indicator">}</span>
-<span class="w">  </span><span class="nt">reefs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">...</span><span class="p p-Indicator">]</span><span class="w">                      </span><span class="c1"># unchanged</span>
-<span class="nn">---</span>
-<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Installation</span><span class="w">                  </span><span class="c1"># exclude and reefs: the CLI only</span>
-<span class="nt">spec</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;uuid&gt;</span>
-<span class="w">  </span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nereus</span>
-<span class="w">  </span><span class="nt">exclude</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w">                       </span><span class="c1"># x-kubernetes-list-type: set, as the Profile's</span>
-<span class="w">  </span><span class="nt">reefs</span><span class="p">:</span><span class="w">                            </span><span class="c1"># x-kubernetes-list-type: map, keyed by name</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">edge</span>
-<span class="w">      </span><span class="nt">nereids</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">cloudflare</span><span class="p p-Indicator">}]</span><span class="w"> </span><span class="c1"># no image: the release's registry and tag</span>
-<span class="w">      </span><span class="nt">mandates</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">cloudflare</span><span class="p p-Indicator">,</span><span class="nt"> nereid</span><span class="p">:</span><span class="w"> </span><span class="nv">cloudflare</span><span class="p p-Indicator">,</span><span class="nt"> default</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> params</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">tunnel</span><span class="p">:</span><span class="w"> </span><span class="nv">nereus</span><span class="p p-Indicator">,</span><span class="nt"> credentialsSecret</span><span class="p">:</span><span class="w"> </span><span class="nv">edge/cloudflare-tunnel</span><span class="p p-Indicator">}}]</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rooms</span>
-<span class="w">      </span><span class="nt">nereids</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">triton</span><span class="p p-Indicator">,</span><span class="nt"> settings</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">TRITON_ISSUER</span><span class="p">:</span><span class="w"> </span><span class="nv">https</span><span class="p p-Indicator">:</span><span class="nv">//auth.example.com/realms/nereus</span><span class="p p-Indicator">}}]</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">authentication</span>
-<span class="w">      </span><span class="nt">nereids</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keycloak</span>
-<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="nv">ghcr.io/getnereus/nereus/keycloak-controller</span><span class="p p-Indicator">,</span><span class="nt"> digest</span><span class="p">:</span><span class="w"> </span><span class="s">"sha256:&lt;digest&gt;"</span><span class="p p-Indicator">}</span>
-<span class="w">          </span><span class="nt">pin</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">reason</span><span class="p">:</span><span class="w"> </span><span class="nv">security fix</span><span class="p p-Indicator">,</span><span class="nt"> since</span><span class="p">:</span><span class="w"> </span><span class="nv">0.1.83</span><span class="p p-Indicator">}</span>
-<span class="nt">status</span><span class="p">:</span><span class="w">                             </span><span class="c1"># thetis</span>
-<span class="w">  </span><span class="nt">observedGeneration</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span><span class="w">             </span><span class="c1"># the Installation's</span>
-<span class="w">  </span><span class="nt">observedProfileGeneration</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">70</span>
-<span class="w">  </span><span class="nt">nereids</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">reef</span><span class="p">:</span><span class="w"> </span><span class="nv">audit</span><span class="p p-Indicator">,</span><span class="nt"> nereid</span><span class="p">:</span><span class="w"> </span><span class="nv">apseudes</span><span class="p p-Indicator">,</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="s">"localhost:5111/apseudes-controller@sha256:…"</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">profile internal-developer-platform 0.1.83</span><span class="p p-Indicator">}</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">reef</span><span class="p">:</span><span class="w"> </span><span class="nv">authentication</span><span class="p p-Indicator">,</span><span class="nt"> nereid</span><span class="p">:</span><span class="w"> </span><span class="nv">keycloak</span><span class="p p-Indicator">,</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="s">"ghcr.io/…@sha256:&lt;digest&gt;"</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">installation (pinned</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">overrides profile 0.1.83)</span><span class="p p-Indicator">}</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">reef</span><span class="p">:</span><span class="w"> </span><span class="nv">edge</span><span class="p p-Indicator">,</span><span class="nt"> nereid</span><span class="p">:</span><span class="w"> </span><span class="nv">cloudflare</span><span class="p p-Indicator">,</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="s">"localhost:5111/cloudflare-controller@sha256:…"</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">installation</span><span class="p p-Indicator">}</span>
-<span class="w">  </span><span class="nt">conditions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="nv">Ready</span><span class="p p-Indicator">,</span><span class="nt"> status</span><span class="p">:</span><span class="w"> </span><span class="s">"True"</span><span class="p p-Indicator">},</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="nv">StalePin</span><span class="p p-Indicator">,</span><span class="nt"> status</span><span class="p">:</span><span class="w"> </span><span class="s">"False"</span><span class="p p-Indicator">}]</span>
+<span class="w">      </span><span class="c1"># An image fixed for a security fix or an incident, with its reason.</span>
+<span class="w">      </span><span class="nt">images</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">keycloak</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.1.83"</span>
+<span class="w">          </span><span class="nt">reason</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">security fix</span>
 </code></pre></div>
 <ul>
-<li><strong>One writer per field (ADR 0005):</strong> the chart writes the <code>Profile</code>. The CLI writes the <code>Installation</code>'s <code>exclude</code> and <code>reefs</code>, and nothing else of a Nereid: <code>nereid apply</code> writes the entry and waits, and thetis alone applies the Reef, the Nereid object, its workload and its Mandates. thetis writes <code>status.nereids</code> with both observed generations. The chart's template of the <code>Installation</code> omits <code>exclude</code> and <code>reefs</code> when it re-renders the stored spec, so the apiserver holds the split.</li>
-<li><strong><code>nereid delete</code></strong> removes an added Nereid's entry, and thetis deletes the Nereid. It still refuses a Nereid the <code>Profile</code> holds (2026-11-08: leave it out with <code>profile apply --without</code>) and one the chart installed, <code>core</code> and <code>thetis</code> (#3357), as <code>nereid apply</code> refuses the latter (#3344).</li>
-<li><strong>One profile per installation still holds:</strong> the <code>Installation</code>'s entries are not a second profile. An entry naming a Nereid of the profile wins, and <code>status</code> and <code>nereus status</code> say so; <code>from</code> is ready for a warning if profiles ever layer.</li>
-<li><strong>An added Nereid with no image follows the release:</strong> the chart writes <code>nereids.registry</code> and <code>nereids.tag</code> into the <code>Profile</code>, and thetis fills the image by the convention <code>&lt;registry&gt;/&lt;nereid&gt;-controller:&lt;tag&gt;</code>. The chart still chooses where images come from, and <code>status</code> records the digest resolved.</li>
-<li><strong><code>settings</code></strong> on any Nereid entry holds its <code>--set</code> values. A value is never a secret: a secret is referenced by name, as a Mandate's <code>params</code> are.</li>
-<li><strong><code>exclude</code> moves to the <code>Installation</code></strong> under #1045 (a kind keeps a field while stored objects use it): thetis reads the union of both fields, <code>profile apply --without</code> writes the <code>Installation</code>'s and clears the <code>Profile</code>'s, and a later release drops the old one.</li>
+<li><strong>The profile sits under <code>installation.profile</code>:</strong> <code>name</code>, <code>registry</code> and <code>tag</code>, and under <code>nereids</code> the Nereids' own <code>registry</code> and <code>tag</code>. The chart refuses the former <code>profile</code> and <code>nereids</code> at the top, naming the new ones; there is no compatibility with an installation made before.</li>
+<li><strong><code>exclude</code></strong> leaves a Nereid out, with its reason: thetis does not install it, and deletes one that is there. A profile's file marks with <code>required</code> the Nereids nobody may leave out (<code>openfga</code>, <code>apseudes</code> and <code>nats</code>, whose Queue carries the audit's events, in <code>internal-developer-platform</code>), and the chart refuses them. <code>keycloak</code> stays optional, since a company may bring its own login.</li>
+<li><strong>A Nereid another one requires</strong> cannot be left out alone. The requirements live in the images' labels, which a chart cannot read, so <code>nereus init</code> refuses it before anything changes, and thetis refuses it in the <code>Profile</code>'s condition (<code>ExcludeRefused</code>) and deletes nothing.</li>
+<li><strong><code>add</code></strong> brings a Nereid the profile does not have, with its Reef and its Mandate. With no image, it follows the release's registry and tag. It brings at most one Mandate, whose <code>params</code> never hold a secret, only the name of one: the chart refuses one named like a secret or a URL with a password, and never prints the value. thetis does not delete a Nereid taken out of <code>add</code> later: <code>nereus nereid delete</code> does.</li>
+<li><strong><code>images</code></strong> fixes a Nereid's image by tag or digest, for a security fix or an incident, and its reason is required. A tag is text, between quotes when it is all digits.</li>
+<li><strong><code>nereus init --values &lt;file&gt;</code></strong> takes the file <code>helm upgrade --install --values</code> takes, and puts it over the values <code>init</code> writes. It is given on every <code>init</code>: one without it installs the whole profile again, as <code>helm</code> does.</li>
+<li><strong><code>nereus profile apply</code> is gone,</strong> with its <code>--without</code>. <code>profile list</code> and <code>profile describe</code> stay, and read the profiles' files.</li>
+<li><strong>One rule, held twice:</strong> the chart's template and <code>profiles.customized</code> compute the same list with the same refusals, word for word, and a test holds both equal.</li>
 </ul>
-<p><strong>The pin, for a security fix or an incident:</strong> <code>nereid apply &lt;nereid&gt; --image &lt;ref&gt; --reason &lt;text&gt;</code> pins the image, and the CLI records the profile version as <code>since</code>. A pin never expires by time and a release never drops it, since that release may not carry the fix.</p>
-<p>When the <code>Profile</code>'s version differs from <code>since</code>, thetis keeps the pin and sets the condition <code>StalePin</code>, and <code>nereus status</code> warns. <code>kept-update</code> and the CLI's init refuse to go on without <code>--keep-pins</code> (<code>KEEP_PINS=1</code> for <code>make kept-update</code>), and <code>kept-smoke</code> fails. <code>--image profile</code> drops the pin. thetis and the Nereus API come from the chart and stay outside: their fix goes through Helm values.</p>
 <p><strong>What this replaces in the amendments above:</strong></p>
 <ul>
-<li>2026-11-08: <code>spec.exclude</code> lives in the <code>Installation</code>, and <code>profile apply --without</code> writes it there, once the move is done.</li>
-<li>2026-11-12: "no convention and no registry override inside thetis" now holds for the <code>Profile</code>'s Nereids only; "thetis refuses a spec with a Nereid and no image" holds for the <code>Profile</code> only, since an added Nereid follows the release.</li>
-<li>2026-11-28: "an Installation the cluster holds keeps its whole spec" reads "…its whole spec but <code>exclude</code> and <code>reefs</code>", and "the <code>Profile</code> keeps the stored <code>spec.exclude</code>" holds until the move.</li>
+<li>2026-11-05 and 2026-11-08: no step of a profile runs from a laptop, and nothing keeps a stored <code>spec.exclude</code> over a release: the chart renders it from the values. <code>nereus nereid delete</code> still refuses a Nereid the <code>Profile</code> holds, and names <code>installation.profile.nereids.exclude</code>.</li>
+<li>2026-11-11 and 2026-11-12: the chart's values <code>profile</code>, <code>nereids.registry</code> and <code>nereids.tag</code> are now <code>installation.profile.name</code>, <code>.registry</code> and <code>.tag</code>.</li>
+<li>2026-11-28: the <code>Profile</code> no longer keeps the stored <code>spec.exclude</code>.</li>
 </ul>
-<p><strong>The steps:</strong> added Nereids, cloudflare first, retiring it from kept-update's stale step (#2676); <code>settings</code> and triton, retiring that step whole; <code>exclude</code> moved; the pin, which replaces the <code>spec.images</code> proposal of #1390.</p>
-<p><strong>Prior art:</strong> OpenShift's <code>ClusterVersion.spec.overrides</code> (an override blocks the upgrade until removed), the IstioOperator's global <code>hub</code> and <code>tag</code> with a <code>tag</code> per component, Flux's <code>Kustomization.spec.images</code>.</p>
-<p><em>Origin: decided by the owner on 2026-12-16, in #3349, after the kept cluster broke on 2026-12-15 when Helm and <code>nereid apply</code> wrote the same Deployment (#2867); second opinions from Fable folded in.</em></p>
+<p><strong>Prior art:</strong> OpenShift's <code>ClusterVersion.spec.overrides</code>, the IstioOperator's global <code>hub</code> and <code>tag</code> with a <code>tag</code> per component, Flux's <code>Kustomization.spec.images</code>, and the values of any umbrella Helm chart, where a dependency's <code>condition</code> turns a component off.</p>
+<p><em>Origin: decided by the owner on 2026-12-22, in the review of PR #3767, recorded in #3361; raw data in Drive <code>#pontos/raw/2026-12-22/</code>.</em></p>
 
 
 

@@ -8529,11 +8529,11 @@ nereus init --profile internal-developer-platform
 nereus init --target azure
 
 # Profiles (ADR 0014): one YAML file each, charts/nereus/profiles/&lt;name&gt;.yaml, rendered by the chart
-# into the Profile's spec, which thetis reads alone (spec.reefs required, #1370); apply layers one on core, idempotent, and
-# `init --profile &lt;name&gt;` is init, then this. `profile create` is parked
+# into the Profile's spec, which thetis reads alone (spec.reefs required, #1370); `init --profile &lt;name&gt;` installs one,
+# and --values &lt;file&gt; says what the installation leaves out, adds or pins (installation.profile.nereids, #3361). `profile create` is parked
 nereus profile list
 nereus profile describe &lt;profile&gt;
-nereus profile apply &lt;profile&gt; [--without &lt;nereid&gt;]... [--dry-run]   # on a Profile (the charts), --without leaves a Nereid out (#1231); the Nereids install side by side, NEREUS_PROFILE_LANES at once (4, #1297)
+nereus init --profile &lt;profile&gt; --values &lt;file&gt;
 
 # Reefs (after the profile internal-developer-platform, `reef create secrets` fails as "already exists",
 # `reef apply secrets` reports unchanged or configured)
@@ -8795,15 +8795,11 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-V</code></td>
-<td><code>--versioning</code></td>
+<td><code>--values</code>, <code>--versioning</code></td>
 </tr>
 <tr>
 <td><code>-w</code></td>
 <td><code>--owner</code>, <code>--wait</code>, <code>--waiting</code>, <code>--watch</code>, <code>--worked</code>, <code>--workload</code></td>
-</tr>
-<tr>
-<td><code>-W</code></td>
-<td><code>--without</code></td>
 </tr>
 <tr>
 <td><code>-x</code></td>

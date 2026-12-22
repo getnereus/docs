@@ -126,7 +126,7 @@
       "title": "SCM reef"
     },
     "adr/0025-metrics-intake/": {
-      "goal": "Status: Accepted (2026-11-14, by the owner; proposed the same day)",
+      "goal": "Status: Accepted (2026-11-14, by the owner; proposed the same day), amended 2026-12-22 (Prometheus remote write)",
       "md": "adr/0025-metrics-intake.md",
       "title": "Metrics intake"
     },
@@ -161,7 +161,7 @@
       "title": "Gates and approvals"
     },
     "adr/0032-machines-assume-a-role/": {
-      "goal": "Status: Accepted (2026-11-28), amended 2026-12-05 by ADR 0039",
+      "goal": "Status: Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form)",
       "md": "adr/0032-machines-assume-a-role.md",
       "title": "Machines assume a role"
     },
@@ -701,7 +701,7 @@
       "title": "The portal's kit"
     },
     "reference/profiles/": {
-      "goal": "The built-in profiles, what each installs, and how to apply one on a running installation",
+      "goal": "The built-in profiles, what each installs, and how an installation changes one",
       "md": "reference/profiles.md",
       "title": "The profiles"
     },

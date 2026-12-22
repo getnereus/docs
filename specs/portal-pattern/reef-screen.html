@@ -789,6 +789,42 @@ html[data-marks] .beside-title::after { margin-left: 8px; }
 #beside svg { width: 20px; height: 20px; fill: currentColor; }
 .tabs .drill-reef { display: block; }
 .tabs button[data-tab].drill-back { font-weight: 600; color: var(--nereus-on-surface); }
+/* The item header's row (#3800). One box for every control, the labelled command button's: 36 px high (44 on touch), 8 px corners,
+   a 1 px border, a 20 px icon and a word. One line with one 8 px gap: beside the title it ends at the pane's right edge, on a line
+   of its own it starts at the left. headerRow() measures what fits; the rest is hidden here and listed in the menu. */
+.nk-item-actions { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+.nk-item-top[data-stack] .nk-item-actions { flex: 0 0 100%; margin-left: 0; }
+:where(.nk-split[data-panes="two"]) .nk-item-end { display: contents; }
+.nk-item-actions .hc { position: relative; display: inline-flex; flex: none; box-sizing: border-box; align-items: center; justify-content: center; gap: 6px; width: auto; height: 36px; min-width: 36px; min-height: 0; margin: 0; padding: 0 12px 0 8px; border: 1px solid var(--nk-outline-variant); border-radius: var(--nk-small); background: none; box-shadow: none; color: var(--nk-on-surface-variant); font: 600 13px/16px system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.nk-item-actions .hc[hidden] { display: none; }
+.nk-item-actions .hc svg { flex: none; width: 20px; height: 20px; }
+.nk-item-actions .hc svg:not(.nk-cli-glyph) { fill: currentColor; }
+.nk-item-actions .hc:hover, .nk-item-actions .hc[aria-pressed="true"], .nk-item-actions .hc[aria-expanded="true"] { background: var(--nk-container); color: var(--nk-on-surface); }
+.nk-item-actions .hc:focus-visible { outline: 2px solid var(--nk-primary); outline-offset: 2px; }
+.nk-item-actions .hc::before { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+.nk-item-actions .hc[data-row="widen"][aria-pressed="false"] svg + svg, .nk-item-actions .hc[data-row="widen"][aria-pressed="true"] svg:first-child { display: none; }
+/* A destructive operation in the row: the same box, the word and the icon in the error colour. */
+.nk-item-actions .hc[data-danger], .nk-item-actions .hc[data-danger]:hover { color: var(--nk-error); }
+/* The list's fold, first in the bar: the menu's glyph with no box, for the same act on the panel at its left. */
+.nk-item-bar { display: flex; align-items: center; gap: 8px; }
+.nk-item-bar .nk-item-actions { flex: 1 1 0; min-width: 0; }
+.nk-item-bar .nk-item-widen.nk-panel-button { position: relative; flex: none; place-items: center; width: 28px; height: 28px; min-width: 0; min-height: 0; margin: 0 0 0 -4px; padding: 0; border: 0; border-radius: var(--nk-small); background: none; color: var(--nk-on-surface-variant); }
+.nk-item-bar .nk-item-widen.nk-panel-button:hover { background: var(--nk-container-high); }
+.nk-item-bar .nk-item-widen::before { content: ""; position: absolute; top: 50%; left: 50%; width: 36px; height: 44px; transform: translate(-50%, -50%); }
+/* After the list's fold, and between what depends on the item and what every item has. */
+.nk-item-rule[hidden] { display: none; }
+.nk-item-rule { flex: none; width: 1px; height: 20px; background: var(--nk-mono-line); }
+:where(.nk-split[data-panes="one"]) .nk-item-bar > .nk-item-rule, :where(.nk-split[data-panes="one"]) .nk-item-bar .nk-item-actions .nk-item-close.hc { display: none; }
+/* The command bar: a strip of its own under the header, always at the left, as low as the list's Sort. It stays while the pane
+   scrolls and the header goes. The area that answers a finger is the strip's whole height, 44 px. */
+.nk-item-head, :where(.nk-split) .nk-item-head { position: static; }
+.nk-item-bar { position: sticky; top: 0; z-index: 2; box-sizing: border-box; padding: 8px 24px; border-bottom: 1px solid var(--nk-mono-line); background: var(--nk-mono-surface); }
+.nk-item-bar .nk-item-actions { margin: 0; }
+:where(.nk-split[data-width]:not([data-width~="600"])) .nk-item-bar { padding: 8px 16px; }
+.nk-pane-item { scroll-padding-top: 56px; }
+.nk-item-actions .hc { height: 28px; min-width: 28px; padding: 0 9px 0 7px; border-color: var(--nk-mono-line); font: 400 13px/18px system-ui, sans-serif; }
+.nk-item-actions .hc svg { width: 16px; height: 16px; }
+.nk-item-top { flex-wrap: nowrap; }
 </script>
 <script type="text/plain" id="portal-html">
 <body>
@@ -856,6 +892,7 @@ const ICONS = {
   folder: "M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
   waves: "M17 16.99c-1.35 0-2.2.42-2.95.8-.65.33-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.38-1.57-.8-2.95-.8s-2.2.42-2.95.8c-.65.33-1.17.6-2.05.6v1.95c1.35 0 2.2-.42 2.95-.8.65-.33 1.17-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.42 2.95-.8c.65-.33 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8v-1.95c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8zm0-4.45c-1.35 0-2.2.43-2.95.8-.65.32-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.38-1.57-.8-2.95-.8s-2.2.43-2.95.8c-.65.32-1.17.6-2.05.6v1.95c1.35 0 2.2-.43 2.95-.8.65-.35 1.15-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.35 1.15-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.58.8 2.95.8v-1.95c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8zm2.95-8.08c-.75-.38-1.58-.8-2.95-.8s-2.2.42-2.95.8c-.65.32-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.37-1.57-.8-2.95-.8s-2.2.42-2.95.8c-.65.33-1.17.6-2.05.6v1.93c1.35 0 2.2-.43 2.95-.8.65-.33 1.17-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.32 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8V5.04c-.9 0-1.4-.25-2.05-.58zM17 8.09c-1.35 0-2.2.43-2.95.8-.65.35-1.15.6-2.05.6s-1.4-.25-2.05-.6c-.75-.38-1.57-.8-2.95-.8s-2.2.43-2.95.8c-.65.35-1.15.6-2.05.6v1.95c1.35 0 2.2-.43 2.95-.8.65-.32 1.18-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.32 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8V9.49c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8z",
   gauge: "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
+  code: "M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z",
   status: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
   refresh: "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
   share: "M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z",
@@ -3550,6 +3587,59 @@ function rowOf(kind, o) {
 function blank(iconName, title, text, action = null) {
   return h("div", "nk-empty", h("span", "nk-empty-icon", icon(doc, iconName)), h("h2", "nk-empty-title", title), h("p", "nk-empty-text", text), action);
 }
+// ---- The item header's row (#3800). Each control: { id, node, icon, word, label, run, main, keep, danger }.
+// Every control becomes an icon and a word in one box. What does not fit leaves whole, in this order: Delete, Show YAML, the command,
+// the item's actions from the left; the main action and Close never leave, and the menu shows only while something is in it. Measured on the header's real width.
+function headerRow(head, controls) {
+  const GAP = 8;
+  for (const c of controls) {
+    c.node.classList.add("hc");
+    c.node.dataset.row = c.id;
+    if (c.danger) c.node.dataset.danger = "";
+    let word = c.node.querySelector(":scope > span");
+    if (!word) {
+      word = h("span", "", c.word || c.node.textContent);
+      c.node.replaceChildren(...(c.node.querySelector("svg") ? c.node.querySelectorAll("svg") : [icon(doc, c.icon || "default")]), word);
+    } else if (c.word) word.textContent = c.word;
+    c.wordNode = word;
+  }
+  // Who leaves first: Delete, Show YAML, the command, then the item's actions from the left.
+  const leaves = [...["delete", "yaml", "command"].flatMap((id) => controls.filter((c) => c.id === id)), ...controls.filter((c) => c.id.startsWith("act-") && !c.main)];
+  let away = [];
+  let last = "";
+  const fit = () => {
+    const top = head.top;
+    if (!top.isConnected) return;
+    const key = `${top.getBoundingClientRect().width}|${controls.map((c) => c.wordNode.textContent).join("|")}|${head.titles.textContent}`;
+    if (key === last) return;
+    last = key;
+    const focused = controls.find((c) => c.node === doc.activeElement);
+    for (const c of controls) c.node.hidden = false;
+    const [yamlOf, commandOf, more, closeOf] = ["yaml", "command", "more", "close"].map((id) => controls.find((c) => c.id === id));
+    const shown = controls.filter((c) => c.node.getBoundingClientRect().width > 0);
+    const width = new Map(shown.map((c) => [c, c.node.getBoundingClientRect().width]));
+    const own = (c) => !["yaml", "command", "more", "close"].includes(c.id);
+    const total = (gone) => { const list = shown.filter((c) => !gone.has(c)); return list.reduce((sum, c) => sum + width.get(c), 0) + GAP * (list.length - 1) + (list.some(own) && !list.every(own) ? 1 + GAP : 0); };
+    const inner = head.actions.getBoundingClientRect().width;
+    // With room for all there is no menu; it takes its place only when something has to leave.
+    const gone = new Set([more]);
+    if (total(gone) > inner) {
+      gone.delete(more);
+      for (const c of leaves) { if (total(gone) <= inner) break; if (width.has(c)) gone.add(c); }
+    }
+    for (const c of gone) c.node.hidden = true;
+    away = [...gone].filter((c) => c !== more);
+    // A rule stands before the first one shown of what every item has, when the item has something of its own before it.
+    const first = [yamlOf, commandOf, more, closeOf].find((c) => shown.includes(c) && !gone.has(c));
+    if (first) first.node.before(head.between);
+    head.between.hidden = !first || !shown.some((c) => own(c) && !gone.has(c));
+    if (focused && gone.has(focused)) (more.node.hidden ? controls.find((c) => !c.node.hidden) : more).node.focus();
+  };
+  if (doc.defaultView.ResizeObserver) new doc.defaultView.ResizeObserver(fit).observe(head.top);
+  doc.defaultView.requestAnimationFrame(fit);
+  return { fit, away: () => controls.filter((c) => away.includes(c)) };
+}
+
 function button(label, variant, run) {
   const node = h("button", "nk-button", label);
   if (variant) node.dataset.variant = variant;
@@ -3632,12 +3722,42 @@ function drawItem() {
   moreButton.setAttribute("aria-haspopup", "menu");
   const write = mayWrite() && o.state !== "Deleting";
   moreButton.addEventListener("click", async () => {
-    const picked = await menu(moreButton, [[{ id: "yaml", label: "Show YAML", icon: "default" }], write ? [{ id: "delete", label: "Delete", icon: "delete", danger: true }] : []]);
-    if (picked === "delete") remove(o, moreButton);
-    if (picked === "yaml") commandModal(moreButton, getCommand(kind, o), {}, { yaml: { name: o.name, file: `${o.name}.yaml`, text: kind.yaml(o), hint: "The object as the API gives it." }, view: "yaml" });
+    // Only what left the bar, the destructive ones last in a group of their own.
+    const away = headRow.away();
+    const entry = (c) => ({ id: `row-${c.id}`, label: c.label || c.wordNode.textContent, icon: c.icon || "default", danger: Boolean(c.danger) });
+    const picked = await menu(moreButton, [away.filter((c) => !c.danger).map(entry), away.filter((c) => c.danger).map(entry)]);
+    const left = away.find((c) => `row-${c.id}` === picked);
+    if (left) left.run(moreButton);
   });
-  const edit = write && kind.editVerb ? button("Edit", "", (from) => change(o, from)) : null;
-  head.act({ secondary: edit ? [edit] : [], command: commandButton(doc, getCommand(kind, o), { compact: true }), menu: moreButton });
+  const edit = write && kind.editVerb ? button(kind.editWord || "Edit", "", (from) => change(o, from)) : null;
+  const others = (kind.actions ? kind.actions(o) : []).filter((each) => each.reads ? o.state !== "Deleting" : write).map((each) => { const node = button(each.label, "", each.run); if (each.isNew) node.dataset.new = each.label; if (each.icon) node.dataset.icon = each.icon; if (each.danger) node.dataset.destroys = "true"; return node; });
+  const shows = commandButton(doc, getCommand(kind, o));
+  head.act({ secondary: [...others, edit].filter(Boolean), command: shows, menu: moreButton });
+  // The main action first (Edit, or the word the kind gives it), then the item's others; Delete comes after them.
+  const acts = [...(edit ? [{ id: "edit", node: edit, icon: kind.editWord ? "rocket-launch" : "edit", run: () => change(o, moreButton) }] : []),
+    ...others.map((node, n) => ({ id: `act-${n}`, node, icon: node.dataset.icon, danger: node.dataset.destroys === "true", run: () => node.click() }))];
+  if (acts.length) acts[0].main = true;
+  // The list's own button, first in the bar and drawn as the menu's: it folds the panel at its left.
+  head.widen.classList.add("nk-panel-button");
+  head.widen.dataset.side = "left";
+  head.widen.setAttribute("aria-controls", "list");
+  head.widen.replaceChildren(panelGlyph(doc));
+  head.between = h("span", "nk-item-rule");
+  const bar = h("div", "nk-item-bar", head.widen, h("span", "nk-item-rule"), head.actions);
+  bar.setAttribute("role", "toolbar");
+  bar.setAttribute("aria-label", `Commands of ${o.name}`);
+  const showYaml = (from) => commandModal(from, getCommand(kind, o), {}, { yaml: { name: o.name, file: `${o.name}.yaml`, text: kind.yaml(o), hint: "The object as the API gives it." }, view: "yaml" });
+  const yaml = button("Show YAML", "", showYaml);
+  const gone = write ? button("Delete", "", (from) => remove(o, from)) : null;
+  head.actions.replaceChildren(...acts.map((c) => c.node), ...(gone ? [gone] : []), yaml, shows, moreButton, head.close);
+  const headRow = headerRow(head, [
+    { id: "close", node: head.close, keep: true },
+    { id: "command", node: shows, word: "Command", label: "Show CLI command", run: () => commandModal(moreButton, getCommand(kind, o), {}) },
+    { id: "yaml", node: yaml, icon: "code", run: showYaml },
+    ...acts,
+    ...(gone ? [{ id: "delete", node: gone, icon: "delete", danger: true, run: (from) => remove(o, from) }] : []),
+    { id: "more", node: moreButton, word: "More", keep: true },
+  ]);
   head.facts.append(...kind.facts(o).map(([label, value]) => h("div", "", h("dt", "", label), h("dd", "", value))));
   const notices = [];
   if (ui.refused) {
@@ -3658,7 +3778,7 @@ function drawItem() {
     used.length ? card(`Used by · ${used.length}`, ...(ui.refused ? firstOf(used) : [h("div", "nk-list", ...used.map(linkRow))])) : null,
     card(`Points at · ${points.length}`, h("div", "nk-list", ...points.map(linkRow))),
     card("Fields", fields, kind.fixed && ui.state !== "reader" ? h("p", "reef-note", kind.fixed) : null));
-  pane.replaceChildren(head.head, h("div", "nk-item-body", main));
+  pane.replaceChildren(head.head, bar, h("div", "nk-item-body", main));
   factsFold(doc, head.facts).set(!frame.two());
   wire();
 }
@@ -3779,7 +3899,7 @@ let wide = false;
 function wire() {
   for (const node of $("one").querySelectorAll("[data-split-close]")) node.addEventListener("click", closeItem);
   const widen = $("one").querySelector("[data-split-widen]");
-  const label = () => { widen.setAttribute("aria-pressed", String(wide)); widen.title = wide ? "Show the list" : "Use the whole width"; widen.setAttribute("aria-label", widen.title); $("teams-split").toggleAttribute("data-wide", wide); };
+  const label = () => { kit.listrow.setPanel(widen, !wide, wide ? "Show the list" : "Hide the list"); widen.removeAttribute("aria-pressed"); $("teams-split").toggleAttribute("data-wide", wide); };
   widen.addEventListener("click", () => { wide = !wide; label(); });
   label();
 }

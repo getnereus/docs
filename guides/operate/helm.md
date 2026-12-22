@@ -52,7 +52,7 @@ helm upgrade --install nereus oci://ghcr.io/getnereus/nereus/charts/nereus \
   --namespace nereus-system \
   --take-ownership \
   --set installation.name=nereus \
-  --set profile=internal-developer-platform \
+  --set installation.profile.name=internal-developer-platform \
   --set ingress.address=http://localhost:8080 \
   --set-file registryCA.certificate=nereus/registry/ca.crt \
   --set-file registryCA.key=nereus/ca.key
@@ -72,6 +72,8 @@ DESCRIPTION: Install complete
 The Nereus API holds no signing key: the machines' tokens (ADR 0032) are minted by the `pronoe` Nereid of the authentication Reef, which makes its own key when it is installed (#2395).
 
 The profile is the file `profiles/<profile>.yaml` of the chart; a name with no file fails before anything is installed, listing the profiles there are.
+
+To leave a Nereid out, add one or fix an image, write it under `installation.profile.nereids` in a file and pass it with `--values values.yaml` ([Change what a profile installs](../../reference/profiles.md#change-what-a-profile-installs)).
 
 The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)). Any other value fails the chart.
 

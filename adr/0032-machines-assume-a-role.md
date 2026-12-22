@@ -1,9 +1,9 @@
 # 0032. Machines assume a role in a person's name: a key pair signs in, the Nereus API hands a short token that never exceeds the person
 
 !!! note "In short"
-    A `Machine` of core signs a short assertion with its own key and asks the Nereus API for a role bound to it; the API answers with a token of minutes that acts in the name of the machine's person and never grants more than that person holds. The first role is `usage-reporter`: the owner's status line reports the usage window with no login to expire. Status: Accepted (2026-11-28), amended 2026-12-05.
+    A `Machine` of core signs a short assertion with its own key and asks the Nereus API for a role bound to it; the API answers with a token of minutes that acts in the name of the machine's person and never grants more than that person holds. The first role is `usage-reporter`: the owner's status line reports the usage window with no login to expire. Status: Accepted (2026-11-28), amended 2026-12-05 and 2026-12-22.
 
-**Status:** Accepted (2026-11-28), amended 2026-12-05 by ADR 0039
+**Status:** Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form)
 
 ## Context
 
@@ -28,16 +28,16 @@ The owner chose (2026-11-28): the machine acts in the person's name, as AWS's as
 
 **`Machine` is a kind of core** (`core.getnereus.dev/v1alpha1`), beside `User`, as ADR 0025 said. Its `spec`:
 
-- `publicKey`: an Ed25519 public key as a JWK (`kty: OKP`, `crv: Ed25519`), with its `kid`.
+- `publicKey`: a public key as a JWK with its `kid`: Ed25519 (`kty: OKP`, `crv: Ed25519`), or RSA of 2048 bits or more (`kty: RSA`, `n`, `e`).
 - `user`: the User who answers for the machine, written by the API from the creator's token, never from the body. Only that User, or an administrator, changes or deletes it.
 
-**`nereus machine create owner-laptop`** (a person's login, ADR 0013's verbs) makes the key on the machine, at `~/.config/nereus/machines/<name>.key`, mode `0600`, never sent anywhere, and registers only the public key. `nereus machine rotate <name>` makes a new key and replaces the public one; `nereus machine delete <name>` revokes it; `list` and `get` show the machine, its User, its key id, its bindings and when it last signed in.
+**`nereus machine create owner-laptop`** (a person's login, ADR 0013's verbs) makes the key on the machine, at `~/.config/nereus/machines/<name>.key`, mode `0600`, never sent anywhere, and registers only the public key. `nereus machine rotate <name>` makes a new key and replaces the public one; `nereus machine delete <name>` revokes it; `list` and `get` show the machine, its User, its key id, its bindings and when it last signed in. `--key-type rsa` makes an RSA key (see Evolution).
 
 **The trust is a `Binding`**, with a new subject type: `nereus authorization binding create --role usage-reporter --machine owner-laptop` (on the instance, or on a node of the tree). Only the machine's User may bind a role to it, and only a role whose every rule that User holds at that node: a person never gives a machine more than they have.
 
-**The exchange.** The CLI signs a JWT with the machine's key: `iss` and `sub` `machine:<name>`, `aud` the Nereus API, `jti` used once, `iat`, and `exp` at most 60 seconds ahead. It sends it with the role: `POST /v1/machines/<name>/token {assertion, role}`. The API, in order:
+**The exchange.** The CLI signs a JWT with the machine's key: `iss` and `sub` `machine:<name>`, `aud` the Nereus API, `jti` used once, `iat`, and `exp` at most 60 seconds after `iat`, 600 for an RSA key. It sends it with the role: `POST /v1/machines/<name>/token {assertion, role}`. The API, in order:
 
-1. Verifies the signature against the `Machine`'s public key, the `aud`, the times (30 seconds of clock skew) and that the `jti` was not seen in the last two minutes.
+1. Verifies the signature against the `Machine`'s public key, the `aud`, the times (30 seconds of clock skew) and that the `jti` was not seen while its assertion could still be accepted.
 2. Finds a `Binding` of that role to `machine:<name>`; none is 403 with ADR 0012's cause and fix (the `binding create` to run).
 3. Checks that the machine's User still holds every rule of the role at the binding's node (the `openfga` check, as for any person); a User who lost a right takes it from the machine at the next exchange.
 4. Answers with a token it signs itself (EdDSA, `kid`), valid 10 minutes: `sub` `machine:<name>`, `act` `{sub: user:<User name>}` (RFC 8693's actor claim, read the other way: the machine acts, in the User's name), `role`, `node`, `aud`, `exp`, `jti`.
@@ -70,11 +70,50 @@ Metrics (#1565 step 7 onwards) reuse the same `Machine` and exchange: `--machine
 
 - **The exchange moves to an `sts` Nereid of the `authentication` Reef** (#2395, owner, 2026-11-28): the Nereus API delegates `verify` and `mint` to the default Mandate's Nereid, as for any Reef, and only verifies the tokens by the JWKS it publishes; the signing key leaves the API. It is separate from the login Nereids, so the exchange still holds the same with Keycloak, Auth0 or any other (ADR 0025's reason). Whether `Machine` itself stays in core beside `User` is decided then. Decided (owner, 2026-11-28): the Nereid is `pronoe` (Pronoe, a Nereid of Hesiod's *Theogony*, `controllers/pronoe`); `Machine` stays in core, and the API passes the Machine's public key in `verify`, so the Nereid reads no core object; the exchange takes only the Mandates of the Reef whose status holds `sts` (ADR 0017, only the Nereids that serve the request take part), so the login's Mandate stays the Reef's default. The contract is one call, `exchange(assertion, machine, user, role, node) -> token`: the Nereid verifies the assertion and mints only then, and its caller is authenticated by a ServiceAccount token through a TokenReview, so only the Nereus API may call it (owner, 2026-11-28, after a security review found that a separate `mint` signed whatever claims any caller that reached its port sent; the NetworkPolicy stays as a second layer). That token is projected for the audience `nereus-sts` alone, never the pod's default one, so it is worthless against the Kubernetes API: the Nereid, or anyone who reads the call, gains none of the API's rights (a second review). Done in PR 2 of #2395: the API calls that Mandate's Nereid on its Service once the Machine, its User, the Binding and the `openfga` check stand; before any of them, the API checks the assertion with the Machine's public key, every rule but the `jti`, so a caller without the machine's key gets 401 and never a 403 that would tell its Bindings, Roles or User (a third review), and the Nereid checks everything again, the `jti` too, before it mints; verifies the machines' tokens by the JWKS its `status.sts` names (issuer `nereus-sts`), and holds no signing key; the Secret `nereus-api-signing` and its mount left the install, and the profile internal-developer-platform installs `pronoe` with a Mandate that is not the default.
 
+### An RSA key and the RFC 7523 form, for a client that signs in by itself
+
+**A program that already speaks OAuth signs in as a `Machine` with no Nereus process beside it** (owner, 2026-12-22). The first is Prometheus, which sends its series to the metrics intake (ADR 0025). It signs only with RSA and sends the form body of RFC 7523, so the exchange takes both beside what the CLI uses.
+
+```bash
+nereus machine create shop-prometheus --key-type rsa
+```
+
+```text
+✓ core/machines/shop-prometheus created (key 3f9a1c0d5e7b2a48)
+
+The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, and never leaves this machine.
+```
+
+- **A `Machine`'s key is Ed25519, the default, or RSA,** for a client that signs only with RSA. `--key-type` takes `ed25519` or `rsa`. The CLI makes an RSA key of 2048 bits; the API refuses one below that at registration, since Prometheus takes a key of 1024 with no warning.
+- **The algorithm is pinned to the registered key's type,** never read from the assertion's header: `OKP` is EdDSA, `RSA` is RS256 alone. The Nereus API and `pronoe` both hold it.
+- **How long an assertion may live follows the key's type:** 60 seconds for Ed25519, as before; 600 for RSA, which is what Prometheus signs and cannot change. The `jti` is remembered until the assertion can no longer be accepted: its `exp` plus the 30 seconds of skew.
+- **The token route takes a second body,** told apart by its content type, at the same path:
+
+| | JSON, the CLI's | Form, RFC 7523 |
+|---|---|---|
+| Content type | `application/json` | `application/x-www-form-urlencoded` |
+| Fields | `assertion`, `role` | `grant_type` (`urn:ietf:params:oauth:grant-type:jwt-bearer`), `assertion` |
+| The role | the field `role` | the signed claim `role` |
+| Answer | `token`, `expiresAt` | `access_token`, `token_type` (`Bearer`), `expires_in` (seconds) |
+| Refusal | ADR 0012's error | the same status, with OAuth's `error` and `error_description` |
+
+- **In the form, the role comes from the signed claim only.** A form field `role` is never read, since nothing signs it. An assertion with no `role` claim is refused.
+- **The answer to the form always has `access_token` and `expires_in`:** without either, Prometheus loses samples with no error.
+- **The audience stays `core`,** and every other rule of the exchange holds the same: the `Binding`, the User's own rights, the token of ten minutes, the audit line.
+- **A token that cannot be checked is 503, never 401.** That holds when the Mandates or the JWKS cannot be read. Prometheus drops a batch on a 401 and retries on a 503.
+
+What a person puts in `prometheus.yml` is printed by `nereus metrics source get shop --output prometheus --machine shop-prometheus --role metrics-sender` ([ADR 0025](0025-metrics-intake.md) shows the block). It needs Prometheus 3.8 or later.
+
+**The proof of concept** (2026-12-22, Prometheus v3.17.0 against a test token endpoint and receiver, not the Nereus API): 12 renewals with no sample lost; the token endpoint down, or answering 401 or 500, only delayed the samples; a 401 from the receiver dropped 11,505 samples until the token's own renewal; a replaced key file was used with no restart, under the same key id.
+
+The slices are the last two of step 9 in ADR 0025's order of the work: the RSA key, in `pronoe` first and then in the API; then the form body, proved by a real Prometheus that signs in with `oauth2`.
+
 ## Prior art
 
 - AWS IAM roles and `sts:AssumeRole`: a trust policy names who may assume a role, the permission policy what it grants, and the credentials last minutes.
 - GitHub Apps: a JWT signed with the App's private key is exchanged for an installation token of an hour.
-- OAuth 2.0 Token Exchange (RFC 8693): the `act` claim names who acts for whom; JWT client assertions (RFC 7523) for the signed request.
+- OAuth 2.0 Token Exchange (RFC 8693): the `act` claim names who acts for whom; JWT client assertions (RFC 7523) for the signed request, and its JWT bearer grant for the form body.
+- Prometheus' [`oauth2`](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#oauth2): the first client that signs in with that grant.
 - Kubernetes RBAC: a `RoleBinding` subject may be a ServiceAccount as well as a user.
 
 ## Out of scope
@@ -93,7 +132,7 @@ Settled while writing, after a builder's read (2026-11-28); each can be changed 
 - **The usage routes:** they are `anyone` today (any token with a User), and stay so for people. For a machine token `anyone` is not enough: the machine's role must cover the route's reef, kind and verb. The window's PUT declares the verb `report`, the word of the CLI and of the role's rule; its node is the instance.
 - **The `Principal`** gains `machine` and `actor` (the User's name), with no groups. The User is read by name; a User deleted or unlinked fails the next exchange (403) and the next request with a live token.
 - **The API's signing key** is a Secret the install writes (`nereus init`, and the k3d dev path), never the API at runtime. `rotate` adds a new `kid`, publishes both, and drops the old one after the token's lifetime.
-- **The `jti` memory** is in the API's process: a restart forgets the last two minutes, and a replayed assertion only gets the same machine the same token, so it is accepted.
+- **The `jti` memory** is in the API's process: a restart forgets the assertions still alive (up to ten and a half minutes for an RSA key), and a replayed assertion only gets the same machine the same token, so it is accepted.
 - **`nereus machine create`** calls its own route (`/v1/core/machines`), which writes `spec.user` from the token; `status.lastExchangeTime` is written at most every five minutes.
 
 ## Open questions
@@ -107,7 +146,14 @@ Settled while writing, after a builder's read (2026-11-28); each can be changed 
 - A machine never holds more than its person, and loses a right at its next exchange when the person does.
 - OWASP A01 (broken access control: the double check, no escalation), A02 (cryptographic failures: Ed25519, keys at `0600`), A07 (identification and authentication failures: no shared secret, single-use assertions, tokens of minutes) and A09 (logging failures: the audit lines) are the categories this touches.
 - ADR 0025's machine section points here for the exchange and the roles.
+- Two kinds of key to keep and rotate. An RSA key's id is written in `prometheus.yml`, so a rotation changes the key file and that line, and reloads Prometheus.
+- A `Machine` revoked before its token ends loses the samples sent until then: Prometheus drops what a 401 or a 403 refuses.
+- A stolen RSA assertion is worth more time than an Ed25519 one, ten minutes against one; the `jti` still allows it once.
+- Prometheus 3.8 or later.
+- OWASP A02 (cryptographic failures): RSA of 2048 bits or more, and an algorithm the header cannot choose.
 
 ## Origin
 
 The owner's request of 2026-11-28, after the Usage tab froze at 66% (investigated with a Fable agent the same day); the owner chose the machine acting in the person's name and the token exchange the same day, asked for the exchange to sit behind a Nereid's contract with an `sts` Nereid as its destination (#2395), and accepted this ADR the same day (PR #2393). Raw data in `#pontos/raw/2026-11-28/`.
+
+*Amended 2026-12-22 (an RSA key and the RFC 7523 form) from the owner's decision for #3765, after a proof of concept.*

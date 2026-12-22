@@ -5,7 +5,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 ## Commands
 
 - [`nereus reef apply authorization`](../../specs/cli/reefs/authorization.html#reef-apply) The authorization Reef brings roles and bindings
-- [`nereus profile apply internal-developer-platform`](../../specs/cli/reefs/authorization.html#nereid-apply) openfga answers who may do what
+- [`nereus profile describe internal-developer-platform`](../../specs/cli/reefs/authorization.html#nereid-apply) openfga answers who may do what
 - [`nereus user create ana`](../../specs/cli/reefs/authorization.html#user-create) A person is one User, whatever the login
 - [`nereus user list`](../../specs/cli/reefs/authorization.html#user-list) Every User, and how many identities each has
 - [`nereus user update ana`](../../specs/cli/reefs/authorization.html#user-update) Change only what you give, keep the rest
@@ -58,16 +58,15 @@ Next steps:
 
 ### nereid-apply
 
-The profile installs the Nereid and its default Mandate (an excerpt).
+The profile internal-developer-platform installs the Nereid and its default Mandate (an excerpt).
 
 ```bash
-nereus profile apply internal-developer-platform
+nereus profile describe internal-developer-platform
 ```
 
 ``` { .text .output title="output" }
-✓ networkpolicy openfga                      0.0s  networkpolicies/openfga applied (only core and vmagent-nereus reach openfga)
-✓ nereid openfga                            1m19s  core/nereids/openfga created, Ready
-✓ mandate openfga                            7.0s  core/mandates/openfga created (reef: authorization, nereid: openfga, default)
+NEREID           REEF            MANDATE                    REQUIRED BY
+openfga          authorization   openfga (default)          -
 ```
 
 ### user-create

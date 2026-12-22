@@ -858,7 +858,7 @@ helm upgrade --install nereus oci://ghcr.io/getnereus/nereus/charts/nereus \
   --namespace nereus-system \
   --take-ownership \
   --set installation.name=nereus \
-  --set profile=internal-developer-platform \
+  --set installation.profile.name=internal-developer-platform \
   --set ingress.address=http://localhost:8080 \
   --set-file registryCA.certificate=nereus/registry/ca.crt \
   --set-file registryCA.key=nereus/ca.key
@@ -878,6 +878,8 @@ DESCRIPTION: Install complete
 The Nereus API holds no signing key: the machines' tokens (ADR 0032) are minted by the `pronoe` Nereid of the authentication Reef, which makes its own key when it is installed (#2395).
 
 The profile is the file `profiles/<profile>.yaml` of the chart; a name with no file fails before anything is installed, listing the profiles there are.
+
+To leave a Nereid out, add one or fix an image, write it under `installation.profile.nereids` in a file and pass it with `--values values.yaml` ([Change what a profile installs](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs)).
 
 The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)). Any other value fails the chart.
 
@@ -5726,7 +5728,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 ## Commands
 
 - [`nereus reef apply authorization`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#reef-apply) The authorization Reef brings roles and bindings
-- [`nereus profile apply internal-developer-platform`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#nereid-apply) openfga answers who may do what
+- [`nereus profile describe internal-developer-platform`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#nereid-apply) openfga answers who may do what
 - [`nereus user create ana`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#user-create) A person is one User, whatever the login
 - [`nereus user list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#user-list) Every User, and how many identities each has
 - [`nereus user update ana`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#user-update) Change only what you give, keep the rest
@@ -5779,16 +5781,15 @@ Next steps:
 
 ### nereid-apply
 
-The profile installs the Nereid and its default Mandate (an excerpt).
+The profile internal-developer-platform installs the Nereid and its default Mandate (an excerpt).
 
 ```bash
-nereus profile apply internal-developer-platform
+nereus profile describe internal-developer-platform
 ```
 
 ``` { .text .output title="output" }
-✓ networkpolicy openfga                      0.0s  networkpolicies/openfga applied (only core and vmagent-nereus reach openfga)
-✓ nereid openfga                            1m19s  core/nereids/openfga created, Ready
-✓ mandate openfga                            7.0s  core/mandates/openfga created (reef: authorization, nereid: openfga, default)
+NEREID           REEF            MANDATE                    REQUIRED BY
+openfga          authorization   openfga (default)          -
 ```
 
 ### user-create
@@ -11999,13 +12000,13 @@ installation:
   name: nereus-local
   id: 1521c310-295d-49e9-a8ef-ed097f23fc46
   alias: nereus-local
-profile: internal-developer-platform
+  profile:
+    name: internal-developer-platform
+    registry: localhost:5111
+    tag: 0.1.0-nereus-local
 thetis:
   image: localhost:5111/thetis-controller:0.1.0-nereus-local
   localRegistry: localhost:5111=k3d-nereus-registry.localhost:5000
-nereids:
-  registry: localhost:5111
-  tag: 0.1.0-nereus-local
 ingress:
   address: http://localhost:8080
 ```
@@ -12032,7 +12033,9 @@ Once Flux `HelmRelease`s in `nereus-system` hold the releases `nereus-reefs` and
 
 ## The profile
 
-`init` runs no step of the profile itself. The value `profile` makes the chart run [thetis](https://github.com/getnereus/nereus/tree/main/controllers/thetis), the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order ([The profiles](https://docs.getnereus.dev/reference/profiles/)).
+`init` runs no step of the profile itself. The value `installation.profile.name` makes the chart run [thetis](https://github.com/getnereus/nereus/tree/main/controllers/thetis), the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order ([The profiles](https://docs.getnereus.dev/reference/profiles/)).
+
+`--values values.yaml` passes values of the chart too: the Nereids this installation leaves out, adds or fixes the image of ([Change what a profile installs](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs)).
 
 The step `ready` waits until each Nereid is Ready and prints how many and the slowest; each Nereid's time goes to the SLO report as a step of its own (`ready keycloak`).
 
@@ -12590,11 +12593,59 @@ The profile installs `buildkit` in portable mode, Pod Security privileged, so it
 
 `forgejo` mirrors a repository through the scm Reef's default Mandate `forgejo` ([Mirror a repository](https://docs.getnereus.dev/guides/reefs/scm-mirror/)). Forgejo copies from github.com alone until `nereus nereid apply forgejo --set MIRROR_ALLOWED_DOMAINS=git.example.com` names other hosts.
 
-## Apply a profile later
+## Change what a profile installs
 
-A profile also layers on core after `init` ([#425](https://github.com/getnereus/nereus/issues/425)): [`nereus profile apply internal-developer-platform`](https://docs.getnereus.dev/specs/cli/core.html#profile-apply) runs the same steps thetis runs, from the laptop, one line each, `created` the first time and `unchanged` after.
+An installation leaves Nereids out, adds some or fixes an image in the values of the chart `nereus` ([#3361](https://github.com/getnereus/nereus/issues/3361)), under `installation.profile`:
 
-`--without buildkit` leaves a Nereid out; on a cluster the charts installed, the Profile's `spec.exclude` does the same. `--dry-run` lists the steps and changes nothing. On a cluster `init` has not prepared, it stops and points to `nereus init`.
+```yaml
+installation:
+  profile:
+    name: internal-developer-platform
+    nereids:
+      # Left out, each with its reason.
+      exclude:
+        - name: buildkit
+          reason: the builds run elsewhere
+
+      # Not in the profile; with no image, it follows the release's registry and tag.
+      add:
+        - reef: edge
+          nereid: cloudflare
+          mandates:
+            - name: cloudflare
+              default: true
+              params: # never a secret, only the name of one
+                tunnel: nereus
+                credentialsSecret: edge/cloudflare-tunnel
+
+      # An image fixed for a security fix or an incident, with its reason.
+      images:
+        keycloak:
+          tag: "0.1.83"
+          reason: security fix
+```
+
+[`nereus init --values values.yaml`](https://docs.getnereus.dev/specs/cli/core.html#init-values) and `helm upgrade --install nereus <chart> --values values.yaml` take the same file. The chart renders the final list into the `Profile`, and thetis installs it and deletes a Nereid left out.
+
+Give the file on every `init`: one without it installs the whole profile again.
+
+A profile marks the Nereids nobody may leave out, and the chart refuses them:
+
+``` { .text .output title="output" }
+✗ values.yaml: openfga cannot be left out: the profile internal-developer-platform requires it
+```
+
+`init` also refuses, before anything changes, to leave out a Nereid another one requires:
+
+``` { .text .output title="output" }
+✗ values.yaml: keycloak requires the secrets reef, whose Nereid openbao is left out: leave keycloak out too
+```
+
+With `helm`, the release goes in and the `Profile`'s condition `Ready` says it, with the reason `ExcludeRefused`; nothing is deleted.
+
+A Nereid taken out of `add` later stays installed: delete it with `nereus nereid delete`. Where Flux holds the release `nereus`, `init` refuses `--values`: write them in the `HelmRelease`'s `spec.values`.
+
+A profile also goes on a cluster that has core alone: run `nereus init --profile internal-developer-platform` again.
 
 ## Describe a profile
 
@@ -12871,7 +12922,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | Commands from a Nereid | A Reef's command group is built from data in the Nereid's status. [ADR 0004](https://docs.getnereus.dev/adr/0004-reefs-extend-the-cli/) | [built] |
 | The CLI design commands | `reef`, `nereid`, `mandate` and the conventions. [ADR 0013](https://docs.getnereus.dev/adr/0013-command-conventions/) | [built] |
 | One writer per field | The CLI writes `spec`, a Nereid writes only `status`. [ADR 0005](https://docs.getnereus.dev/adr/0005-one-writer-per-field/) | [built] |
-| Profiles | `core` and `internal-developer-platform`; `nereus profile apply`. [ADR 0014](https://docs.getnereus.dev/adr/0014-profiles/) | [built] |
+| Profiles | `core` and `internal-developer-platform`; `nereus init --profile`, and `--values` for what an installation changes in it. [ADR 0014](https://docs.getnereus.dev/adr/0014-profiles/) | [built] |
 | `nereus doctor` | Whether an instance is healthy, from `GET /v1/doctor`. [#799](https://github.com/getnereus/nereus/issues/799) | [built] |
 | Swap checked in CI | Swapping a Nereid changes no command. [#124](https://github.com/getnereus/nereus/issues/124) | [built] |
 | Untrusted Nereid output | What a Nereid publishes is untrusted input, with a test. [#134](https://github.com/getnereus/nereus/issues/134) | [built] |
@@ -12955,7 +13006,7 @@ Words of ADR 0002 (Conceptual model) and ADR 0011 (Reefs, Nereids and Mandates; 
 | Reef | A capability of the platform (`auth`, `secrets`, `release`), an API group. Added with `nereus reef apply`; a `Reef` object of `core.getnereus.dev/v1alpha1`; its own kinds live in `<reef>.getnereus.dev/v1alpha1` (ADR 0009). Legacy: Interface. |
 | Nereid | What looks after a Reef (`keycloak`, `auth0`, `reference-release`): a controller installed in the platform with `nereus nereid apply`; a `Nereid` object of `core.getnereus.dev/v1alpha1`. Legacy: Implementation. |
 | Mandate | Binds one Reef to one Nereid and may make it the default; `nereus mandate create`, after Gateway API's [`GatewayClass`](https://gateway-api.sigs.k8s.io/reference/api-types/gatewayclass/). A `Mandate` object of `core.getnereus.dev/v1alpha1` (`azure` binds the `cloud` Reef to the `azure` Nereid). Legacy: Class. |
-| Profile | A named list of Reefs, Nereids and Mandates applied on top of core (`core`, `internal-developer-platform`, `reference`, `secrets`); `nereus init --profile`, `nereus profile apply` (ADR 0014). |
+| Profile | A named list of Reefs, Nereids and Mandates applied on top of core (`core`, `internal-developer-platform`, `reference`, `secrets`); `nereus init --profile`, and `--values` for what an installation changes in it (ADR 0014). |
 | thetis | The installer Nereid: run by the chart `nereus` when a profile is set, it installs the profile's Reefs, Nereids and Mandates in order. |
 | Instance | One occurrence of a Reef: a login for a team, a database for an app in an environment. |
 | Repository (release Reef) | Where a chart comes from: a Helm repository (`http`), an OCI registry (`oci`) or Git (`git`), with an optional secret of the secrets Reef; a kind of `release.getnereus.dev/v1alpha1` (ADR 0010). `flux` writes it as a Flux [`HelmRepository`](https://fluxcd.io/flux/components/source/helmrepositories/). |

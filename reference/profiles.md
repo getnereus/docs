@@ -103,11 +103,59 @@ The profile installs `buildkit` in portable mode, Pod Security privileged, so it
 
 `forgejo` mirrors a repository through the scm Reef's default Mandate `forgejo` ([Mirror a repository](../guides/reefs/scm-mirror.md)). Forgejo copies from github.com alone until `nereus nereid apply forgejo --set MIRROR_ALLOWED_DOMAINS=git.example.com` names other hosts.
 
-## Apply a profile later
+## Change what a profile installs
 
-A profile also layers on core after `init` ([#425](https://github.com/getnereus/nereus/issues/425)): [`nereus profile apply internal-developer-platform`](../specs/cli/core.html#profile-apply) runs the same steps thetis runs, from the laptop, one line each, `created` the first time and `unchanged` after.
+An installation leaves Nereids out, adds some or fixes an image in the values of the chart `nereus` ([#3361](https://github.com/getnereus/nereus/issues/3361)), under `installation.profile`:
 
-`--without buildkit` leaves a Nereid out; on a cluster the charts installed, the Profile's `spec.exclude` does the same. `--dry-run` lists the steps and changes nothing. On a cluster `init` has not prepared, it stops and points to `nereus init`.
+```yaml
+installation:
+  profile:
+    name: internal-developer-platform
+    nereids:
+      # Left out, each with its reason.
+      exclude:
+        - name: buildkit
+          reason: the builds run elsewhere
+
+      # Not in the profile; with no image, it follows the release's registry and tag.
+      add:
+        - reef: edge
+          nereid: cloudflare
+          mandates:
+            - name: cloudflare
+              default: true
+              params: # never a secret, only the name of one
+                tunnel: nereus
+                credentialsSecret: edge/cloudflare-tunnel
+
+      # An image fixed for a security fix or an incident, with its reason.
+      images:
+        keycloak:
+          tag: "0.1.83"
+          reason: security fix
+```
+
+[`nereus init --values values.yaml`](../specs/cli/core.html#init-values) and `helm upgrade --install nereus <chart> --values values.yaml` take the same file. The chart renders the final list into the `Profile`, and thetis installs it and deletes a Nereid left out.
+
+Give the file on every `init`: one without it installs the whole profile again.
+
+A profile marks the Nereids nobody may leave out, and the chart refuses them:
+
+``` { .text .output title="output" }
+✗ values.yaml: openfga cannot be left out: the profile internal-developer-platform requires it
+```
+
+`init` also refuses, before anything changes, to leave out a Nereid another one requires:
+
+``` { .text .output title="output" }
+✗ values.yaml: keycloak requires the secrets reef, whose Nereid openbao is left out: leave keycloak out too
+```
+
+With `helm`, the release goes in and the `Profile`'s condition `Ready` says it, with the reason `ExcludeRefused`; nothing is deleted.
+
+A Nereid taken out of `add` later stays installed: delete it with `nereus nereid delete`. Where Flux holds the release `nereus`, `init` refuses `--values`: write them in the `HelmRelease`'s `spec.values`.
+
+A profile also goes on a cluster that has core alone: run `nereus init --profile internal-developer-platform` again.
 
 ## Describe a profile
 

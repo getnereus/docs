@@ -4592,10 +4592,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#apply-a-profile-later" class="md-nav__link">
+  <a href="#change-what-a-profile-installs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Apply a profile later
+        Change what a profile installs
       
     </span>
   </a>
@@ -8478,10 +8478,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#apply-a-profile-later" class="md-nav__link">
+  <a href="#change-what-a-profile-installs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Apply a profile later
+        Change what a profile installs
       
     </span>
   </a>
@@ -8597,9 +8597,45 @@ content-length: 0
 <h2 id="buildkit-and-forgejo">buildkit and forgejo<a class="headerlink" href="#buildkit-and-forgejo" title="Permanent link">&para;</a></h2>
 <p>The profile installs <code>buildkit</code> in portable mode, Pod Security privileged, so it builds on any cluster. Where a sandbox runtime is installed, apply it in sandbox mode with <code>nereus nereid apply buildkit --set BUILD_RUNTIME_CLASS=gvisor</code> (<a href="https://github.com/getnereus/nereus/issues/1231">#1231</a>).</p>
 <p><code>forgejo</code> mirrors a repository through the scm Reef's default Mandate <code>forgejo</code> (<a href="../../guides/reefs/scm-mirror/">Mirror a repository</a>). Forgejo copies from github.com alone until <code>nereus nereid apply forgejo --set MIRROR_ALLOWED_DOMAINS=git.example.com</code> names other hosts.</p>
-<h2 id="apply-a-profile-later">Apply a profile later<a class="headerlink" href="#apply-a-profile-later" title="Permanent link">&para;</a></h2>
-<p>A profile also layers on core after <code>init</code> (<a href="https://github.com/getnereus/nereus/issues/425">#425</a>): <a href="../../specs/cli/core.html#profile-apply"><code>nereus profile apply internal-developer-platform</code></a> runs the same steps thetis runs, from the laptop, one line each, <code>created</code> the first time and <code>unchanged</code> after.</p>
-<p><code>--without buildkit</code> leaves a Nereid out; on a cluster the charts installed, the Profile's <code>spec.exclude</code> does the same. <code>--dry-run</code> lists the steps and changes nothing. On a cluster <code>init</code> has not prepared, it stops and points to <code>nereus init</code>.</p>
+<h2 id="change-what-a-profile-installs">Change what a profile installs<a class="headerlink" href="#change-what-a-profile-installs" title="Permanent link">&para;</a></h2>
+<p>An installation leaves Nereids out, adds some or fixes an image in the values of the chart <code>nereus</code> (<a href="https://github.com/getnereus/nereus/issues/3361">#3361</a>), under <code>installation.profile</code>:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">installation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">profile</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">internal-developer-platform</span>
+<span class="w">    </span><span class="nt">nereids</span><span class="p">:</span>
+<span class="w">      </span><span class="c1"># Left out, each with its reason.</span>
+<span class="w">      </span><span class="nt">exclude</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">buildkit</span>
+<span class="w">          </span><span class="nt">reason</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">the builds run elsewhere</span>
+
+<span class="w">      </span><span class="c1"># Not in the profile; with no image, it follows the release's registry and tag.</span>
+<span class="w">      </span><span class="nt">add</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">reef</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">edge</span>
+<span class="w">          </span><span class="nt">nereid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cloudflare</span>
+<span class="w">          </span><span class="nt">mandates</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cloudflare</span>
+<span class="w">              </span><span class="nt">default</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">              </span><span class="nt">params</span><span class="p">:</span><span class="w"> </span><span class="c1"># never a secret, only the name of one</span>
+<span class="w">                </span><span class="nt">tunnel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nereus</span>
+<span class="w">                </span><span class="nt">credentialsSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">edge/cloudflare-tunnel</span>
+
+<span class="w">      </span><span class="c1"># An image fixed for a security fix or an incident, with its reason.</span>
+<span class="w">      </span><span class="nt">images</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">keycloak</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.1.83"</span>
+<span class="w">          </span><span class="nt">reason</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">security fix</span>
+</code></pre></div>
+<p><a href="../../specs/cli/core.html#init-values"><code>nereus init --values values.yaml</code></a> and <code>helm upgrade --install nereus &lt;chart&gt; --values values.yaml</code> take the same file. The chart renders the final list into the <code>Profile</code>, and thetis installs it and deletes a Nereid left out.</p>
+<p>Give the file on every <code>init</code>: one without it installs the whole profile again.</p>
+<p>A profile marks the Nereids nobody may leave out, and the chart refuses them:</p>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ values.yaml: openfga cannot be left out: the profile internal-developer-platform requires it
+</code></pre></div>
+<p><code>init</code> also refuses, before anything changes, to leave out a Nereid another one requires:</p>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ values.yaml: keycloak requires the secrets reef, whose Nereid openbao is left out: leave keycloak out too
+</code></pre></div>
+<p>With <code>helm</code>, the release goes in and the <code>Profile</code>'s condition <code>Ready</code> says it, with the reason <code>ExcludeRefused</code>; nothing is deleted.</p>
+<p>A Nereid taken out of <code>add</code> later stays installed: delete it with <code>nereus nereid delete</code>. Where Flux holds the release <code>nereus</code>, <code>init</code> refuses <code>--values</code>: write them in the <code>HelmRelease</code>'s <code>spec.values</code>.</p>
+<p>A profile also goes on a cluster that has core alone: run <code>nereus init --profile internal-developer-platform</code> again.</p>
 <h2 id="describe-a-profile">Describe a profile<a class="headerlink" href="#describe-a-profile" title="Permanent link">&para;</a></h2>
 <p><a href="../../specs/cli/core.html#profile-describe"><code>nereus profile describe internal-developer-platform</code></a> shows its ingress and each Nereid with its Reef, Mandate and who requires it, in order.</p>
 <p>The order comes from each Nereid's image label <code>core.getnereus.dev/requires</code> (<a href="https://github.com/getnereus/nereus/issues/1368">#1368</a>). With no registry answering, <code>describe</code> prints the order from the offline list <code>cli/src/nereus/requires.yaml</code>, and its last line says so.</p>

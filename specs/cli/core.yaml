@@ -244,7 +244,7 @@ slides:
               nereus status
     dependsOn: [init]
     notes: |-
-      **`init` runs no step of the profile itself** (ADR 0014, profiles): the value `profile` makes the chart `nereus` run thetis, the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order. The step `ready` waits until each Nereid is Ready; `public key` prints the fingerprint of the secrets Reef's key.
+      **`init` runs no step of the profile itself** (ADR 0014, profiles): the value `installation.profile.name` makes the chart `nereus` run thetis, the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order. The step `ready` waits until each Nereid is Ready; `public key` prints the fingerprint of the secrets Reef's key.
 
       **`--profile reference` installs each Reef's reference Nereid** in place of the tools (#1421); no `--profile`, or `core`, installs core alone. An unknown profile is refused before anything changes. With sign-in on, log in right after: `nereus status`, `reef` and `nereid` read through the Nereus API ([nereus login](reefs/authentication.html#login)).
     pt:
@@ -252,9 +252,51 @@ slides:
       message: "Um profile depois do core, instalado no cluster pelo thetis"
       accent: "instalado no cluster"
       notes: |-
-        **O `init` não roda nenhum passo do profile** (ADR 0014, profiles): o value `profile` faz o chart `nereus` rodar o thetis, a Nereid instaladora, que instala os Reefs, as Nereids e os Mandates do profile em ordem. O passo `ready` espera cada Nereid ficar Ready; o `public key` imprime o fingerprint da chave do Reef secrets.
+        **O `init` não roda nenhum passo do profile** (ADR 0014, profiles): o value `installation.profile.name` faz o chart `nereus` rodar o thetis, a Nereid instaladora, que instala os Reefs, as Nereids e os Mandates do profile em ordem. O passo `ready` espera cada Nereid ficar Ready; o `public key` imprime o fingerprint da chave do Reef secrets.
 
         **O `--profile reference` instala a Nereid de referência de cada Reef** no lugar das ferramentas (#1421); sem `--profile`, ou com `core`, instala só o core. Um profile desconhecido é recusado antes de qualquer mudança. Com login ligado, entre logo depois: `nereus status`, `reef` e `nereid` leem pela API do Nereus ([nereus login](reefs/authentication.html#login)).
+
+  - name: init-values
+    act: init
+    topic: "init --values"
+    status: built
+    issue: 3361
+    message: "What an installation changes in a profile is a file of values"
+    accent: "a file of values"
+    terminal:
+      steps:
+        - comment: "values.yaml leaves two Nereids out, each with its reason (an excerpt)"
+          run: "nereus init"
+          options: ["--values values.yaml", "--dry-run"]
+          output: |-
+            installation:
+              name: nereus-local
+              profile:
+                name: internal-developer-platform
+                nereids:
+                  exclude:
+                  - name: buildkit
+                    reason: the builds run elsewhere
+                  - name: forgejo
+                    reason: the code stays where it is
+        - comment: "openfga in that list is refused, before anything changes"
+          run: "nereus init"
+          options: ["--values openfga.yaml", "--yes"]
+          output: |-
+            ✗ openfga.yaml: openfga cannot be left out: the profile internal-developer-platform requires it
+    dependsOn: [init-profile]
+    notes: |-
+      **The chart `nereus` renders the final list** (#3361): the profile's file, less `exclude`, plus `add`, with the images fixed in `images`, all under `installation.profile.nereids`. thetis installs that list and deletes a Nereid left out; nobody but the chart writes the `Profile` ([The profiles](../../reference/profiles.md#change-what-a-profile-installs)).
+
+      **Give the file on every `init`:** one without it installs the whole profile again, as `helm` does. A Nereid another one requires is refused too: `keycloak requires the secrets reef, whose Nereid openbao is left out: leave keycloak out too`.
+    pt:
+      topic: "init --values"
+      message: "O que uma instalação muda num profile é um arquivo de values"
+      accent: "um arquivo de values"
+      notes: |-
+        **O chart `nereus` renderiza a lista final** (#3361): o arquivo do profile, menos o `exclude`, mais o `add`, com as imagens fixadas em `images`, tudo em `installation.profile.nereids`. O thetis instala essa lista e apaga uma Nereid deixada de fora; só o chart escreve o `Profile` ([Os profiles](../../reference/profiles.md#change-what-a-profile-installs)).
+
+        **Passe o arquivo em todo `init`:** um sem ele instala o profile inteiro de novo, como o `helm`. Uma Nereid que outra exige também é recusada: `keycloak requires the secrets reef, whose Nereid openbao is left out: leave keycloak out too`.
 
   - name: init-target
     act: init
@@ -1140,86 +1182,6 @@ slides:
       accent: "na ordem das suas imagens"
       notes: |-
         **A ordem vem da imagem de cada Nereid**, o seu label `core.getnereus.dev/requires` (#1368). Sem registry respondendo, o `describe` imprime a mesma ordem da lista offline `cli/src/nereus/requires.yaml` e termina com uma linha que diz isso.
-
-  - name: profile-apply
-    act: profile
-    topic: "profile apply"
-    status: built
-    message: "A profile on top of core, from the laptop, one line per step"
-    accent: "one line per step"
-    terminal:
-      steps:
-        - comment: "Again, on a cluster that has it: every line unchanged"
-          run: "nereus profile apply internal-developer-platform"
-          output: |-
-            ✓ reef secrets                    0.1s  core/reefs/secrets 0.1.0 unchanged (secrets.getnereus.dev/v1alpha1: secrets, secretbindings, vaults)
-            ✓ nereid openbao                  1.2s  core/nereids/openbao unchanged, Ready
-            ✓ mandate default                 0.0s  core/mandates/default unchanged (reef: secrets, nereid: openbao, default)
-            ✓ public key                      0.0s  rsa-4096, SHA256:szPWBVj2le3/W+vbmlx8oEAHRBvXP29a3qyYDM4LTnA, version 1
-            ✓ vault default                   0.0s  secrets/vaults/default unchanged (mandate: default)
-            ✓ reef release                    0.1s  core/reefs/release 0.1.0 unchanged (release.getnereus.dev/v1alpha1: releases, repositories, sources, targets)
-            ✓ flux                            0.6s  flux/v2.9.6 unchanged (source-controller, helm-controller in namespace flux-system)
-            ✓ nereid flux                     0.2s  core/nereids/flux unchanged, Ready
-            ✓ mandate flux                    0.0s  core/mandates/flux unchanged (reef: release, nereid: flux, default)
-            ✓ reef database                   0.0s  core/reefs/database 0.1.0 unchanged (database.getnereus.dev/v1alpha1: databases)
-            ✓ nereid cloudnative-pg           0.3s  core/nereids/cloudnative-pg unchanged, Ready
-            ✓ mandate cloudnative-pg          0.0s  core/mandates/cloudnative-pg unchanged (reef: database, nereid: cloudnative-pg, default)
-            ✓ reef authentication             0.0s  core/reefs/authentication 0.1.0 unchanged (authentication.getnereus.dev/v1alpha1: tokens)
-            ✓ nereid keycloak                 0.1s  core/nereids/keycloak unchanged, Ready
-            ✓ mandate keycloak                0.7s  core/mandates/keycloak unchanged (reef: authentication, nereid: keycloak, default)
-            ✓ gateway-api                     1.3s  gateway-api/v1.7.0 unchanged (the Gateway API CRDs)
-            ✓ repository istio                0.0s  release/repositories/istio unchanged
-            ✓ source istio-base               0.0s  release/sources/istio-base unchanged
-            ✓ source istiod                   0.0s  release/sources/istiod unchanged
-            ✓ source istio-gateway            0.0s  release/sources/istio-gateway unchanged
-            ✓ target istio-system             0.0s  release/targets/istio-system unchanged
-            ✓ release istio-base              0.7s  release/releases/istio-base unchanged (nereid: flux)
-            ✓ release istiod                  0.0s  release/releases/istiod unchanged (nereid: flux)
-            ✓ release istio-gateway           0.0s  release/releases/istio-gateway unchanged (nereid: flux)
-            ✓ admission entrance              0.0s  ValidatingAdmissionPolicy nereus-entrance unchanged (one door to the entrance)
-            ✓ gateway ingress                 0.0s  istio-system/ingress unchanged
-            ✓ reef portal                     0.0s  core/reefs/portal unchanged (portal.getnereus.dev/v1alpha1)
-            ✓ nereid nereus-portal            0.3s  core/nereids/nereus-portal unchanged, Ready
-            ✓ mandate nereus-portal           0.0s  core/mandates/nereus-portal unchanged (reef: portal, nereid: nereus-portal, default)
-            ✓ reef metrics                    0.0s  core/reefs/metrics unchanged (metrics.getnereus.dev/v1alpha1)
-            ✓ networkpolicy vmsingle-nereus   0.0s  networkpolicies/vmsingle-nereus applied (only vmagent-nereus and core reach vmsingle-nereus)
-            ✓ nereid victoriametrics          0.1s  core/nereids/victoriametrics unchanged, Ready
-            ✓ mandate victoriametrics         0.0s  core/mandates/victoriametrics unchanged (reef: metrics, nereid: victoriametrics, default)
-            ✓ reef environment                0.0s  core/reefs/environment 0.1.0 unchanged (environment.getnereus.dev/v1alpha1: environments)
-            ✓ nereid vcluster                 0.1s  core/nereids/vcluster unchanged, Ready
-            ✓ mandate vcluster                0.0s  core/mandates/vcluster unchanged (reef: environment, nereid: vcluster, default)
-            ✓ reef catalog                    0.1s  core/reefs/catalog unchanged (catalog.getnereus.dev/v1alpha1: packages, packagetypes, workloads, workloadtypes)
-            ✓ nereid catalog                  0.1s  core/nereids/catalog unchanged, Ready
-            ✓ mandate catalog                 0.0s  core/mandates/catalog unchanged (reef: catalog, nereid: catalog, default)
-            ✓ reef delivery                   0.0s  core/reefs/delivery unchanged (delivery.getnereus.dev/v1alpha1: deliveries)
-            ✓ nereid kubernetes               0.1s  core/nereids/kubernetes unchanged, Ready
-            ✓ mandate kubernetes              0.0s  core/mandates/kubernetes unchanged (reef: delivery, nereid: kubernetes, default)
-            ✓ reef registry                   0.0s  core/reefs/registry unchanged (registry.getnereus.dev/v1alpha1: registries, repositories)
-            ✓ nereid zot                      0.1s  core/nereids/zot unchanged, Ready
-            ✓ mandate zot                     0.0s  core/mandates/zot unchanged (reef: registry, nereid: zot, default)
-            ✓ reef build                      0.0s  core/reefs/build unchanged (build.getnereus.dev/v1alpha1: builds)
-            ✓ namespace builds                0.2s  namespaces/builds applied (Pod Security privileged, push credentials from the registry, the buildkit Nereid's Role, an admission policy on its Jobs and Pods, and one on Builds with no owner); namespaces/builds-egress applied (the egress proxy smokescreen, the only way out of a build's RUN)
-            ✓ nereid buildkit                 0.1s  core/nereids/buildkit unchanged, Ready
-            ✓ mandate buildkit                0.0s  core/mandates/buildkit unchanged (reef: build, nereid: buildkit, default)
-            ✓ reef scm                        0.0s  core/reefs/scm unchanged (scm.getnereus.dev/v1alpha1: connections, mirrors)
-            ✓ namespace nereus-system-forgejo 0.1s  namespaces/nereus-system-forgejo applied (the forgejo Nereid's Role there, for Forgejo's admin)
-            ✓ nereid forgejo                  0.1s  core/nereids/forgejo unchanged, Ready
-            ✓ mandate forgejo                 0.0s  core/mandates/forgejo unchanged (reef: scm, nereid: forgejo, default)
-              total                           6.4s
-
-            Next steps:
-
-              nereus reef list
-              nereus nereid list
-    dependsOn: [profile-describe]
-    notes: |-
-      **`profile apply` runs the same steps thetis runs** (#425), from the laptop, one line each; on a cluster with core alone each line says `created`, and applying again reports every line `unchanged`, as here. `--without buildkit` leaves a Nereid out (#1231); `--dry-run` lists the steps and changes nothing. On a cluster `init` has not prepared, it stops and points to `nereus init`.
-    pt:
-      topic: "profile apply"
-      message: "Um profile sobre o core, do laptop, uma linha por passo"
-      accent: "uma linha por passo"
-      notes: |-
-        **O `profile apply` roda os mesmos passos que o thetis** (#425), do laptop, uma linha cada; num cluster só com o core cada linha diz `created`, e aplicar de novo dá `unchanged` em toda linha, como aqui. O `--without buildkit` deixa uma Nereid de fora (#1231); o `--dry-run` lista os passos e não muda nada. Num cluster que o `init` não preparou, ele para e aponta para o `nereus init`.
 
   - name: config-set
     act: config
