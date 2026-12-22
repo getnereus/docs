@@ -1,6 +1,6 @@
 # The NDS's pattern of a Reef's screen (#3725): the kinds of one Reef listed, opened, created, edited and deleted, the same
 # for every Reef and with any Nereid (ADR 0022). The owner approved its mockup on 2026-12-22 (reef-screen.html, and the menu
-# in reef-menu.html); this entry is proposed, for the owner's approval on the published /nds/ page.
+# in reef-menu.html), and this entry on the published /nds/ page the same day.
 # Alpha: no screen of the portal uses it yet. The page draws the pattern with the portal's modules, from a kind declared as
 # data; the module that draws it for every Reef, and the menu's panel, come to the portal with the first screen.
 name: reef-screen
@@ -8,8 +8,8 @@ title: Reef screen
 kind: pattern
 maturity: Alpha
 version: 0.1.0
-proposed:
-  by: carol
+approved:
+  by: owner
   date: 2026-12-22
 mockup: docs/specs/portal-pattern/reef-screen.html
 modules:

@@ -4,8 +4,8 @@
  "kind": "pattern",
  "maturity": "Alpha",
  "version": "0.1.0",
- "proposed": {
-  "by": "carol",
+ "approved": {
+  "by": "owner",
   "date": "2026-12-22"
  },
  "mockup": "docs/specs/portal-pattern/reef-screen.html",
