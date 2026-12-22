@@ -110,6 +110,8 @@ status:
 
 The route wrappers of `api/server.py`, right after the Authorizer of `api/authorization.py`. Every route already declares its `Asks`; the wrapper finds the Gates that match the route's Reef, kinds and verb at its node, asks `request` when `create` was refused, and writes the hold and the Approval. No Reef's route changes, so a new kind gets approvals by configuration only: a `Gate` naming it.
 
+**A `PUT` that would make its object is asked as `create`, whatever its body says** (#3696, 2026-12-22): the wrapper reads the stored object first, so a Role that gives `apply` alone makes nothing and a `Gate` holds it. This needs the route to declare its `stored` object; a stored object that cannot be read answers 503.
+
 ### The verbs (an amendment to ADR 0013)
 
 - **`request` is a right, not a command.** It appears in a Role's rules (`environment:environments:request`) and in `can-i` (`nereus authorization can-i request environment/environments`). A person who may `request` but not `create` runs the ordinary `create` and gets a held object.
