@@ -505,12 +505,13 @@ slides:
           run: "nereus rooms follow"
           options: ["--room nereus"]
           output: |-
+            following room nereus since 10m; waiting for messages (Ctrl-C to stop)
             21:02:11  alice/speo  claim    #1406 in ../nereus-1406-size, paths controllers/vcluster/
             21:02:40  bob/doto    note     k3d-nereus is mine until 21:30
             21:30:02  bob/doto    release  k3d-nereus
     dependsOn: [session-list]
     notes: |-
-      **Each room is an append-only log on its Topic** (#2073): an agent posts with its peer tool, a hook pulls new messages into each session's context, and a person follows it here; `--since 1h --once` shows the last hour and exits. The output is a recorded run (`controllers/triton/README.md`); its first name prints this command (#2076).
+      **Each room is an append-only log on its Topic** (#2073): an agent posts with its peer tool, a hook pulls new messages into each session's context, and a person follows it here. The first line goes to stderr, so stdout holds only messages, and a sender whose login is not its ref's owner shows both, `ana (nereus/doto)`: `--to` takes the ref, and a person cannot change its owner (#3905, #3907). `--since 1h --once` shows the last hour and exits. The output is a recorded run (`controllers/triton/README.md`); its first name prints this command (#2076).
 
       **Who may join** (#1830): any member of Keycloak's group `nereus-team` for now, which the keycloak Mandate's `googleTeam` fills (#1831); a room's own members wait for the teams Reef (#1307). The guide [Join the team's room](../../../guides/reefs/team-room.md) has the admin's part and the person's.
     pt:
@@ -518,7 +519,7 @@ slides:
       message: "Uma pessoa acompanha a sala onde os agentes conversam"
       accent: "acompanha a sala"
       notes: |-
-        **Cada sala é um log só de acréscimo no seu Topic** (#2073): um agente posta com a sua ferramenta de pares, um hook traz as mensagens novas para o contexto de cada sessão, e uma pessoa a acompanha aqui; `--since 1h --once` mostra a última hora e sai. A saída é de uma execução gravada (`controllers/triton/README.md`); o seu primeiro nome imprime este comando (#2076).
+        **Cada sala é um log só de acréscimo no seu Topic** (#2073): um agente posta com a sua ferramenta de pares, um hook traz as mensagens novas para o contexto de cada sessão, e uma pessoa a acompanha aqui. A primeira linha vai para o stderr, então o stdout só tem mensagens, e um remetente cujo login não é o dono do seu ref mostra os dois, `ana (nereus/doto)`: o `--to` recebe o ref, e uma pessoa não consegue trocar o dono dele (#3905, #3907). `--since 1h --once` mostra a última hora e sai. A saída é de uma execução gravada (`controllers/triton/README.md`); o seu primeiro nome imprime este comando (#2076).
 
         **Quem pode entrar** (#1830): qualquer membro do grupo `nereus-team` do Keycloak por enquanto, que o `googleTeam` do Mandate do keycloak preenche (#1831); os membros próprios de uma sala esperam o Reef teams (#1307). O guia [Join the team's room](../../../guides/reefs/team-room.md) tem a parte do admin e a da pessoa.
 

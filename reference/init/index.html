@@ -8610,6 +8610,8 @@ ingress:
 <p><code>init</code> runs no step of the profile itself. The value <code>installation.profile.name</code> makes the chart run <a href="https://github.com/getnereus/nereus/tree/main/controllers/thetis">thetis</a>, the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order (<a href="../profiles/">The profiles</a>).</p>
 <p><code>--values values.yaml</code> passes values of the chart too: the Nereids this installation leaves out, adds or fixes the image of (<a href="../profiles/#change-what-a-profile-installs">Change what a profile installs</a>).</p>
 <p>The step <code>ready</code> waits until each Nereid is Ready and prints how many and the slowest; each Nereid's time goes to the SLO report as a step of its own (<code>ready keycloak</code>).</p>
+<p>The step <code>audit</code>, on a profile whose audit Reef has its Queue, waits until the Nereus API records every write in the audit trail (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>).</p>
+<p><code>init</code> makes the ConfigMap <code>nereus-features</code> empty, and the API switches <code>api-write-events</code> on there once it holds its credential; an <code>off</code> an operator wrote is kept.</p>
 <p>The step <code>public key</code> prints the fingerprint of the secrets Reef's key.</p>
 <h2 id="the-time">The time<a class="headerlink" href="#the-time" title="Permanent link">&para;</a></h2>
 <p>Each step prints its time, and the total ends the run, even on failure (<code>✗</code>, then the error). On a terminal the lines are drawn live; elsewhere (CI, a script, a redirect, <code>NO_COLOR</code>) they print as each step ends (<a href="https://github.com/getnereus/nereus/issues/379">#379</a>).</p>

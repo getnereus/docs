@@ -251,6 +251,7 @@ nereus rooms follow \
 ```
 
 ``` { .text .output title="output" }
+following room nereus since 10m; waiting for messages (Ctrl-C to stop)
 21:02:11  alice/speo  claim    #1406 in ../nereus-1406-size, paths controllers/vcluster/
 21:02:40  bob/doto    note     k3d-nereus is mine until 21:30
 21:30:02  bob/doto    release  k3d-nereus

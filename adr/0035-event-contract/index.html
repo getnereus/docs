@@ -8970,6 +8970,7 @@ topics.events-secrets.*.failed.&gt;        # every failure in the Reef
 <li>euagore and the hand-over's actor change (the table above), each in its own issue.</li>
 <li>A consumer finds a lost event by <code>source</code> and <code>sequence</code>, and a repeat by <code>id</code>.</li>
 <li>With the API's events on (the toggle <code>api-write-events</code>), a write the API cannot audit because it holds no Writer's credential is refused with 503, as one whose <code>requested</code> the Queue does not take, and every write the API begins with no event is counted by reason (owner, 2026-12-02, #2553).</li>
+<li><strong>The API switches its events on by itself</strong> (owner, 2026-12-23, #3830): where <code>api-write-events</code> is unset, it writes <code>on</code> once it holds the credential of the Writer <code>api-audit</code>, since only the API knows when it does. A value an operator wrote is never changed. So on every new installation with the audit Reef, a write is refused with 503 while NATS is down or the audit's Queue is full. For this the API may patch that one ConfigMap.</li>
 <li>The trail holds no secret and only salted hashes of the machine's user and host, so it can be immutable without holding what LGPD would make it erase.</li>
 <li>ADR 0019's CloudEvents sentence is amended by this ADR.</li>
 </ul>
@@ -8983,6 +8984,7 @@ topics.events-secrets.*.failed.&gt;        # every failure in the Reef
 <p><em>Proposed 2026-11-30 and accepted by the owner on 2026-12-01 (the actor's form, the sequence per <code>source</code>, the sequence as an Integer), from the owner's decisions of 2026-11-23 and 2026-11-28 on #2173 and #2387, for #2506; the NATS points read in nats-server's code at <code>v2.15.2</code>. Raw data in Drive <code>#pontos/raw/2026-11-23/</code>, <code>#pontos/raw/2026-11-28/</code> and <code>#pontos/raw/2026-11-30/</code>.</em></p>
 <p><em>Amended 2026-12-22 for #3829: the Nereus API's events take a subject and a <code>source</code> of their own; the subject checked by experiment on nats-server 2.15.2.</em></p>
 <p><em>Amended 2026-12-23 for #3849: the Nereus API's <code>id</code> ends in a random part, and a repeat answered on the first attempt is an event not stored.</em></p>
+<p><em>Amended 2026-12-23 from the owner's decisions on #3830: the API's events go on by themselves.</em></p>
 
 
 

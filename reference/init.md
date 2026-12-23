@@ -73,6 +73,10 @@ Once Flux `HelmRelease`s in `nereus-system` hold the releases `nereus-reefs` and
 
 The step `ready` waits until each Nereid is Ready and prints how many and the slowest; each Nereid's time goes to the SLO report as a step of its own (`ready keycloak`).
 
+The step `audit`, on a profile whose audit Reef has its Queue, waits until the Nereus API records every write in the audit trail ([#3830](https://github.com/getnereus/nereus/issues/3830)).
+
+`init` makes the ConfigMap `nereus-features` empty, and the API switches `api-write-events` on there once it holds its credential; an `off` an operator wrote is kept.
+
 The step `public key` prints the fingerprint of the secrets Reef's key.
 
 ## The time

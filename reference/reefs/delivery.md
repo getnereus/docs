@@ -46,6 +46,7 @@ nereus workload deploy hello@dev \
 
 ``` { .text .output title="output" }
 ✓ delivery/deliveries/hello-dev created
+✓ Recorded in the audit trail by the Nereus API
 
 Next steps:
 

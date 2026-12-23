@@ -8901,7 +8901,7 @@ Next steps:
 </tr>
 <tr>
 <td>names none to you: you are not an admin</td>
-<td>deploys, and keeps the line on this machine, saying why</td>
+<td>deploys, and keeps the line on this machine, saying why unless the API recorded the deploy</td>
 </tr>
 <tr>
 <td>cannot be asked: no answer, an error, no installation Reef, no single installation named</td>
@@ -8921,7 +8921,12 @@ Next steps:
   nereus login
 </code></pre></div>
 <p>So is a deploy whose journal cannot take the line: one that is not a file, not read whole, cut short, not writable, locked by another run, or with a watermark of another installation.</p>
-<p>The API takes a hand-over from admins only. The deploy of a person who is not one goes on, and its record stays here:</p>
+<p>The Nereus API records every deploy itself, whoever makes it, by <code>nereus deploy</code> or <code>nereus workload deploy</code> (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>):</p>
+<div class="language-text highlight"><pre><span></span><code>✓ delivery/deliveries/web-dev created
+✓ Recorded in the audit trail by the Nereus API
+</code></pre></div>
+<p>The line of <code>nereus deploy</code> is the deploy's proof, with the checkout and the commit. Its <code>data.auditid</code> is the one of the API's events, so <code>nereus audit list</code> shows the deploy once, and <code>--output json</code> both entries.</p>
+<p>Where the API records nothing, with no audit Reef, its audit switched off or not answering, the CLI says so. The API takes a hand-over from admins only, so anyone else's record then stays here:</p>
 <div class="language-text highlight"><pre><span></span><code>- Kept in this machine's workspace journal, not in the audit trail: web: this instance did not let you read which installation it is, and it takes a record in its audit trail only from an admin; it stays here for good, never sent later; see: nereus audit journal list --installation 7d1f0c52-3b9e-4a68-8f0d-2c6e5b4a3f19
 </code></pre></div>
 <p>A <code>build</code> or a <code>test</code> asks the same question first, and stays on this machine in each of the last three cases.</p>
@@ -8986,7 +8991,7 @@ WHEN (-03:00)   WHO             AGENT  ACTION   OBJECT      OUTCOME
   fix  nereus doctor
 </code></pre></div>
 <p>The API's <code>GET /metrics</code> counts every write it began with no event: <code>nereus_api_writes_unaudited_total{reason="toggle_off|no_credential|no_kind"}</code>.</p>
-<p>The events are switched by the feature toggle <code>api-write-events</code>, off by default (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>): switched off, a write emits nothing and carries no correlation id.</p>
+<p>The events are switched by the feature toggle <code>api-write-events</code> (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>), which the API turns on by itself once it can record (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>): switched off, a write emits nothing and carries no correlation id.</p>
 <p>While a write runs, every Kubernetes call the API makes for it carries the header <code>Audit-ID</code> (<a href="https://github.com/getnereus/nereus/issues/2622">#2622</a>). Its value is the write's audit id, a uuid4 the API makes per write, and the write's events carry it in <code>data.auditid</code>.</p>
 <p>The API server keeps that header as the audit Event's <code>auditID</code>, at every level and verb. Path B's events then join the trail's <code>data.auditid</code>, deletes and Secrets included.</p>
 <p>The audit id is never the correlation id: a client chooses that one and can send it on two writes, which would make their <code>auditID</code>s collide.</p>

@@ -163,4 +163,4 @@ The owner's request of 2026-11-28, after the Usage tab froze at 66% (investigate
 
 *Amended 2026-12-22 (nothing signed before a restart of `pronoe` is accepted after it) in the review of #3810, decided with the owner's delegation.*
 
-*Amended 2026-12-23 (the statuses of the form's refusals, and a signed role in the JSON body) while building #3811, for the owner's review.*
+*Amended 2026-12-23 (the statuses of the form's refusals, and a signed role in the JSON body) while building #3811, accepted by the owner the same day.*

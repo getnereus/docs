@@ -105,6 +105,8 @@ A recipe that fails ends the verb with its exit code.
 ```console
 $ nereus deploy triton --environment dev
 → nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17
+✓ delivery/deliveries/triton-dev created
+✓ Recorded in the audit trail by the Nereus API
 ```
 
 `--environment` is repeatable. With none, a terminal shows the Environments: mark one or more `Ready` ones, each its own journal line:

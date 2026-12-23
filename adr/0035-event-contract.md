@@ -178,6 +178,7 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 - euagore and the hand-over's actor change (the table above), each in its own issue.
 - A consumer finds a lost event by `source` and `sequence`, and a repeat by `id`.
 - With the API's events on (the toggle `api-write-events`), a write the API cannot audit because it holds no Writer's credential is refused with 503, as one whose `requested` the Queue does not take, and every write the API begins with no event is counted by reason (owner, 2026-12-02, #2553).
+- **The API switches its events on by itself** (owner, 2026-12-23, #3830): where `api-write-events` is unset, it writes `on` once it holds the credential of the Writer `api-audit`, since only the API knows when it does. A value an operator wrote is never changed. So on every new installation with the audit Reef, a write is refused with 503 while NATS is down or the audit's Queue is full. For this the API may patch that one ConfigMap.
 - The trail holds no secret and only salted hashes of the machine's user and host, so it can be immutable without holding what LGPD would make it erase.
 - ADR 0019's CloudEvents sentence is amended by this ADR.
 
@@ -193,3 +194,5 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 *Amended 2026-12-22 for #3829: the Nereus API's events take a subject and a `source` of their own; the subject checked by experiment on nats-server 2.15.2.*
 
 *Amended 2026-12-23 for #3849: the Nereus API's `id` ends in a random part, and a repeat answered on the first attempt is an event not stored.*
+
+*Amended 2026-12-23 from the owner's decisions on #3830: the API's events go on by themselves.*

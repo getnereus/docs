@@ -8613,7 +8613,7 @@
 <td>The <code>audit</code> Reef, whose Nereid takes the journal over and serves it through the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
 </tr>
 <tr>
-<td>A write through the Nereus API before the Writer <code>api-audit</code> exists (during <code>nereus init</code>, or on an installation from before the audit's Queue) goes on with no audit event while the toggle <code>api-write-events</code> is off, and is counted as <code>toggle_off</code>; with it on, such a write is refused with 503 (<a href="https://github.com/getnereus/nereus/issues/2553">#2553</a>); the events are switched by the toggle <code>api-write-events</code>, off by default (<a href="https://github.com/getnereus/nereus/issues/2508">#2508</a>, <a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>)</td>
+<td>A write through the Nereus API before the API holds the credential of the Writer <code>api-audit</code> (during <code>nereus init</code>, or on an installation from before the audit's Queue) goes on with no audit event, and is counted as <code>toggle_off</code>: the API switches <code>api-write-events</code> on by itself only once it holds it, and <code>nereus init</code> ends only then (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>, <a href="https://github.com/getnereus/nereus/issues/2553">#2553</a>, <a href="https://github.com/getnereus/nereus/issues/2508">#2508</a>)</td>
 <td>The audit's Queue and the API's Writer made at install before the first write through the API, so every write emits its events or is refused</td>
 </tr>
 <tr>
@@ -8651,10 +8651,6 @@
 <tr>
 <td>New team, after a lost answer, takes an AlreadyExists team as its own by owner, creation time and members before writing its binding (<a href="https://github.com/getnereus/nereus/issues/3417">#3417</a>)</td>
 <td>A team recording who created it, or an idempotency key on its PUT (<a href="https://github.com/getnereus/nereus/issues/3548">#3548</a>)</td>
-</tr>
-<tr>
-<td>The CLI records a <code>nereus deploy</code> in the machine's journal and hands it over, which the API takes from admins only: the deploy of a person who is not an admin goes on with its record kept on that machine (<a href="https://github.com/getnereus/nereus/issues/3756">#3756</a>, ADR 0034)</td>
-<td>The API itself recording every deploy in the audit trail, whoever makes it</td>
 </tr>
 </tbody>
 </table>

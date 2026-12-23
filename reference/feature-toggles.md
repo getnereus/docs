@@ -23,9 +23,11 @@ Nothing was changed.
 
 A missing ConfigMap, a missing key, any other value and a failed read are all off. The API logs a bad value or a failed read once.
 
+`api-write-events` goes on by itself ([#3830](https://github.com/getnereus/nereus/issues/3830)): where the key is missing, the API writes `on` once it holds the credential of the Writer `api-audit`. It never changes a value that is there, so an `off` stays.
+
 ## Switch one
 
-The chart does not create the ConfigMap, so a `helm upgrade` never resets a switch. Create it once:
+The chart does not create the ConfigMap, so a `helm upgrade` never resets a switch. `nereus init` creates it, empty, on a profile whose audit Reef has its Queue; elsewhere, create it once:
 
 ```bash
 kubectl -n nereus-system create configmap nereus-features
@@ -37,4 +39,4 @@ Then patch the key. The API sees it within 5 seconds, the length of its cache:
 kubectl -n nereus-system patch configmap nereus-features --type merge -p '{"data":{"nats-metrics":"on"}}'
 ```
 
-Switch it off the same way, with `"off"`, or remove the key with `-p '{"data":{"nats-metrics":null}}'`.
+Switch it off the same way, with `"off"`, or remove the key with `-p '{"data":{"nats-metrics":null}}'`. Removing `api-write-events` is not switching it off: the API writes `on` again.

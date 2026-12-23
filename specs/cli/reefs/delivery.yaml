@@ -124,12 +124,15 @@ slides:
           options: ["--image registry.example.com/hello:a1b2c3d"]
           output: |-
             ✓ delivery/deliveries/hello-dev created
+            ✓ Recorded in the audit trail by the Nereus API
 
             Next steps:
 
               nereus delivery get hello-dev
     dependsOn: [reef-apply]
     notes: |-
+      **The Nereus API records every deploy,** whoever makes it (#3830). With no audit Reef, or its audit switched off, the line says it recorded none.
+
       **`hello@dev` is sugar for `hello --environment dev`** (ADR 0013). The name of the Delivery is generated once, `<workload>-<environment>`, and never changes; a name that belongs to another pair takes a short suffix from the hash of the pair (`hello-dev-x-3f9a`).
 
       **The Nereid resolves the tag, never the client,** so the CLI and the portal behave the same (ADR 0020). The port comes from the image's `ExposedPorts`, overridden in the Workload.

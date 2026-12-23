@@ -8399,14 +8399,15 @@
 <span class="go">Nothing was changed.</span>
 </code></pre></div>
 <p>A missing ConfigMap, a missing key, any other value and a failed read are all off. The API logs a bad value or a failed read once.</p>
+<p><code>api-write-events</code> goes on by itself (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>): where the key is missing, the API writes <code>on</code> once it holds the credential of the Writer <code>api-audit</code>. It never changes a value that is there, so an <code>off</code> stays.</p>
 <h2 id="switch-one">Switch one<a class="headerlink" href="#switch-one" title="Permanent link">&para;</a></h2>
-<p>The chart does not create the ConfigMap, so a <code>helm upgrade</code> never resets a switch. Create it once:</p>
+<p>The chart does not create the ConfigMap, so a <code>helm upgrade</code> never resets a switch. <code>nereus init</code> creates it, empty, on a profile whose audit Reef has its Queue; elsewhere, create it once:</p>
 <div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>nereus-system<span class="w"> </span>create<span class="w"> </span>configmap<span class="w"> </span>nereus-features
 </code></pre></div>
 <p>Then patch the key. The API sees it within 5 seconds, the length of its cache:</p>
 <div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>nereus-system<span class="w"> </span>patch<span class="w"> </span>configmap<span class="w"> </span>nereus-features<span class="w"> </span>--type<span class="w"> </span>merge<span class="w"> </span>-p<span class="w"> </span><span class="s1">'{"data":{"nats-metrics":"on"}}'</span>
 </code></pre></div>
-<p>Switch it off the same way, with <code>"off"</code>, or remove the key with <code>-p '{"data":{"nats-metrics":null}}'</code>.</p>
+<p>Switch it off the same way, with <code>"off"</code>, or remove the key with <code>-p '{"data":{"nats-metrics":null}}'</code>. Removing <code>api-write-events</code> is not switching it off: the API writes <code>on</code> again.</p>
 
 
 

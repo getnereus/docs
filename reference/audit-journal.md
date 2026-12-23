@@ -238,7 +238,7 @@ Each run asks the instance which installation it is, and that answer decides whe
 | The instance in use | What `nereus deploy` does |
 |---|---|
 | says an installation this machine signed in to at that address | deploys, records in that installation's journal, hands it over |
-| names none to you: you are not an admin | deploys, and keeps the line on this machine, saying why |
+| names none to you: you are not an admin | deploys, and keeps the line on this machine, saying why unless the API recorded the deploy |
 | cannot be asked: no answer, an error, no installation Reef, no single installation named | refuses |
 | says an installation this machine did not sign in to there | refuses, and `nereus login` ties it |
 
@@ -254,7 +254,16 @@ Next steps:
 
 So is a deploy whose journal cannot take the line: one that is not a file, not read whole, cut short, not writable, locked by another run, or with a watermark of another installation.
 
-The API takes a hand-over from admins only. The deploy of a person who is not one goes on, and its record stays here:
+The Nereus API records every deploy itself, whoever makes it, by `nereus deploy` or `nereus workload deploy` ([#3830](https://github.com/getnereus/nereus/issues/3830)):
+
+```text
+✓ delivery/deliveries/web-dev created
+✓ Recorded in the audit trail by the Nereus API
+```
+
+The line of `nereus deploy` is the deploy's proof, with the checkout and the commit. Its `data.auditid` is the one of the API's events, so `nereus audit list` shows the deploy once, and `--output json` both entries.
+
+Where the API records nothing, with no audit Reef, its audit switched off or not answering, the CLI says so. The API takes a hand-over from admins only, so anyone else's record then stays here:
 
 ```text
 - Kept in this machine's workspace journal, not in the audit trail: web: this instance did not let you read which installation it is, and it takes a record in its audit trail only from an admin; it stays here for good, never sent later; see: nereus audit journal list --installation 7d1f0c52-3b9e-4a68-8f0d-2c6e5b4a3f19
@@ -337,7 +346,7 @@ $ nereus secrets create demo --from-literal key=value
 
 The API's `GET /metrics` counts every write it began with no event: `nereus_api_writes_unaudited_total{reason="toggle_off|no_credential|no_kind"}`.
 
-The events are switched by the feature toggle `api-write-events`, off by default ([#2531](https://github.com/getnereus/nereus/issues/2531)): switched off, a write emits nothing and carries no correlation id.
+The events are switched by the feature toggle `api-write-events` ([#2531](https://github.com/getnereus/nereus/issues/2531)), which the API turns on by itself once it can record ([#3830](https://github.com/getnereus/nereus/issues/3830)): switched off, a write emits nothing and carries no correlation id.
 
 While a write runs, every Kubernetes call the API makes for it carries the header `Audit-ID` ([#2622](https://github.com/getnereus/nereus/issues/2622)). Its value is the write's audit id, a uuid4 the API makes per write, and the write's events carry it in `data.auditid`.
 

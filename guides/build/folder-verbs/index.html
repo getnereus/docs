@@ -8652,6 +8652,8 @@
 <p><code>deploy</code> writes the component's <code>Delivery</code>, the way <code>nereus workload deploy</code> does, with the image of its last <code>nereus build</code> in this checkout; with none, it asks for <code>--image</code>. The Workload has the component's name, and the delivery Reef refuses one the catalog does not have:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton<span class="w"> </span>--environment<span class="w"> </span>dev
 <span class="go">→ nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17</span>
+<span class="go">✓ delivery/deliveries/triton-dev created</span>
+<span class="go">✓ Recorded in the audit trail by the Nereus API</span>
 </code></pre></div>
 <p><code>--environment</code> is repeatable. With none, a terminal shows the Environments: mark one or more <code>Ready</code> ones, each its own journal line:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton
