@@ -54,8 +54,19 @@ SIX_REEFS = [*navigation.PRESENTATIONS, navigation.TIDE, navigation.USAGE, *navi
 FEW_REEFS = [*navigation.PRESENTATIONS, navigation.TIDE, navigation.USAGE]
 
 
+def recorded(page):
+  """The frames so far, once one shows the menu: the browser says it is visible before the next frame is recorded, so on a
+  busy machine a test that read them right then found none with it. A menu that never shows still fails, after 5 s."""
+  for _ in range(100):
+    found = page.evaluate("window.__menu")
+    if any(frame["seen"] for frame in found):
+      break
+    page.wait_for_timeout(50)
+  return found
+
+
 def frames(page):
-  found = page.evaluate("window.__menu")
+  found = recorded(page)
   there = [frame for frame in found if frame["there"]]
   # The API was slow: the home was on the screen for many frames before the screens arrived.
   assert len(there) > 20, len(there)
@@ -151,7 +162,7 @@ def test_on_a_phone_the_bar_never_shows_while_the_environments_are_on_their_way(
   page.locator('#tabs [data-tab="environments"]').wait_for(state="attached")
   page.locator("#tabs[data-ready]").wait_for(state="attached")
   navigation.settled(page, lambda box: box["x"] + box["width"] <= 0)
-  found = page.evaluate("window.__menu")
+  found = recorded(page)
   # The Environments were slow: many frames knew five destinations only.
   assert len([frame for frame in found if frame["there"] and frame["tabs"] == 5]) > 20
   assert [frame for frame in found if frame["seen"] and frame["nav"] == "bar"] == []
@@ -170,7 +181,7 @@ def test_from_600_px_the_menu_shows_without_waiting_for_the_environments(portal_
 
   page = opened(MEMBER_REEFS, width=768, height=900, person=MEMBER, api=navigation.ENVIRONMENTS, script=RECORDER, before=late)
   page.locator('#tabs [data-tab="environments"]').wait_for(state="attached")
-  found = page.evaluate("window.__menu")
+  found = recorded(page)
   # Seen with the five destinations known before the answer, for many frames.
   assert len([frame for frame in found if frame["seen"] and frame["tabs"] == 5]) > 20
 
@@ -201,6 +212,6 @@ def test_on_a_phone_the_menu_waits_for_the_environments_never_for_their_signals(
   page = opened(MEMBER_REEFS, width=412, height=900, touch=True, person=MEMBER,
                 api={**navigation.ENVIRONMENTS, signals: (200, {})}, script=RECORDER + REMEMBER % "bar", before=slow_signals)
   page.locator("#tabs[data-ready]").wait_for(state="attached", timeout=2500)
-  found = page.evaluate("window.__menu")
+  found = recorded(page)
   assert [frame for frame in found if frame["seen"] and frame["nav"] == "bar"] == []
   expect(page.locator("html")).to_have_attribute("data-nav", "drawer")
