@@ -8595,7 +8595,9 @@ nereus_usage_window_reset_timestamp_seconds{account="5be07c1a",user="850f4383",w
 <li><strong>The right:</strong> <code>create</code> on <code>metrics/samples</code> at the source's owner, apart from the rights on the source.</li>
 <li><strong>The path:</strong> <code>POST /v1/metrics/sources/&lt;name&gt;</code> on the Nereus API, as <code>application/vnd.nereus.metrics.v1+jsonl</code>, one sample per line. The API checks each sample and hands the good ones to the Nereid, which writes them to the VMSingle.</li>
 <li><strong>The credential:</strong> the API calls the Nereid with a ServiceAccount token for the audience <code>nereus-metrics</code> alone, which the Nereid checks with a TokenReview.</li>
-<li><strong>The stamped labels:</strong> <code>source</code>, and <code>owner</code> as <code>project/&lt;id&gt;</code>. A sample that brings either, or <code>job</code>, <code>instance</code>, <code>namespace</code>, <code>nereid</code> or a label under <code>getnereus.dev/</code>, is refused.</li>
+<li><strong>The stamped labels:</strong> <code>source</code>, and <code>owner</code> as <code>project/&lt;id&gt;</code>. A sample that brings either, <code>nereid</code>, a label under <code>getnereus.dev/</code> or a name starting with <code>__</code> is refused.</li>
+<li><strong><code>job</code>, <code>instance</code> and <code>namespace</code></strong> are accepted as they come (<a href="https://github.com/getnereus/nereus/issues/3808">#3808</a>). The platform's queries select metric names that no source may write.</li>
+<li><strong>Reserved prefixes:</strong> no source takes one of the platform's or its tools', such as <code>nereus_</code>, <code>kube_</code>, <code>container_</code> or <code>workqueue_</code>. A source declared with <code>workqueue_</code> before it was reserved keeps sending, but <code>apply</code> refuses it: delete it and declare one with another prefix.</li>
 <li><strong>The time:</strong> no older than 7 days and at most 5 minutes ahead. The same series and time sent twice is one sample, so a retry is safe.</li>
 </ul>
 <table>

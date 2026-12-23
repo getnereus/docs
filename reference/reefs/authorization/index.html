@@ -3467,6 +3467,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#machine-create-rsa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        machine-create-rsa
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#machine-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8759,6 +8770,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#machine-create-rsa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        machine-create-rsa
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#machine-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9080,6 +9102,8 @@
   Enable a User, with everything it had</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#machine-create"><code>nereus machine create owner-laptop</code></a><br>
   A machine is a key pair its person registers</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#machine-create-rsa"><code>nereus machine create shop-prometheus</code></a><br>
+  An RSA key, for a client that signs only with RSA</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#machine-list"><code>nereus machine list</code></a><br>
   Every machine, and the User who answers for it</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#role-list"><code>nereus authorization role list</code></a><br>
@@ -9195,12 +9219,26 @@ Next steps:
 
   nereus machine get owner-laptop
 </code></pre></div>
+<h3 id="machine-create-rsa">machine-create-rsa<a class="headerlink" href="#machine-create-rsa" title="Permanent link">&para;</a></h3>
+<p>Ana registers a machine for Prometheus.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>machine<span class="w"> </span>create<span class="w"> </span>shop-prometheus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--key-type<span class="w"> </span>rsa
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/machines/shop-prometheus created (key 8c41e07ad95b2f36)
+
+The private key is at &lt;key file&gt;, mode 0600, and never leaves this machine.
+
+Next steps:
+
+  nereus machine get shop-prometheus
+</code></pre></div>
 <h3 id="machine-list">machine-list<a class="headerlink" href="#machine-list" title="Permanent link">&para;</a></h3>
 <p>The machines of this instance.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>machine<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME          USER  KEY               AGE
-owner-laptop  ana   3f9a1c0b7d2e4a68  1m
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME             USER  KEY               TYPE     AGE
+owner-laptop     ana   3f9a1c0b7d2e4a68  ed25519  5m
+shop-prometheus  ana   8c41e07ad95b2f36  rsa      1m
 </code></pre></div>
 <h3 id="role-list">role-list<a class="headerlink" href="#role-list" title="Permanent link">&para;</a></h3>
 <p>The roles of this instance.</p>

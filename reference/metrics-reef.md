@@ -153,7 +153,9 @@ A script, a pipeline or an agent sends its own metrics with `nereus metrics send
 - **The right:** `create` on `metrics/samples` at the source's owner, apart from the rights on the source.
 - **The path:** `POST /v1/metrics/sources/<name>` on the Nereus API, as `application/vnd.nereus.metrics.v1+jsonl`, one sample per line. The API checks each sample and hands the good ones to the Nereid, which writes them to the VMSingle.
 - **The credential:** the API calls the Nereid with a ServiceAccount token for the audience `nereus-metrics` alone, which the Nereid checks with a TokenReview.
-- **The stamped labels:** `source`, and `owner` as `project/<id>`. A sample that brings either, or `job`, `instance`, `namespace`, `nereid` or a label under `getnereus.dev/`, is refused.
+- **The stamped labels:** `source`, and `owner` as `project/<id>`. A sample that brings either, `nereid`, a label under `getnereus.dev/` or a name starting with `__` is refused.
+- **`job`, `instance` and `namespace`** are accepted as they come ([#3808](https://github.com/getnereus/nereus/issues/3808)). The platform's queries select metric names that no source may write.
+- **Reserved prefixes:** no source takes one of the platform's or its tools', such as `nereus_`, `kube_`, `container_` or `workqueue_`. A source declared with `workqueue_` before it was reserved keeps sending, but `apply` refuses it: delete it and declare one with another prefix.
 - **The time:** no older than 7 days and at most 5 minutes ahead. The same series and time sent twice is one sample, so a retry is safe.
 
 | Limit | Value |

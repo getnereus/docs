@@ -8630,14 +8630,15 @@ nereus<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> 
 </tr>
 <tr>
 <td><code>user:11111111?</code>, <code>ana?</code></td>
-<td>a claim: only a machine's journal, or an actor of no known form, says so</td>
+<td>a claim: the platform does not vouch for it</td>
 </tr>
 </tbody>
 </table>
+<p>A person is shown by name only when the Nereus API itself wrote the event; from any other source, the id is shown with <code>?</code>. Entries written before <a href="https://github.com/getnereus/nereus/issues/3829">#3829</a> show the id with <code>?</code> too.</p>
 <p>One row per entry: a write has its <code>requested</code>, then its outcome. Nothing is hidden by default.</p>
 <p>The period is when the trail wrote the entry. An event that reached it late, after an outage or from a wrong clock, is shown with its own, older <code>WHEN</code>.</p>
 <p><code>--only-changes</code> leaves out <code>requested</code>, <code>started</code> and <code>unchanged</code>, and keeps what changed something or failed: <code>written</code>, <code>succeeded</code>, <code>held</code>, <code>refused</code>, <code>errored</code>, <code>failed</code>.</p>
-<p><code>--output json</code> prints the trail's lines as they are written, and the period on stderr.</p>
+<p><code>--output json</code> prints the trail's lines as they are written, and the period on stderr. On a terminal, <code>json</code> escapes control characters as <code>\uXXXX</code>, here and in <code>nereus audit journal list</code>; redirected, it gives the bytes as stored.</p>
 <p>Entries written before <a href="https://github.com/getnereus/nereus/issues/3764">#3764</a> say <code>written</code> when the object did not change, even if nothing was written. The table shows them as <code>unchanged?</code>, and <code>--only-changes</code> keeps them; a usage reading not taken (<code>kept</code>) wrote nothing and shows <code>unchanged</code>.</p>
 <p>When it cannot read the trail, it says why:</p>
 <div class="language-text highlight"><pre><span></span><code>✗ You are not signed in, so the audit log was not read.

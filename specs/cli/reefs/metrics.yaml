@@ -57,13 +57,13 @@ slides:
           output: |-
             ✗ metrics/sources/decisions: the prefix journeys_decisions_ overlaps journeys_, of the source journeys. Choose another with --prefix. Nothing was changed.
     notes: |-
-      **The kind is `MetricSource`,** of `metrics.getnereus.dev/v1alpha1`: `spec` has the `owner`, a node of the tenancy tree, and the `prefix`. The prefixes of the platform and of the tools it runs (`nereus_`, `nereid_`, `kube_`, `container_`, `vm_`, `istio_` and the like) are refused, so a source never passes for one of them. Whoever may create one at its owner declares it (ADR 0015).
+      **The kind is `MetricSource`,** of `metrics.getnereus.dev/v1alpha1`: `spec` has the `owner`, a node of the tenancy tree, and the `prefix`. The prefixes of the platform and of the tools it runs (`nereus_`, `nereid_`, `kube_`, `container_`, `vm_`, `istio_`, `workqueue_` and the like) are refused, so a source never passes for one of them. Whoever may create one at its owner declares it (ADR 0015).
     pt:
       topic: "source create"
       message: "Uma fonte tem um dono e os únicos nomes que pode escrever"
       accent: "os únicos nomes"
       notes: |-
-        **O kind é `MetricSource`,** de `metrics.getnereus.dev/v1alpha1`: o `spec` tem o `owner`, um nó da árvore de tenancy, e o `prefix`. Os prefixos da plataforma e das ferramentas que ela roda (`nereus_`, `nereid_`, `kube_`, `container_`, `vm_`, `istio_` e parecidos) são recusados, então uma fonte nunca se passa por uma delas. Quem pode criar uma no seu dono a declara (ADR 0015).
+        **O kind é `MetricSource`,** de `metrics.getnereus.dev/v1alpha1`: o `spec` tem o `owner`, um nó da árvore de tenancy, e o `prefix`. Os prefixos da plataforma e das ferramentas que ela roda (`nereus_`, `nereid_`, `kube_`, `container_`, `vm_`, `istio_`, `workqueue_` e parecidos) são recusados, então uma fonte nunca se passa por uma delas. Quem pode criar uma no seu dono a declara (ADR 0015).
 
   - name: source-get
     act: declare

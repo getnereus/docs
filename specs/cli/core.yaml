@@ -1520,7 +1520,7 @@ slides:
             ✗ You are not signed in, so the audit log was not read.
               Sign in: nereus login
     notes: |-
-      **Read only from the platform's trail** (#3755, ADR 0033), through the Nereus API: never this machine's journal, and nothing is written or handed over. One row per entry, so a write has its `requested` and its outcome. WHO is the `User`'s name, resolved when shown and never written to the trail (ADR 0035); a short id when the reader may not read the Users; `?` marks who only a machine's journal says it was. AGENT is a column only when some row has one. WHEN is the event's time in the machine's zone; the period is when the trail wrote the entry. `--output json` prints the lines as they are written.
+      **Read only from the platform's trail** (#3755, ADR 0033), through the Nereus API: never this machine's journal, and nothing is written or handed over. One row per entry, so a write has its `requested` and its outcome. WHO is the `User`'s name, resolved when shown and never written to the trail (ADR 0035); a short id when the reader may not read the Users; `?` marks who the platform does not vouch for. AGENT is a column only when some row has one. WHEN is the event's time in the machine's zone; the period is when the trail wrote the entry. `--output json` prints the lines as they are written.
 
       **Signed out, no right to read it, an instance that does not answer and an empty period** each have their own message.
     pt:
@@ -1528,7 +1528,7 @@ slides:
       message: "Quem fez o quê, em qual objeto, e quando"
       accent: "Quem fez o quê"
       notes: |-
-        **Lido só da trilha da plataforma** (#3755, ADR 0033), pela Nereus API: nunca do journal desta máquina, e nada é escrito nem passado adiante. Uma linha por entrada, então uma escrita tem o seu `requested` e o seu resultado. WHO é o nome do `User`, resolvido ao mostrar e nunca escrito na trilha (ADR 0035); um id curto quando quem lê não pode ler os Users; `?` marca quem só o journal de uma máquina diz que foi. AGENT só é coluna quando alguma linha tem um. WHEN é a hora do evento no fuso da máquina; o período é o de quando a trilha escreveu a entrada. `--output json` imprime as linhas como foram escritas.
+        **Lido só da trilha da plataforma** (#3755, ADR 0033), pela Nereus API: nunca do journal desta máquina, e nada é escrito nem passado adiante. Uma linha por entrada, então uma escrita tem o seu `requested` e o seu resultado. WHO é o nome do `User`, resolvido ao mostrar e nunca escrito na trilha (ADR 0035); um id curto quando quem lê não pode ler os Users; `?` marca quem a plataforma não garante quem é. AGENT só é coluna quando alguma linha tem um. WHEN é a hora do evento no fuso da máquina; o período é o de quando a trilha escreveu a entrada. `--output json` imprime as linhas como foram escritas.
 
         **Sem login, sem direito de ler, instância que não responde e período vazio** têm cada um a sua mensagem.
 

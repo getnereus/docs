@@ -154,7 +154,7 @@
 - [MCP tools](https://docs.getnereus.dev/adr/0029-mcp-tools.md): Status: Accepted
 - [Triton, the rooms Nereid](https://docs.getnereus.dev/adr/0030-triton-rooms-nereid.md): Status: Accepted
 - [Gates and approvals](https://docs.getnereus.dev/adr/0031-gates-and-approvals.md): Status: Accepted (2026-11-24, by the owner)
-- [Machines assume a role](https://docs.getnereus.dev/adr/0032-machines-assume-a-role.md): Status: Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form)
+- [Machines assume a role](https://docs.getnereus.dev/adr/0032-machines-assume-a-role.md): Status: Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form; nothing
 - [The audit Reef](https://docs.getnereus.dev/adr/0033-audit-reef.md): Status: Accepted (2026-11-28, amended 2026-12-22)
 - [Folder-aware verbs](https://docs.getnereus.dev/adr/0034-folder-aware-verbs.md): Status: Accepted (2026-11-30)
 - [The event contract](https://docs.getnereus.dev/adr/0035-event-contract.md): Status: Accepted (2026-12-01)

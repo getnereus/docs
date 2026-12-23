@@ -413,6 +413,40 @@ slides:
 
         **O User que responde pela máquina é a Ana,** escrito pela API a partir do token dela, nunca do pedido: só ela, ou um administrador, a apaga.
 
+  - name: machine-create-rsa
+    act: people
+    topic: "machine create --key-type"
+    status: built
+    issue: 3810
+    message: "An RSA key, for a client that signs only with RSA"
+    accent: "only with RSA"
+    terminal:
+      steps:
+        - comment: "Ana registers a machine for Prometheus"
+          run: "nereus machine create shop-prometheus"
+          options: ["--key-type rsa"]
+          output: |-
+            ✓ core/machines/shop-prometheus created (key 8c41e07ad95b2f36)
+
+            The private key is at <key file>, mode 0600, and never leaves this machine.
+
+            Next steps:
+
+              nereus machine get shop-prometheus
+    dependsOn: [machine-create]
+    notes: |-
+      **`--key-type` takes `ed25519`, the default, or `rsa`,** and `-k` is its short form (ADR 0032, machines assume a role). The RSA key has 2048 bits and is written in PEM, PKCS#8, which Prometheus reads.
+
+      **The Nereus API takes an RSA key of 2048 to 4096 bits.** The key's type decides the rest: an RSA key signs with RS256 alone, an assertion of up to ten minutes; an Ed25519 one, of up to a minute.
+    pt:
+      topic: "machine create --key-type"
+      message: "Uma chave RSA, para um cliente que só assina com RSA"
+      accent: "só assina com RSA"
+      notes: |-
+        **`--key-type` aceita `ed25519`, o padrão, ou `rsa`,** e `-k` é a forma curta (ADR 0032, máquinas assumem um papel). A chave RSA tem 2048 bits e é gravada em PEM, PKCS#8, que o Prometheus lê.
+
+        **A Nereus API aceita uma chave RSA de 2048 a 4096 bits.** O tipo da chave decide o resto: uma chave RSA assina só com RS256, uma assertion de até dez minutos; uma Ed25519, de até um minuto.
+
   - name: machine-list
     act: people
     topic: "machine list"
@@ -425,17 +459,18 @@ slides:
         - comment: "The machines of this instance"
           run: "nereus machine list"
           output: |-
-            NAME          USER  KEY               AGE
-            owner-laptop  ana   3f9a1c0b7d2e4a68  1m
+            NAME             USER  KEY               TYPE     AGE
+            owner-laptop     ana   3f9a1c0b7d2e4a68  ed25519  5m
+            shop-prometheus  ana   8c41e07ad95b2f36  rsa      1m
     dependsOn: [machine-create]
     notes: |-
-      **`KEY` is the key id (`kid`) of the registered public key.**
+      **`KEY` is the key id (`kid`) of the registered public key, and `TYPE` its type.** `nereus machine get <name>` shows both too.
     pt:
       topic: "machine list"
       message: "Toda máquina, e o User que responde por ela"
       accent: "que responde por ela"
       notes: |-
-        **`KEY` é o id (`kid`) da chave pública registrada.**
+        **`KEY` é o id (`kid`) da chave pública registrada, e `TYPE` o tipo dela.** `nereus machine get <name>` também mostra os dois.
 
   - name: role-list
     act: roles

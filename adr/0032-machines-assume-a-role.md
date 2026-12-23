@@ -3,7 +3,7 @@
 !!! note "In short"
     A `Machine` of core signs a short assertion with its own key and asks the Nereus API for a role bound to it; the API answers with a token of minutes that acts in the name of the machine's person and never grants more than that person holds. The first role is `usage-reporter`: the owner's status line reports the usage window with no login to expire. Status: Accepted (2026-11-28), amended 2026-12-05 and 2026-12-22.
 
-**Status:** Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form)
+**Status:** Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form; nothing signed before a restart of `pronoe` is accepted after it)
 
 ## Context
 
@@ -84,9 +84,11 @@ nereus machine create shop-prometheus --key-type rsa
 The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, and never leaves this machine.
 ```
 
-- **A `Machine`'s key is Ed25519, the default, or RSA,** for a client that signs only with RSA. `--key-type` takes `ed25519` or `rsa`. The CLI makes an RSA key of 2048 bits; the API refuses one below that at registration, since Prometheus takes a key of 1024 with no warning.
+- **A `Machine`'s key is Ed25519, the default, or RSA,** for a client that signs only with RSA. `--key-type` takes `ed25519` or `rsa`. The CLI makes an RSA key of 2048 bits; the API refuses one below that at registration, since Prometheus takes a key of 1024 with no warning, and one above 4096, so that checking a signature stays cheap.
+- **An RSA key's `kid`** is the first 16 hex characters of the sha256 of the public key in DER, the shape of an Ed25519 one's.
 - **The algorithm is pinned to the registered key's type,** never read from the assertion's header: `OKP` is EdDSA, `RSA` is RS256 alone. The Nereus API and `pronoe` both hold it.
 - **How long an assertion may live follows the key's type:** 60 seconds for Ed25519, as before; 600 for RSA, which is what Prometheus signs and cannot change. The `jti` is remembered until the assertion can no longer be accepted: its `exp` plus the 30 seconds of skew.
+- **The API may register an RSA key before `pronoe` takes one:** in an upgrade the API moves first, and until `pronoe` is updated too (by thetis within minutes, or by `nereus nereid apply pronoe` for one applied by hand) an RSA `Machine` that signs in gets 401 and no token; after that it signs in with no new registration.
 - **The token route takes a second body,** told apart by its content type, at the same path:
 
 | | JSON, the CLI's | Form, RFC 7523 |
@@ -132,7 +134,7 @@ Settled while writing, after a builder's read (2026-11-28); each can be changed 
 - **The usage routes:** they are `anyone` today (any token with a User), and stay so for people. For a machine token `anyone` is not enough: the machine's role must cover the route's reef, kind and verb. The window's PUT declares the verb `report`, the word of the CLI and of the role's rule; its node is the instance.
 - **The `Principal`** gains `machine` and `actor` (the User's name), with no groups. The User is read by name; a User deleted or unlinked fails the next exchange (403) and the next request with a live token.
 - **The API's signing key** is a Secret the install writes (`nereus init`, and the k3d dev path), never the API at runtime. `rotate` adds a new `kid`, publishes both, and drops the old one after the token's lifetime.
-- **The `jti` memory** is in the API's process: a restart forgets the assertions still alive (up to ten and a half minutes for an RSA key), and a replayed assertion only gets the same machine the same token, so it is accepted.
+- **The `jti` memory** is in the `pronoe` process, one replica, its Deployment `Recreate`, so an update never runs two memories. A restart forgets it, so `pronoe` refuses (503) any assertion whose `iat` is not later than its own start plus the 30 seconds of skew: nothing signed before a restart is accepted after it. Sign-ins fail for about 30 seconds after a restart, and clients retry.
 - **`nereus machine create`** calls its own route (`/v1/core/machines`), which writes `spec.user` from the token; `status.lastExchangeTime` is written at most every five minutes.
 
 ## Open questions
@@ -157,3 +159,5 @@ Settled while writing, after a builder's read (2026-11-28); each can be changed 
 The owner's request of 2026-11-28, after the Usage tab froze at 66% (investigated with a Fable agent the same day); the owner chose the machine acting in the person's name and the token exchange the same day, asked for the exchange to sit behind a Nereid's contract with an `sts` Nereid as its destination (#2395), and accepted this ADR the same day (PR #2393). Raw data in `#pontos/raw/2026-11-28/`.
 
 *Amended 2026-12-22 (an RSA key and the RFC 7523 form) from the owner's decision for #3765, after a proof of concept.*
+
+*Amended 2026-12-22 (nothing signed before a restart of `pronoe` is accepted after it) in the review of #3810, decided with the owner's delegation.*

@@ -8528,7 +8528,7 @@
 <p class="admonition-title">In short</p>
 <p>A <code>Machine</code> of core signs a short assertion with its own key and asks the Nereus API for a role bound to it; the API answers with a token of minutes that acts in the name of the machine's person and never grants more than that person holds. The first role is <code>usage-reporter</code>: the owner's status line reports the usage window with no login to expire. Status: Accepted (2026-11-28), amended 2026-12-05 and 2026-12-22.</p>
 </div>
-<p><strong>Status:</strong> Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form)</p>
+<p><strong>Status:</strong> Accepted (2026-11-28), amended 2026-12-05 by ADR 0039 and 2026-12-22 (an RSA key and the RFC 7523 form; nothing signed before a restart of <code>pronoe</code> is accepted after it)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>ADR 0025 (the metrics intake) decided machine identities: a <code>Machine</code> of core with a key pair made on the machine, an assertion checked by the Nereus API against its public key, and a short token of the API's own, with no login Nereid involved (ADR 0006 points there as the one exception to OIDC). It was step 7 of #1565 and is not built.</p>
 <p>On 2026-11-28 the portal's Usage tab stayed at 66% for nine hours while the real share was 68%. The owner's status line runs <code>nereus usage report</code> detached, with the person's offline token. Two <code>nereus</code> processes refreshed that token 11 ms apart; Keycloak rotates refresh tokens with no reuse (<code>refreshTokenMaxReuse: 0</code>), so one of them lost the session, and every report after it failed silently. A separate change locks the refresh and makes the failure visible; this ADR removes the dependency itself: an unattended reporter should not ride on a person's interactive login.</p>
@@ -8610,9 +8610,11 @@
 The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, and never leaves this machine.
 </code></pre></div>
 <ul>
-<li><strong>A <code>Machine</code>'s key is Ed25519, the default, or RSA,</strong> for a client that signs only with RSA. <code>--key-type</code> takes <code>ed25519</code> or <code>rsa</code>. The CLI makes an RSA key of 2048 bits; the API refuses one below that at registration, since Prometheus takes a key of 1024 with no warning.</li>
+<li><strong>A <code>Machine</code>'s key is Ed25519, the default, or RSA,</strong> for a client that signs only with RSA. <code>--key-type</code> takes <code>ed25519</code> or <code>rsa</code>. The CLI makes an RSA key of 2048 bits; the API refuses one below that at registration, since Prometheus takes a key of 1024 with no warning, and one above 4096, so that checking a signature stays cheap.</li>
+<li><strong>An RSA key's <code>kid</code></strong> is the first 16 hex characters of the sha256 of the public key in DER, the shape of an Ed25519 one's.</li>
 <li><strong>The algorithm is pinned to the registered key's type,</strong> never read from the assertion's header: <code>OKP</code> is EdDSA, <code>RSA</code> is RS256 alone. The Nereus API and <code>pronoe</code> both hold it.</li>
 <li><strong>How long an assertion may live follows the key's type:</strong> 60 seconds for Ed25519, as before; 600 for RSA, which is what Prometheus signs and cannot change. The <code>jti</code> is remembered until the assertion can no longer be accepted: its <code>exp</code> plus the 30 seconds of skew.</li>
+<li><strong>The API may register an RSA key before <code>pronoe</code> takes one:</strong> in an upgrade the API moves first, and until <code>pronoe</code> is updated too (by thetis within minutes, or by <code>nereus nereid apply pronoe</code> for one applied by hand) an RSA <code>Machine</code> that signs in gets 401 and no token; after that it signs in with no new registration.</li>
 <li><strong>The token route takes a second body,</strong> told apart by its content type, at the same path:</li>
 </ul>
 <table>
@@ -8683,7 +8685,7 @@ The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, 
 <li><strong>The usage routes:</strong> they are <code>anyone</code> today (any token with a User), and stay so for people. For a machine token <code>anyone</code> is not enough: the machine's role must cover the route's reef, kind and verb. The window's PUT declares the verb <code>report</code>, the word of the CLI and of the role's rule; its node is the instance.</li>
 <li><strong>The <code>Principal</code></strong> gains <code>machine</code> and <code>actor</code> (the User's name), with no groups. The User is read by name; a User deleted or unlinked fails the next exchange (403) and the next request with a live token.</li>
 <li><strong>The API's signing key</strong> is a Secret the install writes (<code>nereus init</code>, and the k3d dev path), never the API at runtime. <code>rotate</code> adds a new <code>kid</code>, publishes both, and drops the old one after the token's lifetime.</li>
-<li><strong>The <code>jti</code> memory</strong> is in the API's process: a restart forgets the assertions still alive (up to ten and a half minutes for an RSA key), and a replayed assertion only gets the same machine the same token, so it is accepted.</li>
+<li><strong>The <code>jti</code> memory</strong> is in the <code>pronoe</code> process, one replica, its Deployment <code>Recreate</code>, so an update never runs two memories. A restart forgets it, so <code>pronoe</code> refuses (503) any assertion whose <code>iat</code> is not later than its own start plus the 30 seconds of skew: nothing signed before a restart is accepted after it. Sign-ins fail for about 30 seconds after a restart, and clients retry.</li>
 <li><strong><code>nereus machine create</code></strong> calls its own route (<code>/v1/core/machines</code>), which writes <code>spec.user</code> from the token; <code>status.lastExchangeTime</code> is written at most every five minutes.</li>
 </ul>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
@@ -8706,6 +8708,7 @@ The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, 
 <h2 id="origin">Origin<a class="headerlink" href="#origin" title="Permanent link">&para;</a></h2>
 <p>The owner's request of 2026-11-28, after the Usage tab froze at 66% (investigated with a Fable agent the same day); the owner chose the machine acting in the person's name and the token exchange the same day, asked for the exchange to sit behind a Nereid's contract with an <code>sts</code> Nereid as its destination (#2395), and accepted this ADR the same day (PR #2393). Raw data in <code>#pontos/raw/2026-11-28/</code>.</p>
 <p><em>Amended 2026-12-22 (an RSA key and the RFC 7523 form) from the owner's decision for #3765, after a proof of concept.</em></p>
+<p><em>Amended 2026-12-22 (nothing signed before a restart of <code>pronoe</code> is accepted after it) in the review of #3810, decided with the owner's delegation.</em></p>
 
 
 

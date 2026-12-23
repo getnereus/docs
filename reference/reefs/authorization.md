@@ -12,6 +12,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus user disable bruno`](../../specs/cli/reefs/authorization.html#user-disable) Disable a User, and keep its teams and access
 - [`nereus user enable bruno`](../../specs/cli/reefs/authorization.html#user-enable) Enable a User, with everything it had
 - [`nereus machine create owner-laptop`](../../specs/cli/reefs/authorization.html#machine-create) A machine is a key pair its person registers
+- [`nereus machine create shop-prometheus`](../../specs/cli/reefs/authorization.html#machine-create-rsa) An RSA key, for a client that signs only with RSA
 - [`nereus machine list`](../../specs/cli/reefs/authorization.html#machine-list) Every machine, and the User who answers for it
 - [`nereus authorization role list`](../../specs/cli/reefs/authorization.html#role-list) Four built-in roles, two examples to edit
 - [`nereus authorization role get team-lead`](../../specs/cli/reefs/authorization.html#role-get) A role is a list of rules: Reef, kinds, verbs
@@ -151,6 +152,25 @@ Next steps:
   nereus machine get owner-laptop
 ```
 
+### machine-create-rsa
+
+Ana registers a machine for Prometheus.
+
+```bash
+nereus machine create shop-prometheus \
+  --key-type rsa
+```
+
+``` { .text .output title="output" }
+✓ core/machines/shop-prometheus created (key 8c41e07ad95b2f36)
+
+The private key is at <key file>, mode 0600, and never leaves this machine.
+
+Next steps:
+
+  nereus machine get shop-prometheus
+```
+
 ### machine-list
 
 The machines of this instance.
@@ -160,8 +180,9 @@ nereus machine list
 ```
 
 ``` { .text .output title="output" }
-NAME          USER  KEY               AGE
-owner-laptop  ana   3f9a1c0b7d2e4a68  1m
+NAME             USER  KEY               TYPE     AGE
+owner-laptop     ana   3f9a1c0b7d2e4a68  ed25519  5m
+shop-prometheus  ana   8c41e07ad95b2f36  rsa      1m
 ```
 
 ### role-list

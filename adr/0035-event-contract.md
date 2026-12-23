@@ -74,7 +74,7 @@ The actor is the person, never the agent: a claimed name cannot take a person's 
 "sequence": 3
 ```
 
-The Nereus API's events (#2508) take one `source` per Reef and replica, `//<reef>.<domain>/api/<pod>`, so each replica counts its own sequence with no counter shared, and `id` is `<pod>.<boot>.<n>`, n counted across the replica's sources, so no two of its events share a `Nats-Msg-Id` in the audit's one stream.
+The Nereus API's events take `//~api.<domain>/<reef>/<pod>` (#2508, #3829): one `source` per Reef and replica, so each replica counts its own sequence with no counter shared, and `id` is `<pod>.<boot>.<n>`, n counted across the replica's sources, so no two of its events share a `Nats-Msg-Id` in the audit's one stream.
 
 In a hash-chained file (the journal, the trail), `sequence` is the line's place in the chain and travels with `previoushash`, the SHA-256 of the line before; the trail begins with the journal's lines, unchanged. An event from another source enters a chain wrapped (apseudes's `carried`, its bytes in `data.line`), never with its own `sequence` rewritten. `previoushash` belongs to chained files only, never to an event on NATS.
 
@@ -130,6 +130,8 @@ topics.events-secrets.*.failed.>        # every failure in the Reef
 
 **The audit stream is the Queue `audit` of the messaging Reef, its subjects `queues.audit.<reef>.<kind>`** (owner, 2026-12-01, #2507): the audit Reef asks the messaging Reef for a Queue, never NATS by name; its stream `queue-audit` captures `queues.audit` and the tree under it, as a Topic's (#2452), lives in the audit Reef's own NATS account (owner the Project `audit`, `access: owner`), so it overlaps no other stream, and a producer's permission names its own Reef only (the `Writer` of cut 2). apseudes carries each event as `carried` once its `source` names the Reef of its subject, and tells a repeat by its `source` and `id`. A repeat of a `source` and `id` whose bytes differ from the event carried is written as a `conflict` entry with both digests, then acknowledged, never dropped silently (owner, 2026-12-01, #2507).
 
+**The Nereus API publishes on `queues.audit.~api.<reef>.<kind>`** (#3829). `~` is not valid in a Writer's subject, so only `api-audit`, on `*`, reaches it. A reader takes a `user:` actor as the platform's word only from that subject, which the trail keeps in `data.event.subject`; from any other it is a claim.
+
 ### Checked against nats-server 2.15.2
 
 Read in the server's code at the tag `v2.15.2` (`server/stream.go`, `server/accounts.go`, `server/client.go`):
@@ -183,3 +185,5 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 - **The Integer's range** (CloudEvents: 32 bits) ends at 2,147,483,647 entries per source; not reached by any sizing today (#2175).
 
 *Proposed 2026-11-30 and accepted by the owner on 2026-12-01 (the actor's form, the sequence per `source`, the sequence as an Integer), from the owner's decisions of 2026-11-23 and 2026-11-28 on #2173 and #2387, for #2506; the NATS points read in nats-server's code at `v2.15.2`. Raw data in Drive `#pontos/raw/2026-11-23/`, `#pontos/raw/2026-11-28/` and `#pontos/raw/2026-11-30/`.*
+
+*Amended 2026-12-22 for #3829: the Nereus API's events take a subject and a `source` of their own; the subject checked by experiment on nats-server 2.15.2.*

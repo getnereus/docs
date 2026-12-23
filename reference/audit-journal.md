@@ -40,7 +40,9 @@ nereus audit list --output json
 | `user:11111111@id.example.com` | the same, when two issuers give the same subject |
 | `nereid:openbao` | a Nereid |
 | `local:f5198a52` | a person with no login, from a machine's journal |
-| `user:11111111?`, `ana?` | a claim: only a machine's journal, or an actor of no known form, says so |
+| `user:11111111?`, `ana?` | a claim: the platform does not vouch for it |
+
+A person is shown by name only when the Nereus API itself wrote the event; from any other source, the id is shown with `?`. Entries written before [#3829](https://github.com/getnereus/nereus/issues/3829) show the id with `?` too.
 
 One row per entry: a write has its `requested`, then its outcome. Nothing is hidden by default.
 
@@ -48,7 +50,7 @@ The period is when the trail wrote the entry. An event that reached it late, aft
 
 `--only-changes` leaves out `requested`, `started` and `unchanged`, and keeps what changed something or failed: `written`, `succeeded`, `held`, `refused`, `errored`, `failed`.
 
-`--output json` prints the trail's lines as they are written, and the period on stderr.
+`--output json` prints the trail's lines as they are written, and the period on stderr. On a terminal, `json` escapes control characters as `\uXXXX`, here and in `nereus audit journal list`; redirected, it gives the bytes as stored.
 
 Entries written before [#3764](https://github.com/getnereus/nereus/issues/3764) say `written` when the object did not change, even if nothing was written. The table shows them as `unchanged?`, and `--only-changes` keeps them; a usage reading not taken (`kept`) wrote nothing and shows `unchanged`.
 
