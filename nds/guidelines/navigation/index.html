@@ -136,7 +136,7 @@
       header.name.textContent = "payments";
       header.line.textContent = "Project of example";
       header.say({ close: "Close", back: word });
-      frame.append(header.head);
+      frame.append(header.head, header.bar);
       return figureOf(name, frame);
     };
     // NV5: a row of tabs wider than its place; the chosen one is brought whole into view, or left cut.

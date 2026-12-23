@@ -318,10 +318,10 @@ def test_the_item_takes_the_whole_width_and_the_close_button_leaves_nothing_chos
   nk = screen(page)
   expect(chosen(page)).to_have_attribute("data-name", "env-pr-2799")
   widen = nk.locator("[data-split-widen]")
-  expect(widen).to_have_attribute("aria-label", "Use the whole width")
+  expect(widen).to_have_attribute("aria-label", "Hide the list")
   widen.click()
   expect(nk.locator(".nk-pane-list")).to_be_hidden()
-  expect(widen).to_have_attribute("aria-label", "Show the list again")
+  expect(widen).to_have_attribute("aria-label", "Show the list")
   assert box(page, ".nk-pane-item")["width"] == pytest.approx(page.locator("main.card").bounding_box()["width"], abs=1)
   page.keyboard.press("Escape")
   expect(nk.locator(".nk-pane-list")).to_be_visible()
@@ -406,7 +406,7 @@ def test_a_asks_first_cancel_sends_nothing_and_approve_sends_once_and_chooses_th
   expect(dialog).to_have_count(0)
   assert stand.decisions == []
   # The header's Approve asks the same.
-  nk.locator(".nk-item-head [data-action=approve]").click()
+  nk.locator(".nk-item-bar [data-action=approve]").click()
   dialog.locator("[data-action=confirm-go]").click()
   expect(rows(page)).to_have_count(3)
   assert [(name, action) for name, action, _ in stand.decisions] == [("env-pr-2799", "approve")]
@@ -453,7 +453,8 @@ def test_a_phone_shows_one_pane_the_list_then_the_request_with_nothing_cut(opene
   assert page.evaluate(CUT) == []
   if view == "decide":
     for action in ("reject", "approve"):
-      assert box(page, f".nk-item-head [data-action={action}]")["height"] >= 48
+      # The command bar's one form (#3800): 28 px high, and 44 px for the finger.
+      page.wait_for_function("""(action) => parseFloat(getComputedStyle(document.querySelector("nereus-approvals").shadowRoot.querySelector(`.nk-item-bar [data-action=${action}]`), "::before").height) >= 44""", arg=action)
     nk.locator(".nk-facts [data-action=requester]").click()
     expect(page.locator("#app-back")).to_be_visible()
   page.locator("#app-back").click()
@@ -590,7 +591,7 @@ def test_a_refused_approve_stays_on_its_request_on_the_phone(opened):
   page, stand, expect = opened(390, 844, setup=refuse_all)
   nk = screen(page)
   nk.locator(".row[data-name=env-pr-2799] .row-head").click()
-  nk.locator(".nk-item-head [data-action=approve]").click()
+  nk.locator(".nk-item-bar [data-action=approve]").click()
   # The Undo's five seconds pass, then the API refuses it.
   expect(nk.locator(".nk-item-head .nk-notice[role=alert]")).to_contain_text("env-pr-2799: the gate refused this decision", timeout=10000)
   expect(page.locator("dl.problem")).to_have_count(0)
@@ -626,7 +627,7 @@ def test_a_refused_request_matches_its_baseline(opened, size, scheme):
     name = f"approvals-refused-desktop-{size[0]}x{size[1]}-{scheme}"
   else:
     nk.locator(".row[data-name=env-pr-2799] .row-head").click()
-    nk.locator(".nk-item-head [data-action=approve]").click()
+    nk.locator(".nk-item-bar [data-action=approve]").click()
     expect(nk.locator(".nk-item-head .nk-notice[role=alert]")).to_be_visible(timeout=10000)
     page.locator("#app-back").click()
     expect(nk.locator(".row[data-name=env-pr-2799] .line.error")).to_be_visible()
@@ -647,11 +648,11 @@ def open_item(page, expect, name):
   head = screen(page).locator(f".row[data-name={name}] .row-head")
   if head.get_attribute("aria-current") != "true":
     head.click()
-  expect(screen(page).locator(".nk-item-head .item-more")).to_be_visible()
+  expect(screen(page).locator('.nk-item-bar [data-act="copy-link"]')).to_have_count(1)
 
 
 @pytest.mark.parametrize("size", [(1440, 900), (390, 844)])
-def test_the_row_s_menu_equals_the_item_s_and_copy_link_copies_the_request_s_link(opened, size):
+def test_the_row_s_menu_is_in_the_item_s_bar_and_copy_link_copies_the_request_s_link(opened, size):
   page, stand, expect = opened(*size)
   page.context.grant_permissions(["clipboard-read", "clipboard-write"])
   nk = screen(page)
@@ -665,12 +666,11 @@ def test_the_row_s_menu_equals_the_item_s_and_copy_link_copies_the_request_s_lin
   expect(nk.locator(".nk-menu")).to_have_count(0)
   expect(more).to_be_focused()
   open_item(page, expect, "env-pr-2799")
-  # Approve and Reject stay in sight beside the item's ⋮.
-  expect(nk.locator(".nk-item-head [data-action=approve]")).to_be_visible()
-  expect(nk.locator(".nk-item-head [data-action=reject]")).to_be_visible()
-  nk.locator(".nk-item-head .item-more").click()
-  assert menu_items(page) == from_row
-  nk.locator(".nk-menu .nk-menu-item", has_text="Copy link").click()
+  # Approve and Reject stay in sight in the item's command bar, which offers the same Copy link, there or in its More.
+  expect(nk.locator(".nk-item-bar [data-action=approve]")).to_be_visible()
+  expect(nk.locator(".nk-item-bar [data-action=reject]")).to_be_visible()
+  expect(nk.locator('.nk-item-bar [data-act="copy-link"]')).to_have_text(from_row)
+  nk.locator('.nk-item-bar [data-act="copy-link"]').click()
   expect(nk.locator(".nk-snack .nk-snack-text")).to_have_text("Link copied")
   assert page.evaluate("navigator.clipboard.readText()") == f"{stand.url}/#/authorization/approvals/env-pr-2799"
   assert page.evaluate(CUT) == []
@@ -758,3 +758,21 @@ def test_a_phone_s_history_period_opens_the_kit_s_menu(opened):
   nk.locator(".nk-menu .nk-menu-item", has_text="Last 30 days").click()
   expect(period).to_have_text("Last 30 days")
   assert page.evaluate(CUT) == []
+
+
+def test_a_and_r_decide_nothing_while_the_item_s_more_is_open(opened):
+  """#3800: the bar's More is a kit menu like a row's: a key meant for it never approves the request behind it."""
+  page, stand, expect = opened(1440, 900)
+  nk = screen(page)
+  expect(nk.locator(".nk-item-bar")).to_be_visible()
+  # An item too narrow for the bar, beside its list: Copy link is in More.
+  nk.locator(".nk-split").evaluate("(node) => { node.style.width = '750px'; }")
+  nk.locator(".nk-item-more").click()
+  expect(nk.locator(".nk-menu")).to_be_visible()
+  page.keyboard.press("r")
+  page.keyboard.press("a")
+  expect(nk.locator(".nk-menu")).to_be_visible()
+  expect(nk.locator(".sheet")).to_have_count(0)
+  page.keyboard.press("Escape")
+  expect(nk.locator(".nk-item-more")).to_be_focused()
+  assert stand.decisions == []

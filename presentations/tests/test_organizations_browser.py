@@ -26,13 +26,14 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 
 def shows_command(page, expect, item, text):
-  """A chosen item draws no terminal block: its CLI command is behind the compact button, last among the header's own
-  actions (#3535), and the sheet that opens holds it. item: the item's own section (#org-one, #projects-one)."""
+  """A chosen item draws no terminal block: its CLI command is behind the Command button, last among the command
+  bar's own controls (#3535, #3800), and the sheet that opens holds it. item: the item's own section (#org-one, #projects-one)."""
   expect(page.locator(f"{item} .nk-term")).to_have_count(0)
-  button = page.locator(f'{item} .nk-item-actions [data-act="cli"]')
+  button = page.locator(f'{item} .nk-item-bar [data-act="cli"]')
   expect(button).to_have_count(1)
   expect(page.locator(f"{item} .projects-actions > *").last).to_have_attribute("data-act", "cli")
-  button.click()
+  # On a narrow item the button is in the bar's More: pressed there or in the bar, it opens the same sheet.
+  button.evaluate("(node) => node.click()")
   expect(page.locator(".nk-cli .nk-term").last).to_contain_text(text)
   page.keyboard.press("Escape")
   expect(page.locator(".nk-cli .nk-term")).to_have_count(0)
@@ -343,7 +344,7 @@ def test_the_list_names_each_organization_the_person_s_role_and_its_counts_besid
     expect(page.locator("#org-facts dt")).to_have_text(["Projects", "Teams", "Environments"])
     expect(page.locator("#org-facts dd")).to_have_text(["5", "4", "5"])
     expect(page.locator("#org-one .projects-actions [data-role]")).to_have_count(1)
-    expect(page.locator('#org-one [data-role="open-org"]')).to_have_attribute("data-variant", "filled")
+    expect(page.locator('#org-one [data-role="open-org"]')).to_have_class("nk-button nk-bar-button")
     expect(page.locator("#org-main .projects-rule")).to_have_text("Open example to see its Projects, its Teams, its Environments and its Admin access, each in a tab.")
     shows_command(page, expect, "#org-one", "nereus organization get example")
     expect(page.locator("#org-main .nk-card")).to_have_count(0)
@@ -438,7 +439,7 @@ def test_a_project_and_a_team_open_on_their_screens_and_back_returns_to_the_tab_
   item_ready(page, "payments")
   expect(page.locator("#org-item-line")).to_have_text("Project of example")
   expect(page.locator("#org-facts dd")).to_have_text(["2", "2", "3"])
-  expect(page.locator('#org-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
+  expect(page.locator('#org-one [data-role="open"]')).to_have_class("nk-button nk-bar-button")
   shows_command(page, expect, "#org-one", "nereus project get example/payments")
   expect(page.locator("#org-main .nk-card")).to_have_count(0)
   assert "example.com" not in page.locator("#organizations").inner_text()

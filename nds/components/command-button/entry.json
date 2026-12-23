@@ -16,7 +16,7 @@
  "summary": "One function (actions.js's commandButton) shows the CLI command that does or shows the same as the screen: the terminal glyph alone (compact) in an item's header, the glyph and \"Show CLI command\" in a form. Either opens the command in a modal with a Copy button; a form's command follows its fields. A screen never draws the kit's terminal inline in its detail (the action-ratchet's inline-command, held at 0). Every command passes through actions.js's formatCommand (#3410): a command with no flag stays on one line, one with flags puts its words and first argument on the first line, then one flag and its value per line, four spaces in, each line but the last ending in \" \\\"; Copy copies exactly the text shown, so it pastes and runs in bash as is. A form that applies a YAML (#3409) has \"Show YAML\" beside it (codeButtons); both open the one modal, titled \"<name> as code\", on their own view, the YAML highlighted.",
  "usage": {
   "when": [
-   "An item's header, after its secondary actions and before the menu, compact.",
+   "An item's command bar (item-header,",
    "A form or a sheet whose write is a CLI command, labelled, its command read from the fields when pressed.",
    "A form or a sheet that applies a YAML: Show YAML, then Show CLI command (codeButtons)."
   ],
@@ -26,7 +26,7 @@
    "A write; the command only shows, the screen's own button sends."
   ],
   "states": [
-   "compact: the glyph alone, 36 x 36, its name in aria-label and in the tooltip, in an item's header.",
+   "compact: the glyph alone, 36 x 36, its name in aria-label and in the tooltip; in an item's command bar, the glyph and Command.",
    "labelled: the glyph and \"Show CLI command\", in a form.",
    "long: a command with flags, opened in the modal one flag and its value per line (#3410).",
    "with-yaml: Show YAML beside Show CLI command, in a form; the modal has two views, YAML and CLI (#3409)."
@@ -45,7 +45,7 @@
   "dont": [
    "Break a command's lines in the screen; the formatter does it, the same in every screen.",
    "Draw kit.terminal or an imported terminal in a screen's detail.",
-   "Put it after the menu or the close in a header (item-header's order)."
+   "Put it after the close in an item's bar (item-header's order)."
   ]
  },
  "used-by": [

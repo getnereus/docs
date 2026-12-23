@@ -275,10 +275,9 @@ def test_a_dated_day_off_changes_its_reason_and_its_delete_asks_first(usage_shel
   screen.locator("#off-reason").fill("Holiday")
   screen.locator("[data-action=off-save]").click()
   expect(screen.locator(".nk-pane-row[data-key='date:2026-12-25']")).to_have_attribute("aria-current", "true")
-  # #3226: freeing a day is the item's ⋮ Delete, through the kit's confirmation, which shows the CLI's command.
-  screen.locator(".nk-item-actions [data-action=off-more]").click()
-  assert menu_of(screen) == ["Edit", "Delete"]
-  screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
+  # #3226: freeing a day is the item's Delete, through the kit's confirmation, which shows the CLI's command.
+  expect(screen.locator(".nk-item-own button")).to_have_text(["Save", "Edit", "Delete"])
+  screen.locator(".nk-item-bar [data-act=delete]").click()
   dialog = screen.locator(".nk-dialog")
   expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete Fri 25 Dec?")
   dialog.locator('[data-act="cli"]').click()
@@ -288,8 +287,7 @@ def test_a_dated_day_off_changes_its_reason_and_its_delete_asks_first(usage_shel
   dialog.locator('[data-act="cancel"]').click()
   expect(dialog).to_have_count(0)
   assert len(page.stand.writes) == 1
-  screen.locator(".nk-item-actions [data-action=off-more]").click()
-  screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
+  screen.locator(".nk-item-bar [data-act=delete]").click()
   screen.locator('.nk-dialog [data-act="ok"]').click()
   expect(screen.locator(".nk-snack")).to_contain_text("Day off deleted")
   assert page.stand.writes == [
@@ -306,8 +304,7 @@ def test_a_day_of_every_week_changes_the_work_week_s_reason_and_is_freed_on_one_
   screen.locator("#off-reason").fill("Rest")
   screen.locator("[data-action=off-save]").click()
   expect(screen.locator("#off-reason")).to_have_value("Weekend")
-  screen.locator(".nk-item-actions [data-action=off-more]").click()
-  screen.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
+  screen.locator(".nk-item-bar [data-act=delete]").click()
   expect(screen.locator(".dialog [data-action=only]")).to_have_text("Only Sat 28 Nov")
   screen.locator(".dialog [data-action=only]").click()
   expect(screen.locator(".dialog")).to_have_count(0)
@@ -349,17 +346,16 @@ def test_the_week_card_has_no_menu_and_each_row_s_menu_is_the_item_s(usage_shell
   expect(screen.locator(".week-card")).to_be_visible()
   expect(screen.locator(".week-card .more")).to_have_count(0)
   page.locator("#reef-tabs [data-own=off]").click()
-  screen.locator(".nk-item-actions [data-action=off-more]").click()
-  item = menu_of(screen)
-  page.keyboard.press("Escape")
-  expect(screen.locator(".nk-menu")).to_have_count(0)
+  # The item's own are in its command bar (#3800), beside Save.
+  item = ["Edit", "Delete"]
+  expect(screen.locator(".nk-item-own button")).to_have_text(["Save", *item])
   expect(screen.locator("#rows [data-action=off-more]")).to_have_count(0)
   expect(screen.locator("#rows .nk-swipe")).to_have_count(4)
   screen.locator(".nk-swipe[data-key='weekly:sun'] .nk-pane-row").hover()
   expect(screen.locator(".nk-swipe[data-key='weekly:sun'] .nk-swipe-act")).to_have_text(["Edit", "Delete"])
   expect(screen.locator(".nk-swipe[data-key='weekly:sun'] .nk-swipe-act[data-id=delete]")).to_be_visible()
   row_menu(screen, "date:2026-12-25")
-  assert menu_of(screen) == item == ["Edit", "Delete"]
+  assert menu_of(screen) == item
   screen.locator(".nk-menu .nk-menu-item", has_text="Edit").click()
   expect(screen.locator(".nk-pane-row[data-key='date:2026-12-25']")).to_have_attribute("aria-current", "true")
   expect(screen.locator("#off-reason")).to_be_focused()
@@ -454,8 +450,7 @@ def test_edit_on_the_open_day_off_keeps_its_typed_reason(usage_shell):
   screen = page.locator("nereus-usage")
   page.locator("#reef-tabs [data-own=off]").click()
   screen.locator("#off-reason").fill("Rest")
-  screen.locator(".nk-item-actions [data-action=off-more]").click()
-  screen.locator(".nk-menu .nk-menu-item", has_text="Edit").click()
+  screen.locator(".nk-item-bar [data-act=edit]").click()
   expect(screen.locator("#off-reason")).to_have_value("Rest")
   expect(screen.locator("#off-reason")).to_be_focused()
 

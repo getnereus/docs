@@ -38,7 +38,7 @@ def decks(screen, **options):
   return stand, page, expect
 
 
-def test_a_deck_s_row_menu_equals_its_item_s_and_neither_screen_draws_a_fab_of_its_own(screen):
+def test_a_deck_s_row_menu_is_in_its_item_s_bar_and_neither_screen_draws_a_fab_of_its_own(screen):
   stand, page, expect = decks(screen)
   row = page.locator(f'{DECKS} .nk-pane-row-wrap:has([data-name="idp-direction"])')
   row.locator("[data-role=row-more]").click()
@@ -48,9 +48,8 @@ def test_a_deck_s_row_menu_equals_its_item_s_and_neither_screen_draws_a_fab_of_i
   expect(page.locator(f"{DECKS} .nk-menu")).to_have_count(0)
   row.locator(".nk-pane-row").click()
   expect(page.locator(f"{DECKS} .nk-item-head .nk-item-title")).to_contain_text("idp-direction")
-  page.locator(f"{DECKS} .nk-item-head [data-role=more]").click()
-  assert labels(page, DECKS) == from_row
-  page.keyboard.press("Escape")
+  # The item offers the same in its command bar (#3800), after Present; what does not fit is in its More.
+  expect(page.locator(f"{DECKS} .nk-item-own .nk-bar-word")).to_have_text(["Present", *from_row])
   assert page.locator(f"{DECKS} .nk-fab").count() == 0
   page.locator("#reef-tabs [role=tab]").nth(0).click()
   expect(page.locator(f"{SESSIONS} .nk-pane-row").first).to_be_visible()
@@ -92,9 +91,9 @@ def test_end_session_asks_then_deletes_the_session(screen):
   opened, expect = screen
   stand, page = opened()
   expect(page.locator(f"{SESSIONS} .nk-item-head .nk-item-title")).to_contain_text("platform-day")
-  page.locator(f"{SESSIONS} [data-role=session-more]").click()
-  assert labels(page, SESSIONS) == ["Questions", "End session"]
-  page.locator(f"{SESSIONS} .nk-menu .nk-menu-item", has_text="End session").click()
+  # Beside the list the Session's actions are in its command bar (#3800), Questions a button of its own.
+  expect(page.locator(f"{SESSIONS} .nk-item-own .nk-bar-word:visible")).to_have_text(["Share", "Questions", "End session"])
+  page.locator(f"{SESSIONS} .nk-item-bar [data-act=end-session]").click()
   dialog = page.locator(f"{SESSIONS} .nk-dialog")
   expect(dialog.locator(".nk-dialog-title")).to_have_text("End platform-day?")
   dialog.locator('[data-act="cli"]').click()
@@ -103,8 +102,7 @@ def test_end_session_asks_then_deletes_the_session(screen):
   expect(page.locator(".nk-cli")).to_have_count(0)
   dialog.locator(".cancel").click()
   assert ("DELETE", "/v1/presentations/sessions/platform-day") not in stand.calls
-  page.locator(f"{SESSIONS} [data-role=session-more]").click()
-  page.locator(f"{SESSIONS} .nk-menu .nk-menu-item", has_text="End session").click()
+  page.locator(f"{SESSIONS} .nk-item-bar [data-act=end-session]").click()
   page.locator(f"{SESSIONS} .nk-dialog [data-act=ok]").click()
   expect(page.locator(f"{SESSIONS} .nk-snack .nk-snack-text")).to_have_text("platform-day ended.")
   assert ("DELETE", "/v1/presentations/sessions/platform-day") in stand.calls

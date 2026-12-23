@@ -329,7 +329,7 @@ def test_decks_opens_with_nothing_chosen_and_a_deck_shows_its_sessions_with_pres
   expect(page.locator(f"{decks} .nk-table tbody tr")).to_have_count(2)
   expect(page.locator("#app-title")).to_have_text("storytelling")
   shot(page, "decks-chosen-1440")
-  page.locator(f"{decks} .nk-item-head [data-role=start]").click()
+  page.locator(f"{decks} .nk-item-bar [data-role=start]").click()
   page.wait_for_function("() => location.hash === '#/presentations/sessions/new/storytelling'")
   expect(page.locator("nereus-presentations-drive dialog.sheet[open]")).to_be_visible()
 
@@ -348,7 +348,7 @@ def test_staff_opens_its_first_session_with_ask_to_drive_in_the_head_and_no_main
   expect(page.locator(f"{staff} [data-role=open][aria-current=true]")).to_contain_text("platform-day")
   expect(page.locator(f"{staff} .nk-pane-summary")).to_contain_text("You follow 2 Sessions")
   expect(page.locator(f"{staff} .nk-facts dt")).to_have_text(["Deck", "Planned", "Slides", "Your part"])
-  expect(page.locator(f"{staff} .nk-item-head [data-role=ask]")).to_be_visible()
+  expect(page.locator(f"{staff} .nk-item-bar [data-role=ask]")).to_be_visible()
   expect(page.locator(f"{staff} .nk-item-body [data-role=pace]")).to_be_visible()
   expect(page.locator(f"{staff} .nk-side")).to_contain_text("As staff")
   expect(page.locator("#shell-fab")).to_be_hidden()

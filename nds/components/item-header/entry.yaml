@@ -3,26 +3,30 @@
 # "‹ All Projects", the list it returns to; beside a list the glyph and Close. Drawn as the mockup v2's itemHead;
 # approved by the owner (2026-12-20).
 # 0.2.0 (#3617): the Reefs' screens build their header with it too, from element.itemHeader; the look is the approved one.
+# 0.3.0 (#3800): the controls leave the title's line for a command bar under the header, asked for and drawn with the
+# owner (2026-12-22); approved by the owner (2026-12-22).
 name: item-header
 title: Item header
 kind: component
 maturity: Beta
-version: 0.2.0
+version: 0.3.0
 approved:
   by: owner
-  date: 2026-12-20
-mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
+  date: 2026-12-22
+mockup: docs/specs/portal-pattern/ship-reefs.html
 modules:
   - controllers/nereus-portal/static/item-header.js
   - controllers/nereus-portal/static/split.js
   - controllers/nereus-portal/static/kit.css
 summary: >-
-  One function (item-header.js's itemHeader) builds the chosen item's header of a Split: the tile, the title with its
-  state chip over a line, then the item's actions in one order, primary (filled), secondary (outlined, then an icon of
-  the item's own), the command button (compact), the menu (⋮); then, after a rule, whole width and close. The close says
-  where it goes: on one pane a link over the title that names the list it returns to ("‹ All Projects"), beside a list
-  the glyph and the word Close. Organizations, Projects and a Project's tabs, Teams and Settings build their header with
-  it, and so do the Reefs' screens, which get the module as element.itemHeader; split.js closes the item from either close.
+  One function (item-header.js's itemHeader) builds the chosen item's header of a Split and the command bar under it. The
+  header holds the tile, the title with its state chip over a line, and the facts; no control sits beside the title. The
+  bar is a strip of its own, always at the left, that stays at the pane's top while the header scrolls away. Its groups,
+  a thin rule between them: the list's fold; what depends on the item and on who looks (the main action, the others,
+  Delete last); what every item has (Show YAML, Command, Close). Each control is an icon and a word, 28 px high, 44 px for
+  a finger. What does not fit leaves whole for More, which shows only then. Organizations, Projects and a Project's tabs,
+  Teams and Settings build their header with it, and so do the Reefs' screens, which get the module as
+  element.itemHeader; split.js folds the list and closes the item.
 usage:
   when:
     - The chosen item of a Split, beside its list or alone on a phone.
@@ -30,19 +34,24 @@ usage:
     - A whole screen with no list (a workload, the profile); it has its own back in the shell's top bar.
     - A dialog or a sheet; they close with their own buttons.
   states:
-    - "one-pane: on a phone the close is the link \"‹ All …\" over the title; whole width and Close are gone."
-    - "beside-a-list: the close is the glyph and Close, after whole width, at the end of the actions, past a rule."
+    - "beside-a-list: every control fits, so there is no More; the fold is first and Close last."
+    - "does-not-fit: Delete leaves first, then Show YAML, then Command, then the item's actions from the left; the main action and Close never leave."
+    - "reader: who may only read sees the fold, Show YAML, Command and Close."
+    - "one-pane: on a phone there is no fold and no Close; the way back is the link \"‹ All …\" over the title."
   content:
-    - The tile, the name with its state chip, the line under them.
-    - The actions in one order, primary, secondary, the command button, the menu, then whole width and close.
-    - The close names the list it returns to on one pane, in the screen's words of both languages.
+    - The tile, the name with its state chip, the line under them, the facts.
+    - The bar, the fold, the item's own actions, Show YAML, Command, Close, each an icon and a word but the fold.
+    - The fold says Hide the list and Show the list; the close names the list it returns to on one pane.
   do:
-    - Build the header with itemHeader and draw its actions with act({ primary, secondary, command, menu }), so the order is the kit's.
+    - Put head and then bar in the item's pane, before the body, and hide both by hiding head.
+    - Draw the controls with act({ primary, secondary, others, yaml, command }), so the order and the form are the kit's.
+    - Give each action its icon in data-icon, and data-danger when it destroys (Delete, Purge with the broom, Revoke), so its word and icon take the error colour, in the bar and in More.
     - Write the close's words with say({ close, back }) on every draw, the list's name from the tab shown ("All Teams", "All Invitations").
-    - Put a pane button of the screen's own (Organizations' Hide details) at the start of the end, before whole width.
+    - Add a pane button of the screen's own (Organizations' Hide details) with pane(node); it goes before Close.
   dont:
-    - Draw a bare ✕ for the close, or an icon alone with only an aria-label.
-    - Put an action after the close, or the command button before a secondary.
+    - Put a control beside the title, or a filled button in the bar.
+    - Draw a ⋮ of the item's own; pass its entries as others.
+    - Draw Purge with the bin, which means Delete.
     - Draw a header of the screen's own beside one built with itemHeader.
 follows: [action-feedback]
 components: [state-chip, command-button]

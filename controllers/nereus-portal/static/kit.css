@@ -50,13 +50,13 @@
      .nk-pane-row-tile, .nk-pane-row-name, a .nk-item-state and .nk-pane-row-meta, one line), .nk-pane-none when nothing
      matches, and an optional .nk-pane-foot.
    - .nk-item-state (data-tone ok, warn, error or neutral): a state, a dot and a word.
-   - .nk-pane-item: the item's pane, with its own scroll. .nk-item-head stays while the rest scrolls: .nk-item-top (the
-     .nk-item-tile, .nk-item-titles of .nk-item-title and .nk-item-line, .nk-item-actions under the name when it would
-     keep less than 150 px, #3396: .nk-item-own, then .nk-item-end with .nk-item-widen [data-split-widen] and the
-     .nk-item-close [data-split-close], the glyph and Close, beside a list; on one pane .nk-item-back [data-split-close],
-     "‹ All …" over the title; the NDS item-header, item-header.js, #3514), then .nk-facts (a div per fact,
-     dt over dd, wrapping; an optional .nk-facts-end for a control of the whole item), then optional .nk-notice lines
-     (data-tone warn, neutral, error or warning, a caution with an icon).
+   - .nk-pane-item: the item's pane, with its own scroll. .nk-item-head: .nk-item-top (the .nk-item-tile, .nk-item-titles
+     of .nk-item-title and .nk-item-line), then its facts and notices. Under it .nk-item-bar, the command bar (#3800), stays while the
+     rest scrolls: .nk-item-widen [data-split-widen] (the list's fold), .nk-item-own, .nk-item-more and .nk-item-close
+     [data-split-close], each a .nk-bar-button, a .nk-item-rule between the groups; on one pane .nk-item-back [data-split-close],
+     "‹ All …" over the title (the NDS item-header, item-header.js, #3514). .nk-facts is a div per fact, dt over dd,
+     wrapping, with an optional .nk-facts-end for a control of the whole item; an optional .nk-notice line takes data-tone
+     warn, neutral, error or warning, a caution with an icon.
    - .nk-item-body: .nk-item-main and, from a frame of 1256 px, a 320 px .nk-side; inside, .nk-card (.nk-card-title),
      .nk-tiles of .nk-tile (.nk-tile-label, .nk-tile-value, an optional .nk-tile-note and .nk-meter of .nk-meter-fill),
      .nk-table (in a .nk-table-scroll, with .nk-table-link and .nk-table-note; in a card the box reaches the card's edges and
@@ -759,6 +759,11 @@ button.nk-row {
 .nk-menu-item:focus-visible {
   outline: none;
   background: var(--nk-container);
+}
+
+.nk-menu-item[aria-disabled="true"] {
+  opacity: .38;
+  cursor: default;
 }
 
 .nk-menu-item[aria-checked="true"] {
@@ -2721,67 +2726,152 @@ a.nk-card-row-head:hover {
   max-width: 100%;
 }
 
-/* The NDS's item header (#3514, nds/components/item-header, item-header.js): the item's own actions in one order
-   (primary, secondary, the command, the menu), then, separated by a rule, the end: a pane button, whole width and
-   close. On one pane the end is gone and the close is the link over the title that names the list it returns to. */
-/* The item's own actions are the actions' own flex items, so they, the command and the end wrap together: an
-   invitation's Resend, Copy link and Revoke fill a row, its command glyph, whole width and Close share the last (#3531). */
-.nk-item-own {
+/* The NDS's item header (#3514, #3800, nds/components/item-header, item-header.js): the command bar, a strip of its own
+   under the header, at every width. It stays at the pane's top while the header scrolls away; --nk-item-top is where
+   that top is, for what a phone may keep above it (#3776). item-header.js measures what fits: [data-away] left for More. */
+.nk-item-head:has(+ .nk-item-bar) {
+  position: static;
+}
+
+.nk-item-bar {
+  position: sticky;
+  top: var(--nk-item-top, 0px);
+  z-index: 2;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-surface);
+}
+
+.nk-item-head[hidden] + .nk-item-bar,
+.nk-item-bar[data-empty],
+.nk-item-bar [data-away],
+.nk-item-bar [hidden] {
+  display: none !important;
+}
+
+.nk-pane-item:has(> .nk-item-bar) {
+  scroll-padding-top: calc(var(--nk-item-top, 0px) + 56px);
+}
+
+.nk-item-own,
+.nk-item-end {
   display: contents;
 }
 
-.nk-item-end {
-  display: flex;
+.nk-item-rule {
   flex: none;
-  align-items: center;
-  gap: 4px;
-  padding-left: 8px;
-  border-left: 1px solid var(--nk-mono-line);
+  width: 1px;
+  height: 20px;
+  background: var(--nk-mono-line);
 }
 
-.nk-item-own:empty + .nk-item-end {
-  padding-left: 0;
-  border-left: 0;
-}
-
-/* At the start of a line the rule goes, never the end's width: the 9 px it leaves move to its right side, else the end,
-   narrower, would fit the line above, stop starting a line and take the rule back, a ResizeObserver loop. With no
-   action of the item's own (Settings) the end has no rule to give back. */
-.nk-item-own:not(:empty) + .nk-item-end[data-line-start] {
-  margin-right: 9px;
-  padding-left: 0;
-  border-left: 0;
-}
-
-:where(.nk-split[data-panes="one"]) .nk-item-end {
-  display: none;
-}
-
-/* Beside a list, the close says Close beside its glyph (the mockup's .ih-close). */
-.nk-item-close {
+/* One form for every control: an icon and a word, as low as the list's Sort. The area that answers a finger is 44 px. */
+.nk-item-bar .nk-bar-button {
+  position: relative;
   display: inline-flex;
   flex: none;
+  box-sizing: border-box;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 12px 0 8px;
-  border: 0;
-  border-radius: 18px;
+  width: auto;
+  height: 28px;
+  min-width: 28px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 9px 0 7px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: var(--nk-small);
   background: none;
-  color: var(--nk-mono-muted);
-  font: 500 13px/18px system-ui, sans-serif;
+  box-shadow: none;
+  color: var(--nk-on-surface-variant);
+  font: 400 13px/18px system-ui, sans-serif;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.nk-item-close:hover {
-  background: var(--nk-mono-high);
-  color: var(--nk-mono-text);
+.nk-item-bar .nk-bar-button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
-.nk-item-close svg {
-  width: 20px;
-  height: 20px;
+.nk-item-bar .nk-bar-button svg:not(.nk-cli-glyph) {
   fill: currentColor;
+}
+
+.nk-item-bar .nk-bar-button:hover:not(:disabled),
+.nk-item-bar .nk-item-more[aria-expanded="true"] {
+  background: var(--nk-container);
+  color: var(--nk-on-surface);
+}
+
+.nk-item-bar .nk-bar-button[data-danger],
+.nk-item-bar .nk-bar-button[data-danger]:hover:not(:disabled) {
+  color: var(--nk-error);
+}
+
+.nk-item-bar .nk-bar-button[aria-busy="true"] {
+  opacity: .6;
+}
+
+.nk-item-bar .nk-bar-button:disabled:not([aria-busy="true"]) {
+  opacity: .38;
+  cursor: default;
+}
+
+.nk-item-bar .nk-bar-button::before,
+.nk-item-bar .nk-item-widen::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.nk-item-bar .nk-bar-button:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+/* The list's fold, first in the bar: the menu's glyph with no box, for the same act on the panel at its left. */
+.nk-item-bar .nk-item-widen.nk-panel-button {
+  position: relative;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 0 0 -4px;
+  padding: 0;
+  border-radius: var(--nk-small);
+  background: none;
+  color: var(--nk-on-surface-variant);
+}
+
+/* Its area for a finger grows to the left alone, over the bar's padding: at the right it would count as cut content. */
+.nk-item-bar .nk-item-widen::before {
+  right: 0;
+  left: auto;
+  width: 36px;
+  transform: translateY(-50%);
+}
+
+.nk-item-bar .nk-item-widen.nk-panel-button:hover {
+  background: var(--nk-container-high);
+}
+
+/* On one pane there is no list to fold and no Close: the way back is the link over the title. */
+.nk-split[data-panes="one"] .nk-item-bar > :is(.nk-item-widen, .nk-item-widen + .nk-item-rule),
+.nk-split[data-panes="one"] .nk-item-bar .nk-item-close {
+  display: none;
 }
 
 /* On one pane, the close is a link over the title that names the list it returns to (the mockup's .ih-back). */
@@ -3148,6 +3238,10 @@ a.nk-card-row-head:hover {
   padding: 14px 16px 0;
 }
 
+:where(.nk-split[data-width]:not([data-width~="600"])) .nk-item-bar {
+  padding: 8px 16px;
+}
+
 :where(.nk-split[data-width]:not([data-width~="600"])) .nk-notice {
   margin: 0 -16px;
   padding: 8px 16px;
@@ -3158,7 +3252,6 @@ a.nk-card-row-head:hover {
 }
 
 .nk-icon-action:focus-visible,
-.nk-item-close:focus-visible,
 .nk-item-back:focus-visible,
 .nk-pane-row:focus-visible,
 .nk-table-link:focus-visible,
@@ -3186,7 +3279,7 @@ a.nk-card-row-head:hover {
   transition: none !important;
 }
 
-[data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-state-chip, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+[data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-state-chip, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-bar-button, .nk-skeleton) {
   border-color: transparent !important;
   border-radius: 6px;
   background-color: transparent !important;
@@ -3252,7 +3345,7 @@ a.nk-card-row-head:hover {
    after the one before), a line draws itself; a pane settles when a row is chosen; rows, chips and tabs change colour
    smoothly. With reduced motion none of it is declared, and the placeholder is flat. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-pane-row-tile, .nk-item-tile, .nk-icon-action, .nk-item-state, .nk-state-chip, .nk-item-title, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+  :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-pane-row-tile, .nk-item-tile, .nk-icon-action, .nk-item-state, .nk-state-chip, .nk-item-title, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-bar-button, .nk-skeleton) {
     transition: color 0.3s ease;
   }
 
@@ -3318,7 +3411,7 @@ a.nk-card-row-head:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-state-chip, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-skeleton) {
+  [data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-state-chip, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-bar-button, .nk-skeleton) {
     background-color: var(--nk-mono-high) !important;
     background-image: none !important;
   }

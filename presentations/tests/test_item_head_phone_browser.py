@@ -1,13 +1,11 @@
 """A chosen item's head on a phone (#3396, a regression of #3259 and #3293) in the real portal (index.html, app.js, the
-screens, kit.css, app.css) on the Organizations' stand-in API (test_organizations_browser.py): the head's actions (Open,
-Make active, Resend, Revoke, the command and the close button) go to a line of their own under the name when they do not
-fit beside it, so the name keeps the width of its longest word, no action covers a chip, the name or its line, and none
-leaves the window. Chosen on the Organizations (one chosen, an opened one's Project and team), an opened Project's
+screens, kit.css, app.css) on the Organizations' stand-in API (test_organizations_browser.py): the controls (Open,
+Make active, Resend, Revoke, the command and the close) are a command bar of their own under the header (#3800), so the
+name keeps the width of its longest word, no control covers a chip, the name or its line, and none leaves the window. Chosen on the Organizations (one chosen, an opened one's Project and team), an opened Project's
 sub-project, the Teams (the admin team with its chip) and an opened team's Invitations, at 390 x 844 and on the desktop.
-The header is the kit's item-header (#3514, nds/components/item-header): on every screen that draws one
-(Organizations, Projects and a Project's tabs, Teams, Settings) its actions come in one order (primary, secondary, the
-command, the menu, then whole width and close), and its close says where it goes: on a phone a link over the title that
-names the list it returns to ("‹ All Projects"), beside a list the glyph and the word Close.
+The header is the kit's item-header (#3514, nds/components/item-header): on every screen that draws one (Organizations,
+Projects and a Project's tabs, Teams, Settings) its bar's controls come in one order, and its close says where it goes: on
+a phone a link over the title that names the list it returns to ("‹ All Projects"), beside a list the glyph and Close.
 Skips when there is no browser."""
 import copy
 import pathlib
@@ -90,7 +88,7 @@ HEAD_FAULTS = """(id) => {
   const text = [name, ...head.querySelectorAll(".nk-item-title > span:not(:first-child) > *"), head.querySelector(".nk-item-line")]
     .filter((el) => el && shown(el));
   const across = document.documentElement.clientWidth;
-  for (const action of head.querySelectorAll(".nk-item-actions button, .nk-item-actions a")) {
+  for (const action of head.nextElementSibling.querySelectorAll("button")) {
     if (!shown(action)) {
       continue;
     }
@@ -149,114 +147,6 @@ def test_a_chosen_member_s_detail_ends_with_room_for_the_fab_on_a_phone(still_pa
   pytest.fail(f"the pane's last element ends at {last.bounding_box()}, under the FAB at {fab.bounding_box()}")
 
 
-NARROW_TWO = (860, 900)
-
-
-def test_a_chosen_invitation_s_command_glyph_ends_its_last_row_on_a_phone(still_page):
-  """#3531, with the close of #3514 over the title on a phone: Resend, Copy link and Revoke fill a row, the command
-  glyph ends the last one, so the head has at most two rows of actions and its close is the link over the title."""
-  opened, expect = still_page
-  route = CHOSEN["opened-team-invitation"][0]
-  page = opened(stand(), PHONE, "light", NOW, route)
-  page.locator("#teams-split:not([data-loading])").wait_for()
-  expect(page.locator("#teams-name")).to_have_text("eli@example.com")
-  expect(page.locator('#teams-head [data-act="cli"]')).to_be_visible()
-  expect(page.locator("#teams-back")).to_be_visible()
-  teams.until(page, """(() => {
-    const top = (el) => el.getBoundingClientRect().top;
-    const shown = [...document.querySelectorAll("#teams-head .nk-item-actions button")].filter((el) => el.getBoundingClientRect().height > 0);
-    const cli = document.querySelector('#teams-head [data-act="cli"]');
-    const tops = new Set(shown.map((el) => Math.round(top(el))));
-    return shown[shown.length - 1] === cli && Math.round(top(cli)) === Math.max(...tops) && tops.size <= 2;
-  })()""")
-
-
-def test_a_chosen_invitation_s_command_glyph_shares_the_close_s_row_in_two_narrow_panes(still_page):
-  """#3531 beside a list too narrow for one row (860 px): Resend, Copy link and Revoke fill a row, the command glyph,
-  whole width and Close share the last one, so the head has at most two rows of actions."""
-  opened, expect = still_page
-  route = CHOSEN["opened-team-invitation"][0]
-  page = opened(stand(), NARROW_TWO, "light", NOW, route)
-  page.locator("#teams-split:not([data-loading])").wait_for()
-  expect(page.locator("#teams-split")).to_have_attribute("data-panes", "two")
-  expect(page.locator("#teams-name")).to_have_text("eli@example.com")
-  expect(page.locator("#teams-close")).to_be_visible()
-  teams.until(page, """(() => {
-    const top = (el) => Math.round(el.getBoundingClientRect().top);
-    const shown = [...document.querySelectorAll("#teams-head .nk-item-actions button")].filter((el) => el.getBoundingClientRect().height > 0);
-    const cli = document.querySelector('#teams-head [data-act="cli"]');
-    const close = document.querySelector("#teams-close");
-    return Math.abs(top(cli) - top(close)) <= 4 && new Set(shown.map(top)).size <= 2;
-  })()""")
-
-
-@pytest.mark.parametrize("chosen", ["opened-team-invitation", "opened-organization-project"])
-@pytest.mark.parametrize("width", [860, 940])
-def test_the_rule_before_whole_width_never_hangs_at_the_start_of_a_line(still_page, chosen, width):
-  """#3514: the rule that separates whole width and close shows only after another action on its line (the mockup drops
-  it when the header stacks, .ih.stack .ih-std)."""
-  opened, expect = still_page
-  route, prefix, shown = CHOSEN[chosen]
-  page = opened(stand(), (width, 900), "light", NOW, route)
-  page.locator(f"#{prefix}-split:not([data-loading])").wait_for()
-  expect(page.locator(f"#{prefix}-name")).to_have_text(shown)
-  expect(page.locator(f"#{prefix}-close")).to_be_visible()
-  teams.until(page, f"""(() => {{
-    const end = document.querySelector("#{prefix}-head .nk-item-end");
-    const box = end.getBoundingClientRect();
-    const before = [...document.querySelectorAll("#{prefix}-head .nk-item-actions button")]
-      .filter((el) => !end.contains(el) && el.getBoundingClientRect().height > 0)
-      .some((el) => Math.abs(el.getBoundingClientRect().top - box.top) < box.height && el.getBoundingClientRect().right <= box.left);
-    return before || getComputedStyle(end).borderLeftWidth === "0px";
-  }})()""")
-
-
-# Watches the end group of a head: each flip of data-line-start, and each error the page reports (a ResizeObserver loop
-# says "ResizeObserver loop completed with undelivered notifications").
-WATCH_RULE = """(id) => {
-  const end = document.querySelector("#" + id + " .nk-item-end");
-  window.__flips = 0;
-  window.__errors = [];
-  new MutationObserver((changes) => { window.__flips += changes.length; }).observe(end, { attributes: true, attributeFilter: ["data-line-start"] });
-  window.addEventListener("error", (event) => window.__errors.push(String(event.message)));
-}"""
-# What the rule does after a resize settled: its flips since the last read, the page's errors, and whether the attribute
-# says what the layout shows (the end at the start of its line).
-READ_RULE = """(id) => {
-  const head = document.querySelector("#" + id);
-  const end = head.querySelector(".nk-item-end");
-  const flips = window.__flips;
-  window.__flips = 0;
-  const starts = end.getBoundingClientRect().left - head.querySelector(".nk-item-actions").getBoundingClientRect().left < 1;
-  return { flips, errors: window.__errors.splice(0), said: end.hasAttribute("data-line-start"), starts };
-}"""
-
-
-@pytest.mark.parametrize("chosen,band", [("opened-team-invitation", range(985, 1006)), ("opened-organization-project", range(942, 963))])
-def test_the_rule_settles_at_every_width_where_the_end_wraps(still_page, chosen, band):
-  """#3514: the rule before whole width never changes the end's width, so dropping it never moves the end back up: across
-  the widths where the end wraps, 1 px at a time, the attribute settles (no flip once drawn) and no ResizeObserver loop."""
-  opened, expect = still_page
-  route, prefix, shown = CHOSEN[chosen]
-  errors = []
-  page = opened(stand(), (band.stop, 900), "light", NOW, route)
-  page.on("console", lambda message: errors.append(message.text) if "ResizeObserver" in message.text else None)
-  page.locator(f"#{prefix}-split:not([data-loading])").wait_for()
-  expect(page.locator(f"#{prefix}-name")).to_have_text(shown)
-  expect(page.locator(f"#{prefix}-close")).to_be_visible()
-  page.evaluate(WATCH_RULE, f"{prefix}-head")
-  unsettled = []
-  for width in reversed(band):
-    page.set_viewport_size({"width": width, "height": 900})
-    page.wait_for_timeout(150)
-    page.evaluate(READ_RULE, f"{prefix}-head")  # the flips of the resize itself
-    page.wait_for_timeout(150)
-    found = page.evaluate(READ_RULE, f"{prefix}-head")
-    if found["flips"] or found["errors"] or found["said"] != found["starts"]:
-      unsettled.append((width, found))
-  assert unsettled == [] and errors == [], f"{chosen}: {unsettled[:5]} {errors[:3]}"
-
-
 # Each chosen item of a screen that builds its header from the kit's item-header (#3514): its route, the screen's
 # prefix (#<prefix>-split, -head, -name, -back and -close), the name it shows (None: not asserted) and the list its
 # phone's close returns to, in English.
@@ -271,8 +161,8 @@ HEADERS = {
   "setting": ("#/settings/general/theme", "set", None, "All Settings"),
 }
 
-# The kinds of the head's shown actions, in their order on screen: primary (filled), secondary (outlined or an icon of
-# the item's own), command (the CLI glyph), menu (the kit's ⋮), then the separated end: pane, widen and close.
+# The kinds of the command bar's shown controls (#3800), in their order on screen: the list's fold, the item's own actions,
+# the destructive ones, the command, More, a pane button (Organizations' Hide details), the close.
 ACTION_KINDS = """(id) => {
   const find = (root) => {
     const hit = root.querySelector("#" + id);
@@ -295,15 +185,11 @@ ACTION_KINDS = """(id) => {
     const box = el.getBoundingClientRect();
     return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== "hidden";
   };
-  const kind = (el) => el.closest(".nk-item-end")
-    ? (el.matches("[data-split-close]") ? "close" : el.matches("[data-split-widen]") ? "widen" : "pane")
-    : el.dataset.act === "cli" ? "command"
-    : el.getAttribute("aria-haspopup") === "menu" ? "menu"
-    : el.dataset.variant === "filled" ? "primary"
-    : "secondary";
-  return [...head.querySelectorAll(".nk-item-actions button")].filter(shown).map(kind);
+  const kind = (el) => el.matches("[data-split-widen]") ? "fold" : el.matches("[data-split-close]") ? "close" : el.matches(".nk-item-more") ? "more"
+    : el.closest(".nk-item-end") ? "pane" : el.dataset.act === "cli" ? "command" : el.hasAttribute("data-danger") ? "danger" : "action";
+  return [...head.nextElementSibling.querySelectorAll("button")].filter(shown).map(kind);
 }"""
-RANK = {"primary": 0, "secondary": 1, "command": 2, "menu": 3, "pane": 4, "widen": 5, "close": 6}
+RANK = {"fold": 0, "action": 1, "danger": 2, "command": 3, "more": 4, "pane": 5, "close": 6}
 
 
 def open_header(still_page, chosen, size):
@@ -321,14 +207,14 @@ def open_header(still_page, chosen, size):
 @pytest.mark.parametrize("size", [PHONE, DESK])
 @pytest.mark.parametrize("chosen", list(HEADERS))
 def test_a_chosen_item_s_actions_come_in_the_one_order_of_the_item_header(still_page, size, chosen):
-  """#3514: primary, secondary, the command, the menu, then (beside a list) whole width and close, the close last."""
+  """#3800: the fold (beside a list), the item's actions, the destructive ones, the command, More, the close (beside a list)."""
   page, _, prefix = open_header(still_page, chosen, size)
-  wanted = ["widen", "close"] if size == DESK else []
+  wanted = ["fold", "close"] if size == DESK else []
   check = f"""(id) => {{
     const kinds = ({ACTION_KINDS})(id);
     const rank = {RANK};
     return Boolean(kinds) && kinds.every((each, at) => !at || rank[kinds[at - 1]] <= rank[each])
-      && JSON.stringify(kinds.filter((each) => each === "widen" || each === "close")) === JSON.stringify({wanted});
+      && JSON.stringify(kinds.filter((each) => each === "fold" || each === "close")) === JSON.stringify({wanted});
   }}"""
   try:
     page.wait_for_function(check, arg=f"{prefix}-head", timeout=5000)
@@ -360,7 +246,7 @@ def test_on_a_phone_the_close_is_a_link_over_the_title_that_names_the_list_it_re
 
 @pytest.mark.parametrize("chosen", list(HEADERS))
 def test_beside_a_list_the_close_is_the_glyph_and_the_word_close(still_page, chosen):
-  """#3514: on a desktop the close says Close beside its glyph, last of the head's actions; a click chooses nothing."""
+  """#3514: on a desktop the close says Close beside its glyph, last of the bar's controls; a click chooses nothing."""
   page, expect, prefix = open_header(still_page, chosen, DESK)
   close = page.locator(f"#{prefix}-close")
   expect(close).to_be_visible()
@@ -415,8 +301,8 @@ def nds_url():
 
 
 def test_the_nds_pages_draw_the_header_on_one_pane_and_beside_a_list_and_both_command_buttons(nds_url):
-  """#3514: the item-header entry's page draws the link "‹ All Environments" on one pane and Close beside a list, the
-  actions in the one order; the command-button entry's page draws the compact glyph and the labelled button."""
+  """#3514: the item-header entry's page draws the link "‹ All Registries" on one pane and Close beside a list, whose
+  controls are test_item_bar_browser.py's; the command-button entry's page draws the compact glyph and the labelled button."""
   pytest.importorskip("playwright")
   from playwright import sync_api
   expect = sync_api.expect
@@ -427,15 +313,11 @@ def test_the_nds_pages_draw_the_header_on_one_pane_and_beside_a_list_and_both_co
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{nds_url}/item-header/index.html?theme=light")
     phone = page.locator('[data-nds-state="one-pane"]')
-    expect(phone.locator(".nk-item-back")).to_have_text("‹ All Environments")
+    expect(phone.locator(".nk-item-back")).to_have_text("‹ All Registries")
     expect(phone.locator(".nk-item-close")).to_be_hidden()
     desk = page.locator('[data-nds-state="beside-a-list"]')
     expect(desk.locator(".nk-item-back")).to_be_hidden()
     expect(desk.locator(".nk-item-close")).to_have_text("Close")
-    expect(desk.locator(".nk-item-actions button:visible")).to_have_count(5)
-    expect(desk.locator(".nk-item-actions button:visible").last).to_have_text("Close")
-    expect(desk.locator(".nk-item-own > *")).to_have_count(3)
-    expect(desk.locator(".nk-item-own > *").nth(2)).to_have_attribute("data-act", "cli")
     page.goto(f"{nds_url}/command-button/index.html?theme=light")
     expect(page.locator('[data-nds-state="compact"]')).to_have_attribute("aria-label", "Show CLI command")
     expect(page.locator('[data-nds-state="labelled"]')).to_have_text("Show CLI command")

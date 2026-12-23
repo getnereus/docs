@@ -5081,12 +5081,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 /* ---- The Organizations screen (#3259): the tabs Projects, Teams and Admin access, the Projects tree and a Project's
    detail. Kept in one block, after the screen's first rules, so it moves as one piece. */
 
-/* An item's actions (Open, Make active, New environment, then the pane's) take a line of their own when the item is too
-   narrow for them beside its name (#3327), 8 px under it. */
-#org-split .nk-item-top {
-  row-gap: 8px;
-}
-
 /* The list's width beside the detail, from its edge (organizations.js writes --org-list); the edge draws the line. */
 #org-split[data-panes="two"] > .nk-pane-list {
   width: var(--org-list, 340px);

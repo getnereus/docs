@@ -77,8 +77,7 @@ def test_a_delete_asks_for_the_name_and_a_zone_in_use_is_refused_with_what_uses_
   expect(ready.locator(".nk-item-title")).to_contain_text("example.com")
   ready.locator('[data-own="zones"]').click()
   expect(ready.locator('.nk-pane-row[data-id="example.com"]')).to_have_attribute("aria-current", "true")
-  ready.get_by_role("button", name="More actions").first.click()
-  page.get_by_role("menuitem", name="Delete").click()
+  ready.locator('.nk-item-bar [data-act="delete"]').evaluate("(node) => node.click()")
   ok = page.locator('dialog [data-act="ok"]')
   expect(ok).to_be_disabled()
   page.locator('dialog [data-act="name"]').fill("example.com")
@@ -92,8 +91,7 @@ def test_a_delete_asks_for_the_name_and_a_zone_in_use_is_refused_with_what_uses_
 
 def delete(page, ready, name):
   ready.locator(f'.nk-pane-row[data-id="{name}"]').click()
-  ready.get_by_role("button", name="More actions").click()
-  page.get_by_role("menuitem", name="Delete").click()
+  ready.locator('.nk-item-bar [data-act="delete"]').evaluate("(node) => node.click()")
   page.locator('dialog [data-act="name"]').fill(name)
   page.locator('dialog [data-act="ok"]').click()
 
@@ -117,14 +115,14 @@ def test_a_refusal_that_comes_after_the_person_left_the_tab_keeps_the_zone_and_i
   expect(ready.locator('[data-own="zones"] .tab-count')).to_have_text("2")
 
 
-def test_whole_width_ends_with_escape_and_an_edit_is_drawn(opened):
+def test_the_list_folded_away_comes_back_with_escape_and_an_edit_is_drawn(opened):
   page, expect = opened(DESKTOP)
   ready = stage(page, "ready")
   ready.locator("[data-split-widen]").click()
   expect(ready.locator(".nk-pane-list")).to_be_hidden()
   page.keyboard.press("Escape")
   expect(ready.locator(".nk-pane-list")).to_be_visible()
-  expect(ready.locator("[data-split-widen]")).to_have_attribute("aria-pressed", "false")
+  expect(ready.locator("[data-split-widen]")).to_have_attribute("aria-expanded", "true")
   ready.locator(".nk-item-own").get_by_role("button", name="Edit", exact=True).click()
   dialog = page.locator("dialog[open]")
   dialog.locator('input[name="zone"]').fill("example.org")
@@ -153,8 +151,7 @@ def test_a_reader_is_shown_nothing_that_writes(opened):
   expect(reader.locator(".nk-item-title")).to_contain_text("example.org")
   expect(reader.locator(".nk-fab")).to_be_hidden()
   expect(reader.locator(".nk-swipe")).to_have_count(0)
-  reader.get_by_role("button", name="More actions").click()
-  expect(page.get_by_role("menuitem")).to_have_text(["Show YAML"])
+  expect(reader.locator(".nk-item-bar .nk-bar-button:visible")).to_have_text(["Show YAML", "Command", "Close"])
 
 
 def test_the_nereid_is_named_and_filters_only_when_there_is_a_choice(opened):

@@ -159,7 +159,10 @@ def test_a_wide_screen_hosts_the_deck_engine_in_the_detail(tmp_path):
           panes = page.evaluate(PANES)
           frame = page.evaluate("() => document.querySelector('nereus-presentations-drive').shadowRoot.querySelector('iframe').getBoundingClientRect().toJSON()")
           assert panes["detail"]["left"] <= frame["left"] and frame["right"] <= panes["detail"]["right"], (panes, frame)
-          assert frame["bottom"] <= height and frame["height"] > (height - 64) * 0.6, frame
+          # The item's command bar is a strip of its own (#3800): the slide has most of what is left under the app bar and it.
+          bar = page.locator("nereus-presentations-drive .nk-item-bar").bounding_box()["height"]
+          assert 40 <= bar <= 48, bar
+          assert frame["bottom"] <= height and frame["height"] > (height - 64 - bar) * 0.6, frame
           measured(page, width)
           if lang == "en" and shots():
             for scheme in ("dark", "light"):

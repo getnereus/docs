@@ -125,7 +125,8 @@ Reef screens on it: Approvals (#2948) and the presentations Reef's Sessions, Dec
   </section>
   <section class="nk-pane-item">
     <div class="nk-nothing" hidden>nothing chosen</div>
-    <header class="nk-item-head">name, state, actions, facts, notices</header>
+    <header class="nk-item-head">name, state, facts, notices</header>
+    <div class="nk-item-bar">the command bar</div>
     <div class="nk-item-body">main column and side column</div>
   </section>
 </div>
@@ -152,8 +153,8 @@ Another element with widths of its own, such as Usage's board, gets them from `m
 | State chip | An item's own state (an Environment, an invitation, a served Project's right), in its row and in its header: `stateChip(document, state, word)` of `static/state.js` draws `.nk-state-chip[data-tone]` (`ok`, `warning`, `error`, `quiet`, and `info` and `over` in `--nereus-info` and `--nereus-over`, a day under and over its limit on Usage, #3622), filled, never outlined; its tone comes from the state (#3515, `nds/components/state-chip`). Its word reaches 4.5:1 on its tint in both themes (the light theme's `--nereus-success-text` and `--nereus-warning-text` a shade darker than the dot), and a dimmed row (`data-dim`) fades its other pieces, never the chip. `make action-ratchet` counts a state written as plain text beside a name (`own-state`) |
 | State | `.nk-item-state[data-tone]` (`ok`, `warn`, `error`, `neutral`): a dot and a word, for a value of a setting or a Nereid's state |
 | Item's pane | `.nk-pane-item`, with its own scroll |
-| Item's header | `.nk-item-head`, which stays while the body scrolls: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`, `.nk-item-actions`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`, `warning`: a caution with an icon, #3526) |
-| Item's actions | The NDS's item header (#3514, `nds/components/item-header`): a portal screen builds the whole header with `itemHeader(document, { icon, ids, tags, own })` of `static/item-header.js` and draws its actions with its `act({ primary, secondary, command, menu })`, in that order, and the close's words with `say({ close, back })`. `.nk-item-actions` holds `.nk-item-own` (the item's own actions; the command is `actions.js`'s `commandButton`, compact, `nds/components/command-button`) then, past a rule, `.nk-item-end`: a screen's pane button, `.nk-item-widen` with `data-split-widen` and `.nk-item-close` with `data-split-close`, the glyph and the word Close, beside a list only. On one pane the close is `.nk-item-back` with `data-split-close`, over the title, the list it returns to ("‹ All Projects"). The actions sit beside the name while `.nk-item-titles` keeps 150 px, else they take a line of their own under it (#3396): on a phone the name never squeezes. A Reef's screen builds the same header from `element.itemHeader` (below) |
+| Item's header | `.nk-item-head`, which scrolls away with the body: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`, `warning`: a caution with an icon, #3526) |
+| Item's command bar | The NDS's item header (#3514, #3800, `nds/components/item-header`): a portal screen builds the header and its bar with `itemHeader(document, { icon, ids, tags, own })` of `static/item-header.js`, puts `head` and then `bar` in the item's pane, and draws the controls with its `act({ primary, secondary, others, yaml, command })` and the close's words with `say({ close, back })`. `.nk-item-bar` stays at the pane's top while the header scrolls away: the list's fold (`.nk-item-widen` with `data-split-widen`), then `.nk-item-own` (the item's own actions, the main one first and Delete last, a `.nk-item-rule`, Show YAML and Command), then More and `.nk-item-close` with `data-split-close`. Each is a `.nk-bar-button`, an icon (`data-icon`) and a word, `data-danger` in the error colour. What does not fit gets `data-away` and is listed in More, which shows only then. `others` are entries `{ id, label, icon, danger, run(from) }`, what a ⋮ would hold; `pane(node)` adds a pane button before Close. On one pane the fold and Close are gone and the close is `.nk-item-back` with `data-split-close`, over the title, the list it returns to ("‹ All Projects"). A Reef's screen builds the same from `element.itemHeader` (below) |
 | Item's body | `.nk-item-body`: `.nk-item-main` and `.nk-side` |
 | Card | `.nk-card` with a `.nk-card-title` |
 | Tiles | `.nk-tiles > .nk-tile`: `.nk-tile-label`, `.nk-tile-value`, an optional `.nk-tile-note` and `.nk-meter > .nk-meter-fill` (`data-level` `warning` or `error`) |
@@ -167,7 +168,7 @@ Another element with widths of its own, such as Usage's board, gets them from `m
 
 ```js
 const frame = splitFrame(element, {
-  words: () => ({ widen: "Use the whole width", narrow: "Show the list again" }),
+  words: () => ({ widen: "Hide the list", narrow: "Show the list" }),
   onClose: () => { /* nothing chosen: the route becomes the list's */ },
   onLayout: () => { /* one pane became two, or two one: draw again */ },
 });
@@ -176,8 +177,8 @@ frame.two();
 ```
 
 - **Side by side**, a list opens with its first item chosen. A click on the chosen row, or on the close button, leaves nothing chosen, and the item's pane says so (`.nk-nothing`).
-- **The item at the whole width:** the header's `data-split-widen` button folds the list away. The same button, or Escape, brings the list back with the item still chosen; the close button brings it back with nothing chosen. It is not kept between visits.
-- **One pane** (under 748 px): the whole-width button is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.
+- **The item at the whole width:** the command bar's fold (`data-split-widen`, "Hide the list") folds the list away. The same button, or Escape, brings the list back with the item still chosen; the close button brings it back with nothing chosen. It is not kept between visits.
+- **One pane** (under 748 px): the fold is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.
 
 The portal's own screens import `split.js`. A Reef's screen receives its URL as `element.split`, set beside `element.kit`, and imports it:
 
@@ -193,8 +194,9 @@ The chosen item's header is the NDS item header (#3617, `nds/components/item-hea
 const { itemHeader } = await import(this.itemHeader);
 const header = itemHeader(document, { tags: "nk-item-state" });
 itemPane.insertBefore(header.head, itemBody);
+itemPane.insertBefore(header.bar, itemBody);
 header.name.textContent = item.name;
-header.act({ primary: [approve], secondary: [reject], menu: more });
+header.act({ item: item.id, primary: [approve], secondary: [reject], others: [{ id: "copy-link", label: "Copy link", icon: "link", run: copyLink }] });
 header.say({ close: "Close", back: "All Requests" });
 ```
 

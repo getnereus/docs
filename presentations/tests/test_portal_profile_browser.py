@@ -123,6 +123,27 @@ def test_another_device_takes_a_test_and_is_removed_after_a_second_tap(portal_pa
   expect(devices.locator('.nk-item-own [data-action="remove"]')).to_be_visible()
 
 
+def test_a_device_is_removed_from_more_too_when_the_bar_has_no_room(portal_page, monkeypatch):
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch)
+  devices = screen(page)
+  devices.locator('[data-pick="s-3f9a1c"]').click()
+  expect(devices.locator("#name")).to_have_text("Chrome on Android")
+  devices.locator(".nk-item-bar").evaluate("(bar) => { bar.style.maxWidth = '210px'; }")
+  remove = devices.locator('.nk-item-own [data-action="remove"]')
+  expect(remove).to_have_attribute("data-away", "")
+  more, picked = devices.locator(".nk-item-more"), devices.locator('.nk-menu-item[data-id="remove"]')
+  more.click()
+  expect(picked).to_have_text("Remove")
+  picked.click()
+  expect(remove).to_have_text("Remove it")
+  more.click()
+  expect(picked).to_have_text("Remove it")
+  picked.click()
+  expect(devices.locator('[data-pick="s-3f9a1c"]')).to_have_count(0)
+  assert f"DELETE {PATH}/s-3f9a1c" in page.stand.asked
+
+
 def test_sign_out_on_this_device_s_item_signs_the_person_out(portal_page, monkeypatch):
   opened, expect = portal_page
   page = profile(opened, monkeypatch)

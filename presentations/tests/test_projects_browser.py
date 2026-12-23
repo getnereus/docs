@@ -136,7 +136,7 @@ def test_the_projects_tree_the_context_reaches_and_a_project_s_item(still_page, 
   expect(page.locator("#projects-item-line")).to_have_text("Project of example")
   # Open first and filled, then Make active (not the active one), then New environment; the facts and one line.
   attributes_are(expect, page.locator("#projects-one .projects-actions > [data-role]"), "data-role", ["open", "activate", "new-env"])
-  expect(page.locator('#projects-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
+  expect(page.locator('#projects-one [data-role="open"]')).to_have_class("nk-button nk-bar-button")
   expect(page.locator("#projects-facts dt")).to_have_text(["Environments", "Teams", "Sub-projects"])
   expect(page.locator("#projects-facts dd")).to_have_text(["2", "2", "3"])
   expect(page.locator(".projects-rule")).to_have_text("Open payments to see its Environments, its Teams and its Sub-projects, each in a tab.")
@@ -165,7 +165,7 @@ def test_a_sub_project_s_command_names_it_as_the_cli_finds_it(still_page, named)
   me = org.ME if named else {**org.ME, "organizations": [{**each, "name": ""} for each in org.ME["organizations"]]}
   page = opened_on(opened, org.org_stand(me=me), DESK, route=f"#/projects/projects/{HOOKS}")
   expect(page.locator("#projects-name")).to_have_text("webhooks")
-  page.locator('#projects-one .nk-item-actions [data-act="cli"]').click()
+  page.locator('#projects-one .nk-item-bar [data-act="cli"]').evaluate("(node) => node.click()")
   expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ nereus project get " + ("example/payments/payments-api/webhooks" if named else HOOKS))
 
 
@@ -290,7 +290,7 @@ def test_an_environment_s_and_a_team_s_item_in_an_opened_project(still_page):
   expect(page.locator("#projects-one .nk-item-title")).to_contain_text("Ready")
   expect(page.locator(".projects-serves .nk-row-title")).to_have_text(["checkout", "payments"])
   shows_command(page, expect, "#projects-one", "nereus environment get shared-qa")
-  shown = page.locator('#projects-one .nk-item-actions [data-role="env-screen"]')
+  shown = page.locator('#projects-one .nk-item-bar [data-role="env-screen"]')
   expect(shown).to_have_text("Open in Environments")
   shown.click()
   expect(page).to_have_url(f"{stand.url}/#/environments/shared-qa")

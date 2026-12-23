@@ -79,7 +79,12 @@ export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
     frame.toggleAttribute("data-wide", now.wide);
     if (widen) {
       const label = words()[now.wide ? "narrow" : "widen"];
-      widen.setAttribute("aria-pressed", String(now.wide));
+      // The item header's fold (#3800) says whether the list it folds shows; a whole-width button, whether it is on.
+      if (widen.classList.contains("nk-panel-button")) {
+        widen.setAttribute("aria-expanded", String(!now.wide));
+      } else {
+        widen.setAttribute("aria-pressed", String(now.wide));
+      }
       widen.setAttribute("aria-label", label);
       widen.setAttribute("title", label);
     }
@@ -88,6 +93,10 @@ export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
     return changed;
   };
   if (widen) {
+    const list = frame.querySelector(":scope > .nk-pane-list");
+    if (list && list.id && widen.classList.contains("nk-panel-button")) {
+      widen.setAttribute("aria-controls", list.id);
+    }
     widen.addEventListener("click", () => {
       state.wide = !found().wide;
       draw();

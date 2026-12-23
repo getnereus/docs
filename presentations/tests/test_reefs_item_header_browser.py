@@ -1,8 +1,8 @@
 """The Reefs' screens draw the chosen item's header from the NDS item-header (#3617, nds/components/item-header), handed to
 them as element.itemHeader: Approvals, Usage's Days off, the webpush Reef's Notifications and Devices, and the
 presentations Reef's Decks, Staff and Sessions, each the Reef's real screen inside the real portal. At 390 x 844 the close
-is the link that names the list, over the title; beside a list it is the glyph and Close, last of the actions, which come
-in the kit's one order. A Session on one pane keeps its own bar, so Sessions is held beside its list only. A portal that
+is the link that names the list, over the title; beside a list it is the glyph and Close, last of the command bar's controls
+(#3800), which come in the kit's one order, what a ⋮ held among them. A Session on one pane keeps its own bar, so Sessions is held beside its list only. A portal that
 hands no item-header leaves each screen the body it had before the frame. Skips when there is no browser."""
 import pathlib
 import time
@@ -69,28 +69,26 @@ def open_presentations(tab):
   return opening
 
 
-# The screen: how it opens, its element, the row chosen, the actions its header draws beside a list, and the words of its
-# phone's close in English and in Portuguese (None: a Session on one pane has its own bar).
+# The screen: how it opens, its element, the row chosen, the item's own controls its bar draws beside a list at 1440 px, and
+# the words of its phone's close in English and in Portuguese (None: a Session on one pane has its own bar).
 SCREENS = {
-  "approvals": (open_approvals, "nereus-approvals", ".row[data-name=secret-pay-db] .nk-pane-row", ["primary", "secondary", "menu"], ("All Requests", "Todos os Pedidos")),
-  "usage": (open_usage, "nereus-usage", ".nk-pane-row[data-key='date:2026-12-25']", ["primary", "menu"], ("All Days off", "Todas as Folgas")),
+  "approvals": (open_approvals, "nereus-approvals", ".row[data-name=secret-pay-db] .nk-pane-row", ["Approve", "Reject", "Copy link"], ("All Requests", "Todos os Pedidos")),
+  "usage": (open_usage, "nereus-usage", ".nk-pane-row[data-key='date:2026-12-25']", ["Save", "Edit", "Delete"], ("All Days off", "Todas as Folgas")),
   "notifications": (open_notifications, "nereus-devices", "[data-pick=ready]", [], ("All Notifications", "Todas as Notificações")),
-  "devices": (open_devices, "nereus-device-list", "[data-pick=s-3f9a1c]", ["secondary", "secondary"], ("All Devices", "Todos os Dispositivos")),
-  "decks": (open_presentations(1), "nereus-presentations-decks", "[data-role=deck][data-name=storytelling]", ["primary", "menu"], ("All Decks", "Todos os Decks")),
-  "staff": (open_presentations(2), "nereus-presentations-staff", "[data-role=open][data-name=platform-day]", ["secondary"], ("All Sessions", "Todas as Sessões")),
-  "sessions": (open_presentations(0), "nereus-presentations-drive", "[data-role=session][data-name=platform-day]", ["secondary", "secondary", "menu"], None),
+  "devices": (open_devices, "nereus-device-list", "[data-pick=s-3f9a1c]", ["Send a test", "Remove"], ("All Devices", "Todos os Dispositivos")),
+  "decks": (open_presentations(1), "nereus-presentations-decks", "[data-role=deck][data-name=storytelling]", ["Present", "New session", "Download", "Delete"], ("All Decks", "Todos os Decks")),
+  "staff": (open_presentations(2), "nereus-presentations-staff", "[data-role=open][data-name=platform-day]", ["Ask to drive"], ("All Sessions", "Todas as Sessões")),
+  "sessions": (open_presentations(0), "nereus-presentations-drive", "[data-role=session][data-name=platform-day]", ["Share", "Questions", "End session"], None),
 }
 ON_A_PHONE = [name for name, each in SCREENS.items() if each[4]]
 
-# What each shown control of the header's actions is, in the order drawn: the NDS's words (item-header.js).
-KINDS = """[...head.querySelectorAll(".nk-item-actions button")].filter((el) => el.getBoundingClientRect().width > 0).map((el) =>
-  el.closest(".nk-item-end") ? (el.matches("[data-split-close]") ? "close" : "widen")
-    : el.getAttribute("aria-haspopup") === "menu" ? "menu"
-    : el.dataset.variant === "filled" ? "primary" : "secondary")"""
+# The word of each control the item's command bar shows (#3800), in the order drawn; the fold, a glyph alone, by its name.
+WORDS = """[...head.nextElementSibling.querySelectorAll("button")].filter((el) => el.getBoundingClientRect().width > 0).map((el) =>
+  el.matches("[data-split-widen]") ? el.getAttribute("aria-label") : el.querySelector(".nk-bar-word").textContent.trim())"""
 # The link's bottom over the title's top, a pixel of rounding allowed.
 OVER = """head.querySelector(".nk-item-back").getBoundingClientRect().bottom <= head.querySelector(".nk-item-title").getBoundingClientRect().top + 1"""
 # What of the header passes the window at its right.
-PAST = """[...head.querySelectorAll("*")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).map((el) => el.className)"""
+PAST = """[...head.querySelectorAll("*"), ...head.nextElementSibling.querySelectorAll("*")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).map((el) => el.className)"""
 
 
 def becomes(head, expression, wanted, seconds=5):
@@ -121,11 +119,13 @@ def choose(request, name, size, locale="en-US"):
 @pytest.mark.parametrize("name", list(SCREENS))
 def test_beside_a_list_the_actions_come_in_the_one_order_and_the_close_says_close(request, name):
   _, expect, host, head = choose(request, name, DESK)
-  close = head.locator(".nk-item-end [data-split-close]")
+  close = host.locator(".nk-item-bar [data-split-close]")
   expect(close).to_have_text("Close")
   expect(close.locator("svg")).to_have_count(1)
   expect(head.locator(".nk-item-back")).to_be_hidden()
-  becomes(head, KINDS, [*SCREENS[name][3], "widen", "close"])
+  becomes(head, WORDS, ["Hide the list", *SCREENS[name][3], "Close"])
+  # A Reef's own stylesheet for a button never reaches the bar's (#3800).
+  becomes(head, """[...new Set([...head.nextElementSibling.querySelectorAll("button")].map((el) => el.getBoundingClientRect().height).filter(Boolean))]""", [28])
   close.click()
   expect(head).to_be_hidden()
 
@@ -138,9 +138,9 @@ def test_on_a_phone_the_close_is_the_link_over_the_title_that_names_the_list(req
   back = head.locator(".nk-item-back")
   expect(back).to_have_text(f"‹ {words}")
   expect(back).to_have_accessible_name(words)
-  expect(head.locator(".nk-item-end")).to_be_hidden()
+  expect(host.locator(".nk-item-bar :is([data-split-close], [data-split-widen])")).to_have_count(2)
+  expect(host.locator(".nk-item-bar :is([data-split-close], [data-split-widen]):visible")).to_have_count(0)
   becomes(head, OVER, True)
-  becomes(head, KINDS, SCREENS[name][3])
   becomes(head, PAST, [])
   back.click()
   expect(host.locator(".nk-split")).to_have_attribute("data-pane", "list")
@@ -169,9 +169,9 @@ def test_a_portal_that_hands_no_item_header_leaves_the_screen_the_body_it_had_be
 
 def test_usage_s_days_off_header_is_the_mockup_s(request):
   """docs/specs/0015-usage-m3/nds-v3.html from 840 px: the day's own tile, its name with no state, when and why, Save."""
-  _, expect, _, head = choose(request, "usage", DESK)
+  _, expect, host, head = choose(request, "usage", DESK)
   expect(head.locator(".nk-item-tile")).to_have_text("25")
   expect(head.locator(".nk-item-title")).to_have_text("Fri 25 Dec")
   expect(head.locator(".nk-item-state")).to_have_count(0)
   expect(head.locator(".nk-item-line")).to_have_text("25 Dec 2026 · Christmas")
-  expect(head.locator(".nk-item-own button").first).to_have_text("Save")
+  expect(host.locator(".nk-item-own button").first).to_have_text("Save")

@@ -159,8 +159,8 @@
       head.head.append(notice);
       const body = h("div", "nk-item-body");
       const nothing = h("div", "nk-nothing");
-      pane.append(head.head, body, nothing);
-      const frame = splitFrame(split, { onClose: () => close(), onLayout: () => draw(), words: () => ({ widen: "Use the whole width", narrow: "Show the list" }) });
+      pane.append(head.head, head.bar, body, nothing);
+      const frame = splitFrame(split, { onClose: () => close(), onLayout: () => draw(), words: () => ({ widen: "Hide the list", narrow: "Show the list" }) });
       const tabOf = Object.fromEntries(Object.entries(KINDS).map(([id, each]) => {
         const node = h("button", "", each.title, h("span", "tab-count"));
         node.setAttribute("role", "tab");
@@ -317,16 +317,15 @@
         head.line.textContent = kind().kind;
         head.say({ close: "Close", back: `All ${kind().title}` });
         const mayWrite = writes && o.state !== "Deleting";
-        const more = h("button", "nk-icon-action", icon(doc, "more"));
-        more.title = "More actions";
-        more.setAttribute("aria-label", "More actions");
-        more.setAttribute("aria-haspopup", "menu");
-        more.addEventListener("click", async () => {
-          const picked = await menu(more, [[{ id: "yaml", label: "Show YAML", icon: "default" }], mayWrite ? [{ id: "delete", label: "Delete", icon: "delete", danger: true }] : []]);
-          if (picked === "delete") remove(more, o);
-          if (picked === "yaml") commandModal(more, getCommand(o), {}, { yaml: { ...yamlOf(o), hint: "The object as the API gives it." }, view: "yaml" });
+        const yaml = button("Show YAML", (from) => commandModal(from, getCommand(o), {}, { yaml: { ...yamlOf(o), hint: "The object as the API gives it." }, view: "yaml" }));
+        const edit = button("Edit", (from) => form(from, o));
+        edit.dataset.icon = "edit";
+        head.act({
+          primary: mayWrite && kind().verbs.edit ? [edit] : [],
+          others: mayWrite ? [{ id: "delete", label: "Delete", icon: "delete", danger: true, run: (from) => remove(from, o) }] : [],
+          yaml,
+          command: commandButton(doc, getCommand(o), { compact: true }),
         });
-        head.act({ secondary: mayWrite && kind().verbs.edit ? [button("Edit", (from) => form(from, o))] : [], command: commandButton(doc, getCommand(o), { compact: true }), menu: more });
         head.facts.replaceChildren(...[["Mandate", o.nereid], ["Created", "21 Nov 2026"]].map(([label, value]) => h("div", "", h("dt", "", label), h("dd", "", value))));
         notice.hidden = !ui.refused && !o.message;
         notice.replaceChildren(ui.refused ? h("span", "nds-grow", ui.refused.text) : h("span", "nds-grow", h("b", "", `${o.reason}. `), o.message || ""));

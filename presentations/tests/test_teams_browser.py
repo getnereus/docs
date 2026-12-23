@@ -110,7 +110,7 @@ def test_the_teams_the_context_reaches_the_admin_team_first_with_its_chip(still_
   if size == DESK:
     # Side by side, the first team chosen: its facts, Open (the kit's filled button), the admin line and its command.
     expect(page.locator("#teams-name")).to_have_text("administrators")
-    expect(page.locator('#teams-one [data-role="open"]')).to_have_attribute("data-variant", "filled")
+    expect(page.locator('#teams-one [data-role="open"]')).to_have_class("nk-button nk-bar-button")
     expect(page.locator(".teams-admin-line")).to_have_text("Members of this team are administrators of example. Admin access")
     # The owner's row names its kind (#3403): an Organization's team says Organization, never Project.
     expect(page.locator("#teams-facts dt").nth(2)).to_have_text("Organization")
@@ -941,6 +941,12 @@ def leaving_dialog(page):
   return lambda: page.evaluate("() => document.querySelectorAll('[data-stand-in=leaving]').forEach((each) => each.remove())")
 
 
+def copy_link_in_more(page):
+  """On a phone Resend keeps the invitation's bar and its link button is in More (#3800): opened there, as a person does."""
+  page.locator("#teams-one .nk-item-more").click()
+  page.locator('.nk-menu .nk-menu-item[data-id="copylink"]').click()
+
+
 def test_copy_a_new_link_on_a_phone_shows_the_new_link_s_card_to_share_and_a_second_tap_sends_nothing(still_page):
   """#3537: on a phone the share after the confirmation and the wait has no gesture left (the browser refuses it), so the
   new link's card is shown, in view and focused, with its own Share; the button is busy from the confirmation's OK, a
@@ -953,7 +959,7 @@ def test_copy_a_new_link_on_a_phone_shows_the_new_link_s_card_to_share_and_a_sec
   page = opened_on(opened, stand, PHONE, route="#/teams/invitations/inv-1ab2cd")
   page.evaluate(org.STAND_INS, True)
   button = page.locator('#teams-one [data-role="copylink"]')
-  button.click()
+  copy_link_in_more(page)
   expect(page.locator(".nk-dialog")).to_contain_text("The previous link stops working at once; the new one is shown to share.")
   gone = leaving_dialog(page)
   page.locator('dialog.nk-dialog [data-act="ok"]').click()
@@ -962,6 +968,8 @@ def test_copy_a_new_link_on_a_phone_shows_the_new_link_s_card_to_share_and_a_sec
   gone()
   expect(page.locator(".nk-dialog")).to_have_count(0)
   expect(button).to_have_attribute("aria-busy", "true")
+  # What runs is out of sight, so More shows it (NDS AF1).
+  expect(page.locator("#teams-one .nk-item-more")).to_have_attribute("aria-busy", "true")
   sent_until(page, stand, "PUT", path, 1)
   release.set()
   card = page.locator('#teams-one [data-role="link-card"]')
@@ -1107,7 +1115,7 @@ def test_an_invitation_s_link_button_says_share_where_it_opens_the_share_sheet_a
   button = phone.locator('#teams-one [data-role="copylink"]')
   expect(button).to_have_text("Share a new link")
   expect(phone.locator("#teams-one .teams-notice").first).to_contain_text("Share a new link makes one")
-  button.click()
+  copy_link_in_more(phone)
   expect(phone.locator(".nk-dialog")).to_contain_text("the new one is shown to share")
   phone.locator('.nk-dialog [data-act="ok"]').click()
   expect(button).to_have_text("Share link")

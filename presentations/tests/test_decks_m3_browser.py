@@ -223,14 +223,14 @@ def test_the_sheet_closes_on_escape_and_on_the_scrim_and_keeps_the_focus_inside(
 
 
 def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(decks_page):
-  """The deck's ⋮ is the kit's menu (#3228): Escape and a tap elsewhere close it, Download saves the offline page, Delete asks
+  """What leaves the deck's bar is in its More, the kit's menu (#3228, #3800): Escape and a tap elsewhere close it, Download saves the offline page, Delete asks
   with the kit's confirmation, then deletes and says so."""
   opened, expect = decks_page
   stand, page = opened()
-  # A deck chosen on a phone takes the screen, its ⋮ in its header (#2949).
+  # A deck chosen on a phone takes the screen, its actions in the bar under its header (#3800).
   page.locator("[data-role=deck]").first.click()
-  more = page.locator("[data-role=more]")
-  assert more.get_attribute("aria-label") == "More options for storytelling"
+  more = page.locator("nereus-presentations-decks .nk-item-bar .nk-item-more")
+  expect(more).to_have_text("More")
   more.click()
   menu = page.locator(".nk-menu")
   expect(menu).to_be_visible()
@@ -244,11 +244,10 @@ def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(de
   expect(menu).to_be_visible()
   page.mouse.click(195, 500)
   expect(menu).to_have_count(0)
-  more.click()
   with page.expect_download() as download:
-    page.locator(".nk-menu .nk-menu-item", has_text="Download").click()
+    page.locator('nereus-presentations-decks .nk-bar-button[data-act="download"]').click()
   assert download.value.suggested_filename == "storytelling.html"
-  page.locator("[data-role=more]").click()
+  more.click()
   page.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
   expect(page.locator(".nk-dialog .nk-dialog-title")).to_have_text("Delete storytelling?")
   page.locator(".nk-dialog [data-act=ok]").click()
@@ -258,8 +257,8 @@ def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(de
 
 
 def test_a_deck_starts_a_new_session_from_present_and_its_menu(decks_page):
-  """#2777: a deck chosen has Present in its header (#2949, the play button of its row before), and New session is in its
-  ⋮, the kit's menu (#3228); both open the Sessions tab's route #/presentations/sessions/new/<deck>, which the portal
+  """#2777: a deck chosen has Present in its header (#2949, the play button of its row before), and New session is in
+  its bar's More on a phone (#3800); both open the Sessions tab's route #/presentations/sessions/new/<deck>, which the portal
   answers with the New session sheet."""
   opened, expect = decks_page
   stand, page = opened()
@@ -271,13 +270,13 @@ def test_a_deck_starts_a_new_session_from_present_and_its_menu(decks_page):
   page.evaluate("history.replaceState(null, '', '#/presentations/decks')")
   # Back on Decks the deck is still chosen.
   page.locator("#reef-tabs [role=tab]").nth(1).click()
-  page.locator("[data-role=more]").click()
+  page.locator("nereus-presentations-decks .nk-item-bar .nk-item-more").click()
   items = page.locator(".nk-menu .nk-menu-item")
-  expect(items).to_have_text(["New session", "Download", "Delete"])
+  expect(items).to_have_text(["New session", "Delete"])
   shot(page, "decks-menu-390x844-dark")
   page.locator(".nk-menu .nk-menu-item", has_text="New session").click()
   expect(page.locator(".nk-menu")).to_have_count(0)
-  assert page.evaluate("location.hash") == "#/presentations/sessions/new/storytelling"
+  page.wait_for_function("() => location.hash === '#/presentations/sessions/new/storytelling'")
 
 
 @pytest.mark.parametrize("width", [340, 360, 390, 412])

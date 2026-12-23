@@ -95,12 +95,11 @@ def test_a_deck_s_menu_matches_its_baseline(still_page, size, scheme):
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
-@pytest.mark.parametrize("size", SIZES)
-def test_a_session_s_menu_matches_its_baseline(still_page, size, scheme):
-  """The open Session's ⋮ open (#3228): side by side in the item's header, on a phone in the Session's own bar."""
+def test_a_session_s_menu_matches_its_baseline_on_a_phone(still_page, scheme):
+  """The open Session's ⋮ open (#3228), in the Session's own bar; beside the list its actions are the command bar's (#3800)."""
+  size = SIZES[1]
   page, expect, element = shown(still_page, "sessions", size, scheme)
-  if size[0] < 840:
-    page.locator(f"{element} [data-role=session]").filter(has_text="platform-day").first.click()
+  page.locator(f"{element} [data-role=session]").filter(has_text="platform-day").first.click()
   page.locator(f"{element} [data-role=session-more]").click()
   expect(page.locator(f"{element} .nk-menu .nk-menu-item")).to_have_count(2)
   page.wait_for_timeout(500)
