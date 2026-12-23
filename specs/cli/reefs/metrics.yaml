@@ -147,6 +147,58 @@ slides:
       notes: |-
         **Enviar é um direito próprio**, `create` em `metrics/samples` no dono da fonte, para uma pessoa ou uma máquina: `nereus can-i create metrics/samples --project nereus`. A API confere o nome, os labels e a hora, carimba os labels `source` e `owner`, que nenhuma amostra pode trazer, e a entrega à Nereida do Reef metrics com um token próprio: só a Nereida escreve no seu armazenamento. Valem os limites da ADR 0025: 1 MiB e 1000 amostras por requisição, 60 requisições por minuto e 1000 séries por fonte.
 
+  - name: source-prometheus
+    act: send
+    topic: "source get --output prometheus"
+    status: built
+    message: "A Prometheus signs in by itself, with a block already filled in"
+    accent: "signs in by itself"
+    terminal:
+      steps:
+        - comment: "The block for prometheus.yml, with no secret in it"
+          run: "nereus metrics source get shop"
+          options: ["--output prometheus", "--machine shop-prometheus", "--role metrics-sender"]
+          output: |-
+            remote_write:
+              - url: https://api.example.com/v1/metrics/sources/shop/write
+                oauth2:
+                  grant_type: urn:ietf:params:oauth:grant-type:jwt-bearer
+                  client_id: machine:shop-prometheus
+                  client_certificate_key_file: /etc/prometheus/shop-prometheus.key
+                  client_certificate_key_id: 3f9a1c0d5e7b2a48
+                  signature_algorithm: RS256
+                  audience: core
+                  claims:
+                    role: metrics-sender
+                  token_url: https://api.example.com/v1/machines/shop-prometheus/token
+                write_relabel_configs:
+                  - source_labels: [__name__]
+                    regex: shop_.*
+                    action: keep
+                metadata_config:
+                  send: false
+                queue_config:
+                  max_samples_per_send: 1000
+                  max_shards: 1
+                  retry_on_http_429: true
+            ✓ metrics/sources/shop: the remote_write block of machine shop-prometheus written
+        - comment: "Prometheus signs only with RSA. The exit code is 1"
+          run: "nereus metrics source get shop"
+          reference: true
+          options: ["--output prometheus", "--machine owner-laptop", "--role metrics-sender"]
+          output: |-
+            ✗ machine owner-laptop has an Ed25519 key, and Prometheus signs only with an RSA one. Make another machine:
+              nereus machine create <name> --key-type rsa
+              Nothing was written.
+    notes: |-
+      **Prometheus gets and renews its token with its own `oauth2`** (#3811, ADR 0025): it signs an assertion with the machine's RSA key (RFC 7523), and no other process runs beside it. The role is a signed claim. The block goes to stdout and the ✓ line to stderr, so `> remote-write.yml` keeps the block alone. `--key-file` changes the key's path; a machine or a role that does not exist is refused, and a binding not found, a second one elsewhere or an address of this computer alone is a warning. It needs Prometheus 3.8 or later.
+    pt:
+      topic: "source get --output prometheus"
+      message: "Um Prometheus entra sozinho, com um bloco já preenchido"
+      accent: "entra sozinho"
+      notes: |-
+        **O Prometheus obtém e renova o token com o próprio `oauth2`** (#3811, ADR 0025): ele assina uma asserção com a chave RSA da máquina (RFC 7523), e nenhum outro processo roda ao lado. O papel é um claim assinado. O bloco vai para o stdout e a linha ✓ para o stderr, então `> remote-write.yml` guarda só o bloco. O `--key-file` muda o caminho da chave; uma máquina ou um papel que não existe é recusado, e um binding não encontrado, um segundo em outro lugar ou um endereço só deste computador é um aviso. Precisa do Prometheus 3.8 ou mais novo.
+
   - name: send-file
     act: send
     topic: "metrics send --from-file"

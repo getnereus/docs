@@ -170,27 +170,29 @@ A refused sample is named by its line, with the reason, and the others are kept.
 
 ## A Prometheus outside the cluster
 
-A Prometheus sends its series to a source with its own `remote_write`, at `POST /v1/metrics/sources/<name>/write` ([#3809](https://github.com/getnereus/nereus/issues/3809)):
+A Prometheus, 3.8 or later, sends its series to a source with its own `remote_write`, at `POST /v1/metrics/sources/<name>/write` ([#3809](https://github.com/getnereus/nereus/issues/3809)). [Connect a Prometheus](../guides/reefs/prometheus.md) has the steps. The CLI prints the block:
 
-```yaml
-# prometheus.yml
-remote_write:
-  - url: https://api.example.com/v1/metrics/sources/shop/write
-    authorization:
-      credentials_file: /etc/prometheus/nereus-token
-    write_relabel_configs:
-      - source_labels: [__name__]
-        regex: shop_.*
-        action: keep
-    metadata_config:
-      send: false
-    queue_config:
-      max_samples_per_send: 1000
-      max_shards: 1
-      retry_on_http_429: true
+```bash
+nereus metrics source get shop \
+  --output prometheus \
+  --machine shop-prometheus \
+  --role metrics-sender \
+  > remote-write.yml
 ```
 
-The token is a machine's, put in the file by hand and renewed by hand, until Prometheus signs in by itself ([#3811](https://github.com/getnereus/nereus/issues/3811)). `max_samples_per_send` is needed: Prometheus sends 2000 by default, and the limit is 1000.
+Its `oauth2` signs in by itself, as a machine with an RSA key ([#3811](https://github.com/getnereus/nereus/issues/3811)). `max_samples_per_send` is needed: Prometheus sends 2000 by default, and the limit is 1000.
+
+It asks `POST /v1/machines/<name>/token`, with the form of [RFC 7523](https://www.rfc-editor.org/rfc/rfc7523), 10 seconds before each token ends. The role is the assertion's signed claim `role`; a form field `role` is not read.
+
+| Token answer | `error` | When |
+|---|---|---|
+| 200 | none | `access_token`, `token_type` and `expires_in` |
+| 400 | `invalid_grant` | The assertion does not verify, was used, or has no claim `role` |
+| 400 | `unauthorized_client` | No binding gives the machine the role, or its User lost a right of it |
+| 400, 413 | `invalid_request`, `unsupported_grant_type` | The form is out of shape, past 64 KiB, or its assertion past 8192 characters |
+| 503 | `temporarily_unavailable` | It may pass by itself, as in the 30 seconds after the exchange starts |
+
+On any of these refusals Prometheus asks again, and its samples wait in its write-ahead log, for about two hours.
 
 The right, the prefix, the labels, the time and the limits are those above; both paths share the 60 requests a minute. The 1 MiB holds for the compressed body and for the size it declares.
 
@@ -229,4 +231,4 @@ Deleting series takes a random key nobody is given (`-deleteAuthKey`, from the S
 
 `make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](../guides/reefs/metrics.md), expecting one series per Nereid.
 
-It also sends a sample with `nereus metrics send`, and one series from a real Prometheus outside the cluster, and reads each back with a query.
+It also sends a sample with `nereus metrics send`, and reads it back with a query. A real Prometheus outside the cluster signs in with the printed block and sends one series, read back again after its first token ended.

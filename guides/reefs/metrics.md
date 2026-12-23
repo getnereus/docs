@@ -70,6 +70,7 @@ curl --get \
 
 ## Next
 
+- [Connect a Prometheus](prometheus.md) that runs outside the cluster.
 - [Keep a secret](secrets.md), and [release a chart](release.md) that reads it.
 
 ## Learn more

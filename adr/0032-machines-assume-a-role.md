@@ -97,9 +97,10 @@ The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, 
 | Fields | `assertion`, `role` | `grant_type` (`urn:ietf:params:oauth:grant-type:jwt-bearer`), `assertion` |
 | The role | the field `role` | the signed claim `role` |
 | Answer | `token`, `expiresAt` | `access_token`, `token_type` (`Bearer`), `expires_in` (seconds) |
-| Refusal | ADR 0012's error | the same status, with OAuth's `error` and `error_description` |
+| Refusal | ADR 0012's error | OAuth's `error` and `error_description` with its status, 400 (RFC 6749, 5.2); a 503 stays a 503 |
 
 - **In the form, the role comes from the signed claim only.** A form field `role` is never read, since nothing signs it. An assertion with no `role` claim is refused.
+- **In the JSON, an assertion with a `role` claim gets no other role:** a body that asks for another one is refused, 403. The CLI signs no such claim, so nothing changes for it.
 - **The answer to the form always has `access_token` and `expires_in`:** without either, Prometheus loses samples with no error.
 - **The audience stays `core`,** and every other rule of the exchange holds the same: the `Binding`, the User's own rights, the token of ten minutes, the audit line.
 - **A token that cannot be checked is 503, never 401.** That holds when the Mandates or the JWKS cannot be read. Prometheus drops a batch on a 401 and retries on a 503. While the JWKS cannot be read, the last set still checks the keys it has for an hour (ADR 0006, #3857).
@@ -161,3 +162,5 @@ The owner's request of 2026-11-28, after the Usage tab froze at 66% (investigate
 *Amended 2026-12-22 (an RSA key and the RFC 7523 form) from the owner's decision for #3765, after a proof of concept.*
 
 *Amended 2026-12-22 (nothing signed before a restart of `pronoe` is accepted after it) in the review of #3810, decided with the owner's delegation.*
+
+*Amended 2026-12-23 (the statuses of the form's refusals, and a signed role in the JSON body) while building #3811, for the owner's review.*

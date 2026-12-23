@@ -175,7 +175,7 @@ nereus config set check_interval 24h
 | `-I` | `--invitation-expires` |
 | `-i` | `--image`, `--installation`, `--interval`, `--whoami` |
 | `-j` | `--project` |
-| `-k` | `--key`, `--key-type`, `--kind`, `--kinds`, `--vkey` |
+| `-k` | `--key`, `--key-file`, `--key-type`, `--kind`, `--kinds`, `--vkey` |
 | `-l` | `--deletion-policy`, `--label`, `--local` |
 | `-L` | `--audit-log`, `--object-lock` |
 | `-m` | `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |

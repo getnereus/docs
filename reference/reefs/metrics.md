@@ -8,6 +8,7 @@ Every command of the metrics Reef: a source is declared, then it sends.
 - [`nereus metrics source list`](../../specs/cli/reefs/metrics.html#source-get) Each source, whose it is and what it may write
 - [`nereus metrics source delete journeys`](../../specs/cli/reefs/metrics.html#source-delete) Delete ends the sending and keeps what was sent
 - [`nereus metrics send journeys`](../../specs/cli/reefs/metrics.html#send) One number, sent through the Nereus API
+- [`nereus metrics source get shop`](../../specs/cli/reefs/metrics.html#source-prometheus) A Prometheus signs in by itself, with a block already filled in
 - [`nereus metrics send journeys`](../../specs/cli/reefs/metrics.html#send-file) [planned #1565] A file, a heartbeat and OpenTelemetry come next
 
 ## Examples
@@ -90,6 +91,58 @@ nereus metrics send journeys \
 
 ``` { .text .output title="output" }
 ✗ nereid_requests_total is not a name journeys may write: its names start with journeys_. Nothing was sent.
+```
+
+### source-prometheus
+
+The block for prometheus.yml, with no secret in it.
+
+```bash
+nereus metrics source get shop \
+  --output prometheus \
+  --machine shop-prometheus \
+  --role metrics-sender
+```
+
+``` { .text .output title="output" }
+remote_write:
+  - url: https://api.example.com/v1/metrics/sources/shop/write
+    oauth2:
+      grant_type: urn:ietf:params:oauth:grant-type:jwt-bearer
+      client_id: machine:shop-prometheus
+      client_certificate_key_file: /etc/prometheus/shop-prometheus.key
+      client_certificate_key_id: 3f9a1c0d5e7b2a48
+      signature_algorithm: RS256
+      audience: core
+      claims:
+        role: metrics-sender
+      token_url: https://api.example.com/v1/machines/shop-prometheus/token
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: shop_.*
+        action: keep
+    metadata_config:
+      send: false
+    queue_config:
+      max_samples_per_send: 1000
+      max_shards: 1
+      retry_on_http_429: true
+✓ metrics/sources/shop: the remote_write block of machine shop-prometheus written
+```
+
+Prometheus signs only with RSA. The exit code is 1.
+
+```bash
+nereus metrics source get shop \
+  --output prometheus \
+  --machine owner-laptop \
+  --role metrics-sender
+```
+
+``` { .text .output title="output" }
+✗ machine owner-laptop has an Ed25519 key, and Prometheus signs only with an RSA one. Make another machine:
+  nereus machine create <name> --key-type rsa
+  Nothing was written.
 ```
 
 ### send-file

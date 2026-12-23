@@ -545,6 +545,11 @@
       "md": "guides/reefs/metrics.md",
       "title": "Collect metrics"
     },
+    "guides/reefs/prometheus/": {
+      "goal": "Send the series of your own Prometheus to the platform, with a sign-in that renews itself",
+      "md": "guides/reefs/prometheus.md",
+      "title": "Connect a Prometheus"
+    },
     "guides/reefs/registry/": {
       "goal": "Run an image registry of your own in the cluster, publish an image to it and run that image",
       "md": "guides/reefs/registry.md",

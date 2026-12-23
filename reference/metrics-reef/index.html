@@ -1894,6 +1894,8 @@
       
         
       
+        
+      
     
     
     
@@ -2162,6 +2164,41 @@
     
   
     Collect metrics
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reefs/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connect a Prometheus
   
 
     
@@ -8654,24 +8691,52 @@ nereus_usage_window_reset_timestamp_seconds{account="5be07c1a",user="850f4383",w
 </table>
 <p>A refused sample is named by its line, with the reason, and the others are kept. The audit records who sent, the source and the counts, never a sample.</p>
 <h2 id="a-prometheus-outside-the-cluster">A Prometheus outside the cluster<a class="headerlink" href="#a-prometheus-outside-the-cluster" title="Permanent link">&para;</a></h2>
-<p>A Prometheus sends its series to a source with its own <code>remote_write</code>, at <code>POST /v1/metrics/sources/&lt;name&gt;/write</code> (<a href="https://github.com/getnereus/nereus/issues/3809">#3809</a>):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># prometheus.yml</span>
-<span class="nt">remote_write</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://api.example.com/v1/metrics/sources/shop/write</span>
-<span class="w">    </span><span class="nt">authorization</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">credentials_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/prometheus/nereus-token</span>
-<span class="w">    </span><span class="nt">write_relabel_configs</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__name__</span><span class="p p-Indicator">]</span>
-<span class="w">        </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop_.*</span>
-<span class="w">        </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
-<span class="w">    </span><span class="nt">metadata_config</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">send</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<span class="w">    </span><span class="nt">queue_config</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">max_samples_per_send</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1000</span>
-<span class="w">      </span><span class="nt">max_shards</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<span class="w">      </span><span class="nt">retry_on_http_429</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<p>A Prometheus, 3.8 or later, sends its series to a source with its own <code>remote_write</code>, at <code>POST /v1/metrics/sources/&lt;name&gt;/write</code> (<a href="https://github.com/getnereus/nereus/issues/3809">#3809</a>). <a href="../../guides/reefs/prometheus/">Connect a Prometheus</a> has the steps. The CLI prints the block:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>metrics<span class="w"> </span><span class="nb">source</span><span class="w"> </span>get<span class="w"> </span>shop<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>prometheus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--machine<span class="w"> </span>shop-prometheus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="w"> </span>metrics-sender<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>&gt;<span class="w"> </span>remote-write.yml
 </code></pre></div>
-<p>The token is a machine's, put in the file by hand and renewed by hand, until Prometheus signs in by itself (<a href="https://github.com/getnereus/nereus/issues/3811">#3811</a>). <code>max_samples_per_send</code> is needed: Prometheus sends 2000 by default, and the limit is 1000.</p>
+<p>Its <code>oauth2</code> signs in by itself, as a machine with an RSA key (<a href="https://github.com/getnereus/nereus/issues/3811">#3811</a>). <code>max_samples_per_send</code> is needed: Prometheus sends 2000 by default, and the limit is 1000.</p>
+<p>It asks <code>POST /v1/machines/&lt;name&gt;/token</code>, with the form of <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a>, 10 seconds before each token ends. The role is the assertion's signed claim <code>role</code>; a form field <code>role</code> is not read.</p>
+<table>
+<thead>
+<tr>
+<th>Token answer</th>
+<th><code>error</code></th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>none</td>
+<td><code>access_token</code>, <code>token_type</code> and <code>expires_in</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>invalid_grant</code></td>
+<td>The assertion does not verify, was used, or has no claim <code>role</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>unauthorized_client</code></td>
+<td>No binding gives the machine the role, or its User lost a right of it</td>
+</tr>
+<tr>
+<td>400, 413</td>
+<td><code>invalid_request</code>, <code>unsupported_grant_type</code></td>
+<td>The form is out of shape, past 64 KiB, or its assertion past 8192 characters</td>
+</tr>
+<tr>
+<td>503</td>
+<td><code>temporarily_unavailable</code></td>
+<td>It may pass by itself, as in the 30 seconds after the exchange starts</td>
+</tr>
+</tbody>
+</table>
+<p>On any of these refusals Prometheus asks again, and its samples wait in its write-ahead log, for about two hours.</p>
 <p>The right, the prefix, the labels, the time and the limits are those above; both paths share the 60 requests a minute. The 1 MiB holds for the compressed body and for the size it declares.</p>
 <p>A batch that passes 1 MiB once decompressed is answered 413, and Prometheus drops it: with many long labels, lower <code>max_samples_per_send</code>.</p>
 <p>A refused sample shows in Prometheus' own log:</p>
@@ -8734,7 +8799,7 @@ nereus_usage_window_reset_timestamp_seconds{account="5be07c1a",user="850f4383",w
 <p>Deleting series takes a random key nobody is given (<code>-deleteAuthKey</code>, from the Secret <code>victoriametrics-delete-key</code>). An admission policy holds every object the Nereid writes to its name and its whole spec.</p>
 <h2 id="the-proof">The proof<a class="headerlink" href="#the-proof" title="Permanent link">&para;</a></h2>
 <p><code>make test-e2e-metrics</code> installs the Reef on a throwaway cluster and runs the three queries of <a href="../../guides/reefs/metrics/">Collect metrics</a>, expecting one series per Nereid.</p>
-<p>It also sends a sample with <code>nereus metrics send</code>, and one series from a real Prometheus outside the cluster, and reads each back with a query.</p>
+<p>It also sends a sample with <code>nereus metrics send</code>, and reads it back with a query. A real Prometheus outside the cluster signs in with the printed block and sends one series, read back again after its first token ended.</p>
 
 
 

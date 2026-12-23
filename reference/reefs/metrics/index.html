@@ -1894,6 +1894,8 @@
       
         
       
+        
+      
     
     
     
@@ -2162,6 +2164,41 @@
     
   
     Collect metrics
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/reefs/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connect a Prometheus
   
 
     
@@ -3766,6 +3803,17 @@
     <span class="md-ellipsis">
       
         send
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#source-prometheus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        source-prometheus
       
     </span>
   </a>
@@ -8407,6 +8455,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#source-prometheus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        source-prometheus
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#send-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8456,6 +8515,8 @@
   Delete ends the sending and keeps what was sent</li>
 <li><a href="../../../specs/cli/reefs/metrics.html#send"><code>nereus metrics send journeys</code></a><br>
   One number, sent through the Nereus API</li>
+<li><a href="../../../specs/cli/reefs/metrics.html#source-prometheus"><code>nereus metrics source get shop</code></a><br>
+  A Prometheus signs in by itself, with a block already filled in</li>
 <li><a href="../../../specs/cli/reefs/metrics.html#send-file"><code>nereus metrics send journeys</code></a> <span class="chip planned">planned #1565</span><br>
   A file, a heartbeat and OpenTelemetry come next</li>
 </ul>
@@ -8507,6 +8568,47 @@ Nothing changed (--dry-run).
 <span class="w">  </span>--value<span class="w"> </span><span class="m">1</span>
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ nereid_requests_total is not a name journeys may write: its names start with journeys_. Nothing was sent.
+</code></pre></div>
+<h3 id="source-prometheus">source-prometheus<a class="headerlink" href="#source-prometheus" title="Permanent link">&para;</a></h3>
+<p>The block for prometheus.yml, with no secret in it.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>metrics<span class="w"> </span><span class="nb">source</span><span class="w"> </span>get<span class="w"> </span>shop<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>prometheus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--machine<span class="w"> </span>shop-prometheus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="w"> </span>metrics-sender
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>remote_write:
+  - url: https://api.example.com/v1/metrics/sources/shop/write
+    oauth2:
+      grant_type: urn:ietf:params:oauth:grant-type:jwt-bearer
+      client_id: machine:shop-prometheus
+      client_certificate_key_file: /etc/prometheus/shop-prometheus.key
+      client_certificate_key_id: 3f9a1c0d5e7b2a48
+      signature_algorithm: RS256
+      audience: core
+      claims:
+        role: metrics-sender
+      token_url: https://api.example.com/v1/machines/shop-prometheus/token
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: shop_.*
+        action: keep
+    metadata_config:
+      send: false
+    queue_config:
+      max_samples_per_send: 1000
+      max_shards: 1
+      retry_on_http_429: true
+✓ metrics/sources/shop: the remote_write block of machine shop-prometheus written
+</code></pre></div>
+<p>Prometheus signs only with RSA. The exit code is 1.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>metrics<span class="w"> </span><span class="nb">source</span><span class="w"> </span>get<span class="w"> </span>shop<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>prometheus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--machine<span class="w"> </span>owner-laptop<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="w"> </span>metrics-sender
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ machine owner-laptop has an Ed25519 key, and Prometheus signs only with an RSA one. Make another machine:
+  nereus machine create &lt;name&gt; --key-type rsa
+  Nothing was written.
 </code></pre></div>
 <h3 id="send-file">send-file<a class="headerlink" href="#send-file" title="Permanent link">&para;</a></h3>
 <p>A batch, one JSON object per line.</p>

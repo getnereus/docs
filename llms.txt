@@ -51,6 +51,7 @@
 - [Say what Nereus has](https://docs.getnereus.dev/guides/reefs/catalog.md): Register what a repository says it runs and publishes, and check that it holds together
 - [Follow the golden path](https://docs.getnereus.dev/guides/reefs/golden-path.md): Run your own image in an Environment of its own, from docker build to a Pod that answers
 - [Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics.md): See how each Nereid is doing, in the metrics the platform keeps
+- [Connect a Prometheus](https://docs.getnereus.dev/guides/reefs/prometheus.md): Send the series of your own Prometheus to the platform, with a sign-in that renews itself
 - [Connect an organisation](https://docs.getnereus.dev/guides/reefs/scm-connection.md): Connect an organisation of a source host to Nereus through a GitHub App, holding no key
 - [Mirror a repository](https://docs.getnereus.dev/guides/reefs/scm-mirror.md): Copy a public Git repository into the cluster, kept in a Forgejo the platform runs
 - [Send messages](https://docs.getnereus.dev/guides/reefs/messaging.md): Give a project a topic and a queue on NATS, each with a Secret that says where to reach it
