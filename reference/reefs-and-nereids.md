@@ -72,6 +72,12 @@ Another Reef is refused: moving a Nereid between Reefs is a delete and an apply.
 
 Logged out, they print `Not logged in` with the `nereus login` line. Until the instance offers sign-in (core alone), they read the cluster with the kubeconfig and print the same.
 
+## Run a command a Nereid publishes
+
+A Nereid may publish commands of its own, such as `nereus authentication app-register` of the github Nereid. They appear in the help of their Reef.
+
+They run through the Nereus API with the token of `nereus login`, so they need no kubeconfig. Only a member of `nereus-admins` runs them, and only once the instance offers sign-in.
+
 ## Delete
 
 [`nereus nereid delete reference-release`](../specs/cli/core.html#nereid-delete) removes the Nereid with its commands, Deployment, Service and identity, which belong to the `Nereid` object. The Reef stays, and its group says `no Nereid applied`.

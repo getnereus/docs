@@ -120,4 +120,6 @@ $ nereus audit verify
 
 *Origin: the owner's decisions of 2026-11-28 in a design session on the platform's events and the audit, recorded on #2173 and #2386; the journal of #2385. Raw data in Drive `#pontos/raw/2026-11-28/`.*
 
-*Amended 2026-12-22 from the owner's decisions on #3755: `list` and `verify` read only the trail and never hand over; the local journal has its own commands, `nereus audit journal`; every hand-over refuses a journal bound to another instance (ADR 0034, the folder-aware verbs).*
+*Amended 2026-12-22 from the owner's decisions on #3755: `list` and `verify` read only the trail and never hand over; the local journal has its own commands, `nereus audit journal`; every hand-over refuses a journal that is not the instance's (ADR 0034, the folder-aware verbs).*
+
+*Amended 2026-12-22 from #3756: a machine also keeps a workspace journal, the runs of the folder-aware verbs that no instance is known to own (ADR 0034); it is handed to no instance.*

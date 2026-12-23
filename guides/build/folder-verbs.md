@@ -100,14 +100,14 @@ A recipe that fails ends the verb with its exit code.
 
 ### 4. Deploy it
 
-`deploy` writes the component's `Delivery`, the way `nereus workload deploy` does, with the image of its last `nereus build`, or the one `--image` names. The Workload has the component's name, and the delivery Reef refuses one the catalog does not have:
+`deploy` writes the component's `Delivery`, the way `nereus workload deploy` does, with the image of its last `nereus build` in this checkout; with none, it asks for `--image`. The Workload has the component's name, and the delivery Reef refuses one the catalog does not have:
 
 ```console
 $ nereus deploy triton --environment dev
 → nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17
 ```
 
-`--environment` is repeatable. With none, a terminal shows the Environments: the `Ready` ones can be marked, one or more, and the component is deployed to each, with one journal line per Environment:
+`--environment` is repeatable. With none, a terminal shows the Environments: mark one or more `Ready` ones, each its own journal line:
 
 ```console
 $ nereus deploy triton
@@ -189,6 +189,8 @@ $ nereus build --stats
 COMPONENT  AGENT  WORKTREE  RUNS  FAILED  MEDIAN  LAST
 triton     nana   3f9c1a2e  3     1       41.0s   2026-12-03 19:40
 ```
+
+A run no instance knows stays on this machine: [where a run goes](../../reference/audit-journal.md#the-workspace-journal).
 
 ## Next
 

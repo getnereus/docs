@@ -184,9 +184,119 @@ Entries handed over before keep `<issuer>#<subject>` in `data.sentBy`, with no `
 nereus audit journal handover
 ```
 
-`--dry-run` says how many entries would be sent, and sends none. A journal bound to another instance is refused.
+`--dry-run` says how many entries would be sent, and sends none. A journal that is not this instance's is refused: [what ties an address](#what-ties-an-address-to-an-installation).
 
 A `nereus init` run again while signed in to the same installation hands its entries over when it ends.
+
+## The workspace journal
+
+A run of `nereus build` or `nereus test` goes to the trail only when the instance signed in to knows the component ([#3756](https://github.com/getnereus/nereus/issues/3756)):
+
+```text
+✓ Runs recorded in the audit trail: 1 entry sent, head sha256:9c41e0d2
+```
+
+It knows it by the checkout's git remote, compared with what you may list:
+
+| What names the remote | What it ties |
+|---|---|
+| a Project's `spec.repository` | every component of the checkout |
+| a Workload's `spec.source.repository` | the component with its name or its `source.path` |
+
+Any other run stays in the workspace journal, chained the same way and never sent, and the verb says why:
+
+```text
+- Kept in this machine's workspace journal, not in the audit trail: web: no Project or Workload you can read on this instance names this checkout's repository; it stays here for good, never sent later; see: nereus audit journal list --installation 7d1f0c52-3b9e-4a68-8f0d-2c6e5b4a3f19
+```
+
+So does a run made signed out, which never waits for a login, one with no answer from the instance, one at an address this machine did not sign in to, or one in a checkout with no remote.
+
+`nereus audit journal list` and `verify` print the command that reads it:
+
+```text
+- Runs of build, test and deploy kept on this machine only: nereus audit journal list --installation 7d1f0c52-3b9e-4a68-8f0d-2c6e5b4a3f19
+```
+
+An https and an ssh remote of one repository match by host and path, without the user, the port and `.git`. These forms do not match, and the run stays here:
+
+| Host | Forms that differ |
+|---|---|
+| Bitbucket Server | `ssh://<host>:7999/<project>/<repository>` and `https://<host>/scm/<project>/<repository>` |
+| Azure DevOps | `v3/<organization>/<project>/<repository>` by ssh and `<organization>/<project>/_git/<repository>` by https |
+| any | a host with `www.` and without it |
+
+Declare in the Project the form `git remote -v` prints.
+
+### A deploy
+
+A `nereus deploy` changes the instance, so it goes to the trail of the instance it reaches, from any folder.
+
+Each run asks the instance which installation it is, and that answer decides where the line goes:
+
+| The instance in use | What `nereus deploy` does |
+|---|---|
+| says an installation this machine signed in to at that address | deploys, records in that installation's journal, hands it over |
+| names none to you: you are not an admin | deploys, and keeps the line on this machine, saying why |
+| cannot be asked: no answer, an error, no installation Reef, no single installation named | refuses |
+| says an installation this machine did not sign in to there | refuses, and `nereus login` ties it |
+
+It is refused before it changes anything:
+
+```text
+✗ nothing was deployed: this machine did not sign in to installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b at http://localhost:8081; a deploy that cannot be recorded is not made
+
+Next steps:
+
+  nereus login
+```
+
+So is a deploy whose journal cannot take the line: one that is not a file, not read whole, cut short, not writable, locked by another run, or with a watermark of another installation.
+
+The API takes a hand-over from admins only. The deploy of a person who is not one goes on, and its record stays here:
+
+```text
+- Kept in this machine's workspace journal, not in the audit trail: web: this instance did not let you read which installation it is, and it takes a record in its audit trail only from an admin; it stays here for good, never sent later; see: nereus audit journal list --installation 7d1f0c52-3b9e-4a68-8f0d-2c6e5b4a3f19
+```
+
+A `build` or a `test` asks the same question first, and stays on this machine in each of the last three cases.
+
+### What ties an address to an installation
+
+`nereus login` and `nereus audit journal handover` tie the address in use to the installation the instance says it is. `nereus init` ties the address it gives its instance. A verb never does.
+
+An installation has one tied address at a time: a new tie moves it.
+
+| On this machine | The login ties the address when |
+|---|---|
+| no journal of that installation | always: there is nothing to hand, and the tie moves |
+| a journal handed over before | the instance's trail holds the last entry this machine handed over |
+| a journal never handed over | it is the last init's, and the installation is tied to no other address |
+
+So an instance whose address changed, a port-forward's new port or `localhost` for `127.0.0.1`, is tied by a `nereus login` at the new one once something of its journal was handed over, or with no journal here.
+
+A journal never handed over and tied to another address stays, and the login names the ways out:
+
+```text
+! the audit journal of installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b stays on this machine: nothing of it was handed over yet to tell this instance by, and this machine ties it to http://localhost:8080, not to http://127.0.0.1:8080; hand it over at http://localhost:8080 if that address still answers (nereus audit journal handover), else run that installation's init again on this machine, or move ~/.local/state/nereus/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b away and sign in again: its lines stay in the folder you moved
+```
+
+The verb asks the instance again right before the hand-over, and sends nothing to one that became another installation meanwhile.
+
+A person who reads the Installation and is not an admin has the hand-over refused, and the line stays:
+
+```text
+! this instance takes a record in its audit trail only from an admin: it stays in this machine's journal of installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b
+```
+
+A cluster made again at the same address is another installation: the next deploy is refused, and a login ties the address to the new one.
+
+An instance that says it is an installation whose journal is not its own gets nothing, and the login says why:
+
+```text
+! this instance's audit log does not hold entry 14 of the audit journal of installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b, which this machine handed over: the journal is another instance's and stays on this machine
+```
+
+A `build` or a `test` of an unrelated folder that an older CLI left in an installation's journal, not handed over yet, is still sent at the next login: a journal is handed over whole.
 
 ## Each write through the API
 

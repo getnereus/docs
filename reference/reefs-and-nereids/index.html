@@ -4594,6 +4594,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#run-a-command-a-nereid-publishes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run a command a Nereid publishes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8431,6 +8442,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#run-a-command-a-nereid-publishes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run a command a Nereid publishes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8514,6 +8536,9 @@
 <p><a href="../../specs/cli/core.html#nereid-list"><code>nereus nereid list</code></a> shows each Nereid with its Reefs, image and status; <a href="../../specs/cli/core.html#nereid-get"><code>nereus nereid get</code></a> adds the pinned digest, title, description and the Mandates naming it.</p>
 <p><code>reef list|get</code>, <code>nereid list|get</code> and <code>nereus status</code> read through the Nereus API with the token of <code>nereus login</code>, so they need no kubeconfig; only a member of <code>nereus-admins</code> reads them.</p>
 <p>Logged out, they print <code>Not logged in</code> with the <code>nereus login</code> line. Until the instance offers sign-in (core alone), they read the cluster with the kubeconfig and print the same.</p>
+<h2 id="run-a-command-a-nereid-publishes">Run a command a Nereid publishes<a class="headerlink" href="#run-a-command-a-nereid-publishes" title="Permanent link">&para;</a></h2>
+<p>A Nereid may publish commands of its own, such as <code>nereus authentication app-register</code> of the github Nereid. They appear in the help of their Reef.</p>
+<p>They run through the Nereus API with the token of <code>nereus login</code>, so they need no kubeconfig. Only a member of <code>nereus-admins</code> runs them, and only once the instance offers sign-in.</p>
 <h2 id="delete">Delete<a class="headerlink" href="#delete" title="Permanent link">&para;</a></h2>
 <p><a href="../../specs/cli/core.html#nereid-delete"><code>nereus nereid delete reference-release</code></a> removes the Nereid with its commands, Deployment, Service and identity, which belong to the <code>Nereid</code> object. The Reef stays, and its group says <code>no Nereid applied</code>.</p>
 <p><code>nereid delete</code> refuses the last Nereid of a Reef that applied Nereids require (<a href="../../guides/build/requires/">Require a Reef</a>), unless <code>--force</code>.</p>

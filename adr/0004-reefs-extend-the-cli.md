@@ -38,6 +38,17 @@ Decided by the owner on 2026-11-09 for #1290 (a command a Nereid publishes appea
 - No step carries a secret: a Nereid answers with secret names, never their values.
 - **A Mandate made with no params** names, in the Next steps of `mandate create`, every command its Nereid publishes with a required `--mandate` option, the Mandate filled in and the other required options as placeholders (#1291: `nereus authentication app-register --mandate github --org <org>`).
 
+### Amendment: a published command runs through the Nereus API (2026-12-22)
+
+The Nereus API sits in between, as the decision above announced (#3652, for #1320: the CLI never knows the cluster):
+
+- **The route:** `POST /v1/{reef}/run` takes the command, its arguments, its options and what the browser steps collected. The API picks the Nereid by the rule of `--mandate` above, from the Nereids' status, and sends it the run through the Kubernetes API's Service proxy with its own ServiceAccount. The CLI reads no kubeconfig.
+- **Who may run one:** whoever may apply both a Nereid and a Mandate on the instance (`nereus-admins`), since any answer may write its Mandate's params.
+- **The steps:** the API checks every step of an answer and writes `mandateParams`; the CLI checks again and carries out `browser` and `nextSteps`, which are the person's machine's. An answer that asks both has its Mandate written before the browser opens.
+- **What a Nereid answers is untrusted:** the API follows no redirect, since it would carry the API's own credential, and gives up an answer over 1 MiB or one still coming after a minute. The log and the audit name the Nereid and the command, never a value, also when the answer never came; the audit adds the exit code the Nereid gave.
+- **The `pattern` stays a help of the CLI:** the API does not run a regular expression a Nereid wrote. Nor does it compare the options and the arguments with the published ones: the Nereid checks everything it receives.
+- **No sign-in, no published command:** on an instance that offers no sign-in yet, the CLI says so and runs nothing; it never falls back to the kubeconfig.
+
 ## Consequences
 
 - A Reef extends the MCP door the same way: its Nereid's contract lists its tools, and the Nereus API serves them at `/mcp` (ADR 0029).

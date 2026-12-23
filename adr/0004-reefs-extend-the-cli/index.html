@@ -5214,6 +5214,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#amendment-a-published-command-runs-through-the-nereus-api-2026-12-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment: a published command runs through the Nereus API (2026-12-22)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8344,6 +8355,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#amendment-a-published-command-runs-through-the-nereus-api-2026-12-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment: a published command runs through the Nereus API (2026-12-22)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8423,6 +8445,16 @@ nereus<span class="w"> </span>secrets<span class="w"> </span>apply<span class="w
 <li><code>nextSteps</code> (a list of lines, #1291): the CLI closes the run with them in its own <code>Next steps:</code> block (ADR 0013), after the other steps, so a line like the App's install URL comes after the Mandate is written.</li>
 <li>No step carries a secret: a Nereid answers with secret names, never their values.</li>
 <li><strong>A Mandate made with no params</strong> names, in the Next steps of <code>mandate create</code>, every command its Nereid publishes with a required <code>--mandate</code> option, the Mandate filled in and the other required options as placeholders (#1291: <code>nereus authentication app-register --mandate github --org &lt;org&gt;</code>).</li>
+</ul>
+<h3 id="amendment-a-published-command-runs-through-the-nereus-api-2026-12-22">Amendment: a published command runs through the Nereus API (2026-12-22)<a class="headerlink" href="#amendment-a-published-command-runs-through-the-nereus-api-2026-12-22" title="Permanent link">&para;</a></h3>
+<p>The Nereus API sits in between, as the decision above announced (#3652, for #1320: the CLI never knows the cluster):</p>
+<ul>
+<li><strong>The route:</strong> <code>POST /v1/{reef}/run</code> takes the command, its arguments, its options and what the browser steps collected. The API picks the Nereid by the rule of <code>--mandate</code> above, from the Nereids' status, and sends it the run through the Kubernetes API's Service proxy with its own ServiceAccount. The CLI reads no kubeconfig.</li>
+<li><strong>Who may run one:</strong> whoever may apply both a Nereid and a Mandate on the instance (<code>nereus-admins</code>), since any answer may write its Mandate's params.</li>
+<li><strong>The steps:</strong> the API checks every step of an answer and writes <code>mandateParams</code>; the CLI checks again and carries out <code>browser</code> and <code>nextSteps</code>, which are the person's machine's. An answer that asks both has its Mandate written before the browser opens.</li>
+<li><strong>What a Nereid answers is untrusted:</strong> the API follows no redirect, since it would carry the API's own credential, and gives up an answer over 1 MiB or one still coming after a minute. The log and the audit name the Nereid and the command, never a value, also when the answer never came; the audit adds the exit code the Nereid gave.</li>
+<li><strong>The <code>pattern</code> stays a help of the CLI:</strong> the API does not run a regular expression a Nereid wrote. Nor does it compare the options and the arguments with the published ones: the Nereid checks everything it receives.</li>
+<li><strong>No sign-in, no published command:</strong> on an instance that offers no sign-in yet, the CLI says so and runs nothing; it never falls back to the kubeconfig.</li>
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>

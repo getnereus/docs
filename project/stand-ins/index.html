@@ -8589,6 +8589,10 @@
 <td>New team, after a lost answer, takes an AlreadyExists team as its own by owner, creation time and members before writing its binding (<a href="https://github.com/getnereus/nereus/issues/3417">#3417</a>)</td>
 <td>A team recording who created it, or an idempotency key on its PUT (<a href="https://github.com/getnereus/nereus/issues/3548">#3548</a>)</td>
 </tr>
+<tr>
+<td>The CLI records a <code>nereus deploy</code> in the machine's journal and hands it over, which the API takes from admins only: the deploy of a person who is not an admin goes on with its record kept on that machine (<a href="https://github.com/getnereus/nereus/issues/3756">#3756</a>, ADR 0034)</td>
+<td>The API itself recording every deploy in the audit trail, whoever makes it</td>
+</tr>
 </tbody>
 </table>
 

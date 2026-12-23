@@ -8582,11 +8582,11 @@
 </code></pre></div>
 <p>A recipe that fails ends the verb with its exit code.</p>
 <h3 id="4-deploy-it">4. Deploy it<a class="headerlink" href="#4-deploy-it" title="Permanent link">&para;</a></h3>
-<p><code>deploy</code> writes the component's <code>Delivery</code>, the way <code>nereus workload deploy</code> does, with the image of its last <code>nereus build</code>, or the one <code>--image</code> names. The Workload has the component's name, and the delivery Reef refuses one the catalog does not have:</p>
+<p><code>deploy</code> writes the component's <code>Delivery</code>, the way <code>nereus workload deploy</code> does, with the image of its last <code>nereus build</code> in this checkout; with none, it asks for <code>--image</code>. The Workload has the component's name, and the delivery Reef refuses one the catalog does not have:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton<span class="w"> </span>--environment<span class="w"> </span>dev
 <span class="go">→ nereus workload deploy triton@dev --image localhost:5111/triton-controller:0.1.75.dev17</span>
 </code></pre></div>
-<p><code>--environment</code> is repeatable. With none, a terminal shows the Environments: the <code>Ready</code> ones can be marked, one or more, and the component is deployed to each, with one journal line per Environment:</p>
+<p><code>--environment</code> is repeatable. With none, a terminal shows the Environments: mark one or more <code>Ready</code> ones, each its own journal line:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>deploy<span class="w"> </span>triton
 <span class="go">? Environments to deploy triton to (space marks, enter confirms)</span>
 <span class="go">   ● dev       vcluster   Ready</span>
@@ -8645,6 +8645,7 @@
 <span class="go">COMPONENT  AGENT  WORKTREE  RUNS  FAILED  MEDIAN  LAST</span>
 <span class="go">triton     nana   3f9c1a2e  3     1       41.0s   2026-12-03 19:40</span>
 </code></pre></div>
+<p>A run no instance knows stays on this machine: <a href="../../../reference/audit-journal/#the-workspace-journal">where a run goes</a>.</p>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../image/">Build a Nereid's image</a>: what <code>make nereid-image-&lt;name&gt;</code> builds, and its labels.</li>

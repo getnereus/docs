@@ -4419,6 +4419,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-workspace-journal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workspace journal
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The workspace journal">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-deploy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A deploy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-ties-an-address-to-an-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What ties an address to an installation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#each-write-through-the-api" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8431,6 +8470,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-workspace-journal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workspace journal
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The workspace journal">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-deploy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A deploy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-ties-an-address-to-an-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What ties an address to an installation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#each-write-through-the-api" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8682,8 +8760,141 @@ Next steps:
 <p><code>nereus audit list</code> and <code>nereus audit verify</code> never hand anything over. A hand-over that failed is tried again by the next <code>nereus login</code>, or now:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>journal<span class="w"> </span>handover
 </code></pre></div>
-<p><code>--dry-run</code> says how many entries would be sent, and sends none. A journal bound to another instance is refused.</p>
+<p><code>--dry-run</code> says how many entries would be sent, and sends none. A journal that is not this instance's is refused: <a href="#what-ties-an-address-to-an-installation">what ties an address</a>.</p>
 <p>A <code>nereus init</code> run again while signed in to the same installation hands its entries over when it ends.</p>
+<h2 id="the-workspace-journal">The workspace journal<a class="headerlink" href="#the-workspace-journal" title="Permanent link">&para;</a></h2>
+<p>A run of <code>nereus build</code> or <code>nereus test</code> goes to the trail only when the instance signed in to knows the component (<a href="https://github.com/getnereus/nereus/issues/3756">#3756</a>):</p>
+<div class="language-text highlight"><pre><span></span><code>✓ Runs recorded in the audit trail: 1 entry sent, head sha256:9c41e0d2
+</code></pre></div>
+<p>It knows it by the checkout's git remote, compared with what you may list:</p>
+<table>
+<thead>
+<tr>
+<th>What names the remote</th>
+<th>What it ties</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a Project's <code>spec.repository</code></td>
+<td>every component of the checkout</td>
+</tr>
+<tr>
+<td>a Workload's <code>spec.source.repository</code></td>
+<td>the component with its name or its <code>source.path</code></td>
+</tr>
+</tbody>
+</table>
+<p>Any other run stays in the workspace journal, chained the same way and never sent, and the verb says why:</p>
+<div class="language-text highlight"><pre><span></span><code>- Kept in this machine's workspace journal, not in the audit trail: web: no Project or Workload you can read on this instance names this checkout's repository; it stays here for good, never sent later; see: nereus audit journal list --installation 7d1f0c52-3b9e-4a68-8f0d-2c6e5b4a3f19
+</code></pre></div>
+<p>So does a run made signed out, which never waits for a login, one with no answer from the instance, one at an address this machine did not sign in to, or one in a checkout with no remote.</p>
+<p><code>nereus audit journal list</code> and <code>verify</code> print the command that reads it:</p>
+<div class="language-text highlight"><pre><span></span><code>- Runs of build, test and deploy kept on this machine only: nereus audit journal list --installation 7d1f0c52-3b9e-4a68-8f0d-2c6e5b4a3f19
+</code></pre></div>
+<p>An https and an ssh remote of one repository match by host and path, without the user, the port and <code>.git</code>. These forms do not match, and the run stays here:</p>
+<table>
+<thead>
+<tr>
+<th>Host</th>
+<th>Forms that differ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bitbucket Server</td>
+<td><code>ssh://&lt;host&gt;:7999/&lt;project&gt;/&lt;repository&gt;</code> and <code>https://&lt;host&gt;/scm/&lt;project&gt;/&lt;repository&gt;</code></td>
+</tr>
+<tr>
+<td>Azure DevOps</td>
+<td><code>v3/&lt;organization&gt;/&lt;project&gt;/&lt;repository&gt;</code> by ssh and <code>&lt;organization&gt;/&lt;project&gt;/_git/&lt;repository&gt;</code> by https</td>
+</tr>
+<tr>
+<td>any</td>
+<td>a host with <code>www.</code> and without it</td>
+</tr>
+</tbody>
+</table>
+<p>Declare in the Project the form <code>git remote -v</code> prints.</p>
+<h3 id="a-deploy">A deploy<a class="headerlink" href="#a-deploy" title="Permanent link">&para;</a></h3>
+<p>A <code>nereus deploy</code> changes the instance, so it goes to the trail of the instance it reaches, from any folder.</p>
+<p>Each run asks the instance which installation it is, and that answer decides where the line goes:</p>
+<table>
+<thead>
+<tr>
+<th>The instance in use</th>
+<th>What <code>nereus deploy</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>says an installation this machine signed in to at that address</td>
+<td>deploys, records in that installation's journal, hands it over</td>
+</tr>
+<tr>
+<td>names none to you: you are not an admin</td>
+<td>deploys, and keeps the line on this machine, saying why</td>
+</tr>
+<tr>
+<td>cannot be asked: no answer, an error, no installation Reef, no single installation named</td>
+<td>refuses</td>
+</tr>
+<tr>
+<td>says an installation this machine did not sign in to there</td>
+<td>refuses, and <code>nereus login</code> ties it</td>
+</tr>
+</tbody>
+</table>
+<p>It is refused before it changes anything:</p>
+<div class="language-text highlight"><pre><span></span><code>✗ nothing was deployed: this machine did not sign in to installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b at http://localhost:8081; a deploy that cannot be recorded is not made
+
+Next steps:
+
+  nereus login
+</code></pre></div>
+<p>So is a deploy whose journal cannot take the line: one that is not a file, not read whole, cut short, not writable, locked by another run, or with a watermark of another installation.</p>
+<p>The API takes a hand-over from admins only. The deploy of a person who is not one goes on, and its record stays here:</p>
+<div class="language-text highlight"><pre><span></span><code>- Kept in this machine's workspace journal, not in the audit trail: web: this instance did not let you read which installation it is, and it takes a record in its audit trail only from an admin; it stays here for good, never sent later; see: nereus audit journal list --installation 7d1f0c52-3b9e-4a68-8f0d-2c6e5b4a3f19
+</code></pre></div>
+<p>A <code>build</code> or a <code>test</code> asks the same question first, and stays on this machine in each of the last three cases.</p>
+<h3 id="what-ties-an-address-to-an-installation">What ties an address to an installation<a class="headerlink" href="#what-ties-an-address-to-an-installation" title="Permanent link">&para;</a></h3>
+<p><code>nereus login</code> and <code>nereus audit journal handover</code> tie the address in use to the installation the instance says it is. <code>nereus init</code> ties the address it gives its instance. A verb never does.</p>
+<p>An installation has one tied address at a time: a new tie moves it.</p>
+<table>
+<thead>
+<tr>
+<th>On this machine</th>
+<th>The login ties the address when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>no journal of that installation</td>
+<td>always: there is nothing to hand, and the tie moves</td>
+</tr>
+<tr>
+<td>a journal handed over before</td>
+<td>the instance's trail holds the last entry this machine handed over</td>
+</tr>
+<tr>
+<td>a journal never handed over</td>
+<td>it is the last init's, and the installation is tied to no other address</td>
+</tr>
+</tbody>
+</table>
+<p>So an instance whose address changed, a port-forward's new port or <code>localhost</code> for <code>127.0.0.1</code>, is tied by a <code>nereus login</code> at the new one once something of its journal was handed over, or with no journal here.</p>
+<p>A journal never handed over and tied to another address stays, and the login names the ways out:</p>
+<div class="language-text highlight"><pre><span></span><code>! the audit journal of installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b stays on this machine: nothing of it was handed over yet to tell this instance by, and this machine ties it to http://localhost:8080, not to http://127.0.0.1:8080; hand it over at http://localhost:8080 if that address still answers (nereus audit journal handover), else run that installation's init again on this machine, or move ~/.local/state/nereus/installations/0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b away and sign in again: its lines stay in the folder you moved
+</code></pre></div>
+<p>The verb asks the instance again right before the hand-over, and sends nothing to one that became another installation meanwhile.</p>
+<p>A person who reads the Installation and is not an admin has the hand-over refused, and the line stays:</p>
+<div class="language-text highlight"><pre><span></span><code>! this instance takes a record in its audit trail only from an admin: it stays in this machine's journal of installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b
+</code></pre></div>
+<p>A cluster made again at the same address is another installation: the next deploy is refused, and a login ties the address to the new one.</p>
+<p>An instance that says it is an installation whose journal is not its own gets nothing, and the login says why:</p>
+<div class="language-text highlight"><pre><span></span><code>! this instance's audit log does not hold entry 14 of the audit journal of installation 0b5a3f2e-8c1d-4e7f-9a2b-3c4d5e6f7a8b, which this machine handed over: the journal is another instance's and stays on this machine
+</code></pre></div>
+<p>A <code>build</code> or a <code>test</code> of an unrelated folder that an older CLI left in an installation's journal, not handed over yet, is still sent at the next login: a journal is handed over whole.</p>
 <h2 id="each-write-through-the-api">Each write through the API<a class="headerlink" href="#each-write-through-the-api" title="Permanent link">&para;</a></h2>
 <p>Each write through the Nereus API adds two events to the trail: <code>requested</code> before the write, then its outcome (<a href="https://github.com/getnereus/nereus/issues/2508">#2508</a>, ADR 0035). The API stamps the request's correlation id on the object it writes, as the annotation <code>getnereus.dev/correlation-id</code>:</p>
 <div class="language-text highlight"><pre><span></span><code>$ NEREUS_AGENT=ploto nereus secrets apply --from-file app.yaml
