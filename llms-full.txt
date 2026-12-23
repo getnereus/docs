@@ -5963,6 +5963,7 @@ nereus user disable bruno
 
 ``` { .text .output title="output" }
 ✓ core/users/bruno disabled: cannot sign in; teams and access stay
+  2 pending invitations bruno made or renewed no longer let anybody in: inv-3hx9pa, inv-7qk2m4
 ```
 
 ### user-enable

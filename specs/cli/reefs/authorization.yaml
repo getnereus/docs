@@ -340,11 +340,14 @@ slides:
           run: "nereus user disable bruno"
           output: |-
             ✓ core/users/bruno disabled: cannot sign in; teams and access stay
+              2 pending invitations bruno made or renewed no longer let anybody in: inv-3hx9pa, inv-7qk2m4
     dependsOn: [user-create]
     notes: |-
       **The Nereus API refuses a disabled User's tokens at once**, 403 `UserDisabled`, its machines' tokens too, and the `nereus-admins` emergency exit does not open for it. Every command Bruno runs prints the API's line, which names `nereus user enable bruno`.
 
       **Nothing is deleted:** the User keeps its teams, its bindings and its logins, so enabling it gives back exactly what it had. **Nobody disables their own User**: the API refuses it, so a platform administrator never locks themselves out.
+
+      **The pending invitations Bruno made, or gave a new link, stop with him** (#3865): each link reads as not valid to whoever opens it, `nereus invitation get` says why, and `nereus user enable bruno` gives them back. `--dry-run` and `nereus user delete` name them too; a deleted User's never come back.
     pt:
       topic: "user disable"
       message: "Desative um User, e mantenha seus times e acessos"
@@ -353,6 +356,8 @@ slides:
         **A API do Nereus recusa na hora os tokens de um User desativado**, 403 `UserDisabled`, os tokens das suas máquinas também, e a saída de emergência do `nereus-admins` não abre para ele. Todo comando que o Bruno rodar imprime a linha da API, que cita `nereus user enable bruno`.
 
         **Nada é apagado:** o User mantém seus times, seus bindings e seus logins, então reativá-lo devolve exatamente o que ele tinha. **Ninguém desativa o próprio User**: a API recusa, para que um administrador da plataforma nunca se tranque para fora.
+
+        **Os convites pendentes que o Bruno criou, ou aos quais deu um link novo, param com ele** (#3865): cada link aparece como inválido para quem o abre, `nereus invitation get` diz o motivo, e `nereus user enable bruno` os devolve. `--dry-run` e `nereus user delete` também os citam; os de um User apagado nunca voltam.
 
   - name: user-enable
     act: people
