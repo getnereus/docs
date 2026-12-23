@@ -6834,6 +6834,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-other-sessions-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The other sessions end
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#an-unlinked-google-stays-out" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8382,6 +8393,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-other-sessions-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The other sessions end
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#an-unlinked-google-stays-out" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8459,14 +8481,14 @@
 <ul>
 <li><strong>The card "Ways to sign in"</strong>, after "You" on the profile: each way with its account's e-mail and "In use" on the one of this session. The only way in has no Unlink.</li>
 <li><strong>Link</strong> opens the confirmation page; Continue goes to the provider; the way back is the same screen, with its message.</li>
-<li><strong>Unlink</strong> asks first. The session goes on, even when the way in use is the one unlinked.</li>
+<li><strong>Unlink</strong> asks first, and signs the person out everywhere else, the CLI included (#3806). The session that asked goes on, even when the way in use is the one unlinked. When some session could not be ended, the card says so, with "Try again".</li>
 <li><strong>An account of another Nereus user</strong> stops on the login's error page, "Could not continue", whose button is "Back to Nereus".</li>
 <li><strong>A login with nothing to manage</strong> (the local user, a Nereid without these routes) shows no card.</li>
 </ul>
 <h2 id="the-routes">The routes<a class="headerlink" href="#the-routes" title="Permanent link">&para;</a></h2>
 <p>The Nereus API, for the signed-in person alone; unlinking is refused through an MCP tool:</p>
 <div class="language-text highlight"><pre><span></span><code>GET    /v1/me/sign-ins             200 {"items": [...]}; 404 NoSignIns
-DELETE /v1/me/sign-ins/{provider}  200 {"name", "result": "deleted"}; 404 NotLinked; 409 LastSignIn
+DELETE /v1/me/sign-ins/{provider}  200 {"name", "result": "deleted", "sessions": "ended" | "left"}; 404 NotLinked; 409 LastSignIn
 </code></pre></div>
 <div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"items"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">  </span><span class="p">{</span><span class="nt">"provider"</span><span class="p">:</span><span class="w"> </span><span class="s2">"google"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Google"</span><span class="p">,</span><span class="w"> </span><span class="nt">"linked"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"account"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ana@example.com"</span><span class="p">,</span><span class="w"> </span><span class="nt">"inUse"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
@@ -8478,15 +8500,26 @@ DELETE /v1/me/sign-ins/{provider}  200 {"name", "result": "deleted"}; 404 NotLin
 <p>The portal adds <code>link.parameters</code> to its own sign-in redirect and reads <code>link.answer</code> on the way back, so it knows no tool's parameter. The API checks both before it passes them on: a Nereid's answer is untrusted, and a parameter of the sign-in itself (<code>redirect_uri</code>, <code>client_id</code>, <code>state</code>) is refused.</p>
 <p>The login Nereid, to the API's pods alone (ADR 0006):</p>
 <div class="language-text highlight"><pre><span></span><code>POST   /sign-ins             {"issuer", "sub"}
-DELETE /sign-ins/{provider}  {"issuer", "sub"}
+DELETE /sign-ins/{provider}  {"issuer", "sub", "session"}
 </code></pre></div>
 <p>The person travels in the body, so no request line logs them.</p>
+<h2 id="the-other-sessions-end">The other sessions end<a class="headerlink" href="#the-other-sessions-end" title="Permanent link">&para;</a></h2>
+<p>Somebody who took over the account unlinked may still have a session open, so an unlink ends every session of the person but the one that asked (#3806). The Nereus API sends that one as <code>session</code>, the <code>sid</code> of the validated token; with none, all end.</p>
+<ul>
+<li><strong>The unlink comes first:</strong> the account taken away opens no new session while the others end. The Nereid looks again after ending them, for one opened meanwhile.</li>
+<li><strong>Offline sessions end too:</strong> they are the ones of <code>nereus login</code>, so each machine signs in again. One approved in the browser that asks has that browser's session id, so the id alone never spares it.</li>
+<li><strong><code>"sessions": "left"</code>:</strong> the unlink stands and some session may be open. The same <code>DELETE</code> again ends what is left, then answers <code>404 NotLinked</code>.</li>
+<li><strong>Kept with the browser's session:</strong> a login approved in the browser that asks and made without <code>offline_access</code> belongs to that same session, and ends with it. <code>nereus login</code> always asks for <code>offline_access</code>.</li>
+<li><strong>Asked with the CLI's token:</strong> no command does it. A CLI signed in through a browser still open would end its own session, and keep the browser's.</li>
+<li><strong>An access token already issued</strong> is good until it expires: the API checks its signature, never the session.</li>
+</ul>
 <h2 id="an-unlinked-google-stays-out">An unlinked Google stays out<a class="headerlink" href="#an-unlinked-google-stays-out" title="Permanent link">&para;</a></h2>
 <p>Google's first login finds the user by e-mail, so an unlinked Google account would link itself again at its next sign-in (proven on Keycloak 26.8.1). The Nereid marks the user (<code>nereus-unlinked</code>) before it unlinks, and both of Google's first-login flows deny a marked user, with a page that says to link it in the profile. Linking by the card does not pass through that flow, so it works with the mark on; the next list takes the mark away.</p>
 <p>Microsoft needs no mark: an account nobody linked is always refused.</p>
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Broken access control (OWASP A01):</strong> the person comes from the verified token, never from the request; the provider is the only thing named in a path. Only accounts the Nereid made are answered for, so never the local user or a machine's.</li>
+<li><strong>A session taken over (OWASP A07):</strong> the other sessions end with the unlink, and the one kept comes from the token, never from the request.</li>
 <li><strong>Lockout:</strong> the last way in is refused by the Nereid, under one lock, so two unlinks at once leave one.</li>
 <li><strong>Audit:</strong> the unlink is an audited write of the API; the link is an event of the login tool.</li>
 </ul>

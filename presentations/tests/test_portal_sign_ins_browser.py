@@ -72,6 +72,7 @@ def test_unlink_asks_first_and_cancel_changes_nothing(card):
   box.get_by_role("button", name="Unlink Microsoft").click()
   dialog = page.get_by_role("alertdialog")
   expect(dialog).to_contain_text("ana@work.example.com will no longer sign you in. Google keeps working")
+  expect(dialog).to_contain_text("You will be signed out everywhere else, the CLI included; you stay signed in here.")
   navigation.shot(page, "sign-ins-ask")
   dialog.get_by_role("button", name="Cancel").click()
   expect(dialog).to_have_count(0)
@@ -79,12 +80,58 @@ def test_unlink_asks_first_and_cancel_changes_nothing(card):
 
 
 def test_an_unlinked_way_is_offered_again_and_the_focus_stays_on_its_row(card):
-  page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/microsoft": (200, {"name": "microsoft", "result": "deleted"})})
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/microsoft": (200, {"name": "microsoft", "result": "deleted", "sessions": "ended"})})
   box.get_by_role("button", name="Unlink Microsoft").click()
   page.stand.api.update(ways(GOOGLE, NOT_LINKED))
   page.get_by_role("alertdialog").get_by_role("button", name="Unlink").click()
   expect(page.locator(".nk-snack")).to_contain_text("Microsoft unlinked")
   expect(box.get_by_role("button", name="Link Microsoft")).to_be_focused()
+
+
+def test_the_question_before_an_unlink_says_in_portuguese_that_the_other_sessions_end(card):
+  page, box, expect = card(ways(GOOGLE, MICROSOFT), width=390, height=844, locale="pt-BR")
+  box.get_by_role("button", name="Desvincular Google").click()
+  dialog = page.get_by_role("alertdialog")
+  expect(dialog).to_contain_text("Você será desconectado em todos os outros lugares, inclusive na CLI; aqui você continua conectado.")
+  navigation.shot(page, "sign-ins-ask-pt-phone")
+
+
+def test_sessions_that_could_not_be_ended_are_told_and_try_again_ends_them(card):
+  """#3806: the unlink stands, so the notice never says nothing changed, and trying again asks no second question."""
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/microsoft": (200, {"name": "microsoft", "result": "deleted", "sessions": "left"})})
+  box.get_by_role("button", name="Unlink Microsoft").click()
+  page.stand.api.update(ways(GOOGLE, NOT_LINKED))
+  page.get_by_role("alertdialog").get_by_role("button", name="Unlink").click()
+  notice = box.get_by_role("alert")
+  expect(notice).to_have_text("Microsoft was unlinked, but your other sessions could not be ended. Try again.")
+  expect(box.get_by_role("button", name="Link Microsoft")).to_be_visible()
+  navigation.shot(page, "sign-ins-sessions-left")
+  page.stand.api.update({f"DELETE {PATH}/microsoft": (503, {"error": {"code": "Unavailable", "message": "..."}})})
+  # The list read after the refusal: until then the first try is in flight, and would meet the answer set for the second.
+  refused = []
+  page.on("response", lambda answer: refused.append(answer.status) if answer.request.method == "DELETE" else None)
+  with page.expect_response(lambda answer: answer.request.method == "GET" and answer.url.endswith(PATH) and refused == [503]):
+    box.get_by_role("button", name="Try again").click()
+  expect(notice).to_have_text("Microsoft was unlinked, but your other sessions could not be ended. Try again.")
+  expect(box.get_by_role("button", name="Try again")).to_be_enabled()
+  page.stand.api.update({f"DELETE {PATH}/microsoft": (404, {"error": {"code": "NotLinked", "message": "..."}})})
+  box.get_by_role("button", name="Try again").click()
+  expect(page.locator(".nk-snack")).to_contain_text("Your other sessions ended")
+  expect(notice).to_have_count(0)
+  expect(box.get_by_role("button", name="Link Microsoft")).to_be_focused()
+
+
+def test_try_again_never_unlinks_a_way_linked_again_meanwhile(card):
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/microsoft": (200, {"name": "microsoft", "result": "deleted", "sessions": "left"})})
+  box.get_by_role("button", name="Unlink Microsoft").click()
+  page.stand.api.update(ways(GOOGLE, NOT_LINKED))
+  page.get_by_role("alertdialog").get_by_role("button", name="Unlink").click()
+  expect(box.get_by_role("button", name="Try again")).to_be_visible()
+  page.stand.api.update(ways(GOOGLE, MICROSOFT))
+  box.get_by_role("button", name="Try again").click()
+  expect(box.get_by_role("button", name="Unlink Microsoft")).to_be_visible()
+  expect(box.get_by_role("button", name="Try again")).to_have_count(0)
+  assert len([asked for asked in page.stand.asked if asked.startswith("DELETE")]) == 1
 
 
 def test_an_unlink_refused_as_the_last_way_says_so_and_reads_the_list_again(card):

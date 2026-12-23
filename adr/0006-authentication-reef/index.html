@@ -8455,8 +8455,8 @@ nereus<span class="w"> </span>login<span class="w"> </span>--mandate<span class=
 </tr>
 <tr>
 <td><code>DELETE /sign-ins/{provider}</code></td>
-<td>the same person</td>
-<td><code>200</code> the way is unlinked and its account signs the person in no more; <code>404 NotLinked</code>; <code>409 LastSignIn</code> it is the only one; the rest as <code>POST /sign-ins</code></td>
+<td>the same person, and <code>session</code>, the one that asks</td>
+<td><code>200</code> the way is unlinked, its account signs the person in no more, and every other session of the person ends (#3806): <code>sessions</code> says <code>ended</code>, or <code>left</code> when some may be open; <code>404 NotLinked</code>; <code>409 LastSignIn</code> it is the only one; the rest as <code>POST /sign-ins</code></td>
 </tr>
 </tbody>
 </table>

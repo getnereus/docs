@@ -54,7 +54,7 @@ const WORDS = {
     linked: (p) => `${p} linked`, unlinked: (p) => `${p} unlinked`,
     ask: (p) => `Unlink ${p}?`,
     askText: (p, mail, other) => `${mail} will no longer sign you in. ${other} keeps working, and you can link ${p} again at any time.`,
-    askInUse: "You stay signed in on this device.",
+    askSessions: "You will be signed out everywhere else, the CLI included; you stay signed in here.",
     left: "Microsoft was not linked: you left before the end.",
     taken: "That Microsoft account belongs to another Nereus user. Link a different one.",
     failed: "Microsoft was not linked: it did not answer. Nothing changed.",
@@ -69,7 +69,7 @@ const WORDS = {
     linked: (p) => `Conta ${p} vinculada`, unlinked: (p) => `Conta ${p} desvinculada`,
     ask: (p) => `Desvincular a conta ${p}?`,
     askText: (p, mail, other) => `Você não entrará mais com ${mail}. A conta ${other} continua funcionando, e você pode vincular a ${p} de novo quando quiser.`,
-    askInUse: "Você continua conectado neste dispositivo.",
+    askSessions: "Você será desconectado em todos os outros lugares, inclusive na CLI; aqui você continua conectado.",
     left: "A conta Microsoft não foi vinculada: você saiu antes do fim.",
     taken: "Essa conta Microsoft é de outro usuário do Nereus. Vincule uma conta diferente.",
     failed: "A conta Microsoft não foi vinculada: a Microsoft não respondeu. Nada mudou.",
@@ -211,7 +211,7 @@ function screen() {
       button(words.unlink, () => go(state.ask === "Google" ? "unlinked-in-use" : "unlinked"), { "data-variant": "filled", "data-tone": "error" }),
     );
     dialog.append(h("h2", "nk-dialog-title", words.ask(state.ask), { id: "ask-title" }), h("p", "nk-dialog-text", words.askText(state.ask, MAIL[state.ask], other)));
-    if (state.ask === ui.inUse) dialog.append(h("p", "nk-dialog-text", words.askInUse));
+    dialog.append(h("p", "nk-dialog-text", words.askSessions));
     dialog.append(actions);
     dialog.addEventListener("cancel", () => go("linked"));
     doc.body.append(dialog);

@@ -16,7 +16,7 @@ A person signed in one way adds the other, sees which accounts sign them in, and
 
 - **The card "Ways to sign in"**, after "You" on the profile: each way with its account's e-mail and "In use" on the one of this session. The only way in has no Unlink.
 - **Link** opens the confirmation page; Continue goes to the provider; the way back is the same screen, with its message.
-- **Unlink** asks first. The session goes on, even when the way in use is the one unlinked.
+- **Unlink** asks first, and signs the person out everywhere else, the CLI included (#3806). The session that asked goes on, even when the way in use is the one unlinked. When some session could not be ended, the card says so, with "Try again".
 - **An account of another Nereus user** stops on the login's error page, "Could not continue", whose button is "Back to Nereus".
 - **A login with nothing to manage** (the local user, a Nereid without these routes) shows no card.
 
@@ -26,7 +26,7 @@ The Nereus API, for the signed-in person alone; unlinking is refused through an 
 
 ```text
 GET    /v1/me/sign-ins             200 {"items": [...]}; 404 NoSignIns
-DELETE /v1/me/sign-ins/{provider}  200 {"name", "result": "deleted"}; 404 NotLinked; 409 LastSignIn
+DELETE /v1/me/sign-ins/{provider}  200 {"name", "result": "deleted", "sessions": "ended" | "left"}; 404 NotLinked; 409 LastSignIn
 ```
 
 ```json
@@ -44,10 +44,21 @@ The login Nereid, to the API's pods alone (ADR 0006):
 
 ```text
 POST   /sign-ins             {"issuer", "sub"}
-DELETE /sign-ins/{provider}  {"issuer", "sub"}
+DELETE /sign-ins/{provider}  {"issuer", "sub", "session"}
 ```
 
 The person travels in the body, so no request line logs them.
+
+## The other sessions end
+
+Somebody who took over the account unlinked may still have a session open, so an unlink ends every session of the person but the one that asked (#3806). The Nereus API sends that one as `session`, the `sid` of the validated token; with none, all end.
+
+- **The unlink comes first:** the account taken away opens no new session while the others end. The Nereid looks again after ending them, for one opened meanwhile.
+- **Offline sessions end too:** they are the ones of `nereus login`, so each machine signs in again. One approved in the browser that asks has that browser's session id, so the id alone never spares it.
+- **`"sessions": "left"`:** the unlink stands and some session may be open. The same `DELETE` again ends what is left, then answers `404 NotLinked`.
+- **Kept with the browser's session:** a login approved in the browser that asks and made without `offline_access` belongs to that same session, and ends with it. `nereus login` always asks for `offline_access`.
+- **Asked with the CLI's token:** no command does it. A CLI signed in through a browser still open would end its own session, and keep the browser's.
+- **An access token already issued** is good until it expires: the API checks its signature, never the session.
 
 ## An unlinked Google stays out
 
@@ -58,6 +69,7 @@ Microsoft needs no mark: an account nobody linked is always refused.
 ## Security
 
 - **Broken access control (OWASP A01):** the person comes from the verified token, never from the request; the provider is the only thing named in a path. Only accounts the Nereid made are answered for, so never the local user or a machine's.
+- **A session taken over (OWASP A07):** the other sessions end with the unlink, and the one kept comes from the token, never from the request.
 - **Lockout:** the last way in is refused by the Nereid, under one lock, so two unlinks at once leave one.
 - **Audit:** the unlink is an audited write of the API; the link is an event of the login tool.
 
