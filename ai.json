@@ -220,6 +220,11 @@
       "md": "adr/0043-data-reefs.md",
       "title": "Data reefs"
     },
+    "adr/0044-the-api-never-lifts-its-own-guards/": {
+      "goal": "Status: Accepted (2026-12-23, by the owner)",
+      "md": "adr/0044-the-api-never-lifts-its-own-guards.md",
+      "title": "The API never lifts its own guards"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",

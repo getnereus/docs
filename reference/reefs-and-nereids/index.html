@@ -5151,6 +5151,8 @@
       
         
       
+        
+      
     
     
     
@@ -6420,6 +6422,34 @@
     
   
     Data reefs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0044-the-api-never-lifts-its-own-guards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The API never lifts its own guards
   
 
     
@@ -8538,9 +8568,25 @@
 <p><a href="../../specs/cli/core.html#reef-create"><code>nereus reef create release</code></a> fails on an existing Reef, as <code>kubectl create</code> does, and shows the installed version: <code>reef cloud already exists (0.1.0)</code>.</p>
 <p><code>apply</code> takes three sources: the pinned version, local YAML with <a href="../../specs/cli/core.html#reef-apply-file"><code>--from-file</code></a> (a file or a folder, alias <code>--path</code>), or a Reef package with <code>--image</code> (an OCI artifact of YAML layers). <code>--dry-run</code> lists what it would create.</p>
 <p>With <code>--from-file</code>, it reports <code>configured</code> when the files changed a kind and <code>unchanged</code> when the same files come again.</p>
+<p>The Nereus API creates a Reef's admission policy and replaces only those of the Reefs the platform ships (<a href="https://github.com/getnereus/nereus/issues/1500">#1500</a>). What a compromised API may still do is in <a href="../../adr/0044-the-api-never-lifts-its-own-guards/#what-stays-possible">ADR 0044</a> (the API never lifts its own guards).</p>
+<p>When another Reef's policy changed, the apply is refused before anything is written, and names the way out:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>reef<span class="w"> </span>apply<span class="w"> </span>inventory<span class="w"> </span>--from-file<span class="w"> </span>./inventory
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ reef inventory: the ValidatingAdmissionPolicy item.inventory.example.com in the cluster is not the one in this contract, and the Nereus API replaces only the admission policies of the reefs the platform ships (#1500).
+  Check: kubectl get validatingadmissionpolicy item.inventory.example.com --output yaml
+  Fix: with the cluster's own credential, replace it in place with the next line, then run this again
+    kubectl patch validatingadmissionpolicy item.inventory.example.com --type json --patch '[{"op": "replace", "path": "/spec", "value": {...}}]'
+  Nothing was changed.
+</code></pre></div>
+<p>Two more refusals come before anything is written, a dry run included (<a href="../../adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings">ADR 0044</a>, the API never lifts its own guards). The same kinds applied again still say <code>unchanged</code>.</p>
+<ul>
+<li><strong><code>HeldByChart</code>:</strong> the contract changes a kind of <code>tenancy</code> or <code>installation</code>, which the chart <code>nereus-reefs</code> installs. Upgrade them <a href="../../guides/operate/helm/">with the chart</a>.</li>
+<li><strong><code>KindKept</code>:</strong> the contract changes a kind of <code>audit</code> or <code>authorization</code>, or gives any Reef's kind other names, scope or subresources. Run the <code>kubectl patch</code> line of the refusal with the cluster's own credential, then apply again.</li>
+</ul>
 <h2 id="what-a-reef-may-ship">What a Reef may ship<a class="headerlink" href="#what-a-reef-may-ship" title="Permanent link">&para;</a></h2>
 <p>A Reef is a <code>Reef</code> object, and may ship kinds of its own: the <code>cloud</code> Reef ships <code>Cloud</code> with the CLI, never with a Nereid (<a href="../../specs/0005-cloud-reef/#the-objects">spec 0005</a>).</p>
 <p>Whatever the source, the CLI checks every document first: only CustomResourceDefinitions of the platform's group, never a platform kind (<code>Reef</code>, <code>Nereid</code>, <code>Mandate</code>, <code>Installation</code>, <code>ServiceLevelObjective</code>), nor one another Reef owns.</p>
+<p>A kind converts its versions with no webhook, which would rewrite what every reader gets: <code>spec.conversion</code> is absent or <code>{strategy: None}</code>.</p>
 <p>A Reef may also ship a <code>ValidatingAdmissionPolicy</code> and binding, named <code>&lt;name&gt;.&lt;reef group&gt;</code>, matching only its own group, without parameters. The API then refuses for every client, as the tenancy Reef refuses a Project that is its own parent (<a href="https://github.com/getnereus/nereus/issues/646">#646</a>).</p>
 <h2 id="a-reef-with-no-nereid">A Reef with no Nereid<a class="headerlink" href="#a-reef-with-no-nereid" title="Permanent link">&para;</a></h2>
 <p>The Reef's command group exists, empty until a Nereid is applied:</p>

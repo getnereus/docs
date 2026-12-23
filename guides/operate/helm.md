@@ -77,6 +77,12 @@ To leave a Nereid out, add one or fix an image, write it under `installation.pro
 
 The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)). Any other value fails the chart.
 
+If Helm stops with `core-cluster-roles` or `core-crds` `in the cluster is not the one this chart installs`, an object took the name of a policy that limits the Nereus API ([ADR 0044](../../adr/0044-the-api-never-lifts-its-own-guards.md#what-each-cut-brings), the API never lifts its own guards). See who made it, run the two commands of the line, then install again: the chart starts the API.
+
+The line may name only a mark, such as `kubectl.kubernetes.io/last-applied-configuration` or `app.kubernetes.io/instance`. If you know which tool left it, remove it and install again: `kubectl annotate validatingadmissionpolicy core-cluster-roles kubectl.kubernetes.io/last-applied-configuration-`.
+
+If `nereus reef apply tenancy` or `nereus reef apply installation` answers `belongs to the chart nereus-reefs`, the kinds in your contract are not the chart's. Upgrade that chart: the Nereus API never writes them.
+
 ### 4. Remove the CA key
 
 The key now lives in the Secret, kept on uninstall, and in Helm's release history in `nereus-system`. Delete the file with `rm nereus/ca.key`.
@@ -101,6 +107,19 @@ Helm writes no CLI config: set `NEREUS_API_URL=http://localhost:8080` so every c
 ```bash
 nereus login --use-device-code
 ```
+
+### 7. Go back to an earlier version
+
+Only when an upgrade went wrong. Roll back the whole release, never the API's image alone:
+
+```bash
+helm history nereus --namespace nereus-system
+helm rollback nereus <revision> --namespace nereus-system --force-conflicts --wait --timeout 10m
+```
+
+Without `--force-conflicts`, Helm 4 stops half way at the ClusterRole `euagore`, whose rules Kubernetes fills: upgrade again, then roll back with the flag.
+
+While an upgrade rolls out, a write may fail for some seconds, such as `nereus authentication token create` with a 403. Run it again.
 
 ## Check it worked
 

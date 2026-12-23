@@ -12,11 +12,34 @@ The rules behind `nereus reef` and `nereus nereid`: what each command checks, wr
 
 With `--from-file`, it reports `configured` when the files changed a kind and `unchanged` when the same files come again.
 
+The Nereus API creates a Reef's admission policy and replaces only those of the Reefs the platform ships ([#1500](https://github.com/getnereus/nereus/issues/1500)). What a compromised API may still do is in [ADR 0044](../adr/0044-the-api-never-lifts-its-own-guards.md#what-stays-possible) (the API never lifts its own guards).
+
+When another Reef's policy changed, the apply is refused before anything is written, and names the way out:
+
+```bash
+nereus reef apply inventory --from-file ./inventory
+```
+
+``` { .text .output title="output" }
+✗ reef inventory: the ValidatingAdmissionPolicy item.inventory.example.com in the cluster is not the one in this contract, and the Nereus API replaces only the admission policies of the reefs the platform ships (#1500).
+  Check: kubectl get validatingadmissionpolicy item.inventory.example.com --output yaml
+  Fix: with the cluster's own credential, replace it in place with the next line, then run this again
+    kubectl patch validatingadmissionpolicy item.inventory.example.com --type json --patch '[{"op": "replace", "path": "/spec", "value": {...}}]'
+  Nothing was changed.
+```
+
+Two more refusals come before anything is written, a dry run included ([ADR 0044](../adr/0044-the-api-never-lifts-its-own-guards.md#what-each-cut-brings), the API never lifts its own guards). The same kinds applied again still say `unchanged`.
+
+- **`HeldByChart`:** the contract changes a kind of `tenancy` or `installation`, which the chart `nereus-reefs` installs. Upgrade them [with the chart](../guides/operate/helm.md).
+- **`KindKept`:** the contract changes a kind of `audit` or `authorization`, or gives any Reef's kind other names, scope or subresources. Run the `kubectl patch` line of the refusal with the cluster's own credential, then apply again.
+
 ## What a Reef may ship
 
 A Reef is a `Reef` object, and may ship kinds of its own: the `cloud` Reef ships `Cloud` with the CLI, never with a Nereid ([spec 0005](../specs/0005-cloud-reef.md#the-objects)).
 
 Whatever the source, the CLI checks every document first: only CustomResourceDefinitions of the platform's group, never a platform kind (`Reef`, `Nereid`, `Mandate`, `Installation`, `ServiceLevelObjective`), nor one another Reef owns.
+
+A kind converts its versions with no webhook, which would rewrite what every reader gets: `spec.conversion` is absent or `{strategy: None}`.
 
 A Reef may also ship a `ValidatingAdmissionPolicy` and binding, named `<name>.<reef group>`, matching only its own group, without parameters. The API then refuses for every client, as the tenancy Reef refuses a Project that is its own parent ([#646](https://github.com/getnereus/nereus/issues/646)).
 

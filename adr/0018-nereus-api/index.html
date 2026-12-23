@@ -4989,6 +4989,8 @@
       
         
       
+        
+      
     
     
     
@@ -6371,6 +6373,34 @@
     
   
     Data reefs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0044-the-api-never-lifts-its-own-guards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The API never lifts its own guards
   
 
     
@@ -8453,7 +8483,7 @@
 <ul>
 <li><strong>It runs in the cluster:</strong> a Deployment and a Service <code>core</code> in <code>nereus-system</code>, installed by <code>nereus init</code> with the <code>core</code> Reef (owner, 2026-10-30, over a process on the person's machine or a route inside <code>nereus-mcp</code>). It is the Nereid <code>core</code>, serving the Reefs <code>core</code>, <code>tenancy</code> and <code>teams</code> (owner, 2026-11-28, ADR 0002); everything named <code>nereus-api</code> is renamed with it (#2438), its signing Secret <code>core-signing</code> keeping the old key on an upgrade. Its public name is <code>api.&lt;domain&gt;</code>, <code>api.getnereus.dev</code> for Nereus itself (#577, the edge Reef).</li>
 <li><strong>It validates the token, and only it:</strong> the issuer and the JWKS come from the default Mandate of the authentication Reef (<code>status.oidc</code>), the audience is <code>core</code>, with <code>nereus-api</code> still accepted for one release so tokens minted before an upgrade verify (#2439). The Kubernetes apiserver is not taught to trust the issuer: a person's token never reaches it.</li>
-<li><strong>It acts on the cluster with its own identity</strong> (a ServiceAccount and its RBAC), and decides what the person may do (by group, later by team) before acting.</li>
+<li><strong>It acts on the cluster with its own identity</strong> (a ServiceAccount and its RBAC), and decides what the person may do (by group, later by team) before acting. Which writes that identity keeps, so that it cannot lift the admission policies that hold it, is <a href="../0044-the-api-never-lifts-its-own-guards/">The API never lifts its own guards</a> (proposed), which also says what a compromised API may still do.</li>
 <li><strong>It speaks of Reefs, never of tools</strong> (ADR 0002): its routes name Reefs and their kinds, and it reads what the Nereids publish in <code>status</code>.</li>
 <li><strong>Its first slice is <code>GET /healthz</code> and <code>GET /v1/me</code></strong> (#607), which <code>nereus whoami</code> calls. The rest of the CLI moves behind it one command group at a time; until a group moves, its commands keep using the kubeconfig, a stand-in this ADR names.</li>
 <li><strong>A check holds the door</strong> (#1529, owner 2026-11-14): <code>scripts/checks/kubeconfig-ban</code>, part of <code>make checks</code>, refuses any kubeconfig access in <code>cli/src/nereus/</code> (a kube context, a client built from the kubeconfig, <code>kubectl</code>) outside the files <code>scripts/checks/kubeconfig-allowlist</code> names, each with a count that may only go down. Three exceptions are permanent: <code>nereus init</code> and what bootstraps an instance on a cluster (they need that cluster's credentials), the settings of the person's own machine, and <code>cluster.py</code>, which holds the doors themselves. Every other entry is a stand-in, removed by the issue that moves its commands behind the API.</li>

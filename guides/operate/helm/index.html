@@ -1430,6 +1430,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#7-go-back-to-an-earlier-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Go back to an earlier version
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5183,6 +5194,8 @@
       
         
       
+        
+      
     
     
     
@@ -6452,6 +6465,34 @@
     
   
     Data reefs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0044-the-api-never-lifts-its-own-guards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The API never lifts its own guards
   
 
     
@@ -8522,6 +8563,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#7-go-back-to-an-earlier-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Go back to an earlier version
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8647,6 +8699,9 @@ DESCRIPTION: Install complete
 <p>The profile is the file <code>profiles/&lt;profile&gt;.yaml</code> of the chart; a name with no file fails before anything is installed, listing the profiles there are.</p>
 <p>To leave a Nereid out, add one or fix an image, write it under <code>installation.profile.nereids</code> in a file and pass it with <code>--values values.yaml</code> (<a href="../../../reference/profiles/#change-what-a-profile-installs">Change what a profile installs</a>).</p>
 <p>The metrics Reef scrapes every 30s; <code>--set metrics.scrapeInterval=15s</code> changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate (<a href="https://github.com/getnereus/nereus/issues/2199">#2199</a>). Any other value fails the chart.</p>
+<p>If Helm stops with <code>core-cluster-roles</code> or <code>core-crds</code> <code>in the cluster is not the one this chart installs</code>, an object took the name of a policy that limits the Nereus API (<a href="../../../adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings">ADR 0044</a>, the API never lifts its own guards). See who made it, run the two commands of the line, then install again: the chart starts the API.</p>
+<p>The line may name only a mark, such as <code>kubectl.kubernetes.io/last-applied-configuration</code> or <code>app.kubernetes.io/instance</code>. If you know which tool left it, remove it and install again: <code>kubectl annotate validatingadmissionpolicy core-cluster-roles kubectl.kubernetes.io/last-applied-configuration-</code>.</p>
+<p>If <code>nereus reef apply tenancy</code> or <code>nereus reef apply installation</code> answers <code>belongs to the chart nereus-reefs</code>, the kinds in your contract are not the chart's. Upgrade that chart: the Nereus API never writes them.</p>
 <h3 id="4-remove-the-ca-key">4. Remove the CA key<a class="headerlink" href="#4-remove-the-ca-key" title="Permanent link">&para;</a></h3>
 <p>The key now lives in the Secret, kept on uninstall, and in Helm's release history in <code>nereus-system</code>. Delete the file with <code>rm nereus/ca.key</code>.</p>
 <h3 id="5-wait-for-the-profile">5. Wait for the profile<a class="headerlink" href="#5-wait-for-the-profile" title="Permanent link">&para;</a></h3>
@@ -8660,6 +8715,13 @@ nereus   internal-developer-platform   True    8m30s
 <p>Helm writes no CLI config: set <code>NEREUS_API_URL=http://localhost:8080</code> so every command finds the instance, then <a href="../../../specs/cli/reefs/authentication.html#login-device"><code>nereus login</code></a> keeps that URL.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>login<span class="w"> </span>--use-device-code
 </code></pre></div>
+<h3 id="7-go-back-to-an-earlier-version">7. Go back to an earlier version<a class="headerlink" href="#7-go-back-to-an-earlier-version" title="Permanent link">&para;</a></h3>
+<p>Only when an upgrade went wrong. Roll back the whole release, never the API's image alone:</p>
+<div class="language-bash highlight"><pre><span></span><code>helm<span class="w"> </span><span class="nb">history</span><span class="w"> </span>nereus<span class="w"> </span>--namespace<span class="w"> </span>nereus-system
+helm<span class="w"> </span>rollback<span class="w"> </span>nereus<span class="w"> </span>&lt;revision&gt;<span class="w"> </span>--namespace<span class="w"> </span>nereus-system<span class="w"> </span>--force-conflicts<span class="w"> </span>--wait<span class="w"> </span>--timeout<span class="w"> </span>10m
+</code></pre></div>
+<p>Without <code>--force-conflicts</code>, Helm 4 stops half way at the ClusterRole <code>euagore</code>, whose rules Kubernetes fills: upgrade again, then roll back with the flag.</p>
+<p>While an upgrade rolls out, a write may fail for some seconds, such as <code>nereus authentication token create</code> with a 403. Run it again.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/core.html#reef-list"><code>nereus reef list</code></a> shows the same Reefs <code>nereus init --profile internal-developer-platform</code> gives; <code>nereus nereid list</code> shows each Nereid Ready, from <code>ghcr.io/getnereus/nereus</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>reef<span class="w"> </span>list
