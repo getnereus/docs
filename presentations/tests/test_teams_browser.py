@@ -364,18 +364,26 @@ def test_invite_by_email_refuses_a_link_over_30_days_and_shows_the_link_once(sti
 
 def test_the_invitation_s_e_mail_typed_key_by_key_keeps_its_caret_and_its_order(still_page):
   """Item 8 of the phone review on #3405: the e-mail field, checked on every key, is never drawn again under the person
-  typing, so the caret stays at the end and the text comes out in order."""
+  typing, so the caret stays at the end and the text comes out in order. The Users are held back first: the search takes
+  no key until they are read, and press_sequentially, unlike fill, does not wait for that (#3636)."""
   opened, expect = still_page
   page = opened_on(opened, Stand(), DESK, route=f"#/teams/open/{PAYMENTS}")
-  page.locator("#shell-fab").click()
+  held = []
+  page.route("**/v1/core/users*", held.append, times=1)
+  with page.expect_request("**/v1/core/users*"):
+    page.locator("#shell-fab").click()
   dialog = page.locator(".teams-add")
-  dialog.locator('input[name="user"]').press_sequentially("nobody")
+  user = dialog.locator('input[name="user"]')
+  expect(user).to_be_disabled()
+  held[0].continue_()
+  expect(user).to_be_enabled()
+  user.press_sequentially("nobody")
   dialog.locator('[data-act="ok"]').click()
   email = dialog.locator('input[name="email"]')
   expect(email).to_be_focused()
   email.press_sequentially("dana@example.com")
   expect(email).to_have_value("dana@example.com")
-  expect(dialog.locator('input[name="user"]')).to_have_value("nobody")
+  expect(user).to_have_value("nobody")
 
 
 def test_resend_and_revoke_an_invitation_named_by_the_e_mail_the_api_answers(still_page):

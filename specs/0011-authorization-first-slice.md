@@ -100,7 +100,7 @@ A rule is `<reef>:<kinds>:<verbs>`, each part a comma list or `*`. The Reef is t
 
 The fields a builder may not change; the rest (status, printer columns, validation details) is the builder's.
 
-**`User`**, `core.getnereus.dev/v1alpha1`, cluster scoped. `spec.email` (required), `spec.displayName` (optional). The linked identities are a list of `{issuer, sub}`, written only by the Nereus API; follow ADR 0006 (its example near "The person is a `User` of core") and ADR 0005 (one writer per field) for where the list sits. The object's name is the User's id in this slice.
+**`User`**, `core.getnereus.dev/v1alpha1`, cluster scoped. `spec.email` (optional since #3859: a User made by a bearer invitation may have none; `nereus user create` asks for it), `spec.displayName` (optional). The linked identities are a list of `{issuer, sub}`, written only by the Nereus API; follow ADR 0006 (its example near "The person is a `User` of core") and ADR 0005 (one writer per field) for where the list sits. The object's name is the User's id in this slice.
 
 **`Team`**, `teams.getnereus.dev/v1alpha1`, cluster scoped, the Reef's default kind. `spec.owner: {kind, name}` (required, a node of the tenancy tree), `spec.description`.
 

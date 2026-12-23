@@ -64,7 +64,7 @@ Somebody who took over the account unlinked may still have a session open, so an
 
 Google's first login finds the user by e-mail, so an unlinked Google account would link itself again at its next sign-in (proven on Keycloak 26.8.1). The Nereid marks the user (`nereus-unlinked`) before it unlinks, and both of Google's first-login flows deny a marked user, with a page that says to link it in the profile. Linking by the card does not pass through that flow, so it works with the mark on; the next list takes the mark away.
 
-Microsoft needs no mark: an account nobody linked is always refused.
+Microsoft needs no mark: an account nobody linked is refused, unless it signs up with an invitation (#3859, [spec 0017](0017-user-onboarding.md)), which makes a new user and links to no other.
 
 ## Security
 

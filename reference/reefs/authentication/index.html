@@ -8965,7 +8965,7 @@ catalog  example/app  contents=read  github   1h       Ready
 <span class="w">  </span>--project<span class="w"> </span>payments<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--position<span class="w"> </span>backend
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authentication/invitations/inv-7qk2m4 created
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authentication/invitations/inv-7qk2m4 created: accepted with Google or Microsoft by whoever holds the link
 team:     payments (on project/acme/payments)
 position: backend
 link:     https://portal.example.com/v1/authentication/invitations/accept#k7Qp3...
@@ -8973,7 +8973,7 @@ expires:  in 7d (2026-12-17 10:12)
 access:   lasting
 
 Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
-Without --email, only people the instance already lets in can sign in to accept it.
+Without --email, Google signs in only people the instance already lets in; Microsoft signs in whoever has the link.
 
 Next steps:
 

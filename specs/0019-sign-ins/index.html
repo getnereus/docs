@@ -8552,7 +8552,7 @@ DELETE /sign-ins/{provider}  {"issuer", "sub", "session"}
 </ul>
 <h2 id="an-unlinked-google-stays-out">An unlinked Google stays out<a class="headerlink" href="#an-unlinked-google-stays-out" title="Permanent link">&para;</a></h2>
 <p>Google's first login finds the user by e-mail, so an unlinked Google account would link itself again at its next sign-in (proven on Keycloak 26.8.1). The Nereid marks the user (<code>nereus-unlinked</code>) before it unlinks, and both of Google's first-login flows deny a marked user, with a page that says to link it in the profile. Linking by the card does not pass through that flow, so it works with the mark on; the next list takes the mark away.</p>
-<p>Microsoft needs no mark: an account nobody linked is always refused.</p>
+<p>Microsoft needs no mark: an account nobody linked is refused, unless it signs up with an invitation (#3859, <a href="../0017-user-onboarding/">spec 0017</a>), which makes a new user and links to no other.</p>
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Broken access control (OWASP A01):</strong> the person comes from the verified token, never from the request; the provider is the only thing named in a path. Only accounts the Nereid made are answered for, so never the local user or a machine's.</li>
