@@ -20,6 +20,18 @@ A person signed in one way adds the other, sees which accounts sign them in, and
 - **An account of another Nereus user** stops on the login's error page, "Could not continue", whose button is "Back to Nereus".
 - **A login with nothing to manage** (the local user, a Nereid without these routes) shows no card.
 
+## After an invitation
+
+Once an invitation is accepted, its screen offers the way not linked yet, once: "Add another way to sign in", with "Add Google" or "Add Microsoft" and "Skip" (#3893, [spec 0017](0017-user-onboarding.md)).
+
+- **When it comes:** `GET /v1/me/sign-ins` answers one way linked and one not. With no route, an error, both linked, or no answer within 3 seconds, there is no card.
+- **Where:** below "Open the team", which never waits for it and does not move when it comes.
+- **Add** is the profile's Link, with the same parameters, and ends on the profile's card. When the person left or the provider failed, the message there adds "You are in the team already."
+- **An account of another Nereus user** stops on the same error page as the profile's link. "Back to Nereus" opens the portal, with the team's Project active.
+- **Skip** opens the team, as "Open the team" does. While Add leaves for the link, both wait; when the sign-in cannot start, the screen says so and all three work again.
+- **Browser Back** from the provider opens the profile: the spent invitation leaves the history.
+- **A recent sign-in** is not asked for by the portal, here or on the profile. The login tool decides, and a sign-in too old for it goes through the way the person already has.
+
 ## The routes
 
 The Nereus API, for the signed-in person alone; unlinking is refused through an MCP tool:
@@ -80,7 +92,7 @@ Test first in every step: the new test is seen failing before the code.
 1. **The login Nereid** (`controllers/keycloak/sign_ins.py`, `server.py`, `keycloak.py`): the two routes, the mark, the denying step of both flows. Tests: `test_sign_ins.py`, `test_server.py`, `test_keycloak.py`.
 2. **The API** (`api/sign_ins.py`, `server.py`): the two routes and the checks of the Nereid's answer. Test: `api/test_sign_ins.py`.
 3. **The theme and the clients** (`controllers/keycloak/theme`, `keycloak.py`): the confirmation and error pages, the portal client's `baseUrl`, Microsoft's choice of account.
-4. **The portal** (`static/sign-ins.js`, `profile.js`, `app.js`): the card, the question, the way back. Tests: `test_sign_ins.mjs` and `test_portal_sign_ins_browser.py`.
+4. **The portal** (`static/sign-ins.js`, `profile.js`, `app.js`): the card, the question, the way back. Tests: `test_sign_ins.mjs` and `test_portal_sign_ins_browser.py`. The offer after an invitation (`accept.js`): `test_accept_add.mjs` and `test_accept_add_browser.py`.
 5. **The CLI's line and the docs:** `nereus login`'s next step names the portal's profile; ADR 0006, the Nereid's README, the authentication Reef's page.
 
 ## The e-mail stays

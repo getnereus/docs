@@ -28,13 +28,13 @@ def card(portal_page, monkeypatch):
   opened, expect = portal_page
   monkeypatch.setattr(navigation, "OIDC", OIDC)
 
-  def run(api, width=1280, height=900, locale="en-US", back=None):
+  def run(api, width=1280, height=900, locale="en-US", back=None, joined=False):
     def before(page):
       # The way back from the login: the same page at /callback, with the state the sign-in kept.
       page.route(re.compile(r"/callback"), lambda route: route.fulfill(response=route.fetch(url=route.request.url.split("/callback")[0] + "/")))
     page = opened([APPROVALS], width=width, height=height, locale=locale, api=api, before=before)
     if back:
-      state = {"route": "#/profile", "signIn": {"provider": "microsoft", "name": "Microsoft", "answer": LINK["answer"]}}
+      state = {"route": "#/profile", "signIn": {"provider": "microsoft", "name": "Microsoft", "answer": LINK["answer"], **({"joined": True} if joined else {})}}
       page.evaluate("state => sessionStorage.setItem('state', state)", json.dumps(state))
       page.goto(f"{page.stand.url}/callback?code=1&state=2&kc_action_status={back}")
     else:
@@ -162,6 +162,18 @@ def test_the_way_back_is_the_same_screen_with_its_message(card, back, items, see
   expect(page.locator(seen)).to_contain_text(text)
   expect(page).to_have_url(re.compile(r"^http://[^/]+/#/profile$"))
   navigation.shot(page, f"sign-ins-back-{back}")
+
+
+@pytest.mark.parametrize("back, items, seen, text", [
+  ("success", (GOOGLE, MICROSOFT), ".nk-snack", "Microsoft linked"),
+  ("cancelled", (GOOGLE, NOT_LINKED), "#profile-sign-ins .nk-notice", "Microsoft was not linked: you left before the end. You are in the team already."),
+])
+def test_a_link_started_after_an_acceptance_ends_here_and_says_the_person_is_in_the_team(card, back, items, seen, text):
+  """#3893: the accept screen's Add is this card's Link, so its way back is this card's too."""
+  page, box, expect = card(ways(*items), back=back, joined=True)
+  expect(page.locator(seen)).to_contain_text(text)
+  expect(page).to_have_url(re.compile(r"^http://[^/]+/#/profile$"))
+  expect(box.locator("[data-sign-in='microsoft']")).to_have_text("Unlink" if back == "success" else "Link")
 
 
 def test_a_list_that_cannot_be_read_fails_its_card_alone_and_try_again_reads_it(card):

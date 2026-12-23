@@ -240,7 +240,8 @@ button:focus-visible {
 }
 
 #accept-who-name,
-#accept-who-mail {
+#accept-who-mail,
+#accept-who-way {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -254,7 +255,8 @@ button:focus-visible {
   display: inline;
 }
 
-#accept-who-mail {
+#accept-who-mail,
+#accept-who-way {
   color: var(--md-sys-color-on-surface-variant, var(--muted));
   font-size: 12px;
 }
@@ -271,7 +273,8 @@ button:focus-visible {
 /* The card's actions in one column, each as wide as the card, on a phone and on a desktop: the kit's buttons keep their
    own size (#3243), so the card says so itself. */
 .accept-form,
-.accept-acts {
+.accept-acts,
+.accept-ways {
   display: grid;
   gap: 10px;
 }
@@ -283,6 +286,45 @@ button:focus-visible {
 .accept-form .nk-button,
 .accept-acts .nk-button {
   width: 100%;
+}
+
+/* The line on an invitation's one way to sign in, right over its button (#3874). */
+.accept-only {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* After the acceptance, the way to sign in that can be added (#3893), under "Open the team": a box as the invitation's, its two
+   actions side by side while they fit, one under the other when they do not. */
+.accept-add {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--line));
+  border-radius: 12px;
+}
+
+.accept-add h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.accept-add p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.accept-add-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.accept-add-acts .nk-button {
+  flex: 1 1 auto;
 }
 
 /* The corner's PT | EN and theme sit above the card, outside it, as on the login theme's pages (#3315): while the accept

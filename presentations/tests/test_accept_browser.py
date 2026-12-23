@@ -49,6 +49,7 @@ OIDC = """window.oidc = {
     constructor() { this.events = { addUserLoaded() {}, addAccessTokenExpiring() {} }; }
     getUser() { return Promise.resolve(null); }
     signinRedirect(args) { window.__signin = args; return new Promise(() => {}); }
+    signoutRedirect(args) { window.__signout = args; return new Promise(() => {}); }
     signinRedirectCallback() {
       return Promise.resolve({ access_token: "access", refresh_token: "refresh", id_token: "id", expired: false, state: { invitation: true }, profile: { name: "Dora Lima", email: "dora@example.com" } });
     }
@@ -220,7 +221,7 @@ def test_back_from_the_sign_in_the_proposed_name_is_editable_and_accept_sends_it
   assert page.url == f"{stand.url}/invitations/accept#{TOKEN}" and "?" not in page.url
   assert page.evaluate("sessionStorage.getItem('nereus.invitation')") is None
   baseline.assert_no_overflow(page)
-  expect(page.locator("#accept-who-name")).to_have_text("Dora Lima")
+  expect(page.locator("#accept-who-name")).to_have_text("You join as Dora Lima")
   expect(page.locator("#accept-who-mail")).to_have_text("dora@example.com")
   expect(page.locator("#accept-avatar")).to_have_text("DL")
   assert visible(page) == ["accept-card", "accept-facts", "accept-who", "accept-form", "accept-name-field", "accept-other"]
@@ -334,10 +335,10 @@ def test_the_wrong_account_can_sign_in_with_another_one_and_the_token_is_kept(st
   expect(page).to_have_url(f"{stand.url}/invitations/accept")
   assert page.locator("#accept-form").is_hidden() and page.locator("#accept-signin").is_hidden()
   page.locator("#accept-other").click()
-  page.wait_for_function("window.__signin !== undefined")
-  asked = page.evaluate("window.__signin")
-  assert asked["prompt"] == "login" and asked["state"] == {"invitation": True} and TOKEN not in json.dumps(asked)
-  assert json.loads(page.evaluate("sessionStorage.getItem('nereus.invitation')"))["token"] == TOKEN
+  page.wait_for_function("window.__signout !== undefined")
+  asked = page.evaluate("window.__signout")
+  assert asked == {"id_token_hint": "id"}
+  assert json.loads(page.evaluate("sessionStorage.getItem('nereus.invitation.other')"))["token"] == TOKEN
 
 
 @pytest.mark.parametrize("where", ["preview", "accept"])
@@ -388,16 +389,16 @@ def test_a_failed_callback_forgets_the_kept_token(still_page):
   assert page.evaluate("sessionStorage.getItem('nereus.invitation')") is None
 
 
-def test_signed_in_another_account_is_one_click_away_and_asks_for_the_login_again(still_page):
-  """State 2 of the mockup: "Use another account" keeps the token and asks Keycloak for its login again."""
+def test_signed_in_another_account_is_one_click_away_and_signs_the_first_one_out(still_page):
+  """State 2 of the mockup: "Use another account" keeps the token and ends the session of the account shown (#3874)."""
   opened, expect = still_page
   page = back_from_sign_in(opened, Stand())
   expect(page.locator("#accept-other")).to_have_text("Use another account")
   page.locator("#accept-other").click()
-  page.wait_for_function("window.__signin !== undefined")
-  asked = page.evaluate("window.__signin")
-  assert asked["prompt"] == "login" and asked["state"] == {"invitation": True} and TOKEN not in json.dumps(asked)
-  assert json.loads(page.evaluate("sessionStorage.getItem('nereus.invitation')"))["token"] == TOKEN
+  page.wait_for_function("window.__signout !== undefined")
+  asked = page.evaluate("window.__signout")
+  assert asked == {"id_token_hint": "id"}
+  assert json.loads(page.evaluate("sessionStorage.getItem('nereus.invitation.other')"))["token"] == TOKEN
 
 
 @pytest.mark.parametrize("where", ["preview", "accept"])

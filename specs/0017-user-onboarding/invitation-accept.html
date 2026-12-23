@@ -103,6 +103,12 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .field.bad > small { color: var(--err); }
 
 .acts { display: grid; gap: 10px; }
+.add { margin: 16px 0 0; padding: 14px 16px; border: 1px solid var(--outline); border-radius: 12px; }
+.add h2 { margin: 0 0 4px; font-size: 16px; line-height: 24px; }
+.add p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 20px; }
+.add div { display: flex; flex-wrap: wrap; gap: 10px; }
+.add button { flex: 1 1 auto; }
+.text { min-height: 48px; padding: 0 16px; border-radius: 24px; border: 0; font-size: 15px; font-weight: 600; }
 .filled { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font-size: 15px; font-weight: 600; text-align: center; }
 .outlined { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid var(--outline); font-size: 15px; font-weight: 600; text-align: center; }
 .outlined:hover { background: var(--c1); }
@@ -137,8 +143,9 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 <body>
 <div id="app"></div>
 <script>
-// Example data only: what POST /v1/authentication/invitations/accept/preview answers (team, position, owners, invitedBy,
+// Example data only: what POST /v1/authentication/invitations/accept/preview answers (team, position, owners, invitedBy, ways,
 // and with a sign-in user or proposedName), and the signed-in account as the portal's sign-in knows it.
+const WAYS = [{ provider: "google", name: "Google" }, { provider: "microsoft", name: "Microsoft" }];
 const INVITATION = { team: "payments", position: "tech-lead", owners: [{ kind: "Organization", name: "acme" }, { kind: "Project", name: "payments" }], invitedBy: "Ana Lima" };
 const CARLA = { name: "Carla Souza", mail: "carla@example.com", user: "carla", proposedName: "carla" };
 const ANA = { name: "Ana Lima", mail: "ana@example.com", user: "ana" };
@@ -153,7 +160,8 @@ const TEXTS = {
     teamIn: "Team in",
     position: "Position",
     invitedBy: "Invited by",
-    signin: "Sign in to accept",
+    continueWith: (way) => `Continue with ${way.name}`,
+    signedInWith: (way) => `Signed in with ${way.name}`,
     nameLabel: "Your username",
     nameHint: "3 to 63 lowercase letters, digits and dashes, starting with a letter.",
     nameInvalid: "That username cannot be used: 3 to 63 lowercase letters, digits and dashes, starting with a letter; admin, root, system, nereus and names starting with nereus- are reserved.",
@@ -166,6 +174,10 @@ const TEXTS = {
     refused: "It expired, was used or was revoked. Ask whoever invited you for a new one.",
     done: (team) => `You are in team ${team}`,
     open: "Open the team",
+    addTitle: "Add another way to sign in",
+    addSay: "Add Google too, so you still get in if you lose your Microsoft account. You can also do it later, on your profile.",
+    add: "Add Google",
+    skip: "Skip",
     bareTitle: "An invitation to Nereus",
     bare: "Accept it from a terminal.",
     comment: "# Paste the link you were sent when it asks",
@@ -175,6 +187,7 @@ const TEXTS = {
     language: "Language",
     sayOther: "The sign-in opens here, asking which account",
     sayOpen: "The team opens in the portal: not in this mockup",
+    sayAdd: "Goes to the provider and comes back to the profile.",
   },
   "pt-BR": {
     states: ["Sem login", "Com login, ainda sem User", "Com login e com User", "Com login de quem criou", "Recusado: expirado, usado ou revogado", "Aceito", "A página da API, sem portal"],
@@ -182,7 +195,8 @@ const TEXTS = {
     teamIn: "Time em",
     position: "Posição",
     invitedBy: "Convidado por",
-    signin: "Entrar para aceitar",
+    continueWith: (way) => `Continuar com ${way.provider === "microsoft" ? "a" : "o"} ${way.name}`,
+    signedInWith: (way) => `Você entrou com ${way.provider === "microsoft" ? "a" : "o"} ${way.name}`,
     nameLabel: "Seu nome de usuário",
     nameHint: "De 3 a 63 letras minúsculas, dígitos e hífens, começando por uma letra.",
     nameInvalid: "Esse nome de usuário não pode ser usado: de 3 a 63 letras minúsculas, dígitos e hífens, começando por uma letra; admin, root, system, nereus e nomes que começam com nereus- são reservados.",
@@ -195,6 +209,10 @@ const TEXTS = {
     refused: "Ele expirou, já foi usado ou foi revogado. Peça um novo a quem convidou você.",
     done: (team) => `Você está no time ${team}`,
     open: "Abrir o time",
+    addTitle: "Adicione outra forma de entrar",
+    addSay: "Adicione também o Google, para continuar entrando se você perder sua conta Microsoft. Você também pode fazer isso depois, no seu perfil.",
+    add: "Adicionar o Google",
+    skip: "Pular",
     bareTitle: "Um convite para o Nereus",
     bare: "Aceite pelo terminal.",
     comment: "# Cole o link que você recebeu quando ele pedir",
@@ -204,6 +222,7 @@ const TEXTS = {
     language: "Idioma",
     sayOther: "O login abre aqui, perguntando qual conta",
     sayOpen: "O time abre no portal: fora deste mockup",
+    sayAdd: "Vai ao provedor e volta ao perfil.",
   },
 };
 
@@ -252,14 +271,14 @@ const card = (title, body) => `<main class="accept"><div class="brand">${LOGO}<s
 function screen() {
   const t = T();
   switch (S.state) {
-    case 1: return card(t.title, invitation() + `<div class="acts"><button class="filled" data-act="signin">${t.signin}</button></div>`);
-    case 2: return card(t.title, invitation() + who(CARLA, esc(CARLA.name), CARLA.mail)
+    case 1: return card(t.title, invitation() + `<div class="acts">${WAYS.map((way) => `<button class="outlined" data-act="signin">${t.continueWith(way)}</button>`).join("")}</div>`);
+    case 2: return card(t.title, invitation() + who(CARLA, t.joinAs(esc(CARLA.name)), t.signedInWith(WAYS[1]))
       + `<label class="field${S.bad ? " bad" : ""}"><span>${t.nameLabel}</span><input id="name" data-f="name" value="${esc(S.name)}" maxlength="63" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"${S.bad ? ' aria-invalid="true"' : ""} aria-describedby="name-hint"><small id="name-hint"${S.bad ? ' role="alert"' : ""}>${S.bad ? t.nameInvalid : t.nameHint}</small></label>`
       + `<div class="acts"><button class="filled" data-act="accept">${t.accept}</button>${other()}</div>`);
-    case 3: return card(t.title, invitation() + who(CARLA, t.joinAs(CARLA.user), CARLA.mail) + `<div class="acts"><button class="filled" data-act="accept">${t.accept}</button>${other()}</div>`);
+    case 3: return card(t.title, invitation() + who(CARLA, t.joinAs(CARLA.user), `${CARLA.mail}<br>${t.signedInWith(WAYS[0])}`) + `<div class="acts"><button class="filled" data-act="accept">${t.accept}</button>${other()}</div>`);
     case 4: return card(t.creatorTitle, `<p class="say">${t.creator}</p>` + invitation(false) + who(ANA, esc(ANA.name), ANA.mail) + `<div class="acts">${other()}</div>`);
     case 5: return card(t.refusedTitle, `<div class="notice" role="alert">${ic("error")}<p>${t.refused}</p></div>`);
-    case 6: return card(t.done(INVITATION.team), `<div class="inv"><div class="inv-head"><span class="tile ok" aria-hidden="true">${ic("check")}</span><span><b>${esc(INVITATION.team)}</b><small class="path">${t.teamIn} ${INVITATION.owners.map((o) => esc(o.name)).join(" / ")}</small></span></div></div><div class="acts"><button class="filled" data-act="open">${t.open}</button></div>`);
+    case 6: return card(t.done(INVITATION.team), `<div class="inv"><div class="inv-head"><span class="tile ok" aria-hidden="true">${ic("check")}</span><span><b>${esc(INVITATION.team)}</b><small class="path">${t.teamIn} ${INVITATION.owners.map((o) => esc(o.name)).join(" / ")}</small></span></div></div><div class="acts"><button class="filled" data-act="open">${t.open}</button></div><section class="add"><h2>${t.addTitle}</h2><p>${t.addSay}</p><div><button class="outlined" data-act="add">${t.add}</button><button class="text" data-act="open">${t.skip}</button></div></section>`);
     default: return `<main class="accept bare"><h1 class="ttl">${t.bareTitle}</h1><p class="say">${t.bare}</p>
       <div class="term"><div class="bar"><i></i><i></i><i></i>~</div><pre><span class="t-c">${esc(t.comment)}</span>\n<span class="t-p">$ </span><span class="t-n">nereus</span> <span class="t-g">invitation</span> <span class="t-v">accept</span></pre></div>
       <div class="acts"><button class="filled" data-act="copy">${ic(S.copied ? "check" : "copy")}<span aria-live="polite">${S.copied ? t.copied : t.copy}</span></button></div></main>`;
@@ -304,6 +323,7 @@ document.addEventListener("click", (e) => {
       if (S.state === 2 && !NAME_RULE.test(S.name.trim())) { S.bad = true; render(); document.getElementById("name").focus(); return; }
       go(6); break;
     case "open": snack(T().sayOpen); break;
+    case "add": snack(T().sayAdd); break;
     case "copy": copy(); return;
   }
   render();

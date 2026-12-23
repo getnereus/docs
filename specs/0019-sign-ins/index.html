@@ -6890,6 +6890,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#after-an-invitation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After an invitation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-routes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8449,6 +8460,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#after-an-invitation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After an invitation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-routes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8552,6 +8574,17 @@
 <li><strong>An account of another Nereus user</strong> stops on the login's error page, "Could not continue", whose button is "Back to Nereus".</li>
 <li><strong>A login with nothing to manage</strong> (the local user, a Nereid without these routes) shows no card.</li>
 </ul>
+<h2 id="after-an-invitation">After an invitation<a class="headerlink" href="#after-an-invitation" title="Permanent link">&para;</a></h2>
+<p>Once an invitation is accepted, its screen offers the way not linked yet, once: "Add another way to sign in", with "Add Google" or "Add Microsoft" and "Skip" (#3893, <a href="../0017-user-onboarding/">spec 0017</a>).</p>
+<ul>
+<li><strong>When it comes:</strong> <code>GET /v1/me/sign-ins</code> answers one way linked and one not. With no route, an error, both linked, or no answer within 3 seconds, there is no card.</li>
+<li><strong>Where:</strong> below "Open the team", which never waits for it and does not move when it comes.</li>
+<li><strong>Add</strong> is the profile's Link, with the same parameters, and ends on the profile's card. When the person left or the provider failed, the message there adds "You are in the team already."</li>
+<li><strong>An account of another Nereus user</strong> stops on the same error page as the profile's link. "Back to Nereus" opens the portal, with the team's Project active.</li>
+<li><strong>Skip</strong> opens the team, as "Open the team" does. While Add leaves for the link, both wait; when the sign-in cannot start, the screen says so and all three work again.</li>
+<li><strong>Browser Back</strong> from the provider opens the profile: the spent invitation leaves the history.</li>
+<li><strong>A recent sign-in</strong> is not asked for by the portal, here or on the profile. The login tool decides, and a sign-in too old for it goes through the way the person already has.</li>
+</ul>
 <h2 id="the-routes">The routes<a class="headerlink" href="#the-routes" title="Permanent link">&para;</a></h2>
 <p>The Nereus API, for the signed-in person alone; unlinking is refused through an MCP tool:</p>
 <div class="language-text highlight"><pre><span></span><code>GET    /v1/me/sign-ins             200 {"items": [...]}; 404 NoSignIns
@@ -8596,7 +8629,7 @@ DELETE /sign-ins/{provider}  {"issuer", "sub", "session"}
 <li><strong>The login Nereid</strong> (<code>controllers/keycloak/sign_ins.py</code>, <code>server.py</code>, <code>keycloak.py</code>): the two routes, the mark, the denying step of both flows. Tests: <code>test_sign_ins.py</code>, <code>test_server.py</code>, <code>test_keycloak.py</code>.</li>
 <li><strong>The API</strong> (<code>api/sign_ins.py</code>, <code>server.py</code>): the two routes and the checks of the Nereid's answer. Test: <code>api/test_sign_ins.py</code>.</li>
 <li><strong>The theme and the clients</strong> (<code>controllers/keycloak/theme</code>, <code>keycloak.py</code>): the confirmation and error pages, the portal client's <code>baseUrl</code>, Microsoft's choice of account.</li>
-<li><strong>The portal</strong> (<code>static/sign-ins.js</code>, <code>profile.js</code>, <code>app.js</code>): the card, the question, the way back. Tests: <code>test_sign_ins.mjs</code> and <code>test_portal_sign_ins_browser.py</code>.</li>
+<li><strong>The portal</strong> (<code>static/sign-ins.js</code>, <code>profile.js</code>, <code>app.js</code>): the card, the question, the way back. Tests: <code>test_sign_ins.mjs</code> and <code>test_portal_sign_ins_browser.py</code>. The offer after an invitation (<code>accept.js</code>): <code>test_accept_add.mjs</code> and <code>test_accept_add_browser.py</code>.</li>
 <li><strong>The CLI's line and the docs:</strong> <code>nereus login</code>'s next step names the portal's profile; ADR 0006, the Nereid's README, the authentication Reef's page.</li>
 </ol>
 <h2 id="the-e-mail-stays">The e-mail stays<a class="headerlink" href="#the-e-mail-stays" title="Permanent link">&para;</a></h2>
