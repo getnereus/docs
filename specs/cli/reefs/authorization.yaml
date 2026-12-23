@@ -675,6 +675,42 @@ slides:
 
         **É assim que um tech lead ou um arquiteto ganha mais do que o resto do time** sem um segundo time e sem um binding por pessoa.
 
+  - name: binding-environment
+    act: bindings
+    topic: "binding create --owner"
+    status: built
+    issue: 3867
+    message: "A binding at one Environment ends with it"
+    accent: "ends with it"
+    terminal:
+      steps:
+        - comment: "Ana lets her machine ci deploy into staging, and nowhere else"
+          run: "nereus authorization binding create ci-staging"
+          options: ["--role environment-deployer", "--machine ci", "--owner environment/staging"]
+          output: |-
+            ✓ authorization/bindings/ci-staging created
+
+            Next steps:
+
+              nereus authorization binding list --owner environment/staging
+    dependsOn: [binding-team, machine-create]
+    notes: |-
+      **The binding is to this Environment, not to its name.** The Nereus API writes which one it is, never the request. Delete `staging` and make it again, and the machine no longer signs in: the refusal names the binding to apply again.
+
+      **Only the role's rules on `environment/environments` count at an Environment.** A role with none gives nothing there, and the command warns.
+
+      **Applying the binding again moves it to the Environment that exists now,** with a warning. Only who may bind on the whole instance moves one; anyone who may bind at the new Environment makes another.
+    pt:
+      topic: "binding create --owner"
+      message: "Um binding em um Environment acaba com ele"
+      accent: "acaba com ele"
+      notes: |-
+        **O binding é com este Environment, não com o nome dele.** A Nereus API escreve qual é, nunca o pedido. Apague `staging` e crie de novo, e a máquina não entra mais: a recusa diz qual binding aplicar de novo.
+
+        **Só as regras do papel sobre `environment/environments` valem em um Environment.** Um papel sem nenhuma não dá nada ali, e o comando avisa.
+
+        **Aplicar o binding de novo o move para o Environment que existe agora,** com um aviso. Só quem pode criar bindings na instância inteira move um; quem pode no Environment novo cria outro.
+
   - name: binding-list
     act: bindings
     topic: "binding list"

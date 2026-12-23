@@ -8945,7 +8945,7 @@ WHEN (-03:00)   WHO             AGENT  ACTION   OBJECT      OUTCOME
 12-01 07:14:05  nereid:openbao  -      applied  secret/app  -
 </code></pre></div>
 <p>The actor is always the person. <code>NEREUS_AGENT</code>, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session; <code>--output json</code> prints it.</p>
-<p>A write whose <code>requested</code> event the audit's Queue does not take is refused with <code>503 AuditUnavailable</code>, and nothing is written. A dry run emits nothing.</p>
+<p>A write whose <code>requested</code> event the audit's Queue does not store, one it answers as a repeat included, is refused with <code>503 AuditUnavailable</code>, and nothing is written. A dry run emits nothing.</p>
 <p>The outcome's <code>data.outcome</code> is <code>written</code>, <code>held</code>, <code>refused</code>, <code>errored</code>, or <code>unchanged</code> when the request wrote nothing: an apply of the same object, or a usage reading not taken (types <code>….unchanged.v1</code> and <code>….kept.v1</code>, <a href="https://github.com/getnereus/nereus/issues/3764">#3764</a>, ADR 0035).</p>
 <p>A request that left its own object as it was and wrote another beside it has the type <code>….unchanged.v1</code>, the outcome <code>written</code> and <code>data.beside</code> set to <code>true</code>.</p>
 <p>An <code>unchanged</code> or <code>kept</code> type with the outcome <code>written</code> and no <code>beside</code> is an event published before #3764: a <code>kept</code> one wrote nothing, an <code>unchanged</code> one may have written beside its object.</p>

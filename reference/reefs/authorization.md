@@ -20,6 +20,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus authorization role delete administrator`](../../specs/cli/reefs/authorization.html#role-delete) The administrator role cannot be deleted
 - [`nereus authorization binding create payments-developers`](../../specs/cli/reefs/authorization.html#binding-team) A binding gives a role to a team on a node
 - [`nereus authorization binding create payments-leads`](../../specs/cli/reefs/authorization.html#binding-position) A position narrows the binding to the tech lead
+- [`nereus authorization binding create ci-staging`](../../specs/cli/reefs/authorization.html#binding-environment) A binding at one Environment ends with it
 - [`nereus authorization binding list`](../../specs/cli/reefs/authorization.html#binding-list) Every binding of a node, and who it reaches
 - [`nereus authorization can-i create environment/environments`](../../specs/cli/reefs/authorization.html#can-i-yes) Ana asks, and the answer names the binding
 - [`nereus authorization can-i create environment/environments`](../../specs/cli/reefs/authorization.html#can-i-no) Bruno may not, and the answer says why
@@ -292,6 +293,25 @@ nereus authorization binding create payments-leads \
 Next steps:
 
   nereus authorization binding list --project payments
+```
+
+### binding-environment
+
+Ana lets her machine ci deploy into staging, and nowhere else.
+
+```bash
+nereus authorization binding create ci-staging \
+  --role environment-deployer \
+  --machine ci \
+  --owner environment/staging
+```
+
+``` { .text .output title="output" }
+✓ authorization/bindings/ci-staging created
+
+Next steps:
+
+  nereus authorization binding list --owner environment/staging
 ```
 
 ### binding-list

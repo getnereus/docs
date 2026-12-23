@@ -8500,8 +8500,10 @@ nereus<span class="w"> </span>login<span class="w"> </span>--mandate<span class=
 </table>
 <ul>
 <li>A failed read is tried again every 5 seconds while requests come. In the 30 seconds after a failure a known key does not wait: the last set answers, and the next try runs beside it. Later than that it waits for the read, and the last set answers only if the read fails.</li>
+<li>A read has 10 seconds in all (3 for the machines' issuer) and 1 MB, headers included; past either it is a failed read. Connecting has that time for itself. Only the keys of the login's own algorithm are kept.</li>
 <li>A changed Mandate is seen within 30 seconds, or 90 at most: past the 30 the last read still answers while a new one runs beside it.</li>
 <li>An issuer that answers with no key at all, or a new JWKS address, drops the last set.</li>
+<li><strong>Triton follows the same rule</strong> (#3860) for the realm of its settings: <code>controllers/triton</code> holds the API's own two files, <code>key_sets.py</code> and <code>readings.py</code>, since the two images share no package, and a test keeps them equal.</li>
 <li>
 <p><strong>Why:</strong> a leaked key gains time only if the attacker also cuts the API off from the issuer, and an hour at most. Without the rule, an outage of the login locks out whoever must repair it, since the break glass has the same issuer.</p>
 </li>
@@ -8648,6 +8650,7 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="
 <p><em>Amended 2026-12-16 from the owner's decisions of 2026-12-15 on #3339 (the routes every login Nereid serves, the claim of an owner name first); raw data in Drive <code>#pontos/raw/2026-12-15/</code>.</em></p>
 <p><em>Amended 2026-12-23 from the decision on #3857, delegated by the owner (how long the last key set stands while its issuer cannot be read).</em></p>
 <p><em>Amended 2026-12-23 for the owner's review, from the design of #3783 (a Microsoft account signs up with an invitation) decided on the owner's delegation: <code>spec.email</code> optional, a first identity from a bearer invitation alone, and the <code>/sign-ups</code> routes a login Nereid may offer (#3858, #3859).</em></p>
+<p><em>Amended 2026-12-23 by #3860 (Triton follows the rule of #3857 on an issuer's key set).</em></p>
 
 
 

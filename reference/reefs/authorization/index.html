@@ -3592,6 +3592,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#binding-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        binding-environment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#binding-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8895,6 +8906,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#binding-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        binding-environment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#binding-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9155,6 +9177,8 @@
   A binding gives a role to a team on a node</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#binding-position"><code>nereus authorization binding create payments-leads</code></a><br>
   A position narrows the binding to the tech lead</li>
+<li><a href="../../../specs/cli/reefs/authorization.html#binding-environment"><code>nereus authorization binding create ci-staging</code></a><br>
+  A binding at one Environment ends with it</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#binding-list"><code>nereus authorization binding list</code></a><br>
   Every binding of a node, and who it reaches</li>
 <li><a href="../../../specs/cli/reefs/authorization.html#can-i-yes"><code>nereus authorization can-i create environment/environments</code></a><br>
@@ -9349,6 +9373,19 @@ Next steps:
 Next steps:
 
   nereus authorization binding list --project payments
+</code></pre></div>
+<h3 id="binding-environment">binding-environment<a class="headerlink" href="#binding-environment" title="Permanent link">&para;</a></h3>
+<p>Ana lets her machine ci deploy into staging, and nowhere else.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>ci-staging<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="w"> </span>environment-deployer<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--machine<span class="w"> </span>ci<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--owner<span class="w"> </span>environment/staging
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authorization/bindings/ci-staging created
+
+Next steps:
+
+  nereus authorization binding list --owner environment/staging
 </code></pre></div>
 <h3 id="binding-list">binding-list<a class="headerlink" href="#binding-list" title="Permanent link">&para;</a></h3>
 <p>Who may do what on the Project.</p>

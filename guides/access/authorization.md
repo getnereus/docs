@@ -70,6 +70,8 @@ Next steps:
 
 `environment-deployer` holds `deploy` on Environments: every apply of an Environment binds it on the Environment itself for the team of each Project it serves and has not bound yet (#3300), and unbinds each Project it no longer serves (#3446). [`nereus environment get`](../../specs/cli/reefs/environment.html) shows which teams may deploy there, and why one may not yet.
 
+To give one more team, person or machine a role at a single Environment, name it in [`--owner`](../../specs/cli/reefs/authorization.html#binding-environment), as `environment/staging`. Only the role's rules on `environment/environments` count there. The binding ends with that Environment: one made again under the same name needs the binding applied again.
+
 ```bash
 nereus authorization binding create payments-developers \
   --role developer \

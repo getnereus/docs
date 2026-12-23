@@ -789,6 +789,29 @@ def test_an_environments_read_that_throws_never_leaves_the_line_on_updating(stil
   expect(words).to_have_text(LIVE_LATER)
 
 
+def test_a_draw_that_throws_after_the_list_was_read_keeps_the_list_and_its_time(still_page):
+  """#3825: the health comes after the rows, and drawing it threw: the screen went back to before its first read, with no
+  row and Could not read, and the test above failed one time in ten."""
+  opened, expect = still_page
+  stand = Stand()
+  gate = held(stand, SIGNALS)
+  _, page, line = environments_on(opened, PHONE, stand=stand)
+  words = line.locator(".nk-refresh-text")
+  expect(words).to_have_text(LIVE)
+  page.evaluate("""() => {
+    window.addEventListener("unhandledrejection", (event) => event.reason.message === "stand-in" && event.preventDefault());
+    const rows = document.getElementById("env-groups");
+    window.__mend = () => { delete rows.replaceChildren; };
+    rows.replaceChildren = () => { throw new Error("stand-in"); };
+  }""")
+  gate.set()
+  expect(words).to_have_text("Could not update · last read 12:00 PM")
+  page.evaluate("window.__mend()")
+  page.clock.set_fixed_time("2026-12-12T12:10:00Z")
+  line.locator('[data-act="retry"]').click()
+  expect(words).to_have_text(LIVE_LATER)
+
+
 def test_the_environments_after_the_device_slept_say_no_live_until_the_poll_answers(still_page):
   opened, expect = still_page
   stand, page, line = environments_on(opened, PHONE)

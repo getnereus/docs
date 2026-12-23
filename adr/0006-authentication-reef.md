@@ -75,8 +75,10 @@ nereus login --mandate acme-auth0
 | none, or older than 3600 seconds | 503 | 503 |
 
 - A failed read is tried again every 5 seconds while requests come. In the 30 seconds after a failure a known key does not wait: the last set answers, and the next try runs beside it. Later than that it waits for the read, and the last set answers only if the read fails.
+- A read has 10 seconds in all (3 for the machines' issuer) and 1 MB, headers included; past either it is a failed read. Connecting has that time for itself. Only the keys of the login's own algorithm are kept.
 - A changed Mandate is seen within 30 seconds, or 90 at most: past the 30 the last read still answers while a new one runs beside it.
 - An issuer that answers with no key at all, or a new JWKS address, drops the last set.
+- **Triton follows the same rule** (#3860) for the realm of its settings: `controllers/triton` holds the API's own two files, `key_sets.py` and `readings.py`, since the two images share no package, and a test keeps them equal.
 - **Why:** a leaked key gains time only if the attacker also cuts the API off from the issuer, and an hour at most. Without the rule, an outage of the login locks out whoever must repair it, since the break glass has the same issuer.
 
 - **An Organization may require its own Mandate** (`requireMandate: true`, ADR 0015): an e-mail of its verified domains then enters only with a token of the Mandate that matches the Organization ("enforce SSO").
@@ -204,3 +206,5 @@ nereus authentication token create catalog \
 *Amended 2026-12-23 from the decision on #3857, delegated by the owner (how long the last key set stands while its issuer cannot be read).*
 
 *Amended 2026-12-23 for the owner's review, from the design of #3783 (a Microsoft account signs up with an invitation) decided on the owner's delegation: `spec.email` optional, a first identity from a bearer invitation alone, and the `/sign-ups` routes a login Nereid may offer (#3858, #3859).*
+
+*Amended 2026-12-23 by #3860 (Triton follows the rule of #3857 on an issuer's key set).*

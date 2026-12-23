@@ -317,7 +317,7 @@ WHEN (-03:00)   WHO             AGENT  ACTION   OBJECT      OUTCOME
 
 The actor is always the person. `NEREUS_AGENT`, which an agent's launcher sets, names the agent as a claim beside them. The CLI sends one correlation id per command, with its version, system and session; `--output json` prints it.
 
-A write whose `requested` event the audit's Queue does not take is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
+A write whose `requested` event the audit's Queue does not store, one it answers as a repeat included, is refused with `503 AuditUnavailable`, and nothing is written. A dry run emits nothing.
 
 The outcome's `data.outcome` is `written`, `held`, `refused`, `errored`, or `unchanged` when the request wrote nothing: an apply of the same object, or a usage reading not taken (types `….unchanged.v1` and `….kept.v1`, [#3764](https://github.com/getnereus/nereus/issues/3764), ADR 0035).
 

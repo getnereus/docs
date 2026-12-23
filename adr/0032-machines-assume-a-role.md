@@ -33,12 +33,12 @@ The owner chose (2026-11-28): the machine acts in the person's name, as AWS's as
 
 **`nereus machine create owner-laptop`** (a person's login, ADR 0013's verbs) makes the key on the machine, at `~/.config/nereus/machines/<name>.key`, mode `0600`, never sent anywhere, and registers only the public key. `nereus machine rotate <name>` makes a new key and replaces the public one; `nereus machine delete <name>` revokes it; `list` and `get` show the machine, its User, its key id, its bindings and when it last signed in. `--key-type rsa` makes an RSA key (see Evolution).
 
-**The trust is a `Binding`**, with a new subject type: `nereus authorization binding create --role usage-reporter --machine owner-laptop` (on the instance, or on a node of the tree). Only the machine's User may bind a role to it, and only a role whose every rule that User holds at that node: a person never gives a machine more than they have.
+**The trust is a `Binding`**, with a new subject type: `nereus authorization binding create --role usage-reporter --machine owner-laptop` (on the instance, on a node of the tree, or at one Environment, `--owner environment/staging`). Only the machine's User may bind a role to it, and only a role whose every rule that User holds at that node: a person never gives a machine more than they have.
 
 **The exchange.** The CLI signs a JWT with the machine's key: `iss` and `sub` `machine:<name>`, `aud` the Nereus API, `jti` used once, `iat`, and `exp` at most 60 seconds after `iat`, 600 for an RSA key. It sends it with the role: `POST /v1/machines/<name>/token {assertion, role}`. The API, in order:
 
 1. Verifies the signature against the `Machine`'s public key, the `aud`, the times (30 seconds of clock skew) and that the `jti` was not seen while its assertion could still be accepted.
-2. Finds a `Binding` of that role to `machine:<name>`; none is 403 with ADR 0012's cause and fix (the `binding create` to run).
+2. Finds a `Binding` of that role to `machine:<name>`; none is 403 with ADR 0012's cause and fix (the `binding create` to run). One at an Environment counts only for the Environment it was written for, by its uid ([ADR 0027](0027-teams-roles-and-users.md)): when that one was deleted, or made again under the name, the 403 says to apply the binding again (#3867). Only a caller whose assertion verified in step 1 reads it.
 3. Checks that the machine's User still holds every rule of the role at the binding's node (the `openfga` check, as for any person); a User who lost a right takes it from the machine at the next exchange.
 4. Answers with a token it signs itself (EdDSA, `kid`), valid 10 minutes: `sub` `machine:<name>`, `act` `{sub: user:<User name>}` (RFC 8693's actor claim, read the other way: the machine acts, in the User's name), `role`, `node`, `aud`, `exp`, `jti`.
 

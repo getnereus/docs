@@ -74,13 +74,17 @@ The actor is the person, never the agent: a claimed name cannot take a person's 
 "sequence": 3
 ```
 
-The Nereus API's events take `//~api.<domain>/<reef>/<pod>` (#2508, #3829): one `source` per Reef and replica, so each replica counts its own sequence with no counter shared, and `id` is `<pod>.<boot>.<n>`, n counted across the replica's sources, so no two of its events share a `Nats-Msg-Id` in the audit's one stream.
+The Nereus API's events take `//~api.<domain>/<reef>/<pod>` (#2508, #3829): one `source` per Reef and replica, so each replica counts its own sequence with no counter shared, and `id` is `<pod>.<boot>.<n>.<random>` (#3849), n counted across the replica's sources and `<random>` 128 bits drawn for each event, in hexadecimal. No two events share a `Nats-Msg-Id` in the audit's one stream, and no id can be derived from another one.
 
 In a hash-chained file (the journal, the trail), `sequence` is the line's place in the chain and travels with `previoushash`, the SHA-256 of the line before; the trail begins with the journal's lines, unchanged. An event from another source enters a chain wrapped (apseudes's `carried`, its bytes in `data.line`), never with its own `sequence` rewritten. `previoushash` belongs to chained files only, never to an event on NATS.
 
 ### Identity, versions and what an event never holds
 
 **`id` is also `Nats-Msg-Id`.** A producer that may publish the same event twice (two replicas, a retry, a resync) computes `id` from the object, so JetStream stores it once: euagore uses `<uid>.<resourceVersion>`. A single writer appending under a lock (the journal) may use a random UUID.
+
+**The Nereus API takes an event as stored only when the Queue stored that event** (#3849). A repeat answered on the first attempt is a failure: a `requested` refuses its write with 503, an outcome is logged as lost and not tried again. A repeat answered to a retry is the event an earlier attempt stored, so a retry stays idempotent.
+
+A consumer reads `id` as an opaque string. The API's events stored before #3849 keep their `<pod>.<boot>.<n>`, and the other producers keep their own forms.
 
 **The `resourceVersion`.** An event about a Kubernetes object carries the object's `metadata.resourceVersion` in `data.resourceVersion`, next to `data.name` and `data.namespace`, so a consumer reads the object at that version or knows it saw a later one. An object's own version (a Secret's `status.version`) stays in `data.version`.
 
@@ -187,3 +191,5 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 *Proposed 2026-11-30 and accepted by the owner on 2026-12-01 (the actor's form, the sequence per `source`, the sequence as an Integer), from the owner's decisions of 2026-11-23 and 2026-11-28 on #2173 and #2387, for #2506; the NATS points read in nats-server's code at `v2.15.2`. Raw data in Drive `#pontos/raw/2026-11-23/`, `#pontos/raw/2026-11-28/` and `#pontos/raw/2026-11-30/`.*
 
 *Amended 2026-12-22 for #3829: the Nereus API's events take a subject and a `source` of their own; the subject checked by experiment on nats-server 2.15.2.*
+
+*Amended 2026-12-23 for #3849: the Nereus API's `id` ends in a random part, and a repeat answered on the first attempt is an event not stored.*
