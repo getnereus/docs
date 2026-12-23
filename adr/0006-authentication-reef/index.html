@@ -8382,9 +8382,9 @@
 <h1 id="0006-authentication-is-a-reef-the-person-signs-in-through-oidc-the-platform-proves-itself-through-a-mandate-and-the-user-belongs-to-core">0006. Authentication is a Reef: the person signs in through OIDC, the platform proves itself through a Mandate, and the User belongs to core<a class="headerlink" href="#0006-authentication-is-a-reef-the-person-signs-in-through-oidc-the-platform-proves-itself-through-a-mandate-and-the-user-belongs-to-core" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p><code>authentication</code> is a Reef: logins are always OIDC, the platform proves itself outwards through a Mandate per identity, and the User belongs to core. Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16).</p>
+<p><code>authentication</code> is a Reef: logins are always OIDC, the platform proves itself outwards through a Mandate per identity, and the User belongs to core. Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15, 2026-12-16 and 2026-12-23).</p>
 </div>
-<p><strong>Status:</strong> Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16)</p>
+<p><strong>Status:</strong> Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15, 2026-12-16 and 2026-12-23)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>The first swap to prove is authentication: the same login and the same API working with Keycloak or with Auth0, side by side or one after the other, without losing anything (ownership, credentials, teams, authorship). Two things get in the way when a platform relies on one identity provider: the person is identified by the provider's <code>sub</code>, which changes with the provider, and teams are groups inside the provider.</p>
 <p>The platform needs an identity too, towards the systems it acts on: a GitHub App to read a private repository (#927, the catalog Nereid's <code>SourceUnreachable</code> of #904), to clone one for a build (#1070) or to publish a package (#1250). #234 (the platform's own identity towards external systems) asked where it sits in the model. The first version of ADR 0024 (the scm Reef) put the App in the scm Reef; the owner moved it here on 2026-11-09, since a token for ghcr.io is not a source host's concern.</p>
@@ -8429,8 +8429,48 @@ nereus<span class="w"> </span>login<span class="w"> </span>--email<span class="w
 nereus<span class="w"> </span>login<span class="w"> </span>--mandate<span class="w"> </span>acme-auth0
 </code></pre></div>
 <p><strong>The API accepts the token of any Ready login Mandate, told apart by <code>iss</code></strong> (owner, 2026-11-10). The API reads the token's <code>iss</code>, finds the Mandate whose <code>status.oidc.issuer</code> equals it, and validates the token against that Mandate's <code>jwksUrl</code> and <code>audience</code>; any other issuer is refused.</p>
+<p><strong>An issuer that cannot be read locks nobody out for an hour</strong> (2026-12-23, #3857). The rule is the same for the people's issuer and the machines' (ADR 0032):</p>
+<table>
+<thead>
+<tr>
+<th>The key set the API has</th>
+<th>The token's key is in it</th>
+<th>The token's key is not in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>read less than 300 seconds ago</td>
+<td>verified</td>
+<td>read again, 30 seconds after the last read at least: still missing, 401; the read fails, 503</td>
+</tr>
+<tr>
+<td>older, and read again</td>
+<td>the new set replaces it and decides</td>
+<td>401</td>
+</tr>
+<tr>
+<td>older, and the read fails</td>
+<td>verified, up to 3600 seconds after the set was read</td>
+<td>503</td>
+</tr>
+<tr>
+<td>none, or older than 3600 seconds</td>
+<td>503</td>
+<td>503</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><strong>An Organization may require its own Mandate</strong> (<code>requireMandate: true</code>, ADR 0015): an e-mail of its verified domains then enters only with a token of the Mandate that matches the Organization ("enforce SSO").</li>
+<li>A failed read is tried again every 5 seconds while requests come. In the 30 seconds after a failure a known key does not wait: the last set answers, and the next try runs beside it. Later than that it waits for the read, and the last set answers only if the read fails.</li>
+<li>A changed Mandate is seen within 30 seconds, or 90 at most: past the 30 the last read still answers while a new one runs beside it.</li>
+<li>An issuer that answers with no key at all, or a new JWKS address, drops the last set.</li>
+<li>
+<p><strong>Why:</strong> a leaked key gains time only if the attacker also cuts the API off from the issuer, and an hour at most. Without the rule, an outage of the login locks out whoever must repair it, since the break glass has the same issuer.</p>
+</li>
+<li>
+<p><strong>An Organization may require its own Mandate</strong> (<code>requireMandate: true</code>, ADR 0015): an e-mail of its verified domains then enters only with a token of the Mandate that matches the Organization ("enforce SSO").</p>
+</li>
 <li><strong>Never per resource owner:</strong> a person who works in two Projects with two Nereids keeps working with one token.</li>
 </ul>
 <p><strong>Every login Nereid serves the same routes, to the Nereus API alone</strong> (owner, 2026-12-15, #3339). Only the login Nereid holds the provider's admin credentials, so what the API must ask the provider goes through a route every Nereid that publishes <code>status.oidc</code> serves on its controller's port, inside the cluster. The API calls the Nereid of the Mandate whose <code>status.oidc.issuer</code> equals the person's <code>iss</code>, never the Reef's default one, over HTTP to that Nereid's Service, as the presentations Reef does (ADR 0028); the Nereid's NetworkPolicy lets only the API's pods in (ADR 0018), and none is ever a public route of the API. The routes speak of the platform's words, never the provider's: an "owner name", never a "username", so swapping Keycloak for Auth0 changes only that Nereid. A Nereid with no <code>status.oidc</code>, as <code>github</code>, serves none of them.</p>
@@ -8557,6 +8597,7 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="
 <p><em>Rewritten 2026-11-12 from the owner's decisions of 2026-11-10 (#1311: several Nereids at once, login by e-mail domain, the tokens the API accepts); raw data in Drive <code>#pontos/raw/2026-11-10/</code> and <code>#pontos/raw/2026-10-24/0000-voice-07-platform-landscape-api-groups-controllers.md</code>.</em></p>
 <p><em>Amended 2026-11-15 from the owner's decisions refining #897 into spec 0011 (decision 4: the first identity linked by verified e-mail, the User's name as its id, both stand-ins; ADR 0027); raw data in Drive <code>#pontos/raw/2026-11-15/</code>.</em></p>
 <p><em>Amended 2026-12-16 from the owner's decisions of 2026-12-15 on #3339 (the routes every login Nereid serves, the claim of an owner name first); raw data in Drive <code>#pontos/raw/2026-12-15/</code>.</em></p>
+<p><em>Amended 2026-12-23 from the decision on #3857, delegated by the owner (how long the last key set stands while its issuer cannot be read).</em></p>
 
 
 

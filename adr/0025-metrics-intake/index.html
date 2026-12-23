@@ -8811,7 +8811,7 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span 
 <li><strong>The private key goes to the file <code>client_certificate_key_file</code> names,</strong> readable by Prometheus' user alone.</li>
 <li><strong>The role is a signed claim</strong> (<code>claims</code>), and the right is <code>create</code> on <code>metrics/samples</code> at the source's owner.</li>
 <li><strong>The token is renewed 10 seconds before it ends.</strong> While the token route is down or refuses, Prometheus tries again and its samples wait in its write-ahead log, for about two hours.</li>
-<li><strong>The write route answers 401 only to a token that is really invalid,</strong> and 503 to anything transient: Prometheus drops a batch on a 401 for good. In the proof of concept, a token refused before its end cost 11,505 samples.</li>
+<li><strong>The write route answers 401 only to a token that is really invalid,</strong> and 503 to anything transient: Prometheus drops a batch on a 401 for good. In the proof of concept, a token refused before its end cost 11,505 samples. While the key set cannot be read, the last one still checks a token for an hour (ADR 0006, #3857).</li>
 <li><strong>Prometheus 3.8 or later.</strong> An older one has no <code>jwt-bearer</code> grant.</li>
 </ul>
 <h3 id="the-spool-a-folder-of-ready-files">The spool: a folder of ready files<a class="headerlink" href="#the-spool-a-folder-of-ready-files" title="Permanent link">&para;</a></h3>

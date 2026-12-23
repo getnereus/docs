@@ -164,7 +164,7 @@ nereus authorization binding create --role metrics-sender --machine shop-prometh
 - **The private key goes to the file `client_certificate_key_file` names,** readable by Prometheus' user alone.
 - **The role is a signed claim** (`claims`), and the right is `create` on `metrics/samples` at the source's owner.
 - **The token is renewed 10 seconds before it ends.** While the token route is down or refuses, Prometheus tries again and its samples wait in its write-ahead log, for about two hours.
-- **The write route answers 401 only to a token that is really invalid,** and 503 to anything transient: Prometheus drops a batch on a 401 for good. In the proof of concept, a token refused before its end cost 11,505 samples.
+- **The write route answers 401 only to a token that is really invalid,** and 503 to anything transient: Prometheus drops a batch on a 401 for good. In the proof of concept, a token refused before its end cost 11,505 samples. While the key set cannot be read, the last one still checks a token for an hour (ADR 0006, #3857).
 - **Prometheus 3.8 or later.** An older one has no `jwt-bearer` grant.
 
 ### The spool: a folder of ready files

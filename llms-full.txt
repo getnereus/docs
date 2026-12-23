@@ -13199,6 +13199,53 @@ A script, a pipeline or an agent sends its own metrics with `nereus metrics send
 
 A refused sample is named by its line, with the reason, and the others are kept. The audit records who sent, the source and the counts, never a sample.
 
+## A Prometheus outside the cluster
+
+A Prometheus sends its series to a source with its own `remote_write`, at `POST /v1/metrics/sources/<name>/write` ([#3809](https://github.com/getnereus/nereus/issues/3809)):
+
+```yaml
+# prometheus.yml
+remote_write:
+  - url: https://api.example.com/v1/metrics/sources/shop/write
+    authorization:
+      credentials_file: /etc/prometheus/nereus-token
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: shop_.*
+        action: keep
+    metadata_config:
+      send: false
+    queue_config:
+      max_samples_per_send: 1000
+      max_shards: 1
+      retry_on_http_429: true
+```
+
+The token is a machine's, put in the file by hand and renewed by hand, until Prometheus signs in by itself ([#3811](https://github.com/getnereus/nereus/issues/3811)). `max_samples_per_send` is needed: Prometheus sends 2000 by default, and the limit is 1000.
+
+The right, the prefix, the labels, the time and the limits are those above; both paths share the 60 requests a minute. The 1 MiB holds for the compressed body and for the size it declares.
+
+A batch that passes 1 MiB once decompressed is answered 413, and Prometheus drops it: with many long labels, lower `max_samples_per_send`.
+
+A refused sample shows in Prometheus' own log:
+
+```text
+server returned HTTP status 400 Bad Request: 1 of 40 samples refused: up is not a name shop may write: its names start with shop_
+```
+
+| Answer | When | What Prometheus does |
+|---|---|---|
+| 204 | Every sample kept, or only metadata or stale markers | goes on |
+| 400 | Some samples refused, the others kept; or a body that is no remote write 1.0, nothing kept | logs it, drops the batch |
+| 401 | The token is invalid or expired | logs it, drops the batch |
+| 413 | Past the size, the samples or the series of a request | logs it, drops the batch |
+| 415 | Another version, as 2.0, or another encoding; the `Accept` header names 1.0 | logs it, drops the batch |
+| 429 | Past the rate, with `Retry-After` | waits, with `retry_on_http_429` |
+| 503 | The token cannot be checked now, or the Nereid did not confirm | sends the batch again |
+
+- **A stale marker**, which Prometheus sends when a series ends, is not written; the audit counts it apart. Any other NaN and the infinities are refused.
+- **A classic histogram** arrives as its `_bucket`, `_sum` and `_count` series and is kept. A native histogram is refused, and an exemplar is left out.
+
 ## Who reaches it
 
 The query API has no credentials yet. A NetworkPolicy, applied by `nereus nereid apply`, lets only the VMAgent, vmalert, the Nereus API and the Nereid itself reach port 8428.
@@ -13211,7 +13258,9 @@ Deleting series takes a random key nobody is given (`-deleteAuthKey`, from the S
 
 ## The proof
 
-`make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics/), expecting one series per Nereid. It also sends a sample with `nereus metrics send` and reads it back with a query.
+`make test-e2e-metrics` installs the Reef on a throwaway cluster and runs the three queries of [Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics/), expecting one series per Nereid.
+
+It also sends a sample with `nereus metrics send`, and one series from a real Prometheus outside the cluster, and reads each back with a query.
 
 # What is built
 

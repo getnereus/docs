@@ -8589,6 +8589,10 @@
 <td>The CLI records a <code>nereus deploy</code> in the machine's journal and hands it over, which the API takes from admins only: the deploy of a person who is not an admin goes on with its record kept on that machine (<a href="https://github.com/getnereus/nereus/issues/3756">#3756</a>, ADR 0034)</td>
 <td>The API itself recording every deploy in the audit trail, whoever makes it</td>
 </tr>
+<tr>
+<td>A Prometheus outside the cluster sends to a source with a token put by hand in the file its <code>credentials_file</code> names, and renewed by hand (<a href="https://github.com/getnereus/nereus/issues/3809">#3809</a>)</td>
+<td>Prometheus signing in by itself, as a <code>Machine</code> (<a href="https://github.com/getnereus/nereus/issues/3811">#3811</a>)</td>
+</tr>
 </tbody>
 </table>
 

@@ -128,7 +128,7 @@
 - [Reefs and Nereids added at runtime](https://docs.getnereus.dev/adr/0003-init-and-nereids-at-runtime.md): Status: Accepted (2026-11-24, by the owner; proposed 2026-10-17, rewritten 2026-10-25)
 - [Reefs extend the CLI](https://docs.getnereus.dev/adr/0004-reefs-extend-the-cli.md): Status: Proposed (2026-10-17, rewritten 2026-10-25)
 - [One writer per field](https://docs.getnereus.dev/adr/0005-one-writer-per-field.md): Status: Proposed (2026-10-17)
-- [Authentication reef](https://docs.getnereus.dev/adr/0006-authentication-reef.md): Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16)
+- [Authentication reef](https://docs.getnereus.dev/adr/0006-authentication-reef.md): Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15, 2026-12-16 and 2026-1
 - [Public by design](https://docs.getnereus.dev/adr/0007-public-by-design.md): Status: Accepted (2026-10-17)
 - [CLI in Python](https://docs.getnereus.dev/adr/0008-cli-in-python.md): Status: Accepted (2026-10-17)
 - [API group per reef](https://docs.getnereus.dev/adr/0009-api-group.md): Status: Proposed (2026-10-17, rewritten 2026-10-25; the 2026-10-17 version was Accepted)

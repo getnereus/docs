@@ -162,10 +162,10 @@ slides:
           output: |-
             ✓ metrics/sources/journeys: 120 samples accepted
     notes: |-
-      **The route takes a batch from the first slice;** the CLI sends one sample until this step. The spool, the late-send alerts, OTLP and Prometheus remote write (#3765) follow in #1565 (the metrics intake's walking skeleton).
+      **The route takes a batch from the first slice;** the CLI sends one sample until this step. A Prometheus already sends with its own `remote_write`, to `/v1/metrics/sources/<name>/write` (#3809 (the intake takes remote write 1.0)). The spool, the late-send alerts and OTLP follow in #1565 (the metrics intake's walking skeleton).
     pt:
       topic: "metrics send --from-file"
       message: "Um arquivo, um heartbeat e o OpenTelemetry vêm depois"
       accent: "vêm depois"
       notes: |-
-        **A rota aceita um lote desde a primeira fatia;** a CLI envia uma amostra até este passo. O spool, os alertas de atraso, o OTLP e o remote write do Prometheus (#3765) seguem na #1565 (o walking skeleton da entrada de métricas).
+        **A rota aceita um lote desde a primeira fatia;** a CLI envia uma amostra até este passo. Um Prometheus já envia com o próprio `remote_write`, para `/v1/metrics/sources/<name>/write` (#3809 (a entrada aceita o remote write 1.0)). O spool, os alertas de atraso e o OTLP seguem na #1565 (o walking skeleton da entrada de métricas).

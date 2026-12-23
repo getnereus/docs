@@ -1,9 +1,9 @@
 # 0006. Authentication is a Reef: the person signs in through OIDC, the platform proves itself through a Mandate, and the User belongs to core
 
 !!! note "In short"
-    `authentication` is a Reef: logins are always OIDC, the platform proves itself outwards through a Mandate per identity, and the User belongs to core. Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16).
+    `authentication` is a Reef: logins are always OIDC, the platform proves itself outwards through a Mandate per identity, and the User belongs to core. Status: Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15, 2026-12-16 and 2026-12-23).
 
-**Status:** Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15 and 2026-12-16)
+**Status:** Proposed (2026-10-17, rewritten 2026-10-25, 2026-11-09 and 2026-11-12, amended 2026-11-15, 2026-12-16 and 2026-12-23)
 
 ## Context
 
@@ -64,6 +64,20 @@ nereus login --mandate acme-auth0
 ```
 
 **The API accepts the token of any Ready login Mandate, told apart by `iss`** (owner, 2026-11-10). The API reads the token's `iss`, finds the Mandate whose `status.oidc.issuer` equals it, and validates the token against that Mandate's `jwksUrl` and `audience`; any other issuer is refused.
+
+**An issuer that cannot be read locks nobody out for an hour** (2026-12-23, #3857). The rule is the same for the people's issuer and the machines' (ADR 0032):
+
+| The key set the API has | The token's key is in it | The token's key is not in it |
+|---|---|---|
+| read less than 300 seconds ago | verified | read again, 30 seconds after the last read at least: still missing, 401; the read fails, 503 |
+| older, and read again | the new set replaces it and decides | 401 |
+| older, and the read fails | verified, up to 3600 seconds after the set was read | 503 |
+| none, or older than 3600 seconds | 503 | 503 |
+
+- A failed read is tried again every 5 seconds while requests come. In the 30 seconds after a failure a known key does not wait: the last set answers, and the next try runs beside it. Later than that it waits for the read, and the last set answers only if the read fails.
+- A changed Mandate is seen within 30 seconds, or 90 at most: past the 30 the last read still answers while a new one runs beside it.
+- An issuer that answers with no key at all, or a new JWKS address, drops the last set.
+- **Why:** a leaked key gains time only if the attacker also cuts the API off from the issuer, and an hour at most. Without the rule, an outage of the login locks out whoever must repair it, since the break glass has the same issuer.
 
 - **An Organization may require its own Mandate** (`requireMandate: true`, ADR 0015): an e-mail of its verified domains then enters only with a token of the Mandate that matches the Organization ("enforce SSO").
 - **Never per resource owner:** a person who works in two Projects with two Nereids keeps working with one token.
@@ -181,3 +195,5 @@ nereus authentication token create catalog \
 *Amended 2026-11-15 from the owner's decisions refining #897 into spec 0011 (decision 4: the first identity linked by verified e-mail, the User's name as its id, both stand-ins; ADR 0027); raw data in Drive `#pontos/raw/2026-11-15/`.*
 
 *Amended 2026-12-16 from the owner's decisions of 2026-12-15 on #3339 (the routes every login Nereid serves, the claim of an owner name first); raw data in Drive `#pontos/raw/2026-12-15/`.*
+
+*Amended 2026-12-23 from the decision on #3857, delegated by the owner (how long the last key set stands while its issuer cannot be read).*

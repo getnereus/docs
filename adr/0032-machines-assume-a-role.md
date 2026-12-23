@@ -102,7 +102,7 @@ The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, 
 - **In the form, the role comes from the signed claim only.** A form field `role` is never read, since nothing signs it. An assertion with no `role` claim is refused.
 - **The answer to the form always has `access_token` and `expires_in`:** without either, Prometheus loses samples with no error.
 - **The audience stays `core`,** and every other rule of the exchange holds the same: the `Binding`, the User's own rights, the token of ten minutes, the audit line.
-- **A token that cannot be checked is 503, never 401.** That holds when the Mandates or the JWKS cannot be read. Prometheus drops a batch on a 401 and retries on a 503.
+- **A token that cannot be checked is 503, never 401.** That holds when the Mandates or the JWKS cannot be read. Prometheus drops a batch on a 401 and retries on a 503. While the JWKS cannot be read, the last set still checks the keys it has for an hour (ADR 0006, #3857).
 
 What a person puts in `prometheus.yml` is printed by `nereus metrics source get shop --output prometheus --machine shop-prometheus --role metrics-sender` ([ADR 0025](0025-metrics-intake.md) shows the block). It needs Prometheus 3.8 or later.
 

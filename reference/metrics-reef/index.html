@@ -4640,6 +4640,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-prometheus-outside-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Prometheus outside the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#who-reaches-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8453,6 +8464,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-prometheus-outside-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Prometheus outside the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#who-reaches-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8631,13 +8653,88 @@ nereus_usage_window_reset_timestamp_seconds{account="5be07c1a",user="850f4383",w
 </tbody>
 </table>
 <p>A refused sample is named by its line, with the reason, and the others are kept. The audit records who sent, the source and the counts, never a sample.</p>
+<h2 id="a-prometheus-outside-the-cluster">A Prometheus outside the cluster<a class="headerlink" href="#a-prometheus-outside-the-cluster" title="Permanent link">&para;</a></h2>
+<p>A Prometheus sends its series to a source with its own <code>remote_write</code>, at <code>POST /v1/metrics/sources/&lt;name&gt;/write</code> (<a href="https://github.com/getnereus/nereus/issues/3809">#3809</a>):</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># prometheus.yml</span>
+<span class="nt">remote_write</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://api.example.com/v1/metrics/sources/shop/write</span>
+<span class="w">    </span><span class="nt">authorization</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">credentials_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/prometheus/nereus-token</span>
+<span class="w">    </span><span class="nt">write_relabel_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__name__</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop_.*</span>
+<span class="w">        </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
+<span class="w">    </span><span class="nt">metadata_config</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">send</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">queue_config</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">max_samples_per_send</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1000</span>
+<span class="w">      </span><span class="nt">max_shards</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">      </span><span class="nt">retry_on_http_429</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p>The token is a machine's, put in the file by hand and renewed by hand, until Prometheus signs in by itself (<a href="https://github.com/getnereus/nereus/issues/3811">#3811</a>). <code>max_samples_per_send</code> is needed: Prometheus sends 2000 by default, and the limit is 1000.</p>
+<p>The right, the prefix, the labels, the time and the limits are those above; both paths share the 60 requests a minute. The 1 MiB holds for the compressed body and for the size it declares.</p>
+<p>A batch that passes 1 MiB once decompressed is answered 413, and Prometheus drops it: with many long labels, lower <code>max_samples_per_send</code>.</p>
+<p>A refused sample shows in Prometheus' own log:</p>
+<div class="language-text highlight"><pre><span></span><code>server returned HTTP status 400 Bad Request: 1 of 40 samples refused: up is not a name shop may write: its names start with shop_
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Answer</th>
+<th>When</th>
+<th>What Prometheus does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>204</td>
+<td>Every sample kept, or only metadata or stale markers</td>
+<td>goes on</td>
+</tr>
+<tr>
+<td>400</td>
+<td>Some samples refused, the others kept; or a body that is no remote write 1.0, nothing kept</td>
+<td>logs it, drops the batch</td>
+</tr>
+<tr>
+<td>401</td>
+<td>The token is invalid or expired</td>
+<td>logs it, drops the batch</td>
+</tr>
+<tr>
+<td>413</td>
+<td>Past the size, the samples or the series of a request</td>
+<td>logs it, drops the batch</td>
+</tr>
+<tr>
+<td>415</td>
+<td>Another version, as 2.0, or another encoding; the <code>Accept</code> header names 1.0</td>
+<td>logs it, drops the batch</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Past the rate, with <code>Retry-After</code></td>
+<td>waits, with <code>retry_on_http_429</code></td>
+</tr>
+<tr>
+<td>503</td>
+<td>The token cannot be checked now, or the Nereid did not confirm</td>
+<td>sends the batch again</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>A stale marker</strong>, which Prometheus sends when a series ends, is not written; the audit counts it apart. Any other NaN and the infinities are refused.</li>
+<li><strong>A classic histogram</strong> arrives as its <code>_bucket</code>, <code>_sum</code> and <code>_count</code> series and is kept. A native histogram is refused, and an exemplar is left out.</li>
+</ul>
 <h2 id="who-reaches-it">Who reaches it<a class="headerlink" href="#who-reaches-it" title="Permanent link">&para;</a></h2>
 <p>The query API has no credentials yet. A NetworkPolicy, applied by <code>nereus nereid apply</code>, lets only the VMAgent, vmalert, the Nereus API and the Nereid itself reach port 8428.</p>
 <p>Another lets only the Nereus API and the VMAgent reach the Nereid's own port, where the API hands over the samples of the next section.</p>
 <p>Three more policies let only vmalert reach Alertmanager and nothing reach vmalert or the VMAgent. A port-forward is not subject to them.</p>
 <p>Deleting series takes a random key nobody is given (<code>-deleteAuthKey</code>, from the Secret <code>victoriametrics-delete-key</code>). An admission policy holds every object the Nereid writes to its name and its whole spec.</p>
 <h2 id="the-proof">The proof<a class="headerlink" href="#the-proof" title="Permanent link">&para;</a></h2>
-<p><code>make test-e2e-metrics</code> installs the Reef on a throwaway cluster and runs the three queries of <a href="../../guides/reefs/metrics/">Collect metrics</a>, expecting one series per Nereid. It also sends a sample with <code>nereus metrics send</code> and reads it back with a query.</p>
+<p><code>make test-e2e-metrics</code> installs the Reef on a throwaway cluster and runs the three queries of <a href="../../guides/reefs/metrics/">Collect metrics</a>, expecting one series per Nereid.</p>
+<p>It also sends a sample with <code>nereus metrics send</code>, and one series from a real Prometheus outside the cluster, and reads each back with a query.</p>
 
 
 
