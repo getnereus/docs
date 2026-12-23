@@ -28,6 +28,7 @@ scripts/nereid/new --reef edge --tool caddy
   .copier-answers.yml  the answers, for copier update
 Next steps:
   add caddy to NEREIDS in the Makefile, its tests and lint to make test and make lint
+  add caddy to controllers/nereids.yaml, then run scripts/nereid/table (the README's table)
   make nereids
   nereus nereid apply caddy --reef edge --image localhost:5111/caddy-controller:0.1.0
 ```
