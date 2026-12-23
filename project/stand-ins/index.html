@@ -8278,10 +8278,6 @@
 <td>The certificate Reef, with cert-manager as its reference Nereid (<a href="https://github.com/getnereus/nereus/issues/1101">#1101</a>)</td>
 </tr>
 <tr>
-<td><code>nereus doctor</code> reads a developer's failing Releases with that person's own kube context, not through the Nereus API, since a Release has no owner and the API no per-person route (<a href="https://github.com/getnereus/nereus/issues/854">#854</a>)</td>
-<td>The authorization Reef (ADR 0015), so <code>GET /v1/doctor</code> answers each person what they may read</td>
-</tr>
-<tr>
 <td>OpenBao's unseal key in the Kubernetes Secret <code>openbao-seal</code>, read by its static seal (#797, <a href="https://github.com/getnereus/nereus/tree/main/controllers/openbao">controllers/openbao</a>)</td>
 <td>Auto-unseal by a cloud KMS, the key outside the cluster</td>
 </tr>
