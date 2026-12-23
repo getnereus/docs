@@ -920,10 +920,16 @@ Only when an upgrade went wrong. Roll back the whole release, never the API's im
 
 ```bash
 helm history nereus --namespace nereus-system
-helm rollback nereus <revision> --namespace nereus-system --force-conflicts --wait --timeout 10m
+helm rollback nereus <revision> --namespace nereus-system --wait --timeout 10m
 ```
 
-Without `--force-conflicts`, Helm 4 stops half way at the ClusterRole `euagore`, whose rules Kubernetes fills: upgrade again, then roll back with the flag.
+A revision made before [#3902](https://github.com/getnereus/nereus/issues/3902) still writes `rules: []` on the ClusterRole `euagore`, whose rules Kubernetes fills. This prints that line for such a revision:
+
+```bash
+helm get manifest nereus --revision <revision> --namespace nereus-system | grep 'rules: \[\]'
+```
+
+To one of those, Helm 4 stops half way with `conflict with "clusterrole-aggregation-controller": .rules`: upgrade again, then roll back with `--force-conflicts`.
 
 While an upgrade rolls out, a write may fail for some seconds, such as `nereus authentication token create` with a 403. Run it again.
 
@@ -3974,6 +3980,8 @@ git clone https://github.com/getnereus/nereus.git
 
 [`nereus rooms join`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#join) opens Claude Code in this terminal under a Nereid's name no agent holds on Triton, with the room's peer tools under your own login and a hook that reads the room's new messages at each prompt. `--tmux` names the tmux window after it; `--name` picks the agent's name.
 
+`--title "release notes"` turns Remote Control on and shows `speo: release notes` in the Claude app.
+
 ```bash
 nereus rooms join \
   --tmux
@@ -5704,7 +5712,6 @@ expires:  in 7d (2026-12-17 10:12)
 access:   lasting
 
 Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
-Without --email, Google signs in only people the instance already lets in; Microsoft signs in whoever has the link.
 
 Next steps:
 
@@ -9193,10 +9200,12 @@ nereus nereid apply flux \
 ``` { .text .output title="output" }
 ✓ core/nereids/flux created, Ready, pinned to sha256:e8731e3fb833: see 'nereus release --help'
   flux/v2.9.6 created (source-controller, helm-controller in namespace flux-system)
+  core/mandates/flux created (reef: release, nereid: flux)
 
 Next steps:
 
-  nereus mandate create flux --reef release --nereid flux --default
+  nereus mandate apply flux --reef release --nereid flux --default
+  nereus release repository create <name> --url <url>
 ```
 
 ### repository-create
@@ -12328,7 +12337,7 @@ The step `ready` waits until each Nereid is Ready and prints how many and the sl
 
 The step `audit`, on a profile whose audit Reef has its Queue, waits until the Nereus API records every write in the audit trail ([#3830](https://github.com/getnereus/nereus/issues/3830)).
 
-`init` makes the ConfigMap `nereus-features` empty, and the API switches `api-write-events` on there once it holds its credential; an `off` an operator wrote is kept.
+The API says it by marking the `Installation` with `spec.audited: true`, once it holds its credential; the mark is never taken back ([#3900](https://github.com/getnereus/nereus/issues/3900)). `init` also makes the ConfigMap `nereus-features`, empty, for the [feature toggles](https://docs.getnereus.dev/reference/feature-toggles/).
 
 The step `public key` prints the fingerprint of the secrets Reef's key.
 
@@ -12686,17 +12695,44 @@ An `unchanged` or `kept` type with the outcome `written` and no `beside` is an e
 
 The API also writes the status of the core Nereid, `nereids/core`, with no request behind it. That write emits the same two events, with the actor `nereid:core` and `data.subresource` set to `status` ([#2672](https://github.com/getnereus/nereus/issues/2672)).
 
-So is a write while the API has no Writer `api-audit`'s credential yet; `nereus doctor` names it in its `audit` row ([#2553](https://github.com/getnereus/nereus/issues/2553)).
+So is a write while the API has no Writer `api-audit`'s credential; `nereus doctor` names it in its `audit` row ([#2553](https://github.com/getnereus/nereus/issues/2553)).
 
 ```text
 $ nereus secrets create demo --from-literal key=value
-✗ the audit cannot record this write: the API has no Writer's credential yet (503)
+✗ the audit cannot record this write: the API has no Writer's credential (503)
   fix  nereus doctor
 ```
 
-The API's `GET /metrics` counts every write it began with no event: `nereus_api_writes_unaudited_total{reason="toggle_off|no_credential|no_kind"}`.
+The API's `GET /metrics` counts every write it began with no event: `nereus_api_writes_unaudited_total{reason="not_active|no_credential|no_kind"}`.
 
-The events are switched by the feature toggle `api-write-events` ([#2531](https://github.com/getnereus/nereus/issues/2531)), which the API turns on by itself once it can record ([#3830](https://github.com/getnereus/nereus/issues/3830)): switched off, a write emits nothing and carries no correlation id.
+The audit goes on by itself once the API holds that credential ([#3830](https://github.com/getnereus/nereus/issues/3830)), and then it is on for good ([#3900](https://github.com/getnereus/nereus/issues/3900)): the API marks the `Installation`, and nothing turns it off.
+
+```text
+$ kubectl --namespace nereus-system patch installation acme --type merge --patch '{"spec":{"audited":false}}'
+The Installation "acme" is invalid: <nil>: Invalid value: "object": the audit is on for good: it cannot be turned off
+```
+
+Before that, on a new installation or one with no audit Queue, a write goes on with no event, counted as `not_active`, and `nereus doctor` warns.
+
+The Queue drops no event by its age: one waits there until the trail takes it. How long the trail is kept is another setting, the param `retention` of nemertes's Mandate (`5y`, for example).
+
+There is no emergency exit. With NATS down, the Queue full or the credential gone, writes through the API answer 503 until someone repairs it with the kubeconfig.
+
+The API's own writes with no request behind them, the core Nereid's status and the alerts' Notifications, go on without the credential, counted.
+
+The API refuses with 409 to remove what the audit rests on, or to change the Queue:
+
+- the audit and messaging Reefs
+- the Queue `audit` and its Project
+- the Mandate the Queue goes through, its Nereid, its match and its param `jetstream`
+- the audit Reef's default Mandate and its Nereid; make another Mandate the default first
+
+```text
+$ nereus mandate delete nats
+✗ mandate nats cannot be deleted: the audit of this installation is on for good, and its Queue audit goes through it. Nothing was changed.
+```
+
+The limit: a cluster admin can still delete the `Installation` or its kind's rule with `kubectl`. An API that is running stays active then, and marks an `Installation` made again.
 
 While a write runs, every Kubernetes call the API makes for it carries the header `Audit-ID` ([#2622](https://github.com/getnereus/nereus/issues/2622)). Its value is the write's audit id, a uuid4 the API makes per write, and the write's events carry it in `data.auditid`.
 
@@ -12951,7 +12987,7 @@ The Nereus API and the Nereids read their feature toggles from the ConfigMap `ne
 
 ## The keys
 
-Each key is a toggle and its value is `on` or `off`. The keys today: `api-write-events`, `environment-serves` (an Environment that serves several Projects, ADR 0041, [#3291](https://github.com/getnereus/nereus/issues/3291)), `handover-actor-v2`, `nats-metrics` and `nereid-applied-events` (a Nereid's `applied` audit event, read by nereid-sdk, [#2509](https://github.com/getnereus/nereus/issues/2509)).
+Each key is a toggle and its value is `on` or `off`. The keys today: `environment-serves` (an Environment that serves several Projects, ADR 0041, [#3291](https://github.com/getnereus/nereus/issues/3291)), `handover-actor-v2`, `nats-metrics` and `nereid-applied-events` (a Nereid's `applied` audit event, read by nereid-sdk, [#2509](https://github.com/getnereus/nereus/issues/2509)).
 
 `environment-serves` guards only writes: while it is off, the API refuses a create or an apply whose `spec.serves` names Projects. The CLI relays that refusal for `nereus environment create` with `--project` given more than once.
 
@@ -12968,9 +13004,9 @@ $ nereus environment create web-staging --project portal --project website
 Nothing was changed.
 ```
 
-A missing ConfigMap, a missing key, any other value and a failed read are all off. The API logs a bad value or a failed read once.
+A missing ConfigMap, a missing key and any other value are all off. After a failed read the last values read hold, all off before the first one. The API logs a bad value or a failed read once.
 
-`api-write-events` goes on by itself ([#3830](https://github.com/getnereus/nereus/issues/3830)): where the key is missing, the API writes `on` once it holds the credential of the Writer `api-audit`. It never changes a value that is there, so an `off` stays.
+`api-write-events` is no longer a toggle ([#3900](https://github.com/getnereus/nereus/issues/3900)): the API's audit goes on by itself and has no off ([The API's writes](https://docs.getnereus.dev/reference/audit-journal/)). An `off` there does nothing; an `on` from an older release activates the audit.
 
 ## Switch one
 
@@ -12986,7 +13022,7 @@ Then patch the key. The API sees it within 5 seconds, the length of its cache:
 kubectl -n nereus-system patch configmap nereus-features --type merge -p '{"data":{"nats-metrics":"on"}}'
 ```
 
-Switch it off the same way, with `"off"`, or remove the key with `-p '{"data":{"nats-metrics":null}}'`. Removing `api-write-events` is not switching it off: the API writes `on` again.
+Switch it off the same way, with `"off"`, or remove the key with `-p '{"data":{"nats-metrics":null}}'`.
 
 # The profiles
 

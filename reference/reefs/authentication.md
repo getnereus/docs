@@ -241,7 +241,6 @@ expires:  in 7d (2026-12-17 10:12)
 access:   lasting
 
 Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
-Without --email, Google signs in only people the instance already lets in; Microsoft signs in whoever has the link.
 
 Next steps:
 

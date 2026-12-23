@@ -52,14 +52,9 @@ nereus nereid apply helm \
 The commands are `nereus <reef> <kind> <verb> <name>`, with long options and kubectl's verbs (ADR 0013). **A kind named after its Reef takes the Reef's own verbs:** `nereus release create` is `nereus release release create`, as `nereus environment create` will be `nereus environment environment create`.
 
 ```bash
-# The admin, once: the Nereid and the reef's default Mandate
+# The admin, once: the Nereid, which makes the reef's default Mandate
 nereus nereid apply flux \
   --reef release
-
-nereus mandate create flux \
-  --reef release \
-  --nereid flux \
-  --default
 
 # configure
 nereus release repository create codecentric \

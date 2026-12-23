@@ -8333,10 +8333,6 @@
 <td>The registry's token service asking the authorization Reef's check (after <a href="https://github.com/getnereus/nereus/issues/1644">#1644</a>, whose first slice covers the Nereus API only)</td>
 </tr>
 <tr>
-<td><code>nereus registry repository publish</code> reads the push Secret and port-forwards through the person's kubeconfig (<a href="https://github.com/getnereus/nereus/issues/1013">#1013</a>)</td>
-<td>The Nereus API, ADR 0018 (the one door between the platform and the world)</td>
-</tr>
-<tr>
 <td>One read credential per Registry serves every Environment the vault <code>registries</code> allows (<a href="https://github.com/getnereus/nereus/issues/1015">#1015</a>)</td>
 <td>A credential per Environment (<a href="https://github.com/getnereus/nereus/issues/953">#953</a>)</td>
 </tr>
@@ -8393,8 +8389,8 @@
 <td>The Nereus API</td>
 </tr>
 <tr>
-<td>The kubeconfig of <code>nereus registry</code>: it writes to the cluster directly, until ADR 0018 (the Nereus API, the one door) serves it (<a href="https://github.com/getnereus/nereus/issues/1011">#1011</a>)</td>
-<td>The Nereus API</td>
+<td>The kubeconfig of <code>nereus tenancy</code>, <code>mandate</code>, <code>user</code>, <code>secrets</code>, <code>authorization</code>, <code>release</code>, <code>build</code>, <code>messaging</code> and <code>rooms</code> on an instance with no sign-in (<a href="https://github.com/getnereus/nereus/issues/3656">#3656</a>)</td>
+<td>The Nereus API alone, after the login (<a href="https://github.com/getnereus/nereus/issues/3918">#3918</a>)</td>
 </tr>
 <tr>
 <td>The kubeconfig of <code>nereus nereid apply</code> and <code>create</code> and of <code>nereus system access</code>: they resolve an image's labels from the registry the person reaches and run a cloud plan with the person's own login, so they stay on the kubeconfig while <code>nereus reef</code> and <code>nereus nereid delete</code> go through the API (<a href="https://github.com/getnereus/nereus/issues/1322">#1322</a>)</td>
@@ -8613,7 +8609,7 @@
 <td>The <code>audit</code> Reef, whose Nereid takes the journal over and serves it through the Nereus API (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>)</td>
 </tr>
 <tr>
-<td>A write through the Nereus API before the API holds the credential of the Writer <code>api-audit</code> (during <code>nereus init</code>, or on an installation from before the audit's Queue) goes on with no audit event, and is counted as <code>toggle_off</code>: the API switches <code>api-write-events</code> on by itself only once it holds it, and <code>nereus init</code> ends only then (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>, <a href="https://github.com/getnereus/nereus/issues/2553">#2553</a>, <a href="https://github.com/getnereus/nereus/issues/2508">#2508</a>)</td>
+<td>A write through the Nereus API before the API holds the credential of the Writer <code>api-audit</code> (during <code>nereus init</code>, or on an installation from before the audit's Queue) goes on with no audit event, and is counted as <code>not_active</code>: the API activates its audit, for good, only once it holds it, and <code>nereus init</code> ends only then (<a href="https://github.com/getnereus/nereus/issues/3900">#3900</a>, <a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>, <a href="https://github.com/getnereus/nereus/issues/2553">#2553</a>, <a href="https://github.com/getnereus/nereus/issues/2508">#2508</a>)</td>
 <td>The audit's Queue and the API's Writer made at install before the first write through the API, so every write emits its events or is refused</td>
 </tr>
 <tr>

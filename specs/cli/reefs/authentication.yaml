@@ -461,7 +461,6 @@ slides:
             access:   lasting
 
             Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
-            Without --email, Google signs in only people the instance already lets in; Microsoft signs in whoever has the link.
 
             Next steps:
 
@@ -483,7 +482,6 @@ slides:
             access:   2h after accepting
 
             Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
-            Without --email, Google signs in only people the instance already lets in; Microsoft signs in whoever has the link.
 
             Next steps:
 
@@ -517,7 +515,6 @@ slides:
             access:   lasting
 
             Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
-            Without --email, Google signs in only people the instance already lets in; Microsoft signs in whoever has the link.
 
             note: no usable public URL for the portal (nereus mandate apply nereus-portal --reef portal --nereid nereus-portal --param publicUrl=https://portal.example.com): this link opens only where this API answers
 

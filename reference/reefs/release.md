@@ -89,10 +89,12 @@ nereus nereid apply flux \
 ``` { .text .output title="output" }
 ✓ core/nereids/flux created, Ready, pinned to sha256:e8731e3fb833: see 'nereus release --help'
   flux/v2.9.6 created (source-controller, helm-controller in namespace flux-system)
+  core/mandates/flux created (reef: release, nereid: flux)
 
 Next steps:
 
-  nereus mandate create flux --reef release --nereid flux --default
+  nereus mandate apply flux --reef release --nereid flux --default
+  nereus release repository create <name> --url <url>
 ```
 
 ### repository-create

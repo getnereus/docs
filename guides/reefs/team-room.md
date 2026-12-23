@@ -42,6 +42,8 @@ git clone https://github.com/getnereus/nereus.git
 
 [`nereus rooms join`](../../specs/cli/reefs/rooms.html#join) opens Claude Code in this terminal under a Nereid's name no agent holds on Triton, with the room's peer tools under your own login and a hook that reads the room's new messages at each prompt. `--tmux` names the tmux window after it; `--name` picks the agent's name.
 
+`--title "release notes"` turns Remote Control on and shows `speo: release notes` in the Claude app.
+
 ```bash
 nereus rooms join \
   --tmux

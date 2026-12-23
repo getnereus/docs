@@ -162,17 +162,18 @@ slides:
           output: |-
             ✓ core/nereids/flux created, Ready, pinned to sha256:e8731e3fb833: see 'nereus release --help'
               flux/v2.9.6 created (source-controller, helm-controller in namespace flux-system)
+              core/mandates/flux created (reef: release, nereid: flux)
 
             Next steps:
 
-              nereus mandate create flux --reef release --nereid flux --default
-        - comment: "Make it the Reef's default"
-          run: "nereus mandate create flux"
+              nereus mandate apply flux --reef release --nereid flux --default
+              nereus release repository create <name> --url <url>
+        - comment: "The reference Nereid's Mandate is the default: make it flux"
+          run: "nereus mandate apply flux"
           options: ["--reef release", "--nereid flux", "--default"]
           output: |-
-            ✓ core/mandates/flux created (reef: release, nereid: flux, default)
+            ✓ core/mandates/flux configured (reef: release, nereid: flux, default)
               core/mandates/reference configured (reef: release, nereid: reference-release, no longer the default)
-              clusterrole/controller-flux configured (nereid flux writes the status of mandate flux)
 
             Next steps:
 

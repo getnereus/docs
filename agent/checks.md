@@ -50,6 +50,28 @@ Run the tests of what the change touches, then the reviews, then label the pull 
   queue: dry run, no batch
   ```
 
+- **What the merge queue is doing:** `scripts/merge/queue status` (owner, 2026-12-23, #3904), or `status --follow` in a tmux pane of its own, which draws it again every 10 seconds. It only reads: the watch and its log stay as they are.
+
+  ```console
+  $ scripts/merge/queue status
+  Merge queue · WAITING for a slot, 48 min · nothing for you to do           10:19
+  batch of 2 since 2026-12-23 09:31 · merges to main frozen
+
+    #3898  a Google account in no list signs up with an invitation
+    #3897  the queue takes at most 3 pull requests a batch
+
+    ✔ done     checks          16m16s
+    ◷ waiting  test-contract   48 min, 1st in line (usually 11, longest 59)
+                               slot held by irving: test-e2e-idp, 16 min
+    · next     test-e2e        after test-contract, needs a slot too
+    · next     merge           #3898, #3897, then the docs publish
+
+  End   about 11:01 if the slot were free now (26 + 16 min of tests)
+  Log   tail -f /tmp/agent-batch-20261223-093048-test-contract.log
+  ```
+
+  The batch's log says `asked 09:31`, never started: only `heavy-run` knows when a target gets its slot. The end is the median of each target's last 10 passing runs; a wait is never predicted, its cause is shown. Every line of the queue's log starts with the local date and time (owner, 2026-12-23), and `scripts/merge/queue run --all` puts every queued pull request in one batch, on the owner's word only.
+
 - **Real tools are never a batch's gate** (owner, 2026-12-18, #3475): a batch of `scripts/merge/batch` neither runs nor waits for a real tools end-to-end test (`make test-e2e-platform`, `make test-e2e-idp`, `make test-e2e-events`, every name of `REAL_TOOLS_CHECKS`); it prints `not run: make test-e2e-idp (real tools: on the owner's word, never a gate)` and names each one in the PR's Checks section. There is no standing word for the batch: real tools run only when the owner asks, typically when a tool changes, and `scripts/checks/which` marks them as not a gate so the owner sees when one is worth asking for. `--owner-skips` stays valid and changes nothing (#3185).
 
 - **Markdown files only:** `make docs-build` alone (owner, 2026-11-23: no test reads them), plus `make test-integration-browser` when one is a deck's under `docs/presentations/` (#3481: a deck embeds it).

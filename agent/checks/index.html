@@ -8576,6 +8576,26 @@
 <span class="go">queue: dry run, no batch</span>
 </code></pre></div>
 <ul>
+<li><strong>What the merge queue is doing:</strong> <code>scripts/merge/queue status</code> (owner, 2026-12-23, #3904), or <code>status --follow</code> in a tmux pane of its own, which draws it again every 10 seconds. It only reads: the watch and its log stay as they are.</li>
+</ul>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>scripts/merge/queue<span class="w"> </span>status
+<span class="go">Merge queue · WAITING for a slot, 48 min · nothing for you to do           10:19</span>
+<span class="go">batch of 2 since 2026-12-23 09:31 · merges to main frozen</span>
+
+<span class="gp">  #</span><span class="m">3898</span><span class="w">  </span>a<span class="w"> </span>Google<span class="w"> </span>account<span class="w"> </span><span class="k">in</span><span class="w"> </span>no<span class="w"> </span>list<span class="w"> </span>signs<span class="w"> </span>up<span class="w"> </span>with<span class="w"> </span>an<span class="w"> </span>invitation
+<span class="gp">  #</span><span class="m">3897</span><span class="w">  </span>the<span class="w"> </span>queue<span class="w"> </span>takes<span class="w"> </span>at<span class="w"> </span>most<span class="w"> </span><span class="m">3</span><span class="w"> </span>pull<span class="w"> </span>requests<span class="w"> </span>a<span class="w"> </span>batch
+
+<span class="go">  ✔ done     checks          16m16s</span>
+<span class="go">  ◷ waiting  test-contract   48 min, 1st in line (usually 11, longest 59)</span>
+<span class="go">                             slot held by irving: test-e2e-idp, 16 min</span>
+<span class="go">  · next     test-e2e        after test-contract, needs a slot too</span>
+<span class="go">  · next     merge           #3898, #3897, then the docs publish</span>
+
+<span class="go">End   about 11:01 if the slot were free now (26 + 16 min of tests)</span>
+<span class="go">Log   tail -f /tmp/agent-batch-20261223-093048-test-contract.log</span>
+</code></pre></div>
+<p>The batch's log says <code>asked 09:31</code>, never started: only <code>heavy-run</code> knows when a target gets its slot. The end is the median of each target's last 10 passing runs; a wait is never predicted, its cause is shown. Every line of the queue's log starts with the local date and time (owner, 2026-12-23), and <code>scripts/merge/queue run --all</code> puts every queued pull request in one batch, on the owner's word only.</p>
+<ul>
 <li>
 <p><strong>Real tools are never a batch's gate</strong> (owner, 2026-12-18, #3475): a batch of <code>scripts/merge/batch</code> neither runs nor waits for a real tools end-to-end test (<code>make test-e2e-platform</code>, <code>make test-e2e-idp</code>, <code>make test-e2e-events</code>, every name of <code>REAL_TOOLS_CHECKS</code>); it prints <code>not run: make test-e2e-idp (real tools: on the owner's word, never a gate)</code> and names each one in the PR's Checks section. There is no standing word for the batch: real tools run only when the owner asks, typically when a tool changes, and <code>scripts/checks/which</code> marks them as not a gate so the owner sees when one is worth asking for. <code>--owner-skips</code> stays valid and changes nothing (#3185).</p>
 </li>

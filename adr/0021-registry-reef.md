@@ -65,7 +65,7 @@ Next steps:
   nereus registry repository publish hello --registry main --image hello:v1
 ```
 
-**Stand-ins:** `create`, `apply`, `list`, `get`, `delete`, `purge` and `repository list|get|delete` go through the Nereus API (`/v1/registry/...`, for nereus-admins) once the instance offers sign-in, and through the kubeconfig before (#1324, the two doors of #1322); `repository publish` too since #1328, its image through the API's `/v2` (the amendment below). The API names the person on what it creates (`metadata.annotations[getnereus.dev/created-by]`). Who may create or publish is not enforced: `owner` has nothing behind it until the authorization Reef (#897). The push user lives until rotated, retired by #1010 (the registry Reef's push credential expires). The zot Nereid issues the Registry's certificates from the platform's registry CA until the certificate Reef (#1101, certificates as a Reef) does.
+**Stand-ins:** `create`, `apply`, `list`, `get`, `delete`, `purge` and `repository list|get|delete` go through the Nereus API (`/v1/registry/...`, for nereus-admins, #1324), never the kubeconfig: an instance with no sign-in says to log in (#3656); `repository publish` too since #1328, its image through the API's `/v2` (the amendment below). The API names the person on what it creates (`metadata.annotations[getnereus.dev/created-by]`). Who may create or publish is not enforced: `owner` has nothing behind it until the authorization Reef (#897). The push user lives until rotated, retired by #1010 (the registry Reef's push credential expires). The zot Nereid issues the Registry's certificates from the platform's registry CA until the certificate Reef (#1101, certificates as a Reef) does.
 
 ## Prior art
 

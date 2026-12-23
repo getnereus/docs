@@ -190,8 +190,8 @@ nereus config set check_interval 24h
 | `-R` | `--re`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore`, `--retention` |
 | `-s` | `--check-slo`, `--scope`, `--secret-name`, `--session`, `--skip`, `--sort-by`, `--source`, `--speaker`, `--subject` |
 | `-S` | `--secret`, `--set`, `--since`, `--staff` |
-| `-t` | `--start`, `--table`, `--team`, `--timeout`, `--title`, `--tmux`, `--tolerance`, `--topic`, `--trigger` |
-| `-T` | `--talk`, `--target`, `--to`, `--type` |
+| `-t` | `--start`, `--table`, `--team`, `--timeout`, `--title`, `--tolerance`, `--topic`, `--trigger` |
+| `-T` | `--talk`, `--target`, `--tmux`, `--to`, `--type` |
 | `-u` | `--public-url`, `--url`, `--used`, `--user` |
 | `-U` | `--unpublish` |
 | `-v` | `--show-requests`, `--value`, `--values-file`, `--vault`, `--venue`, `--verbs`, `--version` |

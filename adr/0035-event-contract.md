@@ -116,7 +116,7 @@ A `written` outcome whose type says `unchanged` or `kept` carries `data.beside: 
 
 | Retention | Where | How long | What it is for |
 |---|---|---|---|
-| The stream's buffer | NATS: `topic-events-<reef>`; the audit's Queue, `queue-audit` (#2507) | a Topic's `spec.maxAge`, 7 days for `events-<reef>` (#2495); the audit stream sized for a 60 h unattended outage (#2175) | carrying events; not a record |
+| The stream's buffer | NATS: `topic-events-<reef>`; the audit's Queue, `queue-audit` (#2507) | a Topic's `spec.maxAge`, 7 days for `events-<reef>` (#2495); the audit stream sized for a 60 h unattended outage (#2175), with no age limit (#3900) | carrying events; not a record |
 | The trail | the `audit` Reef's `Trail` (ADR 0033) | `Trail.spec`: kept forever by the permissive Nereid, enforced on write-once storage by the strict one, extended by a `Hold` | the immutable record |
 | The live view | the Nereus API and the portal (decision 4 of 2026-11-23) | the API's own window, decided with the live view | showing what happens now |
 
@@ -177,8 +177,8 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 - The API's event per write (#2508), `applied` (#2509) and the audit stream (#2507) start from one contract; a consumer reads every producer the same way.
 - euagore and the hand-over's actor change (the table above), each in its own issue.
 - A consumer finds a lost event by `source` and `sequence`, and a repeat by `id`.
-- With the API's events on (the toggle `api-write-events`), a write the API cannot audit because it holds no Writer's credential is refused with 503, as one whose `requested` the Queue does not take, and every write the API begins with no event is counted by reason (owner, 2026-12-02, #2553).
-- **The API switches its events on by itself** (owner, 2026-12-23, #3830): where `api-write-events` is unset, it writes `on` once it holds the credential of the Writer `api-audit`, since only the API knows when it does. A value an operator wrote is never changed. So on every new installation with the audit Reef, a write is refused with 503 while NATS is down or the audit's Queue is full. For this the API may patch that one ConfigMap.
+- Once the API's audit is active, a write the API cannot audit because it holds no Writer's credential is refused with 503, as one whose `requested` the Queue does not take, and every write the API begins with no event is counted by reason (owner, 2026-12-02, #2553).
+- **The API's audit activates by itself and is on for good** (owner, 2026-12-23, #3830, #3900): once the API holds the credential of the Writer `api-audit`, it marks the Installation with `spec.audited: true`, which the kind's own rule never lets go back. There is no off and no emergency exit: a write is refused with 503 while NATS is down, the audit's Queue is full or the credential is gone, until the repair with the kubeconfig. The API refuses with 409 to remove what the audit rests on. The audit's Queue has no `maxAge`: an event waits until the trail takes it, and a full Queue refuses the write; how long the trail is kept is the audit Reef's `retention`, set per installation. Its own writes with no request behind them go on without the credential, counted, and `nereus doctor` fails. This replaces the toggle `api-write-events`, which the API wrote as `on`; the API no longer patches that ConfigMap. A cluster admin can still delete the Installation or the rule.
 - The trail holds no secret and only salted hashes of the machine's user and host, so it can be immutable without holding what LGPD would make it erase.
 - ADR 0019's CloudEvents sentence is amended by this ADR.
 

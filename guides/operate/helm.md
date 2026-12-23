@@ -114,10 +114,16 @@ Only when an upgrade went wrong. Roll back the whole release, never the API's im
 
 ```bash
 helm history nereus --namespace nereus-system
-helm rollback nereus <revision> --namespace nereus-system --force-conflicts --wait --timeout 10m
+helm rollback nereus <revision> --namespace nereus-system --wait --timeout 10m
 ```
 
-Without `--force-conflicts`, Helm 4 stops half way at the ClusterRole `euagore`, whose rules Kubernetes fills: upgrade again, then roll back with the flag.
+A revision made before [#3902](https://github.com/getnereus/nereus/issues/3902) still writes `rules: []` on the ClusterRole `euagore`, whose rules Kubernetes fills. This prints that line for such a revision:
+
+```bash
+helm get manifest nereus --revision <revision> --namespace nereus-system | grep 'rules: \[\]'
+```
+
+To one of those, Helm 4 stops half way with `conflict with "clusterrole-aggregation-controller": .rules`: upgrade again, then roll back with `--force-conflicts`.
 
 While an upgrade rolls out, a write may fail for some seconds, such as `nereus authentication token create` with a 403. Run it again.
 

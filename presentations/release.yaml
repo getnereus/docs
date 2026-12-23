@@ -186,10 +186,11 @@ slides:
           output: |-
             ✓ core/nereids/flux created, Ready, pinned to sha256:e8731e3fb833: see 'nereus release --help'
               flux/v2.9.6 created (source-controller, helm-controller in namespace flux-system)
+              core/mandates/flux created (reef: release, nereid: flux, default)
 
             Next steps:
 
-              nereus mandate create flux --reef release --nereid flux --default
+              nereus release repository create <name> --url <url>
     dependsOn: [apply-reef]
     refs: [flux]
     notes: |-
@@ -209,7 +210,7 @@ slides:
 
         Fonte: docs/guides/reefs/release.md.
 
-  - name: create-mandate
+  - name: default-mandate
     act: install
     topic: "3 · The Mandate"
     message: "A {mandate:Mandate} makes {nereid:flux} the default Nereid of the {reef:release} Reef"
@@ -217,16 +218,11 @@ slides:
     terminal:
       cwd: "~/example"
       steps:
-        - comment: "Bind the release Reef to the flux Nereid, as the default"
-          run: "nereus mandate create flux"
-          options: ["--reef release", "--nereid flux", "--default"]
+        - comment: "The Mandate the flux Nereid came with"
+          run: "nereus mandate list"
           output: |-
-            ✓ core/mandates/flux created (reef: release, nereid: flux, default)
-              clusterrole/controller-flux configured (nereid flux writes the status of mandate flux)
-
-            Next steps:
-
-              nereus release repository create <name> --url <url>
+            MANDATE  REEF     NEREID  DEFAULT  MATCH  STATUS  AGE
+            flux     release  flux    true     -      Ready   12s
     dependsOn: [apply-nereid]
     notes: |-
       What we want to say: **the admin decides which Nereid serves the Reef**, never the person who asks for a release.
@@ -264,7 +260,7 @@ slides:
             Next steps:
 
               nereus release source create <name> --repository codecentric --chart <chart> --version <version>
-    dependsOn: [create-mandate]
+    dependsOn: [default-mandate]
     refs: [keycloakx]
     notes: |-
       What we want to say: **a private registry is one option more**: `--type oci` and `--secret <secret>`, a {secret:secret} of the secrets Reef.

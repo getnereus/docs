@@ -8985,13 +8985,31 @@ WHEN (-03:00)   WHO             AGENT  ACTION   OBJECT      OUTCOME
 <p>A request that left its own object as it was and wrote another beside it has the type <code>….unchanged.v1</code>, the outcome <code>written</code> and <code>data.beside</code> set to <code>true</code>.</p>
 <p>An <code>unchanged</code> or <code>kept</code> type with the outcome <code>written</code> and no <code>beside</code> is an event published before #3764: a <code>kept</code> one wrote nothing, an <code>unchanged</code> one may have written beside its object.</p>
 <p>The API also writes the status of the core Nereid, <code>nereids/core</code>, with no request behind it. That write emits the same two events, with the actor <code>nereid:core</code> and <code>data.subresource</code> set to <code>status</code> (<a href="https://github.com/getnereus/nereus/issues/2672">#2672</a>).</p>
-<p>So is a write while the API has no Writer <code>api-audit</code>'s credential yet; <code>nereus doctor</code> names it in its <code>audit</code> row (<a href="https://github.com/getnereus/nereus/issues/2553">#2553</a>).</p>
+<p>So is a write while the API has no Writer <code>api-audit</code>'s credential; <code>nereus doctor</code> names it in its <code>audit</code> row (<a href="https://github.com/getnereus/nereus/issues/2553">#2553</a>).</p>
 <div class="language-text highlight"><pre><span></span><code>$ nereus secrets create demo --from-literal key=value
-✗ the audit cannot record this write: the API has no Writer's credential yet (503)
+✗ the audit cannot record this write: the API has no Writer's credential (503)
   fix  nereus doctor
 </code></pre></div>
-<p>The API's <code>GET /metrics</code> counts every write it began with no event: <code>nereus_api_writes_unaudited_total{reason="toggle_off|no_credential|no_kind"}</code>.</p>
-<p>The events are switched by the feature toggle <code>api-write-events</code> (<a href="https://github.com/getnereus/nereus/issues/2531">#2531</a>), which the API turns on by itself once it can record (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>): switched off, a write emits nothing and carries no correlation id.</p>
+<p>The API's <code>GET /metrics</code> counts every write it began with no event: <code>nereus_api_writes_unaudited_total{reason="not_active|no_credential|no_kind"}</code>.</p>
+<p>The audit goes on by itself once the API holds that credential (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>), and then it is on for good (<a href="https://github.com/getnereus/nereus/issues/3900">#3900</a>): the API marks the <code>Installation</code>, and nothing turns it off.</p>
+<div class="language-text highlight"><pre><span></span><code>$ kubectl --namespace nereus-system patch installation acme --type merge --patch '{"spec":{"audited":false}}'
+The Installation "acme" is invalid: &lt;nil&gt;: Invalid value: "object": the audit is on for good: it cannot be turned off
+</code></pre></div>
+<p>Before that, on a new installation or one with no audit Queue, a write goes on with no event, counted as <code>not_active</code>, and <code>nereus doctor</code> warns.</p>
+<p>The Queue drops no event by its age: one waits there until the trail takes it. How long the trail is kept is another setting, the param <code>retention</code> of nemertes's Mandate (<code>5y</code>, for example).</p>
+<p>There is no emergency exit. With NATS down, the Queue full or the credential gone, writes through the API answer 503 until someone repairs it with the kubeconfig.</p>
+<p>The API's own writes with no request behind them, the core Nereid's status and the alerts' Notifications, go on without the credential, counted.</p>
+<p>The API refuses with 409 to remove what the audit rests on, or to change the Queue:</p>
+<ul>
+<li>the audit and messaging Reefs</li>
+<li>the Queue <code>audit</code> and its Project</li>
+<li>the Mandate the Queue goes through, its Nereid, its match and its param <code>jetstream</code></li>
+<li>the audit Reef's default Mandate and its Nereid; make another Mandate the default first</li>
+</ul>
+<div class="language-text highlight"><pre><span></span><code>$ nereus mandate delete nats
+✗ mandate nats cannot be deleted: the audit of this installation is on for good, and its Queue audit goes through it. Nothing was changed.
+</code></pre></div>
+<p>The limit: a cluster admin can still delete the <code>Installation</code> or its kind's rule with <code>kubectl</code>. An API that is running stays active then, and marks an <code>Installation</code> made again.</p>
 <p>While a write runs, every Kubernetes call the API makes for it carries the header <code>Audit-ID</code> (<a href="https://github.com/getnereus/nereus/issues/2622">#2622</a>). Its value is the write's audit id, a uuid4 the API makes per write, and the write's events carry it in <code>data.auditid</code>.</p>
 <p>The API server keeps that header as the audit Event's <code>auditID</code>, at every level and verb. Path B's events then join the trail's <code>data.auditid</code>, deletes and Secrets included.</p>
 <p>The audit id is never the correlation id: a client chooses that one and can send it on two writes, which would make their <code>auditID</code>s collide.</p>

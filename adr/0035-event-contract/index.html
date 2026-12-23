@@ -8861,7 +8861,7 @@
 <tr>
 <td>The stream's buffer</td>
 <td>NATS: <code>topic-events-&lt;reef&gt;</code>; the audit's Queue, <code>queue-audit</code> (#2507)</td>
-<td>a Topic's <code>spec.maxAge</code>, 7 days for <code>events-&lt;reef&gt;</code> (#2495); the audit stream sized for a 60 h unattended outage (#2175)</td>
+<td>a Topic's <code>spec.maxAge</code>, 7 days for <code>events-&lt;reef&gt;</code> (#2495); the audit stream sized for a 60 h unattended outage (#2175), with no age limit (#3900)</td>
 <td>carrying events; not a record</td>
 </tr>
 <tr>
@@ -8969,8 +8969,8 @@ topics.events-secrets.*.failed.&gt;        # every failure in the Reef
 <li>The API's event per write (#2508), <code>applied</code> (#2509) and the audit stream (#2507) start from one contract; a consumer reads every producer the same way.</li>
 <li>euagore and the hand-over's actor change (the table above), each in its own issue.</li>
 <li>A consumer finds a lost event by <code>source</code> and <code>sequence</code>, and a repeat by <code>id</code>.</li>
-<li>With the API's events on (the toggle <code>api-write-events</code>), a write the API cannot audit because it holds no Writer's credential is refused with 503, as one whose <code>requested</code> the Queue does not take, and every write the API begins with no event is counted by reason (owner, 2026-12-02, #2553).</li>
-<li><strong>The API switches its events on by itself</strong> (owner, 2026-12-23, #3830): where <code>api-write-events</code> is unset, it writes <code>on</code> once it holds the credential of the Writer <code>api-audit</code>, since only the API knows when it does. A value an operator wrote is never changed. So on every new installation with the audit Reef, a write is refused with 503 while NATS is down or the audit's Queue is full. For this the API may patch that one ConfigMap.</li>
+<li>Once the API's audit is active, a write the API cannot audit because it holds no Writer's credential is refused with 503, as one whose <code>requested</code> the Queue does not take, and every write the API begins with no event is counted by reason (owner, 2026-12-02, #2553).</li>
+<li><strong>The API's audit activates by itself and is on for good</strong> (owner, 2026-12-23, #3830, #3900): once the API holds the credential of the Writer <code>api-audit</code>, it marks the Installation with <code>spec.audited: true</code>, which the kind's own rule never lets go back. There is no off and no emergency exit: a write is refused with 503 while NATS is down, the audit's Queue is full or the credential is gone, until the repair with the kubeconfig. The API refuses with 409 to remove what the audit rests on. The audit's Queue has no <code>maxAge</code>: an event waits until the trail takes it, and a full Queue refuses the write; how long the trail is kept is the audit Reef's <code>retention</code>, set per installation. Its own writes with no request behind them go on without the credential, counted, and <code>nereus doctor</code> fails. This replaces the toggle <code>api-write-events</code>, which the API wrote as <code>on</code>; the API no longer patches that ConfigMap. A cluster admin can still delete the Installation or the rule.</li>
 <li>The trail holds no secret and only salted hashes of the machine's user and host, so it can be immutable without holding what LGPD would make it erase.</li>
 <li>ADR 0019's CloudEvents sentence is amended by this ADR.</li>
 </ul>

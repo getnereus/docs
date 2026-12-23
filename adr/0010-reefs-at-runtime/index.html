@@ -8517,14 +8517,9 @@ nereus<span class="w"> </span>reef<span class="w"> </span>list
 <li><strong>Using</strong> the Reef, done by a developer: its Instances (<code>release</code>), which name a source and a target that already exist.</li>
 </ul>
 <p>The commands are <code>nereus &lt;reef&gt; &lt;kind&gt; &lt;verb&gt; &lt;name&gt;</code>, with long options and kubectl's verbs (ADR 0013). <strong>A kind named after its Reef takes the Reef's own verbs:</strong> <code>nereus release create</code> is <code>nereus release release create</code>, as <code>nereus environment create</code> will be <code>nereus environment environment create</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span class="c1"># The admin, once: the Nereid and the reef's default Mandate</span>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># The admin, once: the Nereid, which makes the reef's default Mandate</span>
 nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>flux<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>release
-
-nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="w"> </span>flux<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--reef<span class="w"> </span>release<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--nereid<span class="w"> </span>flux<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--default
 
 <span class="c1"># configure</span>
 nereus<span class="w"> </span>release<span class="w"> </span>repository<span class="w"> </span>create<span class="w"> </span>codecentric<span class="w"> </span><span class="se">\</span>

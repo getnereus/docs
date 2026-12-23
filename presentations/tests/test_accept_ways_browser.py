@@ -16,8 +16,8 @@ CARD, NOW, TOKEN = accept.CARD, accept.NOW, accept.TOKEN
 PHONE, DESK = (390, 844), (1280, 800)
 SIGN_IN = "/v1/authentication/invitations/sign-in"
 PREVIEW = "/v1/authentication/invitations/accept/preview"
-GOOGLE = {"provider": "google", "name": "Google"}
-MICROSOFT = {"provider": "microsoft", "name": "Microsoft"}
+GOOGLE = {"provider": "google", "name": "Google", "signUp": False}
+MICROSOFT = {"provider": "microsoft", "name": "Microsoft", "signUp": True}
 OPEN = {**CARD, "ways": [GOOGLE, MICROSOFT]}
 ONE = {**CARD, "ways": [GOOGLE], "verifiedEmail": False}
 MAIL = {**CARD, "ways": [GOOGLE], "verifiedEmail": True}
@@ -175,7 +175,7 @@ def test_an_api_that_answers_no_ways_leaves_the_screen_as_it_was(still_page):
   assert asked(page) == [["signin", {"ui_locales": "en", "state": {"invitation": True}, "extraQueryParams": {"kc_idp_hint": "google"}}]]
 
 
-def test_continue_with_google_is_the_portals_own_sign_in(still_page):
+def test_continue_with_google_is_the_portals_own_sign_in_while_the_login_signs_nobody_up_with_it(still_page):
   opened, _ = still_page
   stand = Stand()
   page = link(opened, stand)
@@ -184,13 +184,15 @@ def test_continue_with_google_is_the_portals_own_sign_in(still_page):
   assert stand.posted(SIGN_IN) == []
 
 
-def test_continue_with_microsoft_keeps_the_token_in_the_tab_and_goes_to_the_location_answered(still_page):
+@pytest.mark.parametrize("way", [{**GOOGLE, "signUp": True}, MICROSOFT], ids=["google", "microsoft"])
+def test_a_way_that_signs_up_keeps_the_token_in_the_tab_and_goes_to_the_location_answered(still_page, way):
+  """#3894: Google too, once the login opens a door to an account in no list."""
   opened, _ = still_page
-  stand = Stand()
+  stand = Stand((200, {**OPEN, "ways": [{**GOOGLE, "signUp": True}, MICROSOFT]}))
   page = link(opened, stand)
   with page.expect_navigation(url=stand.location):
-    button(page, "Continue with Microsoft").click()
-  assert stand.posted(SIGN_IN) == [({"token": TOKEN, "provider": "microsoft"}, None)]
+    button(page, f"Continue with {way['name']}").click()
+  assert stand.posted(SIGN_IN) == [({"token": TOKEN, "provider": way["provider"]}, None)]
   page.wait_for_function("token => JSON.parse(sessionStorage.getItem('nereus.invitation') || '{}').token === token", arg=TOKEN)
   assert not [at for at in stand.logged() if TOKEN in at]
 
@@ -277,6 +279,20 @@ def test_a_way_the_invitation_no_longer_takes_goes_away_and_the_others_stay(stil
   # The button that had the keyboard is gone: the heading takes it, right before what is left.
   expect(page.locator("#accept-title")).to_be_focused()
   expect(button(page, "Continue with Google")).to_be_enabled()
+
+
+def test_a_way_whose_door_closed_meanwhile_opens_as_the_invitation_now_says(still_page):
+  """#3894: the same button, whose way no longer signs up: pressed again, it is the portal's own sign-in."""
+  opened, expect = still_page
+  stand = Stand((200, {**OPEN, "ways": [{**GOOGLE, "signUp": True}, MICROSOFT]}))
+  stand.sign_in = refusal(404, "NotOffered")
+  page = link(opened, stand)
+  expect(button(page, "Continue with Google")).to_be_enabled()
+  stand.preview = (200, OPEN)
+  button(page, "Continue with Google").click()
+  expect(page.get_by_role("alert")).to_be_visible()
+  button(page, "Continue with Google").click()
+  assert asked(page)[0][0] == "signin" and len(stand.posted(SIGN_IN)) == 1
 
 
 @pytest.mark.parametrize("why", sorted(accept.GONE_ANSWERS))

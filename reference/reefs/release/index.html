@@ -9277,10 +9277,12 @@ Next steps:
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/nereids/flux created, Ready, pinned to sha256:e8731e3fb833: see 'nereus release --help'
   flux/v2.9.6 created (source-controller, helm-controller in namespace flux-system)
+  core/mandates/flux created (reef: release, nereid: flux)
 
 Next steps:
 
-  nereus mandate create flux --reef release --nereid flux --default
+  nereus mandate apply flux --reef release --nereid flux --default
+  nereus release repository create &lt;name&gt; --url &lt;url&gt;
 </code></pre></div>
 <h3 id="repository-create">repository-create<a class="headerlink" href="#repository-create" title="Permanent link">&para;</a></h3>
 <p>A Helm repository over http.</p>

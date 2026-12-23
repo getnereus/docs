@@ -75,7 +75,7 @@ The step `ready` waits until each Nereid is Ready and prints how many and the sl
 
 The step `audit`, on a profile whose audit Reef has its Queue, waits until the Nereus API records every write in the audit trail ([#3830](https://github.com/getnereus/nereus/issues/3830)).
 
-`init` makes the ConfigMap `nereus-features` empty, and the API switches `api-write-events` on there once it holds its credential; an `off` an operator wrote is kept.
+The API says it by marking the `Installation` with `spec.audited: true`, once it holds its credential; the mark is never taken back ([#3900](https://github.com/getnereus/nereus/issues/3900)). `init` also makes the ConfigMap `nereus-features`, empty, for the [feature toggles](feature-toggles.md).
 
 The step `public key` prints the fingerprint of the secrets Reef's key.
 
