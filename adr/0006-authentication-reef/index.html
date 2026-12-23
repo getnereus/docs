@@ -8540,7 +8540,7 @@ nereus<span class="w"> </span>login<span class="w"> </span>--mandate<span class=
 <tr>
 <td><code>GET /sign-ups</code></td>
 <td>none</td>
-<td><code>200</code> with <code>items</code>, each way a person with an invitation may come in: <code>provider</code>, <code>name</code> and <code>verifiesEmail</code>, whether it proves an e-mail; <code>503</code> as above</td>
+<td><code>200</code> with <code>items</code>, each way a person with an invitation may come in: <code>provider</code>, <code>name</code>, <code>verifiesEmail</code>, whether it proves an e-mail, and <code>signUp</code>, whether an account the login has not seen signs up through <code>POST /sign-ups</code>; <code>503</code> as above</td>
 </tr>
 <tr>
 <td><code>POST /sign-ups</code></td>
@@ -8649,7 +8649,8 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="
 <p><em>Amended 2026-11-15 from the owner's decisions refining #897 into spec 0011 (decision 4: the first identity linked by verified e-mail, the User's name as its id, both stand-ins; ADR 0027); raw data in Drive <code>#pontos/raw/2026-11-15/</code>.</em></p>
 <p><em>Amended 2026-12-16 from the owner's decisions of 2026-12-15 on #3339 (the routes every login Nereid serves, the claim of an owner name first); raw data in Drive <code>#pontos/raw/2026-12-15/</code>.</em></p>
 <p><em>Amended 2026-12-23 from the decision on #3857, delegated by the owner (how long the last key set stands while its issuer cannot be read).</em></p>
-<p><em>Amended 2026-12-23 for the owner's review, from the design of #3783 (a Microsoft account signs up with an invitation) decided on the owner's delegation: <code>spec.email</code> optional, a first identity from a bearer invitation alone, and the <code>/sign-ups</code> routes a login Nereid may offer (#3858, #3859).</em></p>
+<p><em>Amended 2026-12-23 from the design of #3783 (a Microsoft account signs up with an invitation), accepted by the owner on the same day: <code>spec.email</code> optional, a first identity from a bearer invitation alone, and the <code>/sign-ups</code> routes a login Nereid may offer (#3858, #3859).</em></p>
+<p><em>Amended 2026-12-23 by #3894 (an invitation with no e-mail takes a Google account that is in no list): <code>signUp</code> in the answer of <code>GET /sign-ups</code>.</em></p>
 <p><em>Amended 2026-12-23 by #3860 (Triton follows the rule of #3857 on an issuer's key set).</em></p>
 
 

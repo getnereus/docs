@@ -49,18 +49,16 @@ Commit, then push with `git -C <W> push --set-upstream origin <B>` (alone, as on
 ### Phase "gate" (only when the coordinator says so)
 
 1. `git -C <W> fetch origin` and rebase onto `origin/main`; resolve conflicts keeping both sides; rerun your own test files.
-2. Fold the branch into one commit per topic now, before any check runs (the records follow the tree once #2734 lands; until then a later squash voids them).
-3. Run `scripts/checks/which` in the worktree and run everything it prints, each through `heavy-run`, in the background (`run_in_background: true`), each writing to `<S>/<coordinator>-<what>-<n>.log`; more than one end-to-end test goes through `scripts/checks/everyday`, which runs them side by side when the machine has the slots (#3041).
-4. Never commit while an end-to-end test runs. After any new commit, run again what it invalidates, so every check and end-to-end test is recorded on the head you push (`scripts/checks/checks pr`).
-5. A failure: **the journey's** known flakes, each with its issue and how many reruns it allows (for example #3004, the 400-follower step of `make test-e2e-presentations` on a busy machine, one rerun). Any other failure, or one test failing twice: find the root cause from its log before another run. If a check still fails and you cannot fix it, do not open the PR: report it.
-6. Push with `git -C <W> push --force-with-lease origin <B>` (alone). Write the description with the Write tool to `/tmp/<B>-pr.txt`, in English, repo-relative paths only: `## What changed`, `## For the owner to look at` (each place that differs from the design and why, each decision the issue did not settle), `## Tests`, `## Checks` with `scripts/checks/checks pr` pasted and a sentence on what ran, then `Closes #<n>` and `Refs #<J>`, each on its own line, a blank line, and the two lines `🤖 Generated with [Claude Code](https://claude.com/claude-code)` and `<session-url>`.
-7. `gh pr create --base main --head <B> --title "<conventional title> (#<n>)" --body-file /tmp/<B>-pr.txt`, then stop.
+2. Fold the branch into one commit per topic now: a push after the label takes the pull request out of the merge queue.
+3. Do not run `make checks` or an end-to-end test: the merge queue runs what `scripts/checks/which` prints, once for a batch (#3839). A failure of your own test files: find the root cause from its log before another run; if you cannot fix it, do not open the PR: report it.
+4. Push with `git -C <W> push --force-with-lease origin <B>` (alone). Write the description with the Write tool to `/tmp/<B>-pr.txt`, in English, repo-relative paths only: `## What changed`, `## For the owner to look at` (each place that differs from the design and why, each decision the issue did not settle), `## Tests`, `## Checks` with a sentence on what ran, then `Closes #<n>` and `Refs #<J>`, each on its own line, a blank line, and the two lines `🤖 Generated with [Claude Code](https://claude.com/claude-code)` and `<session-url>`.
+5. `gh pr create --base main --head <B> --title "<conventional title> (#<n>)" --body-file /tmp/<B>-pr.txt`, then stop: the coordinator adds the label `merge-queue`.
 
 ### Your report (to the coordinator, not to the owner)
 
 Plain text, short. After "implement": the commits (`sha subject`), the test files run with their results, the evidence's absolute paths, each place the result differs from the design with the reason, each decision the issue did not settle, the shared files you touched, anything left undone.
 
-After "gate": the PR number and URL, how the rebase went, each check and end-to-end test with pass or fail and its log path, and anything that changed since "implement". State failures plainly, never as passed.
+After "gate": the PR number and URL, how the rebase went, your own test files with pass or fail and their log path, and anything that changed since "implement". State failures plainly, never as passed.
 
 ### Changed during the run
 

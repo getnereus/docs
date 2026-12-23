@@ -91,7 +91,7 @@ nereus login --mandate acme-auth0
 | `PUT /owner-names/{name}` | `{"issuer", "sub"}`: the person, from a verified token | `200` the name is now (or already was) that account's; `409 NameTaken` another account holds it; `409 OwnerNameSet` the account already holds another owner name, named in `ownerName`; `400 Invalid` outside the owner-name rule; `404 UnknownIssuer` or `UnknownAccount` (an account the Nereid did not make included); `502` the provider refused the write; `503` the Nereid or the provider cannot answer now |
 | `POST /sign-ins` | the same person | `200` with `items`, each way to sign in the login offers: `provider`, `name`, `linked`, and either its `account` or the `link` that links it (the parameters of the sign-in and how its answer reads); `404 UnknownIssuer` or `UnknownAccount`; `502` and `503` as above |
 | `DELETE /sign-ins/{provider}` | the same person, and `session`, the one that asks | `200` the way is unlinked, its account signs the person in no more, and every other session of the person ends (#3806): `sessions` says `ended`, or `left` when some may be open; `404 NotLinked`; `409 LastSignIn` it is the only one; the rest as `POST /sign-ins` |
-| `GET /sign-ups` | none | `200` with `items`, each way a person with an invitation may come in: `provider`, `name` and `verifiesEmail`, whether it proves an e-mail; `503` as above |
+| `GET /sign-ups` | none | `200` with `items`, each way a person with an invitation may come in: `provider`, `name`, `verifiesEmail`, whether it proves an e-mail, and `signUp`, whether an account the login has not seen signs up through `POST /sign-ups`; `503` as above |
 | `POST /sign-ups` | `{"provider", "issuer"}` | `200` with `location`, where one account the login has not seen signs up, for one request the API vouches for; `404 NotOffered` or `UnknownIssuer`; `502` and `503` as above |
 
 The claim of an owner name is called at accept only, behind a valid invitation, so it is never a way to enumerate names. It makes the name the account's in the provider (a username in Keycloak), whose own uniqueness settles two claims of one name; the owner name itself is recorded by the Nereid's pass once the User exists, since it never changes once recorded. When the Nereid does not answer, accept goes on, and the User with no owner name carries a condition that says why; a person with no verified e-mail is refused instead, since their account may be gone (#3859). A generic discovery of a Reef's routes from `Reef.spec` waits for a third case of the API calling a Nereid.
@@ -205,6 +205,8 @@ nereus authentication token create catalog \
 
 *Amended 2026-12-23 from the decision on #3857, delegated by the owner (how long the last key set stands while its issuer cannot be read).*
 
-*Amended 2026-12-23 for the owner's review, from the design of #3783 (a Microsoft account signs up with an invitation) decided on the owner's delegation: `spec.email` optional, a first identity from a bearer invitation alone, and the `/sign-ups` routes a login Nereid may offer (#3858, #3859).*
+*Amended 2026-12-23 from the design of #3783 (a Microsoft account signs up with an invitation), accepted by the owner on the same day: `spec.email` optional, a first identity from a bearer invitation alone, and the `/sign-ups` routes a login Nereid may offer (#3858, #3859).*
+
+*Amended 2026-12-23 by #3894 (an invitation with no e-mail takes a Google account that is in no list): `signUp` in the answer of `GET /sign-ups`.*
 
 *Amended 2026-12-23 by #3860 (Triton follows the rule of #3857 on an issuer's key set).*
