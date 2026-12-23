@@ -271,29 +271,29 @@ slides:
     topic: "user list"
     status: built
     issue: 897
-    message: "Every User, and how many identities each has"
-    accent: "how many identities"
+    message: "Every User, and how many external accounts each has"
+    accent: "how many external accounts"
     terminal:
       steps:
         - comment: "The people of this instance"
           run: "nereus user list"
           output: |-
             NAME   EMAIL              STATUS  IDENTITIES  AGE
-            ana    ana@example.com    active  1           2m
+            ana    ana@example.com    active  2           2m
             bruno  bruno@example.com  active  0           1m
     dependsOn: [user-create]
     notes: |-
-      **`IDENTITIES` counts the logins linked to the User.** Ana has signed in once; Bruno has not yet, so his User waits for its first identity.
+      **`IDENTITIES` counts the external accounts linked to the User** (#3836). Ana linked Google and Microsoft, and `nereus user get ana` names them; Bruno has not signed in yet. A `-` means the login has not told yet. Each account's e-mail stays on its own person's profile.
 
       **`STATUS` says whether the User may act:** `active`, or `disabled` by a platform administrator (`nereus user disable`, #3333).
 
       **Lists are alphabetical** and take `--sort-by` and `--output` (ADR 0013, command conventions).
     pt:
       topic: "user list"
-      message: "Todo User, e quantas identidades cada um tem"
-      accent: "quantas identidades"
+      message: "Todo User, e quantas contas externas cada um tem"
+      accent: "quantas contas externas"
       notes: |-
-        **`IDENTITIES` conta os logins ligados ao User.** A Ana já entrou uma vez; o Bruno ainda não, então o User dele espera a primeira identidade.
+        **`IDENTITIES` conta as contas externas ligadas ao User** (#3836). A Ana ligou Google e Microsoft, e `nereus user get ana` diz os nomes; o Bruno ainda não entrou. Um `-` diz que o login ainda não informou. O e-mail de cada conta fica no perfil da própria pessoa.
 
         **`STATUS` diz se o User pode agir:** `active`, ou `disabled` por um administrador da plataforma (`nereus user disable`, #3333).
 

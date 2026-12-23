@@ -7,7 +7,7 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus reef apply authorization`](../../specs/cli/reefs/authorization.html#reef-apply) The authorization Reef brings roles and bindings
 - [`nereus profile describe internal-developer-platform`](../../specs/cli/reefs/authorization.html#nereid-apply) openfga answers who may do what
 - [`nereus user create ana`](../../specs/cli/reefs/authorization.html#user-create) A person is one User, whatever the login
-- [`nereus user list`](../../specs/cli/reefs/authorization.html#user-list) Every User, and how many identities each has
+- [`nereus user list`](../../specs/cli/reefs/authorization.html#user-list) Every User, and how many external accounts each has
 - [`nereus user update ana`](../../specs/cli/reefs/authorization.html#user-update) Change only what you give, keep the rest
 - [`nereus user disable bruno`](../../specs/cli/reefs/authorization.html#user-disable) Disable a User, and keep its teams and access
 - [`nereus user enable bruno`](../../specs/cli/reefs/authorization.html#user-enable) Enable a User, with everything it had
@@ -92,7 +92,7 @@ nereus user list
 
 ``` { .text .output title="output" }
 NAME   EMAIL              STATUS  IDENTITIES  AGE
-ana    ana@example.com    active  1           2m
+ana    ana@example.com    active  2           2m
 bruno  bruno@example.com  active  0           1m
 ```
 
