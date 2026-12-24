@@ -191,13 +191,18 @@ nereus data query run nereus-checks layer-budgets
 
 A run from before these columns is in no answer of a query, never counted as zero.
 
-**What runs now is on a Topic, not in the table** (#3599). Whoever looks after the instance makes it once; `nereus data event send` puts the events there, and these read them back, with the same Access (`checks record` does not send them yet):
+**What runs now is on a Topic, not in the table** (#3599). Whoever looks after the instance makes it once; `checks record` then sends the events there while a check runs, with the same variable, and these read them back, with the same Access:
 
 ```bash
 nereus messaging topic create nereus-checks-live --project platform --engine nats --access owner --max-age 1d
 nereus data query run nereus-checks running
 nereus data event list nereus-checks --follow
 ```
+
+- A run says `started`, `alive` every 30 s and `finished`, each with its whole state and the `run_id` of its row in `check_runs`. A cluster test also says the part it is in and what it waits for.
+- A process of its own sends them, so a slow or silent API never holds the check, which prints nothing about it.
+- A refusal that will not pass by itself (no right, no Topic) ends the events of that run at the first one. The last reason is in `send/live`, until a run's events are taken.
+- A `finished` that was not taken goes again after a minute, five times at most. A `record` that was killed sends none: its run is `lost` after 2 min.
 
 The state is in `send/`, beside the histories, one pair of files per product:
 
