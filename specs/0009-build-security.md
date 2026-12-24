@@ -148,12 +148,27 @@ The `tmpfs` copy is Kubernetes' behaviour: [a Secret reaches a node only if a Po
 
 **The machine may refuse it.** BuildKit's troubleshooting for `fork/exec /proc/self/exe: permission denied` blames `kernel.apparmor_restrict_unprivileged_userns=1`, and its [fix is to set it to `0` on the host](https://github.com/moby/buildkit/blob/master/docs/rootless.md). The owner's machine reads `1` (`sysctl`, 2026-11-05). k3d shares that kernel, so #848's scene may hit this, and the fix relaxes the whole machine, not one namespace *(judgement)*. Decision 2 keeps it at `1`. **It did not:** `make scene-build` (#1067, 2026-11-06) built and pushed with rootless BuildKit on k3d with the sysctl at `1`, with seccomp and AppArmor `Unconfined` on the `build` container.
 
-**In sandbox mode the exception is gone** (#1120, after the spike of #1117, "Without a VM of our own" below). The operator sets the buildkit Nereid's `BUILD_RUNTIME_CLASS` (`nereus nereid apply buildkit --set BUILD_RUNTIME_CLASS=gvisor`): every Pod of `builds` gets that `runtimeClassName`, the `build` container keeps `seccompProfile: RuntimeDefault` and no AppArmor field, the namespace goes to `baseline`, and the admission policy pins that RuntimeClass, with no `Unconfined` profile, on every Pod. It still needs `allowPrivilegeEscalation` for `newuidmap`, so `restricted` stays out. The Nereid is Ready only once a probe Pod under the RuntimeClass reports a kernel that is not its node's (`RuntimeClassMissing`, `SandboxNotEffective`): a RuntimeClass only names a handler, which must be installed on the nodes.
+**In sandbox mode the exception is gone** (#1120, after the spike of #1117, "Without a VM of our own" below). The operator sets `runtimeClass` on the build Reef's Mandate (#3976, "The Mandate sets the mode" below): every Pod of `builds` gets that `runtimeClassName`, the `build` container keeps `seccompProfile: RuntimeDefault` and no AppArmor field, the namespace goes to `baseline`, and the admission policy pins that RuntimeClass, with no `Unconfined` profile, on every Pod. It still needs `allowPrivilegeEscalation` for `newuidmap`, so `restricted` stays out. The Nereid is Ready only once a probe Pod under the RuntimeClass reports a kernel that is not its node's (`RuntimeClassMissing`, `SandboxNotEffective`): a RuntimeClass only names a handler, which must be installed on the nodes.
 
-| Mode | `BUILD_RUNTIME_CLASS` | `builds` | Builds |
+| Mode | `runtimeClass` | `builds` | Builds |
 |---|---|---|---|
-| Portable | empty | `privileged`, the exception above | Trusted code only: a Build with `spec.owner` ends `Failed`, `SandboxRequired`; the operators' (no owner, #1118) run |
+| None yet | absent | `baseline`, closed | None runs: the Nereid is not Ready, `SandboxNotChosen`, and says both commands |
+| Portable | `""`, written | `privileged`, the exception above | Trusted code only: a Build with `spec.owner` ends `Failed`, `SandboxRequired`; the operators' (no owner, #1118) run |
 | Sandbox | `gvisor` (k3d, GKE Sandbox, EKS with runsc on the nodes), Kata on AKS | `baseline`, no exception | Any Dockerfile |
+
+### The Mandate sets the mode
+
+`runtimeClass` and `nodePool` are params of the build Reef's Mandate that names buildkit (#3976), never a setting of the Nereid nor a flag of the installer:
+
+```console
+$ nereus mandate apply buildkit --reef build --nereid buildkit --default --param runtimeClass=gvisor --param nodePool=builds
+core/mandates/buildkit configured (reef: build, nereid: buildkit, default)
+```
+
+- **Never no sandbox in silence** (owner, 2026-12-24): with no `runtimeClass` no Build runs, and a RuntimeClass the cluster lacks is `RuntimeClassMissing`, never portable mode.
+- **One Mandate decides,** since `builds` is one per cluster: the Reef's default, else the first by name. A Build through another Mandate that asks for another value ends `Failed`, `SandboxNotDefault`.
+- **The installer sets the guards, the Nereid only reads them.** The Pod Security level and the admission policies follow the Mandate on thetis's next pass, or on `nereus nereid apply buildkit` where no profile installed it. The installer notes on the namespace the values it set them for (`build.getnereus.dev/runtime-class`, `build.getnereus.dev/node-pool`); until they are the Mandate's, no Build runs, `GuardsPending`. The Nereus API sets none of them (ADR 0044: the API never lifts its own guards).
+- **Whoever may write Mandates may turn the sandbox off** (owner, 2026-12-24, accepted): a Nereus admin, or a role that covers Mandates, sets `runtimeClass=` through the API and the installer opens `builds` for it. Before #3976 it took the cluster's credential. Only the operators' Builds run so; a team's still ends `Failed`, `SandboxRequired`. Where a profile installed buildkit, deleting the Mandate brings the profile's value back, today `""`.
 
 The rest of this section, and "What the exception leaves open", describe portable mode.
 
@@ -183,11 +198,11 @@ For comparison, today's `docker build` in `make scene` runs on the same kernel, 
 
 ## The build pool
 
-**Builds run on nodes of their own** (#1121), so an escape, even from the sandbox, lands where no Workload, Nereid or Secret of theirs is. The operator labels and taints those nodes with one key, `build.getnereus.dev/pool`, and sets its value on the Nereid:
+**Builds run on nodes of their own** (#1121), so an escape, even from the sandbox, lands where no Workload, Nereid or Secret of theirs is. The operator labels and taints those nodes with one key, `build.getnereus.dev/pool`, and sets its value on the Mandate:
 
 ```console
-$ nereus nereid apply buildkit --set BUILD_NODE_POOL=builds
-namespaces/builds applied (Pod Security baseline, every Pod in the RuntimeClass gvisor, every Pod on the nodes labelled build.getnereus.dev/pool=builds, ...)
+$ nereus mandate apply buildkit --reef build --nereid buildkit --param runtimeClass=gvisor --param nodePool=builds
+core/mandates/buildkit configured (reef: build, nereid: buildkit, default)
 ```
 
 | Cluster | The pool |

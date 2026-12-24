@@ -104,6 +104,8 @@ status:
 
 **While held, the object does not change.** The API refuses an `apply` on a held object (409, naming its Approval); a `delete` by the requester withdraws the request, and the Approval goes with the object.
 
+**A held User is nobody's** (#3967). Until its Approval the person who signs in with its e-mail has no User: nothing is linked to it, a machine registered for it acts for nobody, and the refusal says that the User waits for an approval, only to whoever proves that e-mail. A request that was rejected or expired blocks nobody: the person can still join by an invitation. Whoever may only ask for a User cannot ask for it already disabled, which would refuse a person before anybody approved.
+
 **Rejection and expiry keep the history** in ADR 0026's shape: the phase stays until `delete`, and nothing is provisioned. An Approval expires at the Gate's `expires` (the authorization Mandate's parameter `approvalExpires`, `7d` by default).
 
 ### The seam in the API

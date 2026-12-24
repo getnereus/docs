@@ -99,7 +99,12 @@ content-length: 0
 
 ## buildkit and forgejo
 
-The profile installs `buildkit` in portable mode, Pod Security privileged, so it builds on any cluster. Where a sandbox runtime is installed, apply it in sandbox mode with `nereus nereid apply buildkit --set BUILD_RUNTIME_CLASS=gvisor` ([#1231](https://github.com/getnereus/nereus/issues/1231)).
+The profile's Mandate `buildkit` says `runtimeClass: ""`, portable mode: it builds on any cluster, and only the operators' Builds. Where a sandbox runtime is installed, change the Mandate; thetis then sets the guards of `builds` ([#3976](https://github.com/getnereus/nereus/issues/3976)):
+
+```console
+$ nereus mandate apply buildkit --reef build --nereid buildkit --param runtimeClass=gvisor
+core/mandates/buildkit configured (reef: build, nereid: buildkit, default)
+```
 
 `forgejo` mirrors a repository through the scm Reef's default Mandate `forgejo` ([Mirror a repository](../guides/reefs/scm-mirror.md)). Forgejo copies from github.com alone until `nereus nereid apply forgejo --set MIRROR_ALLOWED_DOMAINS=git.example.com` names other hosts.
 

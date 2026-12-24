@@ -8692,7 +8692,10 @@ server: istio-envoy
 content-length: 0
 </code></pre></div>
 <h2 id="buildkit-and-forgejo">buildkit and forgejo<a class="headerlink" href="#buildkit-and-forgejo" title="Permanent link">&para;</a></h2>
-<p>The profile installs <code>buildkit</code> in portable mode, Pod Security privileged, so it builds on any cluster. Where a sandbox runtime is installed, apply it in sandbox mode with <code>nereus nereid apply buildkit --set BUILD_RUNTIME_CLASS=gvisor</code> (<a href="https://github.com/getnereus/nereus/issues/1231">#1231</a>).</p>
+<p>The profile's Mandate <code>buildkit</code> says <code>runtimeClass: ""</code>, portable mode: it builds on any cluster, and only the operators' Builds. Where a sandbox runtime is installed, change the Mandate; thetis then sets the guards of <code>builds</code> (<a href="https://github.com/getnereus/nereus/issues/3976">#3976</a>):</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>buildkit<span class="w"> </span>--reef<span class="w"> </span>build<span class="w"> </span>--nereid<span class="w"> </span>buildkit<span class="w"> </span>--param<span class="w"> </span><span class="nv">runtimeClass</span><span class="o">=</span>gvisor
+<span class="go">core/mandates/buildkit configured (reef: build, nereid: buildkit, default)</span>
+</code></pre></div>
 <p><code>forgejo</code> mirrors a repository through the scm Reef's default Mandate <code>forgejo</code> (<a href="../../guides/reefs/scm-mirror/">Mirror a repository</a>). Forgejo copies from github.com alone until <code>nereus nereid apply forgejo --set MIRROR_ALLOWED_DOMAINS=git.example.com</code> names other hosts.</p>
 <h2 id="change-what-a-profile-installs">Change what a profile installs<a class="headerlink" href="#change-what-a-profile-installs" title="Permanent link">&para;</a></h2>
 <p>An installation leaves Nereids out, adds some or fixes an image in the values of the chart <code>nereus</code> (<a href="https://github.com/getnereus/nereus/issues/3361">#3361</a>), under <code>installation.profile</code>:</p>

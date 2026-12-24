@@ -6784,6 +6784,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-mandate-sets-the-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Mandate sets the mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-the-exception-leaves-open" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8561,6 +8572,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-mandate-sets-the-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Mandate sets the mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-the-exception-leaves-open" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9040,20 +9062,26 @@
 <p><strong>The label alone is not enough.</strong> A ValidatingAdmissionPolicy, as #633 already uses for Environments, pins the Pods of this namespace to the shape above and to the build's three images by digest (git, BuildKit and the push tool), because <a href="https://kubernetes.io/docs/concepts/configuration/secret/">whoever can create a Pod can read the namespace's Secrets</a>. The Nereid creates Jobs, not Pods, so only its ServiceAccount may create a Job there and only the Job controller a Pod; the shape holds on both, on every update, and no Pod takes an ephemeral container. Built in #1089, by the CLI before the namespace (<code>builds_policy</code> in <code>cli/src/nereus/local_nereids.py</code>). What is left: a cluster admin, or a stolen Nereid token within that shape <em>(judgement)</em>.</p>
 <p><strong>A narrower route to <code>baseline</code>, untested.</strong> <code>baseline</code> <a href="https://kubernetes.io/docs/concepts/security/pod-security-standards/">allows <code>Localhost</code> profiles</a>, and <a href="https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/">relaxes <code>procMount</code> for a Pod with <code>hostUsers: false</code></a>, which <a href="https://github.com/moby/buildkit/blob/master/docs/rootless.md">BuildKit names as the near equal of <code>systempaths=unconfined</code></a>. Together they could bring back the process sandbox and drop <code>privileged</code> from the namespace <em>(judgement: no source shows BuildKit running this way)</em>. The cost is profile files on every node.</p>
 <p><strong>The machine may refuse it.</strong> BuildKit's troubleshooting for <code>fork/exec /proc/self/exe: permission denied</code> blames <code>kernel.apparmor_restrict_unprivileged_userns=1</code>, and its <a href="https://github.com/moby/buildkit/blob/master/docs/rootless.md">fix is to set it to <code>0</code> on the host</a>. The owner's machine reads <code>1</code> (<code>sysctl</code>, 2026-11-05). k3d shares that kernel, so #848's scene may hit this, and the fix relaxes the whole machine, not one namespace <em>(judgement)</em>. Decision 2 keeps it at <code>1</code>. <strong>It did not:</strong> <code>make scene-build</code> (#1067, 2026-11-06) built and pushed with rootless BuildKit on k3d with the sysctl at <code>1</code>, with seccomp and AppArmor <code>Unconfined</code> on the <code>build</code> container.</p>
-<p><strong>In sandbox mode the exception is gone</strong> (#1120, after the spike of #1117, "Without a VM of our own" below). The operator sets the buildkit Nereid's <code>BUILD_RUNTIME_CLASS</code> (<code>nereus nereid apply buildkit --set BUILD_RUNTIME_CLASS=gvisor</code>): every Pod of <code>builds</code> gets that <code>runtimeClassName</code>, the <code>build</code> container keeps <code>seccompProfile: RuntimeDefault</code> and no AppArmor field, the namespace goes to <code>baseline</code>, and the admission policy pins that RuntimeClass, with no <code>Unconfined</code> profile, on every Pod. It still needs <code>allowPrivilegeEscalation</code> for <code>newuidmap</code>, so <code>restricted</code> stays out. The Nereid is Ready only once a probe Pod under the RuntimeClass reports a kernel that is not its node's (<code>RuntimeClassMissing</code>, <code>SandboxNotEffective</code>): a RuntimeClass only names a handler, which must be installed on the nodes.</p>
+<p><strong>In sandbox mode the exception is gone</strong> (#1120, after the spike of #1117, "Without a VM of our own" below). The operator sets <code>runtimeClass</code> on the build Reef's Mandate (#3976, "The Mandate sets the mode" below): every Pod of <code>builds</code> gets that <code>runtimeClassName</code>, the <code>build</code> container keeps <code>seccompProfile: RuntimeDefault</code> and no AppArmor field, the namespace goes to <code>baseline</code>, and the admission policy pins that RuntimeClass, with no <code>Unconfined</code> profile, on every Pod. It still needs <code>allowPrivilegeEscalation</code> for <code>newuidmap</code>, so <code>restricted</code> stays out. The Nereid is Ready only once a probe Pod under the RuntimeClass reports a kernel that is not its node's (<code>RuntimeClassMissing</code>, <code>SandboxNotEffective</code>): a RuntimeClass only names a handler, which must be installed on the nodes.</p>
 <table>
 <thead>
 <tr>
 <th>Mode</th>
-<th><code>BUILD_RUNTIME_CLASS</code></th>
+<th><code>runtimeClass</code></th>
 <th><code>builds</code></th>
 <th>Builds</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>None yet</td>
+<td>absent</td>
+<td><code>baseline</code>, closed</td>
+<td>None runs: the Nereid is not Ready, <code>SandboxNotChosen</code>, and says both commands</td>
+</tr>
+<tr>
 <td>Portable</td>
-<td>empty</td>
+<td><code>""</code>, written</td>
 <td><code>privileged</code>, the exception above</td>
 <td>Trusted code only: a Build with <code>spec.owner</code> ends <code>Failed</code>, <code>SandboxRequired</code>; the operators' (no owner, #1118) run</td>
 </tr>
@@ -9065,6 +9093,17 @@
 </tr>
 </tbody>
 </table>
+<h3 id="the-mandate-sets-the-mode">The Mandate sets the mode<a class="headerlink" href="#the-mandate-sets-the-mode" title="Permanent link">&para;</a></h3>
+<p><code>runtimeClass</code> and <code>nodePool</code> are params of the build Reef's Mandate that names buildkit (#3976), never a setting of the Nereid nor a flag of the installer:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>buildkit<span class="w"> </span>--reef<span class="w"> </span>build<span class="w"> </span>--nereid<span class="w"> </span>buildkit<span class="w"> </span>--default<span class="w"> </span>--param<span class="w"> </span><span class="nv">runtimeClass</span><span class="o">=</span>gvisor<span class="w"> </span>--param<span class="w"> </span><span class="nv">nodePool</span><span class="o">=</span>builds
+<span class="go">core/mandates/buildkit configured (reef: build, nereid: buildkit, default)</span>
+</code></pre></div>
+<ul>
+<li><strong>Never no sandbox in silence</strong> (owner, 2026-12-24): with no <code>runtimeClass</code> no Build runs, and a RuntimeClass the cluster lacks is <code>RuntimeClassMissing</code>, never portable mode.</li>
+<li><strong>One Mandate decides,</strong> since <code>builds</code> is one per cluster: the Reef's default, else the first by name. A Build through another Mandate that asks for another value ends <code>Failed</code>, <code>SandboxNotDefault</code>.</li>
+<li><strong>The installer sets the guards, the Nereid only reads them.</strong> The Pod Security level and the admission policies follow the Mandate on thetis's next pass, or on <code>nereus nereid apply buildkit</code> where no profile installed it. The installer notes on the namespace the values it set them for (<code>build.getnereus.dev/runtime-class</code>, <code>build.getnereus.dev/node-pool</code>); until they are the Mandate's, no Build runs, <code>GuardsPending</code>. The Nereus API sets none of them (ADR 0044: the API never lifts its own guards).</li>
+<li><strong>Whoever may write Mandates may turn the sandbox off</strong> (owner, 2026-12-24, accepted): a Nereus admin, or a role that covers Mandates, sets <code>runtimeClass=</code> through the API and the installer opens <code>builds</code> for it. Before #3976 it took the cluster's credential. Only the operators' Builds run so; a team's still ends <code>Failed</code>, <code>SandboxRequired</code>. Where a profile installed buildkit, deleting the Mandate brings the profile's value back, today <code>""</code>.</li>
+</ul>
 <p>The rest of this section, and "What the exception leaves open", describe portable mode.</p>
 <h3 id="what-the-exception-leaves-open">What the exception leaves open<a class="headerlink" href="#what-the-exception-leaves-open" title="Permanent link">&para;</a></h3>
 <p><strong>NetworkPolicy does nothing about a kernel escape.</strong> It filters packets; an escape is a system call. With seccomp off, a <code>RUN</code> can call what the default profile refuses, and rootless only means it starts unprivileged. A kernel bug reached from there gives:</p>
@@ -9131,9 +9170,9 @@
 <p><strong>Recommendation:</strong> <code>hostUsers: false</code> if the scene proves it, on every cluster. On the kept cluster, no build until a VM with its own small cluster runs them, which also keeps decision 2 away from the owner's machine. A VM's boundary is the one here that is both well understood and simple <em>(judgement)</em>. <a href="https://owasp.github.io/www-project-top-10-ci-cd-security-risks/CICD-SEC-04-Poisoned-Pipeline-Execution">OWASP asks for the same: "pipelines running unreviewed code are executed on isolated nodes"</a>. Accepting the risk for the owner's own repositories alone would be a choice about the person, which this design was asked not to rely on; a poisoned dependency runs in the owner's own <code>RUN</code> too.</p>
 <p><code>Stand-in:</code> in portable mode the builds share the node's kernel, which on k3d is the machine's, so only trusted code runs there (<code>SandboxRequired</code>). Sandbox mode (#1120) retires it: a hostile <code>RUN</code> sees gVisor's kernel. It replaced the VM of #1007.</p>
 <h2 id="the-build-pool">The build pool<a class="headerlink" href="#the-build-pool" title="Permanent link">&para;</a></h2>
-<p><strong>Builds run on nodes of their own</strong> (#1121), so an escape, even from the sandbox, lands where no Workload, Nereid or Secret of theirs is. The operator labels and taints those nodes with one key, <code>build.getnereus.dev/pool</code>, and sets its value on the Nereid:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>buildkit<span class="w"> </span>--set<span class="w"> </span><span class="nv">BUILD_NODE_POOL</span><span class="o">=</span>builds
-<span class="go">namespaces/builds applied (Pod Security baseline, every Pod in the RuntimeClass gvisor, every Pod on the nodes labelled build.getnereus.dev/pool=builds, ...)</span>
+<p><strong>Builds run on nodes of their own</strong> (#1121), so an escape, even from the sandbox, lands where no Workload, Nereid or Secret of theirs is. The operator labels and taints those nodes with one key, <code>build.getnereus.dev/pool</code>, and sets its value on the Mandate:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>buildkit<span class="w"> </span>--reef<span class="w"> </span>build<span class="w"> </span>--nereid<span class="w"> </span>buildkit<span class="w"> </span>--param<span class="w"> </span><span class="nv">runtimeClass</span><span class="o">=</span>gvisor<span class="w"> </span>--param<span class="w"> </span><span class="nv">nodePool</span><span class="o">=</span>builds
+<span class="go">core/mandates/buildkit configured (reef: build, nereid: buildkit, default)</span>
 </code></pre></div>
 <table>
 <thead>

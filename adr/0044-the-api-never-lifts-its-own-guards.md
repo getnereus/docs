@@ -78,7 +78,8 @@ With the three cuts, code running as the API may still:
 - **slip a policy named `core-cluster-roles` or `core-crds` in between the chart's check and Helm's write**, unless the API is stopped first. It takes a release that finds no such policy: the one that brings the cut, and the first upgrade after a `helm rollback` to before it, which removes the policy. The next upgrade's check finds the object, and none follows the write;
 - **within the shapes `core-cluster-roles` allows**, let a Nereid write the status of a Mandate that is not its own, let the gate Nereid write the status of any reef's kinds and euagore read them, or empty a reef's two roles;
 - **set an owner or a finalizer on a role it may write** (`controller-<nereid>`, a reef's two): the policy does not hold them. An owner that does not exist has the garbage collector delete the role, and what is bound to it loses those rights until its install writes it again. It gives the API no right;
-- **write every kind its role names**, and patch any namespace's labels (an open question below).
+- **write every kind its role names**, and patch any namespace's labels (an open question below);
+- **choose the mode of `builds` through a Mandate** (owner, 2026-12-24, accepted, #3976): the installer sets that namespace's Pod Security level and policies from two params of the build Reef's Mandate, `runtimeClass` and `nodePool`, and an empty `runtimeClass` turns the sandbox off. The installer checks the form of both and takes nothing else from the Mandate. These guard the builds, not the API's account ([spec 0009](../specs/0009-build-security.md#the-mandate-sets-the-mode)).
 
 The three cuts keep the API from lifting its guards. They do not contain a compromised API.
 
