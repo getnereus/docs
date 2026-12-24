@@ -1,0 +1,55 @@
+# The test live view (#3766, journey #3596): the first screen entry of the NDS. The owner approved its mockup and its design on
+# 2026-12-24 (docs/specs/portal-pattern/checks-live.html, and the design in the issue: the steps as a list).
+name: checks-live
+title: Checks, the test live view
+kind: screen
+maturity: Stable
+version: 0.2.0
+approved:
+  by: owner
+  date: 2026-12-24
+mockup: docs/specs/portal-pattern/checks-live.html
+modules:
+  - controllers/reference/ui/checks.js
+  - controllers/reference/ui/checks-history.js
+  - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/item-header.js
+  - controllers/nereus-portal/static/refresh.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  Nereus's own check and test runs as they go, from the live events of the data product nereus-checks: on a large screen the
+  run that matters most now on the main shot, beside the others, over each layer against its budget; on a phone, whether
+  something failed, how many run and wait and which layer is over its budget, with each run one tap away. Its History tab
+  has the runs already recorded: a lane a group and a bar a run, with the last failures beside it.
+usage:
+  when:
+    - To see what Nereus's checks do now, on a large screen left open or at a glance on the phone.
+  not-when:
+    - "The figures of a check over more than its last runs: scripts/checks/checks prints them from the history."
+  states:
+    - "failed: a run that failed takes the main shot until its check passes again, ten minutes at most."
+    - "running: with no failure and no lost run, the main shot is the one running the longest."
+    - "lost: a run with no sign of life for two minutes, never said to have failed."
+    - "short: runs under 30 seconds stay in their conductor's line, named when there is one and counted when there are more."
+    - "mine: only the person's runs and their agents', and the screen says how many it does not show."
+    - "history: the last runs of each layer, of each check, of each person or agent or on each machine, as the person groups them."
+    - "quiet: nothing runs, so the last runs show."
+    - "no-access: the person has no approved Access to nereus-checks, said in words."
+    - "no-data: no run was ever recorded, said in words, never a zero."
+  content:
+    - "The main shot: the check, its state, who conducts it, its time against its budget, and its step now or what it waits for."
+    - "The runs, grouped by who conducts them: an agent and its session's title, or the person by name."
+    - "What failed in the last hour, and whether its check passed since."
+    - "Each layer: the median of its last passing runs against its budget, and how its last runs ended."
+    - "In History, each lane's runs with their time, its last failures with the first test that failed, and a run in a side sheet."
+  do:
+    - "Draw the budget's line only on a lane whose runs are all of a layer's one check: a budget is of its whole layer."
+    - Group short runs by the time they have run, so a check that is renamed or split needs no change here.
+    - Let the person bring a run to the main shot, and give it back to the screen when they close it.
+    - Say a stopped run in a neutral colour.
+  dont:
+    - Name a check or a layer in the code.
+    - Follow the list while nobody sees the screen.
+    - Read a failure of someone else, hidden by Mine, as no failure.
+follows: [refresh-and-live, navigation]
+components: [item-header, state-chip, refresh]

@@ -177,6 +177,54 @@ slides:
       notes: |-
         **Os status, em ordem:** `NotInstalled`, `NotAllRepositories` (instalado numa seleção), `MissingPermissions` (menos que leitura de `metadata` e `contents`, o mínimo de que a #904 precisa), `Ready`. Não há `verify`: o status o diz. Uma feature que precisa de mais permissões as amplia na sua própria issue.
 
+  - name: apply
+    act: connection
+    topic: "apply"
+    status: built
+    issue: 3805
+    message: "One apply changes a Connection or a Mirror from its file"
+    accent: "from its file"
+    terminal:
+      steps:
+        - comment: "The file is what connection get --output yaml prints, edited"
+          run: "nereus scm apply"
+          options: ["--from-file connection.yaml"]
+          reference: true
+          output: |-
+            scm/connections/example configured
+
+            Next steps:
+
+              nereus scm connection list
+        - comment: "What a Mirror's file would change, changing nothing"
+          run: "nereus scm apply"
+          options: ["--from-file mirror.yaml", "--dry-run"]
+          reference: true
+          output: |-
+            scm/mirrors/nereus would be configured
+            Nothing changed (--dry-run).
+    dependsOn: [connection-create]
+    notes: |-
+      **One `apply` for the Reef, the kind read from the file** (owner, 2026-12-22, #3805), and a file or a folder may hold several objects. Each is checked with a dry run before any is written, so a refusal, such as a second default Connection, changes nothing and prints the API's own line. Only `spec` is sent: what `get --output yaml` prints is taken as it is, its `status` left out, and only the name is read from `metadata`. A top-level key other than `apiVersion`, `kind`, `metadata`, `spec` and `status` is refused. `nereus scm sample connection` and `nereus scm sample mirror` print a file to start from. `create` still refuses what exists.
+
+      **`spec` is written whole:** a field the file leaves out is removed, and a Mandate left out means the Reef's default. The default Connection moves only by deleting its holder: a file that says `default: false` for the only one that can be the default leaves it the default, and a line on stderr says so.
+
+      **What a person is told:** a failure halfway says what was done before it and what was not attempted, and a write a Gate holds (ADR 0031, an object waits for an approval) is told as waiting for approval. With `--output`, these lines go to stderr.
+
+      **No `--wait`:** the line says what was written, as `create` does; the Nereid's answer is in the status, read with `get`. A Mirror's plain `http://` source needs `--allow-http`, as in its create.
+    pt:
+      topic: "apply"
+      message: "Um só apply muda uma Connection ou um Mirror pelo seu arquivo"
+      accent: "pelo seu arquivo"
+      notes: |-
+        **Um `apply` para o Reef, o kind lido do arquivo** (dono, 2026-12-22, #3805), e um arquivo ou uma pasta pode ter vários objetos. Cada um é conferido com um dry run antes de qualquer escrita, então uma recusa, como a de uma segunda Connection padrão, não muda nada e imprime a linha da própria API. Só o `spec` é enviado: o que o `get --output yaml` imprime é aceito como está, com o `status` deixado de fora, e do `metadata` só o nome é lido. Uma chave de primeiro nível que não seja `apiVersion`, `kind`, `metadata`, `spec` ou `status` é recusada. `nereus scm sample connection` e `nereus scm sample mirror` imprimem um arquivo para começar. O `create` continua recusando o que já existe.
+
+        **O `spec` é escrito inteiro:** um campo que o arquivo deixa de fora é removido, e um Mandate deixado de fora significa o padrão do Reef. A Connection padrão só muda apagando a que é a padrão: um arquivo que diz `default: false` para a única que pode ser a padrão a deixa como padrão, e uma linha no stderr diz isso.
+
+        **O que a pessoa lê:** uma falha no meio diz o que foi feito antes dela e o que não foi tentado, e uma escrita que um Gate segura (ADR 0031, um objeto espera por uma aprovação) é dita como esperando aprovação. Com `--output`, essas linhas vão para o stderr.
+
+        **Sem `--wait`:** a linha diz o que foi escrito, como a do `create`; a resposta do Nereid fica no status, lida com o `get`. Uma fonte `http://` simples de um Mirror precisa de `--allow-http`, como no seu create.
+
   - name: connection-delete
     act: connection
     topic: "connection delete"

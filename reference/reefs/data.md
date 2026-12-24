@@ -117,9 +117,9 @@ nereus data product get nereus-checks
 
 ``` { .text .output title="output" }
 PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-nereus-checks  team/platform  1.2.0    internal        check_runs,check_steps  reference-data  Ready
-table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
-table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
+nereus-checks  team/platform  2.0.0    internal        check_runs,check_steps  reference-data  Ready
+table check_runs: actor (string, internal, primary key), run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
+table check_steps: actor (string, internal, primary key), run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
 ```
 
@@ -130,10 +130,11 @@ nereus data product describe nereus-checks
 ```
 
 ``` { .text .output title="output" }
-nereus-checks 1.2.0 (owner team/platform, classification internal)
+nereus-checks 2.0.0 (owner team/platform, classification internal)
 
 check_runs: One row per run of a check suite on a machine.
   COLUMN            TYPE       VALUES               NOTES          DESCRIPTION
+  actor             string                          key, required  The User who sent the run, as user:<subject>. The Nereus API writes it, from the token; a record that brings it is refused.
   run_id            string                          key, required  A UUID the machine makes when the run starts, unique per run.
   suite             string                          required       The check's name, as checks or test-contract; usually the make target that ran.
   status            string     pass, fail, stopped  required       How the run ended; stopped proves nothing.
@@ -146,14 +147,18 @@ check_runs: One row per run of a check suite on a machine.
 
 check_steps: One row per part of a run, for the checks that time their parts (the cluster tests).
   COLUMN       TYPE     VALUES  NOTES                                        DESCRIPTION
+  actor        string           key, required                                The User who sent the step, as in check_runs; a run's steps are its own sender's.
   run_id       string           key, required, references check_runs.run_id  The run in check_runs this part belongs to.
   position     integer          key, required                                The step's place in its run, from 1.
   ...
 
 Queries (nereus data query run nereus-checks <query>):
-  last-runs      the last runs of each layer
-  layer-budgets  each layer's time against its budget
-  running        the runs going on now, and the ones that lost contact
+  last-check-runs  the last runs of each check
+  last-failures    the last failed runs of each check, with the first test that failed
+  last-runs        the last runs of each layer
+  last-steps       the steps of each check's last passing run, and of its last run
+  layer-budgets    each layer's time against its budget
+  running          the runs going on now, and the ones that lost contact
 ```
 
 ### delete
@@ -179,7 +184,7 @@ nereus data send nereus-checks \
 ```
 
 ``` { .text .output title="output" }
-2 records accepted, 1 refused (contract nereus-checks 1.2.0)
+2 records accepted, 1 refused (contract nereus-checks 2.0.0)
   line 3: duration_seconds is not a number
 ```
 
@@ -269,10 +274,13 @@ nereus data query list nereus-checks
 ```
 
 ``` { .text .output title="output" }
-QUERY          SHOWS
-last-runs      the last runs of each layer
-layer-budgets  each layer's time against its budget
-running        the runs going on now, and the ones that lost contact
+QUERY            SHOWS
+last-check-runs  the last runs of each check
+last-failures    the last failed runs of each check, with the first test that failed
+last-runs        the last runs of each layer
+last-steps       the steps of each check's last passing run, and of its last run
+layer-budgets    each layer's time against its budget
+running          the runs going on now, and the ones that lost contact
 ```
 
 Each layer's time: the sum of its checks' medians over their last 20 passing runs.
@@ -296,15 +304,38 @@ nereus data query run nereus-checks layer-budgets
 ✗ reading nereus-checks needs an approved Access. Ask for one: nereus data access create <name> --product nereus-checks --reason "<why>"
 ```
 
-The last 5 runs of each layer, with who ran each; no agent is a person's run.
+The last 20 runs of each layer, with who sent and who ran each; no agent is a person's run.
 
 ```bash
 nereus data query run nereus-checks last-runs
 ```
 
 ``` { .text .output title="output" }
-LAYER  SUITE  STATUS  STARTED               DURATION  AGENT  SESSION TITLE     MACHINE
-unit   test   pass    2026-12-22T10:00:00Z  20m52s    ellie  the data queries  machine-0a1b2c3d
+LAYER  SUITE  STATUS  STARTED               DURATION  SENT BY  AGENT  SESSION TITLE     MACHINE
+unit   test   pass    2026-12-22T10:00:00Z  20m52s    ana      ellie  the data queries  machine-0a1b2c3d
+```
+
+The last 5 failed runs of each check, with the first test that failed; last-check-runs gives the last 10 of each, whatever their result.
+
+```bash
+nereus data query run nereus-checks last-failures
+```
+
+``` { .text .output title="output" }
+LAYER  SUITE  STARTED               DURATION  SENT BY  AGENT  SESSION TITLE     MACHINE           FAILURE
+unit   test   2026-12-22T09:00:00Z  8m13s     ana      ellie  the data queries  machine-0a1b2c3d  test_runs.py::test_a_run
+```
+
+Each step of a check's last passing run, and of its last run when that is another.
+
+```bash
+nereus data query run nereus-checks last-steps
+```
+
+``` { .text .output title="output" }
+SUITE          RUN STATUS  POSITION  STEP    STATUS  DURATION  WAIT
+test-contract  pass        1         setup   pass    4s        0s
+test-contract  pass        2         images  pass    1m01s     20s
 ```
 
 ### event

@@ -1,0 +1,1022 @@
+/* The test live view (#3766): its own pieces inside the kit's Split, on the portal's tokens; the approved mockup is
+   docs/specs/portal-pattern/checks-live.html. What only one pane shows is .one, what only two show is .two. */
+:host {
+  display: block;
+  height: 100%;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  background: var(--nereus-surface, var(--md-sys-color-surface));
+  --info: var(--nereus-info, var(--md-sys-color-primary));
+  --warn: var(--nereus-warning, var(--md-sys-color-tertiary));
+  --ok: var(--nereus-success, var(--md-sys-color-primary));
+  --past: var(--nereus-over, var(--md-sys-color-error));
+  --muted: var(--nereus-on-surface-variant, var(--md-sys-color-on-surface-variant));
+  --line: var(--nereus-outline-variant, var(--md-sys-color-outline-variant));
+  --quiet: var(--nereus-outline, var(--md-sys-color-outline));
+  --box: var(--nereus-surface-container, var(--md-sys-color-surface-container));
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.nk-split {
+  flex: 1;
+  height: auto;
+}
+
+/* The main shot at the left and the runs beside it, as approved; the list stays first for a reader and for the keyboard. */
+.nk-split[data-panes="two"] {
+  flex-direction: row-reverse;
+}
+
+.nk-split[data-panes="two"] .nk-pane-list {
+  width: 380px;
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+
+.nk-split[data-width~="1256"] .nk-pane-list {
+  width: 460px;
+}
+
+.nk-split[data-panes="one"] .two,
+.nk-split[data-panes="two"] .one,
+.nk-split[data-panes="one"] ~ .strip {
+  display: none;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h3 {
+  color: var(--muted);
+  font: 500 14px/20px system-ui, sans-serif;
+}
+
+.ic {
+  display: block;
+  flex: none;
+  fill: currentColor;
+}
+
+.mono {
+  font-family: var(--nereus-font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.over {
+  color: var(--past);
+}
+
+/* A run's state is its colour, its glyph and its word. */
+[data-state="running"] { --tone: var(--info); }
+[data-state="waiting"] { --tone: var(--warn); }
+[data-state="failed"] { --tone: var(--nereus-error, var(--md-sys-color-error)); }
+[data-state="passed"] { --tone: var(--ok); }
+[data-state="stopped"],
+[data-state="lost"] { --tone: var(--quiet); }
+
+.tone {
+  flex: none;
+  color: var(--tone);
+}
+
+/* The runs. */
+/* The scroller the shell's pull reads (.nk-pane-rows), so its pieces keep their size. */
+.list > * {
+  flex: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 16px 24px;
+}
+
+.stack,
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stack {
+  gap: 12px;
+}
+
+.list > .nk-chips {
+  padding: 0;
+}
+
+.mine-on {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.by b {
+  color: var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  font-weight: 600;
+}
+
+.face {
+  flex: none;
+  color: var(--nereus-on-surface, var(--md-sys-color-on-surface));
+}
+
+.group-count,
+.card-line,
+.short,
+.words {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.group-count {
+  flex: none;
+}
+
+.short {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 24px;
+}
+
+.card,
+.failure,
+.verdict {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border-left: 5px solid var(--tone);
+  border-radius: 12px;
+  background: var(--box);
+}
+
+.card[data-state="lost"] {
+  border-left-style: dashed;
+}
+
+.card:hover,
+.failure:hover {
+  background: var(--nereus-surface-container-high, var(--md-sys-color-surface-container-high));
+}
+
+button:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-name {
+  flex: 1;
+  min-width: 0;
+  font: 500 16px/22px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.card-top .mono {
+  font-size: 16px;
+}
+
+.card-line {
+  overflow-wrap: anywhere;
+}
+
+.failures {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--box);
+}
+
+.failure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: none;
+}
+
+.failure + .failure {
+  border-top: 1px solid var(--line);
+}
+
+.failure b,
+.failure .card-line {
+  display: block;
+}
+
+/* A phone's first look. */
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 84px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--box);
+}
+
+.verdict .ic:first-child {
+  color: var(--tone);
+}
+
+.verdict b,
+.verdict .grow > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.verdict b {
+  font: 600 20px/26px system-ui, sans-serif;
+}
+
+.verdict[data-state="passed"] {
+  cursor: default;
+}
+
+.verdict[data-state="failed"] {
+  background: var(--nereus-error-container, var(--md-sys-color-error-container));
+  color: var(--nereus-on-error-container, var(--md-sys-color-on-error-container));
+}
+
+.verdict[data-state="failed"] .ic:first-child {
+  color: inherit;
+}
+
+.verdict[data-state="lost"] {
+  border: 2px dashed var(--tone);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--box);
+}
+
+.counts-none {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--box);
+}
+
+.count b {
+  font: 500 26px/32px system-ui, sans-serif;
+}
+
+.layers-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--box);
+}
+
+.layers-card h3 {
+  color: var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  font-weight: 600;
+}
+
+.layers-card p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.layer-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Time against a budget. */
+.bar {
+  position: relative;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--nereus-surface-container-highest, var(--md-sys-color-surface-container-highest));
+}
+
+.bar.none {
+  visibility: hidden;
+}
+
+.bar span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.bar .in {
+  left: 0;
+  border-radius: 3px 0 0 3px;
+  background: var(--quiet);
+}
+
+.bar .past {
+  border-radius: 0 3px 3px 0;
+  background: repeating-linear-gradient(135deg, var(--past) 0 4px, transparent 4px 7px);
+}
+
+.bar .limit {
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--nereus-on-surface, var(--md-sys-color-on-surface));
+}
+
+/* The main shot. */
+.item {
+  display: block;
+  box-sizing: border-box;
+  max-width: none;
+  padding: 16px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 20px;
+  border-top: 5px solid var(--tone);
+  border-radius: 16px;
+  background: var(--box);
+}
+
+.main[data-state="lost"] {
+  border-top-style: dashed;
+}
+
+.main-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.main-top .ic {
+  color: var(--muted);
+}
+
+.main-top h2,
+.quiet h2 {
+  font: 500 30px/38px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.why {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.main-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font: 400 20px/28px system-ui, sans-serif;
+}
+
+.main-who > span:last-child,
+.main-line,
+.of {
+  color: var(--muted);
+}
+
+.main-line {
+  overflow-wrap: anywhere;
+}
+
+.main-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 20px;
+}
+
+.big {
+  font-size: 56px;
+  line-height: 64px;
+  letter-spacing: -2px;
+}
+
+.third {
+  display: flex;
+  overflow: hidden;
+  margin-top: 10px;
+  border-radius: 10px;
+  background: var(--nereus-surface-container-highest, var(--md-sys-color-surface-container-highest));
+  font-size: 16px;
+}
+
+.third-tag {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--tone);
+  color: var(--nereus-surface, var(--md-sys-color-surface));
+  font-weight: 600;
+}
+
+.third-line {
+  align-self: center;
+  min-width: 0;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  margin-top: 8px;
+}
+
+.steps ol {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 70px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+}
+
+.steps li[aria-current] {
+  border-radius: 8px;
+  background: var(--nereus-surface-container-highest, var(--md-sys-color-surface-container-highest));
+  font-weight: 600;
+}
+
+.step-now {
+  color: var(--info);
+}
+
+.steps li .ic {
+  color: var(--tone);
+}
+
+.steps .mono {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.step-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--box);
+}
+
+.last {
+  list-style: none;
+}
+
+.last li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.4fr) 70px 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.last-layer,
+.last-when {
+  color: var(--muted);
+}
+
+.last .mono,
+.last-when {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* The layers. */
+.strip {
+  flex: none;
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--nereus-surface-container-low, var(--md-sys-color-surface-container-low));
+}
+
+.cells {
+  display: flex;
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.cell {
+  display: flex;
+  flex: 1 0 150px;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 4px 16px;
+  border-left: 1px solid var(--line);
+}
+
+.cell:first-child {
+  padding-left: 0;
+  border: 0;
+}
+
+.cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cell-top b {
+  font-weight: 500;
+}
+
+.cell-time {
+  font-size: 20px;
+}
+
+.cell-time small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ends {
+  display: flex;
+  gap: 4px;
+  height: 10px;
+  align-items: center;
+}
+
+.ends i {
+  width: 11px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--tone);
+}
+
+.ends i[data-state="failed"] {
+  height: 10px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 60vh;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty h2 {
+  color: var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  font: 500 28px/36px system-ui, sans-serif;
+}
+
+.empty p {
+  max-width: 640px;
+  font-size: 16px;
+}
+
+/* Who ran it, in a row: one line, at the size of the line over it. */
+.failure .by {
+  font-size: 13px;
+}
+
+.failure .by b {
+  display: inline;
+  font-size: inherit;
+}
+
+/* The History tab: a lane a group and a bar a run on a large screen, one list on a phone. */
+.history {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.history[data-form="rows"] {
+  gap: 14px;
+  padding: 12px 16px 24px;
+  overflow-y: auto;
+}
+
+.history[data-form="rows"] > * {
+  flex: none;
+}
+
+.history .nk-chips {
+  padding: 0;
+}
+
+.history-strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-strip .mine-on {
+  flex: 1;
+  text-align: end;
+}
+
+.by-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--box);
+}
+
+.segments button {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+}
+
+.segments button[aria-pressed="true"] {
+  color: var(--nereus-on-secondary-container, var(--md-sys-color-on-secondary-container));
+  background: var(--nereus-secondary-container, var(--md-sys-color-secondary-container));
+  font-weight: 600;
+}
+
+.lanes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(124px, 1fr);
+  overflow-y: auto;
+}
+
+.lanes.pairs {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) 214px;
+  gap: 24px;
+  align-items: center;
+  padding: 0 24px;
+}
+
+.pairs .lane {
+  grid-template-columns: 136px minmax(0, 1fr) 100px;
+  gap: 14px;
+  padding: 0 18px;
+}
+
+.pairs .bars {
+  gap: 4px;
+}
+
+.pairs .lane-words > b {
+  font-size: 16px;
+}
+
+.pairs .lane:nth-child(even) {
+  border-left: 1px solid var(--line);
+}
+
+.lane.shaded {
+  background: var(--nereus-surface-container-low, var(--md-sys-color-surface-container-low));
+}
+
+.lane-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lane-words > .ell {
+  max-width: 100%;
+}
+
+.lane-words > b {
+  color: var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.lane-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.lane-badge {
+  margin-top: 4px;
+}
+
+.bars {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 110px;
+}
+
+.run {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 58px;
+  height: 100%;
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.run > i {
+  flex: none;
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--quiet);
+}
+
+.run[data-state="stopped"] > i {
+  box-sizing: border-box;
+  border: 1px solid var(--quiet);
+  background: none;
+}
+
+.run[data-state="failed"] {
+  color: var(--tone);
+}
+
+.run[data-state="failed"] > i {
+  background: var(--tone);
+}
+
+.run:hover > i,
+.run:focus-visible > i {
+  outline: 2px solid var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  outline-offset: 1px;
+}
+
+.run > .mono {
+  height: 18px;
+}
+
+.run-name {
+  max-width: 100%;
+  height: 18px;
+}
+
+.cross {
+  font-size: 14px;
+  line-height: 14px;
+}
+
+.slot {
+  width: 100%;
+  max-width: 58px;
+  height: 2px;
+  margin-bottom: 36px;
+  justify-self: center;
+  background: var(--line);
+}
+
+.budget-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  pointer-events: none;
+}
+
+.lane-bad {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lane-failure,
+.lane-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.lane-failure .grow > * {
+  display: block;
+}
+
+.lane-failure b {
+  color: var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  font-weight: 500;
+}
+
+.lane-failure:focus-visible,
+.lane-more:focus-visible,
+.segments button:focus-visible {
+  outline: 2px solid var(--nereus-on-surface, var(--md-sys-color-on-surface));
+}
+
+.history-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+  padding: 0 24px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.keys,
+.key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.keys {
+  gap: 18px;
+}
+
+.key > i {
+  box-sizing: border-box;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--quiet);
+}
+
+.key[data-state="failed"] > i {
+  background: var(--tone);
+}
+
+.key[data-state="stopped"] > i {
+  border: 1px solid var(--quiet);
+  background: none;
+}
+
+.key > i.dashed {
+  width: 22px;
+  height: 0;
+  border-top: 2px dashed var(--nereus-on-surface, var(--md-sys-color-on-surface));
+  border-radius: 0;
+  background: none;
+}
+
+.past {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.past .big {
+  font-size: 40px;
+  line-height: 46px;
+}
+
+.first-failure {
+  padding: 12px 14px;
+  border-left: 4px solid var(--nereus-error, var(--md-sys-color-error));
+  background: var(--box);
+  overflow-wrap: anywhere;
+}
+
+.first-failure b {
+  display: block;
+  font-weight: 500;
+}
+
+.first-failure span {
+  font-family: var(--nereus-font-mono, ui-monospace, monospace);
+}

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checks, the test live view · Nereus Design System</title>
+  <!-- The test live view (#3766): the Reef's own module (controllers/reference/ui/checks.js) and the portal's, never a copy, on
+       made-up events. Opened with ?theme=<id> it shows each state; with no theme it shows them once per theme of the portal's
+       list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 820px; }
+    .nds-demo { display: grid; gap: 28px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-box { height: 700px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import "../../../controllers/nereus-portal/static/split.js";
+    import "../../../controllers/nereus-portal/static/item-header.js";
+    import "../../../controllers/reference/ui/checks.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const portal = (name) => new URL(`../../../controllers/nereus-portal/static/${name}`, import.meta.url).href;
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Checks, the test live view"), h("p", "", "Screen · Stable · 0.2.0 · approved by the owner on 2026-12-24"));
+
+    // Made-up runs: a check's name, its word, when it started and its last sign, in seconds before now.
+    const ago = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
+    const event = (suite, word, started, { at = 2, person = "ana", ...data } = {}) => ({
+      id: `${suite}.1`, source: `//data/products/nereus-checks/runs/${suite}`, type: `dev.getnereus.data.run.${word}.v1`, time: ago(at), received: ago(at),
+      actor: `user:${person}`, actorname: person, sequence: 1,
+      data: { run_id: suite, status: "running", suite, layer: "integration", started: ago(started), budget_seconds: 600, machine: "machine-10482213", ...data },
+    });
+    const shells = { agent: "nix", session_title: "sort the shells" }, waves = { agent: "fig", session_title: "count the waves" };
+    const running = () => [event("rinse-check", "alive", 580, { step: "rinse", ...shells }), event("pour-check", "alive", 245, { step: "pour", waits_for: "the kettle", ...shells }),
+      event("fold-check", "alive", 90, { person: "bia", step: "fold", ...waves }), event("count-check", "alive", 44)];
+    const failed = () => event("knead-check", "finished", 333, { at: 20, status: "fail", person: "bia", step: "knead", ...waves });
+    const past = ["pass", "pass", "fail", "pass", "stopped"].map((status, place) => ({ layer: "integration", suite: "rinse-check", status, started: ago(4000 + place * 900), duration_seconds: 560, ...shells, machine: "machine-10482213", actor: "user:ana", sent_by: "ana", run_id: `past-${place}`, failure: status === "fail" ? "tests/test_rinse.py::test_it_is_dry" : null, budget_seconds: 600 }));
+    const layers = [{ layer: "static", median_seconds: 71, budget_seconds: 60, status: "over budget" }, { layer: "integration", median_seconds: 540, budget_seconds: 600, status: "within budget" }, { layer: "real tools", median_seconds: 1092, budget_seconds: null, status: "no budget" }];
+
+    const steps = [["sort", 4, 0], ["soak", 158, 40], ["rinse", 301, 0], ["fold", 35, 0]].map(([step, took, waited], place) => ({ suite: "rinse-check", run_status: "pass", position: place + 1, step, status: "pass",
+      duration_seconds: took, wait_seconds: waited, steps: 4, run_id: "rinse-check-before", started: ago(4000) }));
+
+    // The API of one demo: a followed list that gives its events and stays open, and the queries.
+    const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
+    const api = ({ events = [], history = past, refused = false }) => ({
+      get: async (path) => {
+        if (path === "/v1/me") return json({ user: "ana" });
+        if (refused) return json({ error: { code: "AccessRequired", message: "you have no granted Access" } }, 403);
+        if (path.includes("/events/follow")) return new Response(new ReadableStream({ start: (list) => list.enqueue(new TextEncoder().encode(`${events.map((each) => `${JSON.stringify(each)}\n`).join("")}\n`)) }));
+        if (path.endsWith("/events")) return json({ items: events });
+        if (path.endsWith("last-steps")) return json({ rows: steps });
+        if (path.endsWith("last-failures")) return json({ rows: history.filter((row) => row.status === "fail") });
+        return json({ rows: /last-(check-)?runs$/.test(path) ? history : history.length ? layers : [] });
+      },
+    });
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const shown = (title, answers, set = {}) => {
+        const section = h("section"), box = h("div", "nds-box"), screen = doc.createElement("nereus-checks");
+        Object.assign(screen, { api: api(answers), lang: "en", kit: portal("kit.css"), split: portal("split.js"), itemHeader: portal("item-header.js"), appBar: true, mine: false, ...set });
+        box.append(screen);
+        section.append(h("h2", "", title), box);
+        demo.append(section);
+        return section;
+      };
+      shown("Failed: a run that failed takes the main shot", { events: [...running(), failed()] }).dataset.ndsState = "failed";
+      shown("Running: the longest one is on the main shot", { events: running() }).dataset.ndsState = "running";
+      shown("Lost: no sign of life for two minutes", { events: [...running(), event("sift-check", "alive", 700, { at: 200, step: "sift", ...waves })] }).dataset.ndsState = "lost";
+      shown("Short: under 30 seconds, in their conductor's line", { events: ["a-check", "b-check"].map((suite) => event(suite, "started", 2, waves)) }).dataset.ndsState = "short";
+      shown("Mine: the person's runs and their agents'", { events: [...running(), failed()] }, { mine: true }).dataset.ndsState = "mine";
+      const history = shown("History: the runs already recorded", { events: running() });
+      history.dataset.ndsState = "history";
+      history.querySelector("nereus-checks").tab("history");
+      shown("Quiet: nothing runs", {}).dataset.ndsState = "quiet";
+      shown("No Access to nereus-checks", { refused: true }).dataset.ndsState = "no-access";
+      shown("No data: no run was ever recorded", { history: [] }).dataset.ndsState = "no-data";
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

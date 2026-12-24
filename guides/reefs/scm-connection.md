@@ -89,6 +89,27 @@ nereus scm connection create other \
 ✗ scm/connections/example is the reef's default already: one in the reef. Nothing was changed.
 ```
 
+### 4. Change a connection
+
+[`nereus scm apply`](../../specs/cli/reefs/scm.html#apply) changes a Connection from its YAML, as `get` prints it: write the file, edit its `spec`, apply it. The same file again says `unchanged`, and `--dry-run` says what would change.
+
+`spec` is written whole: a field the file leaves out is removed, and a Mandate left out means the Reef's default. The default Connection moves only by deleting the one that holds it.
+
+```bash
+nereus scm connection get example \
+  --output yaml > connection.yaml
+nereus scm apply \
+  --from-file connection.yaml
+```
+
+``` { .text .output title="output" }
+scm/connections/example configured
+
+Next steps:
+
+  nereus scm connection list
+```
+
 ## Check it worked
 
 [`nereus scm connection list`](../../specs/cli/reefs/scm.html#connection-list) shows what the App reaches on each organisation. There is no `verify`: the status is the check, from the first that fails: `NotInstalled`, `NotAllRepositories`, `MissingPermissions` (less than `metadata` and `contents` read), else `Ready`.

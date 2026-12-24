@@ -3602,6 +3602,27 @@ nereus scm connection create other \
 ✗ scm/connections/example is the reef's default already: one in the reef. Nothing was changed.
 ```
 
+### 4. Change a connection
+
+[`nereus scm apply`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#apply) changes a Connection from its YAML, as `get` prints it: write the file, edit its `spec`, apply it. The same file again says `unchanged`, and `--dry-run` says what would change.
+
+`spec` is written whole: a field the file leaves out is removed, and a Mandate left out means the Reef's default. The default Connection moves only by deleting the one that holds it.
+
+```bash
+nereus scm connection get example \
+  --output yaml > connection.yaml
+nereus scm apply \
+  --from-file connection.yaml
+```
+
+``` { .text .output title="output" }
+scm/connections/example configured
+
+Next steps:
+
+  nereus scm connection list
+```
+
 ## Check it worked
 
 [`nereus scm connection list`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#connection-list) shows what the App reaches on each organisation. There is no `verify`: the status is the check, from the first that fails: `NotInstalled`, `NotAllRepositories`, `MissingPermissions` (less than `metadata` and `contents` read), else `Ready`.
@@ -3725,6 +3746,27 @@ Next steps:
 ```
 
 A source is `https://`. A plain `http://` host in the cluster needs both `--allow-http` here and the setting `MIRROR_ALLOW_HTTP=true` on the Nereid.
+
+### 3. Change a mirror
+
+[`nereus scm apply`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#apply) changes a Mirror from its YAML, such as its `interval`. A plain `http://` source needs `--allow-http` here too.
+
+`spec` is written whole: a field the file leaves out is removed, and a Mandate left out means the Reef's default.
+
+```bash
+nereus scm mirror get nereus \
+  --output yaml > mirror.yaml
+nereus scm apply \
+  --from-file mirror.yaml
+```
+
+``` { .text .output title="output" }
+scm/mirrors/nereus configured
+
+Next steps:
+
+  nereus scm mirror list
+```
 
 ## Check it worked
 
@@ -7001,9 +7043,9 @@ nereus data product get nereus-checks
 
 ``` { .text .output title="output" }
 PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-nereus-checks  team/platform  1.2.0    internal        check_runs,check_steps  reference-data  Ready
-table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
-table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
+nereus-checks  team/platform  2.0.0    internal        check_runs,check_steps  reference-data  Ready
+table check_runs: actor (string, internal, primary key), run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
+table check_steps: actor (string, internal, primary key), run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
 ```
 
@@ -7014,10 +7056,11 @@ nereus data product describe nereus-checks
 ```
 
 ``` { .text .output title="output" }
-nereus-checks 1.2.0 (owner team/platform, classification internal)
+nereus-checks 2.0.0 (owner team/platform, classification internal)
 
 check_runs: One row per run of a check suite on a machine.
   COLUMN            TYPE       VALUES               NOTES          DESCRIPTION
+  actor             string                          key, required  The User who sent the run, as user:<subject>. The Nereus API writes it, from the token; a record that brings it is refused.
   run_id            string                          key, required  A UUID the machine makes when the run starts, unique per run.
   suite             string                          required       The check's name, as checks or test-contract; usually the make target that ran.
   status            string     pass, fail, stopped  required       How the run ended; stopped proves nothing.
@@ -7030,14 +7073,18 @@ check_runs: One row per run of a check suite on a machine.
 
 check_steps: One row per part of a run, for the checks that time their parts (the cluster tests).
   COLUMN       TYPE     VALUES  NOTES                                        DESCRIPTION
+  actor        string           key, required                                The User who sent the step, as in check_runs; a run's steps are its own sender's.
   run_id       string           key, required, references check_runs.run_id  The run in check_runs this part belongs to.
   position     integer          key, required                                The step's place in its run, from 1.
   ...
 
 Queries (nereus data query run nereus-checks <query>):
-  last-runs      the last runs of each layer
-  layer-budgets  each layer's time against its budget
-  running        the runs going on now, and the ones that lost contact
+  last-check-runs  the last runs of each check
+  last-failures    the last failed runs of each check, with the first test that failed
+  last-runs        the last runs of each layer
+  last-steps       the steps of each check's last passing run, and of its last run
+  layer-budgets    each layer's time against its budget
+  running          the runs going on now, and the ones that lost contact
 ```
 
 ### delete
@@ -7063,7 +7110,7 @@ nereus data send nereus-checks \
 ```
 
 ``` { .text .output title="output" }
-2 records accepted, 1 refused (contract nereus-checks 1.2.0)
+2 records accepted, 1 refused (contract nereus-checks 2.0.0)
   line 3: duration_seconds is not a number
 ```
 
@@ -7153,10 +7200,13 @@ nereus data query list nereus-checks
 ```
 
 ``` { .text .output title="output" }
-QUERY          SHOWS
-last-runs      the last runs of each layer
-layer-budgets  each layer's time against its budget
-running        the runs going on now, and the ones that lost contact
+QUERY            SHOWS
+last-check-runs  the last runs of each check
+last-failures    the last failed runs of each check, with the first test that failed
+last-runs        the last runs of each layer
+last-steps       the steps of each check's last passing run, and of its last run
+layer-budgets    each layer's time against its budget
+running          the runs going on now, and the ones that lost contact
 ```
 
 Each layer's time: the sum of its checks' medians over their last 20 passing runs.
@@ -7180,15 +7230,38 @@ nereus data query run nereus-checks layer-budgets
 ✗ reading nereus-checks needs an approved Access. Ask for one: nereus data access create <name> --product nereus-checks --reason "<why>"
 ```
 
-The last 5 runs of each layer, with who ran each; no agent is a person's run.
+The last 20 runs of each layer, with who sent and who ran each; no agent is a person's run.
 
 ```bash
 nereus data query run nereus-checks last-runs
 ```
 
 ``` { .text .output title="output" }
-LAYER  SUITE  STATUS  STARTED               DURATION  AGENT  SESSION TITLE     MACHINE
-unit   test   pass    2026-12-22T10:00:00Z  20m52s    ellie  the data queries  machine-0a1b2c3d
+LAYER  SUITE  STATUS  STARTED               DURATION  SENT BY  AGENT  SESSION TITLE     MACHINE
+unit   test   pass    2026-12-22T10:00:00Z  20m52s    ana      ellie  the data queries  machine-0a1b2c3d
+```
+
+The last 5 failed runs of each check, with the first test that failed; last-check-runs gives the last 10 of each, whatever their result.
+
+```bash
+nereus data query run nereus-checks last-failures
+```
+
+``` { .text .output title="output" }
+LAYER  SUITE  STARTED               DURATION  SENT BY  AGENT  SESSION TITLE     MACHINE           FAILURE
+unit   test   2026-12-22T09:00:00Z  8m13s     ana      ellie  the data queries  machine-0a1b2c3d  test_runs.py::test_a_run
+```
+
+Each step of a check's last passing run, and of its last run when that is another.
+
+```bash
+nereus data query run nereus-checks last-steps
+```
+
+``` { .text .output title="output" }
+SUITE          RUN STATUS  POSITION  STEP    STATUS  DURATION  WAIT
+test-contract  pass        1         setup   pass    4s        0s
+test-contract  pass        2         images  pass    1m01s     20s
 ```
 
 ### event
@@ -10269,6 +10342,7 @@ Every command that lets Nereus reach a source host as an application, never as a
 - [`nereus nereid apply github`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#apply-github) One github Nereid serves both Reefs, opt-in
 - [`nereus scm connection create example`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#connection-create) A Connection names an organisation, and nothing secret
 - [`nereus scm connection list`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#connection-list) list says what each App reaches, and what is missing
+- [`nereus scm apply`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#apply) One apply changes a Connection or a Mirror from its file
 - [`nereus scm connection delete labs`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#connection-delete) delete removes the Connection, never the App
 - [`nereus nereid apply forgejo`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#mirror-apply) The forgejo Nereid runs Forgejo in the cluster, in the profile
 - [`nereus scm mirror create nereus`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#mirror-create) A Mirror copies a repository into the cluster
@@ -10327,6 +10401,36 @@ example     example       github-scm  Ready               yes
 labs        example-labs  github-scm  NotInstalled        no
 meta        example-meta  github-scm  MissingPermissions  no
 some        example-some  github-scm  NotAllRepositories  no
+```
+
+### apply
+
+The file is what connection get --output yaml prints, edited.
+
+```bash
+nereus scm apply \
+  --from-file connection.yaml
+```
+
+``` { .text .output title="output" }
+scm/connections/example configured
+
+Next steps:
+
+  nereus scm connection list
+```
+
+What a Mirror's file would change, changing nothing.
+
+```bash
+nereus scm apply \
+  --from-file mirror.yaml \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+scm/mirrors/nereus would be configured
+Nothing changed (--dry-run).
 ```
 
 ### connection-delete
@@ -13879,7 +13983,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
 | storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder. [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
-| data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
+| data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up; the portal's Checks screen shows them live, and the runs already recorded in its History tab. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is not deleted. In a PostgreSQL `Database` with the opt-in `panope` Nereid, which also gives each `Granted` `Access` a role that only reads, and ends it with its open sessions; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |
 | registry | Registry, Repository, publish and purge, with the `zot` Nereid. [ADR 0021](https://docs.getnereus.dev/adr/0021-registry-reef/) | [built] |

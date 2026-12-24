@@ -2388,6 +2388,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#3-change-a-mirror" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Change a mirror
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8494,6 +8505,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#3-change-a-mirror" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Change a mirror
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8602,6 +8624,20 @@ Next steps:
   nereus scm mirror get nereus
 </code></pre></div>
 <p>A source is <code>https://</code>. A plain <code>http://</code> host in the cluster needs both <code>--allow-http</code> here and the setting <code>MIRROR_ALLOW_HTTP=true</code> on the Nereid.</p>
+<h3 id="3-change-a-mirror">3. Change a mirror<a class="headerlink" href="#3-change-a-mirror" title="Permanent link">&para;</a></h3>
+<p><a href="../../../specs/cli/reefs/scm.html#apply"><code>nereus scm apply</code></a> changes a Mirror from its YAML, such as its <code>interval</code>. A plain <code>http://</code> source needs <code>--allow-http</code> here too.</p>
+<p><code>spec</code> is written whole: a field the file leaves out is removed, and a Mandate left out means the Reef's default.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>get<span class="w"> </span>nereus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>yaml<span class="w"> </span>&gt;<span class="w"> </span>mirror.yaml
+nereus<span class="w"> </span>scm<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>mirror.yaml
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>scm/mirrors/nereus configured
+
+Next steps:
+
+  nereus scm mirror list
+</code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/scm.html#mirror-list"><code>nereus scm mirror list</code></a> shows the commit each copy holds: <code>Syncing</code> until the first pull, then <code>Ready</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>list

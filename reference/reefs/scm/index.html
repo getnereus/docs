@@ -4044,6 +4044,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        apply
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#connection-delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8515,6 +8526,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        apply
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#connection-delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8595,6 +8617,8 @@
   A Connection names an organisation, and nothing secret</li>
 <li><a href="../../../specs/cli/reefs/scm.html#connection-list"><code>nereus scm connection list</code></a><br>
   list says what each App reaches, and what is missing</li>
+<li><a href="../../../specs/cli/reefs/scm.html#apply"><code>nereus scm apply</code></a><br>
+  One apply changes a Connection or a Mirror from its file</li>
 <li><a href="../../../specs/cli/reefs/scm.html#connection-delete"><code>nereus scm connection delete labs</code></a><br>
   delete removes the Connection, never the App</li>
 <li><a href="../../../specs/cli/reefs/scm.html#mirror-apply"><code>nereus nereid apply forgejo</code></a><br>
@@ -8639,6 +8663,25 @@ example     example       github-scm  Ready               yes
 labs        example-labs  github-scm  NotInstalled        no
 meta        example-meta  github-scm  MissingPermissions  no
 some        example-some  github-scm  NotAllRepositories  no
+</code></pre></div>
+<h3 id="apply">apply<a class="headerlink" href="#apply" title="Permanent link">&para;</a></h3>
+<p>The file is what connection get --output yaml prints, edited.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>connection.yaml
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>scm/connections/example configured
+
+Next steps:
+
+  nereus scm connection list
+</code></pre></div>
+<p>What a Mirror's file would change, changing nothing.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>mirror.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dry-run
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>scm/mirrors/nereus would be configured
+Nothing changed (--dry-run).
 </code></pre></div>
 <h3 id="connection-delete">connection-delete<a class="headerlink" href="#connection-delete" title="Permanent link">&para;</a></h3>
 <p>Remove the Connection.</p>

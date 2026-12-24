@@ -29,6 +29,7 @@ SCREENS = {
   "controllers/leagore/ui/drive.js": ["presentations-sessions"],  # test_presentations_baseline_browser.py
   "controllers/leagore/ui/decks.js": ["presentations-decks"],  # test_presentations_baseline_browser.py
   "controllers/leagore/ui/staff.js": ["presentations-staff"],  # test_presentations_baseline_browser.py
+  "controllers/reference/ui/checks.js": ["checks-live"],  # test_checks_live_browser.py
   "controllers/reference/ui/usage.js": ["usage-dayoffs"],  # test_usage_shell_browser.py
   "controllers/webpush/ui/device-list.js": ["profile-devices"],  # test_profile_baseline_browser.py
   "controllers/webpush/ui/devices.js": "Settings' Notifications tab: the deck tests have no stand-in for its preferences routes yet",
@@ -81,6 +82,7 @@ ITEMS_ON_A_PHONE = {
   "controllers/leagore/ui/drive.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",
   "controllers/leagore/ui/decks.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",
   "controllers/leagore/ui/staff.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",
+  "controllers/reference/ui/checks.js": "test_checks_live_browser.py::test_a_phone_s_run_passes_neither_the_window_nor_its_cards",
   "controllers/reference/ui/usage.js": "test_usage_shell_browser.py::test_a_phone_s_day_off_passes_neither_the_window_nor_its_cards",
   "controllers/webpush/ui/device-list.js": "test_profile_baseline_browser.py::test_a_phone_s_device_passes_neither_the_window_nor_its_cards",
   "controllers/webpush/ui/devices.js": "Settings' Notifications tab: the deck tests have no stand-in for its preferences routes yet",

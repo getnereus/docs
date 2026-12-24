@@ -134,6 +134,8 @@ nereus authentication token list|get|delete <token>
 # reached through the App its scm Mandate names (--param identity=<authentication mandate>, #1281); no vendor, no key, no verify
 nereus scm connection create <connection> --org <org> [--mandate <mandate>] [--default] [--dry-run]
 nereus scm connection list|get|delete <connection>
+# apply is the group's, never a kind's: the file says Connection or Mirror (#3805)
+nereus scm apply --from-file <file or folder> [--allow-http] [--dry-run]
 
 # The current owner (ADR 0016, with #574): --owner becomes optional; the flag wins
 nereus config set owner <kind>/<name>

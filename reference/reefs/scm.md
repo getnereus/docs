@@ -7,6 +7,7 @@ Every command that lets Nereus reach a source host as an application, never as a
 - [`nereus nereid apply github`](../../specs/cli/reefs/scm.html#apply-github) One github Nereid serves both Reefs, opt-in
 - [`nereus scm connection create example`](../../specs/cli/reefs/scm.html#connection-create) A Connection names an organisation, and nothing secret
 - [`nereus scm connection list`](../../specs/cli/reefs/scm.html#connection-list) list says what each App reaches, and what is missing
+- [`nereus scm apply`](../../specs/cli/reefs/scm.html#apply) One apply changes a Connection or a Mirror from its file
 - [`nereus scm connection delete labs`](../../specs/cli/reefs/scm.html#connection-delete) delete removes the Connection, never the App
 - [`nereus nereid apply forgejo`](../../specs/cli/reefs/scm.html#mirror-apply) The forgejo Nereid runs Forgejo in the cluster, in the profile
 - [`nereus scm mirror create nereus`](../../specs/cli/reefs/scm.html#mirror-create) A Mirror copies a repository into the cluster
@@ -65,6 +66,36 @@ example     example       github-scm  Ready               yes
 labs        example-labs  github-scm  NotInstalled        no
 meta        example-meta  github-scm  MissingPermissions  no
 some        example-some  github-scm  NotAllRepositories  no
+```
+
+### apply
+
+The file is what connection get --output yaml prints, edited.
+
+```bash
+nereus scm apply \
+  --from-file connection.yaml
+```
+
+``` { .text .output title="output" }
+scm/connections/example configured
+
+Next steps:
+
+  nereus scm connection list
+```
+
+What a Mirror's file would change, changing nothing.
+
+```bash
+nereus scm apply \
+  --from-file mirror.yaml \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+scm/mirrors/nereus would be configured
+Nothing changed (--dry-run).
 ```
 
 ### connection-delete

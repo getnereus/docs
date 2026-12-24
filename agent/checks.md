@@ -173,7 +173,7 @@ No built-in role gives that right, and `core` stands for the Project of the Team
 **The check never depends on the send:** its result, its two lines and its exit code are the same.
 
 - A send takes at most 10 s, once the check's time is taken, and says at most one line, on stderr, starting with `record:`.
-- What was not confirmed waits for the next `record`, the oldest first, up to 100 runs a send. The local history stays the source, and a run sent twice adds nothing: its `run_id` is the primary key.
+- What was not confirmed waits for the next `record`, the oldest first, up to 100 runs a send. The local history stays the source, and a run sent twice adds nothing: its sender and its `run_id` are the primary key.
 - One send runs at a time on a machine: a `record` that finds another one sending leaves its run to the next, and says so when that one has not ended in 5 min.
 - A check never sees the variable, so the made-up runs of a test go nowhere. A `record` inside another one leaves its run to the outer one.
 - A run a signal stopped is sent too, with the status `stopped`, not `fail`.
@@ -182,6 +182,7 @@ No built-in role gives that right, and `core` stands for the Project of the Team
 
 | Column | What it holds |
 | --- | --- |
+| `actor` | the User who sent the row, as `user:<subject>`; the Nereus API writes it (#4039), so neither `record` nor a file says it |
 | `layer`, `budget_seconds` | the check's layer and its budget, as `checks layers` has them; none for a check of no layer |
 | `agent` | `AGENT_NAME`; empty for a person's run |
 | `session_title` | the session's title at the start, else `AGENT_TITLE`; cleaned as the other texts, then cut at 80 characters |
@@ -193,6 +194,19 @@ nereus data product apply --from-file reefs/data/samples/nereus-checks.odcs.yaml
 nereus tables table get check-runs --output yaml > check-runs.yaml
 nereus tables table apply --from-file check-runs.yaml
 ```
+
+**From a contract before 2.0.0, make the two Tables again** (#4039): the sender joined the primary key, and a Table's key never changes. A Table that holds rows is never deleted, so its rows go first, in its database, on the go of whoever owns the data:
+
+```bash
+psql "$DATABASE_URI" --command 'DELETE FROM p_nereus_checks.check_steps; DELETE FROM p_nereus_checks.check_runs'
+nereus tables table delete check-steps
+nereus tables table delete check-runs
+nereus data product apply --from-file reefs/data/samples/nereus-checks.odcs.yaml
+nereus tables table create check-runs --product nereus-checks
+nereus tables table create check-steps --product nereus-checks
+```
+
+Each machine then sends its local history again, 100 runs a `record`, once the `.confirmed` file of that product is moved out of `send/`, beside the history.
 
 Then read them back, with a granted Access of your own; the number is the one `checks layers` prints for the same runs, except when a check was renamed or taken out of `LAYERS` since: its rows keep the old name, so it stays in the sum of its old layer:
 
@@ -210,6 +224,7 @@ nereus data query run nereus-checks running
 nereus data event list nereus-checks --follow
 ```
 
+- The portal's Checks screen shows them as they come (#3766 (the test live view's screen)), on a large screen and on a phone. No check or layer is named in its code: a run gets a card once it has run for 30 s, so a renamed or split check needs no change there. Its History tab shows the last runs already recorded, a bar a run, grouped by layer, check, who ran it or machine, with the last failures and the first test of each that failed.
 - A run says `started`, `alive` every 30 s and `finished`, each with its whole state and the `run_id` of its row in `check_runs`. A cluster test also says the part it is in and what it waits for.
 - A process of its own sends them, so a slow or silent API never holds the check, which prints nothing about it.
 - A refusal that will not pass by itself (no right, no Topic) ends the events of that run at the first one. The last reason is in `send/live`, until a run's events are taken.

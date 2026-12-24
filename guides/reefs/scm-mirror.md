@@ -58,6 +58,27 @@ Next steps:
 
 A source is `https://`. A plain `http://` host in the cluster needs both `--allow-http` here and the setting `MIRROR_ALLOW_HTTP=true` on the Nereid.
 
+### 3. Change a mirror
+
+[`nereus scm apply`](../../specs/cli/reefs/scm.html#apply) changes a Mirror from its YAML, such as its `interval`. A plain `http://` source needs `--allow-http` here too.
+
+`spec` is written whole: a field the file leaves out is removed, and a Mandate left out means the Reef's default.
+
+```bash
+nereus scm mirror get nereus \
+  --output yaml > mirror.yaml
+nereus scm apply \
+  --from-file mirror.yaml
+```
+
+``` { .text .output title="output" }
+scm/mirrors/nereus configured
+
+Next steps:
+
+  nereus scm mirror list
+```
+
 ## Check it worked
 
 [`nereus scm mirror list`](../../specs/cli/reefs/scm.html#mirror-list) shows the commit each copy holds: `Syncing` until the first pull, then `Ready`.

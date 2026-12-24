@@ -8711,7 +8711,7 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span 
 <p><strong>The check never depends on the send:</strong> its result, its two lines and its exit code are the same.</p>
 <ul>
 <li>A send takes at most 10 s, once the check's time is taken, and says at most one line, on stderr, starting with <code>record:</code>.</li>
-<li>What was not confirmed waits for the next <code>record</code>, the oldest first, up to 100 runs a send. The local history stays the source, and a run sent twice adds nothing: its <code>run_id</code> is the primary key.</li>
+<li>What was not confirmed waits for the next <code>record</code>, the oldest first, up to 100 runs a send. The local history stays the source, and a run sent twice adds nothing: its sender and its <code>run_id</code> are the primary key.</li>
 <li>One send runs at a time on a machine: a <code>record</code> that finds another one sending leaves its run to the next, and says so when that one has not ended in 5 min.</li>
 <li>A check never sees the variable, so the made-up runs of a test go nowhere. A <code>record</code> inside another one leaves its run to the outer one.</li>
 <li>A run a signal stopped is sent too, with the status <code>stopped</code>, not <code>fail</code>.</li>
@@ -8725,6 +8725,10 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span 
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>actor</code></td>
+<td>the User who sent the row, as <code>user:&lt;subject&gt;</code>; the Nereus API writes it (#4039), so neither <code>record</code> nor a file says it</td>
+</tr>
 <tr>
 <td><code>layer</code>, <code>budget_seconds</code></td>
 <td>the check's layer and its budget, as <code>checks layers</code> has them; none for a check of no layer</td>
@@ -8744,6 +8748,15 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span 
 nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>get<span class="w"> </span>check-runs<span class="w"> </span>--output<span class="w"> </span>yaml<span class="w"> </span>&gt;<span class="w"> </span>check-runs.yaml
 nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>check-runs.yaml
 </code></pre></div>
+<p><strong>From a contract before 2.0.0, make the two Tables again</strong> (#4039): the sender joined the primary key, and a Table's key never changes. A Table that holds rows is never deleted, so its rows go first, in its database, on the go of whoever owns the data:</p>
+<div class="language-bash highlight"><pre><span></span><code>psql<span class="w"> </span><span class="s2">"</span><span class="nv">$DATABASE_URI</span><span class="s2">"</span><span class="w"> </span>--command<span class="w"> </span><span class="s1">'DELETE FROM p_nereus_checks.check_steps; DELETE FROM p_nereus_checks.check_runs'</span>
+nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-steps
+nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-runs
+nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>reefs/data/samples/nereus-checks.odcs.yaml
+nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>create<span class="w"> </span>check-runs<span class="w"> </span>--product<span class="w"> </span>nereus-checks
+nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>create<span class="w"> </span>check-steps<span class="w"> </span>--product<span class="w"> </span>nereus-checks
+</code></pre></div>
+<p>Each machine then sends its local history again, 100 runs a <code>record</code>, once the <code>.confirmed</code> file of that product is moved out of <code>send/</code>, beside the history.</p>
 <p>Then read them back, with a granted Access of your own; the number is the one <code>checks layers</code> prints for the same runs, except when a check was renamed or taken out of <code>LAYERS</code> since: its rows keep the old name, so it stays in the sum of its old layer:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>access<span class="w"> </span>create<span class="w"> </span>layer-times<span class="w"> </span>--product<span class="w"> </span>nereus-checks<span class="w"> </span>--reason<span class="w"> </span><span class="s2">"the layers against their budgets"</span>
 nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>layer-budgets
@@ -8754,6 +8767,7 @@ nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> 
 nereus<span class="w"> </span>data<span class="w"> </span>event<span class="w"> </span>list<span class="w"> </span>nereus-checks<span class="w"> </span>--follow
 </code></pre></div>
 <ul>
+<li>The portal's Checks screen shows them as they come (#3766 (the test live view's screen)), on a large screen and on a phone. No check or layer is named in its code: a run gets a card once it has run for 30 s, so a renamed or split check needs no change there. Its History tab shows the last runs already recorded, a bar a run, grouped by layer, check, who ran it or machine, with the last failures and the first test of each that failed.</li>
 <li>A run says <code>started</code>, <code>alive</code> every 30 s and <code>finished</code>, each with its whole state and the <code>run_id</code> of its row in <code>check_runs</code>. A cluster test also says the part it is in and what it waits for.</li>
 <li>A process of its own sends them, so a slow or silent API never holds the check, which prints nothing about it.</li>
 <li>A refusal that will not pass by itself (no right, no Topic) ends the events of that run at the first one. The last reason is in <code>send/live</code>, until a run's events are taken.</li>

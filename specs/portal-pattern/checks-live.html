@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checks live view</title>
+<style>
+/* The portal's tokens, copied from static/themes/dark.css and light.css. */
+:root {
+  color-scheme: dark;
+  --page: #000; --panel: #181818; --high: #1f1f1f; --highest: #2a2a2a; --line: #262626; --outline: #919191;
+  --text: #f5f5f5; --muted: #a3a3a3; --pick: #474747;
+  --error: #f2b8b5; --error-box: #8c1d18; --on-error-box: #f9dedc;
+  --warn: #e09a3a; --warn-text: #e09a3a; --ok: #5cc27e; --ok-text: #5cc27e; --info: #5ec4ff; --over: #ff8a80;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Roboto Mono", Menlo, monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #fafafa; --panel: #fff; --high: #eee; --highest: #e8e8e8; --line: #e5e5e5; --outline: #777;
+  --text: #0a0a0a; --muted: #525252; --pick: #d4d4d4;
+  --error: #b3261e; --error-box: #f9dedc; --on-error-box: #410e0b;
+  --warn: #b06a0f; --warn-text: #8f560b; --ok: #1f7a3a; --ok-text: #1d7337; --info: #00639b; --over: #b3261e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--highest); color: var(--text); font: 16px/1.4 var(--font); display: flex; flex-direction: column; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+svg.ic { flex: none; display: block; fill: currentColor; }
+.t-failed { --tone: var(--error); --tone-text: var(--error); }
+.t-running { --tone: var(--info); --tone-text: var(--info); }
+.t-passed { --tone: var(--ok); --tone-text: var(--ok-text); }
+.t-waiting { --tone: var(--warn); --tone-text: var(--warn-text); }
+.t-lost, .t-pending { --tone: var(--outline); --tone-text: var(--muted); }
+.tone { color: var(--tone-text); }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font: 500 12px/16px var(--font); white-space: nowrap;
+  color: var(--tone-text); background: color-mix(in srgb, var(--tone) 14%, var(--panel)); }
+.chip.over { --tone: var(--over); --tone-text: var(--over); }
+.chip.within { --tone: var(--ok); --tone-text: var(--ok-text); }
+.chip.none { --tone: var(--outline); --tone-text: var(--muted); }
+@keyframes pulse { 50% { opacity: .45; } }
+@keyframes cut { from { opacity: .15; } }
+
+/* The mockup's control: not a part of the screen. */
+#ctl { flex: none; height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 14px; background: #2e2a5e; color: #fff; border-bottom: 2px dashed #a9a2f5; font-size: 14px; }
+#ctl b { font-size: 12px; font-weight: 600; color: #cfcaff; white-space: nowrap; }
+#ctl .seg { display: flex; border: 1px solid #a9a2f5; border-radius: 8px; overflow: hidden; }
+#ctl .seg button { height: 36px; padding: 0 12px; white-space: nowrap; }
+#ctl .seg button + button { border-left: 1px solid #a9a2f5; }
+#ctl .seg button[aria-pressed="true"] { background: #fff; color: #1d1a44; font-weight: 600; }
+#ctl button:focus-visible, #ctl select:focus-visible { outline-color: #fff; outline-offset: -3px; }
+#ctl select { display: none; height: 44px; min-width: 0; font: inherit; font-size: 16px; color: #fff; background: #2e2a5e; border: 1px solid #a9a2f5; border-radius: 8px; padding: 0 6px; }
+#ctl #theme { margin-left: auto; height: 36px; padding: 0 12px; border: 1px solid #a9a2f5; border-radius: 8px; white-space: nowrap; }
+@media (max-width: 700px) { #ctl b { display: none; } }
+@media (max-width: 1360px) {
+  #ctl { gap: 8px; padding: 0 8px; } #ctl .seg { display: none; } #ctl select { display: block; } #ctl #selState { flex: 1; } #ctl #theme { height: 44px; }
+}
+
+#stage { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+#screen { background: var(--page); color: var(--text); }
+#screen.large { position: absolute; left: 0; top: 0; width: 1920px; height: 1024px; transform-origin: 0 0; }
+#screen.phone { width: 412px; height: 859px; max-height: 100%; overflow: hidden; border-radius: 24px; border: 1px solid var(--outline); }
+.narrow #screen.phone { width: 100%; height: 100%; border: 0; border-radius: 0; }
+
+/* Large */
+.wall { height: 100%; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.w-head { flex: none; height: 64px; display: flex; align-items: stretch; gap: 40px; }
+.w-head h1 { margin: 0; align-self: center; font-size: 28px; font-weight: 500; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { position: relative; padding: 0 18px; font-size: 19px; color: var(--muted); }
+.tabs button[aria-selected="true"] { color: var(--text); font-weight: 500; }
+.tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 3px; border-radius: 3px; background: var(--text); }
+.w-now { margin-left: auto; display: flex; align-items: center; gap: 24px; font-size: 19px; color: var(--muted); }
+.w-now .mono { font-size: 28px; }
+.live { display: inline-flex; align-items: center; gap: 8px; }
+.live i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+.mid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 500px; gap: 16px; }
+.panel { background: var(--panel); border-radius: 18px; }
+:root[data-theme="light"] .panel, :root[data-theme="light"] .p-card { box-shadow: 0 0 0 1px var(--line); }
+
+.main { position: relative; overflow: hidden; border-top: 6px solid var(--tone); padding: 18px 26px 88px; display: flex; flex-direction: column; animation: cut .6s ease-out; }
+.main.t-lost { border-top-style: dashed; }
+.m-top { display: flex; align-items: center; gap: 14px; }
+.m-top h2 { margin: 0; font-size: 40px; line-height: 54px; font-weight: 500; }
+.m-top .chip { height: 32px; font-size: 18px; padding: 0 12px; border-radius: 8px; }
+.m-why { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--muted); white-space: nowrap; }
+.m-why button { height: 40px; padding: 0 16px; border-radius: 20px; background: var(--pick); color: var(--text); }
+.m-sub { font-size: 19px; color: var(--muted); margin-top: 2px; }
+.m-time { display: flex; align-items: baseline; gap: 18px; margin: 14px 0 12px; }
+.m-time .big { font-size: 68px; line-height: 72px; letter-spacing: -2px; }
+.m-time .of { font-size: 28px; color: var(--muted); }
+.m-time .say { font-size: 28px; margin-left: 10px; }
+.overtext { color: var(--over); }
+
+/* The steps on one axis with the budget. */
+.fall { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: 14px; }
+.frow { display: grid; grid-template-columns: 250px minmax(0, 1fr) 260px; gap: 18px; flex: 0 1 54px; min-height: 36px; align-items: center; font-size: 18px; }
+.frow .n { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.frow .n.off { color: var(--muted); }
+.trk { position: relative; height: 100%; border-top: 1px solid var(--line); }
+.trk .b { position: absolute; top: calc(50% - 10px); height: 20px; min-width: 4px; border-radius: 4px; background: var(--tone); }
+.trk .b.t-running { animation: pulse 1.6s infinite; }
+.trk .b.t-waiting { background: repeating-linear-gradient(135deg, var(--tone) 0 5px, transparent 5px 10px); border: 1px solid var(--tone); }
+.trk .b.t-lost { background: none; border: 2px dashed var(--tone); }
+.trk .bud { position: absolute; top: -1px; bottom: 0; width: 3px; margin-left: -1px; background: var(--text); }
+.trk .past { position: absolute; top: 0; bottom: 0; right: 0; background: color-mix(in srgb, var(--over) 9%, transparent); }
+.frow.axis { flex: none; min-height: 0; height: 28px; font-size: 15px; color: var(--muted); }
+.frow.axis .trk { border: 0; }
+.frow.axis .trk span { position: absolute; bottom: 3px; transform: translateX(-50%); white-space: nowrap; }
+.frow.axis .trk span.first { transform: none; }
+.frow.axis .trk .lab { color: var(--text); font-weight: 500; }
+.frow .d { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; }
+.frow .d small { font-size: 15px; color: var(--muted); }
+.third { position: absolute; left: 0; bottom: 20px; max-width: calc(100% - 26px); display: flex; align-items: stretch; height: 52px; font-size: 20px; border-radius: 0 10px 10px 0; overflow: hidden; background: var(--highest); }
+.third .tag { display: flex; align-items: center; gap: 8px; padding: 0 16px; font-weight: 600; background: var(--tone); color: var(--page); white-space: nowrap; }
+.third .msg { display: flex; align-items: center; padding: 0 18px; min-width: 0; white-space: nowrap; }
+.third .ago { display: flex; align-items: center; padding: 0 18px; border-left: 1px solid var(--outline); color: var(--muted); white-space: nowrap; }
+
+.side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.side section { display: flex; flex-direction: column; gap: 8px; }
+.side h3, .strip h3 { margin: 0; font-size: 16px; font-weight: 500; color: var(--muted); }
+.side .words { padding: 14px 18px; font-size: 17px; color: var(--muted); }
+.rcard { width: 100%; padding: 12px 18px 14px; border-left: 6px solid var(--tone); display: flex; flex-direction: column; gap: 6px; }
+.rcard:hover { background: var(--high); }
+.rcard .l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rcard .nm { font-size: 21px; font-weight: 500; }
+.rcard .tm { margin-left: auto; font-size: 21px; white-space: nowrap; }
+.rcard .s { font-size: 15px; color: var(--muted); }
+.fails { padding: 4px 18px; }
+.fail { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.fail + .fail { border-top: 1px solid var(--line); }
+.fail .w { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.fail .w b { font-size: 17px; font-weight: 500; } .fail .w span { font-size: 15px; color: var(--muted); }
+
+/* Time against a budget: the budget sits at the same place in every bar. */
+.bb { position: relative; height: 10px; border-radius: 3px; background: var(--highest); }
+.bb .in { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px 0 0 3px; background: var(--outline); }
+.bb .ex { position: absolute; top: 0; bottom: 0; border-radius: 0 3px 3px 0; background: repeating-linear-gradient(135deg, var(--over) 0 4px, color-mix(in srgb, var(--over) 45%, var(--panel)) 4px 7px); }
+.bb .mk { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--text); }
+.strip { flex: none; padding: 12px 22px 14px; }
+.cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin-top: 8px; }
+.cell { padding: 0 20px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.cell:first-child { padding-left: 0; border: 0; } .cell:last-child { padding-right: 0; }
+.cell .l { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 500; white-space: nowrap; }
+.cell .v { font-size: 26px; line-height: 28px; white-space: nowrap; } .cell .v small { font-size: 16px; color: var(--muted); }
+.cell .nobar { height: 10px; font-size: 14px; line-height: 10px; color: var(--muted); }
+.dots { display: flex; gap: 4px; height: 14px; align-items: center; }
+.dots i { width: 11px; height: 6px; border-radius: 2px; background: var(--ok); }
+.dots svg { color: var(--error); margin: 0 -1px; }
+
+.empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; color: var(--muted); }
+.empty h2 { margin: 0; font-size: 44px; line-height: 52px; font-weight: 500; color: var(--text); }
+.empty p { margin: 0; font-size: 22px; max-width: 900px; }
+.quiet { padding: 26px 30px; overflow: hidden; }
+.quiet h2 { margin: 0; font-size: 44px; line-height: 52px; font-weight: 500; }
+.quiet > p { margin: 6px 0 22px; font-size: 22px; color: var(--muted); }
+.lrow { display: grid; grid-template-columns: 24px 170px 120px minmax(0, 1fr) 190px 90px 110px; gap: 16px; align-items: center; height: 53px; border-top: 1px solid var(--line); font-size: 19px; }
+.lrow > :nth-child(n+6) { text-align: right; }
+
+/* Large history: one lane a layer, a bar a run */
+.lanes { flex: 1; min-height: 0; padding: 8px 26px; display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); }
+.lane { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: center; border-top: 1px solid var(--line); }
+.lane:first-child { border: 0; }
+.lane .who b { display: block; font-size: 24px; font-weight: 500; } .lane .who > span:not(.chip) { font-size: 17px; color: var(--muted); display: block; }
+.lane .who .chip { margin-top: 6px; }
+.bars { position: relative; height: 128px; display: flex; align-items: flex-end; gap: 10px; }
+.bars .c span { margin-top: 2px; } .bars .c svg { position: relative; z-index: 1; background: var(--panel); border-radius: 50%; }
+.bars .c { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font: 13px/16px var(--mono); color: var(--muted); }
+.bars .c i { width: 100%; background: var(--outline); border-radius: 3px 3px 0 0; }
+.bars .c.t-failed { color: var(--error); } .bars .c.t-failed i { background: var(--error); }
+.bars .bl { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--text); }
+.w-key { font-size: 17px; color: var(--muted); display: flex; gap: 28px; align-items: center; }
+.w-key span { display: inline-flex; gap: 8px; align-items: center; }
+.w-key i { width: 12px; height: 16px; border-radius: 2px; background: var(--outline); } .w-key i.f { background: var(--error); } .w-key i.b { width: 26px; height: 0; border-top: 2px dashed var(--text); background: none; border-radius: 0; }
+
+button.c { cursor: pointer; } button.c:hover i, button.c[aria-pressed="true"] i { outline: 2px solid var(--text); outline-offset: 1px; }
+.lane .last { font-size: 15px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; min-width: 0; } .lane .last button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; } .lane .last b { color: var(--text); font-weight: 500; } .lane .last .w { min-width: 0; } .lane .last .w > * { display: block; }
+/* History at the whole width: a lane has the same slots as the next, the empty ones drawn; a lane in two is shaded. */
+.lane .who { min-width: 0; } .lane .who b .by { font-size: 24px; color: var(--text); }
+.h-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.h-full .lanes { padding: 0; grid-template-rows: none; grid-auto-rows: minmax(132px, 1fr); overflow-y: auto; }
+.h-full .lane { position: relative; grid-template-columns: 230px minmax(0, 1fr) 262px; padding: 0 26px; border: 0; }
+.h-full .lane > * { position: relative; }
+.h-full .lane.z::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--high); }
+:root[data-theme="light"] .h-full .lane.z::before { opacity: .55; }
+.h-full .bars { height: 118px; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 0 10px; align-items: end; }
+.h-full .bars .c, .h-full .bars .e { width: 100%; max-width: 58px; justify-self: center; }
+.h-full .bars .e { height: 2px; margin-bottom: 48px; border-radius: 1px; background: var(--pick); opacity: .55; }
+.h-full .bars .c svg { background: none; }
+.h-full .bars .c .hw { font-size: 11px; line-height: 13px; } .h-full .bars .c .hw span { margin: 0; white-space: nowrap; }
+.h-mine { flex: none; min-width: 68px; height: 36px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 8px; font-size: 15px; text-align: center; }
+.h-mine[aria-pressed="true"] { background: var(--pick); border-color: var(--pick); font-weight: 600; }
+.h-note { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.h-leg { display: flex; gap: 24px; font-size: 15px; color: var(--muted); white-space: nowrap; } .h-leg span { display: inline-flex; gap: 8px; align-items: center; }
+.h-leg i { width: 12px; height: 16px; border-radius: 2px; background: var(--outline); } .h-leg i.f { background: var(--error); } .h-leg i.b { width: 26px; height: 0; border-top: 2px dashed var(--text); background: none; border-radius: 0; }
+.h-seg { margin-right: auto; display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--muted); }
+.h-seg div { display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--high); }
+.h-seg button { height: 36px; padding: 0 16px; border-radius: 7px; font-size: 15px; }
+.h-seg button[aria-pressed="true"] { background: var(--pick); color: var(--text); font-weight: 600; }
+/* The controls in the panel's own strip, the key under it; lanes of a check go two to a row. */
+.h-strip { flex: none; height: 56px; padding: 0 26px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); }
+.h-foot { flex: none; padding: 0 6px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: var(--muted); }
+.h-full .lanes.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: minmax(118px, 1fr); }
+.h-full .lanes.two .lane { grid-template-columns: 200px minmax(0, 1fr) 134px; gap: 16px; padding: 0 22px; }
+.h-full .lanes.two .lane:nth-child(even) { border-left: 1px solid var(--line); }
+.h-full .lanes.two .bars { height: 110px; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0 8px; }
+.h-full .lanes.two .who b { font-size: 20px; } .h-full .lanes.two .bars .c { font-size: 12px; } .h-full .lanes.two .who > span:not(.chip) { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-full .lanes.two .last button { min-height: 32px; }
+.h-run { padding: 22px 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; } .h-run h2 { margin: 0; font-size: 34px; line-height: 44px; font-weight: 500; } .h-run p { margin: 0; font-size: 18px; color: var(--muted); }
+.h-run .l { display: flex; align-items: center; gap: 14px; } .h-run .big { font-size: 56px; line-height: 64px; } .h-run .m-who { flex-wrap: wrap; font-size: 22px; margin: 0; }
+.h-go { margin-left: auto; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--pick); font-size: 16px; }
+.firstfail { padding: 14px 16px; border-left: 4px solid var(--error); background: var(--high); font-size: 16px; overflow-wrap: anywhere; } .firstfail b { display: block; font-weight: 500; }
+.h-full { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.h-sheet { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 560px; background: var(--high); box-shadow: -12px 0 40px #0008; border-radius: 18px; }
+
+/* Who conducts */
+.face { flex: none; display: inline-flex; color: var(--text); }
+.by { display: flex; align-items: center; gap: 6px; min-width: 0; } .by strong { font-weight: 600; color: var(--text); }
+.m-who { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; font-size: 26px; line-height: 34px; } .m-who b { font-weight: 600; } .m-who span { color: var(--muted); } .m-who .face { color: var(--text); }
+.ghead { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 18px; color: var(--muted); } .gn { flex: none; font-size: 15px; }
+.gmain { display: flex; align-items: center; gap: 8px; padding-left: 28px; font-size: 15px; color: var(--muted); }
+.fail .w .by span { display: block; } .fail .w .by .face { display: inline-flex; }
+.bars .c .hw { height: 30px; margin: 0; display: flex; gap: 3px; align-items: center; justify-content: center; text-align: center; font: 13px/14px var(--font); }
+
+/* Phone */
+.ph { height: 100%; display: flex; flex-direction: column; }
+.p-bar { flex: none; height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 4px; }
+.p-bar h1 { margin: 0; font-size: 22px; font-weight: 500; }
+.p-bar .live { margin-left: auto; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.p-back { width: 48px; height: 48px; margin-left: -14px; display: grid; place-items: center; border-radius: 24px; }
+.p-tabs { flex: none; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+.p-tabs button { height: 46px; text-align: center; color: var(--muted); font-size: 15px; position: relative; }
+.p-tabs button[aria-selected="true"] { color: var(--text); font-weight: 500; }
+.p-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 25%; right: 25%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--text); }
+.p-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.p-body > * { flex: none; }
+.p-card { background: var(--panel); border-radius: 16px; }
+.verdict { width: 100%; min-height: 92px; padding: 16px; border-radius: 16px; display: flex; align-items: center; gap: 14px; background: color-mix(in srgb, var(--tone) 14%, var(--panel)); }
+.verdict > svg { color: var(--tone-text); }
+.verdict .w { flex: 1; min-width: 0; } .verdict b { display: block; font-size: 23px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+.verdict .w span { font-size: 15px; }
+.verdict.t-failed { background: var(--error-box); color: var(--on-error-box); } .verdict.t-failed > svg { color: inherit; }
+.verdict.t-lost { border: 2px dashed var(--tone); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair div { padding: 10px 16px; display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.pair b { font-size: 32px; line-height: 38px; font-weight: 500; }
+.p-words { padding: 14px 16px; font-size: 16px; }
+.p-lay { padding: 12px 16px; display: flex; flex-direction: column; gap: 9px; }
+.p-lay h2, .p-h { margin: 0; font-size: 16px; font-weight: 600; }
+.p-lay .r { display: grid; grid-template-columns: 84px 1fr 84px; gap: 12px; align-items: center; font-size: 15px; }
+.p-lay .r .mono { text-align: right; font-size: 14px; }
+.p-lay p { margin: 0; font-size: 14px; color: var(--muted); }
+.p-list { overflow: hidden; }
+.p-row { width: 100%; min-height: 60px; padding: 8px 16px; display: flex; align-items: center; gap: 12px; }
+.p-row + .p-row { border-top: 1px solid var(--line); }
+.p-row .w { flex: 1; min-width: 0; } .p-row .w b { display: block; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; } .p-row .w span { display: block; font-size: 14px; color: var(--muted); }
+.p-row .e { font-size: 15px; white-space: nowrap; }
+.p-dh h2 { margin: 0 0 6px; font-size: 24px; line-height: 30px; font-weight: 500; overflow-wrap: anywhere; }
+.p-dh p { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
+.p-dt { padding: 14px 16px 16px; } .p-dt .big { font-size: 40px; line-height: 46px; letter-spacing: -1px; } .p-dt .of { color: var(--muted); } .p-dt .say { margin: 2px 0 12px; }
+.p-chips { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.p-chips button { height: 44px; display: flex; align-items: center; } .p-chips span { height: 32px; display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--outline); border-radius: 8px; font-size: 14px; }
+.p-chips button[aria-pressed="true"] span { background: var(--pick); border-color: var(--pick); font-weight: 600; }
+.ph .empty { padding: 0 28px 80px; } .ph .empty h2 { font-size: 26px; line-height: 32px; } .ph .empty p { font-size: 16px; }
+.p-group { display: flex; flex-direction: column; gap: 8px; }
+.p-gh { display: flex; align-items: center; gap: 12px; padding: 0 16px; } .p-gh .w { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; color: var(--muted); }
+.p-gh .t { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .p-gh .t b { font-size: 16px; font-weight: 600; color: var(--text); }
+.p-row .w .by { display: flex; } .p-row .w .by .face { display: inline-flex; }
+.p-who { display: flex; gap: 10px; margin: 12px 0 8px; font-size: 16px; } .p-who b { display: block; font-size: 18px; font-weight: 600; } .p-who span { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="ctl" role="group" aria-label="Mockup controls, not part of the screen">
+  <b>Mockup only</b>
+  <div class="seg" id="segView"></div><select id="selView" aria-label="Screen"></select>
+  <div class="seg" id="segState"></div><select id="selState" aria-label="State"></select>
+  <button id="theme"></button>
+</div>
+<div id="stage"><main id="screen"></main></div>
+<script>
+'use strict';
+// Sample data only. Nothing here reads the network; one second on the page is one second of the simulation.
+const VIEWS = { large: 'Large', phone: 'Phone' };
+const STATES = { running: 'Running', failed: 'Just failed', idle: 'None running', lost: 'Lost contact', noaccess: 'No Access', nodata: 'No data' };
+const M = 60, LOST = 120, SHOW = 600;
+const LAYERS = [
+  { name: 'static', budget: 1 * M, check: 'lint', median: 59, checks: { lint: 24, types: 14, links: 8, spelling: 6, names: 4, headers: 3 } },
+  { name: 'unit', budget: 10 * M, check: 'test', median: 20 * M + 52 },
+  { name: 'integration', budget: 8 * M, check: 'test-integration', median: 11 * M + 32 },
+  { name: 'contract', budget: 10 * M, check: 'test-contract', median: 21 * M + 2 },
+  { name: 'end-to-end', budget: 15 * M, check: 'test-e2e', median: 30 * M + 29 },
+  { name: 'real tools', budget: null, check: 'test-e2e-tables', median: 18 * M + 12 },
+];
+const LAYER = Object.fromEntries(LAYERS.map(l => [l.name, l]));
+const MACHINES = ['machine-10482213', 'machine-20917734', 'machine-31550862'];
+// Steps: name, start, length, the usual length, and what it waits for, in seconds of the run.
+const PLAN = {
+  lint: { layer: 'static', steps: [['cli', 0, 19, 20], ['scripts', 19, 21, 24], ['nereid-sdk', 40, 12, 12]] },
+  test: { layer: 'unit', steps: [['nereid-check', 0, 130, 125], ['cli-check', 130, 218, 240], ['test-triton', 348, 175, 170], ['unit tests', 523, 720, 717]] },
+  'test-contract': { layer: 'contract', steps: [['install', 0, 230, 226], ['conformance', 230, 140, 151], ['storage', 370, 130, 128], ['tables', 370, 222, 205], ['messaging', 370, 330, 318], ['delivery', 370, 360, 371], ['query', 592, 190, 184], ['tenancy', 782, 420, 415]] },
+  'test-integration': { layer: 'integration', steps: [['kube', 0, 214, 220], ['deck renderer', 214, 260, 255], ['follow page', 474, 200, 217]] },
+  'test-e2e-tables': { layer: 'real tools', steps: [['cluster', 0, 96, 98], ['install', 96, 88, 90], ['database', 184, 260, 75, 'the Database to be Ready'], ['table', 444, 60, 62], ['send records', 504, 90, 88], ['read back', 594, 120, 118], ['access', 714, 380, 372]] },
+};
+// Who conducts a run: an agent's session (a unique name and a title) or a person's own terminal. The run holds the title it started with.
+const agent = (name, title) => ({ kind: 'agent', name, title }), ANA = { kind: 'person', name: 'ana', title: 'own terminal' };
+const ELLIE = agent('ellie', 'data reefs foundation'), ELLIE0 = agent('ellie', 'tables reef records'), CAROL = agent('carol', 'portal project picker');
+const CARMY = agent('carmy', 'audit cli review of every command that writes to a cluster');
+const run = (id, check, machine, ago, who, more = {}) => ({ id, check, machine: MACHINES[machine], start: -ago, who, ...more });
+const lints = () => [run('lint-a', 'lint', 2, 44, ANA), ...Array.from({ length: 9 }, (_, i) => run('lint-' + i, 'lint', i % 2 ? 2 : 1, -(14 + i * 64), i % 2 ? ANA : CARMY))];
+const SAMPLES = {
+  running: () => [run('contract', 'test-contract', 0, 580, ELLIE), run('unit', 'test', 1, 372, CAROL), run('tables', 'test-e2e-tables', 0, 245, ELLIE), ...lints()],
+  failed: () => [run('unit', 'test', 0, 301, ELLIE, { failAt: 293 }), run('contract', 'test-contract', 1, 580, CAROL), run('tables', 'test-e2e-tables', 1, 245, CAROL), ...lints()],
+  idle: () => [],
+  lost: () => [run('integration', 'test-integration', 2, 488, CARMY, { silentAt: 362 }), run('unit', 'test', 0, 372, ELLIE0), run('tables', 'test-e2e-tables', 0, 245, ELLIE)],
+};
+
+const ICON = {
+  passed: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+  failed: 'M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z',
+  waiting: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+  running: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z',
+  lost: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z',
+  pending: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z',
+  agent: 'M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z',
+  person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  x: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  next: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+  lock: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
+  science: 'M19.8 18.4 14 10.67V6.5l1.35-1.69c.26-.33.03-.81-.39-.81H9.04c-.42 0-.65.48-.39.81L10 6.5v4.17L4.2 18.4c-.49.66-.02 1.6.8 1.6h14c.82 0 1.29-.94.8-1.6z',
+};
+const ic = (n, s = 22, c = '') => `<svg class="ic ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+const mark = (st, s) => `<span class="tone t-${st}">${ic(st, s)}</span>`;
+const WORD = { running: 'Running', waiting: 'Waiting', failed: 'Failed', passed: 'Passed', lost: 'Lost contact', pending: 'Not started' };
+const chip = st => `<span class="chip t-${st}">${ic(st, 14)}${WORD[st]}</span>`;
+const NOWHO = 'not recorded', whoText = r => r.who ? `${r.who.name} · ${r.who.title}` : NOWHO;
+const face = (who, s) => `<span class="face" role="img" aria-label="${who.kind === 'agent' ? 'Agent' : 'Person'}">${ic(who.kind, s)}</span>`;
+const byLine = (r, s = 16) => r.who ? `<span class="by">${face(r.who, s)}<span class="ell"><strong>${r.who.name}</strong> · ${r.who.title}</span></span>` : `<span class="by">${NOWHO}</span>`;
+// One group a conductor, in the order the runs matter; its header takes the title of the run started last.
+function byConductor(rows) {
+  const out = new Map();
+  for (const r of rows) { const k = r.who.kind + r.who.name; if (!out.has(k)) out.set(k, { k, rows: [] }); out.get(k).rows.push(r); }
+  return [...out.values()].map(g => ({ ...g, who: g.rows.reduce((a, b) => b.start > a.start ? b : a).who }));
+}
+const tally = rows => ['failed', 'lost', 'running', 'waiting'].map(st => [rows.filter(r => r.state === st).length, WORD[st].toLowerCase()]).filter(([n]) => n).map(x => x.join(' ')).join(' · ');
+const oldTitle = (r, g) => r.who.title === g.who.title ? '' : `started as “${r.who.title}”`;
+const p2 = n => String(n).padStart(2, '0');
+const fmt = s => { s = Math.max(0, Math.round(s)); return s < 60 ? s + 's' : s < 3600 ? `${Math.floor(s / 60)}m${s % 60 ? p2(s % 60) + 's' : ''}` : `${Math.floor(s / 3600)}h${p2(Math.floor(s % 3600 / 60))}m`; };
+const ago = s => s < 60 ? fmt(s) + ' ago' : s < 3600 ? Math.floor(s / 60) + 'm ago' : fmt(s) + ' ago';
+const DAY0 = 14 * 3600 + 6 * 60 + 20;
+const clock = t => { const s = ((DAY0 + t) % 86400 + 86400) % 86400; return `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s % 3600 / 60))}:${p2(Math.floor(s % 60))}`; };
+
+// Past runs: twenty a layer, seeded, scaled so the median of those that passed is what `checks layers` printed.
+const PAST = (() => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const bad = { static: [], unit: [11], integration: [4, 17], contract: [8], 'end-to-end': [2, 14], 'real tools': [13] };
+  return LAYERS.flatMap((l, li) => {
+    const rows = Array.from({ length: 20 }, (_, i) => ({ id: `past-${l.name}-${i}`, check: l.check, layer: l.name, machine: MACHINES[Math.floor(rnd() * 3)], state: bad[l.name].includes(i) ? 'failed' : 'passed', f: .82 + rnd() * .4, end: -((19 - i) * (43 + li * 9) * M + (14 + li * 7) * M + rnd() * 300) }));
+    const mid = median(rows.filter(r => r.state === 'passed').map(r => r.f));
+    for (const r of rows) r.time = Math.round(l.median * (r.state === 'failed' ? r.f * .45 : r.f / mid));
+    // ellie's title changed after the twelfth run.
+    rows.forEach((r, i) => { r.who = [i < 12 ? ELLIE0 : ELLIE, CAROL, ANA, CARMY][(i * 3 + li) % 4]; });
+    // A layer of several checks runs them together: its last 20 runs are minutes, not days.
+    if (l.checks) rows.forEach((r, i) => { r.check = Object.keys(l.checks)[i % 6]; r.time = Math.max(1, Math.round(l.checks[r.check] * (.9 + i % 3 * .1))); r.end = -(14 * M + (19 - i) * 15); r.who = i < 12 ? ELLIE : CAROL; });
+    if (l.name === 'integration') { rows[18].who = CARMY; rows[18].state = 'failed'; rows[17].state = 'passed'; rows[18].end = -38 * M; rows[19].end = -21 * M; rows[18].time = 5 * M + 8; rows[17].time = 11 * M + 58; }
+    // The failures older than those 20 runs, which the list of the last failures brings.
+    const older = Array.from({ length: 4 }, (_, i) => ({ id: `old-${l.name}-${i}`, check: l.checks ? Object.keys(l.checks)[i] : l.check, layer: l.name, machine: MACHINES[i % 3], state: 'failed', time: Math.round((l.checks ? 12 : l.median * .4) * (1 + i * .1)), end: -((l.checks ? 3 : 34) + i * 11 + li) * 60 * M, who: [CAROL, ELLIE0, ANA, CARMY][(i + li) % 4] }));
+    const all = [...rows, ...older];
+    all.filter(r => r.state === 'failed').forEach((r, i) => { r.failure = `tests/test_${r.layer.replace(/\W/g, '_')}.py::${['test_a_row_keeps_its_sender', 'test_the_list_ends_with_its_mark', 'test_a_name_is_refused_twice'][i % 3]}`; });
+    return all;
+  });
+})();
+function median(list) { const s = [...list].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
+
+// One run as it stands at the second t.
+function see(r, t) {
+  if (r.state) return { ...r, ended: true, age: t - r.end, steps: null, budget: LAYER[r.layer].budget };
+  const plan = PLAN[r.check], e = t - r.start; if (e < 0) return null;
+  const total = Math.max(...plan.steps.map(s => s[1] + s[2])), stop = r.failAt || total;
+  const lost = r.silentAt && e - r.silentAt >= LOST, ended = !lost && e >= stop;
+  const at = lost ? r.silentAt : Math.min(e, stop);
+  const steps = plan.steps.map(([name, s, len, usual, waits]) => {
+    const st = s >= at && !(s === 0) ? 'pending' : s + len <= at ? 'passed' : r.failAt && ended ? 'failed' : lost ? 'lost' : waits ? 'waiting' : 'running';
+    return { name, s, st, usual, waits, time: st === 'pending' ? null : Math.min(at - s, len) };
+  });
+  const open = steps.filter(s => ['running', 'waiting', 'lost', 'failed'].includes(s.st));
+  const state = lost ? 'lost' : ended ? (r.failAt ? 'failed' : 'passed') : open.length && open.every(s => s.st === 'waiting') ? 'waiting' : 'running';
+  return { ...r, layer: plan.layer, budget: LAYER[plan.layer].budget, state, ended, time: at, end: r.start + stop, age: e - stop, silent: lost ? e - r.silentAt : 0, steps, open, usual: LAYER[plan.layer].median };
+}
+function world(t) {
+  const seen = (SAMPLES[S.state] || SAMPLES.idle)().map(r => see(r, t)).filter(Boolean);
+  const past = [...PAST.map(r => see(r, t)), ...seen.filter(r => r.ended)].sort((a, b) => a.age - b.age);
+  const by = st => seen.filter(r => r.state === st).sort((a, b) => b.time - a.time);
+  // A failure holds until its check passes again, for ten minutes at most.
+  const passedSince = r => past.some(p => p.check === r.check && p.state === 'passed' && p.age < r.age);
+  const failing = seen.filter(r => r.state === 'failed' && r.age < SHOW && !passedSince(r));
+  const failures = past.filter(r => r.state === 'failed' && r.age < 3600).map(r => ({ ...r, since: passedSince(r) }));
+  const layers = LAYERS.map(l => { const runs = past.filter(r => r.layer === l.name).slice(0, 20).reverse(); const m = Object.values(Object.groupBy(runs.filter(r => r.state === 'passed'), r => r.check)).reduce((sum, own) => sum + median(own.map(r => r.time)), 0); return { ...l, runs, m, over: l.budget && m > l.budget ? m - l.budget : 0 }; });
+  const w = { t, seen, past, failing, failures, layers, lost: by('lost'), running: by('running'), waiting: by('waiting') };
+  w.active = [...w.failing, ...w.lost, ...w.running, ...w.waiting];
+  return w;
+}
+
+const against = r => {
+  if (r.state === 'lost') return `no sign of life for <span class="mono">${fmt(r.silent)}</span>`;
+  if (r.state === 'failed') return `<span class="tone t-failed">${r.steps ? 'failed at ' + r.open[0].name : 'failed'}</span>`;
+  if (!r.budget) return `usually <span class="mono">${fmt(LAYER[r.layer].median)}</span>`;
+  const d = r.budget - r.time;
+  return d < 0 ? `<span class="overtext"><span class="mono">${fmt(-d)}</span> over budget</span>` : r.ended ? `<span class="mono">${fmt(d)}</span> under budget` : `<span class="mono">${fmt(d)}</span> left in the budget`;
+};
+const ofBudget = r => r.budget ? `of ${fmt(r.budget)}` : 'no budget';
+const stepLine = r => !r.steps ? '' : r.state === 'waiting' ? `${r.open[0].name} waits for ${r.open[0].waits}` : r.state === 'failed' ? `failed at ${r.open[0].name}` : r.state === 'lost' ? `last seen at ${r.open[0].name}` : r.state === 'passed' ? 'every step passed' : `at ${r.open.map(s => s.name).join(', ')}`;
+const lostWords = r => `It may still run: its machine can be asleep or offline. Its last sign of life came at ${clock(r.start + r.silentAt)}.`;
+function bar(time, budget) {
+  const FULL = 2.3, q = time / budget, pc = v => (Math.min(v, FULL) / FULL * 100).toFixed(2) + '%';
+  return `<div class="bb"><span class="in" style="width:${pc(Math.min(q, 1))}"></span>${q > 1 ? `<span class="ex" style="left:${pc(1)};width:${pc(Math.min(q, FULL) - 1)}"></span>` : ''}<span class="mk" style="left:${pc(1)}"></span></div>`;
+}
+const badge = l => l.budget ? l.over ? '<span class="chip over">Over</span>' : '<span class="chip within">Within</span>' : '<span class="chip none">No budget</span>';
+
+/* ---- Large ---- */
+function waterfall(r) {
+  const end = Math.max(...r.steps.map(s => s.s + (s.time || 0)), r.time);
+  const scale = Math.max(r.budget || LAYER[r.layer].median, end) * 1.12, pc = v => (v / scale * 100).toFixed(2) + '%';
+  const unit = [10, 30, 60, 120, 300, 600].find(u => scale / u <= 8) || 900;
+  const ticks = []; for (let v = 0; v < scale; v += unit) if (!r.budget || Math.abs(v - r.budget) > scale * .09) ticks.push(v);
+  const past = r.budget ? `<span class="past" style="left:${pc(r.budget)}"></span><span class="bud" style="left:${pc(r.budget)}"></span>` : '';
+  return `<div class="fall"><div class="frow axis"><span>Steps</span><div class="trk">${ticks.map(v => `<span class="${v ? '' : 'first'}" style="left:${pc(v)}">${v ? fmt(v) : '0'}</span>`).join('')}${r.budget ? `<span class="lab" style="left:${pc(r.budget)}">budget ${fmt(r.budget)}</span>` : ''}</div><div class="d"><span>Time</span><span>Usually</span></div></div>
+  ${r.steps.map(s => `<div class="frow"><div class="n ${s.st === 'pending' ? 'off' : ''}">${mark(s.st, 22)}<span class="ell">${s.name}</span></div><div class="trk">${past}${s.time != null ? `<span class="b t-${s.st}" style="left:${pc(s.s)};width:${pc(s.time)}"></span>` : ''}</div>
+    <div class="d"><span class="${s.time != null ? 'mono ' : 'muted '}">${s.time != null ? fmt(s.time) : r.ended ? 'did not run' : r.state === 'lost' ? 'not known' : 'not started'}${s.st === 'failed' ? ' <span class="tone t-failed">failed</span>' : s.st === 'waiting' ? ' <span class="tone t-waiting">waits</span>' : ''}</span><small class="mono">${fmt(s.usual)}</small></div></div>`).join('')}</div>`;
+}
+function mainShot(w, r, why) {
+  const last = w.seen.filter(x => x.ended && x.id !== r.id).sort((a, b) => a.age - b.age)[0];
+  const third = r.state === 'failed' ? { st: 'failed', tag: 'Failed', msg: r.steps ? `Step ${r.open[0].name} failed after ${fmt(r.open[0].time)}` : 'This run failed', ago: ago(r.age) }
+    : r.state === 'lost' ? { st: 'lost', tag: 'Lost contact', msg: lostWords(r) }
+    : r.state === 'waiting' ? { st: 'waiting', tag: 'Waiting', msg: `Step ${r.open[0].name} waits for ${r.open[0].waits}`, ago: 'for ' + fmt(r.open[0].time) }
+    : last ? { st: last.state, tag: 'Last', msg: `${last.check} ${last.state} in ${fmt(last.time)}`, ago: ago(last.age) } : null;
+  return `<section class="panel main t-${r.state}" data-k="main-${r.id}-${r.state}"><div class="m-top">${ic('science', 36, 'muted')}<h2>${r.check}</h2>${chip(r.state)}<div class="m-why">${why}</div></div>
+  <div class="m-who">${r.who ? `${face(r.who, 30)}<b>${r.who.name}</b><span>${r.who.title}</span>` : `<span>Conductor ${NOWHO}</span>`}</div>
+  <div class="m-sub">${r.layer} · ${r.machine} · started ${clock(r.steps ? r.start : r.end - r.time)}${r.steps ? ` · ${r.steps.filter(s => s.st === 'passed').length} of ${r.steps.length} steps passed` : ''}</div>
+  <div class="m-time"><span class="big mono">${fmt(r.time)}</span><span class="of">${r.state === 'lost' ? 'when last seen' : ofBudget(r)}</span><span class="say">${against(r)}</span></div>
+  ${r.steps ? waterfall(r) : '<p class="muted">The steps of this older run are not in the sample data.</p>'}
+  ${third ? `<div class="third t-${third.st}"><span class="tag">${ic(third.st, 22)}${third.tag}</span><span class="msg"><span class="ell">${third.msg}</span></span>${third.ago ? `<span class="ago">${third.ago}</span>` : ''}</div>` : ''}</section>`;
+}
+const card = (r, g) => `<button class="panel rcard t-${r.state}" data-run="${r.id}" data-k="${r.id}" title="Bring to the main shot"><span class="l">${mark(r.state, 22)}<span class="nm ell">${r.check}</span><span class="tm mono">${fmt(r.time)}</span></span>
+  ${g ? '' : `<span class="s">${byLine(r)}</span>`}<span class="s">${r.layer} · ${r.machine}${g && oldTitle(r, g) ? ' · ' + oldTitle(r, g) : ''}</span><span class="s">${stepLine(r)} · ${against(r)}</span></button>`;
+function sideCol(w, main) {
+  const att = w.active.filter(r => r.id !== main?.id && (r.state === 'failed' || r.state === 'lost')), groups = byConductor([...w.running, ...w.waiting]);
+  return `<aside class="side">${att.length ? `<section><h3>Needs a look</h3>${att.map(r => card(r)).join('')}</section>` : ''}
+  ${groups.length ? groups.map(g => { const shown = g.rows.find(r => r.id === main?.id); return `<section data-k="g-${g.k}"><div class="ghead"><span class="by">${face(g.who, 22)}<span class="ell"><strong>${g.who.name}</strong> · ${g.who.title}</span></span><span class="gn">${tally(g.rows)}</span></div>${shown ? `<div class="gmain">${ic(shown.state, 16)}${shown.check} is on the main shot</div>` : ''}${g.rows.filter(r => r !== shown).map(r => card(r, g)).join('')}</section>`; }).join('') : '<section><h3>Running and waiting</h3><div class="panel words">No run is in progress, and no step is waiting.</div></section>'}
+  <section><h3>Failed in the last hour</h3>${w.failures.length ? `<div class="panel fails">${w.failures.slice(0, 3).map(r => `<button class="fail" data-run="${r.id}" data-k="f-${r.id}">${mark('failed', 24)}<span class="w"><b class="ell">${r.check}</b><span>${r.layer} · ${ago(r.age)} · after ${fmt(r.time)}</span>${byLine(r)}</span>${r.since ? '<span class="chip t-passed">Passed since</span>' : '<span class="chip t-failed">Not passed since</span>'}</button>`).join('')}</div>` : '<div class="panel words">No run failed.</div>'}</section></aside>`;
+}
+const strip = w => `<section class="panel strip"><h3>Each layer against its budget: the median of its last 20 runs, and how the last 12 ended</h3><div class="cells">${w.layers.map(l => `<div class="cell"><div class="l">${l.name}${badge(l)}</div>
+  <div class="v mono">${fmt(l.m)} <small>${l.budget ? '/ ' + fmt(l.budget) : ''}</small></div>${l.budget ? bar(l.m, l.budget) : '<div class="nobar">Nothing to compare with</div>'}
+  <div class="dots" role="img" aria-label="${l.runs.slice(-12).filter(r => r.state === 'failed').length} of the last 12 runs failed">${l.runs.slice(-12).map(r => r.state === 'failed' ? ic('x', 15) : '<i></i>').join('')}</div></div>`).join('')}</div></section>`;
+const EMPTY = {
+  noaccess: ['lock', 'You have no approved Access to nereus-checks', 'This screen reads the data product nereus-checks. Its owner has to approve an Access for you before any run shows here.'],
+  nodata: ['science', 'No check run is recorded yet', 'The data product nereus-checks holds no record. The first check that runs and reports shows up here by itself.'],
+};
+const emptyView = k => `<div class="empty" data-k="${k}">${ic(EMPTY[k][0], 56)}<h2>${EMPTY[k][1]}</h2><p>${EMPTY[k][2]}</p></div>`;
+const liveMark = () => S.state === 'noaccess' ? '' : '<span class="live"><i></i>Live</span>';
+const tabs = cls => S.state === 'noaccess' ? '' : `<div class="${cls}" role="tablist">${['live', 'history'].map(k => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${k === 'live' ? 'Live' : 'History'}</button>`).join('')}</div>`;
+function large(w) {
+  const head = `<header class="w-head"><h1>Nereus · Checks</h1>${tabs('tabs')}<div class="w-now">${liveMark()}<span class="mono">${clock(w.t)}</span></div></header>`;
+  if (EMPTY[S.state]) return `<div class="wall">${head}${emptyView(S.state)}</div>`;
+  if (S.tab === 'history') return `<div class="wall">${head}${largeHistory(w)}</div>`;
+  const chosen = S.pick && [...w.seen, ...w.past].find(r => r.id === S.pick), auto = w.active.find(r => r.state !== 'waiting') || w.active[0], r = chosen || auto;
+  const why = chosen ? '<span>You chose this run</span><button data-auto="1">Back to automatic</button>' : r && `<span>${r.state === 'failed' ? 'Shown first: it failed' : r.state === 'lost' ? 'Shown first: it lost contact' : 'Shown first: the longest running'}</span>`;
+  const main = r ? mainShot(w, r, why) : `<section class="panel quiet" data-k="quiet"><h2>Nothing is running</h2><p>The last run, ${w.past[0].check}, ${w.past[0].state} ${ago(w.past[0].age)}.</p>${w.past.slice(0, 10).map(p => `<div class="lrow">${mark(p.state, 22)}<span class="ell">${p.check}</span><span class="muted">${p.layer}</span>${byLine(p, 20)}<span class="muted">${p.machine}</span><span class="mono">${fmt(p.time)}</span><span class="muted">${ago(p.age)}</span></div>`).join('')}</section>`;
+  return `<div class="wall">${head}<div class="mid">${main}${sideCol(w, r)}</div>${strip(w)}</div>`;
+}
+const OTHERS = ['carol'], mineOf = rows => S.mine ? rows.filter(r => !OTHERS.includes(r.who.name)) : rows;
+const ofLayer = rows => rows.filter(r => S.layer === 'all' || r.layer === S.layer);
+// What the query brings: the last 20 runs of each layer, and its last 5 failures.
+const recent = w => mineOf(w.layers.flatMap(l => l.runs)).sort((a, b) => a.age - b.age);
+const lastFailures = w => LAYERS.flatMap(l => mineOf(w.past.filter(r => r.layer === l.name && r.state === 'failed').slice(0, 5))).sort((a, b) => a.age - b.age);
+const layerChips = () => `<div class="p-chips"><button data-mine="1" aria-pressed="${!!S.mine}"><span>Mine</span></button>${['all', ...LAYERS.map(l => l.name)].map(k => `<button data-layer="${k}" aria-pressed="${S.layer === k}"><span>${k === 'all' ? 'All' : k}</span></button>`).join('')}</div>`;
+const mineLine = w => { const all = w.layers.flatMap(l => l.runs).length; return S.mine ? `<div class="muted" style="font-size:15px">Only your runs and your agents': ${all - recent(w).length} of the ${all} runs read are not shown.</div>` : ''; };
+const histRow = r => `<button class="p-row" data-run="${r.id}" data-k="h-${r.id}" aria-pressed="${S.pick === r.id}">${mark(r.state, 24)}<span class="w"><b>${r.check}</b><span>${r.layer} · ${r.state} ${ago(r.age)}</span>${byLine(r)}</span><span class="e mono">${fmt(r.time)}</span></button>`;
+const failRow = r => `<button class="p-row" data-run="${r.id}" data-k="x-${r.id}" aria-pressed="${S.pick === r.id}">${mark('failed', 24)}<span class="w"><b>${r.check}</b><span>${r.layer} · ${ago(r.age)}</span><span class="ell mono">${(r.failure || '').split('::').pop()}</span></span><span class="e mono">${fmt(r.time)}</span></button>`;
+const historyLists = (w, few) => { const bad = ofLayer(lastFailures(w)), runs = ofLayer(recent(w)); return `${layerChips()}${mineLine(w)}<h3 class="p-h">Last failures</h3>${bad.length ? `<div class="p-card p-list">${bad.slice(0, few).map(failRow).join('')}</div>` : '<div class="muted">No failure in the runs read.</div>'}<h3 class="p-h">Last runs</h3><div class="p-card p-list">${runs.slice(0, 20).map(histRow).join('')}</div>`; };
+// The lanes of a check go two to a row, with the 10 runs a check holds.
+const twoUp = () => S.group === 'check';
+const keyWords = () => twoUp() ? 'The last 10 runs of each check' : S.group === 'layer' ? 'The last 20 runs of each layer' : 'The runs read, 20 at most in a lane';
+const legend = () => '<span class="h-leg"><span><i></i>Passed</span><span><i class="f"></i>Failed</span><span><i class="b"></i>Budget</span></span>';
+const mineNote = w => { const all = w.layers.flatMap(l => l.runs).length; return `<span class="h-note" role="status">${S.mine ? `Only your runs and your agents': ${all - recent(w).length} of the ${all} runs read are not shown.` : ''}</span>`; };
+// A name under a bar takes two lines at most, cut at the hyphen nearest its middle.
+const twoLines = s => { const cuts = [...s].flatMap((c, i) => c === '-' ? [i + 1] : []); if (s.length < 10 || !cuts.length) return s; const at = cuts.reduce((a, b) => Math.abs(b - s.length / 2) < Math.abs(a - s.length / 2) ? b : a); return `${s.slice(0, at)}<br>${s.slice(at)}`; };
+// How the lanes are grouped: what a run's lane is, and what its bars say under their time.
+const GROUPS = { layer: ['Layer', r => r.layer], check: ['Check', r => r.check], who: ['Who ran it', r => r.who.name], machine: ['Machine', r => r.machine] };
+const keyOf = r => GROUPS[S.group][1](r);
+function groupsOf(w) {
+  const every = w.layers.flatMap(l => l.runs), bad = lastFailures(w), runs = mineOf(every);
+  const keys = [...new Set([...every, ...bad].map(keyOf))];
+  if (S.group === 'who' || S.group === 'machine') keys.sort();
+  return keys.map(key => ({ key, runs: runs.filter(r => keyOf(r) === key).sort((a, b) => b.age - a.age).slice(twoUp() ? -10 : -20), bad: bad.filter(r => keyOf(r) === key) })).filter(g => g.runs.length || g.bad.length);
+}
+function laneWords(g, w) {
+  const first = g.runs[0] || g.bad[0], l = w.layers.find(x => x.name === first.layer), checks = new Set(l.runs.map(r => r.check)).size;
+  const failed = g.runs.filter(r => r.state === 'failed').length, count = `<span>${g.runs.length} runs, ${failed || 'none'} failed</span>`;
+  if (S.group === 'layer') return `<b>${g.key}</b><span>median ${fmt(l.m)}${l.budget ? `, budget ${fmt(l.budget)}` : ''}</span>${checks > 1 ? `<span>for its ${checks} checks together</span>` : ''}${badge(l)}`;
+  if (S.group === 'check') { const passed = g.runs.filter(r => r.state === 'passed').map(r => r.time); return `<b>${g.key}</b><span>${l.name}${passed.length ? `, median ${fmt(median(passed))}` : ''}</span>${count}`; }
+  return `<b>${S.group === 'who' ? `<span class="by">${face(first.who, 24)}${g.key}</span>` : g.key}</b>${count}`;
+}
+function lanes(w) {
+  const two = twoUp(), slots = two ? 10 : 20, few = two ? 1 : 2;
+  const rows = groupsOf(w).map((g, i) => {
+    // The budget is of a whole layer: its line is drawn only on a lane whose runs are all of a layer's one check.
+    const l = w.layers.find(x => x.name === (g.runs[0] || g.bad[0]).layer), alone = new Set(l.runs.map(r => r.check)).size === 1, line = l.budget && alone && (S.group === 'layer' || S.group === 'check');
+    const top = Math.max(line ? l.budget : 0, ...g.runs.map(r => r.time)), h = v => Math.max(2, v / top * 56).toFixed(1);
+    const under = r => S.group === 'check' || (S.group === 'layer' && alone) ? r.who.name : twoLines(r.check);
+    const test = r => (r.failure || '').split('::').pop();
+    const fail = r => two ? `<button data-run="${r.id}" title="${test(r)}">${mark('failed', 20)}<span class="w"><b class="ell">${ago(r.age)}</b></span></button>` : `<button data-run="${r.id}">${mark('failed', 20)}<span class="w"><b class="ell">${r.check}, ${ago(r.age)}</b><span class="ell">${test(r)}</span></span></button>`;
+    return `<div class="lane${(two ? i >> 1 : i) % 2 ? ' z' : ''}" data-k="l-${g.key}"><div class="who">${laneWords(g, w)}</div><div class="bars">${'<i class="e"></i>'.repeat(Math.max(0, slots - g.runs.length))}${g.runs.map(r => `<button class="c t-${r.state}" data-run="${r.id}" aria-pressed="${S.pick === r.id}" title="${r.check} ${r.state}, ${ago(r.age)}, ${whoText(r)}">${r.state === 'failed' ? ic('x', 14) : ''}<i style="height:${h(r.time)}px"></i><span>${fmt(r.time)}</span><span class="hw"><span>${under(r)}</span></span></button>`).join('')}${line ? `<span class="bl" style="bottom:${48 + +h(l.budget)}px"></span>` : ''}</div>
+    <div class="last">${g.bad.length ? g.bad.slice(0, few).map(fail).join('') + (g.bad.length > few ? `<button data-more="${g.key}">${g.bad.length - few} more</button>` : '') : 'No failure'}</div></div>`; }).join('');
+  return `<div class="lanes${two ? ' two' : ''}" data-k="lanes-${S.group}">${rows}</div>`;
+}
+const runDetail = (r, close) => `<div class="h-run" data-k="d-${r.id}"><div class="l">${ic('science', 32, 'muted')}<h2>${r.check}</h2>${chip(r.state)}<button class="h-go" data-auto="1">${close}</button></div>
+  <div class="m-who">${face(r.who, 26)}<b>${r.who.name}</b><span>${r.who.title}</span></div><p>${r.layer} · ${r.machine} · ${r.state} ${ago(r.age)}</p>
+  <div><span class="big mono">${fmt(r.time)}</span> <span class="muted">${ofBudget(r)}${r.budget && LAYER[r.layer].checks ? ', the budget of the whole layer' : ''}</span></div>${r.budget && !LAYER[r.layer].checks ? bar(r.time, r.budget) + `<p>${against(r)}</p>` : ''}
+  ${r.failure ? `<div class="firstfail"><b>The first test that failed</b><span class="mono">${r.failure}</span></div>` : ''}<p>The steps are read only for each check's newest run and its newest passing run.</p></div>`;
+function largeHistory(w) {
+  const r = S.pick && w.past.find(x => x.id === S.pick);
+  // The lanes at the whole width, each with its last failures; a run opens in a sheet over them.
+  const sheet = r ? runDetail(r, 'Close') : S.more ? `<div class="h-run"><div class="l"><h2>${S.more}: last failures</h2><button class="h-go" data-auto="1">Close</button></div><div class="p-list">${lastFailures(w).filter(x => keyOf(x) === S.more).map(failRow).join('')}</div></div>` : '';
+  const mine = `<button class="h-mine" data-mine="1" aria-pressed="${!!S.mine}">Mine</button>`, sheetBox = sheet ? `<div class="h-sheet">${sheet}</div>` : '';
+  const group = `<div class="h-seg" role="group" aria-label="Group by"><span>Group by</span><div>${Object.entries(GROUPS).map(([k, [word]]) => `<button data-group="${k}" aria-pressed="${S.group === k}">${word}</button>`).join('')}</div></div>`;
+  return `<div class="h-full" data-k="hist"><section class="panel h-panel"><div class="h-strip">${group}${mineNote(w)}${mine}</div>${lanes(w)}</section><div class="h-foot"><span>${keyWords()}, the newest at the right</span>${legend()}</div>${sheetBox}</div>`;
+}
+
+/* ---- Phone ---- */
+function phone(w) {
+  const r = S.open && [...w.seen, ...w.past].find(x => x.id === S.open);
+  if (r && !EMPTY[S.state]) return phoneRun(r);
+  const head = `<header class="p-bar"><h1>Checks</h1>${liveMark()}</header>${tabs('p-tabs')}`;
+  if (EMPTY[S.state]) return `<div class="ph">${head}${emptyView(S.state)}</div>`;
+  if (S.tab === 'history') return `<div class="ph">${head}${phoneHistory(w)}</div>`;
+  const f = w.failing[0], l = w.lost[0], old = w.failures[0];
+  const verdict = f ? `<button class="verdict t-failed" data-run="${f.id}" data-k="v-f">${ic('failed', 40)}<span class="w"><b>${f.check} failed · ${f.who.name}</b><span>at ${f.open[0].name}, ${ago(f.age)}</span></span>${ic('next', 24)}</button>`
+    : l ? `<button class="verdict t-lost" data-run="${l.id}" data-k="v-l">${ic('lost', 40)}<span class="w"><b>${l.check} lost contact · ${l.who.name}</b><span>no sign of life for ${fmt(l.silent)}</span></span>${ic('next', 24)}</button>`
+    : `<div class="verdict t-passed" data-k="v-ok">${ic('passed', 40)}<span class="w"><b>No check is failing</b><span>${old ? `The last failure, ${ago(old.age)} by ${old.who.name}, has passed since` : 'No failure in the last hour'}</span></span></div>`;
+  const n = w.running.length, q = w.waiting.length;
+  const counts = n + q ? `<div class="pair"><div class="p-card">${mark('running', 24)}<b>${n || 'None'}</b>running</div><div class="p-card">${mark('waiting', 24)}<b>${q || 'None'}</b>waiting</div></div>`
+    : `<div class="p-card p-words">Nothing is running. The last run, ${w.past[0].check}, ${w.past[0].state} ${ago(w.past[0].age)}.</div>`;
+  const over = w.layers.filter(x => x.over), fine = w.layers.filter(x => x.budget && !x.over);
+  const lay = `<section class="p-card p-lay"><h2>${over.length ? `${over.length} ${over.length > 1 ? 'layers' : 'layer'} over budget` : 'Every layer is within its budget'}</h2>${over.map(x => `<div class="r"><span>${x.name}</span>${bar(x.m, x.budget)}<span class="mono overtext">+${fmt(x.over)}</span></div>`).join('')}<p>${over.length && fine.length ? `Within budget: ${fine.map(x => x.name).join(', ')}. ` : ''}No budget: ${w.layers.filter(x => !x.budget).map(x => x.name).join(', ')}.</p></section>`;
+  const row = (x, g) => `<button class="p-row" data-run="${x.id}" data-k="${x.id}">${mark(x.state, 24)}<span class="w"><b>${x.check}</b><span>${x.layer} · ${WORD[x.state].toLowerCase()}</span>${oldTitle(x, g) ? `<span class="ell">${oldTitle(x, g)}</span>` : ''}</span><span class="e mono ${x.budget && x.time > x.budget ? 'overtext' : ''}">${fmt(x.time)}</span>${ic('next', 22, 'muted')}</button>`;
+  const rows = w.active.filter(x => x !== f && !(x === l && !f));
+  return `<div class="ph">${head}<div class="p-body" data-k="p-live">${verdict}${counts}${lay}${rows.length ? `<h2 class="p-h">In progress</h2>${byConductor(rows).map(g => `<section class="p-group" data-k="g-${g.k}"><div class="p-gh">${face(g.who, 24)}<span class="w"><span class="t"><b>${g.who.name}</b><span>${tally(g.rows)}</span></span><span class="ell">${g.who.title}</span></span></div><div class="p-card p-list">${g.rows.map(x => row(x, g)).join('')}</div></section>`).join('')}` : ''}</div></div>`;
+}
+function phoneRun(r) {
+  const left = r.budget && r.state !== 'lost' ? bar(r.time, r.budget) : '';
+  return `<div class="ph" data-k="run-${r.id}"><header class="p-bar"><button class="p-back" data-back="1" aria-label="Back">${ic('back', 24)}</button><h1>Run</h1>${r.ended || r.state === 'lost' ? '' : liveMark()}</header><div class="p-body">
+  <div class="p-dh"><h2>${r.check}</h2>${chip(r.state)}<div class="p-who">${r.who ? `${face(r.who, 28)}<span><b>${r.who.name}</b>${r.who.title}</span>` : `<span>Conductor ${NOWHO}</span>`}</div><p>${r.layer} · ${r.machine}</p><p>${r.ended ? `${r.state} ${ago(r.age)}` : `started ${clock(r.start)}`}</p></div>
+  <div class="p-card p-dt"><span class="big mono">${fmt(r.time)}</span> <span class="of">${r.state === 'lost' ? 'when last seen' : ofBudget(r)}</span><div class="say">${against(r)}</div>${left}${r.failure ? `<div class="firstfail" style="margin-top:12px"><b>The first test that failed</b><span class="mono">${r.failure}</span></div>` : ''}${r.state === 'lost' ? `<div class="muted">${lostWords(r)}</div>` : ''}</div>
+  ${r.steps ? `<h2 class="p-h">Steps</h2><div class="p-card p-list">${r.steps.map(s => `<div class="p-row">${mark(s.st, 24)}<span class="w"><b>${s.name}</b><span>${s.st === 'waiting' ? `waits for ${s.waits}` : s.st === 'pending' ? (r.ended ? 'did not run' : r.state === 'lost' ? 'not known' : `not started, usually ${fmt(s.usual)}`) : `${s.st === 'lost' ? 'last seen here' : s.st}, usually ${fmt(s.usual)}`}</span></span><span class="e mono">${s.time != null ? fmt(s.time) : ''}</span></div>`).join('')}</div>` : '<p class="muted">The steps of this older run are not in the sample data.</p>'}</div></div>`;
+}
+function phoneHistory(w) {
+  return `<div class="p-body" data-k="p-hist">${historyLists(w, 3)}</div>`;
+}
+
+/* ---- The page: state, clock, drawing that keeps the scroll and the focus ---- */
+const hash = new URLSearchParams(location.hash.slice(1));
+const S = { view: VIEWS[hash.get('view')] ? hash.get('view') : innerWidth < 700 ? 'phone' : 'large', state: STATES[hash.get('state')] ? hash.get('state') : 'running', tab: hash.get('tab') === 'history' ? 'history' : 'live', group: ['check', 'who', 'machine'].includes(hash.get('group')) ? hash.get('group') : 'layer', mine: false, more: null, layer: 'all', open: null, pick: null, since: performance.now() };
+const root = document.documentElement, $ = id => document.getElementById(id);
+root.dataset.theme = ['light', 'dark'].includes(hash.get('theme')) ? hash.get('theme') : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+function morph(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || (a.nodeType === 1 && a.dataset.k !== b.dataset.k)) return a.replaceWith(b);
+  if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+  for (const x of [...a.attributes]) if (!b.hasAttribute(x.name)) a.removeAttribute(x.name);
+  for (const x of b.attributes) if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value);
+  kids(a, b);
+}
+function kids(a, b) {
+  const from = [...a.childNodes], to = [...b.childNodes];
+  to.forEach((n, i) => from[i] ? morph(from[i], n) : a.append(n));
+  from.slice(to.length).forEach(n => n.remove());
+}
+function draw() {
+  const w = world(Math.floor((performance.now() - S.since) / 1000) % 600), next = document.createElement('main');
+  next.innerHTML = S.view === 'phone' ? phone(w) : large(w);
+  $('screen').className = S.view; kids($('screen'), next);
+}
+function fit() {
+  document.body.classList.toggle('narrow', innerWidth < 700);
+  const st = $('stage'), k = Math.min(st.clientWidth / 1920, st.clientHeight / 1024), el = $('screen');
+  el.style.transform = S.view === 'large' ? `translate(${(st.clientWidth - 1920 * k) / 2}px, ${(st.clientHeight - 1024 * k) / 2}px) scale(${k})` : '';
+}
+function control() {
+  for (const [kind, all, seg, sel] of [['view', VIEWS, 'segView', 'selView'], ['state', STATES, 'segState', 'selState']]) {
+    $(seg).innerHTML = Object.entries(all).map(([k, v]) => `<button data-${kind}="${k}" aria-pressed="${S[kind] === k}">${v}</button>`).join('');
+    $(sel).innerHTML = Object.entries(all).map(([k, v]) => `<option value="${k}" ${S[kind] === k ? 'selected' : ''}>${v}</option>`).join('');
+  }
+  $('theme').textContent = root.dataset.theme === 'dark' ? 'Light' : 'Dark'; $('theme').setAttribute('aria-label', `Switch to the ${$('theme').textContent.toLowerCase()} theme`);
+}
+function set(kind, v) { S[kind] = v; Object.assign(S, { open: null, pick: null, more: null, layer: 'all' }); if (kind === 'state') S.since = performance.now(); control(); fit(); draw(); }
+$('ctl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'theme') { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; control(); } else if (b.dataset.view) set('view', b.dataset.view); else set('state', b.dataset.state); });
+$('selView').addEventListener('change', e => set('view', e.target.value));
+$('selState').addEventListener('change', e => set('state', e.target.value));
+$('screen').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.tab) { S.tab = d.tab; S.pick = S.more = null; } else if (d.mine) S.mine = !S.mine; else if (d.group) { S.group = d.group; S.pick = S.more = null; } else if (d.more) { S.more = d.more; S.pick = null; } else if (d.layer) S.layer = d.layer; else if (d.auto) S.pick = S.more = null; else if (d.back) S.open = null;
+  else if (d.run) S[S.view === 'phone' ? 'open' : 'pick'] = d.run;
+  draw();
+});
+addEventListener('resize', fit);
+control(); fit(); draw(); setInterval(draw, 1000);
+</script>
+</body>
+</html>
