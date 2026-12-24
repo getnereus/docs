@@ -97,6 +97,8 @@ journeys:
 - a `follows` name that is no guideline, a `components` name that is no entry;
 - a Stable guideline whose allowlist still has a line of its counter.
 
+One screen module is held by a pattern and needs no entry of kind `screen` (owner, 2026-12-24): `reef-screen.js`, which draws every Reef's screen, by the entry `nds/patterns/reef-screen`. The entry must be of kind `pattern`, approved, and list the module. Every other screen needs its own Stable entry.
+
 `scripts/docs/tests/test_nds.py` holds the shape of `usage:` and `rules:`, and fixtures for each refusal.
 
 ## Maturities

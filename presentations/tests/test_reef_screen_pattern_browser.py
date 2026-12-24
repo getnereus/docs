@@ -43,7 +43,7 @@ def opened():
       page = browser.new_page(viewport={"width": size[0], "height": size[1]})
       page.on("pageerror", lambda error: errors.append(str(error)))
       page.goto(f"http://127.0.0.1:{server.server_address[1]}/nds/patterns/reef-screen/index.html?theme=light")
-      page.wait_for_selector('[data-nds-state="not-installed"] .nk-empty')
+      page.wait_for_selector('[data-nds-state="no-screen"] .nk-empty')
       return page, sync_api.expect
 
     yield at
@@ -168,9 +168,14 @@ def test_each_state_says_its_words(opened):
   expect(stage(page, "loading").locator(".nk-split")).to_have_attribute("data-loading", "")
   expect(stage(page, "loading").locator(".nk-pane-list .nk-refresh")).to_contain_text("Updating")
   expect(stage(page, "refused").locator(".nk-notice")).to_contain_text("is used by 8 objects")
-  for state, words in (("empty", "No domains yet"), ("failed", "The domains could not be read"), ("no-screen", "Messaging has no screen yet"), ("not-installed", "Edge is not installed")):
+  for state, words in (("empty", "No domains yet"), ("failed", "The domains could not be read"), ("no-access", "You have no access to Domains here."),
+                       ("no-screen", "This Reef has no screen yet: use it with the CLI.")):
     expect(stage(page, state).locator(".nk-empty-title")).to_have_text(words)
   expect(stage(page, "no-screen").locator(".reef-tabs")).to_have_count(0)
+  # A Reef that is not installed has no state of its own (owner, 2026-12-24).
+  expect(stage(page, "not-installed")).to_have_count(0)
+  expect(stage(page, "unserved").locator(".nk-reef-unserved span").first).to_have_text("Nothing looks after Domains here yet.")
+  expect(stage(page, "unserved").locator(".nk-pane-row")).to_have_count(9)
   failed = stage(page, "failed")
   failed.locator(".nk-empty .nk-button").click()
   expect(failed.locator(".nk-pane-row")).to_have_count(9)

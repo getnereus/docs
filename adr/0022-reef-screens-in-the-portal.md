@@ -1,9 +1,9 @@
 # 0022. A Reef's contract declares its screen and the portal draws it; any other screen is a Web Component its Nereid serves
 
 !!! note "In short"
-    The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime. Status: Accepted (2026-11-08, amended 2026-12-22).
+    The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime. Status: Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24).
 
-**Status:** Accepted (2026-11-08, amended 2026-12-22)
+**Status:** Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24)
 
 ## Context
 
@@ -24,7 +24,20 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 - **A person sees who looks after an object, and chooses it only when there is a choice.** With more than one Nereid, the list names each object's Nereid and filters by it, and the form asks for the Mandate, with the default already chosen. With one, neither is drawn.
 - **A check refuses** a Nereid that breaks these rules, and a contract whose declared field its kind does not have.
 
+**The declaration is `spec.screen` of the `Reef` object**, shipped as a `Reef` document in the contract's folder (`screen.yaml`), which may hold nothing else. `nereus reef apply` checks it against the Reef's kinds, and `GET /v1/screens` gives it, for every installed Reef, with what a contract cannot know: the Reef's icon, the Mandates that serve each kind, and the type and `required` of a form's fields, from the CRD.
+
+- **The Reef:** `title`, `area` (its place in the menu) and `kinds`, a tab each.
+- **A kind:** `kind`, `title`, `one`, `command`, `empty`, `fields`, `row`, `facts`, `states`, `form`, `createWith`, `fixed`, `delete` and `pieces`. No `form`, no Create; `fixed`, no Edit; no `delete`, no Delete.
+- **A field:** `id`, `path`, `label`, `as`, `none`, `options`, and for a reference `to`, `line`, `used` and `linkOnly`. It is declared once, and the row, the facts, the form and the texts name it by its `id`.
+- **A path is plain keys** from `.spec`, `.status` or `.metadata.name`, with no index, filter or function. **The sorts are five:** text, reference, digest, link and time. A sixth needs a second Reef that asks for it.
+- **A text is an object of languages**, `en` required, and may hold `{id}`. A line whose field has no value is not drawn. There is no other condition.
+- **The portal draws alone what every kind has:** the name, owner, Mandate, Nereid, creation and state, from the common contract. `states` says only which reasons or phases mean something else for this kind.
+- **What one Reef alone needs is a named piece of the portal's kit** (`pieces`), written in the portal. A contract names a piece and never brings one.
+- **Reading degrades, writing stops:** a sort the portal does not know shows as text, and a form with anything it does not know is not drawn.
+
 **An installed Reef that declares no screen is still in the menu**: its page says so in one generic text, the same for every Reef, with the command `nereus <reef> --help`.
+
+- **What a screen says when there is nothing to work with** (owner, 2026-12-24), one short sentence each: a Reef with no screen, to use the CLI; a kind nothing looks after, a notice over its objects and no Create; a kind the person may not list, that they have no access, never that it is empty. A Reef not installed has no state: its old links get the portal's page for an address that does not exist.
 
 **A screen that is not a list of kinds is a Web Component a Nereid serves**, as Tide is; the rest of this decision is about those. It never replaces the screen of the Reef's kinds. The options weighed:
 
@@ -102,12 +115,11 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 
 ## Origin
 
-Decided as a recommendation on 2026-11-06 and 2026-11-08 in #1102 and #1103, from the owner's question about microfrontends; raw data in `#pontos/raw/2026-11-06/` (Drive) for the voice session of that day. The Reef's own icon was approved by the owner on 2026-11-24 in #1773, after #1838 gave the portal its icon set. One screen for a Reef's kinds, whichever its Nereids, was decided by the owner on 2026-12-22, reviewing the mockup of #3725.
+Decided as a recommendation on 2026-11-06 and 2026-11-08 in #1102 and #1103, from the owner's question about microfrontends; raw data in `#pontos/raw/2026-11-06/` (Drive) for the voice session of that day. The Reef's own icon was approved by the owner on 2026-11-24 in #1773, after #1838 gave the portal its icon set. One screen for a Reef's kinds, whichever its Nereids, was decided by the owner on 2026-12-22, reviewing the mockup of #3725. The declaration's fields, `spec.screen` of the `Reef`, were decided by the owner on 2026-12-24 in #3786, with the first screen drawn from them (the scm Reef's Mirrors).
 
 ## Open questions
 
 - **What only one Nereid has to show about an object** (owner, 2026-12-22): decided when the first use case appears. Until then the portal shows only what the Reef's contract declares, and such a value is read with the CLI or in the object's YAML.
-- The declaration's fields and where they sit in the `Reef` object: written with the first screen drawn from it, and recorded here.
 - Signing the modules a Nereid serves, so the portal loads only code a Mandate approved.
 - Whether a screen may offer a command to the CLI as well, as ADR 0004 does for commands.
 - Isolating a Reef's screen from the portal's origin (a sandboxed iframe or an origin of its own, with a narrow API over `postMessage`), so its code cannot reach the person's token; until then the portal keeps the browser's own `fetch` before any Reef module loads, and its forward follows no redirect and sets each file's type from its extension (#1105).
@@ -115,3 +127,5 @@ Decided as a recommendation on 2026-11-06 and 2026-11-08 in #1102 and #1103, fro
 *Rewritten 2026-12-05 from #2708 (ADR 0022's theme line follows ADR 0038, the portal owns the bar and a kit of pieces); raw data in `gdrive:#pontos/raw/`.*
 
 *Rewritten 2026-12-22 from #3725 (the screen of a Reef's kinds belongs to the Reef); raw data in `gdrive:#pontos/raw/2026-12-22/`.*
+
+*Rewritten 2026-12-24 from #3786 (the declaration is `spec.screen` of the `Reef`); raw data in `gdrive:#pontos/raw/2026-12-24/`.*

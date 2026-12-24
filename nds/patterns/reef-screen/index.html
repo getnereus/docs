@@ -6,6 +6,9 @@
   <title>Reef screen · Nereus Design System</title>
   <!-- The NDS's pattern of a Reef's screen (#3725, as the approved mockup docs/specs/portal-pattern/reef-screen.html draws
        it): the portal's own stylesheets and modules, never a copy, put together from two kinds declared as data (KINDS).
+       The states a person who only reads meets (reader, loading, empty, failed, unserved, no-access) are drawn by the portal's
+       own module, reef-screen.js (#3786), from declaredEdge, a contract's declaration, on a stand-in API. What it does not draw
+       yet (create, edit, delete, Used by, Points at, the Nereids) this page still draws by hand, until its slice comes.
        Opened with ?theme=<id> it is the live page: a screen that works on sample data, then each state; with no theme it
        shows it once per theme of the portal's list, at 390 px and on a desktop. Nothing here reaches an API. -->
   <script src="../../../controllers/nereus-portal/static/theme.js"></script>
@@ -20,21 +23,15 @@
     .nds-stage[data-tall] { height: 640px; }
     .nds-stage > .nk-split { flex: 1; height: auto; }
     .nds-stage > .nk-empty { flex: 1; justify-content: center; padding: 24px; }
+    /* Outside a Split the kit leaves the icon's colour alone: the onboarding's approved pictures have it so. */
+    .nds-stage > .nk-empty .nk-empty-icon svg { fill: currentColor; }
     .nds-stage .tab-count[hidden] { display: none; }
     .nds-stage > .reef-tabs { flex: none; }
     .nds-stage .nk-fab-menu { position: absolute; right: 16px; bottom: 16px; }
     /* The last row and the last card scroll clear of the +. */
     .nds-stage :is(.nk-pane-rows, .nk-item-body) { padding-bottom: 88px; }
     .nds-note { margin: 12px 0 0; color: var(--md-sys-color-on-surface-variant, #bec9c8); font: 400 13px/18px system-ui, sans-serif; }
-    /* What the mockup sets beside the kit; it goes to the kit with the first screen. */
-    .nds-stage :is(.nk-chip, .nk-row-end, .nk-empty-icon) svg { fill: currentColor; }
-    .nds-stage .nk-chip:has(svg) { display: inline-flex; align-items: center; gap: 6px; }
-    .nds-stage .nk-chip svg { width: 16px; height: 16px; }
-    .nds-stage .nk-row-end svg { width: 20px; height: 20px; }
-    .nds-stage .nk-empty-title { margin: 24px 0 0; }
-    .nds-stage .nk-empty-text { margin: 8px 0 0; }
-    .nds-stage .nk-empty .nk-cli-button { margin-top: 24px; }
-    .nds-stage [data-loading] .nk-refresh * { color: var(--nereus-on-surface-variant) !important; }
+    .nds-stage > nereus-reef-screen { flex: 1; min-height: 0; }
     .nds-grow { flex: 1; min-width: 0; }
   </style>
 </head>
@@ -48,18 +45,20 @@
     <section><h2 class="nds-title">Loading: the first read</h2><div class="nds-stage" data-nds-state="loading"></div></section>
     <section><h2 class="nds-title">Empty: the kind has no object yet</h2><div class="nds-stage" data-nds-state="empty"></div></section>
     <section><h2 class="nds-title">Failed: the first read did not answer</h2><div class="nds-stage" data-nds-state="failed"></div></section>
+    <section><h2 class="nds-title">Nothing looks after the kind: its objects under a notice; an administrator gets the command</h2><div class="nds-stage" data-nds-state="unserved"></div></section>
+    <section><h2 class="nds-title">A person who may not list the kind: never the empty state</h2><div class="nds-stage" data-nds-state="no-access"></div></section>
     <section><h2 class="nds-title">An installed Reef with no screen: no tabs</h2><div class="nds-stage" data-nds-state="no-screen"></div></section>
-    <section><h2 class="nds-title">A Reef the instance does not have</h2><div class="nds-stage" data-nds-state="not-installed"></div></section>
   </template>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
     import { checked, commandButton, commandModal, confirm, field, legend, menu, sheet, snack } from "../../../controllers/nereus-portal/static/actions.js";
+    import { declarationOf, ELEMENT } from "../../../controllers/nereus-portal/static/reef-screen.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
     import { itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
     import { factsFold, swipeList, swipeRow } from "../../../controllers/nereus-portal/static/listrow.js";
     import { SORT_DEFAULT, nextSort, sortMenu } from "../../../controllers/nereus-portal/static/listview.js";
     import { drawRefresh, keepFocus } from "../../../controllers/nereus-portal/static/refresh.js";
-    import { loading, splitFrame } from "../../../controllers/nereus-portal/static/split.js";
+    import { splitFrame } from "../../../controllers/nereus-portal/static/split.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
     const doc = document;
@@ -112,7 +111,7 @@
     });
 
     const blank = (iconName, title, text, action = null) => h("div", "nk-empty", h("span", "nk-empty-icon", icon(doc, iconName)),
-      h("h2", "nk-empty-title", title), h("p", "nk-empty-text", text), action);
+      h("h2", "nk-empty-title", title), text && h("p", "nk-empty-text", text), action);
     const button = (label, run, variant = "") => {
       const node = h("button", "nk-button", label);
       if (variant) node.dataset.variant = variant;
@@ -120,12 +119,64 @@
       return node;
     };
 
-    // ---- The pattern: one screen, drawn from KINDS. `state` is the one a stage shows; "ready" works.
-    function reefScreen(stage, { state = "ready", tab = "domains", chosen = null, nereids = false, writes = true } = {}) {
+    // ---- What the portal's own module draws: the same two kinds, as the edge Reef's contract would declare them.
+    const text = (en) => ({ en });
+    const declaredEdge = (served) => declarationOf({
+      name: "edge", icon: "web", kinds: { domains: { kind: "Domain", owner: false, served }, zones: { kind: "Zone", owner: false, served } },
+      screen: { title: text("Edge"), area: "network", kinds: [
+        { kind: "domains", title: text("Domains"), one: text("domain"), command: "edge domain", empty: text(KINDS.domains.empty), row: [text("Nameservers from zone {zone}")], facts: ["mandate", "created"],
+          fields: [{ id: "zone", path: ".spec.nameserversFrom", label: text("Zone") }] },
+        { kind: "zones", title: text("Zones"), one: text("zone"), command: "edge zone", empty: text(KINDS.zones.empty), row: [text("Nameservers {servers}")], facts: ["mandate", "created"],
+          fields: [{ id: "servers", path: ".status.nameservers", label: text("Nameservers") }], states: [{ when: "Pending", is: "Pending" }] },
+      ] },
+    });
+    const objectOf = (id, o) => ({
+      apiVersion: "edge.getnereus.dev/v1alpha1", kind: KINDS[id].kind, metadata: { name: o.name, creationTimestamp: "2026-11-21T12:00:00Z" },
+      spec: id === "zones" ? { mandate: o.nereid } : { nameserversFrom: o.zone },
+      status: { mandate: o.nereid, ...(id === "zones" ? { nameservers: ["ns1.example.net", "ns2.example.net"] } : {}),
+        conditions: [{ type: "Ready", status: o.state === "Ready" ? "True" : "False", reason: o.reason, message: o.message || "" }] },
+    });
+    // The API of a stage: loading never answers, failed fails once and then does.
+    function standIn(state) {
       const data = sample();
-      if (state === "empty") data[tab] = [];
-      const ui = { state, tab, chosen, query: "", nereid: "", sort: SORT_DEFAULT, refused: null };
-      const live = { on: false, updated: state === "loading" || state === "failed" ? undefined : Date.now(), reading: state === "loading", failed: state === "failed" };
+      if (state === "empty") data.domains = [];
+      const failed = new Set();
+      return { get: async (path) => {
+        if (state === "loading") await new Promise(() => {});
+        if (state === "no-access") return new Response("{}", { status: 403 });
+        if (state === "failed" && !failed.has(path)) {
+          failed.add(path);
+          return new Response("{}", { status: 503 });
+        }
+        const id = path.split("/").at(-1);
+        return new Response(JSON.stringify({ items: data[id].map((o) => objectOf(id, o)) }), { status: 200 });
+      } };
+    }
+    // The stage stands in for the shell, which draws the tabs and the refresh line from what the screen declares.
+    function declaredStage(stage, state, start = {}) {
+      const tabs = h("div", "reef-tabs");
+      tabs.setAttribute("role", "tablist");
+      const screen = doc.createElement(ELEMENT);
+      Object.assign(screen, { id: `declared-${state}`, reef: declaredEdge(state !== "unserved"), api: standIn(state), start, lang: "en", admin: () => state === "unserved" });
+      screen.addEventListener("nereus-heading", ({ detail }) => {
+        tabs.replaceChildren(...detail.tabs.map(({ id, label, count }) => {
+          const tab = h("button", "", label, count ? h("span", "tab-count", String(count)) : null);
+          tab.setAttribute("role", "tab");
+          tab.setAttribute("aria-selected", String(id === detail.tab));
+          tab.dataset.own = id;
+          tab.addEventListener("click", () => screen.tab(id));
+          return tab;
+        }));
+        drawRefresh(screen.liveFrame, detail.live, {}, () => screen.refresh());
+      });
+      stage.append(tabs, screen);
+    }
+
+    // ---- What the module does not draw yet, by hand from KINDS. `state` is the one a stage shows; "ready" works.
+    function reefScreen(stage, { state = "ready", tab = "domains", chosen = null, nereids = false } = {}) {
+      const data = sample();
+      const ui = { tab, chosen, query: "", nereid: "", sort: SORT_DEFAULT, refused: null };
+      const live = { on: false, updated: Date.now(), reading: false, failed: false };
       const kind = () => KINDS[ui.tab];
       const several = () => nereids && ui.tab === "domains";
       const named = (id, name) => data[id].find((each) => each.name === name);
@@ -187,11 +238,10 @@
         line();
         await wait(900);
         Object.assign(live, { reading: false, failed: false, updated: Date.now() });
-        if (ui.state === "failed") Object.assign(ui, { state: "ready", chosen: first(ui.tab) });
         draw();
       }
       // Beside its list a kind opens on its first object, as every list of the portal; on a phone it opens on the list.
-      const first = (id) => (frame.first() && !["loading", "failed"].includes(ui.state) && data[id].length ? ordered(data[id])[0].name : null);
+      const first = (id) => (frame.first() && data[id].length ? ordered(data[id])[0].name : null);
       const ordered = (all) => [...all].sort((a, b) => (a[ui.sort.key].localeCompare(b[ui.sort.key]) || a.name.localeCompare(b.name)) * (ui.sort.dir === "asc" ? 1 : -1));
       const line = () => drawRefresh(split, live, {}, refresh);
 
@@ -265,7 +315,7 @@
         row.dataset.id = o.name;
         if (ui.chosen === o.name) row.setAttribute("aria-current", "true");
         row.addEventListener("click", () => open(ui.tab, o.name));
-        if (!writes || o.state === "Deleting") return row;
+        if (o.state === "Deleting") return row;
         const actions = [kind().verbs.edit && { id: "edit", label: "Edit", icon: "edit" }, { id: "delete", label: "Delete", icon: "delete", danger: true }].filter(Boolean);
         return swipeRow(doc, row, actions, (act, from, back) => (act === "edit" ? form(back, o) : remove(back, o)));
       }
@@ -275,7 +325,7 @@
         find.placeholder = `Filter ${many}`;
         find.setAttribute("aria-label", find.placeholder);
         sort.replaceChildren(`Sort: ${ui.sort.key === "name" ? "Name" : "State"} `, icon(doc, ui.sort.dir === "asc" ? "arrow-upward" : "arrow-downward"));
-        const bare = !data[ui.tab].length || ui.state === "failed";
+        const bare = !data[ui.tab].length;
         listHead.hidden = bare;
         owners.hidden = !several();
         owners.replaceChildren(...["", "godaddy", "reference-edge"].map((name) => {
@@ -285,11 +335,7 @@
           chip.addEventListener("click", () => { ui.nereid = name; keepFocus(split, drawList); });
           return chip;
         }));
-        if (ui.state === "loading") {
-          rows.replaceChildren(...["placeholder", "another-one", "third-item"].map((name) => h("div", "nk-pane-row", h("span", "nk-pane-row-tile"), h("span", "nk-pane-row-name", name), h("span", "nk-pane-row-meta", "one line of its facts"))));
-        } else if (ui.state === "failed") {
-          rows.replaceChildren(blank("attention", `The ${many} could not be read`, "The Nereus API did not answer. Nothing was changed.", button("Retry", refresh)));
-        } else if (bare) {
+        if (bare) {
           rows.replaceChildren(blank(kind().icon, `No ${many} yet`, kind().empty));
         } else {
           const words = ui.query.trim().toLowerCase();
@@ -297,7 +343,6 @@
           rows.replaceChildren(...(found.length ? found.map(rowOf) : [h("p", "nk-pane-none", `No ${kind().one} matches`)]));
           swipeList(rows);
         }
-        loading(split, ui.state === "loading");
       }
 
       function drawItem() {
@@ -305,10 +350,9 @@
         head.head.hidden = body.hidden = !o;
         nothing.hidden = Boolean(o);
         if (!o) {
-          const [title, text] = ui.state === "failed" ? ["Nothing to open", "The list was not read."]
-            : data[ui.tab].length ? [`No ${kind().one} chosen`, `Choose a ${kind().one} in the list to open it here.`]
+          const [title, words] = data[ui.tab].length ? [`No ${kind().one} chosen`, `Choose a ${kind().one} in the list to open it here.`]
               : ["Nothing to open yet", `A ${kind().one} opens here once there is one.`];
-          nothing.replaceChildren(h("span", "nk-nothing-icon", icon(doc, kind().icon)), h("h2", "", title), h("p", "", text));
+          nothing.replaceChildren(h("span", "nk-nothing-icon", icon(doc, kind().icon)), h("h2", "", title), h("p", "", words));
           return;
         }
         head.tile.replaceChildren(icon(doc, kind().icon));
@@ -316,7 +360,7 @@
         head.tags.replaceChildren(stateChip(doc, o.state));
         head.line.textContent = kind().kind;
         head.say({ close: "Close", back: `All ${kind().title}` });
-        const mayWrite = writes && o.state !== "Deleting";
+        const mayWrite = o.state !== "Deleting";
         const yaml = button("Show YAML", (from) => commandModal(from, getCommand(o), {}, { yaml: { ...yamlOf(o), hint: "The object as the API gives it." }, view: "yaml" }));
         const edit = button("Edit", (from) => form(from, o));
         edit.dataset.icon = "edit";
@@ -345,20 +389,19 @@
         body.replaceChildren(h("div", "nk-item-main",
           users.length ? card(`Used by · ${users.length}`, h("div", "nk-list", ...shown.map((each) => linkRow("domains", each.name, "Takes its nameservers"))), more3) : null,
           points && named(points.kind, points.name) ? card("Points at · 1", h("div", "nk-list", linkRow(points.kind, points.name, points.line))) : null,
-          card("Fields", h("dl", "nk-pairs", ...pairs.flatMap(([label, value]) => [h("dt", "", label), h("dd", "", value)])), kind().fixed && writes ? h("p", "nds-note", kind().fixed) : null)));
+          card("Fields", h("dl", "nk-pairs", ...pairs.flatMap(([label, value]) => [h("dt", "", label), h("dd", "", value)])), kind().fixed ? h("p", "nds-note", kind().fixed) : null)));
         fold.set(!frame.two());
       }
 
       function draw() {
         for (const [id, node] of Object.entries(tabOf)) {
           node.setAttribute("aria-selected", String(id === ui.tab));
-          node.lastChild.hidden = ["loading", "failed"].includes(ui.state);
           node.lastChild.textContent = String(data[id].length);
         }
         keepFocus(split, () => { frame.set({ chosen: Boolean(ui.chosen) }); drawList(); drawItem(); });
         line();
         // No action, no FAB; an item alone on a phone has nothing to create inside it.
-        fab.hidden = !writes || ["loading", "failed"].includes(ui.state) || Boolean(ui.chosen && !frame.two());
+        fab.hidden = Boolean(ui.chosen && !frame.two());
         fab.style.display = fab.hidden ? "none" : "";
         plus.title = `New ${kind().one}`;
         plus.setAttribute("aria-label", plus.title);
@@ -376,7 +419,7 @@
     }
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Reef screen"), h("p", "", "Pattern · Alpha · 0.1.0 · approved by the owner on 2026-12-22"));
+    head.append(h("h1", "", "Reef screen"), h("p", "", "Pattern · Alpha · 0.2.0 · approved by the owner on 2026-12-22"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -388,16 +431,10 @@
       reefScreen(stage("ready"));
       reefScreen(stage("refused"), { state: "refused", tab: "zones", chosen: "example.com" });
       reefScreen(stage("nereids"), { nereids: true });
-      reefScreen(stage("reader"), { tab: "zones", chosen: "example.org", writes: false });
-      reefScreen(stage("loading"), { state: "loading" });
-      reefScreen(stage("empty"), { state: "empty" });
-      reefScreen(stage("failed"), { state: "failed" });
-      stage("no-screen").append(blank("forum", "Messaging has no screen yet",
-        "This Reef is installed, but it brings no screen to the portal. Use it with the CLI: this command shows what it does.",
+      declaredStage(stage("reader"), "reader", { tab: "zones", name: "example.org" });
+      for (const state of ["loading", "empty", "failed", "unserved", "no-access"]) declaredStage(stage(state), state);
+      stage("no-screen").append(blank("forum", "This Reef has no screen yet: use it with the CLI.", null,
         commandButton(doc, "nereus messaging --help", { words: { runs: "Every command of this Reef." } })));
-      stage("not-installed").append(blank("web", "Edge is not installed",
-        "This instance does not have this Reef yet. An administrator adds it with the CLI.",
-        commandButton(doc, "nereus reef apply edge\nnereus nereid apply cloudflare --reef edge")));
     }
   </script>
 </body>

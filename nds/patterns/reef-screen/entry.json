@@ -3,13 +3,14 @@
  "title": "Reef screen",
  "kind": "pattern",
  "maturity": "Alpha",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-22"
  },
  "mockup": "docs/specs/portal-pattern/reef-screen.html",
  "modules": [
+  "controllers/nereus-portal/static/reef-screen.js",
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/listrow.js",
   "controllers/nereus-portal/static/listview.js",
@@ -36,15 +37,18 @@
    "refused: the API refused the delete of an object in use; its item says so, with what uses it.",
    "reader: the person may only read, so nothing that writes is drawn.",
    "nereids: more than one Nereid looks after the kind, so each row names its own and chips filter by it.",
-   "no-screen: the Reef is installed and declares no screen; the same words for every Reef, with its command.",
-   "not-installed: the instance does not have the Reef; the commands that add it."
+   "unserved: nothing looks after the kind; its objects stay in sight under a notice, 'Nothing looks after Mirrors here yet: ask an administrator.', which gives an administrator the command that installs a Nereid instead, and there is no Create.",
+   "no-access: the person may not list the kind; 'You have no access to Mirrors here.', never the empty state.",
+   "no-screen: the Reef is installed and declares no screen; 'This Reef has no screen yet: use it with the CLI.', the same for every Reef, with the command nereus <reef> --help. The portal draws it once its menu lists such a Reef."
   ],
   "content": [
    "The tabs, one per kind with its count; a Reef with one kind keeps its one tab.",
    "The list: the refresh line, the filter, the sort, then a row per object with its state and one line of facts.",
    "The item: its header, a notice with the reason when it is not Ready, Used by, Points at, Fields.",
    "The menu's place: an area (Ship, Data, Network...) opens a panel with its Reefs and their kinds, a kind under its Reef's icon; on a phone the panel takes the menu's place, with a back arrow. Drawn in docs/specs/portal-pattern/reef-menu.html.",
-   "A Reef that names no area sits in Platform, under Other Reefs."
+   "A Reef that names no area sits in Platform, under Other Reefs.",
+   "Every text of the screen is one short sentence (owner, 2026-12-24).",
+   "A Reef that is not installed has no state here: its old links get the portal's page for an address that does not exist, 'This page does not exist.'"
   ],
   "do": [
    "Declare the kind as data, and let the one module draw it.",

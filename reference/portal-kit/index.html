@@ -4296,6 +4296,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-reefs-kinds-need-no-screen-of-their-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Reef's kinds need no screen of their own
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-new-screen-fills-a-frame" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8518,6 +8529,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-reefs-kinds-need-no-screen-of-their-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Reef's kinds need no screen of their own
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-new-screen-fills-a-frame" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8843,6 +8865,13 @@
 </tbody>
 </table>
 <p>A piece a screen floats at the bottom adds <code>var(--nereus-shell-bottom, &lt;fallback&gt;)</code> to its <code>bottom</code>, so it stays above the status bar and the phone's menu.</p>
+<h2 id="a-reefs-kinds-need-no-screen-of-their-own">A Reef's kinds need no screen of their own<a class="headerlink" href="#a-reefs-kinds-need-no-screen-of-their-own" title="Permanent link">&para;</a></h2>
+<p>One module, <code>reef-screen.js</code>, draws the kinds of every Reef (#3786, ADR 0022: a Reef's contract declares its screen and the portal draws it).</p>
+<p>It reads <code>reefs/&lt;reef&gt;/screen.yaml</code>: the texts in each language and, for each kind, its fields, row, facts and states.</p>
+<p>The fields are in the <code>Reef</code> kind (<code>cli/src/nereus/crds/reef.yaml</code>). <code>nereus reef apply</code> refuses a path, a state or an id the Reef's kinds do not have.</p>
+<p>Only the texts of <code>row</code>, <code>delete</code> and <code>fixed</code> may name a field as <code>{id}</code>. Every other text is shown as it is, and an <code>{id}</code> in it is refused.</p>
+<p>The portal's own addresses come first: a Reef named like one of them (<code>settings</code>, <code>teams</code>) gets no screen.</p>
+<p>Write a Web Component, as the rest of this page says, only for a screen that is not a list of kinds.</p>
 <h2 id="a-new-screen-fills-a-frame">A new screen fills a frame<a class="headerlink" href="#a-new-screen-fills-a-frame" title="Permanent link">&para;</a></h2>
 <p>A screen's root is a frame of the kit: today the Split below. The frame takes the whole content area of the shell, and its panes scroll (#2942, the mockup <code>docs/specs/portal-pattern/pattern-v2.html</code>).</p>
 <p><code>make frame-ratchet</code>, one of <code>make checks</code>, holds the rule (#2954). It reads each Reef module that defines a custom element, each section of the portal's <code>index.html</code> and its other pages, and fails with the file named.</p>

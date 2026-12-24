@@ -374,6 +374,21 @@ button.nk-row {
   text-align: right;
 }
 
+/* An icon at a row's end, in a chip or over a list with no row takes the text's colour (#3786); a screen's own size wins. */
+:where(.nk-chip, .nk-row-end, .nk-split .nk-empty-icon) svg {
+  fill: currentColor;
+}
+
+:where(.nk-row-end) svg {
+  width: 20px;
+  height: 20px;
+}
+
+:where(.nk-chip) svg {
+  width: 16px;
+  height: 16px;
+}
+
 .nk-row-time {
   color: var(--nk-on-surface-variant);
   font: var(--nereus-body-small, 12px/16px system-ui, sans-serif);
@@ -509,19 +524,22 @@ button.nk-row {
   height: 48px;
 }
 
-.nk-empty-title {
+/* Said again inside the Split, whose reset of its headings and paragraphs would take the margins (#3786). */
+.nk-empty-title,
+.nk-split .nk-empty-title {
   margin: 24px 0 0;
   font: 500 22px/28px system-ui, sans-serif;
 }
 
-.nk-empty-text {
+.nk-empty-text,
+.nk-split .nk-empty-text {
   max-width: 280px;
   margin: 8px 0 0;
   color: var(--nk-on-surface-variant);
   font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
 }
 
-.nk-empty .nk-button {
+.nk-empty :is(.nk-button, .nk-cli-button) {
   margin-top: 24px;
 }
 
@@ -2983,6 +3001,28 @@ a.nk-card-row-head:hover {
   font-size: 13px;
 }
 
+/* A Reef's screen (reef-screen.js, #3786): the Split, under a notice over its whole width when nothing looks after the kind. */
+nereus-reef-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+nereus-reef-screen > .nk-split {
+  flex: 1;
+  height: auto;
+}
+
+nereus-reef-screen > .nk-notice {
+  flex: none;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 8px 16px;
+}
+
+nereus-reef-screen > .nk-notice[hidden] {
+  display: none;
+}
+
 .nk-notice[data-tone="neutral"] {
   background: var(--nk-mono-container);
   color: var(--nk-mono-muted);
@@ -3214,6 +3254,10 @@ a.nk-card-row-head:hover {
   text-overflow: ellipsis;
 }
 
+.nk-pairs a {
+  color: var(--nk-primary);
+}
+
 /* Nothing chosen: the item's pane says so and shows the list's numbers, so the space is not empty. */
 .nk-nothing {
   display: grid;
@@ -3323,6 +3367,11 @@ a.nk-card-row-head:hover {
 [data-loading] * {
   color: transparent !important;
   transition: none !important;
+}
+
+/* The refresh line says Updating over the skeleton: it is no placeholder (#3786). */
+[data-loading] .nk-refresh * {
+  color: var(--nk-on-surface-variant) !important;
 }
 
 [data-loading] :is(.nk-pane-summary b, .nk-pane-summary-line, .nk-chip, .nk-group-title, .nk-pane-row-name, .nk-pane-row-meta, .nk-item-state, .nk-state-chip, .nk-item-title > span, .nk-item-line, .nk-facts dt, .nk-facts dd, .nk-notice, .nk-card-title, .nk-tile-label, .nk-tile-value, .nk-tile-note, .nk-table th, .nk-table td, .nk-pairs dt, .nk-pairs dd, .nk-pane-none, .nk-nothing h2, .nk-nothing p, .nk-button, .nk-bar-button, .nk-skeleton) {

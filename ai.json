@@ -111,7 +111,7 @@
       "title": "Registry reef"
     },
     "adr/0022-reef-screens-in-the-portal/": {
-      "goal": "Status: Accepted (2026-11-08, amended 2026-12-22)",
+      "goal": "Status: Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24)",
       "md": "adr/0022-reef-screens-in-the-portal.md",
       "title": "Reef screens in the portal"
     },

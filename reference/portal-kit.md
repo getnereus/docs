@@ -94,6 +94,20 @@ The portal draws the shell around every screen (#2944, ADR 0038's amendment: the
 
 A piece a screen floats at the bottom adds `var(--nereus-shell-bottom, <fallback>)` to its `bottom`, so it stays above the status bar and the phone's menu.
 
+## A Reef's kinds need no screen of their own
+
+One module, `reef-screen.js`, draws the kinds of every Reef (#3786, ADR 0022: a Reef's contract declares its screen and the portal draws it).
+
+It reads `reefs/<reef>/screen.yaml`: the texts in each language and, for each kind, its fields, row, facts and states.
+
+The fields are in the `Reef` kind (`cli/src/nereus/crds/reef.yaml`). `nereus reef apply` refuses a path, a state or an id the Reef's kinds do not have.
+
+Only the texts of `row`, `delete` and `fixed` may name a field as `{id}`. Every other text is shown as it is, and an `{id}` in it is refused.
+
+The portal's own addresses come first: a Reef named like one of them (`settings`, `teams`) gets no screen.
+
+Write a Web Component, as the rest of this page says, only for a screen that is not a list of kinds.
+
 ## A new screen fills a frame
 
 A screen's root is a frame of the kit: today the Split below. The frame takes the whole content area of the shell, and its panes scroll (#2942, the mockup `docs/specs/portal-pattern/pattern-v2.html`).
