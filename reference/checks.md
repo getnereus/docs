@@ -64,7 +64,7 @@ An end-to-end test runs a Reef end to end on a throwaway k3d cluster, and `make 
 
 | Test | Runs | When |
 |---|---|---|
-| `test-contract` | conformance and each Reef's phase with its reference Nereid, in four lanes on one cluster | the change touches a cluster |
+| `test-contract` | conformance and each Reef's phase with its reference Nereid, in four lanes on one cluster, and the environment, pronoe and tenancy phases on a second one when the machine has room | the change touches a cluster |
 | `test-e2e` | the install, the gate's flow, no tool image and the in-place upgrade, on a cluster of their own | the batch |
 | `test-e2e-platform` | the platform end to end, with the real tools | the owner's word |
 | `test-e2e-idp` | the profile `internal-developer-platform`, the old `scene-idp` (#3465) | the owner's word |

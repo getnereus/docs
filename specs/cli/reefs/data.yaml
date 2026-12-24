@@ -321,6 +321,7 @@ slides:
             QUERY          SHOWS
             last-runs      the last runs of each layer
             layer-budgets  each layer's time against its budget
+            running        the runs going on now, and the ones that lost contact
         - comment: "Each layer's time: the sum of its checks' medians over their last 20 passing runs"
           run: "nereus data query run nereus-checks layer-budgets"
           reference: true
@@ -346,6 +347,53 @@ slides:
       accent: "próprio"
       notes: |-
         **Ninguém envia SQL:** as consultas são do próprio Nereus, só do `nereus-checks` (#3599), e um produto sem nenhuma diz isso. A API só executa uma para quem tem um Access próprio e Granted, conferido a cada chamada: um Pending, expirado, revogado ou de outra pessoa não abre nada, e nenhum papel o substitui. Com a `panope`, a consulta entra no PostgreSQL com a role daquele Access, então o banco também a recusa quando o Access acaba. Uma execução enviada sem camada fica de fora, nunca conta como zero.
+
+  - name: event
+    act: access
+    topic: "data event"
+    status: built
+    message: "What a run does now is an event, on a Topic of its own"
+    accent: "now"
+    terminal:
+      steps:
+        - comment: "Once per installation: the Topic the events go on, kept for a day"
+          run: "nereus messaging topic create nereus-checks-live"
+          options:
+            - "--project platform"
+            - "--engine nats"
+            - "--access owner"
+            - "--max-age 1d"
+          reference: true
+        - comment: "A file of JSON Lines: a run started, is alive or finished; all of them or none"
+          run: "nereus data event send nereus-checks"
+          options:
+            - "--from-file events.jsonl"
+          reference: true
+          output: |-
+            ✓ 1 event accepted (topic nereus-checks-live)
+        - comment: "The last hour's events, then each new one; it needs a granted Access of your own"
+          run: "nereus data event list nereus-checks"
+          options:
+            - "--follow"
+          reference: true
+          output: |-
+            TIME                  EVENT     SUITE                             BY            STATUS
+            2026-12-24T03:41:02Z  started   test-contract                     wanda         running
+            2026-12-24T04:03:10Z  finished  test-contract                     wanda         pass
+        - comment: "What they add up to: the runs going on now"
+          run: "nereus data query run nereus-checks running"
+          reference: true
+          output: |-
+            SUITE          LAYER     STATUS   ELAPSED  BUDGET  STEP       WAITS FOR  AGENT  SESSION TITLE  MACHINE
+            test-contract  contract  running  12m      20m     data reef  -          wanda  Data reefs     machine-0a1b2c3d
+    notes: |-
+      **An event carries the run's whole state** (#3599), so the last one of each run is enough and the API keeps nothing. A run gives a sign of life, `alive`, every 30 seconds: with none for 2 minutes it reads `lost`, and after an hour it is left out. An event is taken only within 10 minutes of the time it says, and each sender may put 100 a minute. The API writes the CloudEvent (ADR 0035 (the platform's event contract)) and its actor from the token, never from the file. Whoever may send the product's records sends its events; reading them asks for a granted Access, asked anew every 30 seconds while `--follow` goes on. The audit keeps `started` and `finished`, never `alive`. The JSON of `running` also gives `run_id`, `started`, `last_sign` and `actor`.
+    pt:
+      topic: "data event"
+      message: "O que uma execução faz agora é um evento, num Topic próprio"
+      accent: "agora"
+      notes: |-
+        **Um evento carrega o estado inteiro da execução** (#3599), então o último de cada uma basta e a API não guarda nada. Uma execução dá um sinal de vida, `alive`, a cada 30 segundos: sem nenhum por 2 minutos ela aparece como `lost`, e depois de uma hora fica de fora. Um evento só é aceito a até 10 minutos da hora que ele diz, e cada remetente pode enviar 100 por minuto. A API escreve o CloudEvent (ADR 0035 (o contrato de eventos da plataforma)) e o ator a partir do token, nunca do arquivo. Quem pode enviar os registros do produto envia os eventos; a leitura pede um Access concedido, conferido de novo a cada 30 segundos enquanto o `--follow` continua. A auditoria guarda `started` e `finished`, nunca `alive`. O JSON de `running` traz também `run_id`, `started`, `last_sign` e `actor`.
 
   - name: access-apply
     act: access

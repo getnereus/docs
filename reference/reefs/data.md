@@ -13,6 +13,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus authorization gate create platform-data-accesses`](../../specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
 - [`nereus authorization approval approve live-view-checks-create-4c1e`](../../specs/cli/reefs/data.html#access-approve) Approved, the Access is Granted
 - [`nereus data query list nereus-checks`](../../specs/cli/reefs/data.html#query) A query has a name, and needs a granted Access of one's own
+- [`nereus messaging topic create nereus-checks-live`](../../specs/cli/reefs/data.html#event) What a run does now is an event, on a Topic of its own
 - [`nereus data access apply`](../../specs/cli/reefs/data.html#access-apply) Apply takes Accesses from a file: created, or unchanged
 - [`nereus data access delete live-view-checks`](../../specs/cli/reefs/data.html#access-delete) Delete revokes the Access, or withdraws it while Pending
 
@@ -237,6 +238,7 @@ nereus data query list nereus-checks
 QUERY          SHOWS
 last-runs      the last runs of each layer
 layer-budgets  each layer's time against its budget
+running        the runs going on now, and the ones that lost contact
 ```
 
 Each layer's time: the sum of its checks' medians over their last 20 passing runs.
@@ -269,6 +271,53 @@ nereus data query run nereus-checks last-runs
 ``` { .text .output title="output" }
 LAYER  SUITE  STATUS  STARTED               DURATION  AGENT  SESSION TITLE     MACHINE
 unit   test   pass    2026-12-22T10:00:00Z  20m52s    ellie  the data queries  machine-0a1b2c3d
+```
+
+### event
+
+A file of JSON Lines: a run started, is alive or finished; all of them or none.
+
+```bash
+nereus data event send nereus-checks \
+  --from-file events.jsonl
+```
+
+``` { .text .output title="output" }
+✓ 1 event accepted (topic nereus-checks-live)
+```
+
+Once per installation: the Topic the events go on, kept for a day.
+
+```bash
+nereus messaging topic create nereus-checks-live \
+  --project platform \
+  --engine nats \
+  --access owner \
+  --max-age 1d
+```
+
+The last hour's events, then each new one; it needs a granted Access of your own.
+
+```bash
+nereus data event list nereus-checks \
+  --follow
+```
+
+``` { .text .output title="output" }
+TIME                  EVENT     SUITE                             BY            STATUS
+2026-12-24T03:41:02Z  started   test-contract                     wanda         running
+2026-12-24T04:03:10Z  finished  test-contract                     wanda         pass
+```
+
+What they add up to: the runs going on now.
+
+```bash
+nereus data query run nereus-checks running
+```
+
+``` { .text .output title="output" }
+SUITE          LAYER     STATUS   ELAPSED  BUDGET  STEP       WAITS FOR  AGENT  SESSION TITLE  MACHINE
+test-contract  contract  running  12m      20m     data reef  -          wanda  Data reefs     machine-0a1b2c3d
 ```
 
 ### access-apply
