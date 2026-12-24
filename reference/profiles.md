@@ -99,10 +99,24 @@ content-length: 0
 
 ## buildkit and forgejo
 
-The profile's Mandate `buildkit` says `runtimeClass: ""`, portable mode: it builds on any cluster, and only the operators' Builds. Where a sandbox runtime is installed, change the Mandate; thetis then sets the guards of `builds` ([#3976](https://github.com/getnereus/nereus/issues/3976)):
+The profile's Mandate `buildkit` says `runtimeClass: gvisor`: every Build runs in the sandbox, a team's too ([#3978](https://github.com/getnereus/nereus/issues/3978)). A k3d cluster `init` creates has gVisor and its RuntimeClass.
+
+On a cluster with none, `buildkit` is not Ready, with the reason `RuntimeClassMissing`, and neither is the profile. Install gVisor, or give up the sandbox: then only the operators' Builds run. Before the first install, use the values:
+
+```yaml
+installation:
+  profile:
+    name: internal-developer-platform
+    nereids:
+      params:
+        buildkit:
+          runtimeClass: ""
+```
+
+Once installed, change the Mandate, since thetis never changes one that exists ([#3976](https://github.com/getnereus/nereus/issues/3976)). Give every param it has: `apply` replaces them all.
 
 ```console
-$ nereus mandate apply buildkit --reef build --nereid buildkit --param runtimeClass=gvisor
+$ nereus mandate apply buildkit --reef build --nereid buildkit --param runtimeClass=
 core/mandates/buildkit configured (reef: build, nereid: buildkit, default)
 ```
 
@@ -110,7 +124,7 @@ core/mandates/buildkit configured (reef: build, nereid: buildkit, default)
 
 ## Change what a profile installs
 
-An installation leaves Nereids out, adds some or fixes an image in the values of the chart `nereus` ([#3361](https://github.com/getnereus/nereus/issues/3361)), under `installation.profile`:
+An installation leaves Nereids out, adds some, fixes an image or changes a Mandate's params in the values of the chart `nereus` ([#3361](https://github.com/getnereus/nereus/issues/3361)), under `installation.profile`:
 
 ```yaml
 installation:
@@ -138,6 +152,11 @@ installation:
         keycloak:
           tag: "0.1.83"
           reason: security fix
+
+      # Params of the profile's Mandates, by Mandate, over the profile's own; never a secret.
+      params:
+        buildkit:
+          nodePool: builds
 ```
 
 [`nereus init --values values.yaml`](../specs/cli/core.html#init-values) and `helm upgrade --install nereus <chart> --values values.yaml` take the same file. The chart renders the final list into the `Profile`, and thetis installs it and deletes a Nereid left out.
@@ -159,6 +178,10 @@ A profile marks the Nereids nobody may leave out, and the chart refuses them:
 With `helm`, the release goes in and the `Profile`'s condition `Ready` says it, with the reason `ExcludeRefused`; nothing is deleted.
 
 A Nereid taken out of `add` later stays installed: delete it with `nereus nereid delete`. Where Flux holds the release `nereus`, `init` refuses `--values`: write them in the `HelmRelease`'s `spec.values`.
+
+`params` holds for a Mandate thetis creates: one already there keeps its own. The chart refuses a Mandate the profile does not have.
+
+It also refuses a param another value gives: `metrics.scrapeInterval` for `scrapeInterval` of `victoriametrics`, `audit.queueMaxBytes` for `storeSize` of `messaging-nats`.
 
 A profile also goes on a cluster that has core alone: run `nereus init --profile internal-developer-platform` again.
 

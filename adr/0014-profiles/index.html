@@ -5650,6 +5650,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-24-an-installation-changes-a-mandates-params-and-builds-run-in-the-sandbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-12-24): an installation changes a Mandate's params, and builds run in the sandbox
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8644,6 +8655,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-24-an-installation-changes-a-mandates-params-and-builds-run-in-the-sandbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-12-24): an installation changes a Mandate's params, and builds run in the sandbox
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8881,6 +8903,25 @@ nereus<span class="w"> </span>init<span class="w"> </span>--profile<span class="
 </ul>
 <p><strong>Prior art:</strong> OpenShift's <code>ClusterVersion.spec.overrides</code>, the IstioOperator's global <code>hub</code> and <code>tag</code> with a <code>tag</code> per component, Flux's <code>Kustomization.spec.images</code>, and the values of any umbrella Helm chart, where a dependency's <code>condition</code> turns a component off.</p>
 <p><em>Origin: decided by the owner on 2026-12-22, in the review of PR #3767, recorded in #3361; raw data in Drive <code>#pontos/raw/2026-12-22/</code>.</em></p>
+<h2 id="amendment-2026-12-24-an-installation-changes-a-mandates-params-and-builds-run-in-the-sandbox">Amendment (2026-12-24): an installation changes a Mandate's params, and builds run in the sandbox<a class="headerlink" href="#amendment-2026-12-24-an-installation-changes-a-mandates-params-and-builds-run-in-the-sandbox" title="Permanent link">&para;</a></h2>
+<p><strong>Status of this amendment:</strong> Proposed (2026-12-24, #3978). What it says of the sandbox and of an existing Mandate was decided by the owner on that day.</p>
+<p><strong>The profile <code>internal-developer-platform</code> gives the build Reef's Mandate <code>runtimeClass: gvisor</code>, and an installation changes a param of a profile's Mandate in the chart's values, by the Mandate's name.</strong></p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">installation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">profile</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">nereids</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">params</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">buildkit</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">runtimeClass</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="c1"># no sandbox, on a cluster that has none</span>
+</code></pre></div>
+<ul>
+<li><strong>The params given go over the profile's</strong>, and the others stay. An empty text is a value, not an absence.</li>
+<li><strong>A Nereid with no Mandate in the profile's file</strong> takes params by its own name, the Mandate of the convention.</li>
+<li><strong>The refusals of <code>add</code> hold:</strong> no param holds a secret, and each is text. The chart also refuses a Mandate the profile does not have, and a param that another value of the chart gives, which would be lost.</li>
+<li><strong>They win over the address the cluster offers</strong> (<code>publicUrl</code>): what a person wrote is never replaced by what was discovered.</li>
+<li><strong>thetis never changes a Mandate that exists</strong> (owner): the params are what a Mandate is created with. On an installed cluster a person changes them with <code>nereus mandate apply</code>.</li>
+<li><strong>Never no sandbox in silence</strong> (owner): on a cluster with no gVisor <code>buildkit</code> is not Ready and says what is missing, and thetis's next passes stop at it until it is.</li>
+<li><strong>No flag of the installer</strong> (owner): the settings of builds enter through the profile and the values.</li>
+</ul>
 
 
 

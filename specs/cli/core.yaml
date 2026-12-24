@@ -286,7 +286,7 @@ slides:
             ✗ openfga.yaml: openfga cannot be left out: the profile internal-developer-platform requires it
     dependsOn: [init-profile]
     notes: |-
-      **The chart `nereus` renders the final list** (#3361): the profile's file, less `exclude`, plus `add`, with the images fixed in `images`, all under `installation.profile.nereids`. thetis installs that list and deletes a Nereid left out; nobody but the chart writes the `Profile` ([The profiles](../../reference/profiles.md#change-what-a-profile-installs)).
+      **The chart `nereus` renders the final list** (#3361): the profile's file, less `exclude`, plus `add`, with the images fixed in `images` and the Mandates' params given in `params` (#3978), all under `installation.profile.nereids`. thetis installs that list and deletes a Nereid left out; nobody but the chart writes the `Profile` ([The profiles](../../reference/profiles.md#change-what-a-profile-installs)).
 
       **Give the file on every `init`:** one without it installs the whole profile again, as `helm` does. A Nereid another one requires is refused too: `keycloak requires the secrets reef, whose Nereid openbao is left out: leave keycloak out too`.
     pt:
@@ -294,7 +294,7 @@ slides:
       message: "O que uma instalação muda num profile é um arquivo de values"
       accent: "um arquivo de values"
       notes: |-
-        **O chart `nereus` renderiza a lista final** (#3361): o arquivo do profile, menos o `exclude`, mais o `add`, com as imagens fixadas em `images`, tudo em `installation.profile.nereids`. O thetis instala essa lista e apaga uma Nereid deixada de fora; só o chart escreve o `Profile` ([Os profiles](../../reference/profiles.md#change-what-a-profile-installs)).
+        **O chart `nereus` renderiza a lista final** (#3361): o arquivo do profile, menos o `exclude`, mais o `add`, com as imagens fixadas em `images` e os params dos Mandates dados em `params` (#3978), tudo em `installation.profile.nereids`. O thetis instala essa lista e apaga uma Nereid deixada de fora; só o chart escreve o `Profile` ([Os profiles](../../reference/profiles.md#change-what-a-profile-installs)).
 
         **Passe o arquivo em todo `init`:** um sem ele instala o profile inteiro de novo, como o `helm`. Uma Nereid que outra exige também é recusada: `keycloak requires the secrets reef, whose Nereid openbao is left out: leave keycloak out too`.
 

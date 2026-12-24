@@ -71,11 +71,13 @@ DESCRIPTION: Install complete
 
 The Nereus API holds no signing key: the machines' tokens (ADR 0032) are minted by the `pronoe` Nereid of the authentication Reef, which makes its own key when it is installed (#2395).
 
-The profile is the file `profiles/<profile>.yaml` of the chart; a name with no file fails before anything is installed, listing the profiles there are.
+A profile the chart does not have fails before anything is installed, listing the ones there are.
 
-To leave a Nereid out, add one or fix an image, write it under `installation.profile.nereids` in a file and pass it with `--values values.yaml` ([Change what a profile installs](../../reference/profiles.md#change-what-a-profile-installs)).
+The profile builds in gVisor. On a cluster with no RuntimeClass `gvisor`, add `--set-string installation.profile.nereids.params.buildkit.runtimeClass=`, or the profile is never Ready ([buildkit](../../reference/profiles.md#buildkit-and-forgejo)).
 
-The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)). Any other value fails the chart.
+To change what the profile installs, write it under `installation.profile.nereids` in a file for `--values` ([Change what a profile installs](../../reference/profiles.md#change-what-a-profile-installs)).
+
+The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, from 10s to 60s, before thetis creates its Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)).
 
 If Helm stops with `core-cluster-roles` or `core-crds` `in the cluster is not the one this chart installs`, an object took the name of a policy that limits the Nereus API ([ADR 0044](../../adr/0044-the-api-never-lifts-its-own-guards.md#what-each-cut-brings), the API never lifts its own guards). See who made it, run the two commands of the line, then install again: the chart starts the API.
 

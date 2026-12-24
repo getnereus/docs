@@ -131,11 +131,13 @@ A Binding with no `--owner` counts everywhere. There, a rule also opens what bel
 | --- | --- |
 | `core:doctor:get` | the detail and the fix of each line of `nereus doctor` |
 | `core:tools:apply` | turning the installation's MCP tools on and off |
-| `notifications:notifications:<verb>` | every User's notifications |
+| `notifications:notifications:create` | sending a notification to any User |
+| `notifications:notifications:list` with `core:users:list` | the list of every User's notifications |
+| `notifications:notifications:<verb>` with `core:users:get` | reading, replacing or deleting any User's notification |
 | `core:machines:<verb>` with `core:users:<verb>` | every User's Machines, but for their keys |
-| the two above with `apply`, and `authorization:bindings:apply` | replacing the key of another User's Machine, which then acts with its roles |
+| the two of the Machines with `apply`, and `authorization:bindings:apply` | replacing the key of another User's Machine, which then acts with its roles |
 
-`administrator` has them all. A role of your own with `*:*:list,get` reads everybody's notifications too, so give it only to who may.
+`administrator` has them all. A role of your own with `*:*:list,get` holds both rights, so it reads everybody's notifications too: bind it at a Project or an Organization, with `--owner`, unless the person may.
 
 ## Check it worked
 

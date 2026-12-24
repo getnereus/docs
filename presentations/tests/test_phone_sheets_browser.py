@@ -29,6 +29,7 @@ def load(name, path):
 
 new_team = load("teams_new_sheets", HERE / "test_teams_new_browser.py")
 creates = load("projects_create_sheets", HERE / "test_projects_create_browser.py")
+deletes = load("project_delete_sheets", HERE / "test_project_delete_browser.py")
 edits = load("environment_edit_sheets", HERE / "test_portal_environment_edit_browser.py")
 wizard = load("environment_create_sheets", HERE / "test_portal_environment_create_browser.py")
 teams, org, baseline = new_team.teams, new_team.org, new_team.baseline
@@ -143,6 +144,15 @@ def environment_delete(still_page, size=PHONE):
   return page, dialog
 
 
+def project_delete(still_page, size=PHONE):
+  page = deletes.projects.opened_on(still_page[0], deletes.delete_stand(), size, route=f"#/projects/projects/{deletes.LEDGER}")
+  deletes.known(page, still_page[1])
+  deletes.item_delete(page)
+  dialog = deletes.dialog_in(page, still_page[1], "ready")
+  still_page[1](dialog.locator('input[name="confirm-name"]')).to_be_focused()
+  return page, dialog
+
+
 def environment_new(still_page, size=PHONE):
   page, dialog, _ = wizard.opened_wizard(still_page, size)
   return page, dialog
@@ -162,7 +172,7 @@ SHEETS = {
   "add": add, "add-picked": add_picked, "invite": invite, "new-team": team_new, "edit-team": team_edit,
   "new-project": project_new, "new-sub-project": sub_project_new, "new-organization": organization_new,
   "edit-environment": environment_edit, "events": environment_events, "apply-a-file": environment_apply,
-  "delete-environment": environment_delete,
+  "delete-environment": environment_delete, "delete-project": project_delete,
   "new-environment": environment_new, "new-environment-name": environment_name,
 }
 
@@ -271,7 +281,7 @@ def test_the_portal_has_no_sheet_this_file_does_not_open():
   """A module that opens a sheet (the kit's sheet, or a dialog of its own through modal) is one whose sheets SHEETS opens."""
   static = HERE.parents[2] / "controllers" / "nereus-portal" / "static"
   opens = {path.name for path in static.glob("*.js") if any(call in path.read_text() for call in ("kit.sheet(", "await sheet(", "modal(anchor", "kit.modal("))}
-  assert opens == {"actions.js", "app.js", "context.js", "env-create.js", "project-form.js", "team-form.js", "teams.js"}
+  assert opens == {"actions.js", "app.js", "context.js", "env-create.js", "project-delete.js", "project-form.js", "team-form.js", "teams.js"}
 
 
 def test_the_matches_of_a_search_sit_right_under_its_field(still_page):

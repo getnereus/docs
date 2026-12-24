@@ -8730,20 +8730,28 @@ Next steps:
 <td>turning the installation's MCP tools on and off</td>
 </tr>
 <tr>
-<td><code>notifications:notifications:&lt;verb&gt;</code></td>
-<td>every User's notifications</td>
+<td><code>notifications:notifications:create</code></td>
+<td>sending a notification to any User</td>
+</tr>
+<tr>
+<td><code>notifications:notifications:list</code> with <code>core:users:list</code></td>
+<td>the list of every User's notifications</td>
+</tr>
+<tr>
+<td><code>notifications:notifications:&lt;verb&gt;</code> with <code>core:users:get</code></td>
+<td>reading, replacing or deleting any User's notification</td>
 </tr>
 <tr>
 <td><code>core:machines:&lt;verb&gt;</code> with <code>core:users:&lt;verb&gt;</code></td>
 <td>every User's Machines, but for their keys</td>
 </tr>
 <tr>
-<td>the two above with <code>apply</code>, and <code>authorization:bindings:apply</code></td>
+<td>the two of the Machines with <code>apply</code>, and <code>authorization:bindings:apply</code></td>
 <td>replacing the key of another User's Machine, which then acts with its roles</td>
 </tr>
 </tbody>
 </table>
-<p><code>administrator</code> has them all. A role of your own with <code>*:*:list,get</code> reads everybody's notifications too, so give it only to who may.</p>
+<p><code>administrator</code> has them all. A role of your own with <code>*:*:list,get</code> holds both rights, so it reads everybody's notifications too: bind it at a Project or an Organization, with <code>--owner</code>, unless the person may.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/authorization.html#binding-list"><code>nereus authorization binding list</code></a> shows who holds what on the Project.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>list<span class="w"> </span>--owner<span class="w"> </span>project/payments

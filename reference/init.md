@@ -69,7 +69,7 @@ Once Flux `HelmRelease`s in `nereus-system` hold the releases `nereus-reefs` and
 
 `init` runs no step of the profile itself. The value `installation.profile.name` makes the chart run [thetis](https://github.com/getnereus/nereus/tree/main/controllers/thetis), the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order ([The profiles](profiles.md)).
 
-`--values values.yaml` passes values of the chart too: the Nereids this installation leaves out, adds or fixes the image of ([Change what a profile installs](profiles.md#change-what-a-profile-installs)).
+`--values values.yaml` passes values of the chart too: the Nereids this installation leaves out, adds, fixes the image of or gives params to ([Change what a profile installs](profiles.md#change-what-a-profile-installs)).
 
 The step `ready` waits until each Nereid is Ready and prints how many and the slowest; each Nereid's time goes to the SLO report as a step of its own (`ready keycloak`).
 

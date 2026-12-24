@@ -30,6 +30,8 @@ nereus init \
   --yes
 ```
 
+Builds run in gVisor; their `nodePool` goes in `--values` ([the profile](../../reference/profiles.md#change-what-a-profile-installs)).
+
 ### 3. Log in as the initial admin
 
 The realm answers at `http://auth.localhost:8080` from the start. [`nereus login --initial-admin`](../../specs/cli/reefs/authentication.html#login-initial-admin) reads the admin's password with your kubeconfig.
@@ -100,7 +102,7 @@ nereus nereid apply triton \
 
 `POST https://triton.getnereus.dev/mcp` with no token answers 401.
 
-Every other login is gone with the old realm: the claude.ai connector `Triton` signs in again, and a token saved from the old realm no longer works.
+Every other login is gone with the old realm: sign the claude.ai connector `Triton` in again.
 
 ### 7. Make yourself an administrator User
 

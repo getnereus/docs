@@ -227,7 +227,7 @@ def test_who_may_not_list_the_kind_is_told_so_and_never_that_it_is_empty(lists_p
 def test_a_kind_nobody_looks_after_shows_its_objects_under_a_notice(lists_page, admin, lang, words):
   """The owner's words (2026-12-24); an administrator also gets the command that installs a Nereid, with no Nereid named."""
   opened, expect = lists_page
-  person = {**navigation.ANA, "groups": ["nereus-admins"] if admin else ["shop"]}
+  person = {**navigation.ANA, "groups": ["nereus-admins"] if admin else ["shop"], "administrator": admin}
   page = opened(DESKTOP, "light", api=api(served=False), start="#/scm/mirrors", person=person)
   screen = page.locator("nereus-reef-screen")
   expect(screen.locator(".nk-pane-row")).to_have_count(4)

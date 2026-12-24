@@ -246,3 +246,26 @@ installation:
 **Prior art:** OpenShift's `ClusterVersion.spec.overrides`, the IstioOperator's global `hub` and `tag` with a `tag` per component, Flux's `Kustomization.spec.images`, and the values of any umbrella Helm chart, where a dependency's `condition` turns a component off.
 
 *Origin: decided by the owner on 2026-12-22, in the review of PR #3767, recorded in #3361; raw data in Drive `#pontos/raw/2026-12-22/`.*
+
+## Amendment (2026-12-24): an installation changes a Mandate's params, and builds run in the sandbox
+
+**Status of this amendment:** Proposed (2026-12-24, #3978). What it says of the sandbox and of an existing Mandate was decided by the owner on that day.
+
+**The profile `internal-developer-platform` gives the build Reef's Mandate `runtimeClass: gvisor`, and an installation changes a param of a profile's Mandate in the chart's values, by the Mandate's name.**
+
+```yaml
+installation:
+  profile:
+    nereids:
+      params:
+        buildkit:
+          runtimeClass: "" # no sandbox, on a cluster that has none
+```
+
+- **The params given go over the profile's**, and the others stay. An empty text is a value, not an absence.
+- **A Nereid with no Mandate in the profile's file** takes params by its own name, the Mandate of the convention.
+- **The refusals of `add` hold:** no param holds a secret, and each is text. The chart also refuses a Mandate the profile does not have, and a param that another value of the chart gives, which would be lost.
+- **They win over the address the cluster offers** (`publicUrl`): what a person wrote is never replaced by what was discovered.
+- **thetis never changes a Mandate that exists** (owner): the params are what a Mandate is created with. On an installed cluster a person changes them with `nereus mandate apply`.
+- **Never no sandbox in silence** (owner): on a cluster with no gVisor `buildkit` is not Ready and says what is missing, and thetis's next passes stop at it until it is.
+- **No flag of the installer** (owner): the settings of builds enter through the profile and the values.

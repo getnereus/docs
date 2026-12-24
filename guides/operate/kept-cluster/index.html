@@ -8653,6 +8653,7 @@
 <span class="w">  </span>--profile<span class="w"> </span>internal-developer-platform<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--yes
 </code></pre></div>
+<p>Builds run in gVisor; their <code>nodePool</code> goes in <code>--values</code> (<a href="../../../reference/profiles/#change-what-a-profile-installs">the profile</a>).</p>
 <h3 id="3-log-in-as-the-initial-admin">3. Log in as the initial admin<a class="headerlink" href="#3-log-in-as-the-initial-admin" title="Permanent link">&para;</a></h3>
 <p>The realm answers at <code>http://auth.localhost:8080</code> from the start. <a href="../../../specs/cli/reefs/authentication.html#login-initial-admin"><code>nereus login --initial-admin</code></a> reads the admin's password with your kubeconfig.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>login<span class="w"> </span>--initial-admin
@@ -8694,7 +8695,7 @@ nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"
 <span class="w">  </span>--set<span class="w"> </span><span class="nv">TRITON_RESOURCE_URL</span><span class="o">=</span>https://triton.getnereus.dev/mcp
 </code></pre></div>
 <p><code>POST https://triton.getnereus.dev/mcp</code> with no token answers 401.</p>
-<p>Every other login is gone with the old realm: the claude.ai connector <code>Triton</code> signs in again, and a token saved from the old realm no longer works.</p>
+<p>Every other login is gone with the old realm: sign the claude.ai connector <code>Triton</code> in again.</p>
 <h3 id="7-make-yourself-an-administrator-user">7. Make yourself an administrator User<a class="headerlink" href="#7-make-yourself-an-administrator-user" title="Permanent link">&para;</a></h3>
 <p>A new instance has no User or binding, so your every call passes through the <code>nereus-admins</code> emergency exit (ADR 0027, teams, roles and Users) and <code>nereus doctor</code> warns <code>emergency-exit</code>. <a href="../../../specs/cli/reefs/authorization.html#user-create"><code>nereus user create</code></a> takes the e-mail of step 5; <a href="../../../specs/cli/reefs/authorization.html#binding-create"><code>nereus authorization binding create</code></a> gives it <code>administrator</code> (#2159).</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>user<span class="w"> </span>create<span class="w"> </span>owner<span class="w"> </span>--email<span class="w"> </span>owner@example.com

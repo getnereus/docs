@@ -878,11 +878,13 @@ DESCRIPTION: Install complete
 
 The Nereus API holds no signing key: the machines' tokens (ADR 0032) are minted by the `pronoe` Nereid of the authentication Reef, which makes its own key when it is installed (#2395).
 
-The profile is the file `profiles/<profile>.yaml` of the chart; a name with no file fails before anything is installed, listing the profiles there are.
+A profile the chart does not have fails before anything is installed, listing the ones there are.
 
-To leave a Nereid out, add one or fix an image, write it under `installation.profile.nereids` in a file and pass it with `--values values.yaml` ([Change what a profile installs](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs)).
+The profile builds in gVisor. On a cluster with no RuntimeClass `gvisor`, add `--set-string installation.profile.nereids.params.buildkit.runtimeClass=`, or the profile is never Ready ([buildkit](https://docs.getnereus.dev/reference/profiles/#buildkit-and-forgejo)).
 
-The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, whole seconds from 10s to 60s, before thetis creates the metrics Reef's Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)). Any other value fails the chart.
+To change what the profile installs, write it under `installation.profile.nereids` in a file for `--values` ([Change what a profile installs](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs)).
+
+The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, from 10s to 60s, before thetis creates its Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)).
 
 If Helm stops with `core-cluster-roles` or `core-crds` `in the cluster is not the one this chart installs`, an object took the name of a policy that limits the Nereus API ([ADR 0044](https://docs.getnereus.dev/adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings), the API never lifts its own guards). See who made it, run the two commands of the line, then install again: the chart starts the API.
 
@@ -1093,6 +1095,8 @@ nereus init \
   --yes
 ```
 
+Builds run in gVisor; their `nodePool` goes in `--values` ([the profile](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs)).
+
 ### 3. Log in as the initial admin
 
 The realm answers at `http://auth.localhost:8080` from the start. [`nereus login --initial-admin`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#login-initial-admin) reads the admin's password with your kubeconfig.
@@ -1163,7 +1167,7 @@ nereus nereid apply triton \
 
 `POST https://triton.getnereus.dev/mcp` with no token answers 401.
 
-Every other login is gone with the old realm: the claude.ai connector `Triton` signs in again, and a token saved from the old realm no longer works.
+Every other login is gone with the old realm: sign the claude.ai connector `Triton` in again.
 
 ### 7. Make yourself an administrator User
 
@@ -2162,11 +2166,13 @@ A Binding with no `--owner` counts everywhere. There, a rule also opens what bel
 | --- | --- |
 | `core:doctor:get` | the detail and the fix of each line of `nereus doctor` |
 | `core:tools:apply` | turning the installation's MCP tools on and off |
-| `notifications:notifications:<verb>` | every User's notifications |
+| `notifications:notifications:create` | sending a notification to any User |
+| `notifications:notifications:list` with `core:users:list` | the list of every User's notifications |
+| `notifications:notifications:<verb>` with `core:users:get` | reading, replacing or deleting any User's notification |
 | `core:machines:<verb>` with `core:users:<verb>` | every User's Machines, but for their keys |
-| the two above with `apply`, and `authorization:bindings:apply` | replacing the key of another User's Machine, which then acts with its roles |
+| the two of the Machines with `apply`, and `authorization:bindings:apply` | replacing the key of another User's Machine, which then acts with its roles |
 
-`administrator` has them all. A role of your own with `*:*:list,get` reads everybody's notifications too, so give it only to who may.
+`administrator` has them all. A role of your own with `*:*:list,get` holds both rights, so it reads everybody's notifications too: bind it at a Project or an Organization, with `--owner`, unless the person may.
 
 ## Check it worked
 
@@ -12697,7 +12703,7 @@ Once Flux `HelmRelease`s in `nereus-system` hold the releases `nereus-reefs` and
 
 `init` runs no step of the profile itself. The value `installation.profile.name` makes the chart run [thetis](https://github.com/getnereus/nereus/tree/main/controllers/thetis), the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order ([The profiles](https://docs.getnereus.dev/reference/profiles/)).
 
-`--values values.yaml` passes values of the chart too: the Nereids this installation leaves out, adds or fixes the image of ([Change what a profile installs](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs)).
+`--values values.yaml` passes values of the chart too: the Nereids this installation leaves out, adds, fixes the image of or gives params to ([Change what a profile installs](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs)).
 
 The step `ready` waits until each Nereid is Ready and prints how many and the slowest; each Nereid's time goes to the SLO report as a step of its own (`ready keycloak`).
 
@@ -13493,10 +13499,24 @@ content-length: 0
 
 ## buildkit and forgejo
 
-The profile's Mandate `buildkit` says `runtimeClass: ""`, portable mode: it builds on any cluster, and only the operators' Builds. Where a sandbox runtime is installed, change the Mandate; thetis then sets the guards of `builds` ([#3976](https://github.com/getnereus/nereus/issues/3976)):
+The profile's Mandate `buildkit` says `runtimeClass: gvisor`: every Build runs in the sandbox, a team's too ([#3978](https://github.com/getnereus/nereus/issues/3978)). A k3d cluster `init` creates has gVisor and its RuntimeClass.
+
+On a cluster with none, `buildkit` is not Ready, with the reason `RuntimeClassMissing`, and neither is the profile. Install gVisor, or give up the sandbox: then only the operators' Builds run. Before the first install, use the values:
+
+```yaml
+installation:
+  profile:
+    name: internal-developer-platform
+    nereids:
+      params:
+        buildkit:
+          runtimeClass: ""
+```
+
+Once installed, change the Mandate, since thetis never changes one that exists ([#3976](https://github.com/getnereus/nereus/issues/3976)). Give every param it has: `apply` replaces them all.
 
 ```console
-$ nereus mandate apply buildkit --reef build --nereid buildkit --param runtimeClass=gvisor
+$ nereus mandate apply buildkit --reef build --nereid buildkit --param runtimeClass=
 core/mandates/buildkit configured (reef: build, nereid: buildkit, default)
 ```
 
@@ -13504,7 +13524,7 @@ core/mandates/buildkit configured (reef: build, nereid: buildkit, default)
 
 ## Change what a profile installs
 
-An installation leaves Nereids out, adds some or fixes an image in the values of the chart `nereus` ([#3361](https://github.com/getnereus/nereus/issues/3361)), under `installation.profile`:
+An installation leaves Nereids out, adds some, fixes an image or changes a Mandate's params in the values of the chart `nereus` ([#3361](https://github.com/getnereus/nereus/issues/3361)), under `installation.profile`:
 
 ```yaml
 installation:
@@ -13532,6 +13552,11 @@ installation:
         keycloak:
           tag: "0.1.83"
           reason: security fix
+
+      # Params of the profile's Mandates, by Mandate, over the profile's own; never a secret.
+      params:
+        buildkit:
+          nodePool: builds
 ```
 
 [`nereus init --values values.yaml`](https://docs.getnereus.dev/specs/cli/core.html#init-values) and `helm upgrade --install nereus <chart> --values values.yaml` take the same file. The chart renders the final list into the `Profile`, and thetis installs it and deletes a Nereid left out.
@@ -13553,6 +13578,10 @@ A profile marks the Nereids nobody may leave out, and the chart refuses them:
 With `helm`, the release goes in and the `Profile`'s condition `Ready` says it, with the reason `ExcludeRefused`; nothing is deleted.
 
 A Nereid taken out of `add` later stays installed: delete it with `nereus nereid delete`. Where Flux holds the release `nereus`, `init` refuses `--values`: write them in the `HelmRelease`'s `spec.values`.
+
+`params` holds for a Mandate thetis creates: one already there keeps its own. The chart refuses a Mandate the profile does not have.
+
+It also refuses a param another value gives: `metrics.scrapeInterval` for `scrapeInterval` of `victoriametrics`, `audit.queueMaxBytes` for `storeSize` of `messaging-nats`.
 
 A profile also goes on a cluster that has core alone: run `nereus init --profile internal-developer-platform` again.
 
