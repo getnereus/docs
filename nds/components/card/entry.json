@@ -1,0 +1,50 @@
+{
+ "name": "card",
+ "title": "Card",
+ "kind": "component",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-21"
+ },
+ "mockup": "docs/specs/0015-usage-m3/cards.html",
+ "modules": [
+  "controllers/nereus-portal/static/card.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "A card (kit.css's .nk-card) whose header is one button that folds its body away, and a board of them the person reorders (card.js's cardBoard). Arrange, at the end of the tabs' line, opens the mode: every card is its header with a handle, Move up and Move down, and the line holds Reset layout and Done. The order and the collapsed cards are kept per screen, or per tab, in this browser (localStorage nereus.cards.<screen>). The Usage screen's Week and Days use it first.",
+ "usage": {
+  "when": [
+   "A screen, or a tab of it, made of cards the person reads side by side and may want in another order."
+  ],
+  "not-when": [
+   "A list of items; the list row (list-row) and the Split hold it.",
+   "The cards of an opened item, whose order is part of what the item says."
+  ],
+  "states": [
+   "expanded: the title with its second words, the state chip, a chevron up, and the body.",
+   "collapsed: the header alone: the title, the key figure, the state chip and a chevron down.",
+   "arranging: every card is its header with the handle, Move up and Move down; the one at an end is disabled.",
+   "dragging: the card follows the pointer and a line shows where it lands."
+  ],
+  "content": [
+   "The title, then the key figure (only collapsed), then the state chip, then the chevron.",
+   "Arrange on the tabs' line, an icon and its word; its icon alone, still named Arrange cards, where the line has no room."
+  ],
+  "do": [
+   "Give the key figure that answers for the card while it is collapsed, short enough for a phone's line.",
+   "Declare arrange in the heading and answer arrange(what); the shell draws Arrange, Reset layout and Done and hides the FAB.",
+   "Redraw through the board's draw, so the focus stays on the control used.",
+   "Where columns sit side by side, keep each card in its own column; on one column every card is in the one order."
+  ],
+  "dont": [
+   "Make a drag the only way to move a card; the handle's Up and Down arrows and the two buttons do the same.",
+   "Put the collapse or the move behind a menu.",
+   "Keep the layout anywhere else in a screen; card.js reads and writes it."
+  ]
+ },
+ "used-by": [
+  "controllers/reference/ui/usage.js"
+ ]
+}

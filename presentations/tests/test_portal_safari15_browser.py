@@ -1,7 +1,7 @@
 """The portal on the WebKit of iPadOS 15 (#3046): Safari 15, and Chrome on iPadOS 15, which must use the same engine, have
 no container queries (they arrived in Safari 16), so there every @container rule is ignored. The layouts must not hang on
 them: Status shows one pane under a frame of 748 px and both from there, and Usage's Week board puts the chart under the
-cards under a board of 1000 px. Chromium stands in for Safari 15 with every @container rule and container declaration taken
+cards under a window of 840 px and beside them from there (#3631). Chromium stands in for Safari 15 with every @container rule and container declaration taken
 out of the stylesheets it loads, and CSS.supports saying no to container queries; each case also runs with them present, so
 both give the same layout. Skips when there is no browser."""
 import pathlib
@@ -126,10 +126,10 @@ def test_a_tablet_on_its_side_shows_the_list_beside_the_tapped_nereid(portal_pag
 
 
 @pytest.mark.parametrize("absent", [True, False], ids=["without-container-queries", "with-container-queries"])
-def test_usage_s_week_on_a_tablet_on_its_side_puts_the_chart_under_the_cards_at_the_board_s_width(usage_shell, absent):
+def test_usage_s_week_on_an_upright_tablet_puts_the_chart_under_the_cards_at_the_board_s_width(usage_shell, absent):
   opened, _ = usage_shell
   rewritten = []
-  page = opened(1024, 768, before=safari15(rewritten) if absent else None)
+  page = opened(820, 1180, before=safari15(rewritten) if absent else None)
   if absent:
     assert any(url.endswith("/usage.css") for url in rewritten)
   screen = page.locator("nereus-usage")
@@ -139,9 +139,10 @@ def test_usage_s_week_on_a_tablet_on_its_side_puts_the_chart_under_the_cards_at_
 
 
 @pytest.mark.parametrize("absent", [True, False], ids=["without-container-queries", "with-container-queries"])
-def test_usage_s_week_on_a_computer_keeps_the_cards_beside_the_chart(usage_shell, absent):
+@pytest.mark.parametrize("size", [(1024, 768), (1440, 900)], ids=["tablet-on-its-side", "computer"])
+def test_usage_s_week_from_a_window_of_840_px_keeps_the_cards_beside_the_chart(usage_shell, size, absent):
   opened, _ = usage_shell
-  page = opened(1440, 900, before=safari15([]) if absent else None)
+  page = opened(*size, before=safari15([]) if absent else None)
   screen = page.locator("nereus-usage")
   week, chart = usage.box(screen.locator(".week-card")), usage.box(screen.locator(".chart-card"))
   assert abs(week["width"] - 340) < 1 and chart["x"] > week["x"] + week["width"] and abs(chart["y"] - week["y"]) < 1

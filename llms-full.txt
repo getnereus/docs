@@ -11949,7 +11949,7 @@ Reef screens on it: Approvals (#2948) and the presentations Reef's Sessions, Dec
 
 The frame follows its own width, never the window's: a screen in a narrower slot still adapts. `split.js` writes the widths reached in `data-width` (`600 748 1008 1256`), and the rules read it, never a container query (#3046).
 
-Another element with widths of its own, such as Usage's board, gets them from `measure(element, steps)`, which `split.js` exports: `measure(board, [1000])` writes `data-width="1000"` from 1000 px, and an empty one under it.
+Another element with widths of its own gets them from `measure(element, steps)`, which `split.js` exports: `measure(board, [1000])` writes `data-width="1000"` from 1000 px, and an empty one under it.
 
 | Frame's width | A window of | What changes |
 | --- | --- | --- |
@@ -12078,9 +12078,29 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `back` | the word for where the arrow returns; `false` for a title with no arrow (the item beside its list) | the back arrow | `element.back()` |
 | `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
 | `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's `aria-label` and tooltip; two to six the speed dial "Create" | `element.act(id)` |
+| `arrange` | for a screen whose cards reorder (#3631, the NDS card): `"off"`, or `"on"` while they do | Arrange at the end of the tabs' line; in the mode Reset layout and Done in the tabs' place, and no FAB | `element.arrange("start")`, `("reset")` and `("done")` |
 | `live` | `{on, every, updated, reading, failed}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
+
+### The cards: collapse and reorder
+
+A screen of cards takes the NDS card (`nds/components/card`, #3631) from `element.cardKit` (`card.js`). It draws each card with its id, inside a `.nk-card-column`:
+
+```html
+<section class="nk-card" data-card="week" data-card-name="Week">
+  <h3 class="nk-card-title"><span class="nk-card-name">Week</span><span class="nk-card-figure" hidden>58%</span></h3>
+  <div class="nk-card-body">…</div>
+</section>
+```
+
+`cardBoard` folds and moves them, and keeps the layout in this browser under `nereus.cards.<screen>`. Every redraw goes through its `draw`, which keeps the focus:
+
+```js
+const { cardBoard } = await import(this.cardKit);
+this.cards = cardBoard(board);
+this.cards.draw(() => { board.innerHTML = html; }, { screen: "usage-week", own: ["week", "today", "pace"], lang: this.lang });
+```
 
 ### The item's actions: the kit's menu
 

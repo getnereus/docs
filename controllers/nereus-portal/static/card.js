@@ -1,0 +1,490 @@
+// The NDS card (#3631, nds/components/card; the approved mockup docs/specs/0015-usage-m3/cards.html): a screen's cards
+// collapse to their header and reorder, and the layout is kept per screen in this browser (localStorage
+// nereus.cards.<screen>, {order, collapsed}), as the portal's other settings are (prefs.js); in the account is #3632.
+// A Reef's screen gets this module as element.cardKit. It draws its cards as kit.css's .nk-card, each a section with
+// data-card (its id) and data-card-name (what the announcements call it), an h3 .nk-card-title of .nk-card-name (with an
+// optional .nk-card-more, shown only expanded), .nk-card-figure hidden (the key figure, shown only collapsed) and its
+// state chip, then a .nk-card-body (none: nothing to collapse), all inside one or more .nk-card-column of one grid.
+// cardBoard(box) turns them into cards that fold and move. Where the grid has one column every card sits in the first,
+// in the one order; with more, each stays in its own (C4). shellTools draws the shell's part: Arrange at the end of the
+// tabs' line, and the mode's bar in the tabs' place. The rules above cardBoard are pure, so node runs them (test_card.mjs).
+import { icon as kitIcon } from "./icons.js";
+
+export const WORDS = {
+  en: {
+    arrange: "Arrange", cards: "Arrange cards", reset: "Reset layout", done: "Done", drag: "Drag to move", up: "Move up", down: "Move down",
+    moveUp: (name) => `Move ${name} up`, moveDown: (name) => `Move ${name} down`,
+    handle: (name, at, of) => `Move ${name}, position ${at} of ${of}. Drag it, or press the Up and Down arrows`,
+    moved: (name, at, of) => `${name} moved to position ${at} of ${of}`, collapsed: (name) => `${name} collapsed`, expanded: (name) => `${name} expanded`,
+    wasReset: "Layout reset: the screen's own order, every card expanded", arranging: "Arranging cards", arranged: "Done arranging",
+  },
+  "pt-BR": {
+    arrange: "Organizar", cards: "Organizar cartões", reset: "Restaurar", done: "Concluir", drag: "Arraste para mover", up: "Mover para cima", down: "Mover para baixo",
+    moveUp: (name) => `Mover ${name} para cima`, moveDown: (name) => `Mover ${name} para baixo`,
+    handle: (name, at, of) => `Mover ${name}, posição ${at} de ${of}. Arraste, ou use as setas para cima e para baixo`,
+    moved: (name, at, of) => `${name}: agora na posição ${at} de ${of}`, collapsed: (name) => `${name}: recolhido`, expanded: (name) => `${name}: expandido`,
+    wasReset: "Layout restaurado: a ordem da tela, todos os cartões expandidos", arranging: "Organizando os cartões", arranged: "Cartões organizados",
+  },
+};
+const wordsOf = (lang) => WORDS[lang] || WORDS.en;
+
+export const cardsKey = (screen) => `nereus.cards.${screen}`;
+
+// A layout of the screen's own cards from what was kept, whatever it holds: an unknown card is dropped, one the kept order
+// misses goes to the end, in the screen's order.
+export function layoutOf(kept, own) {
+  const known = (value) => (Array.isArray(value) ? [...new Set(value)].filter((id) => own.includes(id)) : []);
+  return { order: [...new Set([...known(kept && kept.order), ...own])], collapsed: known(kept && kept.collapsed) };
+}
+
+// Read through a function: the localStorage of a browser that blocks it throws when it is only named.
+const browserStorage = () => globalThis.localStorage;
+
+export function readLayout(screen, own, storage = browserStorage) {
+  let kept = null;
+  try {
+    kept = JSON.parse(storage().getItem(cardsKey(screen)));
+  } catch {
+    // no storage, or no layout in it: the screen's own
+  }
+  return layoutOf(kept, own);
+}
+
+// Keeps a layout; null forgets it, so the screen's own order shows, also one a later version changes.
+export function keepLayout(screen, layout, storage = browserStorage) {
+  try {
+    if (layout) {
+      storage().setItem(cardsKey(screen), JSON.stringify({ order: layout.order, collapsed: layout.collapsed }));
+    } else {
+      storage().removeItem(cardsKey(screen));
+    }
+  } catch {
+    // not kept: the layout still holds for this visit
+  }
+}
+
+// The order with a card at a place among some cards of it (its column's, or all of them); every other card keeps its place.
+// A move past an end, or that changes nothing, gives the same order back.
+export function movedTo(order, id, to, among) {
+  const at = among.indexOf(id);
+  if (at < 0 || to < 0 || to >= among.length || to === at) {
+    return order;
+  }
+  const next = among.filter((each) => each !== id);
+  next.splice(to, 0, id);
+  return order.map((each) => (among.includes(each) ? next.shift() : each));
+}
+
+// How far a key on the handle moves its card.
+export function stepOf(key) {
+  return key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0;
+}
+
+// The pointer travels this far before the handle drags.
+const DRAG_PX = 4;
+// A press whose release was lost holds the redraw at most this long; after a release, its click comes within the second.
+const PRESS_MS = 5000;
+const CLICK_MS = 300;
+
+// Wires the cards a box holds. A layout is read once per screen and held while the page is open, so with two browser tabs the
+// last one to change it wins. While held() a control is pressed or a card dragged: a redraw would take the control from under
+// the finger and lose the press (listrow.js's rule), so the screen waits for onRelease to draw what a read brought. Gives back
+// draw(redraw, { screen, own, lang }), which runs the screen's redraw and lays the cards out, the focus kept on a card's
+// control; arrange("start" | "reset" | "done", { quiet }); arranging() and held().
+export function cardBoard(box, { storage = browserStorage, onRelease = () => {} } = {}) {
+  const doc = box.ownerDocument;
+  const layouts = new Map();
+  let screen = "";
+  let own = [];
+  let lang = "en";
+  let mode = false;
+  let two = false;
+  let drag = null;
+  let press = 0;
+  // The cards on the screen: id → { section, name, head, title, parts, body, column }.
+  let cards = new Map();
+
+  // What changed, said to a screen reader; outside the box, so a redraw keeps it.
+  const said = doc.createElement("p");
+  said.className = "nk-card-said";
+  said.setAttribute("aria-live", "polite");
+  box.after(said);
+  // A live region speaks when its words change: the same ones again take a space at their end.
+  const speak = (text) => {
+    said.textContent = said.textContent === text ? `${text}\u00a0` : text;
+  };
+  // The focus rests on the board itself when no card is left to take it.
+  box.tabIndex = -1;
+
+  const layout = () => {
+    if (!layouts.has(screen)) {
+      layouts.set(screen, readLayout(screen, own, storage));
+    }
+    return layouts.get(screen);
+  };
+  const change = (next) => {
+    layouts.set(screen, next || layoutOf(null, own));
+    keepLayout(screen, next, storage);
+  };
+
+  const columns = () => [...box.querySelectorAll(".nk-card-column")];
+  // Whether the columns sit side by side: the tracks of their grid, a minmax() counted as one.
+  const sideBySide = () => {
+    const [first] = columns();
+    const tracks = first ? doc.defaultView.getComputedStyle(first.parentElement).gridTemplateColumns : "";
+    return tracks.replace(/\([^)]*\)/g, "").trim().split(/\s+/).length > 1;
+  };
+  // The cards a card moves among: those of its column when the columns sit side by side, else all of them.
+  const among = (id) => layout().order.filter((each) => cards.has(each) && (!two || cards.get(each).column === cards.get(id).column));
+
+  const glyph = (name) => kitIcon(doc, name);
+  const button = (control, className, name, title) => {
+    const node = doc.createElement("button");
+    node.type = "button";
+    node.className = className;
+    node.dataset.cardControl = control;
+    node.append(glyph(name));
+    if (title) {
+      node.title = title;
+    }
+    return node;
+  };
+
+  // A card as the screen drew it, taken apart once per redraw: its header's pieces go into the toggle. One drawn with no
+  // title, or with a title that marks no name, is called by its data-card-name.
+  const take = (section) => {
+    const name = section.dataset.cardName || section.dataset.card;
+    let title = section.querySelector(".nk-card-title");
+    const label = (title && title.querySelector(".nk-card-name")) || doc.createElement("span");
+    if (!label.isConnected) {
+      label.className = "nk-card-name";
+      label.textContent = name;
+    }
+    if (!title) {
+      title = doc.createElement("h3");
+      title.className = "nk-card-title";
+      title.append(label);
+      section.prepend(title);
+    }
+    const head = doc.createElement("div");
+    head.className = "nk-card-head";
+    title.before(head);
+    head.append(title);
+    const body = section.querySelector(".nk-card-body");
+    if (body) {
+      body.id = `card-${section.dataset.card}`;
+    }
+    return {
+      section, head, title, body, name, label, parts: [...title.childNodes],
+      more: title.querySelector(".nk-card-more"), figure: title.querySelector(".nk-card-figure"),
+      column: section.closest(".nk-card-column"),
+    };
+  };
+
+  const drawHead = (id) => {
+    const card = cards.get(id);
+    const words = wordsOf(lang);
+    const folded = mode || layout().collapsed.includes(id);
+    const beside = among(id);
+    const at = beside.indexOf(id);
+    if (card.more) {
+      card.more.hidden = folded;
+    }
+    if (card.figure) {
+      card.figure.hidden = !folded;
+    }
+    if (card.body) {
+      card.body.hidden = folded;
+    }
+    card.section.toggleAttribute("data-collapsed", folded || !card.body);
+    const handle = button("handle", "nk-icon-action nk-card-handle", "drag-indicator", words.drag);
+    handle.setAttribute("aria-label", words.handle(card.name, at + 1, beside.length));
+    if (mode) {
+      const up = button("up", "nk-icon-action nk-card-move", "arrow-upward", words.up);
+      const down = button("down", "nk-icon-action nk-card-move", "arrow-downward", words.down);
+      up.setAttribute("aria-label", words.moveUp(card.name));
+      down.setAttribute("aria-label", words.moveDown(card.name));
+      up.disabled = at === 0;
+      down.disabled = at === beside.length - 1;
+      card.title.replaceChildren(card.label);
+      card.head.replaceChildren(handle, card.title, up, down);
+      return;
+    }
+    if (card.body) {
+      const toggle = button("toggle", "nk-card-toggle", "expand-more");
+      toggle.setAttribute("aria-expanded", String(!folded));
+      toggle.setAttribute("aria-controls", card.body.id);
+      toggle.prepend(...card.parts);
+      card.title.replaceChildren(toggle);
+    } else {
+      card.title.replaceChildren(...card.parts);
+    }
+    card.head.replaceChildren(handle, card.title);
+  };
+
+  // Every card in its place, header and all. A card already in place is not touched, so its chart keeps its arrival.
+  const settle = () => {
+    two = sideBySide();
+    const all = columns();
+    box.toggleAttribute("data-arranging", mode);
+    for (const [at, column] of all.entries()) {
+      const mine = layout().order.filter((id) => cards.has(id) && (two ? cards.get(id).column === column : at === 0));
+      mine.forEach((id, place) => {
+        const { section } = cards.get(id);
+        if (column.children[place] !== section) {
+          column.insertBefore(section, column.children[place] || null);
+        }
+      });
+      column.hidden = !two && at > 0;
+    }
+    for (const id of cards.keys()) {
+      drawHead(id);
+    }
+  };
+
+  const active = () => {
+    const node = box.getRootNode().activeElement;
+    const control = node && box.contains(node) ? node.closest("[data-card-control]") : null;
+    return control ? { id: control.closest("[data-card]").dataset.card, control: control.dataset.cardControl } : null;
+  };
+  // The focus back on the control that had it. When it went (a move that reached an end disables its button, a read took its
+  // card) the card's handle or toggle takes it, else the first card's, else the board: never the page's body.
+  const focus = (had) => {
+    if (!had) {
+      return;
+    }
+    const near = [had.id, ...layout().order].filter((id) => cards.has(id));
+    const found = near.flatMap((id) => [had.control, "handle", "toggle"].map((control) => cards.get(id).head.querySelector(`[data-card-control="${control}"]:not([disabled])`)));
+    (found.find((node) => node && node.getClientRects().length) || box).focus();
+  };
+
+  const place = (id, to, control) => {
+    const beside = among(id);
+    const order = movedTo(layout().order, id, to, beside);
+    if (order === layout().order) {
+      return;
+    }
+    change({ ...layout(), order });
+    settle();
+    focus({ id, control });
+    speak(wordsOf(lang).moved(cards.get(id).name, to + 1, beside.length));
+  };
+
+  const pressed = (event) => {
+    const control = event.target.closest("[data-card-control]");
+    return control && box.contains(control) ? { node: control, id: control.closest("[data-card]").dataset.card, control: control.dataset.cardControl } : null;
+  };
+
+  box.addEventListener("click", (event) => {
+    const found = pressed(event);
+    if (!found || found.control === "handle") {
+      return;
+    }
+    const { id, control } = found;
+    if (control !== "toggle") {
+      place(id, among(id).indexOf(id) + (control === "up" ? -1 : 1), control);
+      return;
+    }
+    const { collapsed } = layout();
+    const folded = collapsed.includes(id);
+    change({ ...layout(), collapsed: folded ? collapsed.filter((each) => each !== id) : [...collapsed, id] });
+    drawHead(id);
+    focus({ id, control });
+    speak(wordsOf(lang)[folded ? "expanded" : "collapsed"](cards.get(id).name));
+  });
+
+  // A press, from the pointer or the space bar down to its click: a redraw between the two would lose it.
+  const release = () => {
+    clearTimeout(press);
+    press = 0;
+    if (!drag) {
+      onRelease();
+    }
+  };
+  const hold = (most) => {
+    clearTimeout(press);
+    press = setTimeout(release, most);
+  };
+  box.addEventListener("pointerdown", (event) => pressed(event) && hold(PRESS_MS));
+  box.addEventListener("keydown", (event) => event.key === " " && pressed(event) && hold(PRESS_MS));
+  for (const type of ["pointerup", "pointercancel", "keyup"]) {
+    doc.addEventListener(type, () => press && hold(CLICK_MS));
+  }
+  // After the click's own work, above.
+  box.addEventListener("click", () => press && release());
+
+  box.addEventListener("keydown", (event) => {
+    const found = pressed(event);
+    const step = found && found.control === "handle" && !drag ? stepOf(event.key) : 0;
+    if (step) {
+      event.preventDefault();
+      place(found.id, among(found.id).indexOf(found.id) + step, "handle");
+    }
+  });
+
+  // The handle drags its card among those beside it, a line showing where it lands (C3).
+  box.addEventListener("pointerdown", (event) => {
+    const found = pressed(event);
+    if (!found || found.control !== "handle" || event.button !== 0 || drag) {
+      return;
+    }
+    const { section } = cards.get(found.id);
+    drag = { id: found.id, section, pointer: event.pointerId, from: event.clientY, to: -1, others: among(found.id).filter((id) => id !== found.id).map((id) => cards.get(id).section) };
+    found.node.setPointerCapture(event.pointerId);
+  });
+  box.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.pointer || (drag.to < 0 && Math.abs(event.clientY - drag.from) < DRAG_PX)) {
+      return;
+    }
+    const { section, others, from } = drag;
+    section.toggleAttribute("data-dragging", true);
+    section.style.transform = `translateY(${event.clientY - from}px)`;
+    // It lands before the first card whose middle its leading edge has not passed: its top going up, its bottom down.
+    const moving = section.getBoundingClientRect();
+    const edge = event.clientY < from ? moving.top : moving.bottom;
+    drag.to = others.filter((each) => {
+      const other = each.getBoundingClientRect();
+      return other.top + other.height / 2 < edge;
+    }).length;
+    others.forEach((each, at) => {
+      if (at === drag.to) {
+        each.dataset.drop = "before";
+      } else if (drag.to === others.length && at === others.length - 1) {
+        each.dataset.drop = "after";
+      } else {
+        delete each.dataset.drop;
+      }
+    });
+  });
+  const drop = (event) => {
+    if (!drag || event.pointerId !== drag.pointer) {
+      return;
+    }
+    const { id, section, to, others } = drag;
+    drag = null;
+    section.removeAttribute("data-dragging");
+    section.style.transform = "";
+    for (const each of others) {
+      delete each.dataset.drop;
+    }
+    if (event.type === "pointerup" && to >= 0) {
+      place(id, to, "handle");
+    }
+    release();
+  };
+  // lostpointercapture ends a drag whose handle left the page.
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    box.addEventListener(type, drop);
+  }
+
+  // The grid folds into one column, or opens, with the window.
+  new ResizeObserver(() => {
+    if (cards.size && !drag && sideBySide() !== two) {
+      const had = active();
+      settle();
+      focus(had);
+    }
+  }).observe(box);
+
+  return {
+    draw(redraw, shown) {
+      const had = active();
+      if (shown.screen !== screen) {
+        mode = false;
+      }
+      ({ screen, own } = shown);
+      lang = shown.lang || "en";
+      redraw();
+      cards = new Map([...box.querySelectorAll("[data-card]")].filter((section) => own.includes(section.dataset.card)).map((section) => [section.dataset.card, take(section)]));
+      settle();
+      focus(had);
+    },
+    arrange(what, { quiet = false } = {}) {
+      const words = wordsOf(lang);
+      if (what === "reset") {
+        change(null);
+      } else {
+        mode = what === "start";
+      }
+      settle();
+      if (!quiet) {
+        speak(what === "reset" ? words.wasReset : mode ? words.arranging : words.arranged);
+      }
+    },
+    arranging: () => mode,
+    held: () => Boolean(drag || press),
+  };
+}
+
+// The shell's part, from the arrange a screen declares: "off", Arrange at the end of the tabs' line; "on", the mode's bar
+// in the tabs' place; none, nothing. act(what) reaches the screen's arrange(what). Drawn again only when it changed, the
+// focus going from Arrange to Done and back, and to the chosen tab (the page's main part with no tab) when the bar goes.
+export function shellTools(tools, row, { arrange = "", lang = "en", act }) {
+  const doc = tools.ownerDocument;
+  const key = arrange ? `${arrange} ${lang}` : "";
+  tools.hidden = !arrange;
+  row.toggleAttribute("data-covered", arrange === "on");
+  if (tools.dataset.key !== key) {
+    const words = wordsOf(lang);
+    const held = tools.contains(doc.activeElement) ? doc.activeElement.dataset.arrange : "";
+    const node = (what, variant, label) => {
+      const button = doc.createElement("button");
+      button.type = "button";
+      button.className = "nk-button";
+      button.dataset.variant = variant;
+      button.dataset.arrange = what;
+      const text = doc.createElement("span");
+      text.textContent = label;
+      button.append(text);
+      button.addEventListener("click", () => tools.act(what));
+      return button;
+    };
+    tools.dataset.key = key;
+    tools.dataset.mode = arrange;
+    if (arrange === "on") {
+      const title = doc.createElement("b");
+      title.textContent = words.cards;
+      tools.setAttribute("role", "toolbar");
+      tools.setAttribute("aria-label", words.cards);
+      tools.replaceChildren(title, node("reset", "text", words.reset), node("done", "filled", words.done));
+    } else {
+      tools.removeAttribute("role");
+      tools.removeAttribute("aria-label");
+      const start = arrange ? node("start", "text", words.arrange) : null;
+      if (start) {
+        start.prepend(kitIcon(doc, "swap-vert"));
+        start.setAttribute("aria-label", words.cards);
+        start.title = words.cards;
+      }
+      tools.replaceChildren(...(start ? [start] : []));
+    }
+    if (held) {
+      const next = tools.querySelector(`[data-arrange="${held === "start" ? "done" : held === "done" ? "start" : held}"]`);
+      const tab = [...row.querySelectorAll('[aria-selected="true"]')].find((each) => each.getClientRects().length);
+      const main = doc.querySelector("main");
+      if (!next && !tab && main) {
+        main.tabIndex = -1;
+      }
+      (next || tab || main)?.focus();
+    }
+  }
+  tools.act = act;
+  // Arrange shrinks to its icon where the tabs leave no room for its word; the row keeps the room it takes.
+  const fit = () => {
+    tools.removeAttribute("data-tight");
+    row.style.paddingRight = "";
+    if (tools.dataset.mode !== "off") {
+      return;
+    }
+    const tabs = [...row.children].filter((each) => each.offsetWidth > 0);
+    const last = tabs[tabs.length - 1];
+    const used = last ? last.offsetLeft + last.offsetWidth - tabs[0].offsetLeft + parseFloat(doc.defaultView.getComputedStyle(row).paddingLeft) : 0;
+    tools.toggleAttribute("data-tight", used + tools.offsetWidth > row.clientWidth);
+    row.style.paddingRight = `${tools.offsetWidth}px`;
+  };
+  fit();
+  if (!tools.fit) {
+    new ResizeObserver(() => tools.fit()).observe(row);
+  }
+  tools.fit = fit;
+}

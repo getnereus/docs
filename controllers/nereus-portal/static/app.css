@@ -1567,6 +1567,61 @@ body:has(#organizations:not([hidden])) .reef-tabs:has(> [data-own] ~ [data-own] 
   background: var(--md-sys-color-primary, var(--nereus-primary));
 }
 
+/* Arrange (#3631, the NDS card's card.js), at the end of the tabs' line, its icon alone where the tabs leave no room; in
+   the mode, its bar takes the whole line and the tabs under it leave the reach of the eye and the keyboard. */
+.reef-arrange {
+  z-index: 1;
+  display: flex;
+  grid-area: tabs;
+  align-items: center;
+  justify-self: end;
+  box-sizing: border-box;
+  height: 42px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--nereus-outline-variant);
+  background: var(--nereus-surface);
+}
+
+.reef-arrange[hidden] {
+  display: none;
+}
+
+.reef-arrange .nk-button {
+  flex: none;
+  gap: 4px;
+  width: auto;
+  min-height: 32px;
+}
+
+.reef-arrange svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.reef-arrange[data-tight] .nk-button span {
+  display: none;
+}
+
+.reef-arrange[data-mode="on"] {
+  gap: 8px;
+  justify-self: stretch;
+  padding: 0 16px;
+}
+
+.reef-arrange b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 600 14px/20px var(--nereus-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reef-tabs[data-covered] {
+  visibility: hidden;
+}
+
 /* A reef's screen showing one item (a Session, #1761) asks for the whole view with nereus-focus: the shell steps aside
    (the menu, the bars), the page scrolls again and the card gives its frame to the screen, until the screen goes back to
    its list, as a phone app hides its tabs inside a detail. */
@@ -1579,7 +1634,7 @@ body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) {
   overflow: visible;
 }
 
-body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) :is(.lang, .mark, #app-bar, #tabs, #menu, #reef-tabs, #status-bar) {
+body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) :is(.lang, .mark, #app-bar, #tabs, #menu, #reef-tabs, #reef-arrange, #status-bar) {
   display: none;
 }
 

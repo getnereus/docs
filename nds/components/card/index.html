@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Card · Nereus Design System</title>
+  <!-- The NDS's card (#3631): the portal's own stylesheets and modules, never a copy (kit.css's .nk-card, card.js's cardBoard
+       and shellTools). Opened with ?theme=<id> it is the live card; with no theme it shows it four times: every theme of the
+       portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 1080px; }
+    .nds-demo { display: grid; gap: 28px; max-width: 760px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 4px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo figure { min-width: 0; margin: 0; }
+    .nds-demo figcaption { margin: 0 0 8px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; line-height: 18px; }
+    .nds-demo .nk-card-body p { margin: 0; font-size: 14px; line-height: 20px; }
+    /* The tabs' line, a grid area of the shell in the portal, is a grid of its own here. */
+    .nds-line { display: grid; grid-template: "tabs" 42px / minmax(0, 1fr); margin-bottom: 16px; }
+    .nds-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { cardBoard, shellTools } from "../../../controllers/nereus-portal/static/card.js";
+    import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-21"));
+
+    const CARDS = [
+      { id: "week", name: "Week", more: " · resets Mon 00:00", figure: "58%", state: "Ready", body: "58% used. Inside the corridor, heading for 92%." },
+      { id: "today", name: "Today", figure: "+20 of +26", body: "At 58% now, 6 left until 64%." },
+      { id: "pace", name: "Pace this week", figure: "heading for 92%", body: "The week's chart and its table." },
+    ];
+
+    const card = ({ id, name, more, figure, state, body }) => {
+      const section = h("section", "nk-card");
+      section.dataset.card = id;
+      section.dataset.cardName = name;
+      const title = h("h3", "nk-card-title");
+      const label = h("span", "nk-card-name", name);
+      if (more) label.append(h("span", "nk-card-more", more));
+      const key = h("span", "nk-card-figure", figure);
+      key.hidden = true;
+      title.append(label, key);
+      if (state) title.append(stateChip(doc, state));
+      const inside = h("div", "nk-card-body");
+      inside.append(h("p", "", body));
+      section.append(title, inside);
+      return section;
+    };
+
+    // One board, its layout kept in this page alone: kept is what the browser would hold for it.
+    const stage = (title, words, kept, mode = false) => {
+      const figure = h("figure");
+      const line = h("div", "nds-line");
+      const row = h("div", "reef-tabs");
+      const tab = h("button", "", "Week");
+      tab.type = "button";
+      tab.setAttribute("aria-selected", "true");
+      row.append(tab);
+      const tools = h("div", "reef-arrange");
+      line.append(row, tools);
+      const box = h("div");
+      figure.append(h("h2", "", title), h("figcaption", "", words), line, box);
+      demo.append(figure);
+      const memory = { getItem: () => JSON.stringify(kept), setItem() {}, removeItem() {} };
+      const board = cardBoard(box, { storage: () => memory });
+      board.draw(() => {
+        const grid = h("div", "nds-grid");
+        const column = h("div", "nk-card-column");
+        column.append(...CARDS.map(card));
+        grid.append(column);
+        box.replaceChildren(grid);
+      }, { screen: title, own: CARDS.map((each) => each.id), lang: "en" });
+      const act = (what) => {
+        board.arrange(what);
+        draw();
+      };
+      const draw = () => shellTools(tools, row, { arrange: board.arranging() ? "on" : "off", lang: "en", act });
+      if (mode) board.arrange("start", { quiet: true });
+      draw();
+      return box;
+    };
+
+    const demo = h("div", "nds-demo");
+    if (!theme) {
+      // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      main.append(head, demo);
+      const live = stage("Expanded and collapsed", "Tap a header to fold its card. Arrange, at the end of the line, opens the mode.", { order: [], collapsed: ["today", "pace"] });
+      live.querySelector('[data-card="week"]').dataset.ndsState = "expanded";
+      live.querySelector('[data-card="today"]').dataset.ndsState = "collapsed";
+      const arranged = stage("Arranging", "Move up, Move down, the handle's arrows or a drag; Done leaves each card as it was.", { order: [], collapsed: [] }, true);
+      arranged.dataset.ndsState = "arranging";
+      // A picture of a drag half way: the last card over the second, the line where it lands.
+      const dragged = stage("Dragging", "The card follows the pointer; the line shows where it lands.", { order: [], collapsed: [] }, true);
+      dragged.dataset.ndsState = "dragging";
+      dragged.querySelector('[data-card="pace"]').toggleAttribute("data-dragging", true);
+      dragged.querySelector('[data-card="pace"]').style.transform = "translateY(-50px)";
+      dragged.querySelector('[data-card="today"]').dataset.drop = "before";
+    }
+  </script>
+</body>
+</html>

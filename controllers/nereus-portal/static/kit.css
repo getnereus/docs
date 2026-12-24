@@ -61,6 +61,10 @@
      .nk-tiles of .nk-tile (.nk-tile-label, .nk-tile-value, an optional .nk-tile-note and .nk-meter of .nk-meter-fill),
      .nk-table (in a .nk-table-scroll, with .nk-table-link and .nk-table-note; in a card the box reaches the card's edges and
      scrolls sideways with a shade at a hidden edge, #3036) and .nk-pairs (dt at the left, dd at the right).
+   - .nk-card as the NDS card (#3631, nds/components/card, card.js's cardBoard): in a .nk-card-column, a section with data-card
+     and data-card-name, its .nk-card-title of .nk-card-name (an optional .nk-card-more), .nk-card-figure hidden and the state
+     chip, then its .nk-card-body. The module adds .nk-card-head, .nk-card-toggle, .nk-card-handle, .nk-card-move, the live
+     region .nk-card-said, and marks data-collapsed, data-dragging, data-drop and the box's data-arranging.
    - .nk-nothing: nothing chosen, in the item's pane: .nk-nothing-icon, a title, one sentence and up to three .nk-tile.
    - data-loading (#2946): one attribute on a frame (a .nk-split, one of its panes, a card) turns the skeleton on: every
      word of the frame is hidden and the Split's text pieces, a .nk-button and any .nk-skeleton box shimmer in their place,
@@ -2140,6 +2144,9 @@ a.nk-card-row-head:hover {
 }
 
 .nk-tab:focus-visible,
+.nk-card-toggle:focus-visible,
+.nk-card-handle:focus-visible,
+.nk-card-move:focus-visible,
 .nk-row:focus-visible,
 .nk-chip:focus-visible,
 .nk-fold:focus-visible,
@@ -4188,4 +4195,201 @@ a.nk-card-row-head:hover {
   .nk-refresh .nk-icon-action[aria-busy="true"] {
     opacity: 0.6;
   }
+}
+
+/* The NDS card (#3631, card.js): its header is one button that folds the body away, the title, the key figure (only
+   collapsed), the state chip and a chevron; 44 px to the finger, no taller in the card. */
+.nk-card-column {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+.nk-card-column[hidden] {
+  display: none;
+}
+
+.nk-card-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.nk-card[data-collapsed] > .nk-card-head {
+  margin-bottom: 0;
+}
+
+.nk-card-head > .nk-card-title {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-width: 0;
+  min-height: 24px;
+  margin: 0;
+}
+
+.nk-card-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  margin: -10px -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .nk-card-toggle:hover {
+    background: var(--nk-mono-high);
+  }
+}
+
+.nk-card-toggle > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-mono-muted);
+}
+
+.nk-card-toggle[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+.nk-card-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-card-figure {
+  flex: none;
+  color: var(--nk-mono-text);
+  font: 600 15px/20px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nk-card-figure small,
+.nk-card-figure[data-quiet] {
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* The handle: in the arrange mode, the header's first control; outside it, only with a pointer that hovers and from
+   840 px, in the card's left padding, seen while the pointer is over the card or the handle has the focus. */
+.nk-icon-action.nk-card-handle {
+  display: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+@media (min-width: 840px) and (hover: hover) {
+  .nk-icon-action.nk-card-handle {
+    position: absolute;
+    top: -2px;
+    left: -15px;
+    display: grid;
+    width: 14px;
+    height: 28px;
+    border-radius: 4px;
+    opacity: 0;
+  }
+
+  .nk-card-handle svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .nk-card:hover > .nk-card-head > .nk-card-handle,
+  .nk-card-handle:focus-visible,
+  .nk-card[data-dragging] > .nk-card-head > .nk-card-handle {
+    opacity: 1;
+  }
+}
+
+[data-arranging] .nk-icon-action.nk-card-handle {
+  position: static;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  margin: -6px 0 -6px -8px;
+  border-radius: var(--nk-full);
+  opacity: 1;
+}
+
+[data-arranging] .nk-card-handle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.nk-card-move {
+  margin: -6px 0;
+}
+
+.nk-card-move:last-child {
+  margin-right: -8px;
+}
+
+.nk-card-move:disabled {
+  background: none;
+  color: var(--nk-mono-muted);
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* Dragged, the card floats over the others and a line shows where it lands. */
+.nk-card[data-dragging] {
+  position: relative;
+  z-index: 3;
+  border-color: var(--nk-primary);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
+}
+
+.nk-card[data-dragging] .nk-icon-action.nk-card-handle {
+  cursor: grabbing;
+}
+
+.nk-card[data-drop] {
+  position: relative;
+}
+
+.nk-card[data-drop]::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--nk-primary);
+}
+
+.nk-card[data-drop="before"]::before {
+  top: -13px;
+}
+
+.nk-card[data-drop="after"]::before {
+  bottom: -13px;
+}
+
+.nk-card-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
