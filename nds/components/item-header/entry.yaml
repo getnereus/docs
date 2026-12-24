@@ -56,6 +56,7 @@ usage:
 follows: [action-feedback]
 components: [state-chip, command-button]
 used-by:
+  - controllers/nereus-portal/static/app.js
   - controllers/nereus-portal/static/organizations.js
   - controllers/nereus-portal/static/projects.js
   - controllers/nereus-portal/static/teams.js

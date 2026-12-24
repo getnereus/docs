@@ -8598,6 +8598,13 @@
 <span class="go"> log tail -f /tmp/agent-batch-20261223-175951-test-integration-browser.log</span>
 </code></pre></div>
 <p>A failure is said first: the suite, its phase, the error line and the log. An open suite that passes closes by itself. The phases of a cluster test come from its timings file, and their order from <code>test/core</code> and <code>test/e2e/presentations</code> of the tree under test: the phase that runs is the one after the last that ended.</p>
+<p>Two more tabs (owner, 2026-12-24, #3995), on <code>tab</code> or <code>1</code> <code>2</code> <code>3</code>. AGENTS: what each agent session does, what it waits for and whether one asks for its person, the slots, the test clusters and whose they are, what decides a new slot, and what just ended.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="go"> MERGE QUEUE   AGENTS · 3 agents                       ▶ 1 working · ◷ 1 in line</span>
+
+<span class="go"> NO SESSION ASKS FOR YOU · 3 running, 1 in line</span>
+<span class="go"> now 03:54 · slots 4 of 4 held, set by cores · test clusters 2 of 3 · next run ends ~04:11</span>
+</code></pre></div>
+<p>There, <code>e</code> hides what just ended and <code>g</code> changes what decides a slot for the CPU and memory graphs. LOG: <code>l</code> opens the selected suite's log and follows it, <code>l</code> again closes it. A run nobody can be named for says so, never a guess; a session that ended its turn with a question reads as idle. <code>NEREUS_QUEUE_AGENT_STATUS</code> names another <code>agent-status</code>, for the tests.</p>
 <p>The batch's log says <code>asked 09:31</code>, never started: only <code>heavy-run</code> knows when a target gets its slot. The end is the median of each target's last 10 passing runs; a wait is never predicted, its cause is shown. Every line of the queue's log starts with the local date and time (owner, 2026-12-23), and <code>scripts/merge/queue run --all</code> puts every queued pull request in one batch, on the owner's word only.</p>
 <ul>
 <li>

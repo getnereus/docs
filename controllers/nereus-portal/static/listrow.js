@@ -139,8 +139,10 @@ export function swipeRow(doc, row, actions, run) {
   return box;
 }
 
-// Once no row is pressed or dragged: a read that ends then draws the rows, never under the finger that holds one (#3510). A
-// release that was lost holds it at most this long.
+// Once no row is pressed or dragged: a read that ends then draws the rows, never under the finger that holds one (#3510).
+// A release that was lost holds it at most this long. The tap's click comes after its release, so the rows stay for it too:
+// drawn between the two, the row it was for would be gone and the tap lost (#3586).
+const CLICK_MS = 50;
 export function released(doc, most = 5000) {
   const root = doc.documentElement;
   if (!root.hasAttribute(PRESSING)) {
@@ -149,14 +151,17 @@ export function released(doc, most = 5000) {
   const view = doc.defaultView;
   return new Promise((done) => {
     let timer = 0;
+    let click = 0;
     const seen = new view.MutationObserver(() => {
+      view.clearTimeout(click);
       if (!root.hasAttribute(PRESSING)) {
-        finish();
+        click = view.setTimeout(finish, CLICK_MS);
       }
     });
     const finish = () => {
       seen.disconnect();
       view.clearTimeout(timer);
+      view.clearTimeout(click);
       done();
     };
     timer = view.setTimeout(finish, most);

@@ -423,6 +423,21 @@ button.dr:hover { background: var(--c1); }
 .card.fold .facts-tog { flex: 1; min-width: 0; width: auto; }
 .card.fold .fold-b { padding: 0 6px 12px; }
 .env-main > .notice { margin: 0; }
+/* #3586: the command bar of an Environment (#3800, nds/components/item-header 0.3.0), under its header, not in it. */
+.cbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 4px 16px; border-bottom: 1px solid var(--line); background: var(--page); }
+.ih.barred { position: static; border-bottom: 0; }
+.cbar button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border-radius: 6px; color: var(--text); font: 500 13px/20px var(--font); white-space: nowrap; }
+.cbar button:hover { background: var(--c1); }
+.cbar button svg { width: 18px; height: 18px; fill: currentColor; }
+.cbar button.danger { color: var(--err); }
+.cbar i { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+.cbar .end { margin-left: auto; }
+.split.one .cbar { padding: 0 8px; }
+.split.one .cbar button { min-height: 44px; }
+.split.one .ih-bar { display: none; }
+.split.one:not(:has(.cbar)) .ih-bar { display: block; }
+.stuck { display: grid; justify-items: start; gap: 4px; margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; background: var(--c1); font-size: 13px; line-height: 20px; }
+.stuck p { margin: 0; }
 .w-empty { margin: 8px 0; padding: 20px 8px; color: var(--muted); text-align: center; font-size: 14px; }
 .kv { display: grid; gap: 10px; margin: 4px 0 0; }
 .kv div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
@@ -1282,7 +1297,7 @@ const S = {
   psel: null, sel: null, popen: [], ptabWas: [], ptab: "envs", ssel: null, sq: "", tsel: null, asel: null, open: false, pstack: [], eopen: null,
   pq: "", eq: "", tq: "", aq: "", fold: new Set(), proj: "reefs", recent: ["reefs", "website", "portal"],
   panel: null, // {for: "context" | "field" | "multi", at, q, orgOpen}
-  form: null, snack: "", estat: "live", servesAll: new Set(), cards: new Set(), dial: false,
+  form: null, snack: "", estat: "live", servesAll: new Set(), cards: new Set(), dial: false, stuck: null, stuckShut: false,
   paneOff: store.get(PANE_OFF) === "1", paneDot: false, wideItem: false,
   menu: store.get("nereus.mockup.menu") === "rail" ? "rail" : "pinned",
   headOpen: store.get(HEAD_OPEN) === null ? wide(SIDE) : store.get(HEAD_OPEN) === "1",
@@ -1498,7 +1513,7 @@ const headState = () => (S.headOpen ? " still" : " shut");
 const listHead = (f, ph, chips) => `<div class="lst-head${headState()}"${S.headOpen ? "" : " inert"}><label class="find">${ic("search")}<input type="search" data-f="${f}" value="${esc(S[f])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
 // The item's header: a back arrow on one pane; the tile, the title with its state, a line; the item's own actions, then
 // whole width and close beside a list (the details toggle lives in the tabs row); then its facts.
-function itemHead({ tile, title, after, line, acts, facts, back }) {
+function itemHead({ tile, title, after, line, acts, facts, back, controls }) {
   // #3541, the NDS item-header (#3514, owner 2026-12-19): with back, a phone's close is a link that names the list it
   // returns to ("‹ All Environments"), over the title; beside a list the close says Close. An item opened from
   // elsewhere has the link alone, on any width: it returns there, and a Close beside it would do the same.
@@ -1513,6 +1528,13 @@ function itemHead({ tile, title, after, line, acts, facts, back }) {
     : `<button class="facts-tog" data-act="factsTog" aria-expanded="${S.factsOpen}" aria-controls="ih-facts" title="${S.factsOpen ? "Hide the details" : "Show the details"}">${ic("expand")}<b>Details</b><small>${S.factsOpen ? "" : facts.map(([k]) => k).join(" · ")}</small></button>${S.factsOpen ? list : ""}`;
   const bar = one ? `<div class="ih-bar"><div><button class="ia big" data-act="iclose" aria-label="${back || "Back to the list"}" title="${back || "Back"}">${ic("back")}</button><b>${title}</b>${after || ""}</div></div>` : "";
   // v2 (#3396): the item's own actions are one group; a narrow header (.stack, by its own width) puts it under the text.
+  // #3586 (owner, 2026-12-24): an Environment's controls are the command bar of #3800, under the header: the list's fold,
+  // the item's own with Delete last, Command, Close. On a phone neither the fold nor Close: the link over the title.
+  if (controls) {
+    const fold = two() ? `<button data-act="widen" aria-pressed="${S.wideItem}" aria-label="${S.wideItem ? "Show the list" : "Hide the list"}" title="${S.wideItem ? "Show the list" : "Hide the list"}">${ic(S.wideItem ? "fullscreen_exit" : "fullscreen")}</button><i></i>` : "";
+    const shut = two() && !S.eopen ? `<button class="end" data-act="iclose">${ic("close")}<span>Close</span></button>` : "";
+    return `<header class="ih barred">${link}<div class="ih-top">${tile}<div class="ih-titles"><h2 class="ih-title"><span>${title}</span>${after || ""}</h2><p class="ih-line">${line}</p></div></div>${dl}</header><div class="cbar" role="group" aria-label="Actions of ${title}">${fold}${controls}${shut}</div>`;
+  }
   return bar + `<header class="ih">${link}<div class="ih-top">${lead}${tile}<div class="ih-titles"><h2 class="ih-title"><span>${title}</span>${after || ""}</h2><p class="ih-line">${line}</p></div>${acts ? `<div class="ih-acts" role="group" aria-label="Actions">${acts}</div>` : ""}${std}</div>${dl}</header>`;
 }
 const iconAct = (act, id, icon, label) => `<button class="ia" data-act="${act}" data-id="${id}" aria-label="${label}" title="${label}">${ic(icon)}</button>`;
@@ -1551,7 +1573,8 @@ const statTile = (label, short, value, pct) => `<div class="stat" title="${label
 // #3541: on one pane a card of an Environment's detail folds to one line, its title and the names it holds, and opens
 // on a tap; the screen remembers which are open. Beside a list the cards stay open.
 function foldCard(id, title, names, body, extra) {
-  const open = S.cards.has(id);
+  // #3586 (owner, 2026-12-24): Serves opens by itself while a Project it serves cannot deploy; folded by hand, it stays so.
+  const forced = id === "serves" && S.stuck && !S.stuckShut, open = S.cards.has(id) || forced;
   return `<section class="card fold"><div class="card-h"><button class="facts-tog" data-act="cardFold" data-id="${id}" aria-expanded="${open}" title="${open ? "Hide" : "Show"} ${title}">${ic("expand")}<b>${title}</b><small>${open ? "" : names}</small></button>${open ? extra || "" : ""}</div>${open ? `<div class="fold-b">${body}</div>` : ""}</section>`;
 }
 // plain: the card of a summary, open and with no Edit.
@@ -1566,7 +1589,8 @@ function servesCard(e, plain) {
   const rows = `<div class="dl">${shown.map((x) => `<div class="dr sv" title="${full(x)}" aria-label="${full(x)}${x === S.proj ? ", active" : ""}">${ptile(byName(x), "sm")}${text(x)}${x === S.proj ? '<span class="tag">active</span>' : "<span></span>"}</div>`).join("")}</div>`;
   const more = n > FIRST ? `<button class="text-btn sv-more" data-act="servesAll" data-id="${e.name}">${open ? "Show fewer" : `Show all ${n}`}</button>` : "";
   const title = `${gone(e) ? "Served" : "Serves"} · ${plural(n, "Project")}`, edit = plain || gone(e) ? "" : `<button class="text-btn" data-act="openEdit" data-id="${e.name}">Edit</button>`;
-  const body = rows + more + (gone(e) ? "" : `<p class="d-rule">Only the Projects it names: a sub-project is served only when it is named too.</p>`);
+  const stuck = !plain && !gone(e) && e.owner.includes(S.stuck) ? `<div class="stuck" role="status"><b>1 Project served cannot deploy here yet:</b><p>${full(S.stuck)}: its team has no binding on this Environment</p><button class="text-btn" data-act="bindAgain" data-id="${e.name}">Bind again</button></div>` : "";
+  const body = stuck + rows + more + (gone(e) ? "" : `<p class="d-rule">Only the Projects it names: a sub-project is served only when it is named too.</p>`);
   if (!two() && !plain) return foldCard("serves", title, order.join(", "), body, edit);
   return `<section class="card"><div class="card-h"><h3 class="card-t">${title}</h3>${edit}</div>${body}</section>`;
 }
@@ -1603,12 +1627,11 @@ function envItem(e) {
   if (!e) return nothing("an Environment", "cloud");
   if (topItem()) return envSummary(e);
   const r = runOf(e), was = gone(e), exp = e.expires === "Never" ? "Never" : "in " + e.expires, one = !two();
-  const cmd = termIcon([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name);
-  // The header's actions in the NDS order (#3514): the outlined button, the command, the menu, then the close.
-  const acts = was ? cmd + kebab(`head:${e.name}`, [["envDelete", "Delete"]], e.name)
-    : `<button class="btn o" data-act="openEdit" data-id="${e.name}">Edit</button>` + cmd + kebab(`head:${e.name}`, [["openEdit", "Edit"], ["envDelete", "Delete"]], e.name);
+  const cmd = termWord([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name);
+  const del = `<button class="danger" data-act="envDelete" data-id="${e.name}">${ic("delete")}<span>Delete</span></button>`;
+  const controls = (was ? "" : `<button data-act="openEdit" data-id="${e.name}">${ic("edit")}<span>Edit</span></button>`) + del + "<i></i>" + cmd;
   const head = itemHead({
-    tile: itile("cloud", "lg"), title: e.name, after: state(e), line: ownerWords(e), acts, back: S.eopen ? S.eopen.words : "All Environments",
+    tile: itile("cloud", "lg"), title: e.name, after: state(e), line: ownerWords(e), controls, back: S.eopen ? S.eopen.words : "All Environments",
     facts: was ? [["Ended", `${e.ago} ago`], ["Nereid", e.mandate], ["Kubernetes", r.k8s], ["Served", plural(e.owner.length, "Project")]]
       : [["Expires", exp], ["Nereid", e.mandate], ["Kubernetes", r.k8s], ["Supported until", r.until], ["Serves", plural(e.owner.length, "Project")]]
   });
@@ -1632,7 +1655,7 @@ function envSummary(e) {
   const when = gone(e) ? `Ended ${e.ago} ago` : e.expires === "Never" ? "Never expires" : "Expires in " + e.expires;
   const head = itemHead({
     tile: itile("cloud", "lg"), title: e.name, after: state(e), line: `${when} · ${e.mandate}`, back: "All Environments",
-    acts: `<button class="filled" data-act="openEnv" data-id="${e.name}" title="The whole of ${e.name}, on the Environments screen">Open in Environments</button>` + termIcon([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name)
+    controls: `<button data-act="openEnv" data-id="${e.name}" title="The whole of ${e.name}, on the Environments screen">${ic("right")}<span>Open in Environments</span></button><i></i>` + termWord([`# What the portal shows here`, `$ nereus environment get ${e.name}`], e.name)
   });
   return head + (!two() || S.wideItem ? liveLine(!gone(e)) : "") + `<div class="ib">${servesCard(e, true)}<p class="d-rule">${gone(e) ? "What it ran is" : "Its health and its workloads are"} on the Environments screen.</p></div>`;
 }
@@ -2406,6 +2429,8 @@ function term(lines, yaml, name) {
   const show = yaml ? `<button class="cli-toggle" data-act="cliModal" data-id="${id}" data-mode="yaml" aria-haspopup="dialog" title="Show YAML">${YAML_GLYPH}<span>Show YAML</span></button>` : "";
   return `<div class="cli-cmd">${show}<button class="cli-toggle" data-act="cliModal" data-id="${id}" aria-haspopup="dialog" title="Show CLI command">${CLI_GLYPH}<span>Show CLI command</span></button></div>`;
 }
+// The same button in the command bar (#3800): its icon and its word.
+const termWord = (lines, name) => termIcon(lines, name).replace('class="ia" ', "").replace("</button>", "<span>Command</span></button>");
 function termIcon(lines, name) {
   const id = `cli-${++cliSeq}`;
   CLI_OUT[id] = cliLines(lines);
@@ -2886,7 +2911,8 @@ function doAct(e) {
     case "applyFile": snack("Apply a file: not in this mockup"); break;
     case "teamDelete": rowMenu = null; snack("Delete a team: not in this mockup"); break;
     case "refresh": refresh(); return;
-    case "cardFold": if (S.cards.has(id)) S.cards.delete(id); else S.cards.add(id); break;
+    case "cardFold": if (id === "serves" && S.stuck && !S.stuckShut) { S.stuckShut = true; S.cards.delete(id); } else if (S.cards.has(id)) S.cards.delete(id); else S.cards.add(id); break;
+    case "bindAgain": snack(`Bound: ${S.stuck}'s team may deploy into ${id}`); S.stuck = null; break;
     case "openEnv": {
       const e0 = ENVS.find((x) => x.name === id), from = topItem();
       const back = { words: `Environments of ${from.n}`, state: { screen: S.screen, popen: [...S.popen], ptabWas: [...S.ptabWas], ptab: S.ptab, proj: S.proj, sel: S.sel, estat: S.estat, eq: S.eq, open: S.open } };
@@ -3173,6 +3199,8 @@ if (params.get("scrolled") === "1") { const d = document.getElementById("detail"
 // #3541: ?estat=<chip>: the list's state chip; ?live=updating|failed: the refresh line in that state; ?pull=1: the
 // pull-to-refresh mark as it is when the pull is long enough, on a phone only; ?cards=work,serves: a phone's folded cards, open.
 if (params.has("cards")) { for (const c of params.get("cards").split(",")) if (["work", "serves"].includes(c)) S.cards.add(c); render(); }
+// #3586: ?stuck=<Project>: a served Project whose team cannot deploy into the Environment shown.
+if (byName(params.get("stuck") || "")) { S.stuck = params.get("stuck"); render(); }
 if (STATUS_CHIPS.some(([k]) => k === params.get("estat"))) { S.estat = params.get("estat"); render(); }
 if (["updating", "failed"].includes(params.get("live"))) { LIVE.state = params.get("live"); render(); }
 if (params.get("pull") === "1") { const sc = document.querySelector(".split.one [data-scroll]"); if (sc) ptrDraw(sc.getBoundingClientRect().top, PULL); }

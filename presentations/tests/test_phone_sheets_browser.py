@@ -117,8 +117,7 @@ def environment_events(still_page):
   page = environments(still_page)
   page.evaluate("() => { window.location.hash = '#/environments/checkout-dev'; }")
   page.locator("#env-name").filter(has_text="checkout-dev").wait_for()
-  page.locator("#env-more").click()
-  page.locator(".nk-menu .nk-menu-item", has_text="Events").click()
+  edits.split.act(page, "events")
   sheet = page.locator(".nk-sheet")
   still_page[1](sheet.locator(".env-events li")).not_to_have_text("Loading…")
   return page, sheet
@@ -138,8 +137,7 @@ def environment_delete(still_page, size=PHONE):
   page = still_page[0](stand, size, "light", org.NOW, "#/environments/checkout-dev")
   page.locator("#env-name").filter(has_text="checkout-dev").wait_for()
   still_page[1](page.locator("#wl-title")).to_have_text("Workloads · 1")
-  page.locator("#env-more").click()
-  page.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
+  edits.split.act(page, "delete")
   dialog = page.locator(".nk-dialog")
   still_page[1](dialog.locator('input[data-act="name"]')).to_be_focused()
   return page, dialog

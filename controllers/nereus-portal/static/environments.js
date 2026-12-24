@@ -11,11 +11,13 @@ import { marked, rate, percent as ratioText, p95 } from "./status.js";
 import { menus as placeMenus } from "./wall-settings.js";
 import { compare, grouped } from "./listview.js";
 import { envStateOf } from "./state.js";
+import { shellWord } from "./teams.js";
 
 export { marked };
 export * as director from "./director.js";
 export * as wallSettings from "./wall-settings.js";
 export * as listview from "./listview.js";
+export * as listrow from "./listrow.js";
 export { kindOf as eventKind } from "./director.js";
 
 const NAME = "[a-z][a-z0-9-]{0,40}";
@@ -197,7 +199,7 @@ export function environmentRows(environments, workloads, now = Date.now(), healt
       reason: own || (shown && shown.state === "pressure" && shown.reason) || "", expires: remaining(status.expiresAt, now),
       // The Projects it serves, by id (ADR 0041), and the minutes before it expires, null when it never does (#3297).
       serves: servedRefs(item).map(refId), left: minutesLeft(status.expiresAt, now),
-      mono: monoParts(found), health: [healthLine(found), (kube || {}).tag].filter(Boolean).join("  ") || null,
+      health: [healthLine(found), (kube || {}).tag].filter(Boolean).join("  ") || null,
       // The same numbers, structured, for the wall (#2815) and the version for the Kubernetes tile (#2814): null for missing.
       nodes: shown && count(found.nodes && found.nodes.ready) !== null && count(found.nodes.total) !== null ? { ready: found.nodes.ready, total: found.nodes.total } : null,
       cpu: shown ? shown.cpu.percent : null, mem: shown ? shown.memory.percent : null,
@@ -386,7 +388,7 @@ export function wallHash() {
 }
 
 export function envHash(name) {
-  return name ? `#/environments/${name}` : "#/environments";
+  return name ? `#/environments/${encodeURIComponent(name)}` : "#/environments";
 }
 
 const checkedRange = (range) => (RANGES.includes(range) ? range : DEFAULT_RANGE);
@@ -554,22 +556,28 @@ export function overview(rows) {
   return { ...found, attention: chips.attention, ready: chips.ready, level: chips.attention && found.level === "ready" ? "waiting" : found.level };
 }
 
-// A row's subtitle: owner, Workloads and what needs attention, as one line; `words` says each in the view's language.
-export function subtitle(row, words) {
-  return [row.owner, words.workloads(row.workloads), row.attention && !row.expired ? words.attention(row.attention) : ""].filter(Boolean).join(" · ");
+// A row of the list says in its second line only what it serves and when it expires (#3586); the rest is its detail's. What
+// it serves: the NAME of the first Project the person's tree holds and how many more; with none it holds, how many, never
+// an id; else the Organization that owns it.
+export function servesLine(row, projects, words) {
+  const served = row.serves || [];
+  if (!served.length) {
+    return row.owner;
+  }
+  const tree = projectTree(projects);
+  const known = served.find((id) => tree.has(id));
+  return known ? `project/${tree.get(known).name}${served.length > 1 ? ` +${served.length - 1}` : ""}` : words.projects(served.length);
 }
 
-// A row's mono line, its parts: the health's nodes, CPU and memory (a live Environment only), then the time to expiry or
-// since it expired as the last part; null with no part.
-export function monoLine(row, words) {
-  const time = row.expired ? (row.ago && row.ago !== "0m" ? words.expired(row.ago) : words.expiredNow) : row.expires && words.expires(row.expires);
-  const parts = [...(row.expired ? [] : row.mono || []), time].filter(Boolean);
-  return parts.length ? parts : null;
+// words: projects(n), never, expires(t), ended(t) and endedNow, in the person's language.
+export function rowMeta(row, projects, words) {
+  const past = () => (row.ago && row.ago !== "0m" ? words.ended(row.ago) : words.endedNow);
+  return [servesLine(row, projects, words), row.expired ? past() : row.expires ? words.expires(row.expires) : words.never].filter(Boolean).join(" · ");
 }
 
-// A row of the Split's list (#2945) says itself in one line: the subtitle, then the mono line's parts.
-export function rowMeta(row, words) {
-  return [subtitle(row, words), ...(monoLine(row, words) || [])].join(" · ");
+// A row's own actions, behind its swipe (the NDS list row): Edit and Delete; an expired one is no longer edited.
+export function rowActions(row, words) {
+  return [...(row.expired ? [] : [{ id: "edit", label: words.edit, icon: "edit" }]), { id: "delete", label: words.delete, icon: "delete", danger: true }];
 }
 
 // The Environments' skeleton (#2946): what the Split draws before its first answer, so every box is there at its final
@@ -717,6 +725,35 @@ export function deployersView(deployers, projects) {
   return { tags, stuck };
 }
 
+// The Serves card's fold on one pane (#3586; owner, 2026-12-24): it opens by itself on a notice of who cannot deploy
+// (deployersView's stuck), and a fold by hand holds until that notice changes: other Projects or other reasons, never
+// their order or a NAME read later. Solved, the card stays as it was. before: what this returned last for the same
+// Environment, { key, open }, open changed by servesFolded.
+export function servesFold(before, stuck) {
+  const was = before || { key: "", open: false };
+  const key = stuck.length ? JSON.stringify(stuck.map((each) => [each.id, each.reason]).sort()) : "";
+  return key && key !== was.key ? { key, open: true } : { ...was, key };
+}
+
+// The Serves card folded by hand on the Environment name: the fold holds for every one. kept: servesFold's answers by
+// Environment. Its own notice is folded; another one's card a notice opened is forgotten, so it opens again only while that
+// notice is there, and a notice folded before stays folded. Returns the new map.
+export function servesFolded(kept, name) {
+  const others = [...kept].filter(([each, was]) => each !== name && !was.open);
+  return new Map([...others, [name, { key: "", ...kept.get(name), open: false }]]);
+}
+
+// The opened Project or Organization whose tab an Environment was opened from (#3586), from the hash Back returns to
+// (back.js's from): { kind: "project" | "organization", id }, or null for any other place.
+export function openedFrom(hash) {
+  const match = /^#\/(project|organization)s\/open\/([^/]+)(?:\/|$)/.exec(hash || "");
+  try {
+    return match ? { kind: match[1], id: decodeURIComponent(match[2]) } : null;
+  } catch {
+    return null;
+  }
+}
+
 // The Projects that stop deploying to an Environment an edit changes (#3296, the mockup's Edit warning): those it served
 // and the ids ticked now leave out, by their path ("core/api"; an id the person's tree does not hold, by its id).
 export function servesStopped(item, ids, projects) {
@@ -819,11 +856,12 @@ export const ENV_ACTIONS = [
   { id: "apply", label: "Apply a file", icon: "upload" },
 ];
 
-// The item's ⋮, and each row's: the changes, then Delete in a group of its own.
-export function itemGroups() {
+// The item's actions, for its bar: the changes, then Delete in a group of its own. An expired one (#3586) has nothing left
+// to change: its events and Delete. The screen gives each its word.
+export function itemGroups({ expired = false } = {}) {
   return [
-    [{ id: "edit", label: "Edit", icon: "edit" }, { id: "extend", label: "Extend expiry", icon: "timer" }, { id: "events", label: "Events", icon: "history" }],
-    [{ id: "delete", label: "Delete", icon: "delete", danger: true }],
+    [...(expired ? [] : [{ id: "edit", icon: "edit" }, { id: "extend", icon: "timer" }]), { id: "events", icon: "history" }],
+    [{ id: "delete", icon: "delete", danger: true }],
   ];
 }
 
@@ -909,6 +947,11 @@ export function objectYaml(name, spec) {
     "apiVersion: environment.getnereus.dev/v1alpha1", "kind: Environment", "metadata:", `  name: ${scalar(name)}`, "spec:",
     ...yamlLines(spec || {}, "  ", SPEC_ORDER), "",
   ].join("\n");
+}
+
+// The command that reads one Environment, its name as a shell reads it back.
+export function getCommand(name) {
+  return `nereus environment get ${shellWord(name)}`;
 }
 
 // The kubeconfig has no route in the API (it is read from its Secret with the person's own credentials): the button

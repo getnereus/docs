@@ -112,7 +112,7 @@ def test_the_card_groups_by_top_level_project_and_shows_the_first_five(portal_pa
   expect(page.locator("#env-serves-fold")).to_have_text("Show all 6")
   expect(page.locator("#env-serves-rule")).to_have_text("Only the Projects it names: a sub-project is served only when it is named too.")
   # The facts say it too (#3297).
-  expect(page.locator("#env-facts dd").nth(6)).to_have_text("6 Projects")
+  expect(page.locator("#env-facts dd").nth(4)).to_have_text("6 Projects")
 
 
 def test_show_all_opens_them_in_place_and_show_fewer_folds_them(portal_page):
@@ -148,6 +148,7 @@ def test_a_long_parents_path_is_cut_in_its_middle(portal_page):
            for each in api[ENV][1]["items"]]
   page = navigation.environments(navigation.home(open_page([], width=390, height=844, api={**api, ENV: (200, {"items": items}), PROJECTS: (200, {"items": deep})})))
   split.row(page, "shop-dev").click()
+  page.locator("#env-serves-card-fold").click()
   line = page.locator("#env-serves-rows .nk-row-line")
   expect(line).to_have_text("platform › … › collectors-and-agents")
   expect(page.locator("#env-serves-rows .nk-row")).to_have_attribute("title", "platform › engineering-and-operations › observability-pipelines › collectors-and-agents › edge")
@@ -173,6 +174,9 @@ def test_the_card_stays_inside_the_window_at_every_width(portal_page, width, sch
   open_page, expect = portal_page
   height = 900 if width >= 1024 else 844
   page = opened(open_page, width=width, height=height, scheme=scheme)
+  # One line on one pane until a tap (#3586).
+  if page.locator("#env-split").get_attribute("data-panes") == "one":
+    page.locator("#env-serves-card-fold").click()
   expect(page.locator("#env-serves .env-serves-group")).to_have_count(3)
   page.locator("#env-serves-fold").click()
   expect(page.locator("#env-serves-rows .nk-row-title")).to_have_count(6)

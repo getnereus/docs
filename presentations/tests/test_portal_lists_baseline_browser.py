@@ -5,6 +5,7 @@ hidden. #2874 moves both screens onto the kit's pieces: the Nereids images were 
 the Environments images were written from the new screen, and again from the kit's Split frame (#2945). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md,
 Screenshot baselines). Skips when there is no browser."""
 import pathlib
+import re
 
 import pytest
 
@@ -123,8 +124,8 @@ def environments_api():
                {"project": "prj-web", "name": "web", "state": "removed"}]
   items = [
     served,
-    navigation.environment("pr-2291", "Progressing", expiresAt=EXPIRES, message="the vcluster starts"),
-    navigation.environment("staging"),
+    navigation.environment("pr-2291", "Progressing", owner=("Project", "prj-shop"), expiresAt=EXPIRES, message="the vcluster starts"),
+    navigation.environment("staging", owner=("Project", "prj-shop")),
     navigation.environment("billing-dev", owner=("Organization", "acme")),
   ]
   return navigation.desktop_api({**navigation.ENVIRONMENTS, "/v1/environment/environments": (200, {"items": items}),
@@ -138,12 +139,12 @@ def test_the_environments_list_matches_its_baseline(lists_page, size, scheme):
   opened, expect = lists_page
   page = navigation.environments(navigation.home(opened(size, scheme, api=environments_api())))
   expect(page.locator("#env-attention-title")).to_have_text("Attention · 2")
-  # The health and the version come after the rows: wait for the numbers on the first row of each group.
-  expect(page.locator("#env-attention .nk-pane-row-wrap", has_text="shop-dev").locator(".nk-pane-row-meta")).to_contain_text("mem 41%")
-  expect(page.locator("#env-good .nk-pane-row-wrap", has_text="staging").locator(".nk-pane-row-meta")).to_contain_text("mem 90%")
+  # The second line says what each serves and when it expires (#3586); the NAME comes with the Projects, read last.
+  expect(page.locator("#env-attention .nk-swipe", has_text="shop-dev").locator(".nk-pane-row-meta")).to_have_text("project/shop +2 · never expires")
   if size[0] >= 1280:
     # The Split (#2945): the first row's Environment opens beside the list, with its Kubernetes version among its facts.
-    expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
+    expect(page.locator("#env-facts dd").nth(2)).to_have_text("1.36.2")
+    expect(page.locator("#env-health-memory .nk-tile-value")).to_have_text("41%")
     expect(page.locator("#wl-title")).to_be_visible()
     expect(page.locator("#env-serves .env-deploy")).to_have_text(["Can't deploy", "Deploys", "Removed"])
   baseline.matches(page, name_of("environments-list", size, scheme))
@@ -156,6 +157,10 @@ def test_a_phone_s_environment_passes_neither_the_window_nor_its_cards(lists_pag
   page.locator("#env-attention a.nk-pane-row", has_text="shop-dev").click()
   expect(page.locator("#wl-table tbody tr")).to_have_count(4)
   expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
+  baseline.assert_no_overflow(page)
+  # Its table is there once the card's one line is opened (#3586).
+  page.locator("#wl-fold").click()
+  expect(page.locator("#wl-table")).to_be_visible()
   baseline.assert_no_overflow(page)
 
 
@@ -207,7 +212,9 @@ def test_the_new_environment_dialog_matches_its_baselines(lists_page, size, sche
 def test_environments_with_nothing_chosen_match_their_baselines(lists_page, scheme):
   opened, expect = lists_page
   page = navigation.environments(navigation.home(opened((1440, 900), scheme, api=environments_api())))
-  expect(page.locator("#env-attention .nk-pane-row-wrap", has_text="shop-dev").locator(".nk-pane-row-meta")).to_contain_text("mem 41%")
+  # The Projects and the signals (the newer Kubernetes of the tiles) are in.
+  expect(page.locator("#env-attention .nk-swipe", has_text="shop-dev").locator(".nk-pane-row-meta")).to_have_text("project/shop +2 · never expires")
+  expect(page.locator("#env-health-memory .nk-tile-value")).to_have_text("41%")
   page.locator("#env-close").click()
   expect(page.locator("#env-nothing h2")).to_be_visible()
   expect(page.locator("#env-nothing h2")).to_have_text("Pick an environment")

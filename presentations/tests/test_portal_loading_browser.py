@@ -123,11 +123,11 @@ def test_the_frame_s_boxes_are_at_the_same_place_and_size_before_and_after_the_d
   # The status bar says the mode at once (#2948), with no time of a read yet.
   expect(page.locator("#shell-live-text")).to_have_text("Live")
   expect(page.locator("#shell-updated")).to_be_hidden()
-  # Every piece is drawn: four rows in two groups, the item's header with its seven facts (Expires and Serves since
-  # #3297), the health's four tiles, the Workloads' table, the details and what it serves (#3291).
+  # Every piece is drawn: four rows in two groups, the item's header with its five facts (#3586), the
+  # health's four tiles, the Workloads' table and what it serves (#3291).
   expect(page.locator("#env-rows .nk-pane-row")).to_have_count(4)
   expect(page.locator("#env-head")).to_be_visible()
-  expect(page.locator("#env-facts dd")).to_have_count(7)
+  expect(page.locator("#env-facts dd")).to_have_count(5)
   expect(page.locator("#env-health-tiles .nk-tile")).to_have_count(4)
   expect(page.locator("#wl-body tr")).to_have_count(3)
   # The words are not shown, a shimmer runs where they will be, and a meter is empty.
@@ -138,7 +138,7 @@ def test_the_frame_s_boxes_are_at_the_same_place_and_size_before_and_after_the_d
   assert page.locator("#env-health-cpu .nk-meter-fill").evaluate("e => e.getBoundingClientRect().width") == 0
   assert running(page) > 0
   before = boxes(page)
-  assert len(before) == 12
+  assert len(before) == 11
   # The list arrives: the frame is no longer loading, its rows are the real ones and can be chosen; the item still waits
   # for its signals, alone.
   held.release("list")
@@ -157,7 +157,7 @@ def test_the_frame_s_boxes_are_at_the_same_place_and_size_before_and_after_the_d
   held.release("signals")
   expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
   expect(page.locator("#env-health-cpu .nk-tile-value")).to_have_text("42%")
-  expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.35.5")
+  expect(page.locator("#env-facts dd").nth(2)).to_have_text("1.35.5")
   still(page)
   assert name.evaluate("e => getComputedStyle(e).color") != "rgba(0, 0, 0, 0)"
   assert name.evaluate("e => getComputedStyle(e).animationName") == "none"
@@ -184,7 +184,7 @@ def test_a_phone_draws_the_list_s_rows_at_once_and_the_item_waits_for_its_signal
   # The pane settles first (a short fade and a 6 px rise): the shimmer goes on, so the test waits by the clock.
   page.wait_for_timeout(400)
   waits = boxes(page)
-  assert len(waits) == 5
+  assert len(waits) == 4
   held.release("signals")
   expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
   expect(page.locator("#env-health-cpu .nk-tile-value")).to_have_text("42%")

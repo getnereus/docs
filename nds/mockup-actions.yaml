@@ -21,6 +21,7 @@ actions:
   fab:New team: {issue: 3417, uses: [nk-fab, actions.js sheet, context.js chooseOne]}
   fab:New user: {issue: 3419}
   action:applyFile: {issue: 3200}
+  action:bindAgain: {issue: 3444}
   action:bindDelete: {issue: 3418}
   action:copyLink: {issue: 3383}
   action:envDelete: {issue: 3154}

@@ -2360,6 +2360,63 @@ body:has(#app-bar:not([hidden])) .card:has(> #environments:not([hidden])) {
   flex: 1;
 }
 
+/* An Environment's detail on one pane (#3586, the mockup project-picker-v2.html): the health's four numbers on one line,
+   and Workloads and Serves one line each, the title and the names, until a tap opens them. */
+#env-split[data-panes="one"] #env-health-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#env-split[data-panes="one"] #env-health-tiles .nk-tile {
+  padding: 8px 8px 6px;
+}
+
+#env-split[data-panes="one"] #env-health-tiles .nk-tile-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#env-split[data-panes="one"] #env-health-tiles .nk-tile-value {
+  font-size: 17px;
+  line-height: 24px;
+}
+
+#env-split[data-panes="one"] #env-health-tiles .nk-tile-value[data-missing] {
+  font-size: 13px;
+}
+
+#env-split[data-panes="one"] :is(#wl-rows, #env-serves) {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#env-split[data-panes="one"] :is(#wl-rows, #env-serves) .nk-card-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+#env-split[data-panes="one"] :is(#wl-card, #env-serves-card) {
+  padding-bottom: 12px;
+}
+
+:is(#wl-fold, #env-serves-card-fold) > span {
+  flex: none;
+  color: var(--nk-mono-text);
+  font: 600 15px/20px system-ui, sans-serif;
+}
+
+/* What an expired Environment ran: its Workloads and their versions, with no state, requests or last hour of now. */
+#wl-table[data-past] :is(th, td):nth-child(n + 3) {
+  display: none;
+}
+
+/* Opened from another screen's tab, the way back is the link over the title at any width. */
+#env-back[data-from] {
+  display: inline-flex;
+}
+
 /* The Serves card (ADR 0041, #3291): the kit's rows, tighter in the side column, each with its Project's two-letter tile. */
 #env-serves .env-serves-rule {
   margin: 0;
@@ -5796,6 +5853,25 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   fill: currentColor;
 }
 
+/* On one pane an Environment's row is 48 px (#3586, the mockup's .envr); the compact density keeps its own. */
+#env-split[data-panes="one"]:not([data-density="compact"]) #env-rows .nk-pane-row:not([data-wide]) {
+  gap: 0 10px;
+  min-height: 48px;
+  padding: 3px 8px;
+}
+
+#env-split[data-panes="one"]:not([data-density="compact"]) #env-rows .nk-pane-row:not([data-wide]) .nk-pane-row-tile {
+  width: 32px;
+  height: 32px;
+}
+
+/* Beside its actions a row still changes colour smoothly (#2946): where it slides, the list row's own transition stays. */
+@media (min-width: 600px) and (prefers-reduced-motion: no-preference) {
+  #env-rows .nk-swipe > .nk-pane-row {
+    transition: background-color .15s ease, color .3s ease;
+  }
+}
+
 #env-rows .env-cols,
 #env-rows .nk-pane-row[data-wide] {
   grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.3fr) 96px 120px;
@@ -5806,7 +5882,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   display: grid;
   align-items: center;
   min-height: 40px;
-  padding: 0 48px 0 8px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--nk-mono-line);
   color: var(--nk-mono-muted);
   font: 600 12px/16px system-ui, sans-serif;
@@ -5860,6 +5936,11 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
 
 #env-rows .nk-pane-row[data-wide] .nk-pane-row-tile {
   grid-row: auto;
+}
+
+/* The chip keeps its own size in its column, as the mockup draws it. */
+#env-rows .nk-pane-row[data-wide] .nk-state-chip {
+  justify-self: start;
 }
 
 #env-rows .nk-pane-row[data-wide] .env-cell {

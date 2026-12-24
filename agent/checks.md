@@ -75,6 +75,17 @@ Run the tests of what the change touches, then the reviews, then label the pull 
 
   A failure is said first: the suite, its phase, the error line and the log. An open suite that passes closes by itself. The phases of a cluster test come from its timings file, and their order from `test/core` and `test/e2e/presentations` of the tree under test: the phase that runs is the one after the last that ended.
 
+  Two more tabs (owner, 2026-12-24, #3995), on `tab` or `1` `2` `3`. AGENTS: what each agent session does, what it waits for and whether one asks for its person, the slots, the test clusters and whose they are, what decides a new slot, and what just ended.
+
+  ```console
+   MERGE QUEUE   AGENTS · 3 agents                       ▶ 1 working · ◷ 1 in line
+
+   NO SESSION ASKS FOR YOU · 3 running, 1 in line
+   now 03:54 · slots 4 of 4 held, set by cores · test clusters 2 of 3 · next run ends ~04:11
+  ```
+
+  There, `e` hides what just ended and `g` changes what decides a slot for the CPU and memory graphs. LOG: `l` opens the selected suite's log and follows it, `l` again closes it. A run nobody can be named for says so, never a guess; a session that ended its turn with a question reads as idle. `NEREUS_QUEUE_AGENT_STATUS` names another `agent-status`, for the tests.
+
   The batch's log says `asked 09:31`, never started: only `heavy-run` knows when a target gets its slot. The end is the median of each target's last 10 passing runs; a wait is never predicted, its cause is shown. Every line of the queue's log starts with the local date and time (owner, 2026-12-23), and `scripts/merge/queue run --all` puts every queued pull request in one batch, on the owner's word only.
 
 - **Every suite on `main`:** `scripts/merge/suites` (#3946) runs them at once on `origin/main`, each in a worktree of its own and through `heavy-run`, on the same panel; it merges nothing. No suite waits for another, so up to 3 k3d clusters run at once, as `heavy-run` finds room (owner, 2026-12-23); a batch keeps its order. `scripts/merge/suites test-contract` runs one, `--dry-run` only says what would run. Ctrl-C stops the suites and waits for their clean-up.

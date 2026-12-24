@@ -46,6 +46,18 @@ def chosen(page):
   return page.locator('#env-rows a.nk-pane-row[aria-current="true"]')
 
 
+def act(page, name):
+  """Presses an action of the opened Environment by its id: its button in the command bar (#3800, #3586), or More's entry
+  when it did not fit there (a phone)."""
+  button = page.locator(f'#env-one .nk-item-own [data-act="{name}"]')
+  button.wait_for(state="attached")
+  if button.is_visible():
+    button.click()
+  else:
+    page.locator("#env-one .nk-item-more").click()
+    page.locator(f'.nk-menu .nk-menu-item[data-id="{name}"]').click()
+
+
 def width_of(locator):
   return locator.bounding_box()["width"]
 
@@ -113,15 +125,15 @@ def test_the_item_takes_the_whole_width_and_the_button_or_escape_brings_the_list
   row(page, "staging").click()
   expect(page.locator("#env-name")).to_have_text("staging")
   expect(widen).to_be_visible()
-  expect(widen).to_have_attribute("aria-pressed", "false")
-  expect(widen).to_have_attribute("aria-label", "Use the whole width")
-  # The button sits beside the close button, in the item's header.
+  # The command bar's fold (#3800): it says whether the list shows, first in the bar where Close is last.
+  expect(widen).to_have_attribute("aria-expanded", "true")
+  expect(widen).to_have_attribute("aria-label", "Hide the list")
   assert page.locator("#env-close").bounding_box()["x"] > widen.bounding_box()["x"]
   # The button folds the list away: the item takes its place too, still chosen, the path still saying where it is.
   widen.click()
   expect(page.locator("#env-list")).to_be_hidden()
-  expect(widen).to_have_attribute("aria-pressed", "true")
-  expect(widen).to_have_attribute("aria-label", "Show the list again")
+  expect(widen).to_have_attribute("aria-expanded", "false")
+  expect(widen).to_have_attribute("aria-label", "Show the list")
   assert round(width_of(page.locator("#env-one"))) == round(width_of(frame))
   expect(page.locator("#app-title")).to_have_text("staging")
   expect(page.locator("#app-subtitle")).to_have_text("Environments")
@@ -129,7 +141,7 @@ def test_the_item_takes_the_whole_width_and_the_button_or_escape_brings_the_list
   # The same button brings the list back, the item still chosen.
   widen.click()
   expect(page.locator("#env-list")).to_be_visible()
-  expect(widen).to_have_attribute("aria-pressed", "false")
+  expect(widen).to_have_attribute("aria-expanded", "true")
   expect(page.locator("#env-name")).to_have_text("staging")
   expect(chosen(page).locator(".nk-pane-row-name")).to_have_text("staging")
   # So does Escape.
@@ -151,7 +163,7 @@ def test_the_item_takes_the_whole_width_and_the_button_or_escape_brings_the_list
   row(page, "shop-dev").click()
   expect(page.locator("#env-name")).to_have_text("shop-dev")
   expect(page.locator("#env-list")).to_be_visible()
-  expect(widen).to_have_attribute("aria-pressed", "false")
+  expect(widen).to_have_attribute("aria-expanded", "true")
 
 
 def test_a_phone_shows_one_pane_a_tap_opens_the_item_and_the_back_arrow_returns(portal_page):
@@ -181,10 +193,10 @@ def test_a_phone_shows_one_pane_a_tap_opens_the_item_and_the_back_arrow_returns(
   expect(page.locator("#env-one")).to_be_hidden()
   expect(page.locator("#app-back")).to_be_hidden()
   assert navigation.at_hash(page) == LIST
-  # So does the item's close button.
+  # So does the link over the item's title, a phone's close (#3514).
   row(page, "staging").click()
   expect(page.locator("#env-name")).to_have_text("staging")
-  page.locator("#env-close").click()
+  page.locator("#env-back").click()
   expect(page.locator("#env-list")).to_be_visible()
   expect(page.locator("#env-one")).to_be_hidden()
   assert navigation.at_hash(page) == LIST
@@ -225,17 +237,17 @@ def test_crossing_840_px_keeps_the_route_s_item_and_drops_the_first_pick(portal_
   expect(page.locator("#env-widen")).to_be_hidden()
 
 
-def test_the_item_shows_its_facts_its_notice_the_health_tiles_the_workloads_table_and_its_details(portal_page):
+def test_the_item_shows_its_facts_its_notice_the_health_tiles_and_the_workloads_table(portal_page):
   opened, expect = portal_page
   page = split(opened, 1440)
-  expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
+  expect(page.locator("#env-facts dd").nth(2)).to_have_text("1.36.2")
   # The header: the tile, the name with its state, the owner, then the facts and the upgrade's notice.
   expect(page.locator("#env-head")).to_have_class(re.compile(r"\bnk-item-head\b"))
   expect(page.locator("#env-chip")).to_have_text("Failing")
   expect(page.locator("#env-chip")).to_have_attribute("data-tone", "error")
   expect(page.locator("#env-owner")).to_have_text("project/shop")
-  expect(page.locator("#env-facts dt")).to_have_text(["Nereid", "Kubernetes", "Nodes ready", "Workloads", "Supported until", "Expires", "Serves"])
-  expect(page.locator("#env-facts dd")).to_have_text(["vcluster", "1.36.2", "2/3", "4", "—", "Never", "1 Project"])
+  expect(page.locator("#env-facts dt")).to_have_text(["Expires", "Nereid", "Kubernetes", "Supported until", "Serves"])
+  expect(page.locator("#env-facts dd")).to_have_text(["Never", "vcluster", "1.36.2", "—", "1 Project"])
   expect(page.locator("#env-upgrade")).to_have_class(re.compile(r"\bnk-notice\b"))
   expect(page.locator("#env-upgrade")).to_contain_text("Kubernetes 1.37.1 available")
   # The body: the health's card with four tiles, two of them with a meter.
@@ -254,9 +266,9 @@ def test_the_item_shows_its_facts_its_notice_the_health_tiles_the_workloads_tabl
   expect(first.locator("td").nth(1)).to_have_text("1.4.2")
   expect(first.locator("td").nth(2)).to_contain_text("Failed")
   expect(first.locator("td").nth(2)).to_contain_text("CrashLoopBackOff: 1 of 2 pods ready")
-  # The details, in the side column's card.
-  expect(page.locator("#env-details dt")).to_have_text(["Owner", "Nereid", "Version", "Newest", "Supported until", "Expires"])
-  expect(page.locator("#env-details dd")).to_have_text(["project/shop", "vcluster", "1.36.2", "1.37.1", "—", "—"])
+  # No Details card repeats the header's facts (#3586); the side column is what it serves.
+  expect(page.locator("#env-details")).to_have_count(0)
+  expect(page.locator("#env-body .nk-side .nk-card")).to_have_count(1)
   # An Environment with nothing delivered says so in the table's place.
   row(page, "billing-dev").click()
   expect(page.locator("#wl-title")).to_have_text("Workloads · 0")
@@ -265,10 +277,10 @@ def test_the_item_shows_its_facts_its_notice_the_health_tiles_the_workloads_tabl
 
 
 @pytest.mark.parametrize("width, beside", [(1440, False), (1920, True)])
-def test_the_details_sit_in_a_side_column_on_a_very_wide_frame_and_under_the_body_on_a_narrower_one(portal_page, width, beside):
+def test_what_it_serves_sits_in_a_side_column_on_a_very_wide_frame_and_under_the_body_on_a_narrower_one(portal_page, width, beside):
   opened, expect = portal_page
   page = split(opened, width, height=1080)
-  expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
+  expect(page.locator("#env-facts dd").nth(2)).to_have_text("1.36.2")
   main = page.locator("#env-body .nk-item-main").bounding_box()
   side = page.locator("#env-body .nk-side").bounding_box()
   if beside:
@@ -278,14 +290,17 @@ def test_the_details_sit_in_a_side_column_on_a_very_wide_frame_and_under_the_bod
     assert side["x"] == main["x"] and side["y"] >= main["y"] + main["height"]
 
 
-def test_the_item_s_header_stays_while_its_body_scrolls(portal_page):
+def test_the_item_s_command_bar_stays_while_its_header_and_body_scroll(portal_page):
   opened, expect = portal_page
   page = split(opened, 1440, height=600)
-  expect(page.locator("#env-facts dd").nth(1)).to_have_text("1.36.2")
-  before = page.locator("#env-head").bounding_box()["y"]
+  expect(page.locator("#env-facts dd").nth(2)).to_have_text("1.36.2")
+  # #3800: the header scrolls away and the bar holds at the pane's top.
   page.locator("#env-one").evaluate("pane => pane.scrollTo(0, 400)")
   assert page.locator("#env-one").evaluate("pane => pane.scrollTop") > 0
-  assert page.locator("#env-head").bounding_box()["y"] == before
+  page.wait_for_function("""() => {
+    const top = (selector) => document.querySelector(selector).getBoundingClientRect().top;
+    return Math.abs(top("#env-one .nk-item-bar") - top("#env-one")) <= 1 && top("#env-name") < top("#env-one");
+  }""")
   # The list keeps its own scroll: the page itself never scrolls.
   assert page.evaluate("document.scrollingElement.scrollTop") == 0
 
@@ -293,10 +308,10 @@ def test_the_item_s_header_stays_while_its_body_scrolls(portal_page):
 def test_the_split_speaks_portuguese(portal_page):
   opened, expect = portal_page
   page = split(opened, 1440, locale="pt-BR")
-  expect(page.locator("#env-widen")).to_have_attribute("aria-label", "Usar a largura toda")
-  expect(page.locator("#env-close")).to_have_attribute("aria-label", "Fechar este item")
+  expect(page.locator("#env-widen")).to_have_attribute("aria-label", "Esconder a lista")
+  expect(page.locator("#env-close")).to_have_text("Fechar")
   expect(page.locator("#env-find")).to_have_attribute("placeholder", "Filtrar ambientes")
-  expect(page.locator("#env-facts dt")).to_have_text(["Nereid", "Kubernetes", "Nodes prontos", "Workloads", "Suporte até", "Expira", "Atende"])
+  expect(page.locator("#env-facts dt")).to_have_text(["Expira", "Nereid", "Kubernetes", "Suporte até", "Atende"])
   page.locator("#env-close").click()
   expect(page.locator("#env-nothing h2")).to_have_text("Escolha um ambiente")
   expect(page.locator("#env-nothing-tiles .nk-tile-label")).to_have_text(["Prontos", "Atenção", "Versão mais nova", "Expirados"])

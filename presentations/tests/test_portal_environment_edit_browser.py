@@ -24,6 +24,7 @@ def load(name, path):
 
 
 org = load("organizations_browser", HERE / "test_organizations_browser.py")
+split = load("portal_split", HERE / "test_portal_split_browser.py")
 still_page = org.still_page
 PAY, CHECKOUT, NOW = org.PAY, org.CHECKOUT, org.NOW
 ENV = "/v1/environment/environments"
@@ -42,8 +43,7 @@ def edit_stand():
 def edit_sheet(page, env, lang="en"):
   page.evaluate(f"() => {{ window.location.hash = '#/environments/{env}'; }}")
   page.locator("#env-name").filter(has_text=env).wait_for()
-  page.locator("#env-more").click()
-  page.locator(".nk-menu .nk-menu-item", has_text="Edit").click()
+  split.act(page, "edit")
   return page.locator(".nk-sheet").filter(has_text=f"{'Edit' if lang == 'en' else 'Editar'} {env}")
 
 
@@ -370,8 +370,7 @@ def test_the_events_sheet_says_in_words_why_the_events_could_not_be_read_never_a
   expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
   page.evaluate("() => { window.location.hash = '#/environments/checkout-dev'; }")
   page.locator("#env-name").filter(has_text="checkout-dev").wait_for()
-  page.locator("#env-more").click()
-  page.locator(".nk-menu .nk-menu-item", has_text="Events").click()
+  split.act(page, "events")
   sheet = page.locator(".nk-sheet")
   said = sheet.locator(".env-events")
   expect(said).to_contain_text(words[lang])
@@ -396,6 +395,5 @@ def test_a_user_disabled_while_the_portal_is_open_gets_the_full_screen_from_the_
   expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
   page.evaluate("() => { window.location.hash = '#/environments/checkout-dev'; }")
   page.locator("#env-name").filter(has_text="checkout-dev").wait_for()
-  page.locator("#env-more").click()
-  page.locator(".nk-menu .nk-menu-item", has_text="Events").click()
+  split.act(page, "events")
   expect(page.locator("#reason")).to_have_text(message)

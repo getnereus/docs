@@ -778,7 +778,8 @@ def test_an_environments_read_that_throws_never_leaves_the_line_on_updating(stil
   page.clock.set_fixed_time("2026-12-12T12:10:00Z")
   page.evaluate("""() => {
     window.addEventListener("unhandledrejection", (event) => event.reason.message === "stand-in" && event.preventDefault());
-    const rows = document.getElementById("env-groups");
+    // The Sort chip, which every draw of the list writes: the rows are written only when they change (#3586).
+    const rows = document.getElementById("env-sort");
     window.__mend = () => { delete rows.replaceChildren; };
     rows.replaceChildren = () => { throw new Error("stand-in"); };
   }""")
@@ -800,7 +801,8 @@ def test_a_draw_that_throws_after_the_list_was_read_keeps_the_list_and_its_time(
   expect(words).to_have_text(LIVE)
   page.evaluate("""() => {
     window.addEventListener("unhandledrejection", (event) => event.reason.message === "stand-in" && event.preventDefault());
-    const rows = document.getElementById("env-groups");
+    // The Sort chip, which every draw of the list writes: the rows are written only when they change (#3586).
+    const rows = document.getElementById("env-sort");
     window.__mend = () => { delete rows.replaceChildren; };
     rows.replaceChildren = () => { throw new Error("stand-in"); };
   }""")

@@ -119,6 +119,8 @@ def test_an_environment_s_workloads_scroll_within_their_card_on_a_phone(portal_p
   opened, expect = portal_page
   page = navigation.environments(navigation.home(opened([], width=390, height=844, scheme=scheme, api=navigation.ENVIRONMENTS)))
   page.locator("#env-attention a.nk-pane-row", has_text="shop-dev").click()
+  # One line on one pane until a tap (#3586).
+  page.locator("#wl-fold").click()
   expect(page.locator("#wl-table tbody tr")).to_have_count(4)
   card = page.locator(".nk-card").filter(has=page.locator("#wl-table"))
   split.shot(page, f"environment-workloads-390-{scheme}")
