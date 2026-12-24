@@ -203,7 +203,11 @@ export async function outcome(response) {
     return { ok: true, body };
   }
   const error = (body && body.error) || {};
-  return { ok: false, status: response.status, code: error.code || "", message: typeof error.message === "string" && error.message ? error.message : null };
+  return {
+    ok: false, status: response.status, code: error.code || "", message: typeof error.message === "string" && error.message ? error.message : null,
+    // What an object that cannot be deleted still holds (409 InUse, #3722).
+    ...(Array.isArray(error.holds) ? { holds: error.holds } : {}),
+  };
 }
 
 // The words of a refusal: the API's own (409 AlreadyExists, 403, 400 and the rest), else that it did not answer in time,

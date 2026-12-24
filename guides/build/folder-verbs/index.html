@@ -5163,6 +5163,8 @@
       
         
       
+        
+      
     
     
     
@@ -6460,6 +6462,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8591,8 +8621,8 @@
 <p><code>--list</code> runs nothing: inside a component's folder it shows that one, elsewhere every one; <code>--output json</code> serves an agent:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>controllers/euagore
 <span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>--list
-<span class="go">COMPONENT  PATH                 BUILD                                         TEST  FROM</span>
-<span class="go">euagore    controllers/euagore  make nereid-sdk &amp;&amp; make nereid-image-euagore  -     Makefile</span>
+<span class="go">COMPONENT  PATH                 BUILD                      TEST  FROM</span>
+<span class="go">euagore    controllers/euagore  make nereid-image-euagore  -     Makefile</span>
 </code></pre></div>
 <p>A component with no recipe for the verb is refused before anything runs:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span><span class="nb">test</span><span class="w"> </span>euagore
@@ -8605,8 +8635,6 @@
 <h3 id="2-build-the-component">2. Build the component<a class="headerlink" href="#2-build-the-component" title="Permanent link">&para;</a></h3>
 <p>Name it, or give its path from the current folder (<code>nereus build controllers/triton</code>, or <code>nereus build .</code> inside it); with no name, inside a component's folder the verb takes that one. The verb prints the recipe it calls, its output, then one line:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>triton
-<span class="go">→ make nereid-sdk</span>
-<span class="go">...</span>
 <span class="go">→ make nereid-image-triton</span>
 <span class="go">...</span>
 <span class="go">✓ localhost:5111/triton-controller:0.1.75.dev17 pushed</span>
@@ -8619,12 +8647,10 @@
 <span class="go"> » ● euagore    controllers/euagore</span>
 <span class="go">   ○ triton     controllers/triton</span>
 <span class="go">   - nereid     lib/nereid (no build recipe)</span>
-<span class="go">→ make nereid-sdk</span>
+<span class="go">→ make nereid-image-euagore</span>
 </code></pre></div>
-<p><code>--parallel N</code> runs up to N components at once after their shared prerequisite, each line named by its component; a failure starts no other (<a href="https://github.com/getnereus/nereus/issues/2573">#2573</a>):</p>
+<p><code>--parallel N</code> runs up to N components at once, each line named by its component; a failure starts no other (<a href="https://github.com/getnereus/nereus/issues/2573">#2573</a>):</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>euagore<span class="w"> </span>triton<span class="w"> </span>--parallel<span class="w"> </span><span class="m">2</span>
-<span class="go">→ make nereid-sdk</span>
-<span class="go">...</span>
 <span class="go">→ [euagore] make nereid-image-euagore</span>
 <span class="go">→ [triton]  make nereid-image-triton</span>
 <span class="go">[euagore] ✓ localhost:5111/euagore:0.1.80.dev27 pushed</span>

@@ -31,6 +31,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js` |
 | Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
+| Refusal | `.nk-snack[data-refused]` (#3516, NDS M2): `.nk-snack-what`, `.nk-snack-why` and either a `.nk-snack-next` sentence or the step's `.nk-snack-action`, and `.nk-snack-close`; it stays until closed or taken. Drawn by `refused(anchor, { what, why, next })` |
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
 | CLI command | `.nk-cli` (#3295): the "CLI command" modal, a bottom sheet under 600 px (`.nk-cli-handle`), a centred dialog from 600 px, over the form that opened it: `.nk-cli-head` (`.nk-cli-title`, `.nk-cli-hint`), `.nk-cli-body` with the `.nk-term`, which scrolls inside only when the command does not fit, and `.nk-cli-actions` (Close, Copy: "Copied" for 2 s, announced by `.nk-cli-said`); Escape and the scrim close it and the focus goes back; 200 ms in, 150 ms out, none under reduced motion. `.nk-cli-button` opens it: the terminal glyph and "Show CLI command" in a form, the glyph alone as a `.nk-icon-action` in an item's header. Drawn by `commandButton(doc, command, {compact, words})` and `commandModal(anchor, command, words)` of `actions.js`. With a YAML (#3409), `codeButtons(doc, {command, yaml, words})` draws `.nk-cli-show`, "Show YAML" beside "Show CLI command"; both open the modal, titled "<name> as code", on their own view of `.nk-cli-views` (YAML, CLI) |
 | Terminal | `.nk-term` (#3153): the decks' palette, dark in either scheme: `.nk-term-bar` (three dots, `.nk-term-where`, `.nk-term-copy`, "Copied" for 2 s with `data-done`) over a `pre` of `.nk-term-prompt`, `-cli`, `-group`, `-verb`, `-name` and `-opt`; a YAML's `-comment`, `-key`, `-value` and `-number` (#3409). Drawn by `terminal(doc, command)` |
@@ -313,6 +314,8 @@ swipeList(rows).hint(listShown);
 
 A pick of Delete asks first with `confirm(anchor, spec)`: the item's name, the command behind a button, and a red button repeating the verb (`icon`, `tone: "primary"` for a confirmation that deletes nothing). Cancel holds focus.
 
+Its request is `deletion(url, accessToken)`, sent through `busy`.
+
 Once done, `snack` says it in the action's own verb, from `doneText`:
 
 ```js
@@ -381,6 +384,21 @@ The kit's sheets, dialogs and CLI modal use them already; a large dialog with it
 A delete that takes other things along passes `typeName: true` to `confirm`: the red button wakes only once the name is typed.
 
 `snack(anchor, words, {action, timeout})` shows one snackbar at a time and resolves with the action's label (`"Undo"`) or `null`.
+
+A refusal, or "nothing changed", is `refused`, never a `snack` (NDS M2, `nds/guidelines/messages/`): what did not happen, why, and the next step, as the message's button or, when the step is another person's, a sentence.
+
+A missing field throws a `TypeError`. It stays until closed or taken, and resolves `true` once `run` was called, else `false`. When `run` throws or rejects, `refused` rejects with that error: `run` says its own failure.
+
+```js
+const { refused } = await import(this.actionKit);
+await refused(save, { what: "shop-dev was not saved", why: "The API failed.", next: { label: "Try again", run: put } });
+await refused(save, { what: "shop-dev was not saved", why: "You are not allowed to do this.", next: "Ask an administrator of this Environment." });
+```
+
+- **Where:** in the anchor's open `<dialog>` when there is one, else in the anchor's root. It resolves `false` when that dialog closes or a redraw takes it away.
+- **Escape** closes it, unless a menu, a dialog, a sheet or the drawer is open: that one takes the first Escape, and a refusal inside a dialog goes with it.
+- **Focus:** closed from inside, it goes back to `anchor`, or to the nearest control when `anchor` is gone or disabled. Pass the control pressed.
+- **Limit:** it does not take the focus when it shows, and Tab reaches it after the other controls of its root.
 
 `terminal(doc, command)` returns a `.nk-term` to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".
 

@@ -3565,6 +3565,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#describe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        describe
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5205,6 +5216,8 @@
       
         
       
+        
+      
     
     
     
@@ -6502,6 +6515,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8551,6 +8592,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#describe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        describe
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8677,6 +8729,8 @@
   Apply takes an ODCS contract, and the API checks it</li>
 <li><a href="../../../specs/cli/reefs/data.html#get"><code>nereus data product get nereus-checks</code></a><br>
   Each column with its classification</li>
+<li><a href="../../../specs/cli/reefs/data.html#describe"><code>nereus data product describe nereus-checks</code></a><br>
+  The fields, read before asking something of the data</li>
 <li><a href="../../../specs/cli/reefs/data.html#delete"><code>nereus data product delete nereus-checks</code></a><br>
   Delete removes the Product, never data</li>
 <li><a href="../../../specs/cli/reefs/data.html#send"><code>nereus data send nereus-checks</code></a><br>
@@ -8755,10 +8809,38 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>get<span class="w"> </span>nereus-checks
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
+nereus-checks  team/platform  1.2.0    internal        check_runs,check_steps  reference-data  Ready
 table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
 table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
+</code></pre></div>
+<h3 id="describe">describe<a class="headerlink" href="#describe" title="Permanent link">&para;</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>describe<span class="w"> </span>nereus-checks
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>nereus-checks 1.2.0 (owner team/platform, classification internal)
+
+check_runs: One row per run of a check suite on a machine.
+  COLUMN            TYPE       VALUES               NOTES          DESCRIPTION
+  run_id            string                          key, required  A UUID the machine makes when the run starts, unique per run.
+  suite             string                          required       The check's name, as checks or test-contract; usually the make target that ran.
+  status            string     pass, fail, stopped  required       How the run ended; stopped proves nothing.
+  started           timestamp                       required       When the run started, in UTC, to the second.
+  duration_seconds  number                                         How long the check's command ran, in whole seconds.
+  ...
+  status = pass: The check's command exited with 0.
+  status = fail: It exited with another code.
+  status = stopped: A signal ended it (an exit code of 128 or more), which proves nothing.
+
+check_steps: One row per part of a run, for the checks that time their parts (the cluster tests).
+  COLUMN       TYPE     VALUES  NOTES                                        DESCRIPTION
+  run_id       string           key, required, references check_runs.run_id  The run in check_runs this part belongs to.
+  position     integer          key, required                                The step's place in its run, from 1.
+  ...
+
+Queries (nereus data query run nereus-checks &lt;query&gt;):
+  last-runs      the last runs of each layer
+  layer-budgets  each layer's time against its budget
+  running        the runs going on now, and the ones that lost contact
 </code></pre></div>
 <h3 id="delete">delete<a class="headerlink" href="#delete" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>delete<span class="w"> </span>nereus-checks<span class="w"> </span><span class="se">\</span>
@@ -8773,7 +8855,7 @@ Nothing changed (--dry-run).
 <span class="w">  </span>--table<span class="w"> </span>check_runs<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-file<span class="w"> </span>runs.jsonl
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>2 records accepted, 1 refused (contract nereus-checks 1.1.0)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>2 records accepted, 1 refused (contract nereus-checks 1.2.0)
   line 3: duration_seconds is not a number
 </code></pre></div>
 <p>Before the product has a table.</p>

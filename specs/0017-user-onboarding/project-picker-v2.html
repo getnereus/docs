@@ -1064,6 +1064,7 @@ const TEAMS = [
   { name: "presentations", project: "presentations", lead: "drift", members: ["drift", "coral"], access: [["developer", "presentations"], ["team-lead", "presentations", "tech-lead"]] },
   { name: "portal", project: "portal", lead: null, members: ["reef"], access: [["developer", "portal"], ["viewer", "kit"]] },
   { name: "kit", project: "kit", lead: "coral", members: ["coral", "tide"], access: [["developer", "kit"], ["team-lead", "kit", "tech-lead"]] },
+  { name: "api", project: "api", lead: "kelp", members: ["kelp", "tide"], access: [["developer", "api"], ["team-lead", "api", "tech-lead"]] },
   { name: "cli", project: "cli", lead: null, members: ["kelp"], access: [["developer", "cli"]] },
   { name: "website", project: "website", lead: "tide", members: ["tide"], access: [["developer", "website"], ["team-lead", "website", "tech-lead"]] }
 ];
@@ -1857,13 +1858,17 @@ function projectsTab() {
   const mine = inItem(chosen);
   return split(head, body, chosen ? projItem(chosen) : nothing("a Project", "tree"), cols) + plus(mine ? fab("newEnvFor", "New environment", chosen.name) : null, mine ? fab("soon", "New sub-project", "New sub-project") : null, fab("soon", "New Project", "New Project"));
 }
+// #3722: and Delete, for a person who may delete that Project.
+const projActs = (p) => [["newEnvFor", p.name, "add", "New environment"], ...(p.name === S.proj ? [] : [["useProj", p.name, "star", "Make active"]]), ["projDelete", p.name, "delete", "Delete", true]];
+// What a Project holds: with anything here the API refuses the delete. Its own team, of its NAME, does not count.
+const heldBy = (n) => [["sub-project", kids(n).map((k) => k.name)], ["Environment", liveEnvsOf(n).map((e) => e.name)], ["team", teamsOf(n).filter((t) => t.name !== n).map((t) => t.name)]].filter(([, names]) => names.length);
 function projRow(p, d, chosen, q, w) {
   const n = kids(p.name).length, open = Boolean(q) || !S.fold.has(p.name), match = !q || p.name.includes(q);
   const es = liveEnvsOf(p.name).length, ts = teamsOf(p.name).length, subN = below(p.name).length;
   const tw = n ? `<button class="twisty" data-act="fold" data-id="${p.name}" aria-expanded="${open}" aria-label="${open ? "Collapse" : "Expand"} ${p.name}"${q ? " disabled" : ""}>${ic("expand")}</button>` : `<span class="twisty"></span>`;
   const name = `<span class="r-name">${p.name}${p.name === S.proj ? '<span class="tag">active</span>' : ""}</span>`;
   // #3541: a Project's row swipes to what its item offers: New environment and, when it is not the active one, Make active.
-  const acts = [["newEnvFor", p.name, "add", "New environment"], ...(p.name === S.proj ? [] : [["useProj", p.name, "star", "Make active"]])];
+  const acts = projActs(p);
   const attrs = `tabindex="0" role="button" data-act="proj" data-id="${p.name}" aria-current="${p === chosen}" aria-label="${pathOf(p).join(" › ")}, ${plural(es, "Environment")}" style="--d:${d}"`;
   if (w) return swipeRow(p.name, acts, `<div class="r w projc${match ? "" : " dim"}" ${attrs}><span class="pc">${tw}${ptile(p)}${name}</span><span class="cell">${subN || "—"}</span><span class="cell">${es || "None"}</span><span class="cell">${ts || "—"}</span></div>`);
   return swipeRow(p.name, acts, `<div class="r tree${match ? "" : " dim"}" ${attrs}>${tw}${ptile(p)}<span class="r-text">${name}<span class="r-meta">${subN ? plural(subN, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`);
@@ -1873,6 +1878,7 @@ function projItem(p) {
   const es = liveEnvsOf(p.name), ts = teamsOf(p.name), ks = kids(p.name).sort((a, b) => byText(a.name, b.name)), slash = pathOf(p).join("/");
   const acts = `<button class="filled" data-act="openProj" data-id="${p.name}" title="Open ${p.name}: its Environments, Teams and Sub-projects">Open</button>` + (p.name === S.proj ? "" : `<button class="btn o" data-act="useProj" data-id="${p.name}" title="Make ${p.name} the active Project">Make active</button>`)
     + iconAct("newEnvFor", p.name, "add", "New environment for " + p.name)
+    + iconAct("projDelete", p.name, "delete", "Delete " + p.name)
     + termIcon([`# The Project`, `$ nereus project get ${slash}`, "", `# The Environments that name it`, `$ nereus environment list --project ${slash}`]);
   const head = itemHead({
     tile: ptile(p, "lg"), title: p.name, after: p.name === S.proj ? '<span class="tag">active</span>' : "",
@@ -1890,7 +1896,7 @@ function subsTab() {
   const all = kids(p.name).sort(sorter("projs")), shown = all.filter((k) => !q || k.name.includes(q));
   const chosen = S.ssel === false ? null : all.find((k) => k.name === S.ssel) || all[0];
   const row = (k) => { const es = liveEnvsOf(k.name).length, ts = teamsOf(k.name).length, n = below(k.name).length;
-    return swipeRow(k.name, [["newEnvFor", k.name, "add", "New environment"], ...(k.name === S.proj ? [] : [["useProj", k.name, "star", "Make active"]])], `<div class="r tree" tabindex="0" role="button" data-act="pickSub" data-id="${k.name}" aria-current="${k === chosen && marks()}" style="--d:0"><span class="twisty"></span>${ptile(k)}<span class="r-text"><span class="r-name">${k.name}</span><span class="r-meta">${n ? plural(n, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`); };
+    return swipeRow(k.name, projActs(k), `<div class="r tree" tabindex="0" role="button" data-act="pickSub" data-id="${k.name}" aria-current="${k === chosen && marks()}" style="--d:0"><span class="twisty"></span>${ptile(k)}<span class="r-text"><span class="r-name">${k.name}</span><span class="r-meta">${n ? plural(n, "sub-project") + " · " : ""}${plural(es, "Environment")} · ${plural(ts, "team")}</span></span></div>`); };
   const head = listHead("sq", "Filter sub-projects", sortChip("projs"));
   const rows = shown.length ? shown.map(row).join("") : `<p class="none">${q ? `No sub-project matches “${esc(S.sq)}”` : `${p.name} has no sub-project yet`}</p>`;
   return split(head, rows, chosen ? projItem(chosen) : nothing("a sub-project", "tree")) + plus(inItem(chosen) ? fab("newEnvFor", "New environment", chosen.name) : null, fab("soon", "New sub-project", "New sub-project"));
@@ -2337,6 +2343,16 @@ function dialog() {
     body += `</div>`;
     return dlgShell(title, body, act, label, f.step ? `<button class="outlined" data-act="step" data-id="${f.step - 1}">Back</button>` : "", "wiz", track);
   }
+  if (f.kind === "projDelete") {
+    const slash = pathOf(byName(f.p)).join("/"), held = heldBy(f.p), own = teamsOf(f.p).find((t) => t.name === f.p);
+    if (held.length) {
+      const body = `<div class="form uform"><p class="note-line"><b>${f.p}</b> still holds these: delete or move them first.</p><div class="rv-cards"><section class="rv-card">${held.flatMap(([w, names]) => names.map((each) => `<div><b>${each}</b><span>${w[0].toUpperCase() + w.slice(1)} in ${f.p}</span></div>`)).join("")}</section></div></div>`;
+      return dlgShell(`${f.p} cannot be deleted yet`, body, "openHeld", `Open ${f.p}`, cliFoot([`$ nereus project delete ${slash} --cascade --dry-run`]), "", "", CANCEL);
+    }
+    const team = own ? `Its team <b>${own.name}</b> goes too, with ${plural(own.members.length, "member")}. ` : "";
+    const body = `<div class="form uform"><p class="note-line">${team}This cannot be undone.</p><label class="field"><span>Type ${f.p} to delete it</span><input data-f="dname" value="${esc(f.typed)}" autocomplete="off" autocapitalize="none" spellcheck="false"></label></div>`;
+    return dlgShell(`Delete ${f.p}?`, body, f.typed === f.p ? "confirmProjDelete" : "", "Delete", cliFoot([`$ nereus project delete ${slash}`]), "", "", CANCEL, "danger");
+  }
   if (f.kind === "userDelete") {
     const ts = teamsOfUser(f.h), led = ts.filter((t) => t.lead === f.h);
     const last = isPlat(f.h) && PLATFORM_ADMINS.length === 1;
@@ -2612,7 +2628,7 @@ function render() {
   const back = keep && app.querySelector(keep);
   if (back) back.focus({ preventScroll: true });
   const again = focused && app.querySelector(`[data-f="${focused}"]`);
-  if (again && ["q", "pq", "eq", "tq", "aq", "oq", "mq", "iq", "bq", "jq", "expiry", "uq", "pos", "mail", "umail", "uh", "tpick"].includes(focused)) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  if (again && ["q", "pq", "eq", "tq", "aq", "oq", "mq", "iq", "bq", "jq", "expiry", "uq", "pos", "mail", "umail", "uh", "dname", "tpick"].includes(focused)) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
   dialMove = false;
   paneDraw();
   place();
@@ -2701,6 +2717,7 @@ document.addEventListener("input", (e) => {
   const k = e.target.dataset.f;
   if (k === "jq") { S.jq = e.target.value; return; }
   if (k === "umail" && S.form) { S.form.mail = e.target.value.trim(); render(); return; }
+  if (k === "dname" && S.form) { S.form.typed = e.target.value.trim(); render(); return; }
   if (k === "uh" && S.form) { S.form.h = e.target.value.trim(); render(); return; }
   if (k === "tpick" && S.form) { S.form.tpick = e.target.value; render(); return; }
   if (k === "q") { S.panel.q = e.target.value; render(); }
@@ -2815,7 +2832,7 @@ function bringIn(t) {
 }
 // v2 (#3397, #3408): the actions that send a request. Each goes through request(): the click is checked, the button
 // turns busy, and the action itself runs when the request ends well; a failure changes nothing and says so.
-const REQUESTS = { sendAdd: "add", sendInvite: "invite", resend: "resend it", confirmRevoke: "revoke it", confirmBindDelete: "delete it", create: "create it", save: "save", confirmRemove: "remove", saveUser: "save", createUser: "create the User", confirmUserDelete: "delete", lead: "make the lead", unlead: "change the lead", userState: "change the User", useProj: "make it active" };
+const REQUESTS = { sendAdd: "add", sendInvite: "invite", resend: "resend it", confirmRevoke: "revoke it", confirmBindDelete: "delete it", create: "create it", save: "save", confirmRemove: "remove", saveUser: "save", createUser: "create the User", confirmUserDelete: "delete", confirmProjDelete: "delete the Project", lead: "make the lead", unlead: "change the lead", userState: "change the User", useProj: "make it active" };
 let settling = false;
 function precheck(act) {
   const f = S.form;
@@ -3041,6 +3058,15 @@ function doAct(e) {
       S.form = null; snack(`${f.h} saved`); break;
     }
     case "userState": { rowMenu = null; const u = USERS.find((x) => x.h === id); u.off = !u.off; snack(`${id} ${u.off ? "disabled: cannot sign in" : "enabled"}`); break; }
+    case "projDelete": rowMenu = null; S.form = { kind: "projDelete", p: id, typed: "" }; break;
+    case "openHeld": { const n = S.form.p, first = heldBy(n)[0][0]; S.form = null; openItem("proj:" + n, { "sub-project": "subs", Environment: "envs", team: "teams" }[first]); break; }
+    case "confirmProjDelete": {
+      const n = S.form.p, up = byName(n).parent;
+      T.splice(T.findIndex((p) => p.name === n), 1);
+      for (let i = TEAMS.length - 1; i >= 0; i--) if (TEAMS[i].project === n) TEAMS.splice(i, 1);
+      if (S.proj === n) S.proj = up;
+      S.psel = null; S.ssel = null; S.pstack = []; S.form = null; snack(`${n} deleted`); break;
+    }
     case "userDelete": rowMenu = null; S.form = { kind: "userDelete", h: id }; break;
     case "confirmUserDelete": { const h = S.form.h; for (const t of TEAMS) { t.members = t.members.filter((x) => x !== h); if (t.lead === h) t.lead = null; } USERS.splice(USERS.findIndex((x) => x.h === h), 1); if (isPlat(h)) PLATFORM_ADMINS.splice(PLATFORM_ADMINS.indexOf(h), 1); S.usel = null; S.form = null; snack(`${h} deleted`); break; }
     case "cliModal": openCli(id, el.dataset.mode); return;

@@ -56,6 +56,7 @@ BROKEN = {
   "an unknown slide field": lambda o: o["slides"][0].update(colour="red"),
   "a message with a full stop": lambda o: o["slides"][0].update(message="It ends here."),
   "an unknown status": lambda o: o["slides"][0].update(status="done", issue=1),
+  "a slide's reference that is a list": lambda o: o["slides"][0].update(reference=["a list"]),
   "outlineVersion 3": lambda o: o.update(outlineVersion=3),
   "outlineVersion true": lambda o: o.update(outlineVersion=True),
   "a reference with no http url": lambda o: (o.update(references=[{"name": "r", "title": "R", "url": "ftp://example.com"}]),

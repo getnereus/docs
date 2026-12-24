@@ -209,7 +209,9 @@ class Stand:
     """What the API does with a write, as the routes of steps 8 to 10 do it."""
     if (method, path) == ("POST", "/v1/authorization/can-i"):
       owner = (body.get("owner") or {}).get("id")
-      return self.can.get((body.get("kinds"), owner), (200, {"allowed": False}))
+      # Delete is a right of its own (#3722): a test names it.
+      asked = ("delete", body.get("kinds"), owner) if body.get("verb") == "delete" else (body.get("kinds"), owner)
+      return self.can.get(asked, (200, {"allowed": False}))
     if (method, path) == ("POST", "/v1/tenancy/projects"):
       made = "prj-5c5c5c5c5c"
       self.projects.append({"metadata": {"name": made}, "spec": {"name": body["name"], "parent": body["spec"]["parent"]}})

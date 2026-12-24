@@ -4999,6 +4999,8 @@
       
         
       
+        
+      
     
     
     
@@ -6296,6 +6298,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8301,6 +8331,10 @@
 </thead>
 <tbody>
 <tr>
+<td>The Nereids' SDK reaches people through a public repository, <code>getnereus/pypi</code> (a static index on GitHub Pages), published by <code>make sdk-publish</code> from the owner's machine (<a href="https://github.com/getnereus/nereus/issues/4017">#4017</a>)</td>
+<td>The packages Reef's <code>Server</code> and <code>Release</code> (<a href="https://github.com/getnereus/nereus/issues/2766">#2766</a>)</td>
+</tr>
+<tr>
 <td>The CLI reaches people through a second, public repository, <code>getnereus/install</code> (its install script, GitHub Pages and one Release per version), published by <code>make cli-publish</code> from the owner's machine, because <code>getnereus/nereus</code> stays private until a first version (<a href="https://github.com/getnereus/nereus/issues/1782">#1782</a>, <a href="https://github.com/getnereus/nereus/issues/9">#9</a>)</td>
 <td>The releases of <code>getnereus/nereus</code> itself once it is public, published by the release line</td>
 </tr>
@@ -8650,7 +8684,7 @@
 </tr>
 <tr>
 <td>An Environment's Serves card finds a binding's missing team by the reason's text, <code>the team &lt;NAME&gt; does not exist</code>, to offer New team for its Project (<a href="https://github.com/getnereus/nereus/issues/3417">#3417</a>)</td>
-<td>The deployers row naming the missing team as a field (<a href="https://github.com/getnereus/nereus/issues/3546">#3546</a>)</td>
+<td>The card reading the row's <code>cause</code> and <code>missingTeam</code>, which the API answers since <a href="https://github.com/getnereus/nereus/issues/3546">#3546</a> (<a href="https://github.com/getnereus/nereus/issues/3516">#3516</a>)</td>
 </tr>
 <tr>
 <td>New team, after a lost answer, takes an AlreadyExists team as its own by owner, creation time and members before writing its binding (<a href="https://github.com/getnereus/nereus/issues/3417">#3417</a>)</td>

@@ -5183,6 +5183,8 @@
       
         
       
+        
+      
     
     
     
@@ -6480,6 +6482,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8703,11 +8733,53 @@ b            getnereus     nereus   nereus  vcluster  Ready   small  58m
 
 Next steps:
 
-  nereus teams create website --project website
+  nereus teams create website --owner project/acme/website
   nereus environment get web-staging --output yaml &gt; web-staging.yaml
   nereus environment apply --from-file web-staging.yaml
   nereus environment get web-staging --watch
 </code></pre></div>
+<p>Why a served Project's team may not deploy yet, as the API says it in <code>cause</code>, the first that applies. The list may grow: show the <code>reason</code> of a cause you do not know.</p>
+<table>
+<thead>
+<tr>
+<th>Cause</th>
+<th>Why</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ProjectMissing</code></td>
+<td>The Project does not exist</td>
+<td>Create it, or stop serving it, then apply again</td>
+</tr>
+<tr>
+<td><code>TeamMissing</code></td>
+<td>The Project has no team of its name, <code>missingTeam</code></td>
+<td>Create the team, then apply again</td>
+</tr>
+<tr>
+<td><code>RoleChanged</code></td>
+<td>The role <code>environment-deployer</code> is not the built-in one</td>
+<td>Restore the role, then apply again</td>
+</tr>
+<tr>
+<td><code>BindingTaken</code></td>
+<td>A person made or changed the binding of that name</td>
+<td>What <code>then</code> says</td>
+</tr>
+<tr>
+<td><code>NotWritten</code></td>
+<td>No apply has written the binding yet (read)</td>
+<td>Apply again</td>
+</tr>
+<tr>
+<td><code>WriteFailed</code></td>
+<td>The binding could not be written (apply)</td>
+<td>Apply again</td>
+</tr>
+</tbody>
+</table>
 <h3 id="events">events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>environment<span class="w"> </span>events<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--since<span class="w"> </span>10m

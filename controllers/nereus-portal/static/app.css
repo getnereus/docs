@@ -5836,6 +5836,52 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   margin: 0;
 }
 
+/* A Project's Delete (#3722): the kit's dialog as a column, so a long list of what goes or holds scrolls inside it and the
+   buttons stay in view on a short phone. */
+.project-delete[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.project-delete > * {
+  flex: none;
+}
+
+.project-delete > .project-delete-list {
+  flex: 0 1 auto;
+  min-height: 48px;
+  max-height: 240px;
+  margin: 0 0 12px;
+  padding: 0 12px;
+  overflow-y: auto;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--nk-mono-container));
+  border-radius: var(--md-sys-shape-corner-medium, 12px);
+}
+
+.project-delete-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 8px 0;
+}
+
+.project-delete-name {
+  color: var(--md-sys-color-on-surface, var(--nk-on-surface));
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.project-delete-line {
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+  overflow-wrap: anywhere;
+}
+
+.project-delete-refusal {
+  margin: 12px 0 0;
+  color: var(--md-sys-color-error, var(--nk-error));
+}
+
 /* An Environment's summary (#3586) has no facts: only the header's space under its line stays. */
 #projects-facts:empty,
 #org-facts:empty {

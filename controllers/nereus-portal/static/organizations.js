@@ -27,7 +27,8 @@
 // textContent.
 
 import { ACT_FOR, CHECK_FOR, CAN_I, ORGANIZATIONS, asked, messageOf } from "./onboard.js";
-import { envMatches, envRowOf, envStatus, itemsOf, textOf as itemTextOf } from "./projects.js";
+import { commandOf as itemCommandOf, envMatches, envRowOf, envStatus, itemsOf, textOf as itemTextOf } from "./projects.js";
+import { projectDeleter } from "./project-delete.js";
 import { nameSheet, textOf as formTextOf } from "./project-form.js";
 import { leadOf, membersOf, nodePathOf, pickOf, scopeOf, shellWord, teamRequest } from "./teams.js";
 import { SORT_DEFAULT as LIST_SORT, nextSort, sortMenu, sortOf as keptSort } from "./listview.js";
@@ -1242,7 +1243,7 @@ export function organizationsScreen(deps) {
   // ---- Drawing: the rows and items of an opened Organization are the Projects screen's (projects.js itemsOf).
   const items = itemsOf(deps, { tile, itemName, itemTags, line, act: header.act, facts, main }, () => ({
     tree: projects(), org: state.org, orgName: orgName(), counts: counts(), active: active(), envsServed: state.data.envsServed, activate: Boolean(deps.activate),
-    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf,
+    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf, mayDelete: (id) => deleter.may(id),
   }));
   const { rowButton, envRow, letters, activeTag, fact, filled, projectMeta, projectSwipes } = items;
   const currentTag = (words) => h("span", "projects-active", words.current);
@@ -1527,7 +1528,42 @@ export function organizationsScreen(deps) {
         target.focus({ preventScroll: true });
       }
     }
+    deleter.refocus();
   }
+
+  // ---- A Project's Delete on the Projects tab (#3722), the Projects screen's own.
+  const deleter = projectDeleter(deps, {
+    send: ask, canI: (question) => ask(canIRequest(question, token()), CHECK_FOR), gen: () => state.gen, org: () => state.org, active,
+    node: byId, tree: projects, orgName, rowsNode: rows, one, filter, anchor, draw, load,
+    path: (id) => {
+      const tree = new Map(projects().map((node) => [node.id, node]));
+      const path = [];
+      for (let node = tree.get(id); node; node = tree.get(node.parent)) {
+        path.unshift(node.id);
+      }
+      return path;
+    },
+    command: (id) => itemCommandOf("delete", { path: commandPathOf(projects(), id, { id: state.org, name: orgName() }) }),
+    cli: () => t().cli,
+    rows: () => rowsNow().filter((each) => !each.hidden).map((each) => each.id),
+    chosen: () => (pick && pick.project ? pick.id : null),
+    redraw: () => released(doc).then(redraw),
+    drop: (id) => {
+      state.data.items = state.data.items.filter((item) => ((item || {}).metadata || {}).name !== id);
+    },
+    leave: (id) => {
+      state.closed.add(viewKey());
+      if (state.route.item === id) {
+        state.route = { ...state.route, item: null };
+        deps.trail.up(hashOf(state.route));
+      }
+    },
+    open: (id, tab) => {
+      state.opening = { hash: here(), role: "open", id };
+      deps.openProject(id, here(), tab);
+    },
+    reloadMe,
+  });
 
   // ---- Events.
   // Where back returns from an item's Open: this view, its item and its filter (kept per view in state.ui.query).
@@ -1657,6 +1693,8 @@ export function organizationsScreen(deps) {
       deps.activate(project);
     } else if (role === "new-env") {
       newEnvironment(project, from);
+    } else if (role === "delete") {
+      deleter.remove(project, from);
     }
   };
   one.addEventListener("click", (event) => {
@@ -1673,7 +1711,7 @@ export function organizationsScreen(deps) {
     } else if (role === "open-team") {
       state.opening = { hash: here(), role, id: target.dataset.team };
       deps.openTeam(target.dataset.team, here());
-    } else if (role === "activate" || role === "new-env") {
+    } else if (role === "activate" || role === "new-env" || role === "delete") {
       projectAct(role, target.dataset.project, target);
     } else if (role === "env-screen") {
       state.opening = { hash: here(), role, id: target.dataset.env };

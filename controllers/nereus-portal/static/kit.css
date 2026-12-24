@@ -101,6 +101,8 @@
      words, save}) draws it.
    - .nk-snack (#3153): the snackbar, one line in the action's own verb ("Environment deleted", actions.js's doneText),
      an optional .nk-snack-action (Undo) and a .nk-snack-close, above the shell's status bar. actions.js's snack.
+     With data-refused it is a refusal (#3516, NDS M2), actions.js's refused: .nk-snack-what, .nk-snack-why and either
+     a .nk-snack-next sentence or the step's button; it stays until closed or taken.
    - .nk-term (#3153): the terminal, in the decks' fixed palette, dark in either scheme: a .nk-term-bar of three dots,
      where it runs and .nk-term-copy ("Copied" for 2 s, data-done), over a pre of .nk-term-prompt, -cli, -group, -verb,
      -name and -opt; a YAML's -comment, -key, -value and -number (#3409). actions.js's terminal(doc, command). These four join the kit ahead of their second use, for #3154
@@ -1463,6 +1465,43 @@ button.nk-tile:focus-visible {
 .nk-snack-close:focus-visible {
   outline: 2px solid var(--nk-inverse-primary);
   outline-offset: 1px;
+}
+
+/* A refusal (#3516, NDS M2): what did not happen, why and the step, the close beside the first line and the step's
+   button under them, at the end. */
+.nk-snack[data-refused] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  width: min(480px, calc(100vw - 32px));
+  padding: 8px 4px 6px 16px;
+}
+
+.nk-snack[data-refused] .nk-snack-text {
+  padding-top: 8px;
+  padding-bottom: 4px;
+}
+
+.nk-snack[data-refused] p {
+  margin: 0;
+}
+
+.nk-snack-what {
+  font-weight: 500;
+}
+
+.nk-snack[data-refused] .nk-snack-next {
+  margin-top: 4px;
+}
+
+.nk-snack[data-refused] .nk-snack-close {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.nk-snack[data-refused] .nk-snack-action {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 
 /* The terminal (#3153): the decks' fixed palette, dark in either scheme, Copy in its title bar. */

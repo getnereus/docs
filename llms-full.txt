@@ -707,6 +707,7 @@ What any cluster must offer, and how k3d and AKS meet it. AKS is there to compar
 On a machine that already has a k3d cluster named `nereus`, such as one kept for daily work, pick another name and port: replace `nereus` in the commands of step 5 and Clean up, and `8080` in `--port`.
 | Storage: a default StorageClass | `local-path` | `managed-csi` |
 | Network: NetworkPolicy enforced | k3s enforces it | `--network-policy azure`, `calico` or `cilium` |
+| Sandbox, for builds of code you do not trust: a RuntimeClass whose Pods get a kernel of their own | `nereus init --create-cluster` brings [gVisor](https://gvisor.dev/docs/) and the RuntimeClass `gvisor`; the steps below do not | Pod Sandboxing, turned on per node pool |
 
 ## Steps
 
@@ -2423,6 +2424,8 @@ Repository:  -
 nereus tenancy project delete shop --cascade
 ```
 
+In the portal, **Delete** is on the Project's row and on its item, for who may delete it. It deletes only a Project that holds nothing but its own team; otherwise it lists what the Project holds.
+
 ## Next
 
 - [Authorize a team](https://docs.getnereus.dev/guides/access/authorization/) on a Project of the tree.
@@ -3089,6 +3092,18 @@ spec:
       branch: main
 ```
 
+When its Dockerfile copies from another folder of the repository (`COPY --from=<name>`) or takes build arguments, say so, for the build Reef to pass them; an argument is never a secret, since whoever reads the Workload reads it:
+
+```bash
+nereus catalog workload create hello \
+  --type service \
+  --audience programs \
+  --repository https://github.com/example/app \
+  --path hello \
+  --context library=lib/library \
+  --arg TITLE=hello
+```
+
 ### 3. Check that it holds together
 
 [`nereus catalog check`](https://docs.getnereus.dev/specs/cli/reefs/catalog.html#check) fails with `✗` on a contradiction, such as an owner whose Project was deleted; a gap prints `!` with its issue and passes. A lookup that did not run is a gap, never a pass.
@@ -3725,7 +3740,7 @@ nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00
 outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
 ```
 
-`nereus scm mirror get` adds the address the cluster clones from, and the default branch.
+`nereus scm mirror get` adds the address the cluster clones from, the default branch, and the newest 50 branches, each with the commit at its tip and how old that commit is. The default branch is always among them, and a branch deleted at the source leaves the list after the next pull.
 
 ```bash
 nereus scm mirror get nereus
@@ -3744,6 +3759,11 @@ Branch:       main
 Commit:       68d7a0d6f1c2b3a4d5e6f708192a3b4c5d6e7f80
 Last sync:    2026-11-10T12:00:00Z
 Message:      getnereus/nereus holds 68d7a0d6f1c2 of main, pulled every 10m.
+
+BRANCH         COMMIT   UPDATED
+main           68d7a0d  4m
+feat/greeting  3c4d5e6  1h
+fix/health     a1b2c3d  6h
 ```
 
 Any other status names what to fix:
@@ -4015,6 +4035,15 @@ starting speo with claude-code: in the room nereus on Triton
 A message addressed to your agent (`nereus rooms post --to alice/speo`, or a peer's `post_room` with `to`) wakes it even when idle, as a turn of its own: a direct `claim`, `ask`, `note` or `release`.
 
 Every other message, those to the whole room and the answers `ok`, `wait` and `decided`, waits for the agent's next tool result or prompt, and nothing forces a reply. `--no-wake` leaves the wake off.
+
+When your organization's policy refuses Claude Code's channels (`channelsEnabled` in its managed settings), an idle agent is not woken: a message to it also waits for its next tool result or prompt.
+
+A session started before you upgraded the CLI still loses those messages: its room server is the old one. Quit it and start it again under the same name:
+
+```bash
+nereus rooms join nereus \
+  --name speo
+```
 
 To join from a Claude Code session already open, its agent runs `nereus rooms join` from its Bash tool, with no restart, but with no wake until restarted by `nereus rooms join`; that needs [`nereus mcp local add`](https://docs.getnereus.dev/specs/cli/core.html#mcp-local) once, which puts the room's tools and hooks in Claude Code's user scope.
 
@@ -4395,7 +4424,7 @@ nereus authorization binding create --role usage-reporter --machine owner-laptop
 nereus config set usage_machine owner-laptop
 ```
 
-`nereus usage report` then signs in with the machine's key and sends its token, kept ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
+`nereus usage report` then signs in with the machine's key and sends its token, kept ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When either fails, the report stays cached and backs off. `nereus machine create owner-laptop` makes a missing key.
 
 The Nereus API hands the exchange to the `pronoe` Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without it, the exchange answers 503 with the command to run.
 
@@ -4417,7 +4446,7 @@ Next steps:
   nereus usage get weekly
 ```
 
-[`nereus usage workday`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-workday) works one of them.
+[`nereus usage workday`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-workday) works one of them, as the portal's Usage does with **+**.
 
 ```bash
 nereus usage workday create 2026-12-26 \
@@ -4752,8 +4781,8 @@ Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511). Here t
 ```console
 $ cd controllers/euagore
 $ nereus build --list
-COMPONENT  PATH                 BUILD                                         TEST  FROM
-euagore    controllers/euagore  make nereid-sdk && make nereid-image-euagore  -     Makefile
+COMPONENT  PATH                 BUILD                      TEST  FROM
+euagore    controllers/euagore  make nereid-image-euagore  -     Makefile
 ```
 
 A component with no recipe for the verb is refused before anything runs:
@@ -4773,8 +4802,6 @@ Name it, or give its path from the current folder (`nereus build controllers/tri
 
 ```console
 $ nereus build triton
-→ make nereid-sdk
-...
 → make nereid-image-triton
 ...
 ✓ localhost:5111/triton-controller:0.1.75.dev17 pushed
@@ -4790,15 +4817,13 @@ $ nereus build
  » ● euagore    controllers/euagore
    ○ triton     controllers/triton
    - nereid     lib/nereid (no build recipe)
-→ make nereid-sdk
+→ make nereid-image-euagore
 ```
 
-`--parallel N` runs up to N components at once after their shared prerequisite, each line named by its component; a failure starts no other ([#2573](https://github.com/getnereus/nereus/issues/2573)):
+`--parallel N` runs up to N components at once, each line named by its component; a failure starts no other ([#2573](https://github.com/getnereus/nereus/issues/2573)):
 
 ```console
 $ nereus build euagore triton --parallel 2
-→ make nereid-sdk
-...
 → [euagore] make nereid-image-euagore
 → [triton]  make nereid-image-triton
 [euagore] ✓ localhost:5111/euagore:0.1.80.dev27 pushed
@@ -6511,6 +6536,7 @@ Every command that builds an image from a Workload's source inside the cluster.
 ## Commands
 
 - [`nereus build create hello-1`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-create) create builds a Workload at the commit its Nereid read
+- [`nereus build create`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-create-unnamed) With no name, the API makes one from the Workload and the commit
 - [`nereus build get hello-1`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-get) get shows the digest the registry answered
 - [`nereus build list`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-list) list shows every build, a line each
 - [`nereus build get app-1`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-private) A private repository is fetched with a token for that build alone
@@ -6537,6 +6563,23 @@ build/builds/hello-1 created (mandate: buildkit, nereid: buildkit)
 Next steps:
 
   nereus build get hello-1
+```
+
+### build-create-unnamed
+
+The Workload and the first 7 digits of the commit its Nereid read; when a Trigger has the Workload's name, that Build is the Trigger's, and this one takes -2.
+
+```bash
+nereus build create \
+  --workload hello
+```
+
+``` { .text .output title="output" }
+build/builds/hello-9f8e7d6 created (mandate: buildkit, nereid: buildkit)
+
+Next steps:
+
+  nereus build get hello-9f8e7d6
 ```
 
 ### build-get
@@ -6849,6 +6892,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus nereid apply reference-data`](https://docs.getnereus.dev/specs/cli/reefs/data.html#nereid-apply) The reference-data Nereid makes the Reef's default Mandate
 - [`nereus data product apply`](https://docs.getnereus.dev/specs/cli/reefs/data.html#apply) Apply takes an ODCS contract, and the API checks it
 - [`nereus data product get nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#get) Each column with its classification
+- [`nereus data product describe nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#describe) The fields, read before asking something of the data
 - [`nereus data product delete nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#delete) Delete removes the Product, never data
 - [`nereus data send nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#send) Send checks each record, and names a refused one by its line
 - [`nereus authorization gate create platform-data-accesses`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
@@ -6957,10 +7001,43 @@ nereus data product get nereus-checks
 
 ``` { .text .output title="output" }
 PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
+nereus-checks  team/platform  1.2.0    internal        check_runs,check_steps  reference-data  Ready
 table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
 table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
+```
+
+### describe
+
+```bash
+nereus data product describe nereus-checks
+```
+
+``` { .text .output title="output" }
+nereus-checks 1.2.0 (owner team/platform, classification internal)
+
+check_runs: One row per run of a check suite on a machine.
+  COLUMN            TYPE       VALUES               NOTES          DESCRIPTION
+  run_id            string                          key, required  A UUID the machine makes when the run starts, unique per run.
+  suite             string                          required       The check's name, as checks or test-contract; usually the make target that ran.
+  status            string     pass, fail, stopped  required       How the run ended; stopped proves nothing.
+  started           timestamp                       required       When the run started, in UTC, to the second.
+  duration_seconds  number                                         How long the check's command ran, in whole seconds.
+  ...
+  status = pass: The check's command exited with 0.
+  status = fail: It exited with another code.
+  status = stopped: A signal ended it (an exit code of 128 or more), which proves nothing.
+
+check_steps: One row per part of a run, for the checks that time their parts (the cluster tests).
+  COLUMN       TYPE     VALUES  NOTES                                        DESCRIPTION
+  run_id       string           key, required, references check_runs.run_id  The run in check_runs this part belongs to.
+  position     integer          key, required                                The step's place in its run, from 1.
+  ...
+
+Queries (nereus data query run nereus-checks <query>):
+  last-runs      the last runs of each layer
+  layer-budgets  each layer's time against its budget
+  running        the runs going on now, and the ones that lost contact
 ```
 
 ### delete
@@ -6986,7 +7063,7 @@ nereus data send nereus-checks \
 ```
 
 ``` { .text .output title="output" }
-2 records accepted, 1 refused (contract nereus-checks 1.1.0)
+2 records accepted, 1 refused (contract nereus-checks 1.2.0)
   line 3: duration_seconds is not a number
 ```
 
@@ -7630,6 +7707,7 @@ Every command of the edge Reef: domains, zones and routes, in the order a person
 - [`nereus nereid apply cloudflare`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-cloudflare) The cloudflare Nereid runs the tunnel its Mandate names
 - [`nereus nereid apply godaddy`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-godaddy) The godaddy Nereid talks to the registrar, through its Mandate
 - [`nereus edge zone create getnereus.dev`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#zone-create) A zone gives the domain the nameservers that will answer for it
+- [`nereus edge zone delete example.com`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#zone-delete) A zone that a domain still uses is not deleted, and every one that uses it is named
 - [`nereus edge domain list`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-list-registrar) The registrar shows its domains, with the credentials asked for now and never stored
 - [`nereus edge domain apply getnereus.dev`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-apply) Nereus takes the domain and sends it to the zone's nameservers
 - [`nereus edge domain list`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-list) The list shows the domains Nereus looks after
@@ -7713,6 +7791,22 @@ nereus edge zone create getnereus.dev \
 Next steps:
 
   nereus edge zone get getnereus.dev
+```
+
+### zone-delete
+
+Delete a zone that two domains use.
+
+```bash
+nereus edge zone delete example.com
+```
+
+``` { .text .output title="output" }
+✗ zone/example.com is used by 2 objects:
+  edge/domain/example.com
+  edge/domain/shop.example.com
+  Change or delete them first: nereus edge domain apply <domain> --nameservers <ns1>,<ns2>
+  Nothing was changed.
 ```
 
 ### domain-list-registrar
@@ -7978,11 +8072,22 @@ nereus environment create web-staging \
 
 Next steps:
 
-  nereus teams create website --project website
+  nereus teams create website --owner project/acme/website
   nereus environment get web-staging --output yaml > web-staging.yaml
   nereus environment apply --from-file web-staging.yaml
   nereus environment get web-staging --watch
 ```
+
+Why a served Project's team may not deploy yet, as the API says it in `cause`, the first that applies. The list may grow: show the `reason` of a cause you do not know.
+
+| Cause | Why | What to do |
+|---|---|---|
+| `ProjectMissing` | The Project does not exist | Create it, or stop serving it, then apply again |
+| `TeamMissing` | The Project has no team of its name, `missingTeam` | Create the team, then apply again |
+| `RoleChanged` | The role `environment-deployer` is not the built-in one | Restore the role, then apply again |
+| `BindingTaken` | A person made or changed the binding of that name | What `then` says |
+| `NotWritten` | No apply has written the binding yet (read) | Apply again |
+| `WriteFailed` | The binding could not be written (apply) | Apply again |
 
 ### events
 
@@ -11907,6 +12012,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js` |
 | Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
+| Refusal | `.nk-snack[data-refused]` (#3516, NDS M2): `.nk-snack-what`, `.nk-snack-why` and either a `.nk-snack-next` sentence or the step's `.nk-snack-action`, and `.nk-snack-close`; it stays until closed or taken. Drawn by `refused(anchor, { what, why, next })` |
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
 | CLI command | `.nk-cli` (#3295): the "CLI command" modal, a bottom sheet under 600 px (`.nk-cli-handle`), a centred dialog from 600 px, over the form that opened it: `.nk-cli-head` (`.nk-cli-title`, `.nk-cli-hint`), `.nk-cli-body` with the `.nk-term`, which scrolls inside only when the command does not fit, and `.nk-cli-actions` (Close, Copy: "Copied" for 2 s, announced by `.nk-cli-said`); Escape and the scrim close it and the focus goes back; 200 ms in, 150 ms out, none under reduced motion. `.nk-cli-button` opens it: the terminal glyph and "Show CLI command" in a form, the glyph alone as a `.nk-icon-action` in an item's header. Drawn by `commandButton(doc, command, {compact, words})` and `commandModal(anchor, command, words)` of `actions.js`. With a YAML (#3409), `codeButtons(doc, {command, yaml, words})` draws `.nk-cli-show`, "Show YAML" beside "Show CLI command"; both open the modal, titled "<name> as code", on their own view of `.nk-cli-views` (YAML, CLI) |
 | Terminal | `.nk-term` (#3153): the decks' palette, dark in either scheme: `.nk-term-bar` (three dots, `.nk-term-where`, `.nk-term-copy`, "Copied" for 2 s with `data-done`) over a `pre` of `.nk-term-prompt`, `-cli`, `-group`, `-verb`, `-name` and `-opt`; a YAML's `-comment`, `-key`, `-value` and `-number` (#3409). Drawn by `terminal(doc, command)` |
@@ -12189,6 +12295,8 @@ swipeList(rows).hint(listShown);
 
 A pick of Delete asks first with `confirm(anchor, spec)`: the item's name, the command behind a button, and a red button repeating the verb (`icon`, `tone: "primary"` for a confirmation that deletes nothing). Cancel holds focus.
 
+Its request is `deletion(url, accessToken)`, sent through `busy`.
+
 Once done, `snack` says it in the action's own verb, from `doneText`:
 
 ```js
@@ -12257,6 +12365,21 @@ The kit's sheets, dialogs and CLI modal use them already; a large dialog with it
 A delete that takes other things along passes `typeName: true` to `confirm`: the red button wakes only once the name is typed.
 
 `snack(anchor, words, {action, timeout})` shows one snackbar at a time and resolves with the action's label (`"Undo"`) or `null`.
+
+A refusal, or "nothing changed", is `refused`, never a `snack` (NDS M2, `nds/guidelines/messages/`): what did not happen, why, and the next step, as the message's button or, when the step is another person's, a sentence.
+
+A missing field throws a `TypeError`. It stays until closed or taken, and resolves `true` once `run` was called, else `false`. When `run` throws or rejects, `refused` rejects with that error: `run` says its own failure.
+
+```js
+const { refused } = await import(this.actionKit);
+await refused(save, { what: "shop-dev was not saved", why: "The API failed.", next: { label: "Try again", run: put } });
+await refused(save, { what: "shop-dev was not saved", why: "You are not allowed to do this.", next: "Ask an administrator of this Environment." });
+```
+
+- **Where:** in the anchor's open `<dialog>` when there is one, else in the anchor's root. It resolves `false` when that dialog closes or a redraw takes it away.
+- **Escape** closes it, unless a menu, a dialog, a sheet or the drawer is open: that one takes the first Escape, and a refusal inside a dialog goes with it.
+- **Focus:** closed from inside, it goes back to `anchor`, or to the nearest control when `anchor` is gone or disabled. Pass the control pressed.
+- **Limit:** it does not take the focus when it shows, and Tab reaches it after the other controls of its root.
 
 `terminal(doc, command)` returns a `.nk-term` to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".
 
@@ -13717,7 +13840,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | Feature | What it gives | Status |
 |---|---|---|
 | Nereus API | `core` in the cluster; `nereus whoami` calls `GET /v1/me`. [#607](https://github.com/getnereus/nereus/issues/607) | [built] |
-| MCP tools from Reefs | A Reef declares tools; the API serves them at `/mcp`. [ADR 0029](https://docs.getnereus.dev/adr/0029-mcp-tools/) | [built] |
+| MCP tools from Reefs | A Reef declares tools; the API serves them at `/mcp`, and cuts an answer past 256 KiB, a list of what uses an object included. [ADR 0029](https://docs.getnereus.dev/adr/0029-mcp-tools/) | [built] |
 | Chosen MCP tools | `nereus mcp tool enable | disable` in the `Installation`. [#1809](https://github.com/getnereus/nereus/issues/1809) | [built] |
 | `/mcp` in Claude Code | `nereus mcp client add claude-code`. [#1880](https://github.com/getnereus/nereus/issues/1880) | [built] |
 | `nereus-mcp` retired | The instance's entrance serves `/mcp`. [#1810](https://github.com/getnereus/nereus/issues/1810) | [built] |
@@ -13742,7 +13865,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
 | storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder. [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
-| data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
+| data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is not deleted. In a PostgreSQL `Database` with the opt-in `panope` Nereid, which also gives each `Granted` `Access` a role that only reads, and ends it with its open sessions; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |
 | registry | Registry, Repository, publish and purge, with the `zot` Nereid. [ADR 0021](https://docs.getnereus.dev/adr/0021-registry-reef/) | [built] |

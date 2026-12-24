@@ -42,6 +42,20 @@ build/builds/hello-a1b2c3d created
 | 2 (init) | `token` | one `printf` in busybox, pinned by digest | the projected push token | writes `config.json` to an in-memory `docker` volume |
 | 3 | `push` | a small push tool with no shell | the push token, in `config.json` | `image` and `docker` read-only |
 
+The Workload may name, in `spec.source`, the folders its Dockerfile copies from and its build arguments (#1614):
+
+```bash
+nereus catalog workload create hello \
+  --type service \
+  --audience programs \
+  --repository https://github.com/example/app \
+  --path hello \
+  --context library=lib/library \
+  --arg TITLE=hello
+```
+
+A context is a folder of the same clone; a path with `..` or from `/` is refused. One that is a symlink to `/` gives the Dockerfile the `build` container's own files, which hold nothing secret and which a `RUN` reaches anyway. An argument named after a proxy (`HTTP_PROXY`, `NO_PROXY` and the others, in any case) is refused, since the egress proxy's are the platform's. **An argument is no place for a secret:** whoever reads the Workload, or the image's history, reads it. The catalog Reef's kind refuses them first, and the Nereid checks again before any Job.
+
 [Each init container must complete before the next starts](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/), and they can hold Secrets other containers cannot. A build's processes die with its container, because containers of a Pod do not share a PID namespace unless asked to *(judgement)*. Shipwright [mounts the push Secret only on its `image-processing` step](https://github.com/shipwright-io/build/blob/main/pkg/reconciler/buildrun/resources/image_processing.go); Cloud Native Buildpacks [keeps its registry phases in separate containers "to avoid exposing sensitive data to buildpacks"](https://buildpacks.io/docs/for-platform-operators/concepts/lifecycle/). This takes the same shape.
 
 ## The credentials
@@ -272,6 +286,15 @@ The research (2026-11-06, docs and issue threads):
 | [Sysbox](https://github.com/nestybox/sysbox) | Host kernel; k3s not supported ([#841](https://github.com/nestybox/sysbox/issues/841)) | Sideways |
 | ko, Jib, Buildpacks | Do not build Dockerfiles | Not applicable |
 | [firecracker-containerd](https://github.com/firecracker-microvm/firecracker-containerd) | Kubernetes and CRI are "longer-term roadmap" | Not usable |
+
+**Since #3977 every new k3d cluster has it:** `nereus init --create-cluster` downloads the pinned release once per machine, checks its sha512, mounts it on every node and makes the RuntimeClass. containerd imports one file of `config-v3.toml.d/`, so the template of the spike below is gone.
+
+```console
+$ nereus init --target k3d --create-cluster --name demo --profile internal-developer-platform --yes
+$ kubectl get runtimeclass gvisor
+NAME     HANDLER   AGE
+gvisor   runsc     1m
+```
 
 **The spike** (2026-11-06, k3d v5.9.0, k3s v1.35.5, runsc `release-20261102.0`, one throwaway cluster, deleted at the end). gVisor ships one tarball now; `runsc` needs its `gvisor-bin/` sidecars beside it:
 

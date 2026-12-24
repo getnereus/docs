@@ -1,0 +1,665 @@
+// A Project's Delete (#3722; the mockup docs/specs/0017-user-onboarding/project-picker-v2.html, dialog projDelete), shared
+// by the Projects screen (projects.js) and an opened Organization's Projects tab (organizations.js): who is offered it, its
+// dialog and what comes after.
+//
+// The API decides (cli/src/nereus/tenancy_delete.py); this module only says what it answers. The dialog opens at once and
+// asks DELETE /v1/tenancy/projects/{id}?dryRun=true: what goes with the Project (its own team, with how many members), or a
+// 409 InUse with each object that holds it and where it is. The delete itself asks for the name. The portal never asks for
+// the API's cascade (owner, 2026-12-22).
+//
+// Each text is one short sentence, at most two in the confirmation (owner, 2026-12-24): never the API's own message, which
+// names commands and codes for the CLI. Every name comes from the API and is written through textContent.
+//
+// The pure part runs in node (test_project_delete.mjs); deleteDialog and projectDeleter draw.
+
+import { deletion } from "./actions.js";
+import { ACT_FOR, CHECK_FOR } from "./onboard.js";
+
+const PROJECTS = "/v1/tenancy/projects";
+// The tab of an opened Project that lists each kind it can hold (projects.js OPEN_TABS); any other kind has none here.
+const TAB_OF = new Map([["environments", "environments"], ["teams", "teams"], ["projects", "sub-projects"]]);
+
+const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+const TEXTS = {
+  en: {
+    remove: "Delete",
+    removeOf: (name) => `Delete ${name}`,
+    title: (name) => `Delete ${name}?`,
+    heldTitle: (name) => `${name} cannot be deleted yet`,
+    failedTitle: (name) => `${name} was not deleted`,
+    checking: "Checking what goes with it…",
+    teamGoes: (name, n) => `Its team ${name} goes too${n ? `, with ${n} ${n === 1 ? "member" : "members"}` : ""}.`,
+    alsoGo: "These go too.",
+    final: "This cannot be undone.",
+    withMembers: (n) => `with ${n} ${n === 1 ? "member" : "members"}`,
+    holds: "It still holds these: delete or move them first.",
+    holdsSome: "It still holds something.",
+    list: "What it holds",
+    goesList: "What goes with it",
+    kinds: { project: "Sub-project", environment: "Environment", team: "Team" },
+    where: (kind, name) => `${kind} in ${name}`,
+    placed: (name, parent) => `${name} in ${parent}`,
+    typeName: (name) => `Type ${name} to confirm`,
+    cancel: "Cancel",
+    close: "Close",
+    again: "Try again",
+    openProject: (name) => `Open ${name}`,
+    done: (name) => `${name} deleted`,
+    already: (name) => `${name} was already deleted`,
+    forbidden: (name) => `You may not delete ${name}.`,
+    ended: "Your session ended: sign in again.",
+    audit: "The audit of this instance rests on it, so it stays.",
+    unread: "What it holds could not be read: try again.",
+    partly: "Only a part of it was deleted: try again to finish.",
+    conflict: "It changed meanwhile: try again.",
+    busy: "Too many requests: wait a moment and try again.",
+    failed: "The API failed: try again.",
+    refused: "The API refused the delete.",
+    unreachable: "The API could not be reached: check the connection and try again.",
+    late: "The API did not answer in time: try again.",
+  },
+  "pt-BR": {
+    remove: "Apagar",
+    removeOf: (name) => `Apagar ${name}`,
+    title: (name) => `Apagar ${name}?`,
+    heldTitle: (name) => `${name} ainda não pode ser apagado`,
+    failedTitle: (name) => `${name} não foi apagado`,
+    checking: "Vendo o que vai junto…",
+    teamGoes: (name, n) => `O time ${name} vai junto${n ? `, com ${n} ${n === 1 ? "membro" : "membros"}` : ""}.`,
+    alsoGo: "Estes vão junto.",
+    final: "Não dá para desfazer.",
+    withMembers: (n) => `com ${n} ${n === 1 ? "membro" : "membros"}`,
+    holds: "Ele ainda tem estes: apague ou mova antes.",
+    holdsSome: "Ele ainda tem alguma coisa.",
+    list: "O que ele tem",
+    goesList: "O que vai junto",
+    kinds: { project: "Subprojeto", environment: "Environment", team: "Time" },
+    where: (kind, name) => `${kind} em ${name}`,
+    placed: (name, parent) => `${name} em ${parent}`,
+    typeName: (name) => `Digite ${name} para confirmar`,
+    cancel: "Cancelar",
+    close: "Fechar",
+    again: "Tentar de novo",
+    openProject: (name) => `Abrir ${name}`,
+    done: (name) => `${name} apagado`,
+    already: (name) => `${name} já tinha sido apagado`,
+    forbidden: (name) => `Você não pode apagar ${name}.`,
+    ended: "Sua sessão terminou: entre de novo.",
+    audit: "A auditoria desta instância depende dele, então ele fica.",
+    unread: "Não foi possível ler o que ele tem: tente de novo.",
+    partly: "Só uma parte foi apagada: tente de novo para terminar.",
+    conflict: "Ele mudou nesse meio-tempo: tente de novo.",
+    busy: "Muitos pedidos: espere um pouco e tente de novo.",
+    failed: "A API falhou: tente de novo.",
+    refused: "A API recusou apagar.",
+    unreachable: "Não foi possível falar com a API: confira a conexão e tente de novo.",
+    late: "A API não respondeu a tempo: tente de novo.",
+  },
+};
+
+export function textOf(lang) {
+  return Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en;
+}
+
+// ---- The requests.
+// Whether the person may delete the Projects at a node ({kind, id}), as `nereus authorization can-i delete` asks it.
+export const deleteQuestion = (node) => ({ verb: "delete", reef: "tenancy", kinds: "projects", owner: { kind: node.kind, id: node.id } });
+export const deleteRequest = (id, accessToken, dryRun) => deletion(`${PROJECTS}/${encodeURIComponent(id)}${dryRun ? "?dryRun=true" : ""}`, accessToken);
+
+// ---- What the API answers, in the screen's words.
+const objects = (list) => (Array.isArray(list) ? list.filter((each) => each && typeof each === "object") : []);
+const said = (value) => (typeof value === "string" ? value : "");
+const kindOf = (item, words) => {
+  const kind = said(item.singular);
+  return Object.hasOwn(words.kinds, kind) ? words.kinds[kind] : capital(kind);
+};
+// The name of the node an object is on: the API says it as "project payments". Of a node it says the node itself, and one
+// that holds the Project deleted (name) is right under it.
+const whereOf = (item, name) => (item.plural === "projects" ? name : said(item.under).replace(/^\S+ /, ""));
+
+// Why nothing was deleted, or not all of it, in one short sentence. The code says more than the status: a delete stopped
+// midway (Incomplete) carries the status of what stopped it.
+export function reasonOf(answer, name, words) {
+  const byCode = { AuditHeld: words.audit, Incomplete: words.partly, Unavailable: words.unread, Conflict: words.conflict };
+  if (Object.hasOwn(byCode, answer.code)) {
+    return byCode[answer.code];
+  }
+  const byStatus = { 401: words.ended, 403: words.forbidden(name), 429: words.busy };
+  if (Object.hasOwn(byStatus, answer.status)) {
+    return byStatus[answer.status];
+  }
+  if (!answer.status) {
+    return answer.late ? words.late : words.unreachable;
+  }
+  return answer.status < 500 ? words.refused : words.failed;
+}
+
+// Whether asking again can help: not for the audit, nor for who may not or is signed out.
+const helps = (answer) => answer.code === "Incomplete" || !(answer.code === "AuditHeld" || answer.status === 401 || answer.status === 403);
+
+// What the dialog shows for an answer of the dry run, or for a refusal of the delete: state "ready" (what goes, and the name
+// to type), "held" (what holds it, tab the opened Project's tab that lists the first of them the portal can show), "gone"
+// (it does not exist) or "failed" (again: whether asking again can help).
+export function checkedOf(answer, id, name, words) {
+  if (answer.ok) {
+    if (!Array.isArray(answer.body.gone)) {
+      return { state: "failed", lines: [words.unread], rows: [], tab: null, again: true };
+    }
+    const more = objects(answer.body.gone).filter((each) => !(each.plural === "projects" && each.id === id));
+    const members = (each) => (Number.isInteger(each.members) ? each.members : 0);
+    if (more.length === 1 && more[0].plural === "teams") {
+      return { state: "ready", lines: [words.teamGoes(said(more[0].name), members(more[0])), words.final], rows: [], tab: null };
+    }
+    const rows = more.map((each) => ({ name: said(each.name), line: [kindOf(each, words), ...(members(each) ? [words.withMembers(members(each))] : [])].join(" ") }));
+    return { state: "ready", lines: [...(rows.length ? [words.alsoGo] : []), words.final], rows, tab: null };
+  }
+  if (answer.code === "NotFound") {
+    return { state: "gone", lines: [], rows: [], tab: null };
+  }
+  if (answer.code === "InUse") {
+    const holds = objects(answer.holds);
+    const shown = holds.find((each) => TAB_OF.has(each.plural));
+    return {
+      state: "held", lines: [holds.length ? words.holds : words.holdsSome], tab: shown ? TAB_OF.get(shown.plural) : null,
+      rows: holds.map((each) => ({ name: said(each.name), line: words.where(kindOf(each, words), whereOf(each, name)) })),
+    };
+  }
+  return { state: "failed", lines: [reasonOf(answer, name, words)], rows: [], tab: null, again: helps(answer) };
+}
+
+// ---- Who is offered it.
+// Whether the person may delete each Project of a list, by can-i: a right at a node holds for all under it, so the question
+// starts at the Organization and goes down only where the answer is no, FLIGHT questions at once. The answers outlive a load
+// (the live refresh is one): asked again on another Organization, once GET /v1/me was read again (me() is another object)
+// and by refresh(), the answer before holding until the new one comes. A question that failed is no answer: the one before
+// holds, nothing under it is asked, and the next load asks it again. The API decides every delete anyway.
+// ask(question) resolves the API's answer, gen() names the load, asking(pending) hears of a question sent or answered,
+// known() is called once every answer is in and one of them changed. may(path), path from the Organization to the Project,
+// each { kind, id }: no until the first answer.
+const FLIGHT = 4;
+
+export function deleteRights({ ask, gen, me, known, asking }) {
+  const answers = new Map();
+  const queue = [];
+  let wanted = new Map();
+  let org = null;
+  let load = null;
+  let person = me();
+  let round = 0;
+  let flying = 0;
+  let moved = false;
+
+  const settle = (node, mine, found) => {
+    if (answers.get(node.id) !== mine) {
+      return;
+    }
+    mine.pending = false;
+    mine.failed = !(found && found.ok && found.body);
+    if (!mine.failed) {
+      const value = found.body.allowed === true;
+      moved = moved || value !== mine.value;
+      mine.value = value;
+    }
+    for (const path of wanted.values()) {
+      advance(path);
+    }
+  };
+  const pump = () => {
+    while (flying < FLIGHT && queue.length) {
+      const [node, mine] = queue.shift();
+      if (answers.get(node.id) === mine) {
+        flying += 1;
+        ask(deleteQuestion(node)).catch(() => null).then((found) => {
+          flying -= 1;
+          settle(node, mine, found);
+          pump();
+        });
+      }
+    }
+    if (!flying) {
+      asking(false);
+      if (moved) {
+        moved = false;
+        known();
+      }
+    }
+  };
+  const start = (node) => {
+    const before = answers.get(node.id);
+    const mine = { value: Boolean(before && before.value), pending: true, failed: false, load, round };
+    answers.set(node.id, mine);
+    queue.push([node, mine]);
+    asking(true);
+    pump();
+  };
+  const advance = (path) => {
+    for (const node of path) {
+      const held = answers.get(node.id);
+      if (!held || held.round !== round || (held.failed && held.load !== load)) {
+        start(node);
+        return;
+      }
+      if (held.pending || held.failed || held.value) {
+        return;
+      }
+    }
+  };
+  const refresh = () => {
+    person = me();
+    round += 1;
+    for (const path of wanted.values()) {
+      advance(path);
+    }
+  };
+  return {
+    refresh,
+    may(path) {
+      if (path[0].id !== org) {
+        org = path[0].id;
+        answers.clear();
+        wanted = new Map();
+      }
+      if (gen() !== load) {
+        load = gen();
+        wanted = new Map();
+      }
+      if (me() !== person) {
+        refresh();
+      }
+      const last = path[path.length - 1];
+      if (!wanted.has(last.id)) {
+        wanted.set(last.id, path);
+        advance(path);
+      }
+      return path.some((node) => (answers.get(node.id) || {}).value === true);
+    },
+  };
+}
+
+// The name of a Project's parent (the Organization's for a root) when another Project of the tree has its name, else null:
+// what tells the two apart in the dialog.
+export function parentNameOf(tree, id, orgName) {
+  const node = tree.find((each) => each.id === id);
+  if (!node || !tree.some((each) => each.id !== id && each.name === node.name)) {
+    return null;
+  }
+  const parent = tree.find((each) => each.id === node.parent);
+  return parent ? parent.name : orgName;
+}
+
+// The row that takes the focus once id is gone: the one that came after it, else the one before, of those listed now.
+export function nextRow(before, id, now) {
+  const at = before.indexOf(id);
+  if (at < 0) {
+    return null;
+  }
+  return [...before.slice(at + 1), ...before.slice(0, at).reverse()].find((each) => now.includes(each)) || null;
+}
+
+// ---- The dialog.
+// spec: { id, name, shown (the name as the dialog says it, with its place when two have it), command, heldCommand, cli (the command button's words), check() and send(), each resolving the API's
+// answer, unsure() (the delete may have run, or a part of it: the lists are read again behind) }. Resolves null when closed,
+// { tab } to open the Project on that tab, or { deleted: true } or { deleted: false } (it was gone already).
+export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name, shown, command, heldCommand, cli, check, send, unsure }) {
+  const words = textOf(lang);
+  const view = doc.defaultView;
+  // The delete on its way: its answer counts even when the dialog was taken away meanwhile.
+  let sending = null;
+  let leave = () => {};
+  const answer = await kit.modal(anchor, (box, close) => {
+    const h = (tag, className, text = "") => {
+      const node = doc.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
+    const button = (act, variant, tone) => {
+      const node = h("button", "nk-button");
+      node.type = "button";
+      node.dataset.act = act;
+      node.dataset.variant = variant;
+      if (tone) {
+        node.dataset.tone = tone;
+      }
+      return node;
+    };
+    box.className = "nk-dialog project-delete";
+    box.dataset.tone = "error";
+    box.setAttribute("role", "alertdialog");
+    const mark = h("span", "nk-dialog-icon");
+    mark.append(icon("delete"));
+    const title = h("h2", "nk-dialog-title");
+    title.id = "project-delete-title";
+    const text = h("div", "project-delete-text");
+    text.id = "project-delete-text";
+    text.setAttribute("aria-live", "polite");
+    box.setAttribute("aria-labelledby", title.id);
+    box.setAttribute("aria-describedby", text.id);
+    const list = h("ul", "nk-list project-delete-list");
+    const middle = h("div", "project-delete-middle");
+    const refusal = h("p", "project-delete-refusal");
+    refusal.setAttribute("role", "alert");
+    refusal.hidden = true;
+    const actions = h("div", "nk-dialog-actions");
+    box.append(mark, title, text, list, middle, refusal, actions);
+
+    // The focus follows what is drawn, unless it is in another dialog over this one (the command's).
+    const focus = (node) => {
+      const now = doc.activeElement;
+      if (!now || now === doc.body || !now.isConnected || box.contains(now)) {
+        node.focus();
+      }
+    };
+    // Once all of it is drawn: a list longer than its room scrolls, by the keys too.
+    const reach = () => {
+      if (list.scrollHeight > list.clientHeight + 1) {
+        list.tabIndex = 0;
+      }
+    };
+    const cancelOf = (label) => {
+      const cancel = button("cancel", "text");
+      cancel.classList.add("cancel");
+      cancel.textContent = label;
+      cancel.addEventListener("click", () => close(null));
+      return cancel;
+    };
+    const frame = (state, { heading, lines, rows = [], label = "" }) => {
+      box.dataset.state = state;
+      title.textContent = heading;
+      text.replaceChildren(...(lines.length ? [h("p", "nk-dialog-text", lines.join(" "))] : []));
+      list.replaceChildren(...rows.map((row) => {
+        const item = h("li", "");
+        item.append(h("span", "project-delete-name", row.name), h("span", "project-delete-line", row.line));
+        return item;
+      }));
+      list.hidden = !rows.length;
+      list.setAttribute("aria-label", label);
+      list.removeAttribute("tabindex");
+      refusal.hidden = true;
+      middle.replaceChildren();
+    };
+
+    const show = (found) => {
+      if (found.state === "gone") {
+        close({ deleted: false });
+      } else if (found.state === "held") {
+        frame("held", { heading: words.heldTitle(shown), lines: found.lines, rows: found.rows, label: words.list });
+        middle.append(kit.commandButton(doc, heldCommand, { words: cli }));
+        const cancel = cancelOf(found.tab ? words.cancel : words.close);
+        actions.replaceChildren(cancel);
+        if (found.tab) {
+          const open = button("open", "filled");
+          open.textContent = words.openProject(name);
+          open.addEventListener("click", () => close({ tab: found.tab }));
+          actions.append(open);
+        }
+        reach();
+        focus(cancel);
+      } else if (found.state === "failed") {
+        frame("failed", { heading: words.failedTitle(shown), lines: found.lines });
+        const cancel = cancelOf(words.close);
+        actions.replaceChildren(cancel);
+        if (found.again) {
+          const again = button("again", "filled");
+          again.textContent = words.again;
+          again.addEventListener("click", ask);
+          actions.append(again);
+        }
+        focus(cancel);
+      } else {
+        ready(found);
+      }
+    };
+
+    const ready = (found) => {
+      frame("ready", { heading: words.title(shown), lines: found.lines, rows: found.rows, label: words.goesList });
+      const field = kit.field(doc, { name: "confirm-name", label: words.typeName(name) });
+      const typed = field.querySelector("input");
+      typed.dataset.act = "name";
+      typed.autocomplete = "off";
+      typed.spellcheck = false;
+      typed.setAttribute("autocapitalize", "none");
+      middle.append(kit.commandButton(doc, command, { words: cli }), field);
+      const cancel = cancelOf(words.cancel);
+      const ok = button("ok", "filled", "error");
+      ok.textContent = words.remove;
+      ok.disabled = true;
+      actions.replaceChildren(cancel, ok);
+      const right = () => typed.value.trim() === name;
+      typed.addEventListener("input", () => {
+        ok.disabled = !right();
+      });
+      const act = () => {
+        if (sending || !right()) {
+          return;
+        }
+        refusal.hidden = true;
+        // Nothing leaves the dialog while the delete runs: its answer is said here.
+        box.dataset.holding = "";
+        cancel.disabled = true;
+        typed.readOnly = true;
+        sending = send();
+        kit.busy(ok, () => sending).then((done) => {
+          if (!box.isConnected) {
+            return;
+          }
+          sending = null;
+          delete box.dataset.holding;
+          cancel.disabled = false;
+          typed.readOnly = false;
+          const next = done.ok ? { state: "done" } : checkedOf(done, id, name, words);
+          if (next.state === "done") {
+            close({ deleted: true });
+          } else if (next.state === "failed") {
+            refusal.textContent = next.lines[0];
+            refusal.hidden = false;
+            focus(typed);
+            if (!(done.status < 500) || done.code === "Incomplete") {
+              unsure();
+            }
+          } else {
+            show(next);
+          }
+        });
+      };
+      ok.addEventListener("click", act);
+      typed.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          act();
+        }
+      });
+      reach();
+      focus(typed);
+    };
+
+    // The dry run: Cancel holds the focus meanwhile, and an answer after the dialog closed is dropped.
+    const ask = () => {
+      frame("checking", { heading: words.title(shown), lines: [words.checking] });
+      const cancel = cancelOf(words.cancel);
+      const ok = button("ok", "filled", "error");
+      ok.textContent = words.remove;
+      ok.disabled = true;
+      ok.setAttribute("aria-busy", "true");
+      actions.replaceChildren(cancel, ok);
+      focus(cancel);
+      check().then((done) => {
+        if (box.isConnected) {
+          show(checkedOf(done, id, name, words));
+        }
+      });
+      return cancel;
+    };
+
+    // The person left the screen under it (the browser's back): the question goes too, unless the delete is on its way.
+    const moved = () => {
+      if (!box.hasAttribute("data-holding")) {
+        close(null);
+      }
+    };
+    view.addEventListener("hashchange", moved);
+    leave = () => view.removeEventListener("hashchange", moved);
+    return ask();
+  });
+  leave();
+  if (!answer && sending) {
+    const done = await sending;
+    return done.ok || done.code === "NotFound" ? { deleted: done.ok } : null;
+  }
+  return answer || null;
+}
+
+// ---- The screens' part: { may(id), remove(id, from), refocus() }.
+// deps: the screen's own (doc, kit, icon, lang, token, section, activate). screen: send(sent, wait) and canI(question),
+// each resolving the API's answer, gen() (its load), org() (its id),
+// path(id) (the Project's ids from the root), node(id), tree() (every Project of the Organization), orgName(), command(id),
+// cli(), rows() (the ids listed), rowsNode, one (the item's pane), filter,
+// chosen(), active(), anchor(), drop(id) (out of the lists held), leave(id) (its item closes), open(id, tab), draw(),
+// redraw() (the focus kept), load() and reloadMe(). refocus() is called at the end of each draw.
+export function projectDeleter(deps, screen) {
+  const { doc, kit, section } = deps;
+  const rights = deleteRights({
+    ask: screen.canI,
+    gen: screen.gen,
+    me: deps.me,
+    // data-can-delete says whether can-i answered, for who waits on it: a test before an absence.
+    asking: (pending) => {
+      section.dataset.canDelete = pending ? "asked" : "known";
+    },
+    known: () => {
+      if (!section.hidden) {
+        screen.redraw();
+      }
+    },
+  });
+  let open = false;
+  // The row that takes the focus while the lists are drawn again after a delete, and what had it before.
+  let target = null;
+
+  const refocus = () => {
+    if (!target || section.hidden) {
+      return;
+    }
+    const now = doc.activeElement;
+    if (now && now !== doc.body && now.isConnected && now.getClientRects().length && !target.from.includes(now)) {
+      return;
+    }
+    const row = target.id && screen.rowsNode.querySelector(`[data-kind="project"][data-id="${CSS.escape(target.id)}"]`);
+    const next = row || screen.filter;
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: "nearest" });
+  };
+
+  // Cancelled after the list was drawn again under the dialog: the button that opened it is gone, so the one drawn in its
+  // place takes the focus, else the Project's row, else what the item's bar still offers.
+  const giveBack = (id, from) => {
+    const now = doc.activeElement;
+    if (section.hidden || !from || from.isConnected || (now && now !== doc.body)) {
+      return;
+    }
+    const key = CSS.escape(id);
+    const button = from.dataset.role === "delete" ? screen.one.querySelector(`[data-role="delete"][data-project="${key}"]`) : null;
+    const places = [button, screen.rowsNode.querySelector(`[data-kind="project"][data-id="${key}"]`), ...screen.one.querySelectorAll(".nk-item-bar button")];
+    const next = places.find((each) => each && each.getClientRects().length);
+    if (next) {
+      next.focus({ preventScroll: true });
+    }
+  };
+
+  // What comes after: the Project out of the lists at once, its parent active when it was the active one, its item closed,
+  // the focus on the next row, then everything read again. A person who moved away meanwhile is only told.
+  async function after(id, { org, at, shown, wasChosen, parent, from }) {
+    if (screen.org() !== org) {
+      return;
+    }
+    const wasActive = screen.active() === id;
+    screen.drop(id);
+    if (wasActive && deps.activate) {
+      deps.activate(parent);
+    }
+    if (!section.hidden && doc.defaultView.location.hash === at) {
+      if (wasChosen) {
+        screen.leave(id);
+      }
+      const now = screen.rows();
+      target = { id: nextRow(shown, id, now) || (now.includes(parent) ? parent : now[0] || null), from: [from] };
+    }
+    if (!section.hidden) {
+      screen.draw();
+    }
+  }
+
+  async function remove(id, from) {
+    const node = screen.node(id);
+    if (open || !node) {
+      return;
+    }
+    open = true;
+    target = null;
+    const lang = deps.lang();
+    const words = textOf(lang);
+    const parent = parentNameOf(screen.tree(), id, screen.orgName());
+    const shown = parent === null ? node.name : words.placed(node.name, parent);
+    // A 403 says the rights held here are old.
+    const sent = (dryRun, wait) => screen.send(deleteRequest(id, deps.token(), dryRun), wait).then((done) => {
+      if (done.status === 403) {
+        rights.refresh();
+      }
+      return done;
+    });
+    const was = { org: screen.org(), at: doc.defaultView.location.hash, shown: screen.rows(), wasChosen: screen.chosen() === id, parent: node.parent || null, from };
+    let reread = null;
+    let answer = null;
+    try {
+      const command = screen.command(id);
+      answer = await deleteDialog(screen.anchor(from), { doc, kit, lang, icon: deps.icon }, {
+        id, name: node.name, shown, command, heldCommand: `${command} --cascade --dry-run`, cli: screen.cli(),
+        check: () => sent(true, CHECK_FOR),
+        send: () => sent(false, ACT_FOR),
+        unsure: () => {
+          if (screen.org() === was.org) {
+            reread = screen.load();
+          }
+        },
+      });
+    } finally {
+      open = false;
+    }
+    if (answer && answer.tab) {
+      screen.open(id, answer.tab);
+      return;
+    }
+    if (!answer && !reread) {
+      if (doc.defaultView.location.hash === was.at) {
+        giveBack(id, from);
+      }
+      return;
+    }
+    try {
+      if (answer) {
+        await after(id, was);
+        kit.snack(screen.anchor(null), answer.deleted ? words.done(shown) : words.already(shown));
+        if (screen.org() === was.org) {
+          await screen.load();
+        }
+      } else {
+        // Closed after a delete with no answer: the lists read behind say whether it went.
+        await reread;
+        const now = screen.rows();
+        target = { id: now.includes(id) ? id : nextRow(was.shown, id, now), from: [] };
+        refocus();
+      }
+      // The person's teams and the bar's context follow; the screen may draw once more, so the focus is held until then.
+      await screen.reloadMe();
+    } finally {
+      target = null;
+    }
+  }
+
+  return {
+    may: (id) => rights.may([{ kind: "organization", id: screen.org() }, ...screen.path(id).map((each) => ({ kind: "project", id: each }))]),
+    remove,
+    refocus,
+  };
+}

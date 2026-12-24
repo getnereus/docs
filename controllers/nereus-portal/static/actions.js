@@ -243,6 +243,11 @@ export function busyClick(button, handler, options) {
   button.addEventListener("click", (event) => busy(button, (hold) => handler(event, hold), options).catch((error) => console.error(error)));
 }
 
+// The request that deletes the object at url (#3722), for a screen to send through busy: the kit's own write (NDS AF1).
+export function deletion(url, accessToken) {
+  return { url, init: { method: "DELETE", headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, cache: "no-store" } };
+}
+
 // ---------- The item's dialogs (#3153, PR 2): the confirmation, the side sheet, the snackbar and the terminal ----------
 // The mockup's .dialog, .sheet, .snack and .term, as kit.css's .nk-dialog, .nk-sheet, .nk-snack and .nk-term. Like menu,
 // each is drawn in its anchor's root (a Reef's shadow root or the page), so the kit linked there styles it.
@@ -787,6 +792,9 @@ export function codeButtons(doc, { command, yaml = null, words = {} }) {
 // once it closes.
 const modals = [];
 
+// What Tab stops on inside a node, drawn and enabled, in the document's order.
+const focusables = (node) => [...node.querySelectorAll("button, input, select, textarea, summary, [href], [tabindex]:not([tabindex='-1'])")].filter((each) => !each.disabled && each.getClientRects().length);
+
 // The least height a modal shrinks to, in px.
 const VIEW_LEAST = 300;
 
@@ -909,7 +917,7 @@ export function modal(anchor, build) {
         dismiss();
       } else if (event.key === "Tab") {
         // The browser would let Tab leave a modal for its own bar: the focus goes round inside it.
-        const stops = [...box.querySelectorAll("button, input, select, textarea, summary, [href], [tabindex]:not([tabindex='-1'])")].filter((each) => !each.disabled && each.getClientRects().length);
+        const stops = focusables(box);
         const at = stops.indexOf(root.activeElement || doc.activeElement);
         const last = stops.length - 1;
         if (stops.length && (event.shiftKey ? at <= 0 : at === last || at < 0)) {
@@ -1229,77 +1237,230 @@ export function snackRoom(doc) {
   }
 }
 
-// The snackbar (.nk-snack): one line that says what was done in the action's own verb (doneText), an optional action
-// (Undo) and a close, above the status bar. It goes by itself after timeout ms. Resolves with the action's label when
-// it is picked, null otherwise.
-export function snack(anchor, words, { action, timeout = 5000 } = {}) {
+// The snackbar's own words, in the document's language, as item-header.js reads them.
+const SNACK_WORDS = { en: { dismiss: "Dismiss" }, pt: { dismiss: "Fechar" } };
+const snackWords = (doc) => SNACK_WORDS[String((doc.documentElement && doc.documentElement.lang) || "").slice(0, 2)] || SNACK_WORDS.en;
+
+// What takes an Escape before a refusal does: an open dialog, a sheet a screen draws itself, the shell's drawer and the
+// wall's sheet. A menu, the FAB's dial and a field take theirs on their own node and prevent it.
+const OVER = 'dialog[open], [aria-modal="true"], .tabs[data-open], .wall-sheet';
+const over = (root) => [...root.querySelectorAll("*")].some((each) => (each.matches(OVER) && each.getClientRects().length) || (each.shadowRoot && over(each.shadowRoot)));
+
+// A node and everything around it, out of its shadow roots too, the nearest first.
+function around(node) {
+  const found = [];
+  for (let at = node; at; at = at.parentNode || at.host) {
+    found.push(at);
+  }
+  return found;
+}
+
+// A refusal's ways to end that a snack, which goes by itself, does not need: Escape, when nothing over it takes it, and
+// its own place gone (a redraw, the screen left, its dialog closed). Calls end once; answers what stops the watch.
+function watchRefusal(bar, dialog, end) {
+  const doc = bar.ownerDocument;
+  // On the root element, after the pieces' own keys and before the document's (a Split's whole width, the wall): one
+  // Escape does one thing. The path is asked too: a sheet that hid itself on this very key is no longer open.
+  const keys = (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || !bar.getClientRects().length) {
+      return;
+    }
+    if (event.composedPath().some((each) => each.matches && each.matches(OVER)) || over(doc)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    end();
+  };
+  const closed = () => {
+    if (!dialog.open) {
+      end();
+    }
+  };
+  const gone = new doc.defaultView.MutationObserver(() => {
+    if (!bar.isConnected) {
+      end();
+    }
+  });
+  // An observer does not see out of a shadow root: each root up to the document is watched.
+  for (const root of around(bar).filter((each) => each.nodeType === 11 || each === doc)) {
+    gone.observe(root, { childList: true, subtree: true });
+  }
+  doc.documentElement.addEventListener("keydown", keys);
+  if (dialog) {
+    dialog.addEventListener("close", closed);
+  }
+  return () => {
+    gone.disconnect();
+    doc.documentElement.removeEventListener("keydown", keys);
+    if (dialog) {
+      dialog.removeEventListener("close", closed);
+    }
+  };
+}
+
+// Gives the focus to the first of the places (around the anchor, nearest first) that takes it: the anchor itself, else a
+// control inside it, else one beside it. Never the page's body while a control can take it.
+function focusNear(places) {
+  const takes = (node) => {
+    node.focus();
+    return node.getRootNode().activeElement === node;
+  };
+  const here = places.filter((each) => each.isConnected);
+  if (here[0] === places[0] && takes(places[0])) {
+    return;
+  }
+  here.some((each) => each.querySelectorAll && focusables(each).some(takes));
+}
+
+// The one message on screen (.nk-snack) that snack and refused draw: its text, its one button (label) and its close, in
+// the anchor's root. A new one replaces it. Resolves true when the button is picked, false when it closed any other way,
+// and gives the focus back to the anchor when the focus was in it. With a timeout it goes by itself, waiting while
+// pointed at or focused; with none it stays. A refusal goes in the anchor's open dialog, since the page under a modal
+// cannot be used, and in the page when the anchor's screen has left it.
+function message(anchor, { role, label, refusal = false, lines, timeout = 0 }) {
   if (snacked) {
-    snacked(null);
+    snacked(false);
   }
   const doc = anchor.ownerDocument;
   const root = anchor.getRootNode();
-  const host = root.nodeType === 11 ? root : doc.body;
+  const dialog = refusal && anchor.isConnected ? anchor.closest("dialog[open]") : null;
+  const host = dialog || (root.nodeType === 11 && (!refusal || anchor.isConnected) ? root : doc.body);
+  // Kept now: a redraw may take the anchor away while the refusal shows.
+  const places = refusal ? around(anchor) : [];
   const bar = doc.createElement("div");
   bar.className = "nk-snack";
-  bar.setAttribute("role", "status");
-  const line = doc.createElement("span");
-  line.className = "nk-snack-text";
-  bar.append(line);
-  const label = text(action, LABEL_MOST);
-  let undo = null;
+  bar.setAttribute("role", role);
+  if (refusal) {
+    bar.dataset.refused = "";
+  }
+  const words = doc.createElement(refusal ? "div" : "span");
+  words.className = "nk-snack-text";
+  // Filled a frame later, so a live region that just appeared announces it.
+  const filled = lines.map(([name, said]) => {
+    if (!name) {
+      return [words, said];
+    }
+    const line = doc.createElement("p");
+    line.className = name;
+    words.append(line);
+    return [line, said];
+  });
+  bar.append(words);
+  let button = null;
   if (label) {
-    undo = doc.createElement("button");
-    undo.type = "button";
-    undo.className = "nk-snack-action";
-    undo.dataset.act = "action";
-    undo.textContent = label;
-    bar.append(undo);
+    button = doc.createElement("button");
+    button.type = "button";
+    button.className = "nk-snack-action";
+    button.dataset.act = "action";
+    button.textContent = label;
+    bar.append(button);
   }
   const shut = doc.createElement("button");
   shut.type = "button";
   shut.className = "nk-snack-close";
   shut.dataset.act = "close";
-  shut.setAttribute("aria-label", "Dismiss");
+  shut.setAttribute("aria-label", snackWords(doc).dismiss);
   shut.append(icon(doc, "close"));
   bar.append(shut);
   return new Promise((resolve) => {
     let timer = null;
-    const done = (answer) => {
+    let unwatch = () => {};
+    const done = (picked) => {
       if (snacked !== done) {
         return;
       }
       snacked = null;
       snackBar = null;
       clearTimeout(timer);
+      unwatch();
       doc.documentElement.style.removeProperty("--nk-snack-room");
       const held = bar.contains(root.activeElement || doc.activeElement);
       bar.remove();
-      if (held && anchor.isConnected) {
+      if (held && refusal) {
+        focusNear(places);
+      } else if (held && anchor.isConnected) {
         anchor.focus();
       }
-      resolve(answer);
+      resolve(picked);
     };
     snacked = done;
-    if (undo) {
-      undo.addEventListener("click", () => done(label));
+    if (button) {
+      button.addEventListener("click", () => done(true));
     }
-    shut.addEventListener("click", () => done(null));
-    // It waits while pointed at or focused, and goes after the whole timeout once left.
+    shut.addEventListener("click", () => done(false));
     const wait = () => clearTimeout(timer);
+    // It goes after the whole timeout once left.
     const go = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => done(null), timeout);
+      timer = setTimeout(() => done(false), timeout);
     };
-    bar.addEventListener("pointerenter", wait);
-    bar.addEventListener("pointerleave", go);
-    bar.addEventListener("focusin", wait);
-    bar.addEventListener("focusout", go);
+    if (timeout) {
+      bar.addEventListener("pointerenter", wait);
+      bar.addEventListener("pointerleave", go);
+      bar.addEventListener("focusin", wait);
+      bar.addEventListener("focusout", go);
+    }
     host.append(bar);
     snackBar = bar;
+    if (refusal) {
+      unwatch = watchRefusal(bar, dialog, () => done(false));
+    }
     snackRoom(doc);
     doc.defaultView.requestAnimationFrame(() => {
-      line.textContent = text(words, LINE_MOST);
+      for (const [line, said] of filled) {
+        line.textContent = said;
+      }
+      // Measured again with its words in: a refusal takes several lines, and the FAB rises above all of them.
+      if (snacked === done) {
+        snackRoom(doc);
+      }
     });
-    go();
+    if (timeout) {
+      go();
+    }
+  });
+}
+
+// The snackbar (.nk-snack): one line that says what was done in the action's own verb (doneText), an optional action
+// (Undo) and a close, above the status bar. It goes by itself after timeout ms. Resolves with the action's label when
+// it is picked, null otherwise.
+export function snack(anchor, words, { action, timeout = 5000 } = {}) {
+  const label = text(action, LABEL_MOST);
+  return message(anchor, { role: "status", label, lines: [["", text(words, LINE_MOST)]], timeout }).then((picked) => (picked ? label : null));
+}
+
+// A refusal, or "nothing changed" (NDS M2): what did not happen, why, and what comes next. next is { label, run }, the
+// message's button, or a sentence when the step is another person's. A field missing throws a TypeError that names it.
+// It stays until it is closed (its button, Escape) or its step is taken, and goes with the dialog or the screen it is in.
+// Resolves true once the step was taken, run called once, and rejects with run's own error; else false.
+export function refused(anchor, { what, why, next } = {}) {
+  const need = (value, name, most = LINE_MOST) => {
+    const said = text(value, most);
+    if (!said) {
+      throw new TypeError(`refused needs ${name}`);
+    }
+    return said;
+  };
+  const lines = [["nk-snack-what", need(what, "what: what did not happen")], ["nk-snack-why", need(why, "why")]];
+  if (!anchor) {
+    throw new TypeError("refused needs an anchor: the control pressed");
+  }
+  let label = "";
+  if (typeof next === "string") {
+    lines.push(["nk-snack-next", need(next, "next: the step")]);
+  } else if (next && typeof next.run === "function") {
+    label = need(next.label, "next.label", LABEL_MOST);
+  } else {
+    throw new TypeError("refused needs next: { label, run }, or a sentence when the step is another person's");
+  }
+  return message(anchor, { role: "alert", label, refusal: true, lines }).then(async (picked) => {
+    if (!picked) {
+      return false;
+    }
+    if (label) {
+      await next.run();
+    }
+    return true;
   });
 }

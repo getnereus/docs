@@ -4989,6 +4989,8 @@
       
         
       
+        
+      
     
     
     
@@ -6286,6 +6288,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8205,6 +8235,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#publishing-the-sdk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publishing the SDK
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#publishing-the-docs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8416,6 +8457,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#publishing-the-sdk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publishing the SDK
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#publishing-the-docs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8552,6 +8604,40 @@
 <li><strong>The check:</strong> <code>make cli-install-test</code> (about 30 seconds, docker and the network) builds the wheel from the working tree at a throwaway tag, serves it with <code>python3 -m http.server</code>, runs <code>install.sh</code> in a clean <code>ubuntu:24.04</code> container and requires <code>nereus --version</code> to print that version; a wrong sha256 installs nothing.</li>
 <li>The first real publish waits for the owner's go.</li>
 </ul>
+<h2 id="publishing-the-sdk">Publishing the SDK<a class="headerlink" href="#publishing-the-sdk" title="Permanent link">&para;</a></h2>
+<p><code>make sdk-publish</code> publishes the Nereids' SDK (<code>lib/nereid</code>) to a public repository, <code>getnereus/pypi</code>, which GitHub Pages serves as a static package index at <code>https://pypi.getnereus.dev/simple/</code> (#4017). It is a dry run unless <code>PUBLISH=1</code>, which waits for the owner's go.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>make<span class="w"> </span>sdk-publish
+<span class="go">read git@github.com:getnereus/pypi.git: 1 published wheel(s) on main</span>
+<span class="go">built getnereus_nereid_sdk-0.17.0-py3-none-any.whl at 9d0e886: 18 files, every file of lib/nereid/src/ inside, and the LICENSE</span>
+<span class="go">wrote the public repository's content into /tmp/nereus-sdk-publish.Ab12Cd:</span>
+<span class="go">  ...</span>
+<span class="go">dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.git, one commit); the check, after a publish:</span>
+<span class="go">  scripts/registry/sdk-check --package getnereus-nereid-sdk --version 0.17.0 --sha256 627c...</span>
+</code></pre></div>
+<ul>
+<li><strong>The name</strong> is <code>getnereus-nereid-sdk</code> (owner, 2026-12-24), the only one a publish takes; the module stays <code>nereid</code>. Until <code>lib/nereid/pyproject.toml</code> says it, a dry run works under the old name and says that a publish is refused.</li>
+<li><strong>The commit</strong> must be on <code>main</code> of this checkout's <code>origin</code>, which a publish fetches first.</li>
+<li><strong><code>PUBLISH=1</code></strong> is the only value that publishes; any other, <code>PUBLISH=0</code> too, is an error.</li>
+<li><strong>A published version is never replaced:</strong> the same bytes change nothing, other bytes are refused: bump the version instead.</li>
+<li><strong>What is published</strong> is read from a clone of the public repository. When it cannot be read, was changed by hand or is another repository, the script refuses; only a repository with no commit counts as empty.</li>
+<li><strong>Its history</strong> is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in <code>packages/</code> or <code>simple/</code>; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed.</li>
+<li><strong>The bytes</strong> are the same for the same tag while <code>HATCHLING</code> in the script stays the same: hatchling writes its own version into the wheel.</li>
+<li><strong>The public commit</strong> is unsigned, dated in UTC and by <code>Nereus &lt;noreply@getnereus.dev&gt;</code>, author and committer, whatever the checkout, the config or the environment say. Your git hooks run; a commit one of them changed is not pushed.</li>
+<li><strong>The repository</strong> is <code>pypi</code> beside this checkout's <code>origin</code>, so git uses the same credential; <code>NEREUS_PYPI_REMOTE</code> names another. A user or a token in that URL goes to git only, never to the output.</li>
+<li><strong>The check,</strong> <code>scripts/registry/sdk-check</code>, installs with <code>pip</code> and <code>uv</code> in clean environments from that index only and requires the digest the publish printed. It stops when <code>pip</code> still reads a setting of the machine.</li>
+</ul>
+<p>Once, for the first publish, by the owner and in this order:</p>
+<ol>
+<li>See the content before anything exists: <code>scripts/registry/sdk-publish --ref HEAD --first</code>.</li>
+<li>Merge the rename to <code>getnereus-nereid-sdk</code>, bump the SDK in a pull request (<code>lib/nereid/README.md</code>, "A new version"), then tag the merged commit and push the tag: <code>git tag nereid-sdk-v&lt;version&gt; &lt;commit&gt;</code>, <code>git push origin nereid-sdk-v&lt;version&gt;</code>.</li>
+<li>Create the repository with no file in it: <code>gh repo create getnereus/pypi --public</code>.</li>
+<li><code>make sdk-publish</code>, read the folder it names, then <code>make sdk-publish PUBLISH=1</code>.</li>
+<li>In the repository's Settings, Pages: deploy from the branch <code>main</code>, folder <code>/ (root)</code>; the custom domain is <code>pypi.getnereus.dev</code>, which the pushed <code>CNAME</code> already says. GitHub asks for this before the DNS record, so nobody else can claim the name. Then check that the settings added no commit: <code>make sdk-publish</code> again says "nothing changes", and a <code>note:</code> line names any commit that is not the project's (GitHub may commit <code>CNAME</code> itself, as your account, with its name and e-mail in public).</li>
+<li>In the Cloudflare zone of <code>getnereus.dev</code>: <code>pypi</code> <code>CNAME</code> <code>getnereus.github.io</code>, <strong>DNS only</strong>, so GitHub can issue the certificate.</li>
+<li>Once the certificate is issued, turn on "Enforce HTTPS" in the same Pages settings.</li>
+<li>Run the <code>sdk-check</code> line the publish printed, from a machine with no credential.</li>
+</ol>
+<p>Stand-in: the index published from a workstation to GitHub Pages, until the packages Reef serves it (#2766).</p>
 <h2 id="publishing-the-docs">Publishing the docs<a class="headerlink" href="#publishing-the-docs" title="Permanent link">&para;</a></h2>
 <p>The docs site is published to the public repository <code>getnereus/docs</code> (#2016), which holds only the built site, and GitHub Pages serves it from the root of its default branch at <code>https://docs.getnereus.dev/</code>. CI is off, so it is published from a workstation, the way the CLI is.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>make<span class="w"> </span>docs-publish

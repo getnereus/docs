@@ -167,7 +167,11 @@ slides:
     notes: |-
       **`--audience none` is spelled `audience: []` in the file:** `audience` is required on every Workload and never comes from a type, so `none` says on purpose that nobody talks to it.
 
-      **`--ref <field>=<value>` mirrors the structured field** (Flux's `branch`, `tag`, `semver`, `name`, `commit`) and repeats (`--ref branch=main --ref commit=<sha>`); one string such as `main` is refused. `--template` is not here: a template writes files before the catalog ([the template slide](#template-render)).
+      **`--ref <field>=<value>` mirrors the structured field** (Flux's `branch`, `tag`, `semver`, `name`, `commit`) and repeats (`--ref branch=main --ref commit=<sha>`); one string such as `main` is refused.
+
+      **`--context <name>=<path>` and `--arg <name>=<value>` say what the Dockerfile needs to build** (#1614): a folder of the same repository it copies from by name (`COPY --from=<name>`), and a build argument; both repeat. A path outside the repository and a proxy argument are refused; an argument is never a secret, since whoever reads the Workload reads it.
+
+      `--template` is not here: a template writes files before the catalog ([the template slide](#template-render)).
     pt:
       topic: "workload create"
       message: "O create escreve uma entrada de flags"
@@ -175,7 +179,11 @@ slides:
       notes: |-
         **`--audience none` se escreve `audience: []` no arquivo:** `audience` é obrigatório em todo Workload e nunca vem de um tipo, então `none` diz de propósito que ninguém fala com ele.
 
-        **`--ref <campo>=<valor>` espelha o campo estruturado** (`branch`, `tag`, `semver`, `name`, `commit` do Flux) e se repete (`--ref branch=main --ref commit=<sha>`); uma string solta como `main` é recusada. O `--template` não está aqui: um template escreve arquivos antes do catálogo ([o slide do template](#template-render)).
+        **`--ref <campo>=<valor>` espelha o campo estruturado** (`branch`, `tag`, `semver`, `name`, `commit` do Flux) e se repete (`--ref branch=main --ref commit=<sha>`); uma string solta como `main` é recusada.
+
+        **`--context <nome>=<caminho>` e `--arg <nome>=<valor>` dizem o que o Dockerfile precisa para o build** (#1614): uma pasta do mesmo repositório que ele copia pelo nome (`COPY --from=<nome>`), e um argumento de build; os dois se repetem. Um caminho fora do repositório e um argumento de proxy são recusados; um argumento nunca é um segredo, porque quem lê o Workload o lê.
+
+        O `--template` não está aqui: um template escreve arquivos antes do catálogo ([o slide do template](#template-render)).
 
   - name: workload-list
     act: workload

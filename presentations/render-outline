@@ -1129,7 +1129,8 @@ POLL_VERSION = 2
 DECK_KEYS = {"name", "title", "subtitle", "accent", "pt"}
 ACT_KEYS = {"name", "title", "question", "opening", "pt"}
 SLIDE_KEYS = {"name", "act", "topic", "cover", "animations", "message", "accent", "heading", "subtitle", "screen", "terminal",
-              "code", "diagram", "show", "dim", "reveal", "accumulate", "details", "source", "refs", "notes", "dependsOn", "status", "issue", "pt", "poll"}
+              "code", "diagram", "show", "dim", "reveal", "accumulate", "details", "source", "refs", "notes", "dependsOn", "status", "issue", "pt", "poll",
+              "reference"}  # reference: Markdown for the Reef's reference page (scripts/docs/reef-reference), not for the deck
 # What fits on a phone (700 px high, less the slide's padding), in px: the header's fixed part (kicker and margins) and an item's padding.
 SCREEN_HEIGHT, HEADER_BASE, ITEM_PADDING = 532, 76, 12
 # A diagram on the phone: the slide's width (390 px less the gutters), its CSS cap (52vh of 700 px) and its top margin.
@@ -1172,6 +1173,8 @@ def validate(outline, base=None):
     errors += unknown_keys(name, slide, SLIDE_KEYS) + slide_errors(slide, acts, base)
     if "poll" in slide:
       errors += poll_errors(slide, version)
+    if not isinstance(slide.get("reference", ""), str):
+      errors.append(f"{name}: reference is Markdown text")
     for dependency in slide.get("dependsOn", []):
       if dependency not in names:
         errors.append(f"{name}: dependsOn unknown slide '{dependency}'")

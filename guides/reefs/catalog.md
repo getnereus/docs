@@ -64,6 +64,18 @@ spec:
       branch: main
 ```
 
+When its Dockerfile copies from another folder of the repository (`COPY --from=<name>`) or takes build arguments, say so, for the build Reef to pass them; an argument is never a secret, since whoever reads the Workload reads it:
+
+```bash
+nereus catalog workload create hello \
+  --type service \
+  --audience programs \
+  --repository https://github.com/example/app \
+  --path hello \
+  --context library=lib/library \
+  --arg TITLE=hello
+```
+
 ### 3. Check that it holds together
 
 [`nereus catalog check`](../../specs/cli/reefs/catalog.html#check) fails with `✗` on a contradiction, such as an owner whose Project was deleted; a gap prints `!` with its issue and passes. A lookup that did not run is a gap, never a pass.

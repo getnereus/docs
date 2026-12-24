@@ -225,6 +225,11 @@
       "md": "adr/0044-the-api-never-lifts-its-own-guards.md",
       "title": "The API never lifts its own guards"
     },
+    "adr/0045-packages-reef/": {
+      "goal": "Status: Proposed (2026-12-24)",
+      "md": "adr/0045-packages-reef.md",
+      "title": "The packages Reef"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",

@@ -35,6 +35,7 @@ actions:
   action:org: {issue: 2893}
   action:pick: {issue: 3292}
   action:pickInvite: {issue: 3383}
+  action:projDelete: {issue: 3722}
   action:refresh: {issue: 3510}
   action:removeMember: {issue: 2889}
   action:resend: {issue: 2892}
@@ -55,6 +56,7 @@ actions:
   dialog:newEnv: {issue: 3296}
   dialog:newTeam: {issue: 3417, uses: [actions.js sheet, nk-field, nk-sheet popover, nk-term, nk-snack, nk-cli]}
   dialog:newUser: {issue: 3419}
+  dialog:projDelete: {issue: 3722, uses: [actions.js modal, nk-dialog, nk-list, nk-field, nk-button, nk-cli]}
   dialog:removeMember: {issue: 2889}
   dialog:revokeInvite: {issue: 2892}
   dialog:uProfile: {issue: 3419}

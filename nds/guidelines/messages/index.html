@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages · Nereus Design System</title>
+  <!-- The NDS's messages guideline (#3516): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
+       docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't, built
+       from the kit's own snack and refused (actions.js), never a copy. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 16px; max-width: 1100px; padding: 16px 16px 160px; }
+    .nds-demo section { display: grid; gap: 8px; }
+    .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .nds-pair figure { display: grid; gap: 6px; align-content: start; justify-items: start; margin: 0; padding: 10px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-pair figcaption { font: 600 13px/18px system-ui, sans-serif; }
+    .nds-pair p { margin: 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, entryOf, framedTheme, gallery } from "../../nds.js";
+    import { refused, snack } from "../../../controllers/nereus-portal/static/actions.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { remaining, timeLeft } from "../../../controllers/nereus-portal/static/environments.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const button = (label, run) => {
+      const node = h("button", "nk-button", label);
+      node.type = "button";
+      if (run) node.addEventListener("click", () => run(node));
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Messages"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by aruru on 2026-12-24"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    const side = (name, ...nodes) => {
+      const figure = h("figure");
+      figure.dataset.ndsSide = name;
+      figure.append(h("figcaption", "", name === "do" ? "Do" : "Don't"), ...nodes);
+      return figure;
+    };
+    // A rule's block: its id and its words, read from entry.json (never written again here), the do beside the don't.
+    const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
+    const block = (id, good, bad) => {
+      const section = h("section");
+      section.dataset.ndsRule = id;
+      const pair = h("div", "nds-pair");
+      pair.append(good, bad);
+      section.append(h("h2", "", words[id] ? `${id} · ${words[id]}` : id), pair);
+      return section;
+    };
+
+    if (!theme) {
+      // The rules, then the gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // M1: the action's verb and its object, never "Done".
+      const m1 = [
+        side("do", button("Remove lead", (node) => snack(node, "Lead removed from delta"))),
+        side("dont", button("Remove lead", (node) => snack(node, "Done"))),
+      ];
+      // M2: why, and the step as the message's button, or a sentence when it is another person's.
+      const m2 = [
+        side("do",
+          button("Save", (node) => refused(node, { what: "shop-dev was not saved", why: "The API did not answer in time.", next: { label: "Try again", run: () => snack(node, "shop-dev saved") } })),
+          button("Delete", (node) => refused(node, { what: "shop-dev was not deleted", why: "You are not allowed to do this.", next: "Ask an administrator of this Environment." }))),
+        side("dont", button("Save", (node) => snack(node, "PUT /v1/environment/environments/shop-dev: 502"))),
+      ];
+      // M3: a retry that cannot succeed gives its place to the step that fixes it.
+      const m3 = [
+        side("do", h("p", "", "shop: the team web does not exist"), button("New team for shop")),
+        side("dont", h("p", "", "shop: the team web does not exist"), button("Bind again")),
+      ];
+      // M4: the portal's own words for a time.
+      const soon = new Date(Date.now() + 30_000).toISOString();
+      const m4 = [
+        side("do", h("p", "", `Expires in ${timeLeft(remaining(soon), "under a minute")}`)),
+        side("dont", h("p", "", `Expires in ${remaining(soon)}`), h("p", "", `Expires at ${soon}`)),
+      ];
+      // M5: a glyph of the closed list may stand alone; any other action says its name.
+      const glyph = (name, label) => {
+        const node = h("button", "nk-icon-action");
+        node.type = "button";
+        node.title = label;
+        node.setAttribute("aria-label", label);
+        node.append(icon(doc, name));
+        return node;
+      };
+      const m5 = [
+        side("do", glyph("refresh", "Refresh"), glyph("copy", "Copy"), button("New team")),
+        side("dont", glyph("rocket-launch", "Deploy"), glyph("send", "Invite")),
+      ];
+      // M6: the same sentence in both languages, or in neither.
+      const said = (en, pt) => [h("p", "", `en: ${en}`), h("p", "", `pt-BR: ${pt}`)];
+      const m6 = [
+        side("do", ...said("shop-dev saved", "shop-dev salvo")),
+        side("dont", ...said("environments/shop-dev configured", "environments/shop-dev configured")),
+      ];
+      demo.append(block("M1", ...m1), block("M2", ...m2), block("M3", ...m3), block("M4", ...m4), block("M5", ...m5), block("M6", ...m6));
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

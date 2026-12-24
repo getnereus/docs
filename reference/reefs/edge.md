@@ -8,6 +8,7 @@ Every command of the edge Reef: domains, zones and routes, in the order a person
 - [`nereus nereid apply cloudflare`](../../specs/cli/reefs/edge.html#apply-cloudflare) The cloudflare Nereid runs the tunnel its Mandate names
 - [`nereus nereid apply godaddy`](../../specs/cli/reefs/edge.html#apply-godaddy) The godaddy Nereid talks to the registrar, through its Mandate
 - [`nereus edge zone create getnereus.dev`](../../specs/cli/reefs/edge.html#zone-create) A zone gives the domain the nameservers that will answer for it
+- [`nereus edge zone delete example.com`](../../specs/cli/reefs/edge.html#zone-delete) A zone that a domain still uses is not deleted, and every one that uses it is named
 - [`nereus edge domain list`](../../specs/cli/reefs/edge.html#domain-list-registrar) The registrar shows its domains, with the credentials asked for now and never stored
 - [`nereus edge domain apply getnereus.dev`](../../specs/cli/reefs/edge.html#domain-apply) Nereus takes the domain and sends it to the zone's nameservers
 - [`nereus edge domain list`](../../specs/cli/reefs/edge.html#domain-list) The list shows the domains Nereus looks after
@@ -91,6 +92,22 @@ nereus edge zone create getnereus.dev \
 Next steps:
 
   nereus edge zone get getnereus.dev
+```
+
+### zone-delete
+
+Delete a zone that two domains use.
+
+```bash
+nereus edge zone delete example.com
+```
+
+``` { .text .output title="output" }
+✗ zone/example.com is used by 2 objects:
+  edge/domain/example.com
+  edge/domain/shop.example.com
+  Change or delete them first: nereus edge domain apply <domain> --nameservers <ns1>,<ns2>
+  Nothing was changed.
 ```
 
 ### domain-list-registrar

@@ -74,6 +74,23 @@ FIXTURE = """customElements.define("nereus-acts", class extends HTMLElement {
       },
       snack: async (anchor) => tell("snack:" + await kit.snack(anchor, kit.doneText("Environment", "delete"), { action: "Undo", timeout: 60000 })),
       brief: async (anchor) => tell("snack:" + await kit.snack(anchor, "Kubeconfig copied", { timeout: 300 })),
+      refuse: async (anchor) => tell("refused:" + await kit.refused(anchor, {
+        what: "core-1 was not saved", why: "The API failed.", next: { label: "Try again", run: () => tell("run") },
+      })),
+      within: async (anchor) => {
+        const body = document.createElement("div");
+        body.append(button("inside", (each) => runs.refuse(each)));
+        tell("sheet:" + await kit.sheet(anchor, { title: "Edit core-1", body, verb: "Save" }));
+      },
+      native: () => {
+        // A screen's own <dialog>, with no key handler: the browser's Escape closes it, and it stays in the document.
+        const box = document.createElement("dialog");
+        box.className = "own";
+        box.append(button("inside", (each) => runs.refuse(each)));
+        root.append(box);
+        box.showModal();
+      },
+      choose: async (anchor) => tell("menu:" + await kit.menu(anchor, [[{ id: "one", label: "One" }]])),
       term: () => root.querySelector(".place").replaceChildren(kit.terminal(document, "nereus environment delete trial-env-1702")),
     };
     const place = document.createElement("div");
@@ -335,3 +352,135 @@ def test_the_kit_s_fields_mark_the_required_ones_and_refuse_an_empty_one(portal_
   expect(field).not_to_have_attribute("data-invalid", "")
   sheet.locator('[data-act="ok"]').click()
   expect(page.locator("nereus-acts .said")).to_have_text("sheet:true ")
+
+
+# ---------- A refusal (#3516, NDS M2) ----------
+
+
+def refusal(page):
+  return page.locator("nereus-acts .nk-snack[data-refused]")
+
+
+@pytest.mark.parametrize("opener", ["within", "native"])
+@pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
+def test_a_refusal_in_an_open_dialog_can_be_used(portal_page, width, height, opener):
+  opened, expect = portal_page
+  page = on_acts(opened, width, height)
+  page.locator(f"nereus-acts .{opener}").click()
+  page.locator("nereus-acts dialog .inside").click()
+  expect(page.locator("nereus-acts dialog[open] .nk-snack-what")).to_have_text("core-1 was not saved")
+  still(page)
+  box = refusal(page).bounding_box()
+  assert box["x"] >= 0 and box["x"] + box["width"] <= width and box["y"] + box["height"] <= height, box
+  refusal(page).get_by_role("button", name="Try again").click(timeout=3000)
+  expect(refusal(page)).to_have_count(0)
+  expect(page.locator("nereus-acts .said")).to_have_text("run refused:true ")
+  assert focused(page) == "inside"
+
+
+@pytest.mark.parametrize("opener,answers", [("within", {"sheet:false", "refused:false"}), ("native", {"refused:false"})])
+def test_an_open_dialog_s_escape_is_its_own_and_its_refusal_goes_with_it(portal_page, opener, answers):
+  opened, expect = portal_page
+  page = on_acts(opened)
+  page.locator(f"nereus-acts .{opener}").click()
+  page.locator("nereus-acts dialog .inside").click()
+  expect(refusal(page)).to_be_visible()
+  page.keyboard.press("Escape")
+  expect(page.locator("nereus-acts dialog[open]")).to_have_count(0)
+  expect(refusal(page)).to_have_count(0)
+  expect(page.locator("nereus-acts .said")).to_contain_text("refused:false")
+  page.wait_for_function("""(answers) => {
+    const said = document.querySelector("nereus-acts").shadowRoot.querySelector(".said").innerText.split(/\\s+/).filter(Boolean);
+    return [...new Set(said)].sort().join(" ") === answers;
+  }""", arg=" ".join(sorted(answers)))
+
+
+@pytest.mark.parametrize("redraw", [
+  "at.shadowRoot.querySelector('.nk-snack').remove()",
+  "at.shadowRoot.replaceChildren(at.shadowRoot.querySelector('.said'))",
+  "(window.kept = at).remove()",
+])
+def test_a_redraw_that_takes_the_refusal_away_answers_false_and_leaves_no_observer(portal_page, redraw):
+  opened, expect = portal_page
+  page = on_acts(opened)
+  # Counted in an attribute, which expect() reads from its own world: wait_for_function adds an observer to the page's.
+  page.evaluate("""() => {
+    const count = document.documentElement.dataset;
+    count.watching = 0;
+    const { observe, disconnect } = MutationObserver.prototype;
+    MutationObserver.prototype.observe = function (...given) { if (!this.counted) { this.counted = true; count.watching = Number(count.watching) + 1; } return observe.apply(this, given); };
+    MutationObserver.prototype.disconnect = function () { if (this.counted) { this.counted = false; count.watching = Number(count.watching) - 1; } return disconnect.call(this); };
+  }""")
+  page.locator("nereus-acts .refuse").click()
+  expect(refusal(page)).to_be_visible()
+  expect(page.locator("html")).to_have_attribute("data-watching", "1")
+  page.evaluate("(() => { const at = document.querySelector('nereus-acts'); window.said = at.shadowRoot.querySelector('.said'); " + redraw + "; })()")
+  expect(page.locator("html")).to_have_attribute("data-watching", "0")
+  page.wait_for_function("() => window.said.textContent === 'refused:false '")
+
+
+def test_escape_closes_a_refusal_from_its_anchor_and_from_inside_it(portal_page):
+  opened, expect = portal_page
+  page = on_acts(opened)
+  page.locator("nereus-acts .refuse").click()
+  expect(refusal(page)).to_be_visible()
+  page.keyboard.press("Escape")
+  expect(refusal(page)).to_have_count(0)
+  expect(page.locator("nereus-acts .said")).to_have_text("refused:false ")
+  page.locator("nereus-acts .refuse").click()
+  refusal(page).get_by_role("button", name="Try again").focus()
+  page.keyboard.press("Escape")
+  expect(page.locator("nereus-acts .said")).to_have_text("refused:false refused:false ")
+  assert focused(page) == "refuse"
+  # A snack keeps its own ways out: Escape is none of them.
+  page.locator("nereus-acts .snack").click()
+  page.keyboard.press("Escape")
+  page.wait_for_timeout(100)
+  expect(page.locator("nereus-acts .nk-snack")).to_have_count(1)
+
+
+def test_one_escape_does_one_thing_the_menu_or_the_sheet_first_then_the_refusal_then_the_screen(portal_page):
+  opened, expect = portal_page
+  page = on_acts(opened)
+  # What the screen does with an Escape nobody took, as split.js reads it.
+  page.evaluate("() => { window.screens = 0; document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented) window.screens += 1; }); }")
+  for opener, over in (("choose", ".nk-menu"), ("edit", "dialog[open]")):
+    page.locator("nereus-acts .refuse").click()
+    page.locator(f"nereus-acts .{opener}").click()
+    expect(page.locator(f"nereus-acts {over}")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator(f"nereus-acts {over}")).to_have_count(0)
+    expect(refusal(page)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(refusal(page)).to_have_count(0)
+    page.wait_for_function("() => window.screens === 0")
+  page.keyboard.press("Escape")
+  page.wait_for_function("() => window.screens === 1")
+  # A sheet a screen draws itself (aria-modal), whose own key handler hides it and lets the Escape go on.
+  page.locator("nereus-acts .refuse").click()
+  page.evaluate("""() => {
+    const own = document.createElement("div");
+    own.setAttribute("aria-modal", "true");
+    own.tabIndex = -1;
+    own.textContent = "own sheet";
+    own.addEventListener("keydown", () => { own.hidden = true; });
+    document.querySelector("nereus-acts").shadowRoot.append(own);
+    own.focus();
+  }""")
+  page.keyboard.press("Escape")
+  page.wait_for_timeout(100)
+  expect(refusal(page)).to_be_visible()
+  page.locator("nereus-acts .refuse").focus()
+  page.keyboard.press("Escape")
+  expect(refusal(page)).to_have_count(0)
+
+
+@pytest.mark.parametrize("lose", ["anchor.disabled = true", "anchor.remove()"])
+def test_a_refusal_whose_anchor_cannot_take_the_focus_gives_it_to_a_control_nearby(portal_page, lose):
+  opened, expect = portal_page
+  page = on_acts(opened)
+  page.locator("nereus-acts .refuse").click()
+  page.evaluate("(() => { const anchor = document.querySelector('nereus-acts').shadowRoot.querySelector('.refuse'); " + lose + "; })()")
+  refusal(page).locator('[data-act="close"]').click()
+  expect(refusal(page)).to_have_count(0)
+  assert focused(page) == "remove"

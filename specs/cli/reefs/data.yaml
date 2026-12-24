@@ -149,14 +149,14 @@ slides:
         - run: "nereus data product get nereus-checks"
           output: |-
             PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-            nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
+            nereus-checks  team/platform  1.2.0    internal        check_runs,check_steps  reference-data  Ready
             table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
             table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
             sla: retention 90 d, freshness 1 d
         - run: "nereus data list"
           output: |-
             PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-            nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
+            nereus-checks  team/platform  1.2.0    internal        check_runs,check_steps  reference-data  Ready
     notes: |-
       **Every read goes through the Nereus API, checked where the owning Team sits in the tenancy tree** (ADR 0015, ADR 0018). `--output yaml` prints the Product, the contract's typed projection.
     pt:
@@ -165,6 +165,53 @@ slides:
       accent: "a sua classification"
       notes: |-
         **Toda leitura passa pela API do Nereus, conferida onde o Team dono fica na árvore de tenancy** (ADR 0015, ADR 0018). O `--output yaml` imprime o Product, a projeção tipada do contrato.
+
+  - name: describe
+    act: use
+    topic: "product describe"
+    status: built
+    message: "The fields, read before asking something of the data"
+    accent: "read before asking"
+    terminal:
+      steps:
+        - run: "nereus data product describe nereus-checks"
+          output: |-
+            nereus-checks 1.2.0 (owner team/platform, classification internal)
+
+            check_runs: One row per run of a check suite on a machine.
+              COLUMN            TYPE       VALUES               NOTES          DESCRIPTION
+              run_id            string                          key, required  A UUID the machine makes when the run starts, unique per run.
+              suite             string                          required       The check's name, as checks or test-contract; usually the make target that ran.
+              status            string     pass, fail, stopped  required       How the run ended; stopped proves nothing.
+              started           timestamp                       required       When the run started, in UTC, to the second.
+              duration_seconds  number                                         How long the check's command ran, in whole seconds.
+              ...
+              status = pass: The check's command exited with 0.
+              status = fail: It exited with another code.
+              status = stopped: A signal ended it (an exit code of 128 or more), which proves nothing.
+
+            check_steps: One row per part of a run, for the checks that time their parts (the cluster tests).
+              COLUMN       TYPE     VALUES  NOTES                                        DESCRIPTION
+              run_id       string           key, required, references check_runs.run_id  The run in check_runs this part belongs to.
+              position     integer          key, required                                The step's place in its run, from 1.
+              ...
+
+            Queries (nereus data query run nereus-checks <query>):
+              last-runs      the last runs of each layer
+              layer-budgets  each layer's time against its budget
+              running        the runs going on now, and the ones that lost contact
+    notes: |-
+      **One compact answer, built behind the Nereus API** (#4005): `GET /v1/data/products/{name}/schema`, the same for `--output json` and for the MCP tool `data_product_describe`, with nothing Kubernetes keeps of the object. It tells an agent which table, which columns and which values answer a question: each allowed value comes with what its contract says it means, each query with what it shows.
+
+      **It shows no row, so it needs no Access:** whoever may `get` the Product may read it. The Product keeps a column's `enum`, `relationships` and `semanticType` as ODCS writes them, and never its `examples`: a sample value is data. A column with no description reads `(no description)`; the contract is not refused for it.
+    pt:
+      topic: "product describe"
+      message: "Os campos, lidos antes de perguntar algo aos dados"
+      accent: "lidos antes de perguntar"
+      notes: |-
+        **Uma resposta compacta, montada atrás da API do Nereus** (#4005): `GET /v1/data/products/{name}/schema`, a mesma do `--output json` e da tool MCP `data_product_describe`, sem nada do que o Kubernetes guarda do objeto. Ela diz a um agente qual tabela, quais colunas e quais valores respondem a uma pergunta: cada valor permitido vem com o que o contrato diz que ele significa, cada query com o que ela mostra.
+
+        **Ela não mostra nenhuma linha, então não precisa de Access:** quem pode dar `get` no Product pode lê-la. O Product guarda o `enum`, os `relationships` e o `semanticType` de uma coluna como o ODCS os escreve, e nunca os seus `examples`: um valor de amostra é dado. Uma coluna sem descrição aparece como `(no description)`; o contrato não é recusado por isso.
 
   - name: delete
     act: use
@@ -200,13 +247,13 @@ slides:
           run: "nereus data send nereus-checks"
           options: ["--table check_runs", "--from-file runs.jsonl"]
           output: |-
-            2 records accepted, 1 refused (contract nereus-checks 1.1.0)
+            2 records accepted, 1 refused (contract nereus-checks 1.2.0)
               line 3: duration_seconds is not a number
         - comment: "The same file again adds nothing: the contract's primary key tells a record sent before"
           run: "nereus data send nereus-checks"
           options: ["--table check_runs", "--from-file runs.jsonl"]
           output: |-
-            2 records accepted, 1 refused (contract nereus-checks 1.1.0)
+            2 records accepted, 1 refused (contract nereus-checks 1.2.0)
               line 3: duration_seconds is not a number
               2 were there already: nothing was added for them
         - comment: "Before the product has a table"

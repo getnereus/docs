@@ -189,7 +189,7 @@ slides:
           output: |-
             NAME        ENGINE    WHERE            PRODUCT        STATUS
             check-runs  postgres  database/checks  nereus-checks  Ready
-            table check_runs (contract nereus-checks 1.1.0): run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
+            table check_runs (contract nereus-checks 1.2.0): run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
     notes: |-
       **WHERE is the Mandate's database, as the Nereid wrote it in the status.** Records go in with [`nereus data send`](data.html#send).
     pt:

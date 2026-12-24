@@ -157,6 +157,49 @@ def test_the_phone_sheets_page_draws_each_rule_with_the_kit_s_own_sheet(site):
 
 
 @pytest.mark.parametrize("width", [390, 1280])
+def test_the_messages_page_s_m2_says_what_why_and_the_step_and_gives_the_focus_back(site, width):
+  """#3516: the do of M2 is the kit's own refusal: three lines or two and a button, inside the window, and the focus back."""
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  expect = sync_api.expect
+  errors = []
+  with sync_api.sync_playwright() as playwright:
+    browser = navigation.chromium(playwright)
+    page = browser.new_page(viewport={"width": width, "height": 844})
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{site}guidelines/messages/index.html")
+    expect(page.locator(".nds-rules [data-nds-rule]")).to_have_count(6)
+    expect(page.locator('.nds-rules [data-nds-rule="M2"] .nds-rule-check')).to_have_text("Check: action-ratchet bare-refusal")
+    page.goto(f"{site}guidelines/messages/index.html?theme=light")
+    expect(page.locator(".nds-demo [data-nds-rule] h2")).to_have_count(6)
+    good = page.locator('.nds-demo [data-nds-rule="M2"] [data-nds-side="do"]')
+    said = page.locator(".nk-snack[data-refused]")
+    # Another person's step: three lines, one under the other, and no button but the close.
+    good.get_by_role("button", name="Delete").click()
+    expect(said.locator("p")).to_have_text(["shop-dev was not deleted", "You are not allowed to do this.", "Ask an administrator of this Environment."])
+    expect(said.locator(".nk-snack-action")).to_have_count(0)
+    tops = said.locator("p").evaluate_all("(lines) => lines.map((line) => line.getBoundingClientRect().top)")
+    assert tops == sorted(set(tops)), tops
+    page.wait_for_function("() => document.querySelector('.nk-snack').getAnimations().every((each) => each.playState !== 'running')")
+    box = said.bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= width and box["y"] + box["height"] <= 844, box
+    said.get_by_role("button", name="Dismiss").click()
+    expect(said).to_have_count(0)
+    expect(good.get_by_role("button", name="Delete")).to_be_focused()
+    # The person's own step: the message's button, under the lines, runs it and the focus goes back.
+    good.get_by_role("button", name="Save").click()
+    expect(said.locator("p")).to_have_text(["shop-dev was not saved", "The API did not answer in time."])
+    step = said.get_by_role("button", name="Try again")
+    page.wait_for_function("(node) => node.getBoundingClientRect().top >= document.querySelector('.nk-snack-why').getBoundingClientRect().bottom", arg=step.element_handle())
+    step.click()
+    expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("shop-dev saved")
+    expect(said).to_have_count(0)
+    expect(good.get_by_role("button", name="Save")).to_be_focused()
+    browser.close()
+  assert errors == []
+
+
+@pytest.mark.parametrize("width", [390, 1280])
 def test_nv2_to_nv5_s_do_and_dont_each_show_their_rule(site, width):
   pytest.importorskip("playwright")
   from playwright import sync_api

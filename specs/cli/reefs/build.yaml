@@ -83,6 +83,40 @@ slides:
       notes: |-
         **O `nereus nereid apply buildkit` cria o namespace `builds`, e o Nereid as suas NetworkPolicies antes do primeiro Job** (spec 0009): nenhum tráfego além de DNS, o registry, e o proxy de saída `builds-egress`, que deixa um `RUN` alcançar só os principais hosts de pacotes e os que o Mandate padrão do build Reef adiciona com `egressHosts` (#1142). O `--commit` aceita um commit completo (40 dígitos hexadecimais). Um Build que já existe é recusado: um Build nunca muda. **Dois modos (#1120):** o Mandate do build Reef escolhe (#3976), e sem `runtimeClass` nenhum Build roda. Com ele vazio, o modo portável só constrói os Builds dos operadores, e o de um time termina `SandboxRequired`; `nereus mandate apply buildkit --reef build --nereid buildkit --param runtimeClass=gvisor` roda todo build nessa RuntimeClass, com `builds` em `baseline`, assim que um Pod de sonda ali reporta um kernel que não é o do seu nó. **O pool de builds (#1121):** `--param nodePool=builds` põe todo Pod de `builds` nos nós com o label e o taint `build.getnereus.dev/pool=builds`, e nenhum outro Pod pode tolerar esse taint.
 
+  - name: build-create-unnamed
+    act: build
+    topic: "build create, no name"
+    status: built
+    issue: 3789
+    message: "With no name, the API makes one from the Workload and the commit"
+    accent: "the API makes one"
+    terminal:
+      steps:
+        - comment: "The Workload and the first 7 digits of the commit its Nereid read; when a Trigger has the Workload's name, that Build is the Trigger's, and this one takes -2"
+          run: "nereus build create"
+          options: ["--workload hello"]
+          output: |-
+            build/builds/hello-9f8e7d6 created (mandate: buildkit, nereid: buildkit)
+
+            Next steps:
+
+              nereus build get hello-9f8e7d6
+        - comment: "The same commit again takes the number that follows; --dry-run says the name"
+          run: "nereus build create"
+          options: ["--workload hello", "--dry-run"]
+          output: |-
+            build/builds/hello-9f8e7d6-2 would be created (mandate: buildkit, nereid: buildkit).
+            Nothing changed (--dry-run).
+    dependsOn: [build-create]
+    notes: |-
+      **`POST /v1/build/builds` takes the `spec` and no name, so the portal and the CLI name a Build alike** (#3789). A long Workload's name is cut so the whole fits 57 characters, what the fetch Job leaves. Two creates at once never share a name: the cluster refuses the second, which takes the next number. A Trigger of the Workload's name keeps `<name>-<commit>` for its own Build, and yours starts at `-2`. The commit is written in the `spec`. A Workload with no commit yet is refused: name one with `--commit`.
+    pt:
+      topic: "build create, sem nome"
+      message: "Sem nome, a API cria um a partir do Workload e do commit"
+      accent: "a API cria um"
+      notes: |-
+        **O `POST /v1/build/builds` recebe o `spec` e nenhum nome, então o portal e a CLI dão o mesmo nome a um Build** (#3789). O nome de um Workload longo é cortado para o total caber em 57 caracteres, o que o Job de fetch deixa. Dois creates ao mesmo tempo nunca ficam com o mesmo nome: o cluster recusa o segundo, que pega o próximo número. Um Trigger com o nome do Workload guarda `<nome>-<commit>` para o seu próprio Build, e o seu começa em `-2`. O commit fica escrito no `spec`. Um Workload ainda sem commit é recusado: informe um com `--commit`.
+
   - name: build-get
     act: build
     topic: "build get"

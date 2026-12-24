@@ -151,6 +151,21 @@ def test_group_by_lead_puts_no_lead_last_and_the_admin_team_first_in_its_group(s
   assert ids(page) == [ONCALL, CHECKOUT_TEAM, PAYMENTS, ADMINS]
 
 
+def test_the_language_pill_redraws_the_teams_screen_in_place(still_page):
+  """#3625: the chosen team, the tabs and the filter are drawn again in the new language, with no reload."""
+  opened, expect = still_page
+  page = opened_on(opened, Stand(), DESK)
+  page.locator("#teams-filter").fill("pay")
+  expect(page.locator("#teams-name")).to_have_text("payments")
+  expect(page.locator("#teams-close")).to_have_text("Close")
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(page.locator("#teams-close")).to_have_text("Fechar")
+  expect(page.locator("#reef-tabs [data-own]")).to_contain_text(["Times", "Membros", "Convites", "Acesso"])
+  expect(page.locator("#teams-filter")).to_have_attribute("placeholder", "Filtrar times")
+  expect(page.locator("#teams-filter")).to_have_value("pay")
+  expect(page.locator("#teams-name")).to_have_text("payments")
+
+
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", [PHONE, DESK])
 def test_open_makes_the_team_s_tabs_and_back_returns_to_the_tab_the_item_and_the_filter(still_page, size, scheme):

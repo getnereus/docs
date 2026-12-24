@@ -4989,6 +4989,8 @@
       
         
       
+        
+      
     
     
     
@@ -6286,6 +6288,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8821,6 +8851,16 @@
 </tr>
 </tbody>
 </table>
+<p>The Workload may name, in <code>spec.source</code>, the folders its Dockerfile copies from and its build arguments (#1614):</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>workload<span class="w"> </span>create<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--type<span class="w"> </span>service<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--audience<span class="w"> </span>programs<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--repository<span class="w"> </span>https://github.com/example/app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--path<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span><span class="nv">library</span><span class="o">=</span>lib/library<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--arg<span class="w"> </span><span class="nv">TITLE</span><span class="o">=</span>hello
+</code></pre></div>
+<p>A context is a folder of the same clone; a path with <code>..</code> or from <code>/</code> is refused. One that is a symlink to <code>/</code> gives the Dockerfile the <code>build</code> container's own files, which hold nothing secret and which a <code>RUN</code> reaches anyway. An argument named after a proxy (<code>HTTP_PROXY</code>, <code>NO_PROXY</code> and the others, in any case) is refused, since the egress proxy's are the platform's. <strong>An argument is no place for a secret:</strong> whoever reads the Workload, or the image's history, reads it. The catalog Reef's kind refuses them first, and the Nereid checks again before any Job.</p>
 <p><a href="https://kubernetes.io/docs/concepts/workloads/pods/init-containers/">Each init container must complete before the next starts</a>, and they can hold Secrets other containers cannot. A build's processes die with its container, because containers of a Pod do not share a PID namespace unless asked to <em>(judgement)</em>. Shipwright <a href="https://github.com/shipwright-io/build/blob/main/pkg/reconciler/buildrun/resources/image_processing.go">mounts the push Secret only on its <code>image-processing</code> step</a>; Cloud Native Buildpacks <a href="https://buildpacks.io/docs/for-platform-operators/concepts/lifecycle/">keeps its registry phases in separate containers "to avoid exposing sensitive data to buildpacks"</a>. This takes the same shape.</p>
 <h2 id="the-credentials">The credentials<a class="headerlink" href="#the-credentials" title="Permanent link">&para;</a></h2>
 <p>The credential cannot sit beside BuildKit. The Kubernetes example runs <code>--oci-worker-no-process-sandbox</code>, which <a href="https://github.com/moby/buildkit/blob/master/docs/rootless.md">lets a <code>RUN</code> <code>kill</code>, and depending on seccomp <code>ptrace</code>, any process in the daemon's container</a>. Seccomp is off here, and <a href="https://github.com/moby/buildkit/blob/master/docs/rootless.md#change-uidgid">a <code>RUN</code> as root is the daemon's own UID 1000</a>, so a <code>RUN</code> can read anything the daemon holds <em>(judgement)</em>. That rules out BuildKit's own git and push paths, and <a href="https://github.com/shipwright-io/build/blob/main/docs/buildstrategies.md">Shipwright's strategy-managed push</a>.</p>
@@ -9408,6 +9448,12 @@
 </tr>
 </tbody>
 </table>
+<p><strong>Since #3977 every new k3d cluster has it:</strong> <code>nereus init --create-cluster</code> downloads the pinned release once per machine, checks its sha512, mounts it on every node and makes the RuntimeClass. containerd imports one file of <code>config-v3.toml.d/</code>, so the template of the spike below is gone.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>init<span class="w"> </span>--target<span class="w"> </span>k3d<span class="w"> </span>--create-cluster<span class="w"> </span>--name<span class="w"> </span>demo<span class="w"> </span>--profile<span class="w"> </span>internal-developer-platform<span class="w"> </span>--yes
+<span class="gp">$ </span>kubectl<span class="w"> </span>get<span class="w"> </span>runtimeclass<span class="w"> </span>gvisor
+<span class="go">NAME     HANDLER   AGE</span>
+<span class="go">gvisor   runsc     1m</span>
+</code></pre></div>
 <p><strong>The spike</strong> (2026-11-06, k3d v5.9.0, k3s v1.35.5, runsc <code>release-20261102.0</code>, one throwaway cluster, deleted at the end). gVisor ships one tarball now; <code>runsc</code> needs its <code>gvisor-bin/</code> sidecars beside it:</p>
 <div class="language-bash highlight"><pre><span></span><code><span class="nv">url</span><span class="o">=</span>https://storage.googleapis.com/gvisor/releases/release/20261102/x86_64
 curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">url</span><span class="si">}</span><span class="s2">/gvisor.tar.bz2"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">url</span><span class="si">}</span><span class="s2">/gvisor.tar.bz2.sha512"</span>

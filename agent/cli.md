@@ -162,9 +162,9 @@ nereus config set check_interval 24h
 | Letter | Long options |
 | --- | --- |
 | `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
-| `-A` | `--access-expires`, `--approve-access` |
+| `-A` | `--access-expires`, `--approve-access`, `--arg` |
 | `-b` | `--back`, `--background`, `--build`, `--by-user`, `--requested-by` |
-| `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--create-cluster`, `--secret-value` |
+| `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--context`, `--create-cluster`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--decided`, `--default`, `--description`, `--domain` |
 | `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |

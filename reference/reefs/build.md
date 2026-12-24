@@ -5,6 +5,7 @@ Every command that builds an image from a Workload's source inside the cluster.
 ## Commands
 
 - [`nereus build create hello-1`](../../specs/cli/reefs/build.html#build-create) create builds a Workload at the commit its Nereid read
+- [`nereus build create`](../../specs/cli/reefs/build.html#build-create-unnamed) With no name, the API makes one from the Workload and the commit
 - [`nereus build get hello-1`](../../specs/cli/reefs/build.html#build-get) get shows the digest the registry answered
 - [`nereus build list`](../../specs/cli/reefs/build.html#build-list) list shows every build, a line each
 - [`nereus build get app-1`](../../specs/cli/reefs/build.html#build-private) A private repository is fetched with a token for that build alone
@@ -31,6 +32,23 @@ build/builds/hello-1 created (mandate: buildkit, nereid: buildkit)
 Next steps:
 
   nereus build get hello-1
+```
+
+### build-create-unnamed
+
+The Workload and the first 7 digits of the commit its Nereid read; when a Trigger has the Workload's name, that Build is the Trigger's, and this one takes -2.
+
+```bash
+nereus build create \
+  --workload hello
+```
+
+``` { .text .output title="output" }
+build/builds/hello-9f8e7d6 created (mandate: buildkit, nereid: buildkit)
+
+Next steps:
+
+  nereus build get hello-9f8e7d6
 ```
 
 ### build-get

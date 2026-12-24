@@ -105,6 +105,14 @@ def test_the_comparison_checks_on_a_phone_that_every_piece_fits():
   assert "overflow_offenders" in called(function_of("test_approvals_baseline_browser.py", "assert_no_overflow"))
 
 
+def test_the_comparison_checks_that_no_time_is_drawn_raw():
+  """#3516, NDS M4: matches() calls assert_no_raw_time at every size, never only on a phone."""
+  matches = function_of("test_approvals_baseline_browser.py", "matches")
+  # A statement of matches' own body, so no condition leaves a size out.
+  own = {node.value.func.id for node in matches.body if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)}
+  assert "assert_no_raw_time" in own
+
+
 def test_every_screen_on_the_split_opens_an_item_on_a_phone_and_checks_it():
   assert set(ITEMS_ON_A_PHONE) == set(SCREENS), "a screen on the Split names the test that opens its item on a phone, or why it has none"
   for screen, test in ITEMS_ON_A_PHONE.items():

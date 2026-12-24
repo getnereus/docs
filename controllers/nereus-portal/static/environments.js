@@ -79,6 +79,11 @@ export function remaining(expiresAt, now = Date.now()) {
   return minutes >= 60 ? `${Math.floor(minutes / 60)}h` : `${minutes}m`;
 }
 
+// remaining()'s answer as a sentence says it: under, the screen's "under a minute", where it would say 0m (NDS M4).
+export function timeLeft(left, under) {
+  return left === "0m" ? under : left;
+}
+
 // The Project an owner names, without the kind: project/shop is shop.
 export function projectName(found) {
   return refId(found);

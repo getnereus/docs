@@ -19,6 +19,7 @@ What any cluster must offer, and how k3d and AKS meet it. AKS is there to compar
 On a machine that already has a k3d cluster named `nereus`, such as one kept for daily work, pick another name and port: replace `nereus` in the commands of step 5 and Clean up, and `8080` in `--port`.
 | Storage: a default StorageClass | `local-path` | `managed-csi` |
 | Network: NetworkPolicy enforced | k3s enforces it | `--network-policy azure`, `calico` or `cilium` |
+| Sandbox, for builds of code you do not trust: a RuntimeClass whose Pods get a kernel of their own | `nereus init --create-cluster` brings [gVisor](https://gvisor.dev/docs/) and the RuntimeClass `gvisor`; the steps below do not | Pod Sandboxing, turned on per node pool |
 
 ## Steps
 

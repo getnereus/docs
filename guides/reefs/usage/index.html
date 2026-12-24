@@ -5174,6 +5174,8 @@
       
         
       
+        
+      
     
     
     
@@ -6471,6 +6473,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8674,7 +8704,7 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>role<span cla
 nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>--role<span class="w"> </span>usage-reporter<span class="w"> </span>--machine<span class="w"> </span>owner-laptop
 nereus<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>usage_machine<span class="w"> </span>owner-laptop
 </code></pre></div>
-<p><code>nereus usage report</code> then signs in with the machine's key and sends its token, kept ten minutes at <code>~/.local/state/nereus/machines/owner-laptop.token</code>. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. <code>nereus machine create owner-laptop</code> makes a missing key.</p>
+<p><code>nereus usage report</code> then signs in with the machine's key and sends its token, kept ten minutes at <code>~/.local/state/nereus/machines/owner-laptop.token</code>. When either fails, the report stays cached and backs off. <code>nereus machine create owner-laptop</code> makes a missing key.</p>
 <p>The Nereus API hands the exchange to the <code>pronoe</code> Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without it, the exchange answers 503 with the command to run.</p>
 <h3 id="7-leave-out-the-days-you-do-not-work">7. Leave out the days you do not work<a class="headerlink" href="#7-leave-out-the-days-you-do-not-work" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/usage.html#usage-workweek"><code>nereus usage workweek</code></a> sets the weekdays the figures leave out.</p>
@@ -8688,7 +8718,7 @@ Next steps:
 
   nereus usage get weekly
 </code></pre></div>
-<p><a href="../../../specs/cli/reefs/usage.html#usage-workday"><code>nereus usage workday</code></a> works one of them.</p>
+<p><a href="../../../specs/cli/reefs/usage.html#usage-workday"><code>nereus usage workday</code></a> works one of them, as the portal's Usage does with <strong>+</strong>.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>workday<span class="w"> </span>create<span class="w"> </span><span class="m">2026</span>-12-26<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reason<span class="w"> </span>Release
 </code></pre></div>

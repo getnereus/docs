@@ -230,7 +230,7 @@ slides:
 
             Next steps:
 
-              nereus teams create website --project website
+              nereus teams create website --owner project/acme/website
               nereus environment get web-staging --output yaml > web-staging.yaml
               nereus environment apply --from-file web-staging.yaml
               nereus environment get web-staging --watch
@@ -256,6 +256,17 @@ slides:
             ENVIRONMENT  ORGANIZATION  PROJECT  SERVES           NEREID    STATUS  SIZE   EXPIRES
             web-staging  acme          -        portal, website  vcluster  Ready   small  -
     dependsOn: [create]
+    reference: |-
+      Why a served Project's team may not deploy yet, as the API says it in `cause`, the first that applies. The list may grow: show the `reason` of a cause you do not know.
+
+      | Cause | Why | What to do |
+      |---|---|---|
+      | `ProjectMissing` | The Project does not exist | Create it, or stop serving it, then apply again |
+      | `TeamMissing` | The Project has no team of its name, `missingTeam` | Create the team, then apply again |
+      | `RoleChanged` | The role `environment-deployer` is not the built-in one | Restore the role, then apply again |
+      | `BindingTaken` | A person made or changed the binding of that name | What `then` says |
+      | `NotWritten` | No apply has written the binding yet (read) | Apply again |
+      | `WriteFailed` | The binding could not be written (apply) | Apply again |
     notes: |-
       **`--project` repeats** (ADR 0041, #3291): one is the owner, as before; two or more go to `spec.serves`, each by its id, and the Nereus API makes `spec.owner` their nearest common node, where the right to create it is checked. A person never writes that owner apart from the list: `--owner` with two `--project` is refused, and so is an owner other than the one computed.
 

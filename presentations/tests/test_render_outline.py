@@ -289,6 +289,15 @@ def test_reference_is_a_boolean():
   assert not [error for error in errors(changed) if "reference" in error]
 
 
+def test_a_slide_s_reference_is_text_for_the_reference_page_and_never_shown_in_the_deck():
+  """#3546: Markdown the Reef's reference page shows after the slide's examples (scripts/docs/reef-reference)."""
+  changed = outline()
+  changed["slides"][2]["reference"] = ["a list"]
+  assert "run: reference is Markdown text" in errors(changed)
+  changed["slides"][2]["reference"] = "| Cause | Why |"
+  assert not [error for error in errors(changed) if "reference" in error]
+
+
 def test_commands_are_typed_and_outputs_shown_with_a_blank_line_between():
   markup = ro.render_terminal(outline()["slides"][2]["terminal"])
   groups = re.findall(r"<span class='grp (cmd|out)'>", markup)

@@ -8,6 +8,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus nereid apply reference-data`](../../specs/cli/reefs/data.html#nereid-apply) The reference-data Nereid makes the Reef's default Mandate
 - [`nereus data product apply`](../../specs/cli/reefs/data.html#apply) Apply takes an ODCS contract, and the API checks it
 - [`nereus data product get nereus-checks`](../../specs/cli/reefs/data.html#get) Each column with its classification
+- [`nereus data product describe nereus-checks`](../../specs/cli/reefs/data.html#describe) The fields, read before asking something of the data
 - [`nereus data product delete nereus-checks`](../../specs/cli/reefs/data.html#delete) Delete removes the Product, never data
 - [`nereus data send nereus-checks`](../../specs/cli/reefs/data.html#send) Send checks each record, and names a refused one by its line
 - [`nereus authorization gate create platform-data-accesses`](../../specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
@@ -116,10 +117,43 @@ nereus data product get nereus-checks
 
 ``` { .text .output title="output" }
 PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
-nereus-checks  team/platform  1.1.0    internal        check_runs,check_steps  reference-data  Ready
+nereus-checks  team/platform  1.2.0    internal        check_runs,check_steps  reference-data  Ready
 table check_runs: run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
 table check_steps: run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
+```
+
+### describe
+
+```bash
+nereus data product describe nereus-checks
+```
+
+``` { .text .output title="output" }
+nereus-checks 1.2.0 (owner team/platform, classification internal)
+
+check_runs: One row per run of a check suite on a machine.
+  COLUMN            TYPE       VALUES               NOTES          DESCRIPTION
+  run_id            string                          key, required  A UUID the machine makes when the run starts, unique per run.
+  suite             string                          required       The check's name, as checks or test-contract; usually the make target that ran.
+  status            string     pass, fail, stopped  required       How the run ended; stopped proves nothing.
+  started           timestamp                       required       When the run started, in UTC, to the second.
+  duration_seconds  number                                         How long the check's command ran, in whole seconds.
+  ...
+  status = pass: The check's command exited with 0.
+  status = fail: It exited with another code.
+  status = stopped: A signal ended it (an exit code of 128 or more), which proves nothing.
+
+check_steps: One row per part of a run, for the checks that time their parts (the cluster tests).
+  COLUMN       TYPE     VALUES  NOTES                                        DESCRIPTION
+  run_id       string           key, required, references check_runs.run_id  The run in check_runs this part belongs to.
+  position     integer          key, required                                The step's place in its run, from 1.
+  ...
+
+Queries (nereus data query run nereus-checks <query>):
+  last-runs      the last runs of each layer
+  layer-budgets  each layer's time against its budget
+  running        the runs going on now, and the ones that lost contact
 ```
 
 ### delete
@@ -145,7 +179,7 @@ nereus data send nereus-checks \
 ```
 
 ``` { .text .output title="output" }
-2 records accepted, 1 refused (contract nereus-checks 1.1.0)
+2 records accepted, 1 refused (contract nereus-checks 1.2.0)
   line 3: duration_seconds is not a number
 ```
 

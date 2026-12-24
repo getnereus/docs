@@ -1,0 +1,35 @@
+# The NDS's messages guideline (#3516): a message says what happened, why and what comes next, proposed for the owner's
+# approval on the published /nds/ page. Its rules are cited by id (NDS M2) in code comments, allowlist reasons and issues.
+name: messages
+title: Messages
+kind: guideline
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: aruru
+  date: 2026-12-24
+summary: >-
+  A message says what happened, why and what comes next. A success names its action and its object (actions.js's snack);
+  a refusal, or "nothing changed", gives its reason and offers the next step (actions.js's refused); a control that
+  cannot work gives its place to the step that fixes it.
+rules:
+  - id: M1
+    rule: A success says what was done in the action's own verb, and names its object.
+    judgement: whether the words name the action and its object is read by a person; no check reads their meaning
+  - id: M2
+    rule: A refusal, or "nothing changed", says why and the next step, and offers that step as the message's action.
+    check: action-ratchet bare-refusal
+  - id: M3
+    rule: A control is offered only when it can work; when it cannot, the step that fixes it takes its place.
+    judgement: >-
+      no test holds it yet: the Serves card still offers Bind again where it cannot help, until the screens follow this
+      guideline (#3516) and test_portal_environment_serves_browser.py asserts it
+  - id: M4
+    rule: A time is never raw, with no ISO timestamp and no "0m".
+    check: docs/presentations/tests/test_split_baselines.py
+  - id: M5
+    rule: A button with no words wears back, more, copy, command, refresh, close, the list's fold or code, with aria-label and title; one that creates has words, the shell's + aside.
+    check: action-ratchet bare-icon
+  - id: M6
+    rule: Every sentence exists in English and in pt-BR.
+    check: scripts/checks/tests/test_nds_check.py

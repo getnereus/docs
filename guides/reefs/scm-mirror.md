@@ -72,7 +72,7 @@ nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00
 outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
 ```
 
-`nereus scm mirror get` adds the address the cluster clones from, and the default branch.
+`nereus scm mirror get` adds the address the cluster clones from, the default branch, and the newest 50 branches, each with the commit at its tip and how old that commit is. The default branch is always among them, and a branch deleted at the source leaves the list after the next pull.
 
 ```bash
 nereus scm mirror get nereus
@@ -91,6 +91,11 @@ Branch:       main
 Commit:       68d7a0d6f1c2b3a4d5e6f708192a3b4c5d6e7f80
 Last sync:    2026-11-10T12:00:00Z
 Message:      getnereus/nereus holds 68d7a0d6f1c2 of main, pulled every 10m.
+
+BRANCH         COMMIT   UPDATED
+main           68d7a0d  4m
+feat/greeting  3c4d5e6  1h
+fix/health     a1b2c3d  6h
 ```
 
 Any other status names what to fix:

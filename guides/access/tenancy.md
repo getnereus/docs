@@ -95,6 +95,8 @@ Repository:  -
 nereus tenancy project delete shop --cascade
 ```
 
+In the portal, **Delete** is on the Project's row and on its item, for who may delete it. It deletes only a Project that holds nothing but its own team; otherwise it lists what the Project holds.
+
 ## Next
 
 - [Authorize a team](authorization.md) on a Project of the tree.

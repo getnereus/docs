@@ -406,6 +406,42 @@ def assert_no_overflow(page):
   assert not found, "at {}x{} a piece does not fit:\n  ".format(page.viewport_size["width"], page.viewport_size["height"]) + "\n  ".join(found)
 
 
+# A time drawn raw (NDS M4, #3516): an ISO time, or "0m", a time with no minute left said as a number. Each element's own
+# text is read, shadow roots included; what is not drawn is left out, and so are the command and the YAML views (the kit's
+# terminal, .nk-term), where an ISO time is what the object holds.
+RAW_TIMES = """() => {
+  const RAW = /\\d{4}-\\d\\d-\\d\\dT\\d\\d:|\\b0m\\b/;
+  const found = [];
+  const walk = (root) => {
+    for (const el of root.querySelectorAll("*")) {
+      if (el.closest(".nk-term") || ["SCRIPT", "STYLE", "TEMPLATE"].includes(el.tagName)) {
+        continue;
+      }
+      if (el.shadowRoot) {
+        walk(el.shadowRoot);
+      }
+      const own = [...el.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent).join("").trim();
+      if (RAW.test(own) && el.checkVisibility({ visibilityProperty: true })) {
+        found.push(`${el.tagName.toLowerCase()}: "${own.slice(0, 80)}"`);
+      }
+    }
+  };
+  walk(document);
+  return found;
+}"""
+
+
+def raw_times(page):
+  """Each element that draws a raw time, named with its words (RAW_TIMES)."""
+  return page.evaluate(RAW_TIMES)
+
+
+def assert_no_raw_time(page):
+  """Fails, naming each element, when the screen draws a raw time (NDS M4)."""
+  found = raw_times(page)
+  assert not found, "a time is drawn raw (NDS M4):\n  " + "\n  ".join(found)
+
+
 def split_name(screen, size, scheme):
   """A baseline's name: <screen>-390x844-<scheme> on a phone, <screen>-desktop-<width>x<height>-<scheme> from 600 px."""
   width, height = size
@@ -536,6 +572,7 @@ def matches(page, name):
   # A phone's picture is also checked for a piece wider than the window or its card (#3037).
   if page.viewport_size["width"] < 600:
     assert_no_overflow(page)
+  assert_no_raw_time(page)
   baseline = BASELINES / f"{name}.png"
   actual_path, diff_path = BASELINES / f"{name}.actual.png", BASELINES / f"{name}.diff.png"
   deadline = time.monotonic() + SETTLE_SECONDS
@@ -613,3 +650,29 @@ def test_a_phone_s_request_passes_neither_the_window_nor_its_cards(approvals_pag
   expect(screen.locator(".nk-item-head")).to_be_visible()
   expect(screen.locator(".nk-pane-list")).to_be_hidden()
   assert_no_overflow(page)
+
+
+def test_a_raw_time_drawn_anywhere_fails_and_a_command_or_yaml_view_keeps_its_own(approvals_page):
+  """#3516, NDS M4: an ISO time and "0m", in the page or in a shadow root, hidden text and the terminal's left out."""
+  opened, expect = approvals_page
+  page = opened("light")
+  expect(page.locator("nereus-approvals .row").first).to_be_visible()
+  assert raw_times(page) == []
+  page.evaluate("""() => {
+    const add = (into, tag, text, cls = "") => {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      node.className = cls;
+      into.append(node);
+      return node;
+    };
+    const root = document.querySelector("nereus-approvals").shadowRoot;
+    add(document.body, "p", "expires in 0m");
+    add(root, "p", "since 2026-12-24T10:00:00Z");
+    add(document.body, "p", "in 10m, 20m ago");
+    add(add(root, "div", "", "nk-term"), "span", "createdAt: 2026-12-24T10:00:00Z");
+    add(document.body, "p", "2026-12-24T11:00:00Z").hidden = true;
+  }""")
+  assert sorted(raw_times(page)) == ['p: "expires in 0m"', 'p: "since 2026-12-24T10:00:00Z"']
+  with pytest.raises(AssertionError, match="a time is drawn raw"):
+    assert_no_raw_time(page)

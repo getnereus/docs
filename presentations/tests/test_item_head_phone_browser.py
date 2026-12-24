@@ -266,24 +266,21 @@ PT = {
 }
 
 
-def in_portuguese(page, prefix):
-  """Chooses Portuguese and loads the page again: the language is kept, and every screen draws in it from the start
-  (Projects and Teams draw again on a new language only at their next draw)."""
+def in_portuguese(page):
+  """Chooses Portuguese: every screen draws again in place."""
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
-  page.reload()
-  page.locator(f"#{prefix}-split:not([data-loading])").wait_for()
 
 
 @pytest.mark.parametrize("chosen", list(PT))
 def test_the_close_speaks_portuguese_in_the_screen_s_words(still_page, chosen):
   page, expect, prefix = open_header(still_page, chosen, PHONE)
-  in_portuguese(page, prefix)
+  in_portuguese(page)
   expect(page.locator(f"#{prefix}-back")).to_have_text(PT[chosen])
 
 
 def test_beside_a_list_the_close_says_fechar_in_portuguese(still_page):
   page, expect, prefix = open_header(still_page, "project", DESK)
-  in_portuguese(page, prefix)
+  in_portuguese(page)
   expect(page.locator(f"#{prefix}-close")).to_have_text("Fechar")
 
 

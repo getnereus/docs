@@ -69,7 +69,7 @@ def test_new_day_off_shows_no_fab_and_it_comes_back_once_marked(usage_shell):
   opened, expect = usage_shell
   page = opened(390, 844)
   usage.settled(page)
-  page.locator("#shell-fab").click()
+  usage.add(page, "add-off")
   screen = page.locator("nereus-usage")
   expect(screen.locator(".nk-item-title > span:first-child")).to_have_text("New day off")
   expect(page.locator("#shell-fab-zone")).to_be_hidden()

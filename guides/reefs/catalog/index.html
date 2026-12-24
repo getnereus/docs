@@ -5141,6 +5141,8 @@
       
         
       
+        
+      
     
     
     
@@ -6438,6 +6440,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8583,6 +8613,15 @@ spec:
   source:
     ref:
       branch: main
+</code></pre></div>
+<p>When its Dockerfile copies from another folder of the repository (<code>COPY --from=&lt;name&gt;</code>) or takes build arguments, say so, for the build Reef to pass them; an argument is never a secret, since whoever reads the Workload reads it:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>workload<span class="w"> </span>create<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--type<span class="w"> </span>service<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--audience<span class="w"> </span>programs<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--repository<span class="w"> </span>https://github.com/example/app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--path<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span><span class="nv">library</span><span class="o">=</span>lib/library<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--arg<span class="w"> </span><span class="nv">TITLE</span><span class="o">=</span>hello
 </code></pre></div>
 <h3 id="3-check-that-it-holds-together">3. Check that it holds together<a class="headerlink" href="#3-check-that-it-holds-together" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/catalog.html#check"><code>nereus catalog check</code></a> fails with <code>✗</code> on a contradiction, such as an owner whose Project was deleted; a gap prints <code>!</code> with its issue and passes. A lookup that did not run is a gap, never a pass.</p>

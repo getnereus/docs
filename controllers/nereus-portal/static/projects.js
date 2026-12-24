@@ -14,7 +14,8 @@
 //   and Open in Environments, where the whole of it is; the expired ones are behind the Expired chip, out of every count.
 // Routes: #/projects[/projects/<project>] and #/projects/open/<project>[/<tab>[/<item>]].
 //
-// The screen writes only New Project and New sub-project (#3434, POST /v1/tenancy/projects, from project-form.js's sheet):
+// The screen writes only New Project and New sub-project (#3434, POST /v1/tenancy/projects, from project-form.js's sheet) and
+// a Project's Delete (#3722, project-delete.js), on its item and its row, for who may delete it:
 // New environment hands over to the Environments' own dialog (deps.newEnvironment), Make active to the bar's context
 // (deps.activate), and a team's Open to the Teams screen (#3293). The list's width and the tree's order are the
 // Organizations' (organizations.js), kept on the device through deps.kept.
@@ -26,6 +27,7 @@ import {
   PROJECTS, READ_FOR, SORTS, TEAMS, canIRequest, commandOf as orgCommandOf, commandPathOf, countsOf, lettersOf, mayCreateProject, organizationsOf, pathOf, projectQuestion,
   projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
 } from "./organizations.js";
+import { projectDeleter, textOf as deleteTextOf } from "./project-delete.js";
 import { nameSheet, textOf as formTextOf } from "./project-form.js";
 import { createQuestion, leadOf, membersOf, nodePathOf, pickOf, shellWord, teamRequest } from "./teams.js";
 import { envStateOf, isLive, stateChip } from "./state.js";
@@ -451,6 +453,7 @@ export function openTabs(counts, words) {
 export function commandOf(action, { path = "", name = "" } = {}) {
   const commands = {
     project: `nereus project get ${shellWord(path)}`,
+    delete: `nereus project delete ${shellWord(path)}`,
     "sub-projects": "nereus project list",
     environment: `nereus environment get ${shellWord(name)}`,
     team: `nereus teams get ${shellWord(name)}`,
@@ -479,15 +482,15 @@ export function fabOf({ tab, project, environments, team = false, chosen = false
 export const KEPT = { sort: "nereus.organizations.sort" };
 
 // What a Project offers besides Open, on its item and on its row's swipe alike (#3430): Make active when it is not the
-// active one, New environment where the instance serves Environments.
-export function projectOffers(id, { active, activate, newEnvironment, envsServed }) {
-  return { activate: Boolean(activate) && id !== active, newEnvironment: Boolean(newEnvironment && envsServed) };
+// active one, New environment where the instance serves Environments, Delete for who may (mayDelete(id), #3722).
+export function projectOffers(id, { active, activate, newEnvironment, envsServed, mayDelete }) {
+  return { activate: Boolean(activate) && id !== active, newEnvironment: Boolean(newEnvironment && envsServed), remove: Boolean(mayDelete && mayDelete(id)) };
 }
 
 // The rows and items an opened Project and an opened Organization (#3327, organizations.js) draw alike: a row of a list,
 // a Project's, an Environment's and a team's item. nodes: the item's tile, itemName, itemTags, line, act (the item header's, #3514), facts and
 // main. at() answers what they read now: tree, org (its id), orgName, counts (countsOf's), active (the active Project's id), envsServed,
-// activate and newEnvironment (whether each is offered), members(team) and read(team) (a team's members, its read).
+// activate and newEnvironment (whether each is offered), mayDelete(id), members(team) and read(team) (a team's members, its read).
 export function itemsOf(deps, nodes, at) {
   const { doc, kit } = deps;
   const { tile, itemName, itemTags, line, act, facts, main } = nodes;
@@ -574,9 +577,9 @@ export function itemsOf(deps, nodes, at) {
     words.teamCount(numbers.teams),
   ].join(" · ");
 
-  // The Projects' rows swiped (#3430, the NDS's list row): New environment and Make active, as the item offers them.
+  // The Projects' rows swiped (#3430, the NDS's list row): New environment, Make active and Delete, as the item offers them.
   // Called once per draw, since at() counts the whole tree, it answers what wraps each row; act(role, project, from) runs
-  // the item's roles "new-env" and "activate".
+  // the item's roles "new-env", "activate" and "delete".
   const projectSwipes = (act) => {
     const words = textOf(deps.lang());
     const now = at();
@@ -585,6 +588,7 @@ export function itemsOf(deps, nodes, at) {
       return swipeRow(doc, row, [
         ...(offers.newEnvironment ? [{ id: "new-env", label: words.newEnvironment, icon: "add" }] : []),
         ...(offers.activate ? [{ id: "activate", label: words.makeActive, icon: "star" }] : []),
+        ...(offers.remove ? [{ id: "delete", label: deleteTextOf(deps.lang()).remove, icon: "delete", danger: true }] : []),
       ], (picked, from, back) => act(picked, id, back));
     };
   };
@@ -616,6 +620,15 @@ export function itemsOf(deps, nodes, at) {
       made.setAttribute("aria-label", words.newEnvironmentFor(project.name));
       made.title = words.newEnvironmentFor(project.name);
       parts.push(made);
+    }
+    if (offers.remove) {
+      const texts = deleteTextOf(deps.lang());
+      const remove = outlined(texts.remove, "delete", "delete");
+      remove.dataset.project = project.id;
+      remove.dataset.tone = "error";
+      remove.setAttribute("aria-label", texts.removeOf(project.name));
+      remove.title = texts.removeOf(project.name);
+      parts.push(remove);
     }
     act({ item: project.id, primary: [open], secondary: parts, command: kit.commandButton(doc, commandOf("project", { path: commandPathOf(tree, project.id, { id: org, name: orgName }) }), { compact: true, words: words.cli }) });
     facts.replaceChildren(
@@ -1084,7 +1097,7 @@ export function projectsScreen(deps) {
   // ---- Drawing: the rows and items an opened Organization draws alike (itemsOf, #3327).
   const items = itemsOf(deps, { tile, itemName, itemTags, line, act: header.act, facts, main }, () => ({
     tree: tree(), org: state.org, orgName: orgName(), counts: counts(), active: state.project, envsServed: state.data.envsServed, activate: Boolean(deps.activate),
-    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf,
+    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf, mayDelete: (id) => deleter.may(id),
   }));
   const { rowButton, envRow, letters, activeTag, projectMeta, projectSwipes, projectItem, environmentItem, teamItem } = items;
 
@@ -1252,7 +1265,42 @@ export function projectsScreen(deps) {
         target.focus({ preventScroll: true });
       }
     }
+    deleter.refocus();
   }
+
+  // ---- A Project's Delete (#3722).
+  const deleter = projectDeleter(deps, {
+    send: ask, canI: (question) => ask(canIRequest(question, token()), CHECK_FOR), gen: () => state.gen, org: () => state.org, active: () => state.project,
+    node: byId, tree: tree, orgName, rowsNode: rows, one, filter, anchor, draw, load,
+    path: (id) => {
+      const path = [];
+      for (let node = byId(id); node; node = byId(node.parent)) {
+        path.unshift(node.id);
+      }
+      return path;
+    },
+    command: (id) => commandOf("delete", { path: commandPathOf(tree(), id, { id: state.org, name: orgName() }) }),
+    cli: () => t().cli,
+    rows: () => rowsNow().filter((each) => !each.hidden).map((each) => each.id),
+    chosen: () => (pick && pick.project ? pick.id : null),
+    redraw: () => released(doc).then(redraw),
+    drop: (id) => {
+      state.data.tree = tree().filter((node) => node.id !== id);
+    },
+    leave: (id) => {
+      state.closed.add(viewKey());
+      if (state.route.item === id) {
+        state.route = { ...state.route, item: null };
+        deps.trail.up(hashOf(state.route));
+      }
+    },
+    open: (id, tab) => {
+      state.notice = null;
+      state.focusBack = true;
+      deps.trail.open(hashOf({ project: id, tab }), here());
+    },
+    reloadMe: () => deps.reloadMe && deps.reloadMe().catch(() => {}),
+  });
 
   // ---- Events.
   // Where back returns: this tab, its item and its filter (kept per view in state.ui.query).
@@ -1420,6 +1468,8 @@ export function projectsScreen(deps) {
       deps.activate(project);
     } else if (role === "new-env") {
       newEnvironment(project, from);
+    } else if (role === "delete") {
+      deleter.remove(project, from);
     }
   };
   one.addEventListener("click", (event) => {
@@ -1430,7 +1480,7 @@ export function projectsScreen(deps) {
     const role = target.dataset.role;
     if (role === "open") {
       openProject(target.dataset.project);
-    } else if (role === "activate" || role === "new-env") {
+    } else if (role === "activate" || role === "new-env" || role === "delete") {
       projectAct(role, target.dataset.project, target);
     } else if (role === "open-team") {
       state.opening = { hash: here(), role, id: target.dataset.team };
@@ -1547,10 +1597,10 @@ export function projectsScreen(deps) {
       }
     },
     // Open from another screen (an opened Organization's Projects tab, #3327): the back arrow returns to the hash from.
-    openFrom(id, from) {
+    openFrom(id, from, tab = null) {
       state.notice = null;
       state.focusBack = true;
-      deps.trail.open(hashOf({ project: id }), from);
+      deps.trail.open(hashOf({ project: id, tab }), from);
     },
     // The shell's back arrow: an item on one pane gives its list back; an opened Project returns to where it was opened,
     // else (a link) to the Projects tab with it chosen.

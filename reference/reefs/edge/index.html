@@ -3670,6 +3670,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#zone-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        zone-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#domain-list-registrar" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5216,6 +5227,8 @@
       
         
       
+        
+      
     
     
     
@@ -6513,6 +6526,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8562,6 +8603,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#zone-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        zone-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#domain-list-registrar" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8699,6 +8751,8 @@
   The godaddy Nereid talks to the registrar, through its Mandate</li>
 <li><a href="../../../specs/cli/reefs/edge.html#zone-create"><code>nereus edge zone create getnereus.dev</code></a><br>
   A zone gives the domain the nameservers that will answer for it</li>
+<li><a href="../../../specs/cli/reefs/edge.html#zone-delete"><code>nereus edge zone delete example.com</code></a><br>
+  A zone that a domain still uses is not deleted, and every one that uses it is named</li>
 <li><a href="../../../specs/cli/reefs/edge.html#domain-list-registrar"><code>nereus edge domain list</code></a><br>
   The registrar shows its domains, with the credentials asked for now and never stored</li>
 <li><a href="../../../specs/cli/reefs/edge.html#domain-apply"><code>nereus edge domain apply getnereus.dev</code></a><br>
@@ -8767,6 +8821,16 @@ Next steps:
 Next steps:
 
   nereus edge zone get getnereus.dev
+</code></pre></div>
+<h3 id="zone-delete">zone-delete<a class="headerlink" href="#zone-delete" title="Permanent link">&para;</a></h3>
+<p>Delete a zone that two domains use.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>zone<span class="w"> </span>delete<span class="w"> </span>example.com
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ zone/example.com is used by 2 objects:
+  edge/domain/example.com
+  edge/domain/shop.example.com
+  Change or delete them first: nereus edge domain apply &lt;domain&gt; --nameservers &lt;ns1&gt;,&lt;ns2&gt;
+  Nothing was changed.
 </code></pre></div>
 <h3 id="domain-list-registrar">domain-list-registrar<a class="headerlink" href="#domain-list-registrar" title="Permanent link">&para;</a></h3>
 <p>What the registrar holds.</p>

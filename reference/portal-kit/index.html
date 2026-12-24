@@ -5187,6 +5187,8 @@
       
         
       
+        
+      
     
     
     
@@ -6484,6 +6486,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8717,6 +8747,10 @@
 <td><code>.nk-snack</code> (#3153): <code>.nk-snack-text</code> in the action's own verb, an optional <code>.nk-snack-action</code> (Undo) and <code>.nk-snack-close</code>, above the status bar. Drawn by <code>snack(anchor, words, options)</code></td>
 </tr>
 <tr>
+<td>Refusal</td>
+<td><code>.nk-snack[data-refused]</code> (#3516, NDS M2): <code>.nk-snack-what</code>, <code>.nk-snack-why</code> and either a <code>.nk-snack-next</code> sentence or the step's <code>.nk-snack-action</code>, and <code>.nk-snack-close</code>; it stays until closed or taken. Drawn by <code>refused(anchor, { what, why, next })</code></td>
+</tr>
+<tr>
 <td>Picker, multi mode</td>
 <td><code>.nk-sheet[data-for="many"]</code> (#3296): the popover above with a box to tick per row (<code>role="checkbox"</code>), a <code>.nk-pick-subs</code> under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in <code>.nk-picker-foot</code>; a tick keeps it open. <code>.nk-picker-scope</code> on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's <code>chooseMany(anchor, {values, pick})</code> (<code>context.js</code>), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: <code>make project-field</code> refuses a text box for one</td>
 </tr>
@@ -9141,6 +9175,7 @@
 <span class="nx">swipeList</span><span class="p">(</span><span class="nx">rows</span><span class="p">).</span><span class="nx">hint</span><span class="p">(</span><span class="nx">listShown</span><span class="p">);</span>
 </code></pre></div>
 <p>A pick of Delete asks first with <code>confirm(anchor, spec)</code>: the item's name, the command behind a button, and a red button repeating the verb (<code>icon</code>, <code>tone: "primary"</code> for a confirmation that deletes nothing). Cancel holds focus.</p>
+<p>Its request is <code>deletion(url, accessToken)</code>, sent through <code>busy</code>.</p>
 <p>Once done, <code>snack</code> says it in the action's own verb, from <code>doneText</code>:</p>
 <div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">confirm</span><span class="p">,</span><span class="w"> </span><span class="nx">doneText</span><span class="p">,</span><span class="w"> </span><span class="nx">sheet</span><span class="p">,</span><span class="w"> </span><span class="nx">snack</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">actionKit</span><span class="p">);</span>
 <span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">picked</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"delete"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">confirm</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
@@ -9189,6 +9224,18 @@
 </code></pre></div>
 <p>A delete that takes other things along passes <code>typeName: true</code> to <code>confirm</code>: the red button wakes only once the name is typed.</p>
 <p><code>snack(anchor, words, {action, timeout})</code> shows one snackbar at a time and resolves with the action's label (<code>"Undo"</code>) or <code>null</code>.</p>
+<p>A refusal, or "nothing changed", is <code>refused</code>, never a <code>snack</code> (NDS M2, <code>nds/guidelines/messages/</code>): what did not happen, why, and the next step, as the message's button or, when the step is another person's, a sentence.</p>
+<p>A missing field throws a <code>TypeError</code>. It stays until closed or taken, and resolves <code>true</code> once <code>run</code> was called, else <code>false</code>. When <code>run</code> throws or rejects, <code>refused</code> rejects with that error: <code>run</code> says its own failure.</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">refused</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">actionKit</span><span class="p">);</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">refused</span><span class="p">(</span><span class="nx">save</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">what</span><span class="o">:</span><span class="w"> </span><span class="s2">"shop-dev was not saved"</span><span class="p">,</span><span class="w"> </span><span class="nx">why</span><span class="o">:</span><span class="w"> </span><span class="s2">"The API failed."</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Try again"</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="o">:</span><span class="w"> </span><span class="nx">put</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">refused</span><span class="p">(</span><span class="nx">save</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">what</span><span class="o">:</span><span class="w"> </span><span class="s2">"shop-dev was not saved"</span><span class="p">,</span><span class="w"> </span><span class="nx">why</span><span class="o">:</span><span class="w"> </span><span class="s2">"You are not allowed to do this."</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="o">:</span><span class="w"> </span><span class="s2">"Ask an administrator of this Environment."</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<ul>
+<li><strong>Where:</strong> in the anchor's open <code>&lt;dialog&gt;</code> when there is one, else in the anchor's root. It resolves <code>false</code> when that dialog closes or a redraw takes it away.</li>
+<li><strong>Escape</strong> closes it, unless a menu, a dialog, a sheet or the drawer is open: that one takes the first Escape, and a refusal inside a dialog goes with it.</li>
+<li><strong>Focus:</strong> closed from inside, it goes back to <code>anchor</code>, or to the nearest control when <code>anchor</code> is gone or disabled. Pass the control pressed.</li>
+<li><strong>Limit:</strong> it does not take the focus when it shows, and Tab reaches it after the other controls of its root.</li>
+</ul>
 <p><code>terminal(doc, command)</code> returns a <code>.nk-term</code> to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".</p>
 <p>The dialog, the sheet, the snackbar and the terminal joined the kit ahead of their second use, for #3154 and #3155 (ADR 0038's amendment).</p>
 <p><code>make action-ratchet</code> refuses a screen's own FAB, a menu outside the kit's, a screen's button in the top bar and a write sent outside <code>actions.js</code> (<code>raw-write</code>, NDS AF1, #3508), against <code>scripts/checks/action-allowlist</code>, which only shrinks.</p>

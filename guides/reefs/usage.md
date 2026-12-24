@@ -112,7 +112,7 @@ nereus authorization binding create --role usage-reporter --machine owner-laptop
 nereus config set usage_machine owner-laptop
 ```
 
-`nereus usage report` then signs in with the machine's key and sends its token, kept ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
+`nereus usage report` then signs in with the machine's key and sends its token, kept ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When either fails, the report stays cached and backs off. `nereus machine create owner-laptop` makes a missing key.
 
 The Nereus API hands the exchange to the `pronoe` Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without it, the exchange answers 503 with the command to run.
 
@@ -134,7 +134,7 @@ Next steps:
   nereus usage get weekly
 ```
 
-[`nereus usage workday`](../../specs/cli/reefs/usage.html#usage-workday) works one of them.
+[`nereus usage workday`](../../specs/cli/reefs/usage.html#usage-workday) works one of them, as the portal's Usage does with **+**.
 
 ```bash
 nereus usage workday create 2026-12-26 \

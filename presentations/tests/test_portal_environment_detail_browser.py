@@ -70,6 +70,15 @@ def polled(page, expect):
   page.wait_for_load_state("networkidle")
 
 
+def boxes(page, selector):
+  """Each one's box, all read in one page call: a detail just drawn rises 6 px for 0.22 s (kit.css's nk-settle on what
+  [data-settle] holds), and boxes read one call after the other differ by what it rose between them (#3284)."""
+  return page.evaluate("""(selector) => [...document.querySelectorAll(selector)].map((each) => {
+    const box = each.getBoundingClientRect();
+    return { x: box.x, y: box.y, width: box.width, height: box.height };
+  })""", selector)
+
+
 def in_window(page, *selectors):
   width = page.viewport_size["width"]
   for selector in selectors:
@@ -84,8 +93,8 @@ def test_a_phone_s_health_is_four_numbers_on_one_line(portal_page):
   page = detail(opened, PHONE)
   expect(page.locator("#env-health .nk-tile-label")).to_have_text(["Nodes", "Pending", "CPU", "Memory"])
   expect(page.locator("#env-health .nk-tile-value")).to_have_text(["2/3", "0", "88%", "41%"])
-  boxes = [each.bounding_box() for each in page.locator("#env-health-tiles .nk-tile").all()]
-  assert len({round(box["y"]) for box in boxes}) == 1 and boxes[0]["x"] < boxes[1]["x"] < boxes[2]["x"] < boxes[3]["x"], boxes
+  tiles = boxes(page, "#env-health-tiles .nk-tile")
+  assert len({round(box["y"]) for box in tiles}) == 1 and tiles[0]["x"] < tiles[1]["x"] < tiles[2]["x"] < tiles[3]["x"], tiles
   # The levels stay: a node missing is amber, and the CPU's meter red.
   expect(page.locator("#env-health-nodes .nk-tile-value")).to_have_attribute("data-level", "warning")
   expect(page.locator("#env-health-cpu .nk-meter")).to_have_attribute("data-level", "error")

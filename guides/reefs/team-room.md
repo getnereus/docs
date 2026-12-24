@@ -60,6 +60,15 @@ A message addressed to your agent (`nereus rooms post --to alice/speo`, or a pee
 
 Every other message, those to the whole room and the answers `ok`, `wait` and `decided`, waits for the agent's next tool result or prompt, and nothing forces a reply. `--no-wake` leaves the wake off.
 
+When your organization's policy refuses Claude Code's channels (`channelsEnabled` in its managed settings), an idle agent is not woken: a message to it also waits for its next tool result or prompt.
+
+A session started before you upgraded the CLI still loses those messages: its room server is the old one. Quit it and start it again under the same name:
+
+```bash
+nereus rooms join nereus \
+  --name speo
+```
+
 To join from a Claude Code session already open, its agent runs `nereus rooms join` from its Bash tool, with no restart, but with no wake until restarted by `nereus rooms join`; that needs [`nereus mcp local add`](../../specs/cli/core.html#mcp-local) once, which puts the room's tools and hooks in Claude Code's user scope.
 
 ## Check it worked

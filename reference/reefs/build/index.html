@@ -3462,6 +3462,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#build-create-unnamed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        build-create-unnamed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#build-get" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5172,6 +5183,8 @@
       
         
       
+        
+      
     
     
     
@@ -6469,6 +6482,34 @@
     
   
     The API never lifts its own guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0045-packages-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The packages Reef
   
 
     
@@ -8485,6 +8526,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#build-create-unnamed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        build-create-unnamed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#build-get" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8605,6 +8657,8 @@
 <ul>
 <li><a href="../../../specs/cli/reefs/build.html#build-create"><code>nereus build create hello-1</code></a><br>
   create builds a Workload at the commit its Nereid read</li>
+<li><a href="../../../specs/cli/reefs/build.html#build-create-unnamed"><code>nereus build create</code></a><br>
+  With no name, the API makes one from the Workload and the commit</li>
 <li><a href="../../../specs/cli/reefs/build.html#build-get"><code>nereus build get hello-1</code></a><br>
   get shows the digest the registry answered</li>
 <li><a href="../../../specs/cli/reefs/build.html#build-list"><code>nereus build list</code></a><br>
@@ -8633,6 +8687,17 @@
 Next steps:
 
   nereus build get hello-1
+</code></pre></div>
+<h3 id="build-create-unnamed">build-create-unnamed<a class="headerlink" href="#build-create-unnamed" title="Permanent link">&para;</a></h3>
+<p>The Workload and the first 7 digits of the commit its Nereid read; when a Trigger has the Workload's name, that Build is the Trigger's, and this one takes -2.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>build<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--workload<span class="w"> </span>hello
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>build/builds/hello-9f8e7d6 created (mandate: buildkit, nereid: buildkit)
+
+Next steps:
+
+  nereus build get hello-9f8e7d6
 </code></pre></div>
 <h3 id="build-get">build-get<a class="headerlink" href="#build-get" title="Permanent link">&para;</a></h3>
 <p>Its phase, image and digest.</p>

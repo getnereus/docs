@@ -19,8 +19,8 @@ Part of journey [#2511](https://github.com/getnereus/nereus/issues/2511). Here t
 ```console
 $ cd controllers/euagore
 $ nereus build --list
-COMPONENT  PATH                 BUILD                                         TEST  FROM
-euagore    controllers/euagore  make nereid-sdk && make nereid-image-euagore  -     Makefile
+COMPONENT  PATH                 BUILD                      TEST  FROM
+euagore    controllers/euagore  make nereid-image-euagore  -     Makefile
 ```
 
 A component with no recipe for the verb is refused before anything runs:
@@ -40,8 +40,6 @@ Name it, or give its path from the current folder (`nereus build controllers/tri
 
 ```console
 $ nereus build triton
-→ make nereid-sdk
-...
 → make nereid-image-triton
 ...
 ✓ localhost:5111/triton-controller:0.1.75.dev17 pushed
@@ -57,15 +55,13 @@ $ nereus build
  » ● euagore    controllers/euagore
    ○ triton     controllers/triton
    - nereid     lib/nereid (no build recipe)
-→ make nereid-sdk
+→ make nereid-image-euagore
 ```
 
-`--parallel N` runs up to N components at once after their shared prerequisite, each line named by its component; a failure starts no other ([#2573](https://github.com/getnereus/nereus/issues/2573)):
+`--parallel N` runs up to N components at once, each line named by its component; a failure starts no other ([#2573](https://github.com/getnereus/nereus/issues/2573)):
 
 ```console
 $ nereus build euagore triton --parallel 2
-→ make nereid-sdk
-...
 → [euagore] make nereid-image-euagore
 → [triton]  make nereid-image-triton
 [euagore] ✓ localhost:5111/euagore:0.1.80.dev27 pushed

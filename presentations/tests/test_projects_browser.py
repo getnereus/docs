@@ -327,3 +327,19 @@ def test_with_no_environment_reef_an_opened_project_lands_on_its_teams(still_pag
   page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/open/{PAY}/teams")
   expect(page.locator('#reef-tabs [data-own="teams"]')).to_have_attribute("aria-selected", "true")
   expect(page.locator('#reef-tabs [data-own="environments"]')).to_have_count(0)
+
+
+def test_the_language_pill_redraws_the_projects_screen_in_place(still_page):
+  """#3625: the chosen Project, its tab and the filter are drawn again in the new language, with no reload."""
+  opened, expect = still_page
+  page = opened_on(opened, org.org_stand(), DESK, route=f"#/projects/projects/{PAY}")
+  page.locator("#projects-filter").fill("pay")
+  expect(page.locator("#projects-name")).to_have_text("payments")
+  expect(page.locator('#projects-one [data-role="open"]')).to_have_text("Open")
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(page.locator("#projects-facts dt")).to_have_text(["Environments", "Times", "Subprojetos"])
+  expect(page.locator('#projects-one [data-role="open"]')).to_have_text("Abrir")
+  expect(page.locator("#projects-close")).to_have_text("Fechar")
+  expect(page.locator('#reef-tabs [data-own="projects"]')).to_contain_text("Projetos")
+  expect(page.locator("#projects-filter")).to_have_attribute("placeholder", "Filtrar Projetos")
+  expect(page.locator("#projects-filter")).to_have_value("pay")

@@ -102,11 +102,22 @@ nereus environment create web-staging \
 
 Next steps:
 
-  nereus teams create website --project website
+  nereus teams create website --owner project/acme/website
   nereus environment get web-staging --output yaml > web-staging.yaml
   nereus environment apply --from-file web-staging.yaml
   nereus environment get web-staging --watch
 ```
+
+Why a served Project's team may not deploy yet, as the API says it in `cause`, the first that applies. The list may grow: show the `reason` of a cause you do not know.
+
+| Cause | Why | What to do |
+|---|---|---|
+| `ProjectMissing` | The Project does not exist | Create it, or stop serving it, then apply again |
+| `TeamMissing` | The Project has no team of its name, `missingTeam` | Create the team, then apply again |
+| `RoleChanged` | The role `environment-deployer` is not the built-in one | Restore the role, then apply again |
+| `BindingTaken` | A person made or changed the binding of that name | What `then` says |
+| `NotWritten` | No apply has written the binding yet (read) | Apply again |
+| `WriteFailed` | The binding could not be written (apply) | Apply again |
 
 ### events
 
