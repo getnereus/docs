@@ -8711,9 +8711,8 @@ nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"
 nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>layer-budgets
 </code></pre></div>
 <p>A run from before these columns is in no answer of a query, never counted as zero.</p>
-<p><strong>What runs now is on a Topic, not in the table</strong> (#3599). Whoever looks after the instance makes it once; <code>checks record</code> then sends the events there while a check runs, with the same variable, and these read them back, with the same Access:</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>create<span class="w"> </span>nereus-checks-live<span class="w"> </span>--project<span class="w"> </span>platform<span class="w"> </span>--engine<span class="w"> </span>nats<span class="w"> </span>--access<span class="w"> </span>owner<span class="w"> </span>--max-age<span class="w"> </span>1d
-nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>running
+<p><strong>What runs now is on a Topic, not in the table</strong> (#3599). The installation makes that Topic by itself where the product is (thetis, #3981); <code>checks record</code> sends the events there while a check runs, with the same variable, and these read them back, with the same Access:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>running
 nereus<span class="w"> </span>data<span class="w"> </span>event<span class="w"> </span>list<span class="w"> </span>nereus-checks<span class="w"> </span>--follow
 </code></pre></div>
 <ul>

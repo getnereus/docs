@@ -191,10 +191,9 @@ nereus data query run nereus-checks layer-budgets
 
 A run from before these columns is in no answer of a query, never counted as zero.
 
-**What runs now is on a Topic, not in the table** (#3599). Whoever looks after the instance makes it once; `checks record` then sends the events there while a check runs, with the same variable, and these read them back, with the same Access:
+**What runs now is on a Topic, not in the table** (#3599). The installation makes that Topic by itself where the product is (thetis, #3981); `checks record` sends the events there while a check runs, with the same variable, and these read them back, with the same Access:
 
 ```bash
-nereus messaging topic create nereus-checks-live --project platform --engine nats --access owner --max-age 1d
 nereus data query run nereus-checks running
 nereus data event list nereus-checks --follow
 ```

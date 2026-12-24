@@ -8687,7 +8687,7 @@
   Approved, the Access is Granted</li>
 <li><a href="../../../specs/cli/reefs/data.html#query"><code>nereus data query list nereus-checks</code></a><br>
   A query has a name, and needs a granted Access of one's own</li>
-<li><a href="../../../specs/cli/reefs/data.html#event"><code>nereus messaging topic create nereus-checks-live</code></a><br>
+<li><a href="../../../specs/cli/reefs/data.html#event"><code>nereus data event send nereus-checks</code></a><br>
   What a run does now is an event, on a Topic of its own</li>
 <li><a href="../../../specs/cli/reefs/data.html#access-apply"><code>nereus data access apply</code></a><br>
   Apply takes Accesses from a file: created, or unchanged</li>
@@ -8858,13 +8858,6 @@ unit   test   pass    2026-12-22T10:00:00Z  20m52s    ellie  the data queries  m
 <span class="w">  </span>--from-file<span class="w"> </span>events.jsonl
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ 1 event accepted (topic nereus-checks-live)
-</code></pre></div>
-<p>Once per installation: the Topic the events go on, kept for a day.</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>create<span class="w"> </span>nereus-checks-live<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--project<span class="w"> </span>platform<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--engine<span class="w"> </span>nats<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--access<span class="w"> </span>owner<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--max-age<span class="w"> </span>1d
 </code></pre></div>
 <p>The last hour's events, then each new one; it needs a granted Access of your own.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>event<span class="w"> </span>list<span class="w"> </span>nereus-checks<span class="w"> </span><span class="se">\</span>

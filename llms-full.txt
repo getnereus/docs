@@ -6807,7 +6807,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus authorization gate create platform-data-accesses`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
 - [`nereus authorization approval approve live-view-checks-create-4c1e`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-approve) Approved, the Access is Granted
 - [`nereus data query list nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#query) A query has a name, and needs a granted Access of one's own
-- [`nereus messaging topic create nereus-checks-live`](https://docs.getnereus.dev/specs/cli/reefs/data.html#event) What a run does now is an event, on a Topic of its own
+- [`nereus data event send nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#event) What a run does now is an event, on a Topic of its own
 - [`nereus data access apply`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-apply) Apply takes Accesses from a file: created, or unchanged
 - [`nereus data access delete live-view-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-delete) Delete revokes the Access, or withdraws it while Pending
 
@@ -7078,16 +7078,6 @@ nereus data event send nereus-checks \
 
 ``` { .text .output title="output" }
 ✓ 1 event accepted (topic nereus-checks-live)
-```
-
-Once per installation: the Topic the events go on, kept for a day.
-
-```bash
-nereus messaging topic create nereus-checks-live \
-  --project platform \
-  --engine nats \
-  --access owner \
-  --max-age 1d
 ```
 
 The last hour's events, then each new one; it needs a granted Access of your own.
