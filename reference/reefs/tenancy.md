@@ -12,7 +12,7 @@ Every command of the tenancy Reef: whose a thing is, as a tree of Organizations 
 - [`nereus tenancy project list`](../../specs/cli/reefs/tenancy.html#project-list) Each Project with its parent, the path only in get
 - [`nereus tenancy project get checkout`](../../specs/cli/reefs/tenancy.html#project-get) One Project in full: its path and its boundary
 - [`nereus tenancy apply`](../../specs/cli/reefs/tenancy.html#apply) Nereus's own tree, from files, parents before children
-- [`nereus tenancy project delete shop`](../../specs/cli/reefs/tenancy.html#delete) A node with children waits for them
+- [`nereus tenancy project delete shop`](../../specs/cli/reefs/tenancy.html#delete) A node that holds something waits for it
 - [`nereus tenancy project delete shop`](../../specs/cli/reefs/tenancy.html#delete-cascade) A node and everything under it, deepest first
 - [`nereus tenancy namespace apply apps`](../../specs/cli/reefs/tenancy.html#namespace-apply) A namespace has one owner in the tree, set only by the API
 - [`nereus tenancy namespace list`](../../specs/cli/reefs/tenancy.html#namespace-list) Every namespace that has an owner, and whose it is
@@ -176,7 +176,7 @@ nereus tenancy project delete shop
 ```
 
 ``` { .text .output title="output" }
-✗ tenancy/organizations/example/projects/shop has 1 child (checkout): delete it first, or it with it:
+✗ project shop holds 1 project (checkout): delete it first, or see what goes with it:
   nereus tenancy project delete shop --cascade --dry-run
   Nothing was changed.
 ```

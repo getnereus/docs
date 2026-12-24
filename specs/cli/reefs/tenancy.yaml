@@ -327,29 +327,25 @@ slides:
     act: tree
     topic: "delete"
     status: built
-    message: "A node with children waits for them"
-    accent: "waits for them"
+    message: "A node that holds something waits for it"
+    accent: "waits for it"
     terminal:
       steps:
         - comment: "A Project with a child is refused"
           run: "nereus tenancy project delete shop"
           output: |-
-            ✗ tenancy/organizations/example/projects/shop has 1 child (checkout): delete it first, or it with it:
+            ✗ project shop holds 1 project (checkout): delete it first, or see what goes with it:
               nereus tenancy project delete shop --cascade --dry-run
               Nothing was changed.
     dependsOn: [project-nested]
     notes: |-
-      **A node with children is refused** (#647): deleting it alone would leave its children pointing at nothing. The message says what holds it and what to do (ADR 0012, error messages). A node never moves: `spec.parent` cannot change once set (#646), so there is no "move them first". A leaf is deleted with one `✓ ... deleted` line.
-
-      **A node named as `owner` by something will be refused too** (#934, a tenancy node that a catalog entry names as owner cannot be deleted): deleting it would leave the catalog and the environments pointing at nothing.
+      **A node that holds something is refused** (#647, #934, #3722): deleting it alone would leave a node under it, or an object it owns, pointing at nothing. Any kind counts: an Environment, a team, a database, a bucket, a Workload. Its own team, made with it, goes with it. The Nereus API decides, so the portal answers the same. The message says what holds it and what to do (ADR 0012, error messages). A node never moves: `spec.parent` cannot change once set (#646), so there is no "move them first". A leaf is deleted with one `✓ ... deleted` line.
     pt:
       topic: "delete"
-      message: "Um nó com filhos espera por eles"
-      accent: "espera por eles"
+      message: "Um nó que contém algo espera por ele"
+      accent: "espera por ele"
       notes: |-
-        **Um nó com filhos é recusado** (#647): apagá-lo sozinho deixaria os seus filhos apontando para nada. A mensagem diz o que o segura e o que fazer (ADR 0012, mensagens de erro). Um nó nunca se move: o `spec.parent` não muda depois de definido (#646), então não há "mova-os antes". Uma folha é apagada com uma linha `✓ ... deleted`.
-
-        **Um nó nomeado como `owner` por alguma coisa também será recusado** (#934, um nó da tenancy que uma entrada do catálogo nomeia como owner não pode ser apagado): apagá-lo deixaria o catálogo e os ambientes apontando para nada.
+        **Um nó que contém algo é recusado** (#647, #934, #3722): apagá-lo sozinho deixaria um nó sob ele, ou um objeto do qual é dono, apontando para nada. Qualquer tipo conta: um Environment, um time, um banco, um bucket, um Workload. O time próprio, criado com ele, vai junto. Quem decide é a API do Nereus, então o portal responde igual. A mensagem diz o que o segura e o que fazer (ADR 0012, mensagens de erro). Um nó nunca se move: o `spec.parent` não muda depois de definido (#646), então não há "mova-os antes". Uma folha é apagada com uma linha `✓ ... deleted`.
 
   - name: delete-cascade
     act: tree
@@ -377,13 +373,13 @@ slides:
               nereus tenancy project list
     dependsOn: [delete]
     notes: |-
-      **`--cascade` deletes everything under the node, deepest first, then the node**, one line each (#647); with `--dry-run` it changes nothing and says what it would delete, so the refusal's next step is safe to run.
+      **`--cascade` deletes the nodes under it, their Environments and their teams, deepest first, then the node**, one line each (#647, #3722). Anything else at any level, such as a bucket or a database, refuses it before the first delete, and the message says where it is; with `--dry-run` it changes nothing and says what it would delete, so the refusal's next step is safe to run.
     pt:
       topic: "delete --cascade"
       message: "Um nó e tudo o que está sob ele, do mais fundo primeiro"
       accent: "do mais fundo primeiro"
       notes: |-
-        **`--cascade` apaga tudo o que está sob o nó, do mais fundo primeiro, depois o nó**, uma linha cada (#647); com `--dry-run` ele não muda nada e diz o que apagaria, então o próximo passo da recusa é seguro de rodar.
+        **`--cascade` apaga os nós sob ele, os seus Environments e os seus times, do mais fundo primeiro, depois o nó**, uma linha cada (#647, #3722). Qualquer outra coisa em qualquer nível, como um bucket ou um banco, faz a API recusar antes de apagar, e a mensagem diz onde está; com `--dry-run` ele não muda nada e diz o que apagaria, então o próximo passo da recusa é seguro de rodar.
 
   - name: owner-field
     act: owner

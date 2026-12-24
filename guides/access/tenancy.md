@@ -89,7 +89,7 @@ Repository:  -
 ## Clean up
 
 !!! warning "Deletes everything under it"
-    `--cascade` deletes every node under the Project, deepest first. Preview it with `--dry-run`.
+    `--cascade` also deletes the nodes, Environments and teams under it, only if you may delete each one. Anything else the Project owns, such as a bucket, refuses it before it starts. Preview it with `--dry-run`.
 
 ```bash
 nereus tenancy project delete shop --cascade

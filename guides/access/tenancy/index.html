@@ -8636,7 +8636,7 @@ Repository:  -
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">Deletes everything under it</p>
-<p><code>--cascade</code> deletes every node under the Project, deepest first. Preview it with <code>--dry-run</code>.</p>
+<p><code>--cascade</code> also deletes the nodes, Environments and teams under it, only if you may delete each one. Anything else the Project owns, such as a bucket, refuses it before it starts. Preview it with <code>--dry-run</code>.</p>
 </div>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>delete<span class="w"> </span>shop<span class="w"> </span>--cascade
 </code></pre></div>

@@ -8818,7 +8818,7 @@
 <li><a href="../../../specs/cli/reefs/tenancy.html#apply"><code>nereus tenancy apply</code></a><br>
   Nereus's own tree, from files, parents before children</li>
 <li><a href="../../../specs/cli/reefs/tenancy.html#delete"><code>nereus tenancy project delete shop</code></a><br>
-  A node with children waits for them</li>
+  A node that holds something waits for it</li>
 <li><a href="../../../specs/cli/reefs/tenancy.html#delete-cascade"><code>nereus tenancy project delete shop</code></a><br>
   A node and everything under it, deepest first</li>
 <li><a href="../../../specs/cli/reefs/tenancy.html#namespace-apply"><code>nereus tenancy namespace apply apps</code></a><br>
@@ -8937,7 +8937,7 @@ Next steps:
 <p>A Project with a child is refused.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>delete<span class="w"> </span>shop
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ tenancy/organizations/example/projects/shop has 1 child (checkout): delete it first, or it with it:
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ project shop holds 1 project (checkout): delete it first, or see what goes with it:
   nereus tenancy project delete shop --cascade --dry-run
   Nothing was changed.
 </code></pre></div>
