@@ -58,13 +58,13 @@ Sun 15/11  ~91%   100%      -9   +25%     ~+13%  plan
 
 The days and the times are cut in the time zone of the Reef's Mandate. [`nereus init`](../../specs/cli/core.html#init-profile) sets it on install: the `spec.timeZone` of the `Installation` in `~/.config/nereus/init.yaml` when you set one, else the machine's (`TZ`, then `/etc/localtime`, then `timedatectl`), which it writes back to the file.
 
-It prints the zone and where it came from, and warns when it found none: the days are then cut in UTC.
+It prints the zone and its origin, and warns when it found none: days are then cut in UTC.
 
 ```text
 ✓ time zone America/Sao_Paulo (discovered from /etc/localtime; set spec.timeZone of the Installation in ~/.config/nereus/init.yaml to choose it)
 ```
 
-A Mandate that exists keeps its params, so on an older install set the zone on it by hand. [`nereus mandate apply`](../../specs/cli/core.html#mandate-apply) replaces every param, so name them all.
+A Mandate that exists keeps its params, so on an older install set the zone on it by hand. [`nereus mandate apply`](../../specs/cli/core.html#mandate-apply) replaces every param, so name all.
 
 ```bash
 nereus mandate apply reference-usage \
@@ -76,7 +76,7 @@ nereus mandate apply reference-usage \
 
 ### 4. Report a reset
 
-When the quota was reset and the share really went down, say so with `--replace`: the lower share wins, and the days gone stay. For an hour, a reading above it but not above the old peak is taken for a stale session's and ignored.
+When the quota was reset and the share really went down, say so with `--replace`: the lower share wins, and the days gone stay. For an hour, a reading between it and the old peak is taken for a stale session's and ignored.
 
 ```bash
 nereus usage report weekly \
@@ -112,9 +112,42 @@ nereus authorization binding create --role usage-reporter --machine owner-laptop
 nereus config set usage_machine owner-laptop
 ```
 
-From then on `nereus usage report` signs in with the machine's key and sends the machine's token, kept for ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
+`nereus usage report` then signs in with the machine's key and sends its token, kept ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
 
-The Nereus API hands the exchange to the `pronoe` Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without that Mandate, the exchange answers 503 with the command to run.
+The Nereus API hands the exchange to the `pronoe` Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without it, the exchange answers 503 with the command to run.
+
+### 7. Leave out the days you do not work
+
+[`nereus usage workweek`](../../specs/cli/reefs/usage.html#usage-workweek) sets the weekdays the figures leave out.
+
+```bash
+nereus usage workweek create \
+  --off sat=Weekend \
+  --off sun=Weekend
+```
+
+``` { .text .output title="output" }
+✓ usage/workweek created
+
+Next steps:
+
+  nereus usage get weekly
+```
+
+[`nereus usage workday`](../../specs/cli/reefs/usage.html#usage-workday) works one of them.
+
+```bash
+nereus usage workday create 2026-12-26 \
+  --reason Release
+```
+
+``` { .text .output title="output" }
+✓ usage/workdays/2026-12-26 created: a work day over Every Saturday (Weekend)
+
+Next steps:
+
+  nereus usage get weekly
+```
 
 ## Check it worked
 

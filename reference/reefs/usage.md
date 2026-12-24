@@ -12,6 +12,7 @@ Every command that reports a coding agent's quota window and shows where it is h
 - [`nereus usage get weekly`](../../specs/cli/reefs/usage.html#usage-get) get shows the forecast at the reset, today's goal and the week day by day
 - [`nereus usage dayoff create 2026-11-10`](../../specs/cli/reefs/usage.html#usage-dayoff) A day off leaves a date out of the figures
 - [`nereus usage workweek create`](../../specs/cli/reefs/usage.html#usage-workweek) The work week leaves the weekdays not worked out, and get marks every day off
+- [`nereus usage workday create 2026-12-25`](../../specs/cli/reefs/usage.html#usage-workday) A work day counts one date that is a day off
 - [`nereus usage list`](../../specs/cli/reefs/usage.html#usage-list-delete) list shows every window, delete forgets one
 
 ## Examples
@@ -154,6 +155,19 @@ nereus usage workweek create \
 
 ``` { .text .output title="output" }
 ✓ usage/workweek created
+```
+
+### usage-workday
+
+Christmas is a day off, and there is a release.
+
+```bash
+nereus usage workday create 2026-12-25 \
+  --reason Release
+```
+
+``` { .text .output title="output" }
+✓ usage/workdays/2026-12-25 created: a work day over Christmas (dated day off)
 ```
 
 ### usage-list-delete

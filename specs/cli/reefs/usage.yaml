@@ -307,13 +307,13 @@ slides:
             ✓ usage/dayoffs/2026-11-10 deleted
     dependsOn: [usage-report]
     notes: |-
-      **A `DayOff` is one date with the short reason there is no work** (1 to 40 characters), each person's for the account their agent is logged in with (#1630), past days included (the owner, 2026-11-26: one day off per date, no repeat). `apply --from-file` takes a file of DayOffs (`spec: {date, reason}`), so the year's holidays go in once, changed with the same file; `create` fails on a date already off, naming `apply`. Every changing command takes `--dry-run`. The API takes the person from the token: nobody reads or frees another's days off.
+      **A `DayOff` is one date with the short reason there is no work** (1 to 40 characters), each person's for the account their agent is logged in with (#1630), past days included (the owner, 2026-11-26: one day off per date, no repeat). `apply --from-file` takes a file of DayOffs (`spec: {date, reason}`), so the year's holidays go in once, changed with the same file; `create` fails on a date already off, naming `apply`, and on a work day (#3630), naming `workday delete`. `delete` removes the work day over the date too, when no day off is left under it, and names it. Every changing command takes `--dry-run`. The API takes the person from the token: nobody reads or frees another's days off.
     pt:
       topic: "usage dayoff"
       message: "Uma folga deixa uma data fora dos números"
       accent: "fora dos números"
       notes: |-
-        **Um `DayOff` é uma data com o motivo curto de não haver trabalho** (de 1 a 40 caracteres), de cada pessoa para a conta com que o agente dela está logado (#1630), dias passados incluídos (o dono, 2026-11-26: uma folga por data, sem repetição). O `apply --from-file` recebe um arquivo de DayOffs (`spec: {date, reason}`), para os feriados do ano entrarem de uma vez, alterados com o mesmo arquivo; o `create` falha numa data que já é folga, apontando o `apply`. Todo comando que muda algo aceita `--dry-run`. A API pega a pessoa do token: ninguém lê nem libera as folgas de outra pessoa.
+        **Um `DayOff` é uma data com o motivo curto de não haver trabalho** (de 1 a 40 caracteres), de cada pessoa para a conta com que o agente dela está logado (#1630), dias passados incluídos (o dono, 2026-11-26: uma folga por data, sem repetição). O `apply --from-file` recebe um arquivo de DayOffs (`spec: {date, reason}`), para os feriados do ano entrarem de uma vez, alterados com o mesmo arquivo; o `create` falha numa data que já é folga, apontando o `apply`, e num dia de trabalho (#3630), apontando o `workday delete`. O `delete` remove também o dia de trabalho sobre a data, quando não sobra folga embaixo dele, e diz qual. Todo comando que muda algo aceita `--dry-run`. A API pega a pessoa do token: ninguém lê nem libera as folgas de outra pessoa.
 
   - name: usage-workweek
     act: window
@@ -345,13 +345,51 @@ slides:
             Sun 15/11  ~75%   60%       +15  +0%      ~+0%   plan off: Weekend
     dependsOn: [usage-dayoff]
     notes: |-
-      **The `WorkWeek`, one per person and account, holds the weekdays not worked and the dates worked anyway** (`--worked 2026-11-28`, a Saturday worked once). A `DayOff` wins over a date worked, which wins over the weekdays (usage_rules.days_off_between). **The figures count only worked time** (#2106): the forecast is `used × worked window / worked time gone`, `final` once no worked time is left; the plan gives a day off a share of 0, so the worked days take its part; use on a day off still counts. `get` marks a day off `off: <reason>` and TODAY says `off`. Offline, the cache keeps the days off the API last answered.
+      **The `WorkWeek`, one per person and account, holds the weekdays not worked.** One of them worked once is a `WorkDay` (`usage workday`, #3630), which wins over a `DayOff`, which wins over the weekdays (usage_rules.days_off_between). A weekday worked again removes the work days that were over it, and the output names each. **The figures count only worked time** (#2106): the forecast is `used × worked window / worked time gone`, `final` once no worked time is left; the plan gives a day off a share of 0, so the worked days take its part; use on a day off still counts. `get` marks a day off `off: <reason>` and TODAY says `off`. Offline, the cache keeps the days off the API last answered.
     pt:
       topic: "usage workweek"
       message: "A semana de trabalho tira os dias da semana sem trabalho, e o get marca cada folga"
       accent: "marca cada folga"
       notes: |-
-        **O `WorkWeek`, um por pessoa e conta, guarda os dias da semana sem trabalho e as datas trabalhadas mesmo assim** (`--worked 2026-11-28`, um sábado trabalhado uma vez). Um `DayOff` vence uma data trabalhada, que vence os dias da semana (usage_rules.days_off_between). **Os números contam só o tempo trabalhado** (#2106): a previsão é `usado × janela trabalhada / tempo trabalhado decorrido`, `final` quando não resta tempo trabalhado; o plano dá a uma folga uma fatia de 0, e os dias trabalhados ficam com a parte dela; o uso num dia de folga continua contando. O `get` marca uma folga com `off: <motivo>` e o TODAY diz `off`. Offline, o cache guarda as folgas que a API respondeu por último.
+        **O `WorkWeek`, um por pessoa e conta, guarda os dias da semana sem trabalho.** Um deles trabalhado uma vez é um `WorkDay` (`usage workday`, #3630), que vence um `DayOff`, que vence os dias da semana (usage_rules.days_off_between). Um dia da semana que volta a ser trabalhado remove os dias de trabalho que estavam sobre ele, e a saída diz cada um. **Os números contam só o tempo trabalhado** (#2106): a previsão é `usado × janela trabalhada / tempo trabalhado decorrido`, `final` quando não resta tempo trabalhado; o plano dá a uma folga uma fatia de 0, e os dias trabalhados ficam com a parte dela; o uso num dia de folga continua contando. O `get` marca uma folga com `off: <motivo>` e o TODAY diz `off`. Offline, o cache guarda as folgas que a API respondeu por último.
+
+  - name: usage-workday
+    act: window
+    topic: "usage workday"
+    status: built
+    issue: 3630
+    message: "A work day counts one date that is a day off"
+    accent: "one date that is a day off"
+    terminal:
+      steps:
+        - comment: "Christmas is a day off, and there is a release"
+          run: "nereus usage workday create 2026-12-25"
+          options: ["--reason Release"]
+          output: |-
+            ✓ usage/workdays/2026-12-25 created: a work day over Christmas (dated day off)
+        - comment: "A Saturday, off every week: no reason needed"
+          run: "nereus usage workday create 2026-12-26"
+          output: |-
+            ✓ usage/workdays/2026-12-26 created: a work day over Every Saturday (Weekend)
+        - comment: "Each one with the day off under it"
+          run: "nereus usage workday list"
+          output: |-
+            DATE        REASON   OVER
+            2026-12-25  Release  Christmas · dated day off
+            2026-12-26           Every Saturday · Weekend
+        - comment: "Undone: a day off again"
+          run: "nereus usage workday delete 2026-12-25"
+          output: |-
+            ✓ usage/workdays/2026-12-25 deleted: Christmas is a day off again
+    dependsOn: [usage-dayoff, usage-workweek]
+    notes: |-
+      **A `WorkDay` is one date worked although it is a day off**, dated or of the work week, with an optional reason (1 to 40 characters), each person's for the account their agent is logged in with. It wins over both, so every figure counts the date. `create` fails on a date that is no day off, and on one that is a work day already; `apply --from-file` takes a file of WorkDays (`spec: {date, reason}`) and changes a reason. Every changing command takes `--dry-run`. It goes away with the day off under it.
+    pt:
+      topic: "usage workday"
+      message: "Um dia de trabalho conta uma data que é folga"
+      accent: "uma data que é folga"
+      notes: |-
+        **Um `WorkDay` é uma data trabalhada mesmo sendo folga**, datada ou da semana de trabalho, com um motivo opcional (de 1 a 40 caracteres), de cada pessoa para a conta com que o agente dela está logado. Ele vence as duas, então todos os números contam a data. O `create` falha numa data que não é folga, e numa que já é dia de trabalho; o `apply --from-file` recebe um arquivo de WorkDays (`spec: {date, reason}`) e muda um motivo. Todo comando que muda algo aceita `--dry-run`. Ele sai junto com a folga que está embaixo dele.
 
   - name: usage-list-delete
     act: window

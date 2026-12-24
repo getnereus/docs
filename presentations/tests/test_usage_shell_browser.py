@@ -60,7 +60,7 @@ WINDOW = {
 }
 DAYOFFS = {"items": [{"date": "2026-11-24", "weekday": "tue", "reason": "Sick", "account": "aaa111"},
                      {"date": "2026-12-25", "weekday": "fri", "reason": "Christmas", "account": "aaa111"}]}
-WORKWEEK = {"off": [{"weekday": "sat", "reason": "Weekend"}, {"weekday": "sun", "reason": "Weekend"}], "worked": [], "account": "aaa111"}
+WORKWEEK = {"off": [{"weekday": "sat", "reason": "Weekend"}, {"weekday": "sun", "reason": "Weekend"}], "account": "aaa111"}
 
 
 class Stand:
@@ -73,7 +73,7 @@ class Stand:
     self.held = threading.Event()
     if not hold:
       self.held.set()
-    answers = {"/v1/usage/windows/weekly": WINDOW, "/v1/usage/dayoffs": DAYOFFS, "/v1/usage/workweek": WORKWEEK}
+    answers = {"/v1/usage/windows/weekly": WINDOW, "/v1/usage/dayoffs": DAYOFFS, "/v1/usage/workdays": {"items": []}, "/v1/usage/workweek": WORKWEEK}
     stand = self
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -308,10 +308,10 @@ def test_a_day_of_every_week_changes_the_work_week_s_reason_and_is_freed_on_one_
   expect(screen.locator(".dialog [data-action=only]")).to_have_text("Only Sat 28 Nov")
   screen.locator(".dialog [data-action=only]").click()
   expect(screen.locator(".dialog")).to_have_count(0)
-  week = {"off": [{"weekday": "sat", "reason": "Rest"}, {"weekday": "sun", "reason": "Weekend"}], "worked": [], "account": "aaa111"}
+  week = {"off": [{"weekday": "sat", "reason": "Rest"}, {"weekday": "sun", "reason": "Weekend"}], "account": "aaa111"}
   assert page.stand.writes == [
     ["PUT", "/v1/usage/workweek", week],
-    ["PUT", "/v1/usage/workweek", {**WORKWEEK, "worked": ["2026-11-28"]}],
+    ["PUT", "/v1/usage/workdays/2026-11-28", {"account": "aaa111"}],
   ]
 
 

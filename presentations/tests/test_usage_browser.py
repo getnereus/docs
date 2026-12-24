@@ -45,7 +45,7 @@ def week(today_off=None):
 
 
 def serve(window):
-  answers = {"/v1/usage/windows/weekly": window, "/v1/usage/dayoffs": {"items": []}, "/v1/usage/workweek": {"off": [], "worked": []}}
+  answers = {"/v1/usage/windows/weekly": window, "/v1/usage/dayoffs": {"items": []}, "/v1/usage/workdays": {"items": []}, "/v1/usage/workweek": {"off": []}}
 
   class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):

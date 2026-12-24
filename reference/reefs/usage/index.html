@@ -4309,6 +4309,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#usage-workday" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        usage-workday
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#usage-list-delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8562,6 +8573,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#usage-workday" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        usage-workday
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#usage-list-delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8619,6 +8641,8 @@
   A day off leaves a date out of the figures</li>
 <li><a href="../../../specs/cli/reefs/usage.html#usage-workweek"><code>nereus usage workweek create</code></a><br>
   The work week leaves the weekdays not worked out, and get marks every day off</li>
+<li><a href="../../../specs/cli/reefs/usage.html#usage-workday"><code>nereus usage workday create 2026-12-25</code></a><br>
+  A work day counts one date that is a day off</li>
 <li><a href="../../../specs/cli/reefs/usage.html#usage-list-delete"><code>nereus usage list</code></a><br>
   list shows every window, delete forgets one</li>
 </ul>
@@ -8714,6 +8738,13 @@ Sun 15/11  ~91%   100%      -9   +25%     ~+13%  plan
 <span class="w">  </span>--off<span class="w"> </span><span class="nv">sun</span><span class="o">=</span>Weekend
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ usage/workweek created
+</code></pre></div>
+<h3 id="usage-workday">usage-workday<a class="headerlink" href="#usage-workday" title="Permanent link">&para;</a></h3>
+<p>Christmas is a day off, and there is a release.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>workday<span class="w"> </span>create<span class="w"> </span><span class="m">2026</span>-12-25<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reason<span class="w"> </span>Release
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ usage/workdays/2026-12-25 created: a work day over Christmas (dated day off)
 </code></pre></div>
 <h3 id="usage-list-delete">usage-list-delete<a class="headerlink" href="#usage-list-delete" title="Permanent link">&para;</a></h3>
 <p>The same columns as get.</p>

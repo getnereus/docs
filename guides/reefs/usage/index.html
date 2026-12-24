@@ -2607,6 +2607,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#7-leave-out-the-days-you-do-not-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Leave out the days you do not work
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8530,6 +8541,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#7-leave-out-the-days-you-do-not-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Leave out the days you do not work
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8618,10 +8640,10 @@ Sun 15/11  ~91%   100%      -9   +25%     ~+13%  plan
 </code></pre></div>
 <h3 id="3-cut-the-days-where-you-live">3. Cut the days where you live<a class="headerlink" href="#3-cut-the-days-where-you-live" title="Permanent link">&para;</a></h3>
 <p>The days and the times are cut in the time zone of the Reef's Mandate. <a href="../../../specs/cli/core.html#init-profile"><code>nereus init</code></a> sets it on install: the <code>spec.timeZone</code> of the <code>Installation</code> in <code>~/.config/nereus/init.yaml</code> when you set one, else the machine's (<code>TZ</code>, then <code>/etc/localtime</code>, then <code>timedatectl</code>), which it writes back to the file.</p>
-<p>It prints the zone and where it came from, and warns when it found none: the days are then cut in UTC.</p>
+<p>It prints the zone and its origin, and warns when it found none: days are then cut in UTC.</p>
 <div class="language-text highlight"><pre><span></span><code>✓ time zone America/Sao_Paulo (discovered from /etc/localtime; set spec.timeZone of the Installation in ~/.config/nereus/init.yaml to choose it)
 </code></pre></div>
-<p>A Mandate that exists keeps its params, so on an older install set the zone on it by hand. <a href="../../../specs/cli/core.html#mandate-apply"><code>nereus mandate apply</code></a> replaces every param, so name them all.</p>
+<p>A Mandate that exists keeps its params, so on an older install set the zone on it by hand. <a href="../../../specs/cli/core.html#mandate-apply"><code>nereus mandate apply</code></a> replaces every param, so name all.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>reference-usage<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>usage<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--nereid<span class="w"> </span>reference-usage<span class="w"> </span><span class="se">\</span>
@@ -8629,7 +8651,7 @@ Sun 15/11  ~91%   100%      -9   +25%     ~+13%  plan
 <span class="w">  </span>--param<span class="w"> </span><span class="nv">timeZone</span><span class="o">=</span>America/Sao_Paulo
 </code></pre></div>
 <h3 id="4-report-a-reset">4. Report a reset<a class="headerlink" href="#4-report-a-reset" title="Permanent link">&para;</a></h3>
-<p>When the quota was reset and the share really went down, say so with <code>--replace</code>: the lower share wins, and the days gone stay. For an hour, a reading above it but not above the old peak is taken for a stale session's and ignored.</p>
+<p>When the quota was reset and the share really went down, say so with <code>--replace</code>: the lower share wins, and the days gone stay. For an hour, a reading between it and the old peak is taken for a stale session's and ignored.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>report<span class="w"> </span>weekly<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--used<span class="w"> </span><span class="m">91</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--resets-at<span class="w"> </span><span class="m">2026</span>-11-16T01:00:00-03:00<span class="w"> </span><span class="se">\</span>
@@ -8652,8 +8674,30 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>role<span cla
 nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>--role<span class="w"> </span>usage-reporter<span class="w"> </span>--machine<span class="w"> </span>owner-laptop
 nereus<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>usage_machine<span class="w"> </span>owner-laptop
 </code></pre></div>
-<p>From then on <code>nereus usage report</code> signs in with the machine's key and sends the machine's token, kept for ten minutes at <code>~/.local/state/nereus/machines/owner-laptop.token</code>. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. <code>nereus machine create owner-laptop</code> makes a missing key.</p>
-<p>The Nereus API hands the exchange to the <code>pronoe</code> Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without that Mandate, the exchange answers 503 with the command to run.</p>
+<p><code>nereus usage report</code> then signs in with the machine's key and sends its token, kept ten minutes at <code>~/.local/state/nereus/machines/owner-laptop.token</code>. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. <code>nereus machine create owner-laptop</code> makes a missing key.</p>
+<p>The Nereus API hands the exchange to the <code>pronoe</code> Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without it, the exchange answers 503 with the command to run.</p>
+<h3 id="7-leave-out-the-days-you-do-not-work">7. Leave out the days you do not work<a class="headerlink" href="#7-leave-out-the-days-you-do-not-work" title="Permanent link">&para;</a></h3>
+<p><a href="../../../specs/cli/reefs/usage.html#usage-workweek"><code>nereus usage workweek</code></a> sets the weekdays the figures leave out.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>workweek<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--off<span class="w"> </span><span class="nv">sat</span><span class="o">=</span>Weekend<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--off<span class="w"> </span><span class="nv">sun</span><span class="o">=</span>Weekend
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ usage/workweek created
+
+Next steps:
+
+  nereus usage get weekly
+</code></pre></div>
+<p><a href="../../../specs/cli/reefs/usage.html#usage-workday"><code>nereus usage workday</code></a> works one of them.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>workday<span class="w"> </span>create<span class="w"> </span><span class="m">2026</span>-12-26<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reason<span class="w"> </span>Release
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ usage/workdays/2026-12-26 created: a work day over Every Saturday (Weekend)
+
+Next steps:
+
+  nereus usage get weekly
+</code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><code>nereus usage get weekly</code> shows the share you reported, its forecast, and today never below zero after a reset.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>get<span class="w"> </span>weekly

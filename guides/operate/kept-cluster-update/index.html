@@ -8564,7 +8564,7 @@
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-build-one-nereids-image">1. Build one Nereid's image<a class="headerlink" href="#1-build-one-nereids-image" title="Permanent link">&para;</a></h3>
-<p>Build it from <code>main</code> under the tag the cluster runs, then push it: <code>make nereid-sdk</code>, then <code>docker build --build-arg API_GROUP=core.getnereus.dev --build-context nereid-sdk=lib/nereid/dist --tag localhost:5111/keycloak-controller:0.1.0 controllers/keycloak</code>, then <code>docker push</code> that tag. <code>make nereids NEREIDS=keycloak</code> builds the same image but also rebuilds the API and thetis.</p>
+<p>Build it from <code>main</code> under the tag the cluster runs, then push it: <code>docker build --build-arg API_GROUP=core.getnereus.dev --build-context nereid-sdk=lib/nereid --tag localhost:5111/keycloak-controller:0.1.0 controllers/keycloak</code>, then <code>docker push</code> that tag. <code>make nereids NEREIDS=keycloak</code> builds the same image but also rebuilds the API and thetis.</p>
 <h3 id="2-see-what-changes">2. See what changes<a class="headerlink" href="#2-see-what-changes" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/core.html#nereid-apply-image"><code>nereus nereid apply --image</code></a> with <code>--dry-run</code> compares the digest the Deployment pins with the new one.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>

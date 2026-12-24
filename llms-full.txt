@@ -1279,7 +1279,7 @@ Move one Nereid, or the Nereus API and its charts, of the kept cluster `k3d-nere
 
 ### 1. Build one Nereid's image
 
-Build it from `main` under the tag the cluster runs, then push it: `make nereid-sdk`, then `docker build --build-arg API_GROUP=core.getnereus.dev --build-context nereid-sdk=lib/nereid/dist --tag localhost:5111/keycloak-controller:0.1.0 controllers/keycloak`, then `docker push` that tag. `make nereids NEREIDS=keycloak` builds the same image but also rebuilds the API and thetis.
+Build it from `main` under the tag the cluster runs, then push it: `docker build --build-arg API_GROUP=core.getnereus.dev --build-context nereid-sdk=lib/nereid --tag localhost:5111/keycloak-controller:0.1.0 controllers/keycloak`, then `docker push` that tag. `make nereids NEREIDS=keycloak` builds the same image but also rebuilds the API and thetis.
 
 ### 2. See what changes
 
@@ -4327,13 +4327,13 @@ Sun 15/11  ~91%   100%      -9   +25%     ~+13%  plan
 
 The days and the times are cut in the time zone of the Reef's Mandate. [`nereus init`](https://docs.getnereus.dev/specs/cli/core.html#init-profile) sets it on install: the `spec.timeZone` of the `Installation` in `~/.config/nereus/init.yaml` when you set one, else the machine's (`TZ`, then `/etc/localtime`, then `timedatectl`), which it writes back to the file.
 
-It prints the zone and where it came from, and warns when it found none: the days are then cut in UTC.
+It prints the zone and its origin, and warns when it found none: days are then cut in UTC.
 
 ```text
 ✓ time zone America/Sao_Paulo (discovered from /etc/localtime; set spec.timeZone of the Installation in ~/.config/nereus/init.yaml to choose it)
 ```
 
-A Mandate that exists keeps its params, so on an older install set the zone on it by hand. [`nereus mandate apply`](https://docs.getnereus.dev/specs/cli/core.html#mandate-apply) replaces every param, so name them all.
+A Mandate that exists keeps its params, so on an older install set the zone on it by hand. [`nereus mandate apply`](https://docs.getnereus.dev/specs/cli/core.html#mandate-apply) replaces every param, so name all.
 
 ```bash
 nereus mandate apply reference-usage \
@@ -4345,7 +4345,7 @@ nereus mandate apply reference-usage \
 
 ### 4. Report a reset
 
-When the quota was reset and the share really went down, say so with `--replace`: the lower share wins, and the days gone stay. For an hour, a reading above it but not above the old peak is taken for a stale session's and ignored.
+When the quota was reset and the share really went down, say so with `--replace`: the lower share wins, and the days gone stay. For an hour, a reading between it and the old peak is taken for a stale session's and ignored.
 
 ```bash
 nereus usage report weekly \
@@ -4381,9 +4381,42 @@ nereus authorization binding create --role usage-reporter --machine owner-laptop
 nereus config set usage_machine owner-laptop
 ```
 
-From then on `nereus usage report` signs in with the machine's key and sends the machine's token, kept for ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
+`nereus usage report` then signs in with the machine's key and sends its token, kept ten minutes at `~/.local/state/nereus/machines/owner-laptop.token`. When the key or the exchange fails, the report stays in the cache and backs off like any failed send. `nereus machine create owner-laptop` makes a missing key.
 
-The Nereus API hands the exchange to the `pronoe` Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without that Mandate, the exchange answers 503 with the command to run.
+The Nereus API hands the exchange to the `pronoe` Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without it, the exchange answers 503 with the command to run.
+
+### 7. Leave out the days you do not work
+
+[`nereus usage workweek`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-workweek) sets the weekdays the figures leave out.
+
+```bash
+nereus usage workweek create \
+  --off sat=Weekend \
+  --off sun=Weekend
+```
+
+``` { .text .output title="output" }
+✓ usage/workweek created
+
+Next steps:
+
+  nereus usage get weekly
+```
+
+[`nereus usage workday`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-workday) works one of them.
+
+```bash
+nereus usage workday create 2026-12-26 \
+  --reason Release
+```
+
+``` { .text .output title="output" }
+✓ usage/workdays/2026-12-26 created: a work day over Every Saturday (Weekend)
+
+Next steps:
+
+  nereus usage get weekly
+```
 
 ## Check it worked
 
@@ -11577,6 +11610,7 @@ Every command that reports a coding agent's quota window and shows where it is h
 - [`nereus usage get weekly`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-get) get shows the forecast at the reset, today's goal and the week day by day
 - [`nereus usage dayoff create 2026-11-10`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-dayoff) A day off leaves a date out of the figures
 - [`nereus usage workweek create`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-workweek) The work week leaves the weekdays not worked out, and get marks every day off
+- [`nereus usage workday create 2026-12-25`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-workday) A work day counts one date that is a day off
 - [`nereus usage list`](https://docs.getnereus.dev/specs/cli/reefs/usage.html#usage-list-delete) list shows every window, delete forgets one
 
 ## Examples
@@ -11719,6 +11753,19 @@ nereus usage workweek create \
 
 ``` { .text .output title="output" }
 ✓ usage/workweek created
+```
+
+### usage-workday
+
+Christmas is a day off, and there is a release.
+
+```bash
+nereus usage workday create 2026-12-25 \
+  --reason Release
+```
+
+``` { .text .output title="output" }
+✓ usage/workdays/2026-12-25 created: a work day over Christmas (dated day off)
 ```
 
 ### usage-list-delete
@@ -13909,6 +13956,7 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `docs-build` | the docs lint, then a strict build of the site | `docs-build.json` |
 | `shellcheck` | shellcheck on every bash script of the repository | `shellcheck.json` |
 | `kubeconfig-ban` | no kubeconfig access in the CLI outside `nereus init`, against an allowlist that only shrinks | `kubeconfig-ban.json` |
+| `core-imports` | no core module of the `nereus` package imports a command (`nereus.commands`) or `nereus.cli`, which loads them all, at the top of a file or inside a function, read by import-linter against an allowlist that only shrinks (#4009) | `core-imports.json` |
 | `color-ratchet` | a Reef's stylesheet's colors only as fallbacks of `--md-sys-*` tokens, against an allowlist that only shrinks (#2707) | `color-ratchet.json` |
 | `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954) | `frame-ratchet.json` |
 | `action-ratchet` | every portal action in its place: no screen's own FAB, no menu outside the kit's, no screen's button in the top bar, no write sent outside the kit (`raw-write`, NDS AF1, #3508), against an allowlist that only shrinks (#3153) | `action-ratchet.json` |

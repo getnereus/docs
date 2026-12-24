@@ -8545,6 +8545,10 @@
 <td>The release Reef installs manifests from git (<a href="https://github.com/getnereus/nereus/issues/751">#751</a>), and the <code>edge</code> Reef owns the routes (<a href="https://github.com/getnereus/nereus/issues/470">#470</a>)</td>
 </tr>
 <tr>
+<td>Each Nereid's image, thetis's and euagore's builds the wheel of <code>nereid-sdk</code> from <code>lib/nereid</code> in a stage of its own, one text repeated in every Dockerfile and held by <code>make nereid-check</code> (<a href="https://github.com/getnereus/nereus/issues/1614">#1614</a>)</td>
+<td>The images take <code>nereid-sdk</code> from Nereus's own package index (<a href="https://github.com/getnereus/nereus/issues/4016">#4016</a>)</td>
+</tr>
+<tr>
 <td><code>docker build</code> and <code>docker push</code> on the developer's machine, to the k3d registry, in <code>make test-e2e-golden-path</code> (<a href="https://github.com/getnereus/nereus/issues/826">#826</a>)</td>
 <td>Building a Package from a Workload's source (<a href="https://github.com/getnereus/nereus/issues/578">#578</a>), and the <code>build</code> and <code>registry</code> Reefs of <a href="https://github.com/getnereus/nereus/issues/835">#835</a></td>
 </tr>

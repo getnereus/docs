@@ -11,7 +11,7 @@ Move one Nereid, or the Nereus API and its charts, of the kept cluster `k3d-nere
 
 ### 1. Build one Nereid's image
 
-Build it from `main` under the tag the cluster runs, then push it: `make nereid-sdk`, then `docker build --build-arg API_GROUP=core.getnereus.dev --build-context nereid-sdk=lib/nereid/dist --tag localhost:5111/keycloak-controller:0.1.0 controllers/keycloak`, then `docker push` that tag. `make nereids NEREIDS=keycloak` builds the same image but also rebuilds the API and thetis.
+Build it from `main` under the tag the cluster runs, then push it: `docker build --build-arg API_GROUP=core.getnereus.dev --build-context nereid-sdk=lib/nereid --tag localhost:5111/keycloak-controller:0.1.0 controllers/keycloak`, then `docker push` that tag. `make nereids NEREIDS=keycloak` builds the same image but also rebuilds the API and thetis.
 
 ### 2. See what changes
 
