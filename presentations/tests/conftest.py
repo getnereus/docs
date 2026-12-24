@@ -16,8 +16,13 @@ ECONNREFUSED, and none to another bus): there is no answer to wait for, the brow
 the same on every machine. The accessibility bus needs its own variable: without it libatspi reads the address from the
 X11 property AT_SPI_BUS when DISPLAY is set, and connects. The browser still opens the X11 display itself, which is no
 D-Bus. The tests read roles and names from Chromium's own accessibility tree, which needs no bus.
-test_host_bus.py holds it."""
+test_host_bus.py holds it.
+
+Nor does a browser see a font the person installed (#3990): fontconfig reads fonts.conf, beside this file, which offers the
+distribution's fonts alone, so a screenshot baseline is the same on a machine with Consolas or a Nerd Font and on one without.
+test_host_fonts.py holds it."""
 import os
+import pathlib
 
 # Refused at once (ECONNREFUSED), with no daemon to wait for.
 NO_BUS = "unix:path=/dev/null"
@@ -25,3 +30,4 @@ NO_BUS = "unix:path=/dev/null"
 os.environ["DBUS_SESSION_BUS_ADDRESS"] = NO_BUS
 os.environ["DBUS_SYSTEM_BUS_ADDRESS"] = NO_BUS
 os.environ["AT_SPI_BUS_ADDRESS"] = NO_BUS
+os.environ["FONTCONFIG_FILE"] = str(pathlib.Path(__file__).resolve().parent / "fonts.conf")
