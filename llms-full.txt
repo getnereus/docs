@@ -2898,6 +2898,10 @@ Run a [zot](https://zotregistry.dev) registry of your own in the cluster, publis
 
 [`nereus registry create`](https://docs.getnereus.dev/specs/cli/reefs/registry.html#registry-create) makes a namespace `registry-<name>` with zot and a 10 GiB volume. The first registry also makes the vault `registries`. `--purge-unused` is optional: it deletes each image no Delivery runs once older than the duration, keeping the newest of each repository.
 
+The Registry's owner answers for its whole space: `delete` on the Registry purges it, and `apply` on it can set or shorten that duration, which purges with no `delete` asked. Both reach every Repository in it, another owner's too.
+
+Kept: each Repository's newest image, what a Delivery runs or ran just before, images of unknown age, and Repositories whose use is not reported yet. A team's own Registry keeps out other owners only: rights held on a node above it, or on the instance, still reach it.
+
 ```bash
 nereus registry create main \
   --purge-unused 168h

@@ -101,3 +101,15 @@ No cluster ran for this design; `test/e2e/registry-reef` (#1012) answers the thr
 - **Open:** the API still holds create and update of ValidatingAdmissionPolicies (#1322), so it could change `nereus-api-push-tokens`; a follow-up issue takes it.
 
 `test/e2e/registry-reef` publishes with `KUBECONFIG=/nonexistent`, against a stand-in realm, and the same tag again is refused.
+
+## Amendment (2026-12-23): the Registry's owner may purge every Repository in it (#3943)
+
+**The Registry's owner answers for its whole space** (owner, 2026-12-23). The purge (#1235) therefore reaches every Repository in the Registry, another owner's too.
+
+- **Who may:** the Nereus API checks a `DELETE`, a purge (asked as `delete`) and an apply of a Registry at the node of the Registry's owner, or on the instance when it has none. An apply that changes the owner is checked at both owners' nodes. The Repositories' owners are not asked.
+- **`apply` leads to a purge too, with no `delete` asked:** it sets `purge.unusedAfter`, also where the purge was off, or shortens it, and the Nereid then purges on its own at its next check, every 60 s.
+- **Always kept:** each Repository's newest image, the images a Delivery runs or ran just before, those of unknown age, and everything in a Repository with no `status.inUse` yet.
+- **A Registry with Repositories is still not deleted** (409 `InUse`), whoever owns them.
+- **Out of another owner's reach:** a team uses a Registry of its own. That keeps out other owners only: rights held at a node above it, or on the instance, still reach it.
+
+*Origin: the owner's decision of 2026-12-23 in #3943. Raw data in Drive `#pontos/raw/2026-12-23/`.*

@@ -8568,6 +8568,8 @@
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-create-a-registry">1. Create a registry<a class="headerlink" href="#1-create-a-registry" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/registry.html#registry-create"><code>nereus registry create</code></a> makes a namespace <code>registry-&lt;name&gt;</code> with zot and a 10 GiB volume. The first registry also makes the vault <code>registries</code>. <code>--purge-unused</code> is optional: it deletes each image no Delivery runs once older than the duration, keeping the newest of each repository.</p>
+<p>The Registry's owner answers for its whole space: <code>delete</code> on the Registry purges it, and <code>apply</code> on it can set or shorten that duration, which purges with no <code>delete</code> asked. Both reach every Repository in it, another owner's too.</p>
+<p>Kept: each Repository's newest image, what a Delivery runs or ran just before, images of unknown age, and Repositories whose use is not reported yet. A team's own Registry keeps out other owners only: rights held on a node above it, or on the instance, still reach it.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>registry<span class="w"> </span>create<span class="w"> </span>main<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--purge-unused<span class="w"> </span>168h
 </code></pre></div>

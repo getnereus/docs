@@ -8459,6 +8459,16 @@
 <li><strong>Open:</strong> the API still holds create and update of ValidatingAdmissionPolicies (#1322), so it could change <code>nereus-api-push-tokens</code>; a follow-up issue takes it.</li>
 </ul>
 <p><code>test/e2e/registry-reef</code> publishes with <code>KUBECONFIG=/nonexistent</code>, against a stand-in realm, and the same tag again is refused.</p>
+<h2 id="amendment-2026-12-23-the-registrys-owner-may-purge-every-repository-in-it-3943">Amendment (2026-12-23): the Registry's owner may purge every Repository in it (#3943)<a class="headerlink" href="#amendment-2026-12-23-the-registrys-owner-may-purge-every-repository-in-it-3943" title="Permanent link">&para;</a></h2>
+<p><strong>The Registry's owner answers for its whole space</strong> (owner, 2026-12-23). The purge (#1235) therefore reaches every Repository in the Registry, another owner's too.</p>
+<ul>
+<li><strong>Who may:</strong> the Nereus API checks a <code>DELETE</code>, a purge (asked as <code>delete</code>) and an apply of a Registry at the node of the Registry's owner, or on the instance when it has none. An apply that changes the owner is checked at both owners' nodes. The Repositories' owners are not asked.</li>
+<li><strong><code>apply</code> leads to a purge too, with no <code>delete</code> asked:</strong> it sets <code>purge.unusedAfter</code>, also where the purge was off, or shortens it, and the Nereid then purges on its own at its next check, every 60 s.</li>
+<li><strong>Always kept:</strong> each Repository's newest image, the images a Delivery runs or ran just before, those of unknown age, and everything in a Repository with no <code>status.inUse</code> yet.</li>
+<li><strong>A Registry with Repositories is still not deleted</strong> (409 <code>InUse</code>), whoever owns them.</li>
+<li><strong>Out of another owner's reach:</strong> a team uses a Registry of its own. That keeps out other owners only: rights held at a node above it, or on the instance, still reach it.</li>
+</ul>
+<p><em>Origin: the owner's decision of 2026-12-23 in #3943. Raw data in Drive <code>#pontos/raw/2026-12-23/</code>.</em></p>
 
 
 
