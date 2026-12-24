@@ -10,6 +10,8 @@
 //   Project's name with the shell's back arrow and "Project of <organization> · in <path>". A sub-project opens over it,
 //   and back returns to the tab, the item and the filter it came from. Open never makes the Project active (owner,
 //   2026-12-16): Make active stays its own action, and the top bar's context does not change.
+// - An Environment on that tab, and on an Organization's, is a summary (#3586): its state, when it expires, what it serves
+//   and Open in Environments, where the whole of it is; the expired ones are behind the Expired chip, out of every count.
 // Routes: #/projects[/projects/<project>] and #/projects/open/<project>[/<tab>[/<item>]].
 //
 // The screen writes only New Project and New sub-project (#3434, POST /v1/tenancy/projects, from project-form.js's sheet):
@@ -25,8 +27,9 @@ import {
   projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
 } from "./organizations.js";
 import { nameSheet, textOf as formTextOf } from "./project-form.js";
-import { createQuestion, dayOf, leadOf, membersOf, nodePathOf, pickOf, shellWord, teamRequest } from "./teams.js";
-import { envStateOf, stateChip } from "./state.js";
+import { createQuestion, leadOf, membersOf, nodePathOf, pickOf, shellWord, teamRequest } from "./teams.js";
+import { envStateOf, isLive, stateChip } from "./state.js";
+import { ago, remaining, servesView } from "./environments.js";
 import { itemHeader } from "./item-header.js";
 import { released, swipeList, swipeRow } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
@@ -98,10 +101,28 @@ const TEXTS = {
     project: "Project",
     teamOf: (path) => `Team of ${path}`,
     openTeamTitle: (name) => `Open ${name} on the Teams screen`,
-    nereid: "Nereid",
-    expires: "Expires",
-    serves: "Serves",
-    servesTitle: (n) => `Serves · ${n}`,
+    noProject: "no Project",
+    // An Environment on this tab (#3586): when it ends, or ended, in its row and, with a capital, in its summary's line.
+    expiresIn: (left) => `expires in ${left}`,
+    expiresUnknown: "expires —",
+    neverExpires: "never expires",
+    ended: "ended",
+    endedAgo: (since) => `ended ${since} ago`,
+    endedNow: "ended just now",
+    spans: { d: ["day", "days"], h: ["hour", "hours"], m: ["minute", "minutes"] },
+    servesTitle: (what) => `Serves · ${what}`,
+    servedTitle: (what) => `Served · ${what}`,
+    rootProject: "root Project",
+    showAll: (n) => `Show all ${n}`,
+    showFewer: "Show fewer",
+    servesRule: "Only the Projects it names: a sub-project is served only when it is named too.",
+    servesNothing: "It names no Project, so no Workload may deploy here once the reach check is on.",
+    envRest: "Its health and its workloads are on the Environments screen.",
+    envRan: "What it ran is on the Environments screen.",
+    status: "Status",
+    statuses: { live: "Live", expired: "Expired" },
+    noneLive: "No live Environment here: the expired ones are behind Expired.",
+    noneExpired: "No expired Environment here.",
     envOnScreen: "Open in Environments",
     // An Environment's state on its chip (#3515), by state.js's envStateOf; another phase is shown as the API writes it.
     states: { ready: "Ready", expired: "Expired", deleting: "Deleting", pending: "Pending", provisioning: "Provisioning", progressing: "Progressing", failed: "Failed" },
@@ -173,10 +194,27 @@ const TEXTS = {
     project: "Projeto",
     teamOf: (path) => `Time de ${path}`,
     openTeamTitle: (name) => `Abrir ${name} na tela Times`,
-    nereid: "Nereid",
-    expires: "Expira",
-    serves: "Serve",
-    servesTitle: (n) => `Serve · ${n}`,
+    noProject: "nenhum Projeto",
+    expiresIn: (left) => `expira em ${left}`,
+    expiresUnknown: "expira —",
+    neverExpires: "nunca expira",
+    ended: "terminou",
+    endedAgo: (since) => `terminou há ${since}`,
+    endedNow: "terminou agora",
+    spans: { d: ["dia", "dias"], h: ["hora", "horas"], m: ["minuto", "minutos"] },
+    servesTitle: (what) => `Serve · ${what}`,
+    servedTitle: (what) => `Serviu · ${what}`,
+    rootProject: "Projeto raiz",
+    showAll: (n) => `Mostrar todos os ${n}`,
+    showFewer: "Mostrar menos",
+    servesRule: "Só os Projetos que ele nomeia: um subprojeto só é servido quando também é nomeado.",
+    servesNothing: "Ele não nomeia nenhum Projeto: nenhum Workload poderá ser implantado aqui quando a checagem de alcance estiver ligada.",
+    envRest: "A saúde e os workloads dele estão na tela Environments.",
+    envRan: "O que ele rodou está na tela Environments.",
+    status: "Estado",
+    statuses: { live: "Ativos", expired: "Expirados" },
+    noneLive: "Nenhum Environment ativo aqui: os expirados estão em Expirados.",
+    noneExpired: "Nenhum Environment expirado aqui.",
     envOnScreen: "Abrir em Environments",
     states: { ready: "Pronto", expired: "Expirado", deleting: "Apagando", pending: "Pendente", provisioning: "Provisionando", progressing: "Em andamento", failed: "Falhou" },
     nothingTitle: (scope) => scope,
@@ -282,31 +320,119 @@ export function teamsOfProject(items, project) {
 }
 
 // The Environments that name a Project (ADR 0041: spec.serves, else a Project owner; no inheritance), never a rejected
-// one, by name: { name, phase, nereid, owner (project/<path>, organization/<name> for the current Organization, else the
-// owner's kind and id), serves (the Projects' ids), expiresAt }. organization: the current one, { id, name }.
-export function envRowsOf(items, project, tree, organization = null) {
+// one, by name: { name, phase, state (state.js's envStateOf), nereid, serves (the Projects' ids), expiresAt }.
+export function envRowsOf(items, project) {
   return (Array.isArray(items) ? items : [])
     .filter((item) => idOf(item) && ((item.status || {}).phase !== "Rejected") && servedBy(item).includes(project))
-    .map((item) => envRowOf(item, tree, organization))
+    .map(envRowOf)
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
 // One Environment's row (envRowsOf's), also an opened Organization's (#3327, organizations.js).
-export function envRowOf(item, tree, organization = null) {
-  const ownerText = (owner) => {
-    if (!owner || typeof owner !== "object") {
-      return "";
-    }
-    const kind = String(owner.kind || "").toLowerCase();
-    const id = refId(owner);
-    const path = kind === "project" ? pathOf(tree, id) : [];
-    const name = kind === "organization" && organization && organization.id === id ? organization.name : "";
-    return `${kind}/${path.length ? path.join("/") : name || id}`;
-  };
+export function envRowOf(item) {
   const status = item.status || {};
   return {
-    name: idOf(item), phase: String(status.phase || "Pending"), state: envStateOf(item), nereid: String(status.nereid || ""), owner: ownerText((item.spec || {}).owner),
+    name: idOf(item), phase: String(status.phase || "Pending"), state: envStateOf(item), nereid: String(status.nereid || ""),
     serves: servedBy(item), expiresAt: typeof status.expiresAt === "string" ? status.expiresAt : "",
+  };
+}
+
+// What an Environment serves, in its row (#3586): a Project's NAME and how many more; first, the Project whose tab lists it,
+// else the first one the person's tree holds. With none it holds, how many: never an id.
+export function servesLine(env, tree, words, first = null) {
+  const known = [first, ...env.serves].find((id) => id && env.serves.includes(id) && pathOf(tree, id).length);
+  if (!known) {
+    return env.serves.length ? words.projectCount(env.serves.length) : words.noProject;
+  }
+  return `project/${pathOf(tree, known).pop()}${env.serves.length > 1 ? ` +${env.serves.length - 1}` : ""}`;
+}
+
+// Whether the filter's text (lowercase) finds an Environment, by what its row says (#3586): its name, the NAME of every
+// Project it serves and its chip's word.
+export function envMatches(env, typed, tree, words) {
+  const said = [env.name, ...env.serves.map((id) => pathOf(tree, id).pop() || ""), words.states[env.state] || env.phase];
+  return said.some((each) => each.toLowerCase().includes(typed));
+}
+
+// When an Environment expires, or how long ago it ended (#3586), by environments.js's remaining and ago. No time
+// is never; one that does not parse is unknown.
+export function expiryLine(env, words, now = Date.now()) {
+  if (env.state !== "expired") {
+    const left = remaining(env.expiresAt, now);
+    return left !== null ? words.expiresIn(left) : env.expiresAt ? words.expiresUnknown : words.neverExpires;
+  }
+  const [, n, unit] = /^(\d+)([dhm])$/.exec(ago(env.expiresAt, now) || "") || [];
+  if (n === undefined) {
+    return words.ended;
+  }
+  return n === "0" ? words.endedNow : words.endedAgo(`${n} ${words.spans[unit][n === "1" ? 0 : 1]}`);
+}
+
+// The Live and Expired chips over the Environments of a Project's or an Organization's tab (#3586): made once at the end of
+// chips, which the tree's own share. The status shown is kept per view. An Environment the address names sets it once, when
+// it is opened, so a link to an expired one, and Back to it, find it in the list; one that ends while it is open stays
+// open, and the chip stays the person's. view null hides them; pick() follows a tap.
+export function envStatus(doc, chips, pick) {
+  const kept = new Map();
+  let at = null;
+  // set: the view and the item whose opening set the chip; open: the Environment drawn, { view, id }.
+  let set = null;
+  let open = null;
+  const buttons = ["live", "expired"].map((status) => {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.className = "nk-chip";
+    button.dataset.status = status;
+    const count = doc.createElement("span");
+    count.className = "nk-chip-count";
+    button.append(doc.createElement("span"), count);
+    button.addEventListener("click", () => {
+      kept.set(at, status);
+      open = null;
+      pick();
+    });
+    return button;
+  });
+  chips.append(...buttons);
+  const of = (envs, status) => envs.filter((env) => isLive(env.state) === (status === "live"));
+  const shown = (view, envs, item) => {
+    const named = item ? envs.find((env) => env.name === item) : null;
+    const key = `${view}/${item}`;
+    if (!item) {
+      set = null;
+    } else if (named && set !== key) {
+      set = key;
+      kept.set(view, isLive(named.state) ? "live" : "expired");
+    }
+    const status = kept.get(view) || "live";
+    return { status, envs: of(envs, status) };
+  };
+  return {
+    // The rows of the status shown that match(env) finds, { id, env }, and last, hidden, the Environment that is open when
+    // it is no longer one of them.
+    rows(view, envs, item, match) {
+      const { envs: listed } = shown(view, envs, item);
+      const id = item || (open && open.view === view ? open.id : null);
+      const left = envs.find((env) => env.name === id && !listed.includes(env));
+      return [...listed.map((env) => ({ id: env.name, env })), ...(left ? [{ id, env: left, hidden: true }] : [])].filter((each) => match(each.env));
+    },
+    // The Environment drawn beside the list or alone, or null: what rows() keeps.
+    opened(view, id) {
+      open = id ? { view, id } : null;
+    },
+    // What an empty list says, or "" when there is no Environment at all.
+    none: (view, envs, item, words) => (shown(view, envs, item).status === "expired" ? words.noneExpired : envs.length ? words.noneLive : ""),
+    draw(view, envs, item, words) {
+      at = view;
+      const { status } = view === null ? {} : shown(view, envs, item);
+      for (const button of buttons) {
+        const each = button.dataset.status;
+        button.hidden = view === null;
+        button.setAttribute("aria-pressed", String(each === status));
+        button.firstChild.textContent = words.statuses[each];
+        button.lastChild.textContent = String(of(envs, each).length);
+      }
+    },
   };
 }
 
@@ -407,8 +533,10 @@ export function itemsOf(deps, nodes, at) {
   // never a word of its line.
   // Its state as the Environments screen says it (state.js's envStateOf), in the screen's words.
   const envChip = (env) => stateChip(doc, env.state, textOf(deps.lang()).states[env.state] || env.phase);
-  const envRow = (id, env, meta, current) => {
-    const row = rowButton(id, "environment", deps.icon("cloud"), env.name, meta, current);
+  // Its line says what it serves and when it expires (#3586); first is the opened Project, on its own tab.
+  const envRow = (id, env, current, first = null) => {
+    const words = textOf(deps.lang());
+    const row = rowButton(id, "environment", deps.icon("cloud"), env.name, `${servesLine(env, at().tree, words, first)} · ${expiryLine(env, words)}`, current);
     row.querySelector(".nk-pane-row-meta").before(envChip(env));
     return row;
   };
@@ -498,43 +626,69 @@ export function itemsOf(deps, nodes, at) {
     main.replaceChildren(h("p", "muted projects-rule", words.openLine(project.name)));
   }
 
-  function environmentItem(env, words) {
-    const { tree } = at();
-    const byId = (id) => tree.find((node) => node.id === id) || null;
-    tile.replaceChildren(deps.icon("cloud"));
-    itemName.textContent = env.name;
-    itemTags.replaceChildren(envChip(env));
-    line.textContent = env.owner;
-    // Its whole detail (its Workloads, its health) is the Environments screen's: the way there is the header's action.
-    const shown = filled(words.envOnScreen, "env-screen", "arrow-forward");
-    shown.dataset.env = env.name;
-    act({ item: env.name, primary: [shown], command: kit.commandButton(doc, commandOf("environment", { name: env.name }), { compact: true, words: words.cli }) });
-    facts.replaceChildren(
-      fact(words.nereid, env.nereid || "—"),
-      fact(words.expires, dayOf(env.expiresAt) || "—"),
-      fact(words.serves, words.projectCount(env.serves.length)),
-    );
+  // The Environments whose Serves card shows every Project, not the first ones (servesView's fold).
+  const servesOpen = new Set();
+
+  // The Projects an Environment serves, read-only: the change is the Environments screen's.
+  function servesCard(env, words) {
+    const { tree, active } = at();
+    const past = !isLive(env.state);
+    const items = tree.map((node) => ({ metadata: { name: node.id }, spec: { name: node.name, ...(node.parent ? { parent: { kind: "Project", id: node.parent } } : {}) } }));
+    const view = servesView(env.serves, items, { open: servesOpen.has(env.name) });
     const card = h("section", "nk-card projects-serves");
-    card.append(h("h3", "nk-card-title", words.servesTitle(env.serves.length)));
+    const what = view.count ? words.projectCount(view.count) : words.noProject;
+    card.append(h("h3", "nk-card-title", past ? words.servedTitle(what) : words.servesTitle(what)));
     const listed = h("ul", "nk-list");
-    for (const id of env.serves) {
-      const node = byId(id);
-      const name = node ? node.name : id;
+    for (const each of view.groups.flatMap((group) => group.rows)) {
       const item = h("li");
       const row = h("div", "nk-row");
-      const rowIcon = h("span", "nk-row-icon projects-letters", lettersOf(name));
       const text = h("span", "nk-row-text");
-      text.append(h("span", "nk-row-title", name));
-      const parents = node ? pathOf(tree, id).slice(0, -1).join(" › ") : "";
-      if (parents) {
-        text.append(h("span", "nk-row-line", parents));
+      text.append(h("span", "nk-row-title", each.name));
+      const where = each.parents.length ? each.parents.join(" › ") : each.root ? words.rootProject : "";
+      if (where) {
+        text.append(h("span", "nk-row-line", where));
       }
-      row.append(rowIcon, text);
+      row.append(h("span", "nk-row-icon projects-letters", lettersOf(each.name)), text, ...(each.id === active ? [activeTag(words)] : []));
       item.append(row);
       listed.append(item);
     }
-    card.append(listed);
-    main.replaceChildren(card);
+    if (view.count) {
+      card.append(listed);
+    }
+    if (view.fold) {
+      const more = h("button", "nk-fold", view.fold.open ? words.showFewer : words.showAll(view.fold.count));
+      more.type = "button";
+      more.dataset.role = "serves-all";
+      more.setAttribute("aria-expanded", String(view.fold.open));
+      more.addEventListener("click", () => {
+        if (!servesOpen.delete(env.name)) {
+          servesOpen.add(env.name);
+        }
+        const drawn = servesCard(env, textOf(deps.lang()));
+        card.replaceWith(drawn);
+        drawn.querySelector('[data-role="serves-all"]').focus({ preventScroll: true });
+      });
+      card.append(more);
+    }
+    if (!past) {
+      card.append(h("p", "muted projects-rule projects-serves-rule", view.count ? words.servesRule : words.servesNothing));
+    }
+    return card;
+  }
+
+  // A summary (#3586, the mockup's envSummary): the state once, as the chip; when it expires, with its Nereid; what it
+  // serves. The whole of it is the Environments screen's: the way there is the header's action.
+  function environmentItem(env, words) {
+    tile.replaceChildren(deps.icon("cloud"));
+    itemName.textContent = env.name;
+    itemTags.replaceChildren(envChip(env));
+    const when = expiryLine(env, words);
+    line.textContent = [when.charAt(0).toUpperCase() + when.slice(1), env.nereid].filter(Boolean).join(" · ");
+    const shown = filled(words.envOnScreen, "env-screen", "arrow-forward");
+    shown.dataset.env = env.name;
+    act({ item: env.name, primary: [shown], command: kit.commandButton(doc, commandOf("environment", { name: env.name }), { compact: true, words: words.cli }) });
+    facts.replaceChildren();
+    main.replaceChildren(servesCard(env, words), h("p", "muted projects-rule projects-env-rest", isLive(env.state) ? words.envRest : words.envRan));
   }
 
   function teamItem(team, words) {
@@ -683,6 +837,15 @@ export function projectsScreen(deps) {
     state.closed.add(viewKey());
     go(hashOf({ tab: state.route.tab, project: state.route.project }));
   };
+  // Live or Expired tapped: that list, with its first item where the list chooses one.
+  const statuses = envStatus(doc, chips, () => {
+    state.closed.delete(viewKey());
+    if (state.route.item) {
+      go(hashOf({ tab: state.route.tab, project: state.route.project }));
+    } else {
+      draw();
+    }
+  });
   const anchor = (fallback) => (fallback && fallback.isConnected ? fallback : (deps.anchor && deps.anchor()) || section);
 
   // ---- What the screen shows, from the lists read.
@@ -701,7 +864,7 @@ export function projectsScreen(deps) {
   const scopedCounts = () => countsOf(scoped(), state.data.envs, state.data.teams);
   const query = () => state.ui.query.get(viewKey()) || "";
   const teamsHere = () => (opened() && state.data.teams ? teamsOfProject(state.data.teams, opened().id) : []);
-  const envsHere = () => (opened() && state.data.envs ? envRowsOf(state.data.envs, opened().id, tree(), { id: state.org, name: orgName() }) : []);
+  const envsHere = () => (opened() && state.data.envs ? envRowsOf(state.data.envs, opened().id) : []);
   const kidsHere = () => (opened() ? childrenOf(tree(), opened().id) : []);
   // A team's members: while they are read again, the ones read before (#3510).
   const readOf = (team) => state.data.reads.get(team.id) || state.data.hadReads.get(team.id);
@@ -721,7 +884,7 @@ export function projectsScreen(deps) {
       return [...shown.map((row) => ({ id: row.id, project: byId(row.id), row })), ...scoped().filter((node) => !shown.some((row) => row.id === node.id)).map((node) => ({ id: node.id, project: node, hidden: true }))];
     }
     if (tab === "environments") {
-      return envsHere().filter((env) => matches(typed, env.name, env.owner, env.phase, textOf(deps.lang()).states[env.state] || "")).map((env) => ({ id: env.name, env }));
+      return statuses.rows(viewKey(), envsHere(), state.route.item, (env) => envMatches(env, typed, tree(), textOf(deps.lang())));
     }
     if (tab === "teams") {
       return teamsHere().filter((team) => matches(typed, team.name, leadOf(membersOfTeam(team)))).map((team) => ({ id: team.id, team }));
@@ -744,10 +907,12 @@ export function projectsScreen(deps) {
       return null;
     }
     const found = rowsNow();
-    const ids = found.filter((each) => !each.hidden || each.id === state.route.item).map((each) => each.id);
     const first = !state.closed.has(viewKey()) && frame.first();
+    // An Environment the list chose that ended meanwhile stays open, out of the list (#3586).
+    const stays = first && found.find((each) => each.hidden && each.env);
+    const ids = found.filter((each) => !each.hidden || each.id === state.route.item || each === stays).map((each) => each.id);
     // The first item the list chose by itself stays chosen when a read puts another one first (#3510).
-    const held = first && state.held && state.held.view === viewKey() && ids.includes(state.held.id) ? state.held.id : null;
+    const held = stays ? stays.id : first && state.held && state.held.view === viewKey() && ids.includes(state.held.id) ? state.held.id : null;
     const id = pickOf(ids, state.route.item || held, first);
     return id ? found.find((each) => each.id === id) : null;
   };
@@ -940,11 +1105,14 @@ export function projectsScreen(deps) {
     filter.placeholder = words.filter[tab];
     filter.setAttribute("aria-label", words.filter[tab]);
     filter.value = query();
-    // Collapse all belongs to the tree, Sort to the tree and the sub-projects.
+    // Collapse all belongs to the tree, Sort to the tree and the sub-projects, Live and Expired to the Environments.
     const isTree = !state.route.project;
-    chips.hidden = !isTree && tab !== "sub-projects";
+    const isEnvs = !isTree && tab === "environments";
+    chips.hidden = !isTree && !isEnvs && tab !== "sub-projects";
     foldAll.hidden = !isTree;
-    chips.setAttribute("aria-label", words.sortBy);
+    sortChip.hidden = isEnvs;
+    chips.setAttribute("aria-label", isEnvs ? words.status : words.sortBy);
+    statuses.draw(isEnvs ? viewKey() : null, envsHere(), state.route.item, words);
     foldAll.textContent = state.ui.folded.size ? words.expandAll : words.collapseAll;
     const field = words.fields[state.ui.sort.key];
     sortChip.replaceChildren(h("span", "", words.sortChip(field)), deps.icon(state.ui.sort.dir === "asc" ? "arrow-upward" : "arrow-downward"));
@@ -1003,9 +1171,7 @@ export function projectsScreen(deps) {
       }
     } else if (state.route.tab === "environments") {
       for (const each of found) {
-        const env = each.env;
-        const others = env.serves.filter((id) => id !== opened().id).length;
-        nodes.push(envRow(env.name, env, `${env.owner}${others ? ` +${others}` : ""}`, env.name === chosen));
+        nodes.push(envRow(each.id, each.env, each.id === chosen, opened().id));
       }
     } else if (state.route.tab === "teams") {
       for (const each of found) {
@@ -1024,7 +1190,7 @@ export function projectsScreen(deps) {
     }
     if (!found.length) {
       const name = opened() ? opened().name : "";
-      nodes.push(h("p", "nk-pane-none", typed ? words.noMatch(typed) : words.none[tab](name)));
+      nodes.push(h("p", "nk-pane-none", typed ? words.noMatch(typed) : (isEnvs && statuses.none(viewKey(), envsHere(), state.route.item, words)) || words.none[tab](name)));
     }
     rows.replaceChildren(...nodes);
     swipeList(rows).hint(viewKey());
@@ -1054,6 +1220,7 @@ export function projectsScreen(deps) {
   function draw() {
     const words = t();
     pick = choose();
+    statuses.opened(viewKey(), pick && pick.env ? pick.id : null);
     frameNode.dataset.tab = state.route.project ? state.route.tab : "projects";
     frame.set({ chosen: Boolean(pick) });
     drawList(words);
@@ -1346,7 +1513,7 @@ export function projectsScreen(deps) {
       const words = t();
       const project = opened();
       const tabs = project
-        ? openTabs({ environments: state.data.envsServed ? envsHere().length : null, teams: teamsHere().length, "sub-projects": kidsHere().length }, words)
+        ? openTabs({ environments: state.data.envsServed ? envsHere().filter((env) => isLive(env.state)).length : null, teams: teamsHere().length, "sub-projects": kidsHere().length }, words)
         : [{ id: "projects", label: words.tabProjects }];
       const name = pick ? (pick.env ? pick.env.name : pick.team ? pick.team.name : pick.project.name) : "";
       return {

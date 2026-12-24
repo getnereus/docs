@@ -27,13 +27,14 @@
 // textContent.
 
 import { ACT_FOR, CHECK_FOR, CAN_I, ORGANIZATIONS, asked, messageOf } from "./onboard.js";
-import { envRowOf, itemsOf, textOf as itemTextOf } from "./projects.js";
+import { envMatches, envRowOf, envStatus, itemsOf, textOf as itemTextOf } from "./projects.js";
 import { nameSheet, textOf as formTextOf } from "./project-form.js";
 import { leadOf, membersOf, nodePathOf, pickOf, scopeOf, shellWord, teamRequest } from "./teams.js";
 import { SORT_DEFAULT as LIST_SORT, nextSort, sortMenu, sortOf as keptSort } from "./listview.js";
 import { itemHeader } from "./item-header.js";
 import { released, swipeList, swipeRow } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
+import { envStateOf, isLive } from "./state.js";
 
 export { ACT_FOR, CHECK_FOR, CAN_I, ORGANIZATIONS };
 export const ME = "/v1/me";
@@ -407,8 +408,8 @@ export function environmentsOf(items, project) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Each Project's counts: subs (every Project under it), envs (the Environments that serve it exactly, null while they
-// are unread) and teams (its own).
+// Each Project's counts: subs (every Project under it), envs (the live Environments that serve it exactly, null while
+// they are unread) and teams (its own).
 export function countsOf(tree, environments, teams) {
   const kids = new Map();
   for (const node of tree) {
@@ -417,8 +418,8 @@ export function countsOf(tree, environments, teams) {
   const below = (id) => (kids.get(id) || []).reduce((sum, each) => sum + 1 + below(each), 0);
   const envs = new Map();
   for (const item of Array.isArray(environments) ? environments : []) {
-    // A Rejected one is in no list, so in no count (#3327).
-    if ((item.status || {}).phase === "Rejected") {
+    // The live ones only (#3586); a Rejected one is in no list, so in no count (#3327).
+    if (!isLive(envStateOf(item))) {
       continue;
     }
     for (const each of servedBy(item)) {
@@ -663,13 +664,13 @@ export function orgEnvironmentsOf(items, tree, org) {
 }
 
 // An Organization's counts, from the lists read: its Projects at any depth, its teams (its own and its Projects'), its
-// Environments (null while unread or on an instance that serves none).
+// live Environments (null while unread or on an instance that serves none).
 export function factsOf({ items, teams, envs }, org) {
   const tree = treeOf(items, org);
   return {
     projects: tree.length,
     teams: scopeOf(teams, { org, tree }).length,
-    environments: Array.isArray(envs) ? orgEnvironmentsOf(envs, tree, org).length : null,
+    environments: Array.isArray(envs) ? orgEnvironmentsOf(envs, tree, org).filter((item) => isLive(envStateOf(item))).length : null,
   };
 }
 
@@ -851,6 +852,15 @@ export function organizationsScreen(deps) {
     state.closed.add(viewKey());
     go(hashOf({ org: state.route.org, tab: state.route.tab }));
   };
+  // Live or Expired tapped: that list, with its first item where the list chooses one.
+  const statuses = envStatus(doc, chips, () => {
+    state.closed.delete(viewKey());
+    if (state.route.item) {
+      go(hashOf({ tab: state.route.tab, org: state.route.org }));
+    } else {
+      draw();
+    }
+  });
   const anchor = (fallback) => (fallback && fallback.isConnected ? fallback : (deps.anchor && deps.anchor()) || section);
 
   // ---- What the screen shows, from the lists read.
@@ -896,7 +906,7 @@ export function organizationsScreen(deps) {
   const factsFor = (org) => factsOf({ items: state.data.items, teams: state.data.teams, envs: state.data.envs }, org);
   const teamsHere = () => (state.org && state.data.teams ? scopeOf(state.data.teams, { org: state.org, tree: projects() }).sort((a, b) => a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id)) : []);
   const envsHere = () => (state.org && state.data.envs
-    ? orgEnvironmentsOf(state.data.envs, projects(), state.org).map((item) => envRowOf(item, projects(), { id: state.org, name: orgName() })).sort((a, b) => a.name.localeCompare(b.name, "en"))
+    ? orgEnvironmentsOf(state.data.envs, projects(), state.org).map(envRowOf).sort((a, b) => a.name.localeCompare(b.name, "en"))
     : []);
   // A team's members: while they are read again, the ones read before (#3511).
   const readOf = (team) => state.data.reads.get(team.id) || state.data.hadReads.get(team.id);
@@ -924,7 +934,7 @@ export function organizationsScreen(deps) {
       return teamsHere().filter((team) => matches(typed, team.name, leadOf(membersOfTeam(team)), nodePathOf(team.owner, projects(), orgName()))).map((team) => ({ id: team.id, team }));
     }
     if (tab === "environments") {
-      return envsHere().filter((env) => matches(typed, env.name, env.owner, env.phase, itemTextOf(deps.lang()).states[env.state] || "")).map((env) => ({ id: env.name, env }));
+      return statuses.rows(viewKey(), envsHere(), state.route.item, (env) => envMatches(env, typed, projects(), itemTextOf(deps.lang())));
     }
     if (tab === "admins") {
       return (adminsShown().people || []).filter((person) => matches(typed, person.user, person.meta)).map((person) => ({ id: person.id, person }));
@@ -937,10 +947,12 @@ export function organizationsScreen(deps) {
       return null;
     }
     const found = rowsNow();
-    const ids = found.filter((each) => !each.hidden || each.id === state.route.item).map((each) => each.id);
     const first = !state.closed.has(viewKey()) && frame.first();
+    // An Environment the list chose that ended meanwhile stays open, out of the list (#3586).
+    const stays = first && found.find((each) => each.hidden && each.env);
+    const ids = found.filter((each) => !each.hidden || each.id === state.route.item || each === stays).map((each) => each.id);
     // The first item the list chose by itself stays chosen when a read puts another one first (#3511).
-    const held = first && state.held && state.held.view === viewKey() && ids.includes(state.held.id) ? state.held.id : null;
+    const held = stays ? stays.id : first && state.held && state.held.view === viewKey() && ids.includes(state.held.id) ? state.held.id : null;
     const id = pickOf(ids, state.route.item || held, first);
     return id ? found.find((each) => each.id === id) : null;
   };
@@ -1283,9 +1295,13 @@ export function organizationsScreen(deps) {
     filter.placeholder = words.filter[tab] || "";
     filter.setAttribute("aria-label", words.filter[tab] || "");
     filter.value = query();
-    // Collapse all and Sort belong to the tree.
-    chips.hidden = !opened || tab !== "projects";
-    chips.setAttribute("aria-label", words.sortBy);
+    // Collapse all and Sort belong to the tree, Live and Expired to the Environments.
+    const isEnvs = opened && tab === "environments";
+    chips.hidden = !opened || (tab !== "projects" && !isEnvs);
+    foldAll.hidden = isEnvs;
+    sortChip.hidden = isEnvs;
+    chips.setAttribute("aria-label", isEnvs ? itemTextOf(deps.lang()).status : words.sortBy);
+    statuses.draw(isEnvs ? viewKey() : null, envsHere(), state.route.item, itemTextOf(deps.lang()));
     foldAll.textContent = state.ui.folded.size ? words.expandAll : words.collapseAll;
     const field = words.fields[state.ui.sort.key];
     sortChip.replaceChildren(h("span", "", words.sortChip(field)), deps.icon(state.ui.sort.dir === "asc" ? "arrow-upward" : "arrow-downward"));
@@ -1327,11 +1343,11 @@ export function organizationsScreen(deps) {
         return rowButton(each.id, "team", deps.icon("groups"), each.team.name, meta, each.id === chosen);
       });
     } else {
-      nodes = found.map((each) => envRow(each.id, each.env, each.env.owner, each.id === chosen));
+      nodes = found.map((each) => envRow(each.id, each.env, each.id === chosen));
     }
     if (!found.length) {
       const none = opened && tab === "projects" ? words.noProjectMatch : words.noMatch;
-      nodes.push(h("p", "nk-pane-none", typed ? none(typed) : words.none[opened ? tab : "organizations"](orgName())));
+      nodes.push(h("p", "nk-pane-none", typed ? none(typed) : (isEnvs && statuses.none(viewKey(), envsHere(), state.route.item, itemTextOf(deps.lang()))) || words.none[opened ? tab : "organizations"](orgName())));
     }
     rows.replaceChildren(...nodes);
     swipeList(rows).hint(viewKey());
@@ -1481,6 +1497,7 @@ export function organizationsScreen(deps) {
       doc.defaultView.history.replaceState(doc.defaultView.history.state, "", hashOf(state.route));
     }
     pick = choose();
+    statuses.opened(viewKey(), pick && pick.env ? pick.id : null);
     askProjectIn(chosenOrg());
     frameNode.dataset.tab = state.route.tab;
     frame.set({ chosen: Boolean(pick) });

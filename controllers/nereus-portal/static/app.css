@@ -5836,6 +5836,12 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   margin: 0;
 }
 
+/* An Environment's summary (#3586) has no facts: only the header's space under its line stays. */
+#projects-facts:empty,
+#org-facts:empty {
+  padding: 14px 0 0;
+}
+
 .projects-serves .nk-row-text > span {
   display: block;
 }

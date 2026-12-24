@@ -93,11 +93,13 @@ def test_an_expired_environment_s_chip_in_its_row_and_its_head_on_a_project_s_en
   opened, expect = still_page
   stand = expired_stand()
   page = opened(stand, PHONE, "light", org.NOW, f"#/projects/open/{org.PAY}/environments")
+  is_chip(expect, page.locator('#projects-rows [data-id="pay-dev"] .nk-state-chip'), "Ready", "ok")
+  # The expired ones are out of the live rows, behind the Expired chip (#3586).
+  page.locator("#projects-chips [data-status=expired]").click()
   row = page.locator('#projects-rows [data-kind="environment"][data-id="pay-old"]')
   is_chip(expect, row.locator(".nk-state-chip"), "Expired", "warning")
   # The state is the chip, never written again as plain text in the row's line (the own-state counter, #3515).
   expect(row.locator(".nk-pane-row-meta")).not_to_contain_text("Expired")
-  is_chip(expect, page.locator('#projects-rows [data-id="pay-dev"] .nk-state-chip'), "Ready", "ok")
   row.click()
   expect(page.locator("#projects-name")).to_have_text("pay-old")
   is_chip(expect, page.locator("#projects-one .nk-item-title .nk-state-chip"), "Expired", "warning")
@@ -115,12 +117,18 @@ def test_an_organization_s_environments_tab_says_the_same_state_and_in_pt_br(sti
   opened, expect = still_page
   page = opened(expired_stand(), PHONE, "light", org.NOW, f"#/organizations/open/{org.ORG}/environments")
   late = page.locator('#org-rows [data-kind="environment"][data-id="pay-late"]')
-  is_chip(expect, late.locator(".nk-state-chip"), "Expired", "warning")
+  live, expired = page.locator("#org-chips [data-status=live]"), page.locator("#org-chips [data-status=expired]")
   is_chip(expect, page.locator('#org-rows [data-id="pay-dev"] .nk-state-chip'), "Ready", "ok")
+  # The expired ones are out of the live rows, behind the Expired chip (#3586).
+  expect(late).to_have_count(0)
+  expired.click()
+  is_chip(expect, late.locator(".nk-state-chip"), "Expired", "warning")
   # The chip's word is the screen's language (#3515).
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
   is_chip(expect, late.locator(".nk-state-chip"), "Expirado", "warning")
+  live.click()
   is_chip(expect, page.locator('#org-rows [data-id="pay-dev"] .nk-state-chip'), "Pronto", "ok")
+  expired.click()
   # The filter finds the chip's word, the derived state too: Expirado holds pay-late, Ready by its phase.
   page.locator("#org-filter").fill("expirado")
   expect(page.locator("#org-rows [data-kind=environment]")).to_have_count(2)

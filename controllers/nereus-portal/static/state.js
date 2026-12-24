@@ -36,6 +36,12 @@ export function envStateOf(item, now = Date.now()) {
   return String(status.phase || "Pending").toLowerCase();
 }
 
+// Whether an Environment in this state (envStateOf's) is a live one: the one rule of every count and of the Live chip (#3586).
+// An expired one is listed behind the Expired chip, a rejected one nowhere.
+export function isLive(state) {
+  return state !== "expired" && state !== "rejected";
+}
+
 // The chip: a span with the word and data-tone. `state` names the tone (toneOf); `word` is what the person reads, in their
 // language, the state's own name when not given. `into` draws it on an element a page already holds (a header's). With
 // no word there is no chip: an empty fragment (nothing where it is put), or `into` hidden.

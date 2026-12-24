@@ -188,7 +188,7 @@ def test_open_makes_the_project_s_tabs_a_sub_project_opens_over_it_and_back_retu
   # Environments: those that name it exactly (its own and one that serves it with another), never one under it.
   rows_are(expect, page, ["pay-dev", "shared-qa"])
   # #3515: the state is the NDS state chip at the row's end, never a word of its line.
-  expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-pane-row-meta')).to_have_text("organization/example +1")
+  expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-pane-row-meta')).to_have_text("project/payments +1 · never expires")
   expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-state-chip')).to_have_text("Ready")
   if size == PHONE:
     page.locator('#projects-rows [data-id="shared-qa"]').click()
@@ -284,9 +284,9 @@ def test_an_environment_s_and_a_team_s_item_in_an_opened_project(still_page):
   stand = org.org_stand()
   page = opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/environments/shared-qa")
   expect(page.locator("#projects-name")).to_have_text("shared-qa")
-  # #3521: the state is the chip beside the name, not repeated as a fact.
-  expect(page.locator("#projects-facts dd")).to_have_text(["vcluster", "—", "2 Projects"])
-  expect(page.locator("#projects-facts")).not_to_contain_text("State")
+  # #3521, #3586: the state is the chip beside the name, and the header holds no second set of facts.
+  expect(page.locator("#projects-item-line")).to_have_text("Never expires · vcluster")
+  expect(page.locator("#projects-facts dd")).to_have_count(0)
   expect(page.locator("#projects-one .nk-item-title")).to_contain_text("Ready")
   expect(page.locator(".projects-serves .nk-row-title")).to_have_text(["checkout", "payments"])
   shows_command(page, expect, "#projects-one", "nereus environment get shared-qa")

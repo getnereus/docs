@@ -1356,12 +1356,12 @@ def test_the_filter_keeps_each_match_s_ancestors_dimmed_and_unfolded(still_page)
 
 
 def test_an_environment_s_item_names_the_projects_it_serves_and_opens_on_the_environments_screen(still_page):
-  """#3327: an opened Organization's Environments tab, the Projects screen's item: its facts, the Serves card, and a way to
+  """#3327: an opened Organization's Environments tab, the Projects screen's item: when it expires, the Serves card, and a way to
   the Environments screen, where its whole detail is."""
   opened, expect = still_page
   page = opened_on(opened, org_stand(), DESK, route=f"{OPENED}/environments/shared-qa")
   page.locator("#org-name", has_text="shared-qa").wait_for()
-  expect(page.locator("#org-item-line")).to_have_text("organization/example")
+  expect(page.locator("#org-item-line")).to_have_text("Never expires · vcluster")
   expect(page.locator(".projects-serves .nk-row-title")).to_have_text(["checkout", "payments"])
   page.locator('#org-one [data-role="env-screen"]').click()
   page.wait_for_url("**#/environments/shared-qa")
