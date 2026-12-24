@@ -5,7 +5,7 @@ Reach the tools of the installed Reefs from Claude Code or claude.ai: the [Nereu
 ## Before you start
 
 - An installation reachable at `https://nereus.example.com`, and `nereus login` done, from [Turn on authentication](../access/authentication.md).
-- To choose the tools the installation offers, a login in `nereus-admins`.
+- To choose the tools the installation offers, the right to apply `core/tools` on the installation, which the role `administrator` gives.
 
 ## Steps
 

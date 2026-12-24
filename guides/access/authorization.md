@@ -123,6 +123,20 @@ Next steps:
   nereus tenancy namespace list
 ```
 
+### 6. Know what a role on the whole installation opens
+
+A Binding with no `--owner` counts everywhere. There, a rule also opens what belongs to other people:
+
+| Rule | Opens |
+| --- | --- |
+| `core:doctor:get` | the detail and the fix of each line of `nereus doctor` |
+| `core:tools:apply` | turning the installation's MCP tools on and off |
+| `notifications:notifications:<verb>` | every User's notifications |
+| `core:machines:<verb>` with `core:users:<verb>` | every User's Machines, but for their keys |
+| the two above with `apply`, and `authorization:bindings:apply` | replacing the key of another User's Machine, which then acts with its roles |
+
+`administrator` has them all. A role of your own with `*:*:list,get` reads everybody's notifications too, so give it only to who may.
+
 ## Check it worked
 
 [`nereus authorization binding list`](../../specs/cli/reefs/authorization.html#binding-list) shows who holds what on the Project.

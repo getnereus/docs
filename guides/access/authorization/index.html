@@ -1876,6 +1876,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-know-what-a-role-on-the-whole-installation-opens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Know what a role on the whole installation opens
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8519,6 +8530,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-know-what-a-role-on-the-whole-installation-opens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Know what a role on the whole installation opens
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8659,6 +8681,39 @@ Next steps:
 
   nereus tenancy namespace list
 </code></pre></div>
+<h3 id="6-know-what-a-role-on-the-whole-installation-opens">6. Know what a role on the whole installation opens<a class="headerlink" href="#6-know-what-a-role-on-the-whole-installation-opens" title="Permanent link">&para;</a></h3>
+<p>A Binding with no <code>--owner</code> counts everywhere. There, a rule also opens what belongs to other people:</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Opens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core:doctor:get</code></td>
+<td>the detail and the fix of each line of <code>nereus doctor</code></td>
+</tr>
+<tr>
+<td><code>core:tools:apply</code></td>
+<td>turning the installation's MCP tools on and off</td>
+</tr>
+<tr>
+<td><code>notifications:notifications:&lt;verb&gt;</code></td>
+<td>every User's notifications</td>
+</tr>
+<tr>
+<td><code>core:machines:&lt;verb&gt;</code> with <code>core:users:&lt;verb&gt;</code></td>
+<td>every User's Machines, but for their keys</td>
+</tr>
+<tr>
+<td>the two above with <code>apply</code>, and <code>authorization:bindings:apply</code></td>
+<td>replacing the key of another User's Machine, which then acts with its roles</td>
+</tr>
+</tbody>
+</table>
+<p><code>administrator</code> has them all. A role of your own with <code>*:*:list,get</code> reads everybody's notifications too, so give it only to who may.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/authorization.html#binding-list"><code>nereus authorization binding list</code></a> shows who holds what on the Project.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>list<span class="w"> </span>--owner<span class="w"> </span>project/payments
