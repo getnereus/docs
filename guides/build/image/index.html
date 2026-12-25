@@ -8671,9 +8671,9 @@ Nothing changed (--dry-run).
 <p><a href="../../../specs/cli/core.html#nereid-list"><code>nereus nereid list</code></a> shows the Nereid <code>Ready</code> on its Reef:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>nereid<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NEREID             REEFS    IMAGE                                                 STATUS  AGE
-reference-release  release  localhost:5111/reference-release-controller:0.1.0     Ready   10s
-openbao            secrets  localhost:5111/openbao-controller:0.1.0               Ready   1m
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NEREID             REEFS    IMAGE                                              STATUS  AGE  MEANING
+openbao            secrets  localhost:5111/openbao-controller:0.1.0            Ready   1m
+reference-release  release  localhost:5111/reference-release-controller:0.1.0  Ready   10s
 </code></pre></div>
 <p>The commands it published are under its Reef: <code>nereus release --help</code>.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>

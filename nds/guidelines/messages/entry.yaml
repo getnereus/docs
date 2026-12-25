@@ -4,7 +4,7 @@ name: messages
 title: Messages
 kind: guideline
 maturity: Alpha
-version: 0.1.0
+version: 0.1.1
 proposed:
   by: aruru
   date: 2026-12-24
@@ -21,9 +21,7 @@ rules:
     check: action-ratchet bare-refusal
   - id: M3
     rule: A control is offered only when it can work; when it cannot, the step that fixes it takes its place.
-    judgement: >-
-      no test holds it yet: the Serves card still offers Bind again where it cannot help, until the screens follow this
-      guideline (#3516) and test_portal_environment_serves_browser.py asserts it
+    check: docs/presentations/tests/test_portal_environment_serves_browser.py
   - id: M4
     rule: A time is never raw, with no ISO timestamp and no "0m".
     check: docs/presentations/tests/test_split_baselines.py

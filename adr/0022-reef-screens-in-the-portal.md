@@ -27,13 +27,27 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 **The declaration is `spec.screen` of the `Reef` object**, shipped as a `Reef` document in the contract's folder (`screen.yaml`), which may hold nothing else. `nereus reef apply` checks it against the Reef's kinds, and `GET /v1/screens` gives it, for every installed Reef, with what a contract cannot know: the Reef's icon, the Mandates that serve each kind, and the type and `required` of a form's fields, from the CRD.
 
 - **The Reef:** `title`, `area` (its place in the menu) and `kinds`, a tab each.
-- **A kind:** `kind`, `title`, `one`, `command`, `empty`, `fields`, `row`, `facts`, `states`, `form`, `createWith`, `fixed`, `delete` and `pieces`. No `form`, no Create; `fixed`, no Edit; no `delete`, no Delete.
+- **A kind:** `kind`, `title`, `one`, `command`, `empty`, `name`, `fields`, `row`, `facts`, `states`, `form`, `createWith`, `fixed`, `delete` and `pieces`. No `form`, no Create; `fixed`, no Edit; no `delete`, no Delete.
 - **A field:** `id`, `path`, `label`, `as`, `none`, `options`, and for a reference `to`, `line`, `used` and `linkOnly`. It is declared once, and the row, the facts, the form and the texts name it by its `id`.
-- **A path is plain keys** from `.spec`, `.status` or `.metadata.name`, with no index, filter or function. **The sorts are five:** text, reference, digest, link and time. A sixth needs a second Reef that asks for it.
-- **A text is an object of languages**, `en` required, and may hold `{id}`. A line whose field has no value is not drawn. There is no other condition.
+- **A path is plain keys** from `.spec`, `.status` or `.metadata.name`, with no index, filter or function. **The sorts are six:** text, reference, digest, link, time and list. A seventh needs a second Reef that asks for it.
+- **A text is an object of languages**, `en` required. Only the texts of `row`, `delete` and `fixed` may hold `{id}`. A line whose field has no value is not drawn. There is no other condition.
 - **The portal draws alone what every kind has:** the name, owner, Mandate, Nereid, creation and state, from the common contract. `states` says only which reasons or phases mean something else for this kind.
 - **What one Reef alone needs is a named piece of the portal's kit** (`pieces`), written in the portal. A contract names a piece and never brings one.
 - **Reading degrades, writing stops:** a sort the portal does not know shows as text, and a form with anything it does not know is not drawn.
+
+**The declaration grows by what the mockups of the data, network and security Reefs draw** (owner, 2026-12-24, #3786). It stays data: no Reef brings code to the portal.
+
+- **`list`, the sixth sort:** a card with one row per element (a Table's columns, a binding's keys, a token's permissions). Three Reefs ask for it. In a form, a list or a map is one box, one element a line.
+- **`name` of a kind:** the parts of its shown name, when it is not `metadata.name` alone (`vault/secret`). The command says the same name, and a delete asks for it.
+- **`once` on a form entry:** asked at creation, shown fixed on Edit.
+- **`from` on a form's choice:** its options come from a list the API gives, not only from a kind.
+- **`confirm` on a form entry:** changing it asks for the object's name, with one sentence (a Domain's nameservers).
+- **`createWith: command`:** Create opens the command to copy, with no form.
+- **The four of the form (`once`, `from`, `confirm`, `createWith: command`) come with the forms:** until the portal draws them, `nereus reef apply` refuses them.
+- **The portal draws alone, with nothing declared:** an opened item as one card per subject; and a refusal, as the API's list when it sends one and its sentence when not.
+- **A screen never shows a namespace** (owner, 2026-12-24).
+- **Two pieces of the portal's kit:** the sheet with its row of chips (a query's rows, a Trail's entries), and Compare on a Trail.
+- **Left out: a delete text that depends on a count or a value.** The text says the general case, and the API's refusal says the count. A Topic's or a Queue's messages, kept or deleted by its policy, are said by a field in the text.
 
 **An installed Reef that declares no screen is still in the menu**: its page says so in one generic text, the same for every Reef, with the command `nereus <reef> --help`.
 

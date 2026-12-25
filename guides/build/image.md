@@ -100,9 +100,9 @@ nereus nereid list
 ```
 
 ``` { .text .output title="output" }
-NEREID             REEFS    IMAGE                                                 STATUS  AGE
-reference-release  release  localhost:5111/reference-release-controller:0.1.0     Ready   10s
-openbao            secrets  localhost:5111/openbao-controller:0.1.0               Ready   1m
+NEREID             REEFS    IMAGE                                              STATUS  AGE  MEANING
+openbao            secrets  localhost:5111/openbao-controller:0.1.0            Ready   1m
+reference-release  release  localhost:5111/reference-release-controller:0.1.0  Ready   10s
 ```
 
 The commands it published are under its Reef: `nereus release --help`.

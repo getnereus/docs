@@ -232,7 +232,7 @@ def test_a_phone_s_serves_opens_by_itself_while_a_team_cannot_deploy_and_a_fold_
   serve = page.locator("#env-serves-card-fold")
   expect(page.locator("#env-serves-stuck")).to_be_visible()
   expect(serve).to_have_attribute("aria-expanded", "true")
-  expect(page.locator("#env-serves-bind")).to_be_visible()
+  expect(page.locator('#env-serves-stuck-rows [data-step="bind"]')).to_be_visible()
   expect(page.locator("#wl-fold")).to_have_attribute("aria-expanded", "false")
   page.locator("#env-serves").scroll_into_view_if_needed()
   shot(page, "phone-stuck")
@@ -244,7 +244,7 @@ def test_a_phone_s_serves_opens_by_itself_while_a_team_cannot_deploy_and_a_fold_
   # Another Project stuck is another notice: it opens again.
   page.stand.api[f"{ENV}/shop-dev"] = stand(serves.deployers(*STUCK_TWO))[f"{ENV}/shop-dev"]
   polled(page, expect)
-  expect(page.locator("#env-serves-stuck-title, .env-serves-stuck-title")).to_have_text("2 Projects served cannot deploy here yet:")
+  expect(page.locator("#env-serves-stuck")).to_have_text("2 Projects cannot deploy here yet")
   expect(serve).to_have_attribute("aria-expanded", "true")
 
 
@@ -285,9 +285,9 @@ def test_a_phone_s_bind_again_leaves_the_card_open_on_its_result(portal_page):
   opened, expect = portal_page
   page = detail(opened, PHONE, stand(serves.deployers(*STUCK)))
   page.stand.api[f"PUT {ENV}/shop-dev"] = (200, {"result": "configured"})
-  page.locator("#env-serves-bind").wait_for()
+  page.locator('#env-serves-stuck-rows [data-step="bind"]').wait_for()
   page.stand.api[f"{ENV}/shop-dev"] = stand(serves.deployers(*BOUND))[f"{ENV}/shop-dev"]
-  page.locator("#env-serves-bind").click()
+  page.locator('#env-serves-stuck-rows [data-step="bind"]').click()
   expect(page.locator("#env-serves-stuck")).to_be_hidden()
   expect(page.locator("#env-serves-rows .env-deploy")).to_have_text(["Deploys"] * 5)
   expect(page.locator("#env-serves-rows")).to_be_visible()

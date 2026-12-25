@@ -31,6 +31,9 @@ API = {
   "/v1/environment/environments": (200, {"items": [
     navigation.environment(FIRST, "Progressing"), navigation.environment("nereus"), navigation.environment("staging"), navigation.environment("docs"),
   ]}),
+  # The opened Environment on an instance without the teams and authorization reefs (deployers null): not answered, the
+  # Serves card says the read failed (#3516).
+  f"/v1/environment/environments/{FIRST}": (200, {"object": navigation.environment(FIRST, "Progressing"), "deployers": None}),
   "/v1/environment/workloads": (200, {"items": [navigation.workload(FIRST, name) for name in ("storefront", "cart", "search-api")]}),
   SIGNALS: (200, {
     "workloads": {},

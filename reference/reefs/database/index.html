@@ -3632,6 +3632,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#delete-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        delete-in-use
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8558,6 +8569,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#delete-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        delete-in-use
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8603,6 +8625,8 @@
   An owner missing from the tree is refused</li>
 <li><a href="../../../specs/cli/reefs/database.html#delete"><code>nereus database delete keycloak</code></a><br>
   Delete removes the Secret, then the Cluster and its volume</li>
+<li><a href="../../../specs/cli/reefs/database.html#delete-in-use"><code>nereus database delete checks</code></a><br>
+  A database that a table lives in is not deleted, and every one is named</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="reef-apply">reef-apply<a class="headerlink" href="#reef-apply" title="Permanent link">&para;</a></h3>
@@ -8679,6 +8703,16 @@ Connection:    secret nereus-system/keycloak-database (host, port, dbname, usern
 <span class="w">  </span>--dry-run
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>database/databases/keycloak deleted (dry run)
+</code></pre></div>
+<h3 id="delete-in-use">delete-in-use<a class="headerlink" href="#delete-in-use" title="Permanent link">&para;</a></h3>
+<p>Delete a database that two tables live in.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>database<span class="w"> </span>delete<span class="w"> </span>checks
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ database/databases/checks is used by 2 objects:
+  tables/table/check-runs
+  tables/table/check-steps
+  Delete them first: nereus tables table delete &lt;table&gt;
+  Nothing was changed.
 </code></pre></div>
 
 

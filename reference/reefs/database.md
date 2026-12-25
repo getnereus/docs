@@ -11,6 +11,7 @@ Every command of the database Reef: a PostgreSQL per Database, owned by a node o
 - [`nereus database get keycloak`](../../specs/cli/reefs/database.html#get) Ready, with its connection in a Secret
 - [`nereus database create orders`](../../specs/cli/reefs/database.html#refused) An owner missing from the tree is refused
 - [`nereus database delete keycloak`](../../specs/cli/reefs/database.html#delete) Delete removes the Secret, then the Cluster and its volume
+- [`nereus database delete checks`](../../specs/cli/reefs/database.html#delete-in-use) A database that a table lives in is not deleted, and every one is named
 
 ## Examples
 
@@ -126,4 +127,20 @@ nereus database delete keycloak \
 
 ``` { .text .output title="output" }
 database/databases/keycloak deleted (dry run)
+```
+
+### delete-in-use
+
+Delete a database that two tables live in.
+
+```bash
+nereus database delete checks
+```
+
+``` { .text .output title="output" }
+✗ database/databases/checks is used by 2 objects:
+  tables/table/check-runs
+  tables/table/check-steps
+  Delete them first: nereus tables table delete <table>
+  Nothing was changed.
 ```

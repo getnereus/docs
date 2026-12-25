@@ -8521,13 +8521,27 @@
 <p><strong>The declaration is <code>spec.screen</code> of the <code>Reef</code> object</strong>, shipped as a <code>Reef</code> document in the contract's folder (<code>screen.yaml</code>), which may hold nothing else. <code>nereus reef apply</code> checks it against the Reef's kinds, and <code>GET /v1/screens</code> gives it, for every installed Reef, with what a contract cannot know: the Reef's icon, the Mandates that serve each kind, and the type and <code>required</code> of a form's fields, from the CRD.</p>
 <ul>
 <li><strong>The Reef:</strong> <code>title</code>, <code>area</code> (its place in the menu) and <code>kinds</code>, a tab each.</li>
-<li><strong>A kind:</strong> <code>kind</code>, <code>title</code>, <code>one</code>, <code>command</code>, <code>empty</code>, <code>fields</code>, <code>row</code>, <code>facts</code>, <code>states</code>, <code>form</code>, <code>createWith</code>, <code>fixed</code>, <code>delete</code> and <code>pieces</code>. No <code>form</code>, no Create; <code>fixed</code>, no Edit; no <code>delete</code>, no Delete.</li>
+<li><strong>A kind:</strong> <code>kind</code>, <code>title</code>, <code>one</code>, <code>command</code>, <code>empty</code>, <code>name</code>, <code>fields</code>, <code>row</code>, <code>facts</code>, <code>states</code>, <code>form</code>, <code>createWith</code>, <code>fixed</code>, <code>delete</code> and <code>pieces</code>. No <code>form</code>, no Create; <code>fixed</code>, no Edit; no <code>delete</code>, no Delete.</li>
 <li><strong>A field:</strong> <code>id</code>, <code>path</code>, <code>label</code>, <code>as</code>, <code>none</code>, <code>options</code>, and for a reference <code>to</code>, <code>line</code>, <code>used</code> and <code>linkOnly</code>. It is declared once, and the row, the facts, the form and the texts name it by its <code>id</code>.</li>
-<li><strong>A path is plain keys</strong> from <code>.spec</code>, <code>.status</code> or <code>.metadata.name</code>, with no index, filter or function. <strong>The sorts are five:</strong> text, reference, digest, link and time. A sixth needs a second Reef that asks for it.</li>
-<li><strong>A text is an object of languages</strong>, <code>en</code> required, and may hold <code>{id}</code>. A line whose field has no value is not drawn. There is no other condition.</li>
+<li><strong>A path is plain keys</strong> from <code>.spec</code>, <code>.status</code> or <code>.metadata.name</code>, with no index, filter or function. <strong>The sorts are six:</strong> text, reference, digest, link, time and list. A seventh needs a second Reef that asks for it.</li>
+<li><strong>A text is an object of languages</strong>, <code>en</code> required. Only the texts of <code>row</code>, <code>delete</code> and <code>fixed</code> may hold <code>{id}</code>. A line whose field has no value is not drawn. There is no other condition.</li>
 <li><strong>The portal draws alone what every kind has:</strong> the name, owner, Mandate, Nereid, creation and state, from the common contract. <code>states</code> says only which reasons or phases mean something else for this kind.</li>
 <li><strong>What one Reef alone needs is a named piece of the portal's kit</strong> (<code>pieces</code>), written in the portal. A contract names a piece and never brings one.</li>
 <li><strong>Reading degrades, writing stops:</strong> a sort the portal does not know shows as text, and a form with anything it does not know is not drawn.</li>
+</ul>
+<p><strong>The declaration grows by what the mockups of the data, network and security Reefs draw</strong> (owner, 2026-12-24, #3786). It stays data: no Reef brings code to the portal.</p>
+<ul>
+<li><strong><code>list</code>, the sixth sort:</strong> a card with one row per element (a Table's columns, a binding's keys, a token's permissions). Three Reefs ask for it. In a form, a list or a map is one box, one element a line.</li>
+<li><strong><code>name</code> of a kind:</strong> the parts of its shown name, when it is not <code>metadata.name</code> alone (<code>vault/secret</code>). The command says the same name, and a delete asks for it.</li>
+<li><strong><code>once</code> on a form entry:</strong> asked at creation, shown fixed on Edit.</li>
+<li><strong><code>from</code> on a form's choice:</strong> its options come from a list the API gives, not only from a kind.</li>
+<li><strong><code>confirm</code> on a form entry:</strong> changing it asks for the object's name, with one sentence (a Domain's nameservers).</li>
+<li><strong><code>createWith: command</code>:</strong> Create opens the command to copy, with no form.</li>
+<li><strong>The four of the form (<code>once</code>, <code>from</code>, <code>confirm</code>, <code>createWith: command</code>) come with the forms:</strong> until the portal draws them, <code>nereus reef apply</code> refuses them.</li>
+<li><strong>The portal draws alone, with nothing declared:</strong> an opened item as one card per subject; and a refusal, as the API's list when it sends one and its sentence when not.</li>
+<li><strong>A screen never shows a namespace</strong> (owner, 2026-12-24).</li>
+<li><strong>Two pieces of the portal's kit:</strong> the sheet with its row of chips (a query's rows, a Trail's entries), and Compare on a Trail.</li>
+<li><strong>Left out: a delete text that depends on a count or a value.</strong> The text says the general case, and the API's refusal says the count. A Topic's or a Queue's messages, kept or deleted by its policy, are said by a field in the text.</li>
 </ul>
 <p><strong>An installed Reef that declares no screen is still in the menu</strong>: its page says so in one generic text, the same for every Reef, with the command <code>nereus &lt;reef&gt; --help</code>.</p>
 <ul>

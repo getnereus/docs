@@ -219,6 +219,41 @@ export function messageOf(done, texts) {
   return done && done.late ? texts.late : texts.unreachable;
 }
 
+// Why a call did not work, in one short sentence for a message that offers its next step apart (#3516, NDS M2): messageOf's
+// texts end in "try again", for a place with no button.
+const WHY = {
+  en: {
+    ended: "Your sign-in ended", late: "The API did not answer in time.", unreachable: "The API could not be reached: check the connection.",
+    failed: "The API failed.", forbidden: "You are not allowed to do this.", refused: "The API refused it.",
+  },
+  pt: {
+    ended: "Seu login acabou", late: "A API não respondeu a tempo.", unreachable: "Não foi possível falar com a API: confira a conexão.",
+    failed: "A API falhou.", forbidden: "Você não pode fazer isto.", refused: "A API recusou.",
+  },
+};
+
+// done: outcome's or asked's answer; lang: the portal's language. The API's own words when it gave some, but for a 401,
+// whose "invalid token" says nothing to a person.
+export function whyOf(done, lang) {
+  const words = WHY[String(lang || "").slice(0, 2)] || WHY.en;
+  const status = (done && done.status) || 0;
+  if (status === 401) {
+    return words.ended;
+  }
+  const silent = status === 403 ? words.forbidden : status >= 400 && status < 500 ? words.refused : words.failed;
+  return messageOf(status && !done.message ? { message: silent } : done, words);
+}
+
+// What can help after it (#3516): "signin" (the sign-in ended), "ask" (another person's right), "change" (the same
+// request would be refused again) or "again" (no answer, a failure of the API, or too many requests).
+export function nextOf(done) {
+  const status = (done && done.status) || 0;
+  if (status === 401 || status === 403) {
+    return status === 401 ? "signin" : "ask";
+  }
+  return status >= 400 && status < 500 && status !== 408 && status !== 429 ? "change" : "again";
+}
+
 // Which parts of the form show: on a phone the step's own; on a desktop all three, side by side.
 export function partsOf(step, wide) {
   if (step === "empty") {

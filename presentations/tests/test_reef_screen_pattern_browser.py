@@ -151,6 +151,11 @@ def test_a_reader_is_shown_nothing_that_writes(opened):
   expect(reader.locator(".nk-item-title")).to_contain_text("example.org")
   expect(reader.locator(".nk-fab")).to_be_hidden()
   expect(reader.locator(".nk-swipe")).to_have_count(0)
+  expect(reader.locator(".nk-subjects-lead .nk-row")).to_have_text(["domain/example.netTakes its nameservers"])
+  reader.locator(".nk-subjects-lead .nk-row").click()
+  expect(reader.locator(".nk-item-title")).to_contain_text("example.net")
+  expect(reader.locator(".nk-subjects-side .nk-row")).to_have_text(["zone/example.orgGives its nameservers", "godaddyThe Nereid that looks after it"])
+  expect(reader.locator(".nk-subjects-side a.nk-row")).to_have_count(1)
   expect(reader.locator(".nk-item-bar .nk-bar-button:visible")).to_have_text(["Show YAML", "Command", "Close"])
 
 
@@ -160,7 +165,8 @@ def test_the_nereid_is_named_and_filters_only_when_there_is_a_choice(opened):
   two.locator('[data-id="nereid-reference-edge"]').click()
   expect(two.locator(".nk-pane-row")).to_have_count(3)
   expect(two.locator(".nk-pane-row-meta").first).to_contain_text("reference-edge")
-  expect(stage(page, "ready").locator('[data-id^="nereid-"]:visible')).to_have_count(0)
+  for one in ("ready", "reader"):
+    expect(stage(page, one).locator('[data-id^="nereid-"]:visible')).to_have_count(0)
 
 
 def test_each_state_says_its_words(opened):

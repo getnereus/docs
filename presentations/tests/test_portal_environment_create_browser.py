@@ -171,6 +171,52 @@ def test_create_in_flight_is_busy_a_second_click_sends_nothing_and_a_refusal_bri
   assert [at for at, _ in puts(found)] == [path]
 
 
+REFUSED_CREATES = [
+  ((403, {}), ["payments-vcluster-1 was not created", "You are not allowed to do this.", "Ask an administrator of its Organization."], None),
+  ((502, {}), ["payments-vcluster-1 was not created", "The API failed."], "Try again"),
+  ((409, {"error": {"code": "AlreadyExists", "message": "environments/payments-vcluster-1 already exists"}}), ["payments-vcluster-1 was not created", "environments/payments-vcluster-1 already exists"], "New environment"),
+  (None, ["payments-vcluster-1 may not have been created", "The API could not be reached: check the connection."], "Try again"),
+]
+
+
+@pytest.mark.parametrize("answer,lines,step", REFUSED_CREATES, ids=["403", "502", "409", "lost"])
+def test_a_create_that_fails_once_its_dialog_is_closed_says_what_why_and_the_next_step(still_page, answer, lines, step):
+  """#3516: the dialog was closed while the PUT was on its way, so the kit's refusal says it over the screen."""
+  page, dialog, found = opened_wizard(still_page)
+  expect = still_page[1]
+  path = f"{ENV}/payments-vcluster-1"
+  made = found.answers.pop(("PUT", path))
+  if answer:
+    found.answers[("PUT", path)] = answer
+  else:
+    found.dropped.add(("PUT", path))
+  release = found.hold("PUT", path)
+  for _ in range(5):
+    next_button(dialog).click()
+  expect(next_button(dialog)).to_have_attribute("aria-busy", "true")
+  page.keyboard.press("Escape")
+  expect(dialog).to_have_count(0)
+  release.set()
+  said = page.locator(".nk-snack[data-refused]")
+  expect(said.locator("p")).to_have_text(lines)
+  expect(said.locator(".nk-snack-action")).to_have_text([step] if step else [])
+  if step == "New environment":
+    said.locator(".nk-snack-action").click()
+    expect(page.locator("dialog.env-wiz")).to_be_visible()
+  elif step:
+    found.dropped.clear()
+    if answer:
+      found.answers[("PUT", path)] = made
+      said.locator(".nk-snack-action").click()
+      expect(page.locator(".nk-snack")).to_have_text("payments-vcluster-1 created")
+      return
+    # Lost, and now the API says it exists: it may be the one just made, so nothing says it was not.
+    found.answers[("PUT", path)] = (409, {"error": {"code": "AlreadyExists", "message": "environments/payments-vcluster-1 already exists"}})
+    said.locator(".nk-snack-action").click()
+    expect(said.locator("p")).to_have_text(["payments-vcluster-1 may not have been created", "environments/payments-vcluster-1 already exists"])
+    expect(said.locator(".nk-snack-action")).to_have_text("Refresh the list")
+
+
 def test_select_with_sub_projects_ticks_a_project_and_those_under_it(still_page):
   page, dialog, _ = opened_wizard(still_page)
   expect = still_page[1]

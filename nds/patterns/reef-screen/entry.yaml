@@ -1,14 +1,14 @@
 # The NDS's pattern of a Reef's screen (#3725): the kinds of one Reef listed, opened, created, edited and deleted, the same
 # for every Reef and with any Nereid (ADR 0022). The owner approved its mockup on 2026-12-22 (reef-screen.html, and the menu
 # in reef-menu.html), and this entry on the published /nds/ page the same day.
-# Alpha: the portal draws it with one module, reef-screen.js (#3786), read only so far, for the scm Reef's Mirrors. The page
-# draws the states of a person who only reads through that module, and by hand what the module does not draw yet (create,
-# edit, delete, Used by, Points at, the Nereids), until its slice comes; the menu's panel comes with #3787.
+# Alpha: the portal draws it with one module, reef-screen.js (#3786), read only so far, for the scm Reef's Connections and
+# Mirrors. The page draws the states of a person who only reads through that module, and by hand what the module does not draw
+# yet (create, edit, delete), until its slice comes; the menu's panel comes with #3787.
 name: reef-screen
 title: Reef screen
 kind: pattern
 maturity: Alpha
-version: 0.2.0
+version: 0.3.0
 approved:
   by: owner
   date: 2026-12-22
@@ -43,11 +43,14 @@ usage:
     - "nereids: more than one Nereid looks after the kind, so each row names its own and chips filter by it."
     - "unserved: nothing looks after the kind; its objects stay in sight under a notice, 'Nothing looks after Mirrors here yet: ask an administrator.', which gives an administrator the command that installs a Nereid instead, and there is no Create."
     - "no-access: the person may not list the kind; 'You have no access to Mirrors here.', never the empty state."
-    - "no-screen: the Reef is installed and declares no screen; 'This Reef has no screen yet: use it with the CLI.', the same for every Reef, with the command nereus <reef> --help. The portal draws it once its menu lists such a Reef."
+    - "no-screen: the Reef is installed and declares no screen; 'This Reef has no screen yet: use it with the CLI.', the same for every Reef, with the command nereus <reef> --help. It is at the Reef's own address, #/<reef>; its entry in the menu comes with the menu's panel (#3787)."
   content:
     - The tabs, one per kind with its count; a Reef with one kind keeps its one tab.
     - "The list: the refresh line, the filter, the sort, then a row per object with its state and one line of facts."
-    - "The item: its header, a notice with the reason when it is not Ready, Used by, Points at, Fields."
+    - "The item: its header, a notice with the reason when it is not Ready, then one card per subject (owner, 2026-12-24): Used by, a card per list the contract declares, Points at, Fields. A card's title says how many it holds. With room (a pane from 760 px) what the object holds stands beside its Fields and Points at."
+    - "Used by and Points at name only what the person's own lists hold as a link; a name the person may not see opens nothing."
+    - "What uses it and could not be read is said in Used by, with no count, as is a wait of more than a moment; a list the person may not read is not said."
+    - "A screen never shows a namespace (owner, 2026-12-24); Show YAML is the object as it is."
     - "The menu's place: an area (Ship, Data, Network...) opens a panel with its Reefs and their kinds, a kind under its Reef's icon; on a phone the panel takes the menu's place, with a back arrow. Drawn in docs/specs/portal-pattern/reef-menu.html."
     - "A Reef that names no area sits in Platform, under Other Reefs."
     - "Every text of the screen is one short sentence (owner, 2026-12-24)."

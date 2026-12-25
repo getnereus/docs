@@ -232,3 +232,34 @@ slides:
       accent: "e o seu volume"
       notes: |-
         **Os dados vão junto:** o `deletionPolicy: retain` é uma issue à parte (#560 ponto 9).
+
+  - name: delete-in-use
+    act: use
+    topic: "database delete, in use"
+    status: built
+    issue: 4050
+    message: "A database that a table lives in is not deleted, and every one is named"
+    accent: "every one is named"
+    terminal:
+      steps:
+        - comment: "Delete a database that two tables live in"
+          run: "nereus database delete checks"
+          output: |-
+            ✗ database/databases/checks is used by 2 objects:
+              tables/table/check-runs
+              tables/table/check-steps
+              Delete them first: nereus tables table delete <table>
+              Nothing was changed.
+    dependsOn: [delete]
+    notes: |-
+      **A Table lives in the Database its Mandate names**, or in the one its Nereid noted it is in, even while it is being deleted. `--dry-run` is refused the same way. One that holds rows goes when its name is given again: [`nereus tables table delete`](tables.html#delete).
+
+      **The API answers the whole list as data**, in `usedBy`, and the CLI prints all of it. It names only the Tables the person may list, counts the others in `usedByHidden`, and gives the command only to who may run it. With no tables Reef nothing is used; when its Tables cannot be read, the delete is refused too.
+    pt:
+      topic: "database delete, em uso"
+      message: "Um banco em que uma tabela mora não é apagado, e todas são nomeadas"
+      accent: "todas são nomeadas"
+      notes: |-
+        **Uma Table mora no Database que o seu Mandate nomeia**, ou no que a sua Nereid anotou, mesmo enquanto é apagada. O `--dry-run` é recusado do mesmo jeito. Uma que tem linhas sai quando o seu nome é dado de novo: [`nereus tables table delete`](tables.html#delete).
+
+        **A API responde a lista inteira como dado**, em `usedBy`, e a CLI imprime tudo. Ela nomeia só as Tables que a pessoa pode listar, conta as outras em `usedByHidden`, e dá o comando só a quem pode rodá-lo. Sem o Reef tables nada é usado; quando as suas Tables não podem ser lidas, o delete também é recusado.

@@ -47,7 +47,7 @@ ok: promote CHECK=1 finds every package with the same digest
 - **Every image by digest** (#1351): `make promote ONLY=images LOCK=<file>` writes `images.lock` into the chart `nereus`, one line per image, `<name>=<repository>:<tag>@sha256:<digest>`, the digest the target answered after the copy; the release packages it with the chart and removes it at the end (git ignores it). The chart runs the API and thetis as `<repository>@<digest>`, with no tag, and writes each Nereid's image into the Profile the same way, so a tag moved on ghcr.io changes nothing that runs, and an unchanged image keeps its Pod spec (#1574). A chart from git has no lock: it needs `image` and `thetis.image` given, and images built by hand (`nereids.registry=localhost:5111`, or `nereids.tag` given) keep their tag. `make test-e2e-helm-ghcr` fails on any Deployment that runs a `ghcr.io/getnereus/nereus` image with no digest.
 - **Only what changed is built** (#1574): one platform version for people, and each image tagged by its inputs too, `:src-<hash>` (`make image-inputs`, `scripts/registry/image-inputs`): a sha256 of `git ls-tree` of its folder (and `lib/nereid/` when built with nereid-sdk) and its build arguments, at the committed tree. An image whose `:src-<hash>` the target already holds is reused: promote tags its digest with the new version too and the lock names that digest, so its Pod spec does not change and its Pod is not restarted. The API and thetis install the CLI at the release's version, so they are built every time. A reused image keeps the version label it was built at: the version in which it last changed. `make release REBUILD=1` builds every one, for a base image's update (#1604).
 - **The dry run names the packages not public yet** (#3913), images and charts, so the clicks above are known before the tag is out: it asks ghcr.io with no credential and only warns, since a new package cannot be made public before its first push. When ghcr.io does not answer, it says `visibility not checked` and for how many packages.
-- **The dry run ends with each component's own next version** (#4029), for `nereid-sdk` and `flux` first, and nothing is tagged with it yet: the commits since the tag `<component>-v<x.y.z>` that touch its inputs, `feat` raising the MINOR and any other type the PATCH, a change of `lib/nereid/` alone only a Nereid's PATCH, and no commit the MAJOR. A component with no tag starts from the version its `cz.yaml` holds, as `nereid-sdk` does, else from `0.1.0` (owner, 2026-12-24). It runs alone too: `scripts/registry/component-versions nereid-sdk flux`.
+- **The dry run ends with each component's own next version** (#4029), for `getnereus-nereid-sdk` and `flux` first, and nothing is tagged with it yet: the commits since the tag `<component>-v<x.y.z>` that touch its inputs, `feat` raising the MINOR and any other type the PATCH, a change of `lib/nereid/` alone only a Nereid's PATCH, and no commit the MAJOR. A component with no tag starts from the version its `cz.yaml` holds, as `getnereus-nereid-sdk` does, else from `0.1.0` (owner, 2026-12-24). It runs alone too: `scripts/registry/component-versions getnereus-nereid-sdk flux`.
 - **It refuses** another publish holding the lock (a `flock` in the clone's git dir), a working tree with changes, a branch other than `main`, a HEAD that is not the remote's `main`, a version already tagged, a CLI that does not read the new tag, and nothing to publish since the last tag (no change under `api/`, `controllers/`, `lib/`, `cli/src/` or the `Makefile`).
 - **The check again, later:** `make promote CHECK=1` on the tagged commit, with the `IMAGES=` and `REUSE=` the release printed (the reused images are not in the local registry), finds the images and the charts published at the tag by the digests the release pushed to the local registry (the charts say `0.0.0-dev` in git, so their files cannot be compared there): a chart changed at the right version answers another digest and fails.
 - **Plain git only:** the remote is `NEREUS_RELEASE_REMOTE` (default `origin`) and the destination `NEREUS_PROMOTE_TARGET`; nothing in it calls `gh`.
@@ -76,7 +76,7 @@ $ make cli-publish PUBLISH=1
 
 ## Publishing the SDK
 
-`make sdk-publish` publishes the Nereids' SDK (`lib/nereid`) to a public repository, `getnereus/pypi`, which GitHub Pages serves as a static package index at `https://pypi.getnereus.dev/simple/` (#4017). It is a dry run unless `PUBLISH=1`, which waits for the owner's go.
+`make sdk-publish` publishes the Nereids' SDK (`lib/nereid`) to a public repository, `getnereus/pypi`, the record of the static package index that the Nereus instance itself will serve at `https://pypi.getnereus.dev/simple/` (#4017, ADR 0045 (the packages Reef)): the repository serves nobody. It is a dry run unless `PUBLISH=1`, which waits for the owner's go.
 
 ```console
 $ make sdk-publish
@@ -105,12 +105,11 @@ Once, for the first publish, by the owner and in this order:
 2. Tag the merged commit whose `lib/nereid/pyproject.toml` has the version to publish, and push the tag: `git tag getnereus-nereid-sdk-v<version> <commit>`, `git push origin getnereus-nereid-sdk-v<version>`.
 3. Create the repository with no file in it: `gh repo create getnereus/pypi --public`.
 4. `make sdk-publish`, read the folder it names, then `make sdk-publish PUBLISH=1`.
-5. In the repository's Settings, Pages: deploy from the branch `main`, folder `/ (root)`; the custom domain is `pypi.getnereus.dev`, which the pushed `CNAME` already says. GitHub asks for this before the DNS record, so nobody else can claim the name. Then check that the settings added no commit: `make sdk-publish` again says "nothing changes", and a `note:` line names any commit that is not the project's (GitHub may commit `CNAME` itself, as your account, with its name and e-mail in public).
-6. In the Cloudflare zone of `getnereus.dev`: `pypi` `CNAME` `getnereus.github.io`, **DNS only**, so GitHub can issue the certificate.
-7. Once the certificate is issued, turn on "Enforce HTTPS" in the same Pages settings.
-8. Run the `sdk-check` line the publish printed, from a machine with no credential.
+5. Leave GitHub Pages off and make no DNS record by hand. The `CNAME` and `.nojekyll` files the script still writes there do nothing, and go when the script changes.
+6. The host answers once the instance has the storage Reef with its `versity` Nereid, the packages Reef's Nereid and a Route of the edge Reef for `pypi.getnereus.dev`, whose Mandate, given an API token, makes the DNS record. None of the three is there yet.
+7. Then run the `sdk-check` line the publish printed, from a machine with no credential.
 
-Stand-in: the index published from a workstation to GitHub Pages, until the packages Reef serves it (#2766).
+Stand-in: the index published from a workstation, until the packages Reef publishes it (#2766).
 
 ## Publishing the docs
 

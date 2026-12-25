@@ -413,7 +413,8 @@ def test_a_redraw_that_takes_the_refusal_away_answers_false_and_leaves_no_observ
   }""")
   page.locator("nereus-acts .refuse").click()
   expect(refusal(page)).to_be_visible()
-  expect(page.locator("html")).to_have_attribute("data-watching", "1")
+  # Two: one for the refusal's own place, one for the page's language (#3516).
+  expect(page.locator("html")).to_have_attribute("data-watching", "2")
   page.evaluate("(() => { const at = document.querySelector('nereus-acts'); window.said = at.shadowRoot.querySelector('.said'); " + redraw + "; })()")
   expect(page.locator("html")).to_have_attribute("data-watching", "0")
   page.wait_for_function("() => window.said.textContent === 'refused:false '")

@@ -20,7 +20,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Summary | `.nk-summary` with `.nk-summary-icon`, `.nk-summary-title` and `.nk-summary-line` |
 | Empty state | `.nk-empty` with `.nk-empty-icon`, `.nk-empty-title`, `.nk-empty-text` and a `.nk-button` |
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
-| Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab` |
+| Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab`; a `.nk-button[aria-busy="true"]` turns a ring before its words while its write runs, and a disabled one is dimmed (#3516, NDS AF1) |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
@@ -103,6 +103,16 @@ It reads `reefs/<reef>/screen.yaml`: the texts in each language and, for each ki
 The fields are in the `Reef` kind (`cli/src/nereus/crds/reef.yaml`). `nereus reef apply` refuses a path, a state or an id the Reef's kinds do not have.
 
 Only the texts of `row`, `delete` and `fixed` may name a field as `{id}`. Every other text is shown as it is, and an `{id}` in it is refused.
+
+An opened item has one card per subject: what uses it, a card per field of the sort `list`, what it points at, and its fields.
+
+A field of the sort `reference` names another kind (`to`, `line`). It is a row of Points at, and `used` makes it a row of the other's Used by. Both open only what the person's own lists hold.
+
+When a list that could name the object was not read, Used by says so and gives no count.
+
+A kind's `name` lists the parts of the name a person reads: `[vault, name]` shows `default.oauth` as `default/oauth`, and the command says the same. Its last part is always `name`.
+
+A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 
 The portal's own addresses come first: a Reef named like one of them (`settings`, `teams`) gets no screen.
 
@@ -402,6 +412,8 @@ A delete that takes other things along passes `typeName: true` to `confirm`: the
 A refusal, or "nothing changed", is `refused`, never a `snack` (NDS M2, `nds/guidelines/messages/`): what did not happen, why, and the next step, as the message's button or, when the step is another person's, a sentence.
 
 A missing field throws a `TypeError`. It stays until closed or taken, and resolves `true` once `run` was called, else `false`. When `run` throws or rejects, `refused` rejects with that error: `run` says its own failure.
+
+Another screen of the shell or another language closes it (#3516). One that arrives after the person left stays, over the screen they are on.
 
 ```js
 const { refused } = await import(this.actionKit);

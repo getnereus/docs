@@ -120,7 +120,8 @@ def environments_api():
   served = {**navigation.environment("shop-dev"), "spec": {"owner": org, "serves": [{"kind": "Project", "id": f"prj-{each}"} for each in ("shop", "cart", "web")]}}
   tree = [{"metadata": {"name": f"prj-{each}"}, "spec": {"name": each, "parent": org}} for each in ("shop", "cart", "web")]
   deployers = [{"project": "prj-shop", "name": "shop", "state": "bound", "binding": "b1", "team": "shop"},
-               {"project": "prj-cart", "name": "cart", "state": "notBound", "reason": "the team cart does not exist", "then": "apply again once it does"},
+               {"project": "prj-cart", "name": "cart", "state": "notBound", "cause": "TeamMissing", "missingTeam": "cart",
+                "reason": "the team cart does not exist", "then": "apply again once it does", "fix": ["nereus teams create cart --owner project/cart"]},
                {"project": "prj-web", "name": "web", "state": "removed"}]
   items = [
     served,
@@ -255,7 +256,8 @@ def test_the_serves_card_with_its_deployers_matches_its_baseline(lists_page, siz
   if size[0] < 600:
     page.locator("#env-attention a.nk-pane-row", has_text="shop-dev").click()
   expect(page.locator("#env-serves .env-deploy")).to_have_text(["Can't deploy", "Deploys", "Removed"])
-  expect(page.locator("#env-serves-stuck .env-serves-bind")).to_be_visible()
+  # The person may not create the team (nothing answers can-i): who to ask and the link, never Bind again (#3516, NDS M3).
+  expect(page.locator("#env-serves-stuck-rows button")).to_have_text(["Open teams"])
   expect(page.locator("#env-one")).not_to_have_attribute("data-loading", "")
   page.locator("#env-serves").scroll_into_view_if_needed()
   page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")

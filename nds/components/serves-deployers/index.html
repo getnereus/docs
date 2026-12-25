@@ -12,15 +12,17 @@
   <link rel="stylesheet" href="../../nds.css">
   <style>
     .nds-gallery figcaption { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; }
-    .nds-gallery iframe { height: 520px; }
+    .nds-gallery iframe { height: 900px; }
     .nds-demo { max-width: 420px; padding: 16px; }
+    .nds-demo > .nk-notice { justify-content: space-between; margin: 16px 0 0; }
   </style>
 </head>
 <body>
   <main id="nds"></main>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
-    import { deployersView, servesCard } from "../../../controllers/nereus-portal/static/environments.js";
+    import { deployersView, servesCard, stepsOf } from "../../../controllers/nereus-portal/static/environments.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
     const doc = document;
@@ -34,7 +36,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Component · Beta · 0.2.3 · approved by the owner on 2026-12-20"));
+    head.append(h("h1", "", "Serves card with deployers"), h("p", "", "Component · Beta · 0.3.0 · approved by the owner on 2026-12-24"));
 
     if (!theme) {
       // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
@@ -42,57 +44,102 @@
     } else {
       const org = { kind: "Organization", id: "org-example" };
       const project = (id, name, parent) => ({ metadata: { name: id }, spec: { name, parent: parent ? { kind: "Project", id: parent } : org } });
-      const projects = [project("prj-shop", "shop"), project("prj-cart", "cart", "prj-shop"), project("prj-web", "web"), project("prj-docs", "docs", "prj-web")];
-      const item = { metadata: { name: "shop-dev" }, spec: { owner: org, serves: ["prj-shop", "prj-cart", "prj-web", "prj-docs"].map((id) => ({ kind: "Project", id })) } };
+      const projects = [project("prj-shop", "shop"), project("prj-cart", "cart", "prj-shop"), project("prj-web", "web"), project("prj-docs", "docs", "prj-web"),
+        project("prj-api", "api"), project("prj-jobs", "jobs", "prj-api"), project("prj-mail", "mail", "prj-api"), project("prj-chat", "chat", "prj-api"), project("prj-push", "push", "prj-api")];
+      const item = { metadata: { name: "shop-dev" }, spec: { owner: org, serves: ["prj-shop", "prj-cart", "prj-web", "prj-docs", "prj-api", "prj-jobs", "prj-mail", "prj-chat", "prj-push"].map((id) => ({ kind: "Project", id })) } };
       const answer = [
         { project: "prj-shop", state: "bound" }, { project: "prj-cart", state: "removed" },
-        { project: "prj-web", name: "web", state: "notBound", reason: "the team web does not exist" },
-        { project: "prj-docs", name: "docs", state: "notBound", reason: "binding env-deployer-docs exists and was not written for this Environment" },
+        { project: "prj-web", name: "web", state: "notBound", cause: "TeamMissing", missingTeam: "web", reason: "the team web does not exist" },
+        { project: "prj-docs", name: "docs", state: "notBound", cause: "TeamMissing", missingTeam: "docs", reason: "the team docs does not exist" },
+        { project: "prj-api", name: "api", state: "notBound", cause: "ProjectMissing", reason: "the Project does not exist" },
+        { project: "prj-jobs", name: "jobs", state: "notBound", cause: "BindingTaken", fix: ["nereus authorization binding get env-jobs"], reason: "binding env-jobs exists" },
+        { project: "prj-mail", name: "mail", state: "notBound", cause: "NotWritten", reason: "the binding was not written" },
+        { project: "prj-chat", name: "chat", state: "notBound", cause: "NotWritten", reason: "the binding was not written" },
+        { project: "prj-push", name: "push", state: "notBound", cause: "WriteFailed", reason: "the binding could not be written" },
       ];
-      const card = servesCard(item, projects, true);
       const view = deployersView(answer, projects);
+      const card = servesCard(item, projects, true, view.stuck.map((each) => each.id));
       const section = h("section", "nk-card env-serves");
       section.id = "env-serves";
       const top = h("div", "env-serves-head");
-      top.append(h("h3", "nk-card-title", "Serves · 4 Projects"), h("button", "nk-fold env-serves-edit", "Edit"));
-      const stuck = h("div", "env-serves-stuck");
+      top.append(h("h3", "nk-card-title", "Serves · 9 Projects"), h("button", "nk-fold env-serves-edit", "Edit"));
+      // The portal's own steps (environments.js), in app.js's words.
+      const steps = stepsOf(view.stuck, (id) => id === "prj-web", projects);
+      const WHY = {
+        TeamMissing: (each) => `The team ${each.team} does not exist yet.`,
+        ProjectMissing: () => "This Project does not exist: take it out of the list.",
+        BindingTaken: () => "Its binding exists and was not made for shop-dev.",
+        NotWritten: () => "The right to deploy was not given yet.",
+        WriteFailed: () => "The right to deploy could not be given.",
+      };
+      const BUTTONS = { team: "Create team", teams: "Open teams", edit: "Edit what it serves", command: "Show CLI command", bind: "Bind again" };
+      const row = (each, state, why) => {
+        const line = h("div", "nk-row");
+        const text = h("span", "nk-row-text");
+        text.append(h("span", "nk-row-title", each.name), h("span", "nk-row-line", each.parents.length ? each.parents.join(" › ") : "root Project"));
+        // 0.2.2 (#3515): the tag is the NDS state chip, as the portal draws it.
+        const chip = stateChip(doc, state, { bound: "Deploys", notBound: "Can't deploy", removed: "Removed" }[state]);
+        chip.classList.add("env-deploy");
+        chip.dataset.deploy = state;
+        // The states its usage names (#3508).
+        if (state === "bound") chip.dataset.ndsState = "deploys";
+        if (state === "notBound") chip.dataset.ndsState = "cant-deploy";
+        if (state === "removed") chip.dataset.ndsState = "removed";
+        chip.title = why || (state === "bound" ? "its team may deploy here" : "the right to deploy was removed by hand; not given again while it stays served");
+        line.append(h("span", "nk-pick-tile", each.letters), text, chip);
+        return line;
+      };
+      // 0.3.0 (#3516, NDS M3): the notice only counts; each row has its cause and the one step it allows. The person may
+      // create a team at web and not at docs; mail's bind runs, so chat's waits, and push's failed.
+      const stuck = h("p", "nk-notice");
+      stuck.dataset.tone = "warning";
       stuck.dataset.ndsState = "stuck";
-      stuck.append(h("p", "env-serves-stuck-title", `${view.stuck.length} Projects served cannot deploy here yet:`),
-        ...view.stuck.map((each) => h("p", "env-serves-stuck-line", `${each.path}: ${each.reason}`)),
-        // 0.2.0 (#3417, finding 26): a Project whose team does not exist gets New team for it, for who may create one
-        // there; Bind again stays for a Project stuck for another reason.
-        h("button", "nk-fold env-serves-team", "New team for web"), h("button", "nk-fold env-serves-bind", "Bind again"));
+      stuck.append(icon(doc, "attention"), h("span", "", `${view.stuck.length} Projects cannot deploy here yet`));
+      const first = h("ul", "nk-list env-serves-stuck-rows");
+      first.setAttribute("aria-label", "Projects that cannot deploy here yet");
+      for (const each of steps) {
+        const why = WHY[each.cause](each);
+        const said = h("p", "env-serves-why", why);
+        if (each.step === "teams") said.append(h("small", "", `Ask someone who may create teams in ${each.row.name}.`));
+        const button = h("button", "nk-button", each.cause === "WriteFailed" ? "Try again" : BUTTONS[each.step]);
+        button.type = "button";
+        button.setAttribute("aria-label", `${button.textContent}: ${each.path}`);
+        if (each.id === "prj-mail") {
+          button.disabled = true;
+          button.setAttribute("aria-busy", "true");
+          button.dataset.ndsState = "busy";
+        }
+        if (each.id === "prj-chat") {
+          button.disabled = true;
+          button.dataset.ndsState = "waits";
+        }
+        if (each.id === "prj-push") said.dataset.ndsState = "failed";
+        const box = h("div", "env-serves-step");
+        box.append(said, button);
+        const li = h("li");
+        li.append(row(each.row, "notBound", why.replace(/\.$/, "")), box);
+        first.append(li);
+      }
       const rows = h("div", "env-serves-rows");
       for (const group of card.groups) {
         const list = h("ul", "nk-list");
-        for (const row of group.rows) {
-          const line = h("div", "nk-row");
-          const text = h("span", "nk-row-text");
-          text.append(h("span", "nk-row-title", row.name), h("span", "nk-row-line", row.parents.length ? row.parents.join(" › ") : "root Project"));
-          line.append(h("span", "nk-pick-tile", row.letters), text);
-          const tag = view.tags[row.id];
-          const words = { bound: "Deploys", notBound: "Can't deploy", removed: "Removed" }[tag.state];
-          // 0.2.2 (#3515): the tag is the NDS state chip, as the portal draws it.
-          const chip = stateChip(doc, tag.state, words);
-          chip.classList.add("env-deploy");
-          chip.dataset.deploy = tag.state;
-          // The states its usage names (#3508).
-          if (tag.state === "bound") chip.dataset.ndsState = "deploys";
-          if (tag.state === "notBound") chip.dataset.ndsState = "cant-deploy";
-          if (tag.state === "removed") chip.dataset.ndsState = "removed";
-          chip.title = tag.state === "notBound" ? tag.reason : tag.state === "bound" ? "its team may deploy here" : "the right to deploy was removed by hand; not given again while it stays served";
-          line.append(chip);
+        for (const each of group.rows) {
           const li = h("li");
-          li.append(line);
+          li.append(row(each, view.tags[each.id].state));
           list.append(li);
         }
         rows.append(h("h4", "env-serves-group", `${group.root} · ${group.count}`), list);
       }
       const rule = h("p", "env-serves-rule", "Only the Projects it names: a sub-project is served only when it is named too. ");
       rule.append(h("b", "", "Deploys"), ": the Project's team may deploy here, and nothing else (the role environment-deployer, a binding on this Environment).");
-      section.append(top, stuck, rows, rule);
+      section.append(top, stuck, first, rows, rule);
+      // The read of who can deploy failed: a quiet line in the notice's place, and no tag.
+      const unread = h("p", "nk-notice");
+      unread.dataset.tone = "neutral";
+      unread.dataset.ndsState = "unread";
+      unread.append(h("span", "", "Which Projects can deploy here could not be read."), h("button", "nk-fold", "Try again"));
       const demo = h("div", "nds-demo");
-      demo.append(section);
+      demo.append(section, unread);
       main.append(head, demo);
     }
   </script>

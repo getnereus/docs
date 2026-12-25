@@ -28,6 +28,7 @@ scripts/nereid/new --reef edge --tool caddy
   .copier-answers.yml  the answers, for copier update
 Next steps:
   add caddy to NEREIDS in the Makefile, its tests and lint to make test and make lint
+  say why it is named caddy in the Dockerfile's label name-origin, when it is not the tool it runs
   add caddy to controllers/nereids.yaml, then run scripts/nereid/table (the README's table)
   make nereids
   nereus nereid apply caddy --reef edge --image localhost:5111/caddy-controller:0.1.0
@@ -74,6 +75,10 @@ A Nereid lists its objects through `held.actionable(items)`, so it never acts on
 A Nereid sets each object's `Ready` condition through `operations.ready(item, status, ready, reason, message, now)`, which keeps the stored `lastTransitionTime` while `Ready`'s status stays the same, so a pass that changes another field never moves it (#2242).
 
 `make nereid-check` fails on a Nereid that compares statuses without `lastTransitionTime` (the mark of a status built with `now`) and does not import `nereid.operations`; `scripts/nereid/ready-allowlist` names the ones not adopted yet, a list that only shrinks.
+
+`make nereid-check` also fails on an image that does not say why its Nereid has its name, in the label `name-origin`: `The tool it runs, Caddy`, or `<Name>, <who> (<author>, <book>)` for a name of the myth, with the labels `name-meaning` (a few words) and `name-link` (the `https` page it was taken from).
+
+A Nereid of the myth always needs the three: the check knows the names (`SEA_NAMES` in `cli/src/nereus/agent_names.py`).
 
 ## Next
 

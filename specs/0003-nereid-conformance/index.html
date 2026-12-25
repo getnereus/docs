@@ -8758,6 +8758,24 @@
 <td><code>true</code></td>
 </tr>
 <tr>
+<td><code>&lt;API_GROUP&gt;/name-origin</code></td>
+<td>no</td>
+<td>why it has its name, the tool or the myth (#1730), shown by <code>nereid get</code></td>
+<td><code>The tool it runs, OpenFGA</code></td>
+</tr>
+<tr>
+<td><code>&lt;API_GROUP&gt;/name-meaning</code></td>
+<td>no</td>
+<td>what a name of the myth means, at most 40 characters, shown by <code>nereid list</code></td>
+<td><code>sees all</code></td>
+</tr>
+<tr>
+<td><code>&lt;API_GROUP&gt;/name-link</code></td>
+<td>no</td>
+<td>the <code>https</code> address of the page that says so, at most 256 characters</td>
+<td><code>https://www.example.com/panope</code></td>
+</tr>
+<tr>
 <td><code>org.opencontainers.image.version</code></td>
 <td>yes</td>
 <td>the Nereid's version, shown in <code>nereus status</code></td>
@@ -9034,7 +9052,7 @@ reference-release  release  localhost:5111/reference-release-controller:0.1.0  P
 <li><strong>Not in the MVP:</strong> the contract call and the checker (layer 2), the suite and the Nereid registry gate (layer 3). The check of a Reef's kinds (layer 2, #528) runs from <code>test/conformance</code>, in <code>make scene-release</code>.</li>
 </ul>
 <p><strong>Implemented (#99, #85, #107): layer 1, all of it.</strong> The name, the Reef, <code>requires</code>, the version and the title read from the registry; the name argument optional, defaulting to the <code>nereid</code> label (an explicit name wins; neither is refused); a missing Reef or required Reef refused, a required Reef with no <code>Ready</code> Nereid warned about; <code>spec.requires</code>, <code>spec.version</code> and <code>spec.controller</code> (the title) recorded; the uninstall of the last Nereid of a required Reef refused unless <code>--force</code>; <code>nereid list</code> with the columns above.</p>
-<p><strong>Hostile labels (#134).</strong> Labels are untrusted input: before any is used or shown, <code>nereid apply</code> refuses a label it reads that holds a control character or is longer than 128 characters (a Docker tag's limit), naming the label, and writes nothing to the cluster. The scene checks it with a hostile reference image.</p>
+<p><strong>Hostile labels (#134).</strong> Labels are untrusted input: before any is used or shown, <code>nereid apply</code> refuses a label it reads that holds a control character or is longer than 128 characters (a Docker tag's limit), naming the label, and writes nothing to the cluster. The scene checks it with a hostile reference image. A bad <code>name-meaning</code> or <code>name-link</code> is left out instead, and the image installs (#1730).</p>
 <p><strong>Implemented (#133): the first check of layer 2.</strong> The CLI reads the availability of each Nereid's Deployment: a Nereid with no pod serving shows <code>Unavailable</code> in <code>STATUS</code> (computed by the CLI, no <code>status</code> field written), and its commands are refused with a message and a non-zero exit code instead of reaching a proxy with nowhere to go. The scene kills the pod of a Nereid and scales its Deployment to zero, and checks the message, the exit code and that the commands work again once the pod is back.</p>
 <h2 id="decisions-on-the-open-questions">Decisions on the open questions<a class="headerlink" href="#decisions-on-the-open-questions" title="Permanent link">&para;</a></h2>
 <ul>

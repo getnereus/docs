@@ -8578,7 +8578,7 @@
 <li><a href="../../../specs/cli/reefs/tables.html#list"><code>nereus tables table list</code></a><br>
   The list says where each table lives</li>
 <li><a href="../../../specs/cli/reefs/tables.html#delete"><code>nereus tables table delete check-runs</code></a><br>
-  A table that holds rows is never deleted</li>
+  A table that holds rows goes only when its name is given again</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="reef-apply">reef-apply<a class="headerlink" href="#reef-apply" title="Permanent link">&para;</a></h3>
@@ -8665,7 +8665,20 @@ check-runs  postgres  database/checks  nereus-checks  Ready
 <h3 id="delete">delete<a class="headerlink" href="#delete" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-runs
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ tables/tables/check-runs holds rows, and a table that does is never deleted. Nothing was changed.
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ tables/tables/check-runs holds 1204 rows at this moment, and a delete loses them and any that land before it.
+  To delete it with its rows, give its name:
+  nereus tables table delete check-runs --confirm check-runs
+  Nothing was changed.
+</code></pre></div>
+<p>With its name, it goes with its rows.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-runs<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--confirm<span class="w"> </span>check-runs
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tables/tables/check-runs deleted, with the 1204 rows it held
+
+Next steps:
+
+  nereus tables table list
 </code></pre></div>
 <p>One that holds none goes, once its Nereid removed it.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-steps

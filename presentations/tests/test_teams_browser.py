@@ -226,7 +226,7 @@ def test_the_members_tab_lists_each_person_once_and_makes_or_removes_the_lead_an
   page.locator(".nk-snack").wait_for()
   assert until_sent() == [{"spec": {"team": PAYMENTS, "user": "bruno", "kind": "person", "position": "tech-lead"}, "mustNotExist": False}]
   menu(page, page.locator(f'[data-member="{ONCALL}.bruno"]'), "Remove as lead")
-  expect(page.locator(".nk-snack")).to_contain_text("Lead removed")
+  expect(page.locator(".nk-snack")).to_have_text("Lead removed from payments-oncall")
   assert stand.sent("PUT", f"/v1/teams/members/{ONCALL}.bruno") == [{"spec": {"team": ONCALL, "user": "bruno", "kind": "person"}, "mustNotExist": False}]
   # Remove asks first, with the command; Cancel sends nothing.
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
@@ -515,7 +515,7 @@ def test_a_lead_change_in_flight_makes_one_call_and_its_menu_waits(still_page):
   page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more').click(force=True)
   expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_have_attribute("aria-busy", "true")
   release.set()
-  expect(page.locator(".nk-snack")).to_contain_text("Lead made")
+  expect(page.locator(".nk-snack")).to_have_text("bruno is now Lead of payments")
   expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).not_to_have_attribute("aria-busy", "true")
   assert len(stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")) == 1
 
@@ -1005,7 +1005,7 @@ def test_copy_a_new_link_on_a_phone_shows_the_new_link_s_card_to_share_and_a_sec
   sent_until(page, stand, "PUT", path, 1)
   # After the card's Share and the last count: still one share (none automatic) and no refused copy, late or not.
   until(page, "window.__shared.length === 1")
-  expect(page.locator(".nk-snack")).not_to_contain_text("Could not copy")
+  expect(page.locator(".nk-snack")).not_to_contain_text("not copied")
   expect(page.locator(".nk-dialog")).to_have_count(0)
 
 
@@ -1050,7 +1050,7 @@ def test_copy_a_new_link_from_a_phone_s_row_shows_the_card_and_a_second_tap_send
   sent_until(page, stand, "PUT", path, 1)
   # After the card's Share and the last count: still one share (none automatic) and no refused copy, late or not.
   until(page, "window.__shared.length === 1")
-  expect(page.locator(".nk-snack")).not_to_contain_text("Could not copy")
+  expect(page.locator(".nk-snack")).not_to_contain_text("not copied")
   expect(page.locator(".nk-dialog")).to_have_count(0)
 
 
@@ -1062,10 +1062,17 @@ def test_a_refused_copy_says_so_and_points_to_the_card(still_page):
   page.evaluate("Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('refused'); } } })")
   page.locator('#teams-one [data-role="copylink"]').click()
   page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("Could not copy")
+  said = page.locator(".nk-snack[data-refused]")
+  expect(said.locator("p")).to_have_text(["The link was not copied", "The browser refused it."])
   card = page.locator("#teams-one .teams-links")
   expect(card).to_be_visible()
   expect(card).to_be_focused()
+  # Try again is a fresh gesture, which the browser takes (#3516, NDS M2).
+  page.evaluate("window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { window.__copied.push(text); } } })")
+  expect(said.locator(".nk-snack-action")).to_have_text("Try again")
+  said.locator(".nk-snack-action").click()
+  until(page, "window.__copied.length === 1")
+  expect(page.locator(".nk-snack")).to_have_count(0)
 
 
 def test_the_new_link_is_in_view_on_a_phone_after_invite_and_after_resend(still_page):

@@ -56,7 +56,8 @@ def test_the_guideline_page_draws_its_rules_and_a_component_its_usage(site):
     expect(page.locator(".nds-head")).to_contain_text("Proposed: awaiting the owner's approval")
     page.goto(f"{site}components/serves-deployers/index.html")
     expect(page.locator(".nds-usage h3")).to_have_text(["When", "When not", "States", "Content", "Do", "Don't"])
-    expect(page.locator(".nds-usage .nds-follows a")).to_have_attribute("href", "../../guidelines/action-feedback/")
+    expect(page.locator(".nds-usage .nds-follows a").first).to_have_attribute("href", "../../guidelines/action-feedback/")
+    expect(page.locator(".nds-usage .nds-follows a")).to_have_text(["action-feedback", "messages"])
     expect(page.locator(".nds-gallery iframe")).to_have_count(4)
     browser.close()
   assert errors == []

@@ -26,6 +26,9 @@ Labels in the image config (`LABEL` in the Dockerfile). The platform's keys use 
 | `<API_GROUP>/requires` | no | the Reefs it requires, comma-separated; absent means none | `auth,secrets` |
 | `<API_GROUP>/nereid` | yes | the Nereid's name, the default for `nereid apply`'s name | `keycloak` |
 | `<API_GROUP>/reference` | no | `true` for a reference Nereid, a test stand-in never next to another kind of Nereid in its Reef (#552, #1423) | `true` |
+| `<API_GROUP>/name-origin` | no | why it has its name, the tool or the myth (#1730), shown by `nereid get` | `The tool it runs, OpenFGA` |
+| `<API_GROUP>/name-meaning` | no | what a name of the myth means, at most 40 characters, shown by `nereid list` | `sees all` |
+| `<API_GROUP>/name-link` | no | the `https` address of the page that says so, at most 256 characters | `https://www.example.com/panope` |
 | `org.opencontainers.image.version` | yes | the Nereid's version, shown in `nereus status` | `0.1.0` |
 | `org.opencontainers.image.title` | no | the repository's name | `auth-keycloak-controller` |
 | `org.opencontainers.image.source` | no | where its code lives | `https://github.com/example/auth-keycloak-controller` |
@@ -297,7 +300,7 @@ One Nereid in full: its Reefs, image and digest, parameters and status, and the 
 
 **Implemented (#99, #85, #107): layer 1, all of it.** The name, the Reef, `requires`, the version and the title read from the registry; the name argument optional, defaulting to the `nereid` label (an explicit name wins; neither is refused); a missing Reef or required Reef refused, a required Reef with no `Ready` Nereid warned about; `spec.requires`, `spec.version` and `spec.controller` (the title) recorded; the uninstall of the last Nereid of a required Reef refused unless `--force`; `nereid list` with the columns above.
 
-**Hostile labels (#134).** Labels are untrusted input: before any is used or shown, `nereid apply` refuses a label it reads that holds a control character or is longer than 128 characters (a Docker tag's limit), naming the label, and writes nothing to the cluster. The scene checks it with a hostile reference image.
+**Hostile labels (#134).** Labels are untrusted input: before any is used or shown, `nereid apply` refuses a label it reads that holds a control character or is longer than 128 characters (a Docker tag's limit), naming the label, and writes nothing to the cluster. The scene checks it with a hostile reference image. A bad `name-meaning` or `name-link` is left out instead, and the image installs (#1730).
 
 **Implemented (#133): the first check of layer 2.** The CLI reads the availability of each Nereid's Deployment: a Nereid with no pod serving shows `Unavailable` in `STATUS` (computed by the CLI, no `status` field written), and its commands are refused with a message and a non-zero exit code instead of reaching a proxy with nowhere to go. The scene kills the pod of a Nereid and scales its Deployment to zero, and checks the message, the exit code and that the commands work again once the pod is back.
 

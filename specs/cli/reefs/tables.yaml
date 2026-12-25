@@ -203,13 +203,27 @@ slides:
     act: use
     topic: "table delete"
     status: built
-    message: "A table that holds rows is never deleted"
-    accent: "never deleted"
+    issue: 4050
+    message: "A table that holds rows goes only when its name is given again"
+    accent: "its name is given again"
     terminal:
       steps:
         - run: "nereus tables table delete check-runs"
           output: |-
-            ✗ tables/tables/check-runs holds rows, and a table that does is never deleted. Nothing was changed.
+            ✗ tables/tables/check-runs holds 1204 rows at this moment, and a delete loses them and any that land before it.
+              To delete it with its rows, give its name:
+              nereus tables table delete check-runs --confirm check-runs
+              Nothing was changed.
+        - comment: "With its name, it goes with its rows"
+          run: "nereus tables table delete check-runs"
+          options: ["--confirm check-runs"]
+          reference: true
+          output: |-
+            ✓ tables/tables/check-runs deleted, with the 1204 rows it held
+
+            Next steps:
+
+              nereus tables table list
         - comment: "One that holds none goes, once its Nereid removed it"
           run: "nereus tables table delete check-steps"
           reference: true
@@ -220,10 +234,14 @@ slides:
 
               nereus tables table list
     notes: |-
-      **The API has the Nereid close the Table first**, which it does only when it holds no row, so no record lands before the delete, and a refused one leaves the Table working, never `Terminating`. The same guards a Table whose Product was deleted and made again: only an empty one is given to it, by `apply`. A Table deleted past the API keeps its Nereid's finalizer while it holds rows: `Ready` is False, `TableNotEmpty`.
+      **The API checks the name, whole and exact**, on every path to it: another name is refused, and `--dry-run` says how many rows would go. At a terminal the command asks for the name; a script is refused, never left waiting. An MCP tool may not give it.
+
+      **The API has the Nereid close the Table first**, so no record lands before the delete, and a refused one leaves the Table working, never `Terminating`. A Table whose Product was deleted and made again is given to it, by `apply`, only while it is empty. One deleted past the API keeps its Nereid's finalizer while it holds rows (`Ready` False, `TableNotEmpty`), until this delete gives its name.
     pt:
       topic: "table delete"
-      message: "Uma tabela com linhas nunca é apagada"
-      accent: "nunca é apagada"
+      message: "Uma tabela com linhas só sai quando o seu nome é dado de novo"
+      accent: "o seu nome é dado de novo"
       notes: |-
-        **A API pede antes que a Nereid feche a Table**, o que ela só faz quando não há linhas, então nenhum registro entra antes do delete, e um recusado deixa a Table funcionando, nunca `Terminating`. O mesmo protege uma Table cujo Product foi apagado e feito de novo: só uma vazia passa a ele, com o `apply`. Uma Table apagada por fora da API mantém o finalizer da sua Nereid enquanto tem linhas: `Ready` fica False, `TableNotEmpty`.
+        **A API confere o nome, inteiro e exato**, em todo caminho até ela: outro nome é recusado, e o `--dry-run` diz quantas linhas sairiam. Num terminal, o comando pergunta o nome; um script é recusado, nunca fica esperando. Uma tool do MCP não pode dá-lo.
+
+        **A API pede antes que a Nereid feche a Table**, então nenhum registro entra antes do delete, e um recusado deixa a Table funcionando, nunca `Terminating`. Uma Table cujo Product foi apagado e feito de novo passa a ele, com o `apply`, só enquanto está vazia. Uma apagada por fora da API mantém o finalizer da sua Nereid enquanto tem linhas (`Ready` False, `TableNotEmpty`), até este delete dar o seu nome.

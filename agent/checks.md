@@ -195,12 +195,11 @@ nereus tables table get check-runs --output yaml > check-runs.yaml
 nereus tables table apply --from-file check-runs.yaml
 ```
 
-**From a contract before 2.0.0, make the two Tables again** (#4039): the sender joined the primary key, and a Table's key never changes. A Table that holds rows is never deleted, so its rows go first, in its database, on the go of whoever owns the data:
+**From a contract before 2.0.0, make the two Tables again** (#4039): the sender joined the primary key, and a Table's key never changes. A Table that holds rows is deleted with them only when its name is given again, on the go of whoever owns the data:
 
 ```bash
-psql "$DATABASE_URI" --command 'DELETE FROM p_nereus_checks.check_steps; DELETE FROM p_nereus_checks.check_runs'
-nereus tables table delete check-steps
-nereus tables table delete check-runs
+nereus tables table delete check-steps --confirm check-steps
+nereus tables table delete check-runs --confirm check-runs
 nereus data product apply --from-file reefs/data/samples/nereus-checks.odcs.yaml
 nereus tables table create check-runs --product nereus-checks
 nereus tables table create check-steps --product nereus-checks

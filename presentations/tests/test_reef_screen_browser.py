@@ -1,6 +1,6 @@
-"""The one screen of every Reef (#3786, nds/patterns/reef-screen, ADR 0022) in the real portal: the scm Reef's Mirrors, drawn by
-static/reef-screen.js from the declaration this repository ships (reefs/scm/screen.yaml), on a stand-in API. The list and
-its item on a phone (390 x 844) and on a desktop, each state's words, what a contract or an object that lies cannot do, both
+"""The one screen of every Reef (#3786, nds/patterns/reef-screen, ADR 0022) in the real portal: the scm Reef's
+Connections and Mirrors, drawn by static/reef-screen.js from the declaration this repository ships (reefs/scm/screen.yaml), on a
+stand-in API, and a made-up Reef for what no Reef declares yet. The list and its item on phones (390 x 844, 412 x 640) and on a desktop, each state's words, what a contract or an object that lies cannot do, both
 languages, the way back, and the screenshot baselines in light and in dark. NEREUS_UPDATE_BASELINES=1 writes those again
 (docs/agent/decks.md, Screenshot baselines). Skips when there is no browser."""
 import copy
@@ -14,7 +14,7 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-PHONE, DESKTOP = (390, 844), (1440, 900)
+PHONE, SHORT, DESKTOP = (390, 844), (412, 640), (1440, 900)
 
 
 def load(name, path):
@@ -44,11 +44,28 @@ MIRRORS = [
 ]
 
 
-def api(answer=None, screen=SCREEN, served=True):
+def connection(name, org, reason="Ready", message="", created="2026-11-09T10:00:00Z", spec=None, **status):
+  ready = {"type": "Ready", "status": "True" if reason == "Ready" else "False", "reason": reason, "message": message, "lastTransitionTime": created}
+  return {"apiVersion": "scm.getnereus.dev/v1alpha1", "kind": "Connection", "metadata": {"name": name, "creationTimestamp": created, "generation": 1},
+          "spec": {"org": org, **(spec or {})}, "status": {"nereid": "github", "mandate": "github-scm", "conditions": [ready], **status}}
+
+
+READ = {"contents": "read", "metadata": "read"}
+CONNECTIONS = [
+  connection("example", "example", spec={"default": True}, installationId=1234567, repositorySelection="all", permissions=READ),
+  connection("labs", "example-labs", "NotInstalled", "The App is not installed on the organisation example-labs."),
+  connection("some", "example-some", "NotAllRepositories", "The App is installed on a selection of its repositories.", installationId=3456789, repositorySelection="selected", permissions=READ),
+]
+
+
+def api(answer=None, screen=SCREEN, served=True, connections=(200, {"items": CONNECTIONS}), more=()):
   return {"/v1/screens": (200, {"items": [], "reefs": [
     {"name": "edge", "icon": "web", "kinds": {}},
-    {"name": "scm", "icon": "account-tree", "screen": screen, "kinds": {"mirrors": {"kind": "Mirror", "owner": False, "served": served}}},
-  ]}), "/v1/scm/mirrors": (200, {"items": MIRRORS}) if answer is None else answer}
+    {"name": "scm", "icon": "account-tree", "screen": screen, "kinds": {
+      "connections": {"kind": "Connection", "owner": False, "served": served, "mandates": [{"name": "github-scm", "nereid": "github", "default": True}] if served else []},
+      "mirrors": {"kind": "Mirror", "owner": False, "served": served, "mandates": [{"name": "forgejo", "nereid": "forgejo", "default": True}] if served else []},
+    }}, *more,
+  ]}), "/v1/scm/connections": connections, "/v1/scm/mirrors": (200, {"items": MIRRORS}) if answer is None else answer}
 
 
 def answer_now(page, code, body):
@@ -68,9 +85,9 @@ def test_the_menu_opens_the_reef_on_its_own_address_and_a_reef_with_no_screen_is
   expect(page.locator('#tabs [data-tab="scm"] .label')).to_have_text("SCM")
   expect(page.locator('#tabs [data-tab="edge"]')).to_have_count(0)
   page.locator('#tabs [data-tab="scm"]').click()
-  expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(4)
-  expect(page).to_have_url(re.compile("#/scm/mirrors$"))
-  expect(page.locator('#reef-tabs [data-own="mirrors"]')).to_have_text("Mirrors4")
+  expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(3)
+  expect(page).to_have_url(re.compile("#/scm/connections$"))
+  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Connections3", "Mirrors4"])
 
 
 def test_beside_its_list_the_first_mirror_is_open_with_its_facts_and_fields(lists_page):
@@ -83,10 +100,13 @@ def test_beside_its_list_the_first_mirror_is_open_with_its_facts_and_fields(list
   expect(screen.locator(".nk-item-title")).to_contain_text("billing")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Commit", "Branch", "Last pull"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["4f1c2a9", "main", re.compile("Nov 24, 2026")])
-  expect(screen.locator(".nk-pairs dt")).to_have_text(["Name", "Source", "Pulled every", "Copy", "Branch", "Commit", "Last pull", "Mandate", "Created", "State"])
-  expect(screen.locator(".nk-pairs dd").nth(5)).to_have_text(COMMIT)
+  expect(screen.locator(".nk-card-title")).to_have_text(["Fields", "Points at1"])
+  expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["forgejoThe Nereid that looks after it"])
+  expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_attribute("href", "#/nereids/scm/forgejo")
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Source", "Pulled every", "Copy", "Branch", "Commit", "Last pull", "Mandate", "Created", "State"])
+  expect(screen.locator(".nk-about dd").nth(5)).to_have_text(COMMIT)
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
-  link = screen.locator(".nk-pairs a")
+  link = screen.locator(".nk-about a")
   expect(link).to_have_attribute("href", "https://git.example.com/acme/billing.git")
   expect(link).to_have_attribute("rel", "noopener noreferrer")
 
@@ -257,7 +277,7 @@ def test_an_old_link_to_a_reef_that_is_not_installed_says_the_page_does_not_exis
   expect(page.locator("#status")).to_be_hidden()
   # The menu leads out of it, and the address goes with it.
   page.locator('#tabs [data-tab="scm"]').click()
-  expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(4)
+  expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(3)
   expect(page.locator("#screen .nk-empty:visible")).to_have_count(0)
 
 
@@ -300,7 +320,8 @@ def test_a_slow_answer_of_an_older_read_is_dropped(lists_page):
   page.evaluate("""() => {
     const screen = document.querySelector("nereus-reef-screen");
     window.answers = [];
-    screen.api = { get: () => new Promise((done) => window.answers.push(done)) };
+    const none = () => new Response(JSON.stringify({ items: [] }), { headers: { "content-type": "application/json" } });
+    screen.api = { get: async (path) => (path.endsWith("/mirrors") ? new Promise((done) => window.answers.push(done)) : none()) };
     window.reads = [screen.refresh(), screen.refresh()];
   }""")
   answered = """async ([turn, items]) => {
@@ -318,14 +339,14 @@ def test_a_slow_answer_of_an_older_read_is_dropped(lists_page):
 def test_the_reef_s_own_address_opens_its_first_kind(lists_page, address):
   opened, expect = lists_page
   page = at(opened, PHONE, address)
-  expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(4)
-  expect(page).to_have_url(re.compile("#/scm/mirrors$"))
+  expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(3)
+  expect(page).to_have_url(re.compile("#/scm/connections$"))
   # The same from an item of it.
-  page.locator('nereus-reef-screen .nk-pane-row[data-id="legacy"]').click()
-  expect(page).to_have_url(re.compile("#/scm/mirrors/legacy$"))
+  page.locator('nereus-reef-screen .nk-pane-row[data-id="labs"]').click()
+  expect(page).to_have_url(re.compile("#/scm/connections/labs$"))
   page.evaluate("(hash) => { location.hash = hash; }", address)
   expect(page.locator("nereus-reef-screen .nk-split")).to_have_attribute("data-pane", "list")
-  expect(page).to_have_url(re.compile("#/scm/mirrors$"))
+  expect(page).to_have_url(re.compile("#/scm/connections$"))
 
 
 def test_the_screen_follows_the_language(lists_page):
@@ -333,7 +354,7 @@ def test_the_screen_follows_the_language(lists_page):
   page = at(opened, DESKTOP)
   page.evaluate("() => document.querySelector('nereus-reef-screen').lang = 'pt-BR'")
   screen = page.locator("nereus-reef-screen")
-  expect(screen.locator(".nk-pairs dt").nth(1)).to_have_text("Origem")
+  expect(screen.locator(".nk-about dt").nth(1)).to_have_text("Origem")
   expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Pronto", "Falhou", "Sincronizando", "Pronto"])
   expect(screen.get_by_role("button", name="Mostrar o YAML")).to_be_visible()
 
@@ -343,7 +364,7 @@ def test_a_contract_and_an_object_that_lie_run_nothing_and_link_nowhere(lists_pa
   opened, expect = lists_page
   bad = '<img src=x onerror="document.title=1">'
   screen = copy.deepcopy(SCREEN)
-  kind = screen["kinds"][0]
+  screen["kinds"] = [kind] = [each for each in screen["kinds"] if each["kind"] == "mirrors"]
   kind["empty"] = kind["one"] = {"en": bad}
   kind["fields"][1] = {"id": "proto", "path": ".spec.constructor", "label": {"en": "Proto"}}
   kind["fields"][2] = {"id": "markup", "path": ".spec.interval", "label": {"en": bad}}
@@ -356,14 +377,383 @@ def test_a_contract_and_an_object_that_lie_run_nothing_and_link_nowhere(lists_pa
   view = page.locator("nereus-reef-screen")
   expect(view.locator(".nk-pane-row")).to_have_count(2)
   expect(view.locator(".nk-item-head .nk-notice")).to_contain_text(bad)
-  expect(view.locator(".nk-pairs dt", has_text=bad)).to_have_count(1)
-  expect(view.locator(".nk-pairs dt", has_text="Proto")).to_have_count(0)
-  expect(view.locator("img, .nk-pairs a")).to_have_count(0)
+  expect(view.locator(".nk-about dt", has_text=bad)).to_have_count(1)
+  expect(view.locator(".nk-about dt", has_text="Proto")).to_have_count(0)
+  expect(view.locator("img, .nk-about a")).to_have_count(0)
   view.locator('.nk-pane-row[data-id="dressed"]').click()
   expect(view.locator(".nk-item-title")).to_contain_text("dressed")
-  expect(view.locator(".nk-pairs a")).to_have_count(0)
+  expect(view.locator(".nk-about a")).to_have_count(0)
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(1)
   assert "1" != page.title()
+
+
+def test_the_connections_stand_beside_the_mirrors_read_only(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/scm/connections")
+  screen = page.locator("nereus-reef-screen")
+  expect(screen.locator(".nk-pane-row-name")).to_have_text(["example", "labs", "some"])
+  expect(screen.locator(".nk-pane-row-meta")).to_have_text(["example", "example-labs", "example-some"])
+  expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Ready", "Failed", "Failed"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["example", "All", "Yes"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Organisation", "Default", "Repositories", "Permissions", "Installation", "Mandate", "Created"])
+  expect(screen.locator(".nk-about dd").nth(4)).to_have_text("contents=read, metadata=read")
+  screen.locator('.nk-pane-row[data-id="labs"]').click()
+  expect(screen.locator(".nk-item-head .nk-notice")).to_have_text("NotInstalled. The App is not installed on the organisation example-labs.")
+  expect(screen.locator(".nk-about dd")).to_have_text(["labs", "example-labs", "No", "Not known", "Not known", "None", "github-scm", re.compile("Nov 9, 2026")])
+  # One Nereid: neither its name in a row nor the chips.
+  expect(screen.get_by_role("group", name="Nereid")).to_be_hidden()
+  expect(screen.locator(".nk-item-bar .nk-bar-button:visible")).to_have_text(["Show YAML", "Command", "Close"])
+
+
+# A made-up Reef (owner, 2026-12-24): a name of parts, a list, a kind with two Nereids, and references inside
+# it and to the scm Reef's Mirrors.
+SAFE = {
+  "name": "safe", "icon": "lock",
+  "screen": {"title": {"en": "Safe"}, "kinds": [
+    {"kind": "secrets", "title": {"en": "Secrets"}, "one": {"en": "secret"}, "command": "safe", "empty": {"en": "A secret is kept."}, "name": ["vault", "name"], "row": [{"en": "{keys}"}], "facts": ["vault"],
+     "fields": [{"id": "vault", "path": ".spec.vault", "label": {"en": "Vault"}}, {"id": "keys", "path": ".spec.keys", "label": {"en": "Keys"}, "as": "list", "none": {"en": "It holds no key."}}]},
+    {"kind": "bindings", "title": {"en": "Bindings"}, "one": {"en": "binding"}, "command": "safe binding", "empty": {"en": "A binding delivers a secret."}, "row": [{"en": "{secret}"}], "facts": ["secret"],
+     "fields": [
+       {"id": "secret", "path": ".spec.secret", "label": {"en": "Secret"}, "as": "reference", "to": "safe/secrets", "line": {"en": "What it delivers"}, "used": {"en": "Delivers it"}},
+       {"id": "mirror", "path": ".spec.mirror", "label": {"en": "Mirror"}, "as": "reference", "to": "scm/mirrors", "line": {"en": "Where it reads"}, "used": {"en": "Reads it"}},
+     ]},
+  ]},
+  "kinds": {
+    "secrets": {"kind": "Secret", "owner": False, "served": True, "mandates": [{"name": "vaulted", "nereid": "vaulted", "default": True}]},
+    "bindings": {"kind": "Binding", "owner": False, "served": True, "mandates": [{"name": "a", "nereid": "vaulted", "default": True}, {"name": "b", "nereid": "reference-safe", "default": False}]},
+  },
+}
+
+
+def kept(kind, name, spec, nereid="vaulted", **metadata):
+  ready = {"type": "Ready", "status": "True", "reason": "Ready", "message": ""}
+  return {"apiVersion": "safe.getnereus.dev/v1alpha1", "kind": kind, "metadata": {"name": name, "creationTimestamp": "2026-11-20T10:00:00Z", **metadata}, "spec": spec, "status": {"nereid": nereid, "conditions": [ready]}}
+
+
+SECRETS = [kept("Secret", "default.oauth", {"vault": "default", "keys": {"client-id": "GOOGLE_CLIENT_ID", "client-secret": "GOOGLE_CLIENT_SECRET"}}), kept("Secret", "team.smtp", {"vault": "team"})]
+BINDINGS = [
+  kept("Binding", "signer", {"secret": "default/oauth", "mirror": "billing"}, namespace="tools"),
+  kept("Binding", "courier", {"secret": "team/gone", "mirror": "billing"}, "reference-safe", namespace="shop"),
+]
+
+
+def safe(bindings=(200, {"items": BINDINGS}), mirrors=None):
+  return {**api(mirrors, more=(SAFE,)), "/v1/safe/secrets": (200, {"items": SECRETS}), "/v1/safe/bindings": bindings}
+
+
+def test_an_item_says_what_it_points_at_and_what_uses_it_and_each_opens(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/safe/bindings/signer", safe())
+  view = page.locator("nereus-reef-screen:visible")
+  points = view.locator(".nk-card", has_text="Points at").locator(".nk-row")
+  expect(points).to_have_text(["secret/default/oauthWhat it delivers", "mirror/billingWhere it reads", "vaultedThe Nereid that looks after it"])
+  # Inside the Reef.
+  points.nth(0).click()
+  expect(page).to_have_url(re.compile("#/safe/secrets/default.oauth$"))
+  expect(view.locator(".nk-item-title")).to_contain_text("default/oauth")
+  used = view.locator(".nk-card", has_text="Used by").locator(".nk-row")
+  expect(used).to_have_text(["binding/signerDelivers it"])
+  used.click()
+  expect(page).to_have_url(re.compile("#/safe/bindings/signer$"))
+  # And to another Reef's screen, whose item says it back.
+  view.locator(".nk-row", has_text="mirror/billing").click()
+  expect(page).to_have_url(re.compile("#/scm/mirrors/billing$"))
+  expect(view.locator(".nk-card-title").first).to_have_text("Used by2")
+  expect(view.locator(".nk-subjects-lead .nk-row")).to_have_text(["binding/courierReads it", "binding/signerReads it"])
+
+
+def held_bindings(page, start):
+  """The first read of the safe Reef's bindings, held: start is opened by hand, once the hold is on."""
+  held = []
+  page.route("**/v1/safe/bindings", lambda route: held.append(route))
+  with page.expect_request("**/v1/safe/bindings"):
+    page.evaluate("(hash) => { location.hash = hash; }", start)
+  return held
+
+
+FORBIDDEN = {"error": {"code": "Forbidden", "message": "no"}}
+
+
+def test_only_what_the_person_may_see_is_listed_and_a_missing_one_opens_nothing(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/scm/connections", safe())
+  held = held_bindings(page, "#/scm/mirrors/billing")
+  view = page.locator("nereus-reef-screen:visible")
+  # The wait is said, so the line going away is the answer drawn: a refusal says nothing (owner, 2026-12-24).
+  expect(view.locator(".nk-subjects-lead")).to_have_text("Used byReading what uses it…")
+  held[0].fulfill(status=403, json=FORBIDDEN)
+  expect(view.locator(".nk-card-title")).to_have_text(["Fields", "Points at1"])
+  page = at(opened, DESKTOP, "#/safe/bindings/courier", safe(mirrors=(403, FORBIDDEN)))
+  view = page.locator("nereus-reef-screen:visible")
+  expect(view.locator("div.nk-row")).to_have_text(["secret/team/goneWhat it delivers", "mirror/billingWhere it reads"])
+  expect(view.locator("a.nk-row")).to_have_text(["reference-safeThe Nereid that looks after it"])
+
+
+@pytest.mark.parametrize("lang, title, words", [("en", "Used by", "What uses it could not be read."), ("pt-BR", "Usado por", "Não foi possível ler o que usa este item.")])
+@pytest.mark.parametrize("start", ["#/scm/mirrors/billing", "#/safe/secrets/default.oauth"])
+def test_what_uses_an_item_and_was_not_read_is_never_said_as_nothing(lists_page, start, lang, title, words):
+  """A list of another Reef, and one of the item's own."""
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, start, safe(bindings=(503, {})))
+  view = page.locator("nereus-reef-screen:visible")
+  view.evaluate("(node, lang) => { node.lang = lang; }", lang)
+  used = view.locator(".nk-card", has_text=title)
+  expect(used).to_have_text(f"{title}{words}")
+  # Read at last, it is what it is: here, two or one, with its count.
+  page.route("**/v1/safe/bindings", lambda route: route.fulfill(status=200, json={"items": BINDINGS}))
+  view.evaluate("(node) => node.refresh()")
+  expect(used.locator(".nk-card-count")).to_have_text("2" if "mirrors" in start else "1")
+  expect(used.locator(".nk-card-foot")).to_have_count(0)
+
+
+@pytest.mark.parametrize("lang, title, words", [("en", "Used by", "The rest could not be read."), ("pt-BR", "Usado por", "Não foi possível ler o resto.")])
+def test_with_one_of_two_lists_not_read_the_count_is_not_said(lists_page, lang, title, words):
+  opened, expect = lists_page
+  deep = {**copy.deepcopy(SAFE), "name": "deep"}
+  for each in deep["screen"]["kinds"]:
+    each["command"] = each["command"].replace("safe", "deep")
+  answers = {**safe(), **api(more=(SAFE, deep)), "/v1/deep/secrets": (200, {"items": []}), "/v1/deep/bindings": (503, {})}
+  page = at(opened, DESKTOP, "#/scm/mirrors/billing", answers)
+  view = page.locator("nereus-reef-screen:visible")
+  view.evaluate("(node, lang) => { node.lang = lang; }", lang)
+  used = view.locator(".nk-card", has_text=title)
+  expect(used.locator(".nk-row")).to_have_count(2)
+  expect(used.locator(".nk-card-title")).to_have_text(title)
+  expect(used.locator(".nk-card-foot")).to_have_text(words)
+
+
+@pytest.mark.parametrize("lang, words", [("en", "Used byReading what uses it…"), ("pt-BR", "Usado porLendo o que usa este item…")])
+def test_a_wait_for_what_uses_an_item_is_said(lists_page, lang, words):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/scm/connections", safe())
+  held = held_bindings(page, "#/scm/mirrors/billing")
+  view = page.locator("nereus-reef-screen:visible")
+  view.evaluate("(node, lang) => { node.lang = lang; }", lang)
+  lead = view.locator(".nk-subjects-lead")
+  expect(lead).to_have_text(words)
+  held[0].fulfill(status=200, json={"items": BINDINGS})
+  expect(lead.locator(".nk-card-count")).to_have_text("2")
+  expect(lead.locator(".nk-card-foot")).to_have_count(0)
+
+
+def test_what_uses_an_item_arriving_leaves_an_open_dialog_its_way_back(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/scm/connections", safe())
+  held = held_bindings(page, "#/scm/mirrors/billing")
+  view = page.locator("nereus-reef-screen:visible")
+  button = view.locator(".nk-item-bar .nk-bar-button", has_text="Show YAML")
+  button.click()
+  expect(page.get_by_role("dialog")).to_be_visible()
+  held[0].fulfill(status=200, json={"items": BINDINGS})
+  expect(view.locator(".nk-subjects-lead .nk-card-title")).to_have_text("Used by2")
+  expect(page.get_by_role("dialog")).to_be_visible()
+  page.keyboard.press("Escape")
+  expect(page.get_by_role("dialog")).to_be_hidden()
+  expect(button).to_be_focused()
+
+
+@pytest.mark.parametrize("row", ["The Nereid that looks after it", "git.example.com"])
+def test_what_uses_an_item_arriving_leaves_the_focus_on_its_row(lists_page, row):
+  """A row of Points at, and a link of Fields."""
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/scm/connections", safe())
+  held = held_bindings(page, "#/scm/mirrors/billing")
+  view = page.locator("nereus-reef-screen:visible")
+  link = view.locator(".nk-subjects-side a", has_text=row)
+  link.focus()
+  expect(link).to_be_focused()
+  held[0].fulfill(status=200, json={"items": BINDINGS})
+  expect(view.locator(".nk-subjects-lead .nk-card-title")).to_have_text("Used by2")
+  expect(link).to_be_focused()
+
+
+def test_the_focus_stays_on_the_row_of_an_object_when_others_come_before_it(lists_page):
+  opened, expect = lists_page
+  later = [kept("Binding", "zeta", {"mirror": "billing"}, namespace="tools")]
+  page = at(opened, DESKTOP, "#/scm/mirrors/billing", safe(bindings=(200, {"items": later})))
+  view = page.locator("nereus-reef-screen:visible")
+  zeta = view.locator(".nk-subjects-lead a", has_text="binding/zeta")
+  zeta.focus()
+  expect(zeta).to_be_focused()
+  page.route("**/v1/safe/bindings", lambda route: route.fulfill(status=200, json={"items": BINDINGS + later}))
+  view.evaluate("(node) => node.refresh()")
+  expect(view.locator(".nk-subjects-lead a")).to_have_count(3)
+  expect(zeta).to_be_focused()
+
+
+# The cards as they are read and as they are seen: down a column, then down the next.
+SEEN = """() => {
+  const cards = [...document.querySelectorAll("nereus-reef-screen .nk-subjects .nk-card")].filter((each) => each.getClientRects().length).map((each) => ({ title: each.querySelector(".nk-card-title span").textContent, box: each.getBoundingClientRect() }));
+  const seen = [...cards].sort((a, b) => Math.round(a.box.left) - Math.round(b.box.left) || a.box.top - b.box.top);
+  return [cards, seen].map((all) => all.map((each) => each.title).join());
+}"""
+
+
+@pytest.mark.parametrize("sizes", [(DESKTOP, PHONE), (PHONE, DESKTOP), (SHORT, (1024, 768))])
+def test_the_cards_are_read_in_the_order_they_are_seen_at_each_width(lists_page, sizes):
+  opened, expect = lists_page
+  page = at(opened, sizes[0], "#/scm/mirrors/billing", safe())
+  view = page.locator("nereus-reef-screen:visible")
+  expect(view.locator(".nk-subjects-lead .nk-card-title")).to_have_text("Used by2")
+  for size in sizes:
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    roomy = size == DESKTOP
+    page.wait_for_function("(roomy) => document.querySelector('nereus-reef-screen .nk-pane-item').dataset.width === (roomy ? '760' : '')", arg=roomy)
+    expect(view.locator(".nk-card-title")).to_have_text(["Used by2", "Fields", "Points at1"] if roomy else ["Used by2", "Points at1", "Fields"])
+    read, seen = page.evaluate(SEEN)
+    assert read == seen, size
+
+
+def test_a_card_draws_a_hundred_rows_and_says_how_many_more(lists_page):
+  opened, expect = lists_page
+  many = [kept("Binding", f"b{at:03}", {"mirror": "billing"}, namespace="tools") for at in range(103)]
+  secrets = [kept("Secret", "default.big", {"vault": "default", "keys": [f"k{at}" for at in range(101)]})]
+  page = at(opened, DESKTOP, "#/scm/mirrors/billing", {**safe(bindings=(200, {"items": many})), "/v1/safe/secrets": (200, {"items": secrets})})
+  view = page.locator("nereus-reef-screen:visible")
+  used = view.locator(".nk-subjects-lead .nk-card")
+  expect(used.locator(".nk-card-title")).to_have_text("Used by103")
+  expect(used.locator(".nk-row")).to_have_count(100)
+  expect(used.locator(".nk-card-foot")).to_have_text("And 3 more.")
+  page.evaluate("() => { location.hash = '#/safe/secrets/default.big'; }")
+  keys = view.locator(".nk-card", has_text="Keys")
+  expect(keys.locator(".nk-card-title")).to_have_text("Keys101")
+  expect(keys.locator("li")).to_have_count(100)
+  view.evaluate("(node) => { node.lang = 'pt-BR'; }")
+  expect(keys.locator(".nk-card-foot")).to_have_text("E mais 1.")
+
+
+def test_the_cards_of_an_item_are_named_in_portuguese(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/scm/mirrors/billing", safe())
+  view = page.locator("nereus-reef-screen:visible")
+  view.evaluate("(node) => { node.lang = 'pt-BR'; }")
+  expect(view.locator(".nk-card-title")).to_have_text(["Usado por2", "Campos", "Aponta para1"])
+  expect(view.locator(".nk-subjects-side .nk-row")).to_have_text(["forgejoA Nereid responsável"])
+
+
+def test_an_address_that_names_a_namespace_does_not_exist(lists_page):
+  opened, expect = lists_page
+  page = opened(DESKTOP, "light", api=safe(), start="#/safe/bindings/tools/signer")
+  expect(page.locator("#screen .nk-empty:visible")).to_have_text("This page does not exist.")
+  expect(page.locator("nereus-reef-screen:visible")).to_have_count(0)
+
+
+def test_what_uses_an_item_is_read_again_with_it_and_stays_when_that_read_fails(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/scm/mirrors/billing", safe())
+  view = page.locator("nereus-reef-screen:visible")
+  rows = view.locator(".nk-subjects-lead .nk-row")
+  expect(rows).to_have_count(2)
+  again = """async () => {
+    const read = new Promise((done) => new PerformanceObserver((list, all) => list.getEntries().some((each) => each.name.endsWith("/safe/bindings")) && (all.disconnect(), done())).observe({ type: "resource" }));
+    await Promise.all([read, document.querySelector("nereus-reef-screen").refresh()]);
+  }"""
+  page.route("**/v1/safe/bindings", lambda route: route.fulfill(status=503, json={}))
+  page.evaluate(again)
+  expect(rows).to_have_count(2)
+  expect(view.locator(".nk-refresh:visible").first).to_contain_text("Updated")
+  page.route("**/v1/safe/bindings", lambda route: route.fulfill(status=200, json={"items": BINDINGS[:1]}))
+  page.evaluate(again)
+  expect(rows).to_have_count(1)
+
+
+def test_a_kind_with_two_nereids_names_them_and_filters_by_them(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/safe/bindings", safe())
+  view = page.locator("nereus-reef-screen:visible")
+  chips = view.get_by_role("group", name="Nereid").get_by_role("button")
+  expect(chips).to_have_text(["All", "vaulted", "reference-safe"])
+  meta = view.locator(".nk-pane-row-meta")
+  expect(meta).to_have_text(["reference-safe · team/gone", "vaulted · default/oauth"])
+  chips.nth(2).click()
+  expect(meta).to_have_text(["reference-safe · team/gone"])
+  expect(chips.nth(2)).to_have_attribute("aria-pressed", "true")
+  expect(chips.nth(2)).to_be_focused()
+  view.get_by_label("Filter bindings").fill("oauth")
+  expect(view.locator(".nk-pane-none")).to_have_text("No binding of reference-safe matches")
+  # Another tab starts with no filter.
+  page.locator('#reef-tabs [data-own="secrets"]').click()
+  expect(view.get_by_role("group", name="Nereid")).to_be_hidden()
+  expect(view.locator(".nk-pane-row-name")).to_have_text(["default/oauth", "team/smtp"])
+  page.locator('#reef-tabs [data-own="bindings"]').click()
+  expect(meta).to_have_count(2)
+
+
+def test_a_list_is_a_card_of_its_own(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/safe/secrets/default.oauth", safe())
+  view = page.locator("nereus-reef-screen:visible")
+  keys = view.locator(".nk-card", has_text="Keys")
+  expect(keys.locator(".nk-card-title")).to_have_text("Keys2")
+  expect(keys.locator("li")).to_have_text(["client-idGOOGLE_CLIENT_ID", "client-secretGOOGLE_CLIENT_SECRET"])
+  view.locator('.nk-pane-row[data-id="team.smtp"]').click()
+  expect(keys).to_have_text("KeysIt holds no key.")
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+def test_no_screen_shows_a_namespace(lists_page, size):
+  """Owner, 2026-12-24: SAFE's bindings sit in tools and shop."""
+  opened, expect = lists_page
+  page = at(opened, size, "#/safe/bindings", safe())
+  view = page.locator("nereus-reef-screen:visible")
+  held = re.compile("tools|shop|namespace", re.IGNORECASE)
+  expect(view.locator(".nk-pane-row")).to_have_count(2)
+  expect(view).not_to_contain_text(held)
+  view.locator('.nk-pane-row[data-id="courier"]').click()
+  expect(page).to_have_url(re.compile("#/safe/bindings/courier$"))
+  expect(view.locator(".nk-item-title")).to_contain_text("courier")
+  expect(view).not_to_contain_text(held)
+  view.locator('[data-act="cli"]:visible').first.click()
+  dialog = page.get_by_role("dialog")
+  expect(dialog).to_contain_text("nereus safe binding get courier")
+  expect(dialog).not_to_contain_text("--namespace")
+  page.keyboard.press("Escape")
+  page.evaluate("() => { location.hash = '#/scm/mirrors/billing'; }")
+  expect(view.locator(".nk-subjects-lead .nk-row")).to_have_count(2)
+  expect(view.locator(".nk-subjects-lead")).not_to_contain_text(held)
+
+
+def test_show_yaml_keeps_the_object_s_namespace(lists_page):
+  opened, expect = lists_page
+  page = at(opened, DESKTOP, "#/safe/bindings/courier", safe())
+  page.locator("nereus-reef-screen:visible").get_by_role("button", name="Show YAML").click()
+  expect(page.get_by_role("dialog").locator("pre")).to_contain_text("namespace: shop")
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT, DESKTOP])
+@pytest.mark.parametrize("start", ["#/scm/connections/some", "#/scm/mirrors/legacy", "#/safe/secrets/default.oauth", "#/safe/bindings/signer"])
+def test_an_open_item_fits_its_window_and_its_last_card_is_reached(lists_page, size, start):
+  opened, expect = lists_page
+  page = at(opened, size, start, safe())
+  view = page.locator("nereus-reef-screen:visible")
+  page.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('nereus-reef-screen .nk-pane-item')].every((pane) => pane.scrollWidth <= pane.clientWidth)")
+  about = view.locator(".nk-about > div").last
+  about.scroll_into_view_if_needed()
+  expect(about).to_be_in_viewport(ratio=1)
+  # A row takes a finger.
+  page.wait_for_function("() => [...document.querySelectorAll('nereus-reef-screen a.nk-row')].every((row) => !row.checkVisibility() || row.offsetHeight >= 44)")
+
+
+@pytest.mark.parametrize("locale, words", [("en", "This Reef has no screen yet: use it with the CLI."), ("pt-BR", "Este Reef ainda não tem tela: use pela CLI.")])
+@pytest.mark.parametrize("size", [PHONE, SHORT, DESKTOP])
+def test_an_installed_reef_with_no_screen_says_so_with_its_command(lists_page, size, locale, words):
+  opened, expect = lists_page
+  page = opened(size, "light", api=api(), start="#/edge/domains/x")
+  view = page.locator("nereus-reef-bare")
+  expect(view).to_be_visible()
+  view.evaluate("(node, lang) => { node.lang = lang; }", locale)
+  expect(view.locator("h2")).to_have_text(words)
+  expect(page.locator("#app-title")).to_have_text("Edge")
+  expect(page.locator("#reef-tabs [data-own]:visible")).to_have_count(0)
+  view.get_by_role("button").click()
+  expect(page.get_by_role("dialog")).to_contain_text(re.compile(r"nereus edge \\?\s*--help"))
+  page.keyboard.press("Escape")
+  # From there to a Reef that has one, and to one that is not installed.
+  page.evaluate("() => { location.hash = '#/scm/mirrors'; }")
+  expect(page.locator("nereus-reef-screen .nk-pane-row").first).to_be_visible()
+  expect(view).to_be_hidden()
+  page.evaluate("() => { location.hash = '#/registry'; }")
+  expect(page.locator("#screen .nk-empty:visible")).to_have_text("This page does not exist.")
 
 
 # The names of the pictures, written out: test_split_baselines.py reads what each screen has.
@@ -375,8 +765,10 @@ def test_a_contract_and_an_object_that_lie_run_nothing_and_link_nowhere(lists_pa
   ("reef-screen-empty", "#/scm/mirrors", (200, {"items": []})),
   ("reef-screen-refused", "#/scm/mirrors", (403, {"error": {"code": "Forbidden", "message": "no"}})),
   ("reef-screen-unserved", "#/scm/mirrors", "unserved"),
+  ("reef-screen-connection", "#/scm/connections/some", None),
+  ("reef-screen-used", "#/safe/secrets/default.oauth", "safe"),
 ])
 def test_the_screen_matches_its_baseline(lists_page, name, start, answer, size, scheme):
   opened, _ = lists_page
-  page = at(opened, size, start, api(served=False) if answer == "unserved" else api(answer), scheme)
+  page = at(opened, size, start, api(served=False) if answer == "unserved" else safe() if answer == "safe" else api(answer), scheme)
   baseline.matches(page, lists.name_of(name, size, scheme))

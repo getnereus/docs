@@ -1255,8 +1255,9 @@ function around(node) {
   return found;
 }
 
-// A refusal's ways to end that a snack, which goes by itself, does not need: Escape, when nothing over it takes it, and
-// its own place gone (a redraw, the screen left, its dialog closed). Calls end once; answers what stops the watch.
+// A refusal's ways to end that a snack, which goes by itself, does not need: Escape, when nothing over it takes it, its
+// own place gone (a redraw, its dialog closed), another screen shown (the shell's nereus-screen, #3516) and another
+// language, since its words are the caller's and would stay in the one before. Calls end once; answers what stops the watch.
 function watchRefusal(bar, dialog, end) {
   const doc = bar.ownerDocument;
   // On the root element, after the pieces' own keys and before the document's (a Split's whole width, the wall): one
@@ -1286,12 +1287,22 @@ function watchRefusal(bar, dialog, end) {
   for (const root of around(bar).filter((each) => each.nodeType === 11 || each === doc)) {
     gone.observe(root, { childList: true, subtree: true });
   }
+  const spoken = doc.documentElement.lang;
+  const translated = new doc.defaultView.MutationObserver(() => {
+    if (doc.documentElement.lang !== spoken) {
+      end();
+    }
+  });
+  translated.observe(doc.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  doc.documentElement.addEventListener("nereus-screen", end);
   doc.documentElement.addEventListener("keydown", keys);
   if (dialog) {
     dialog.addEventListener("close", closed);
   }
   return () => {
     gone.disconnect();
+    translated.disconnect();
+    doc.documentElement.removeEventListener("nereus-screen", end);
     doc.documentElement.removeEventListener("keydown", keys);
     if (dialog) {
       dialog.removeEventListener("close", closed);
@@ -1432,7 +1443,8 @@ export function snack(anchor, words, { action, timeout = 5000 } = {}) {
 
 // A refusal, or "nothing changed" (NDS M2): what did not happen, why, and what comes next. next is { label, run }, the
 // message's button, or a sentence when the step is another person's. A field missing throws a TypeError that names it.
-// It stays until it is closed (its button, Escape) or its step is taken, and goes with the dialog or the screen it is in.
+// It stays until it is closed (its button, Escape) or its step is taken, and goes with the dialog it is in, with the screen
+// it was said on and with the language.
 // Resolves true once the step was taken, run called once, and rejects with run's own error; else false.
 export function refused(anchor, { what, why, next } = {}) {
   const need = (value, name, most = LINE_MOST) => {

@@ -3,19 +3,21 @@
  "title": "Serves card with deployers",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.2.3",
+ "version": "0.3.0",
  "approved": {
   "by": "owner",
-  "date": "2026-12-20"
+  "date": "2026-12-24"
  },
- "mockup": "docs/specs/0017-user-onboarding/deployers-portal.html",
+ "mockup": "docs/specs/0017-user-onboarding/deployers-rows.html",
  "modules": [
   "controllers/nereus-portal/static/environments.js",
   "controllers/nereus-portal/static/app.js",
   "controllers/nereus-portal/static/app.css",
-  "controllers/nereus-portal/static/kit.css"
+  "controllers/nereus-portal/static/kit.css",
+  "controllers/nereus-portal/static/icons.js",
+  "controllers/nereus-portal/static/state.js"
  ],
- "summary": "The Environment's Serves card (the Projects it serves, grouped by top-level Project) ends each row with a tag read from the API's deployers: the NDS state chip (state-chip): Deploys (ok), Can't deploy (error, titled with the API's reason) or Removed (quiet, the right was removed by hand). When one Project cannot deploy, a warning box tops the card with the count, each Project's reason and text buttons: New team for <project> when that Project's team does not exist and the person may create one there (the team's form, filled; once made, the card binds again by itself), and Bind again for any other, which applies the Environment again unchanged and answers with a snack. Without the authorization or teams Reef the API answers no deployers and the card shows neither tags nor warning.",
+ "summary": "The Environment's Serves card (the Projects it serves, grouped by top-level Project) ends each row with a tag read from the API's deployers: the NDS state chip (state-chip): Deploys (ok), Can't deploy (error, titled with why) or Removed (quiet, the right was removed by hand). The Projects that cannot deploy come first, a list of their own that never folds, under a warning line that only counts them; the groups hold and count the others. Each of those rows says its cause in one sentence and holds the one button its cause allows: Create team when its team does not exist and the person may create one there (the team's form, filled; once made, the card binds again by itself); who to ask and Open teams when they may not; Edit what it serves when the Project does not exist; Show CLI command when the role was changed or the binding is someone else's; Bind again, which applies the Environment again unchanged, only when a retry can help. One bind runs at a time: its button is busy and the others that write wait. A bind that changed nothing says why and offers the same step (messages, M2), and its row says it failed. A read that failed says so, with Try again. Without the authorization or teams Reef the API answers no deployers and the card shows neither tags nor notice.",
  "usage": {
   "when": [
    "An Environment's item shows the Projects it serves and whether each Project's team may deploy there."
@@ -25,24 +27,33 @@
   ],
   "states": [
    "deploys: the Project's team may deploy here, the state chip in the ok tone.",
-   "cant-deploy: the team may not, the state chip in the error tone, titled with the API's reason.",
+   "cant-deploy: the team may not, the state chip in the error tone, titled with why.",
    "removed: the right was removed by hand, quiet.",
-   "stuck: a warning box tops the card with the count, each reason and its text buttons."
+   "stuck: a warning line counts them, and each one's row, before the groups, has its cause and its one button.",
+   "busy: the bind it sent runs, a ring before the button's words.",
+   "waits: another row's bind runs, so this button that writes is disabled.",
+   "failed: the bind changed nothing; the row says so and offers Try again.",
+   "unread: who can deploy was not read; a quiet line says so, with Try again, and no row has a tag."
   ],
   "content": [
-   "The served Projects grouped by top-level Project, each with its path.",
-   "In the warning box, New team for <project> when its team does not exist, Bind again otherwise."
+   "The Projects that cannot deploy, first, each with its path, its cause and its one button.",
+   "The other served Projects grouped by top-level Project, each with its path and its tag."
   ],
   "do": [
    "Read the tags from the API's deployers, never from the person's own rights.",
-   "Send Bind again through the kit's busy button (NDS AF1)."
+   "Choose the step from the row's cause, never from the API's sentence.",
+   "Keep the Project's path out of a button's words and in its aria-label, since two rows may carry the same words.",
+   "Keep one bind at a time, busy on the row pressed (NDS AF3)."
   ],
   "dont": [
-   "Hide a Project that cannot deploy; say its reason."
+   "Hide or fold a Project that cannot deploy.",
+   "Offer Bind again for a cause a retry cannot fix.",
+   "Gather the causes or the buttons in the notice."
   ]
  },
  "follows": [
-  "action-feedback"
+  "action-feedback",
+  "messages"
  ],
  "used-by": [
   "controllers/nereus-portal/static/app.js"

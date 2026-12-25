@@ -705,9 +705,12 @@ export function servesView(ids, projects, { first = SERVES_FIRST, open = false }
 
 // The Serves card of an Environment on its detail (ADR 0041, the mockup's Serves card, #3297): its servesView with the
 // first SERVES_FIRST rows, and why (null, or "organization" for one an Organization owns with no serves, "nobody" for
-// one with no owner, "other" for any other owner, as a Project's with serves: [] written by hand).
-export function servesCard(item, projects, open = false) {
-  const view = servesView(servedRefs(item).map(refId), projects, { first: SERVES_FIRST, open });
+// one with no owner, "other" for any other owner, as a Project's with serves: [] written by hand). apart: the ids of the
+// Projects drawn before the groups (deployersView's stuck, #3516), which the groups, the first rows and the fold leave
+// out; count is still every Project served.
+export function servesCard(item, projects, open = false, apart = []) {
+  const ids = servedRefs(item).map(refId);
+  const view = { ...servesView(ids.filter((id) => !apart.includes(id)), projects, { first: SERVES_FIRST, open }), count: servesView(ids, projects).count };
   const owner = ((item && item.spec) || {}).owner;
   return {
     ...view,
@@ -717,27 +720,63 @@ export function servesCard(item, projects, open = false) {
 
 // What the API says each served Project's team may do on an Environment (#3444, GET /v1/environment/environments/<name>'s
 // "deployers": a row {project, state: bound | removed | notBound, reason}): tags: by Project id, {state, reason}; stuck:
-// the notBound ones, in the Serves card's order, each {id, path ("core/api"), reason}. null (no authorization or teams
+// the notBound ones, in the Serves card's order, each {id, path ("core/api"), reason} and, when the API gives them
+// (#3546), its cause, team (the missing team's NAME) and fix (the commands, one per line); row: its row, as a group's
+// (servesView). null (no authorization or teams
 // Reef) or any other answer: no tag and nothing stuck, so the card shows neither.
 export function deployersView(deployers, projects) {
   const tags = {};
+  const whys = {};
   for (const each of Array.isArray(deployers) ? deployers : []) {
     if (each && each.project && ["bound", "removed", "notBound"].includes(each.state)) {
       tags[each.project] = { state: each.state, reason: String(each.reason || "") };
+      whys[each.project] = {
+        ...(each.cause ? { cause: String(each.cause) } : {}),
+        ...(each.missingTeam ? { team: String(each.missingTeam) } : {}),
+        ...(Array.isArray(each.fix) && each.fix.length ? { fix: each.fix.map(String).join("\n") } : {}),
+      };
     }
   }
   const lost = Object.keys(tags).filter((id) => tags[id].state === "notBound");
-  const stuck = servesView(lost, projects, { open: true }).groups.flatMap((group) => group.rows.map((row) => ({ id: row.id, path: row.path.join("/"), reason: tags[row.id].reason })));
+  const stuck = servesView(lost, projects, { open: true }).groups.flatMap((group) => group.rows.map((row) => ({ id: row.id, path: row.path.join("/"), reason: tags[row.id].reason, row, ...whys[row.id] })));
   return { tags, stuck };
 }
 
+// The one step of each stuck Project (#3516, NDS M3), from its cause, never from the API's sentence. right(id): whether
+// the person may create a team at that Project (true, false, or null while can-i is asked). Answers stuck's entries, each
+// with known (the person's tree holds the Project) and step:
+//   team     the team does not exist and the person may create it
+//   teams    the team does not exist and somebody else has to create it
+//   wait     the same, while can-i is asked: no step yet
+//   edit     the Project does not exist: take it out of what the Environment serves
+//   command  the role was changed, or the binding is someone else's: the commands that put it right (fix)
+//   bind     a retry can help; also a cause it does not know, or one without what its step needs, then with cause ""
+export function stepsOf(stuck, right, projects) {
+  const held = new Set((projects || []).map((each) => each && each.metadata && each.metadata.name));
+  return stuck.map((each) => {
+    const known = held.has(each.id);
+    if (each.cause === "TeamMissing" && each.team) {
+      const may = right(each.id);
+      return { ...each, known, step: may === true ? "team" : may === false ? "teams" : "wait" };
+    }
+    if (each.cause === "ProjectMissing") {
+      return { ...each, known, step: "edit" };
+    }
+    if (["RoleChanged", "BindingTaken"].includes(each.cause) && each.fix) {
+      return { ...each, known, step: "command" };
+    }
+    const cause = ["NotWritten", "WriteFailed"].includes(each.cause) ? each.cause : "";
+    return { ...each, known, cause, step: "bind" };
+  });
+}
+
 // The Serves card's fold on one pane (#3586; owner, 2026-12-24): it opens by itself on a notice of who cannot deploy
-// (deployersView's stuck), and a fold by hand holds until that notice changes: other Projects or other reasons, never
+// (deployersView's stuck), and a fold by hand holds until that notice changes: other Projects or other causes, never
 // their order or a NAME read later. Solved, the card stays as it was. before: what this returned last for the same
 // Environment, { key, open }, open changed by servesFolded.
 export function servesFold(before, stuck) {
   const was = before || { key: "", open: false };
-  const key = stuck.length ? JSON.stringify(stuck.map((each) => [each.id, each.reason]).sort()) : "";
+  const key = stuck.length ? JSON.stringify(stuck.map((each) => [each.id, each.cause || each.reason]).sort()) : "";
   return key && key !== was.key ? { key, open: true } : { ...was, key };
 }
 

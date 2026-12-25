@@ -8748,10 +8748,9 @@ nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span 
 nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>get<span class="w"> </span>check-runs<span class="w"> </span>--output<span class="w"> </span>yaml<span class="w"> </span>&gt;<span class="w"> </span>check-runs.yaml
 nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>check-runs.yaml
 </code></pre></div>
-<p><strong>From a contract before 2.0.0, make the two Tables again</strong> (#4039): the sender joined the primary key, and a Table's key never changes. A Table that holds rows is never deleted, so its rows go first, in its database, on the go of whoever owns the data:</p>
-<div class="language-bash highlight"><pre><span></span><code>psql<span class="w"> </span><span class="s2">"</span><span class="nv">$DATABASE_URI</span><span class="s2">"</span><span class="w"> </span>--command<span class="w"> </span><span class="s1">'DELETE FROM p_nereus_checks.check_steps; DELETE FROM p_nereus_checks.check_runs'</span>
-nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-steps
-nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-runs
+<p><strong>From a contract before 2.0.0, make the two Tables again</strong> (#4039): the sender joined the primary key, and a Table's key never changes. A Table that holds rows is deleted with them only when its name is given again, on the go of whoever owns the data:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-steps<span class="w"> </span>--confirm<span class="w"> </span>check-steps
+nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>delete<span class="w"> </span>check-runs<span class="w"> </span>--confirm<span class="w"> </span>check-runs
 nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>apply<span class="w"> </span>--from-file<span class="w"> </span>reefs/data/samples/nereus-checks.odcs.yaml
 nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>create<span class="w"> </span>check-runs<span class="w"> </span>--product<span class="w"> </span>nereus-checks
 nereus<span class="w"> </span>tables<span class="w"> </span>table<span class="w"> </span>create<span class="w"> </span>check-steps<span class="w"> </span>--product<span class="w"> </span>nereus-checks

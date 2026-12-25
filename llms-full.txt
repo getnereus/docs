@@ -4617,6 +4617,7 @@ scripts/nereid/new --reef edge --tool caddy
   .copier-answers.yml  the answers, for copier update
 Next steps:
   add caddy to NEREIDS in the Makefile, its tests and lint to make test and make lint
+  say why it is named caddy in the Dockerfile's label name-origin, when it is not the tool it runs
   add caddy to controllers/nereids.yaml, then run scripts/nereid/table (the README's table)
   make nereids
   nereus nereid apply caddy --reef edge --image localhost:5111/caddy-controller:0.1.0
@@ -4663,6 +4664,10 @@ A Nereid lists its objects through `held.actionable(items)`, so it never acts on
 A Nereid sets each object's `Ready` condition through `operations.ready(item, status, ready, reason, message, now)`, which keeps the stored `lastTransitionTime` while `Ready`'s status stays the same, so a pass that changes another field never moves it (#2242).
 
 `make nereid-check` fails on a Nereid that compares statuses without `lastTransitionTime` (the mark of a status built with `now`) and does not import `nereid.operations`; `scripts/nereid/ready-allowlist` names the ones not adopted yet, a list that only shrinks.
+
+`make nereid-check` also fails on an image that does not say why its Nereid has its name, in the label `name-origin`: `The tool it runs, Caddy`, or `<Name>, <who> (<author>, <book>)` for a name of the myth, with the labels `name-meaning` (a few words) and `name-link` (the `https` page it was taken from).
+
+A Nereid of the myth always needs the three: the check knows the names (`SEA_NAMES` in `cli/src/nereus/agent_names.py`).
 
 ## Next
 
@@ -4779,9 +4784,9 @@ nereus nereid list
 ```
 
 ``` { .text .output title="output" }
-NEREID             REEFS    IMAGE                                                 STATUS  AGE
-reference-release  release  localhost:5111/reference-release-controller:0.1.0     Ready   10s
-openbao            secrets  localhost:5111/openbao-controller:0.1.0               Ready   1m
+NEREID             REEFS    IMAGE                                              STATUS  AGE  MEANING
+openbao            secrets  localhost:5111/openbao-controller:0.1.0            Ready   1m
+reference-release  release  localhost:5111/reference-release-controller:0.1.0  Ready   10s
 ```
 
 The commands it published are under its Reef: `nereus release --help`.
@@ -7389,6 +7394,7 @@ Every command of the database Reef: a PostgreSQL per Database, owned by a node o
 - [`nereus database get keycloak`](https://docs.getnereus.dev/specs/cli/reefs/database.html#get) Ready, with its connection in a Secret
 - [`nereus database create orders`](https://docs.getnereus.dev/specs/cli/reefs/database.html#refused) An owner missing from the tree is refused
 - [`nereus database delete keycloak`](https://docs.getnereus.dev/specs/cli/reefs/database.html#delete) Delete removes the Secret, then the Cluster and its volume
+- [`nereus database delete checks`](https://docs.getnereus.dev/specs/cli/reefs/database.html#delete-in-use) A database that a table lives in is not deleted, and every one is named
 
 ## Examples
 
@@ -7504,6 +7510,22 @@ nereus database delete keycloak \
 
 ``` { .text .output title="output" }
 database/databases/keycloak deleted (dry run)
+```
+
+### delete-in-use
+
+Delete a database that two tables live in.
+
+```bash
+nereus database delete checks
+```
+
+``` { .text .output title="output" }
+✗ database/databases/checks is used by 2 objects:
+  tables/table/check-runs
+  tables/table/check-steps
+  Delete them first: nereus tables table delete <table>
+  Nothing was changed.
 ```
 
 # delivery
@@ -11100,7 +11122,7 @@ Every command of the tables Reef: the table of a data Product, its columns the c
 - [`nereus tables table create check-runs`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#create) Create copies the columns of the Product's contract
 - [`nereus tables table apply`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#apply) Apply takes a new column of the contract, and only that
 - [`nereus tables table list`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#list) The list says where each table lives
-- [`nereus tables table delete check-runs`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#delete) A table that holds rows is never deleted
+- [`nereus tables table delete check-runs`](https://docs.getnereus.dev/specs/cli/reefs/tables.html#delete) A table that holds rows goes only when its name is given again
 
 ## Examples
 
@@ -11241,7 +11263,25 @@ nereus tables table delete check-runs
 ```
 
 ``` { .text .output title="output" }
-✗ tables/tables/check-runs holds rows, and a table that does is never deleted. Nothing was changed.
+✗ tables/tables/check-runs holds 1204 rows at this moment, and a delete loses them and any that land before it.
+  To delete it with its rows, give its name:
+  nereus tables table delete check-runs --confirm check-runs
+  Nothing was changed.
+```
+
+With its name, it goes with its rows.
+
+```bash
+nereus tables table delete check-runs \
+  --confirm check-runs
+```
+
+``` { .text .output title="output" }
+✓ tables/tables/check-runs deleted, with the 1204 rows it held
+
+Next steps:
+
+  nereus tables table list
 ```
 
 One that holds none goes, once its Nereid removed it.
@@ -12167,7 +12207,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Summary | `.nk-summary` with `.nk-summary-icon`, `.nk-summary-title` and `.nk-summary-line` |
 | Empty state | `.nk-empty` with `.nk-empty-icon`, `.nk-empty-title`, `.nk-empty-text` and a `.nk-button` |
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
-| Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab` |
+| Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab`; a `.nk-button[aria-busy="true"]` turns a ring before its words while its write runs, and a disabled one is dimmed (#3516, NDS AF1) |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
@@ -12250,6 +12290,16 @@ It reads `reefs/<reef>/screen.yaml`: the texts in each language and, for each ki
 The fields are in the `Reef` kind (`cli/src/nereus/crds/reef.yaml`). `nereus reef apply` refuses a path, a state or an id the Reef's kinds do not have.
 
 Only the texts of `row`, `delete` and `fixed` may name a field as `{id}`. Every other text is shown as it is, and an `{id}` in it is refused.
+
+An opened item has one card per subject: what uses it, a card per field of the sort `list`, what it points at, and its fields.
+
+A field of the sort `reference` names another kind (`to`, `line`). It is a row of Points at, and `used` makes it a row of the other's Used by. Both open only what the person's own lists hold.
+
+When a list that could name the object was not read, Used by says so and gives no count.
+
+A kind's `name` lists the parts of the name a person reads: `[vault, name]` shows `default.oauth` as `default/oauth`, and the command says the same. Its last part is always `name`.
+
+A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 
 The portal's own addresses come first: a Reef named like one of them (`settings`, `teams`) gets no screen.
 
@@ -12549,6 +12599,8 @@ A delete that takes other things along passes `typeName: true` to `confirm`: the
 A refusal, or "nothing changed", is `refused`, never a `snack` (NDS M2, `nds/guidelines/messages/`): what did not happen, why, and the next step, as the message's button or, when the step is another person's, a sentence.
 
 A missing field throws a `TypeError`. It stays until closed or taken, and resolves `true` once `run` was called, else `false`. When `run` throws or rejects, `refused` rejects with that error: `run` says its own failure.
+
+Another screen of the shell or another language closes it (#3516). One that arrives after the person left stays, over the screen they are on.
 
 ```js
 const { refused } = await import(this.actionKit);
@@ -13746,6 +13798,8 @@ Another Reef is refused: moving a Nereid between Reefs is a delete and an apply.
 
 [`nereus nereid list`](https://docs.getnereus.dev/specs/cli/core.html#nereid-list) shows each Nereid with its Reefs, image and status; [`nereus nereid get`](https://docs.getnereus.dev/specs/cli/core.html#nereid-get) adds the pinned digest, title, description and the Mandates naming it.
 
+Both explain the names. The list shows what a name of the myth means; `get` says where any name comes from, with the link to the page for a name of the myth.
+
 `reef list|get`, `nereid list|get` and `nereus status` read through the Nereus API with the token of `nereus login`, so they need no kubeconfig; only a member of `nereus-admins` reads them.
 
 Logged out, they print `Not logged in` with the `nereus login` line. Until the instance offers sign-in (core alone), they read the cluster with the kubeconfig and print the same.
@@ -14069,7 +14123,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
 | storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder. [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
 | data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up; the portal's Checks screen shows them live, and the runs already recorded in its History tab. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
-| tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is not deleted. In a PostgreSQL `Database` with the opt-in `panope` Nereid, which also gives each `Granted` `Access` a role that only reads, and ends it with its open sessions; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
+| tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is deleted only with its name given again. In a PostgreSQL `Database` with the opt-in `panope` Nereid, which also gives each `Granted` `Access` a role that only reads, and ends it with its open sessions; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |
 | registry | Registry, Repository, publish and purge, with the `zot` Nereid. [ADR 0021](https://docs.getnereus.dev/adr/0021-registry-reef/) | [built] |
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |

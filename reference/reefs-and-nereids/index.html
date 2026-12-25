@@ -8647,6 +8647,7 @@
 <p>Another Reef is refused: moving a Nereid between Reefs is a delete and an apply.</p>
 <h2 id="list-and-get">List and get<a class="headerlink" href="#list-and-get" title="Permanent link">&para;</a></h2>
 <p><a href="../../specs/cli/core.html#nereid-list"><code>nereus nereid list</code></a> shows each Nereid with its Reefs, image and status; <a href="../../specs/cli/core.html#nereid-get"><code>nereus nereid get</code></a> adds the pinned digest, title, description and the Mandates naming it.</p>
+<p>Both explain the names. The list shows what a name of the myth means; <code>get</code> says where any name comes from, with the link to the page for a name of the myth.</p>
 <p><code>reef list|get</code>, <code>nereid list|get</code> and <code>nereus status</code> read through the Nereus API with the token of <code>nereus login</code>, so they need no kubeconfig; only a member of <code>nereus-admins</code> reads them.</p>
 <p>Logged out, they print <code>Not logged in</code> with the <code>nereus login</code> line. Until the instance offers sign-in (core alone), they read the cluster with the kubeconfig and print the same.</p>
 <h2 id="run-a-command-a-nereid-publishes">Run a command a Nereid publishes<a class="headerlink" href="#run-a-command-a-nereid-publishes" title="Permanent link">&para;</a></h2>

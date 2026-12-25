@@ -6,9 +6,10 @@
   <title>Reef screen · Nereus Design System</title>
   <!-- The NDS's pattern of a Reef's screen (#3725, as the approved mockup docs/specs/portal-pattern/reef-screen.html draws
        it): the portal's own stylesheets and modules, never a copy, put together from two kinds declared as data (KINDS).
-       The states a person who only reads meets (reader, loading, empty, failed, unserved, no-access) are drawn by the portal's
+       The states a person who only reads meets (reader, nereids, loading, empty, failed, unserved, no-access,
+       no-screen) are drawn by the portal's
        own module, reef-screen.js (#3786), from declaredEdge, a contract's declaration, on a stand-in API. What it does not draw
-       yet (create, edit, delete, Used by, Points at, the Nereids) this page still draws by hand, until its slice comes.
+       yet (create, edit, delete) this page still draws by hand, until its slice comes.
        Opened with ?theme=<id> it is the live page: a screen that works on sample data, then each state; with no theme it
        shows it once per theme of the portal's list, at 390 px and on a desktop. Nothing here reaches an API. -->
   <script src="../../../controllers/nereus-portal/static/theme.js"></script>
@@ -22,15 +23,12 @@
     .nds-stage { position: relative; display: flex; flex-direction: column; height: 460px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
     .nds-stage[data-tall] { height: 640px; }
     .nds-stage > .nk-split { flex: 1; height: auto; }
-    .nds-stage > .nk-empty { flex: 1; justify-content: center; padding: 24px; }
-    /* Outside a Split the kit leaves the icon's colour alone: the onboarding's approved pictures have it so. */
-    .nds-stage > .nk-empty .nk-empty-icon svg { fill: currentColor; }
+    .nds-stage > nereus-reef-bare { flex: 1; display: grid; align-content: center; padding: 24px; }
     .nds-stage .tab-count[hidden] { display: none; }
     .nds-stage > .reef-tabs { flex: none; }
     .nds-stage .nk-fab-menu { position: absolute; right: 16px; bottom: 16px; }
     /* The last row and the last card scroll clear of the +. */
     .nds-stage :is(.nk-pane-rows, .nk-item-body) { padding-bottom: 88px; }
-    .nds-note { margin: 12px 0 0; color: var(--md-sys-color-on-surface-variant, #bec9c8); font: 400 13px/18px system-ui, sans-serif; }
     .nds-stage > nereus-reef-screen { flex: 1; min-height: 0; }
     .nds-grow { flex: 1; min-width: 0; }
   </style>
@@ -52,13 +50,13 @@
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
     import { checked, commandButton, commandModal, confirm, field, legend, menu, sheet, snack } from "../../../controllers/nereus-portal/static/actions.js";
-    import { declarationOf, ELEMENT } from "../../../controllers/nereus-portal/static/reef-screen.js";
+    import { BARE, bareOf, declarationOf, ELEMENT } from "../../../controllers/nereus-portal/static/reef-screen.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
     import { itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
     import { factsFold, swipeList, swipeRow } from "../../../controllers/nereus-portal/static/listrow.js";
     import { SORT_DEFAULT, nextSort, sortMenu } from "../../../controllers/nereus-portal/static/listview.js";
     import { drawRefresh, keepFocus } from "../../../controllers/nereus-portal/static/refresh.js";
-    import { splitFrame } from "../../../controllers/nereus-portal/static/split.js";
+    import { measure, splitFrame } from "../../../controllers/nereus-portal/static/split.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
     const doc = document;
@@ -121,11 +119,15 @@
 
     // ---- What the portal's own module draws: the same two kinds, as the edge Reef's contract would declare them.
     const text = (en) => ({ en });
-    const declaredEdge = (served) => declarationOf({
-      name: "edge", icon: "web", kinds: { domains: { kind: "Domain", owner: false, served }, zones: { kind: "Zone", owner: false, served } },
+    const mandate = (nereid, first = true) => ({ name: nereid, nereid, default: first });
+    const declaredEdge = (state) => declarationOf({
+      name: "edge", icon: "web", kinds: {
+        domains: { kind: "Domain", owner: false, served: state !== "unserved", mandates: state === "nereids" ? [mandate("godaddy"), mandate("reference-edge", false)] : [mandate("godaddy")] },
+        zones: { kind: "Zone", owner: false, served: state !== "unserved", mandates: [mandate("cloudflare")] },
+      },
       screen: { title: text("Edge"), area: "network", kinds: [
         { kind: "domains", title: text("Domains"), one: text("domain"), command: "edge domain", empty: text(KINDS.domains.empty), row: [text("Nameservers from zone {zone}")], facts: ["mandate", "created"],
-          fields: [{ id: "zone", path: ".spec.nameserversFrom", label: text("Zone") }] },
+          fields: [{ id: "zone", path: ".spec.nameserversFrom", label: text("Zone"), as: "reference", to: "edge/zones", line: text("Gives its nameservers"), used: text("Takes its nameservers") }] },
         { kind: "zones", title: text("Zones"), one: text("zone"), command: "edge zone", empty: text(KINDS.zones.empty), row: [text("Nameservers {servers}")], facts: ["mandate", "created"],
           fields: [{ id: "servers", path: ".status.nameservers", label: text("Nameservers") }], states: [{ when: "Pending", is: "Pending" }] },
       ] },
@@ -133,13 +135,15 @@
     const objectOf = (id, o) => ({
       apiVersion: "edge.getnereus.dev/v1alpha1", kind: KINDS[id].kind, metadata: { name: o.name, creationTimestamp: "2026-11-21T12:00:00Z" },
       spec: id === "zones" ? { mandate: o.nereid } : { nameserversFrom: o.zone },
-      status: { mandate: o.nereid, ...(id === "zones" ? { nameservers: ["ns1.example.net", "ns2.example.net"] } : {}),
+      status: { mandate: o.nereid, nereid: o.nereid, ...(id === "zones" ? { nameservers: ["ns1.example.net", "ns2.example.net"] } : {}),
         conditions: [{ type: "Ready", status: o.state === "Ready" ? "True" : "False", reason: o.reason, message: o.message || "" }] },
     });
     // The API of a stage: loading never answers, failed fails once and then does.
     function standIn(state) {
       const data = sample();
       if (state === "empty") data.domains = [];
+      // One Nereid looks after the Domains, but on the stage of two.
+      if (state !== "nereids") data.domains.forEach((o) => { o.nereid = "godaddy"; });
       const failed = new Set();
       return { get: async (path) => {
         if (state === "loading") await new Promise(() => {});
@@ -157,7 +161,7 @@
       const tabs = h("div", "reef-tabs");
       tabs.setAttribute("role", "tablist");
       const screen = doc.createElement(ELEMENT);
-      Object.assign(screen, { id: `declared-${state}`, reef: declaredEdge(state !== "unserved"), api: standIn(state), start, lang: "en", admin: () => state === "unserved" });
+      Object.assign(screen, { id: `declared-${state}`, reef: declaredEdge(state), api: standIn(state), start, lang: "en", admin: () => state === "unserved" });
       screen.addEventListener("nereus-heading", ({ detail }) => {
         tabs.replaceChildren(...detail.tabs.map(({ id, label, count }) => {
           const tab = h("button", "", label, count ? h("span", "tab-count", String(count)) : null);
@@ -173,12 +177,11 @@
     }
 
     // ---- What the module does not draw yet, by hand from KINDS. `state` is the one a stage shows; "ready" works.
-    function reefScreen(stage, { state = "ready", tab = "domains", chosen = null, nereids = false } = {}) {
+    function reefScreen(stage, { state = "ready", tab = "domains", chosen = null } = {}) {
       const data = sample();
-      const ui = { tab, chosen, query: "", nereid: "", sort: SORT_DEFAULT, refused: null };
+      const ui = { tab, chosen, query: "", sort: SORT_DEFAULT, refused: null };
       const live = { on: false, updated: Date.now(), reading: false, failed: false };
       const kind = () => KINDS[ui.tab];
-      const several = () => nereids && ui.tab === "domains";
       const named = (id, name) => data[id].find((each) => each.name === name);
       const usersOf = (o, id = ui.tab) => (id === "zones" ? data.domains.filter((each) => each.zone === o.name) : []);
 
@@ -188,11 +191,8 @@
       Object.assign(find, { type: "search", autocomplete: "off", spellcheck: false });
       const sort = h("button", "nk-chip");
       sort.setAttribute("aria-haspopup", "menu");
-      const owners = h("div", "nk-chips");
-      owners.setAttribute("role", "group");
-      owners.setAttribute("aria-label", "Nereid");
       const glass = h("span", "nk-find-icon", icon(doc, "search"));
-      const listHead = h("div", "nk-pane-head", h("label", "nk-find", glass, find), h("div", "nk-chips", sort), owners);
+      const listHead = h("div", "nk-pane-head", h("label", "nk-find", glass, find), h("div", "nk-chips", sort));
       const rows = h("div", "nk-pane-rows");
       const list = h("section", "nk-pane-list", listHead, rows);
       list.setAttribute("aria-label", "The list");
@@ -208,10 +208,11 @@
       const fold = factsFold(doc, head.facts);
       const notice = h("div", "nk-notice");
       head.head.append(notice);
-      const body = h("div", "nk-item-body");
+      const body = h("div", "nk-item-body nk-subjects-body");
       const nothing = h("div", "nk-nothing");
       pane.append(head.head, head.bar, body, nothing);
       const frame = splitFrame(split, { onClose: () => close(), onLayout: () => draw(), words: () => ({ widen: "Hide the list", narrow: "Show the list" }) });
+      measure(pane, [760], () => body.firstChild && draw());
       const tabOf = Object.fromEntries(Object.entries(KINDS).map(([id, each]) => {
         const node = h("button", "", each.title, h("span", "tab-count"));
         node.setAttribute("role", "tab");
@@ -221,7 +222,7 @@
       }));
       tabs.append(...Object.values(tabOf));
 
-      const open = (id, name) => { Object.assign(ui, { tab: id, chosen: name, refused: null, query: "", nereid: "" }); find.value = ""; draw(); };
+      const open = (id, name) => { Object.assign(ui, { tab: id, chosen: name, refused: null, query: "" }); find.value = ""; draw(); };
       const close = () => { const was = ui.chosen; Object.assign(ui, { chosen: null, refused: null }); draw(); const row = rows.querySelector(`[data-id="${CSS.escape(was)}"]`); if (row) row.focus({ preventScroll: true }); };
       const linkRow = (id, name, line) => {
         const row = h("button", "nk-row", h("span", "nk-row-icon", icon(doc, KINDS[id].icon)),
@@ -255,8 +256,7 @@
         refusal.hidden = true;
         const inputs = [["name", "Domain"], ...each.fields].map(([name, label]) => field(doc, { name, label, value: o ? o[name] : "", required: true,
           readonly: Boolean(o) && name === "name", placeholder: "example.com", help: o && name === "name" ? "Cannot change: it is the domain itself." : "" }));
-        const mandate = several() ? field(doc, { name: "nereid", label: "Mandate", value: o ? o.nereid : "godaddy", required: !o, readonly: Boolean(o) }) : null;
-        const body = h("div", "", ...(o ? [] : [legend(doc)]), refusal, ...inputs, mandate);
+        const body = h("div", "", ...(o ? [] : [legend(doc)]), refusal, ...inputs);
         const made = () => ({ nereid: ui.tab === "zones" ? "cloudflare" : "godaddy", ...(o || {}), ...Object.fromEntries([...body.querySelectorAll("input")].map((input) => [input.name, input.value.trim()])) });
         const saved = await sheet(from, {
           title: o ? `Edit ${o.name}` : `New ${each.one}`, body, verb: o ? "Save" : "Create",
@@ -310,8 +310,7 @@
       const refuse = (o) => Object.assign(ui, { chosen: o.name, refused: { all: false, text: refusalOf(o, ui.tab) } });
 
       function rowOf(o) {
-        const meta = several() ? `${o.nereid} · ${kind().line(o)}` : kind().line(o);
-        const row = h("button", "nk-pane-row", h("span", "nk-pane-row-tile", icon(doc, kind().icon)), h("span", "nk-pane-row-name", o.name), stateChip(doc, o.state), h("span", "nk-pane-row-meta", meta));
+        const row = h("button", "nk-pane-row", h("span", "nk-pane-row-tile", icon(doc, kind().icon)), h("span", "nk-pane-row-name", o.name), stateChip(doc, o.state), h("span", "nk-pane-row-meta", kind().line(o)));
         row.dataset.id = o.name;
         if (ui.chosen === o.name) row.setAttribute("aria-current", "true");
         row.addEventListener("click", () => open(ui.tab, o.name));
@@ -327,19 +326,11 @@
         sort.replaceChildren(`Sort: ${ui.sort.key === "name" ? "Name" : "State"} `, icon(doc, ui.sort.dir === "asc" ? "arrow-upward" : "arrow-downward"));
         const bare = !data[ui.tab].length;
         listHead.hidden = bare;
-        owners.hidden = !several();
-        owners.replaceChildren(...["", "godaddy", "reference-edge"].map((name) => {
-          const chip = h("button", "nk-chip", name || "All");
-          chip.dataset.id = `nereid-${name}`;
-          chip.setAttribute("aria-pressed", String(ui.nereid === name));
-          chip.addEventListener("click", () => { ui.nereid = name; keepFocus(split, drawList); });
-          return chip;
-        }));
         if (bare) {
           rows.replaceChildren(blank(kind().icon, `No ${many} yet`, kind().empty));
         } else {
           const words = ui.query.trim().toLowerCase();
-          const found = ordered(data[ui.tab].filter((o) => (!ui.nereid || o.nereid === ui.nereid) && `${o.name} ${o.state}`.toLowerCase().includes(words)));
+          const found = ordered(data[ui.tab].filter((o) => `${o.name} ${o.state}`.toLowerCase().includes(words)));
           rows.replaceChildren(...(found.length ? found.map(rowOf) : [h("p", "nk-pane-none", `No ${kind().one} matches`)]));
           swipeList(rows);
         }
@@ -376,7 +367,7 @@
         notice.dataset.tone = ui.refused || o.state === "Failed" ? "error" : "neutral";
         notice.removeAttribute("role");
         if (ui.refused) notice.setAttribute("role", "alert");
-        const card = (title, ...inside) => h("div", "nk-card", h("h3", "nk-card-title", title), ...inside);
+        const card = (title, count, ...inside) => h("div", "nk-card", h("h3", "nk-card-title", h("span", "", title), count ? h("span", "nk-card-count", String(count)) : null), ...inside);
         const users = usersOf(o);
         const shown = ui.refused && !ui.refused.all ? users.slice(0, 3) : users;
         const more3 = ui.refused && users.length > 3 ? button(ui.refused.all ? "Show less" : `Show ${users.length - 3} more`, () => { ui.refused.all = !ui.refused.all; draw(); }, "text") : null;
@@ -386,10 +377,17 @@
         }
         const points = kind().points(o);
         const pairs = [["Name", o.name], ...kind().fields.map(([name, label]) => [label, o[name]]), ["Mandate", o.nereid], ["State", o.reason]];
-        body.replaceChildren(h("div", "nk-item-main",
-          users.length ? card(`Used by · ${users.length}`, h("div", "nk-list", ...shown.map((each) => linkRow("domains", each.name, "Takes its nameservers"))), more3) : null,
-          points && named(points.kind, points.name) ? card("Points at · 1", h("div", "nk-list", linkRow(points.kind, points.name, points.line))) : null,
-          card("Fields", h("dl", "nk-pairs", ...pairs.flatMap(([label, value]) => [h("dt", "", label), h("dd", "", value)])), kind().fixed ? h("p", "nds-note", kind().fixed) : null)));
+        // Written in the order they are seen: Fields first where the side stands beside the lead.
+        const aside = [
+          points && named(points.kind, points.name) ? card("Points at", 1, h("div", "nk-list", linkRow(points.kind, points.name, points.line))) : null,
+          card("Fields", 0, h("dl", "nk-about", ...pairs.map(([label, value]) => h("div", String(value).length > 28 ? "nk-about-wide" : "", h("dt", "", label), h("dd", "", value)))), kind().fixed ? h("p", "nk-card-foot", kind().fixed) : null),
+        ];
+        // One card per subject, as the module draws it: what uses the object leads, what it is and points at stand aside.
+        const subjects = h("div", "nk-subjects",
+          users.length ? h("div", "nk-subjects-lead", card("Used by", users.length, h("div", "nk-list", ...shown.map((each) => linkRow("domains", each.name, "Takes its nameservers"))), more3)) : null,
+          h("div", "nk-subjects-side", ...(pane.dataset.width ? aside.reverse() : aside)));
+        subjects.toggleAttribute("data-alone", !users.length);
+        body.replaceChildren(subjects);
         fold.set(!frame.two());
       }
 
@@ -419,7 +417,7 @@
     }
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Reef screen"), h("p", "", "Pattern · Alpha · 0.2.0 · approved by the owner on 2026-12-22"));
+    head.append(h("h1", "", "Reef screen"), h("p", "", "Pattern · Alpha · 0.3.0 · approved by the owner on 2026-12-22"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -430,11 +428,9 @@
       const stage = (state) => demo.querySelector(`[data-nds-state="${state}"]`);
       reefScreen(stage("ready"));
       reefScreen(stage("refused"), { state: "refused", tab: "zones", chosen: "example.com" });
-      reefScreen(stage("nereids"), { nereids: true });
       declaredStage(stage("reader"), "reader", { tab: "zones", name: "example.org" });
-      for (const state of ["loading", "empty", "failed", "unserved", "no-access"]) declaredStage(stage(state), state);
-      stage("no-screen").append(blank("forum", "This Reef has no screen yet: use it with the CLI.", null,
-        commandButton(doc, "nereus messaging --help", { words: { runs: "Every command of this Reef." } })));
+      for (const state of ["nereids", "loading", "empty", "failed", "unserved", "no-access"]) declaredStage(stage(state), state);
+      stage("no-screen").append(Object.assign(doc.createElement(BARE), { reef: bareOf({ name: "messaging", icon: "forum" }) }));
     }
   </script>
 </body>

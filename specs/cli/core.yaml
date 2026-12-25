@@ -886,18 +886,19 @@ slides:
         - comment: "Every Nereid"
           run: "nereus nereid list"
           output: |-
-            NEREID             REEFS    IMAGE                                                 STATUS  AGE
-            reference-release  release  localhost:5111/reference-release-controller:0.1.0     Ready   10s
-            openbao            secrets  localhost:5111/openbao-controller:0.1.0               Ready   1m
+            NEREID             REEFS    IMAGE                                              STATUS  AGE  MEANING
+            openbao            secrets  localhost:5111/openbao-controller:0.1.0            Ready   1m
+            panope             tables   localhost:5111/panope-controller:0.1.0             Ready   5m   sees all
+            reference-release  release  localhost:5111/reference-release-controller:0.1.0  Ready   10s
     dependsOn: [nereid-apply]
     notes: |-
-      **`REEFS` lists every Reef the Nereid looks after; `IMAGE` is the repository and version.** `Unavailable` is computed by the CLI from the Deployment (spec 0003), as when the controller is scaled to zero. With none, it prints `No nereids added.`; with sign-in on, it reads through the Nereus API.
+      **`REEFS` lists every Reef the Nereid looks after; `IMAGE` is the repository and version; `MEANING` is what a name of the myth means, empty for a Nereid named after its tool.** `Unavailable` is computed by the CLI from the Deployment (spec 0003), as when the controller is scaled to zero. With none, it prints `No nereids added.`; with sign-in on, it reads through the Nereus API.
     pt:
       topic: "nereid list"
       message: "Cada {nereid:Nereid} com os seus Reefs, imagem e status"
       accent: "imagem e status"
       notes: |-
-        **O `REEFS` lista todo Reef de que a Nereid cuida; o `IMAGE` é o repositório e a versão.** O `Unavailable` é calculado pelo CLI a partir do Deployment (spec 0003), como quando o controller está escalado para zero. Sem nenhuma, imprime `No nereids added.`; com login ligado, lê pela API do Nereus.
+        **O `REEFS` lista todo Reef de que a Nereid cuida; o `IMAGE` é o repositório e a versão; o `MEANING` é o que um nome da mitologia significa, vazio para uma Nereid com o nome da sua ferramenta.** O `Unavailable` é calculado pelo CLI a partir do Deployment (spec 0003), como quando o controller está escalado para zero. Sem nenhuma, imprime `No nereids added.`; com login ligado, lê pela API do Nereus.
 
   - name: nereid-get
     act: nereid
@@ -916,18 +917,19 @@ slides:
             Digest:       sha256:0f4675ab231b4e6d4a439d0c7d8e5b07011f35802b38592851542cf56666be93
             Title:        authentication-keycloak-controller
             Description:  The keycloak Nereid of Nereus, for the authentication Reef
+            Name origin:  The tool it runs, Keycloak
             Status:       Ready
             Mandates:     keycloak (default)
             Age:          2m
     dependsOn: [nereid-list]
     notes: |-
-      **The pinned digest, the image's title and description, and the Mandates naming it.** A Nereid that is not Ready shows its `Reason`, such as `NotConformant`.
+      **The pinned digest, the image's title and description, why it has its name, and the Mandates naming it.** A name of the myth has one more line, `Name link`, the page its origin was taken from. A Nereid that is not Ready shows its `Reason`, such as `NotConformant`.
     pt:
       topic: "nereid get"
       message: "Uma {nereid:Nereid} por inteiro, com os seus Mandates"
       accent: "com os seus Mandates"
       notes: |-
-        **O digest fixado, o título e a descrição da imagem, e os Mandates que a nomeiam.** Uma Nereid que não está Ready mostra o seu `Reason`, como `NotConformant`.
+        **O digest fixado, o título e a descrição da imagem, a origem do nome, e os Mandates que a nomeiam.** Um nome da mitologia tem uma linha a mais, `Name link`, a página de onde a origem foi tirada. Uma Nereid que não está Ready mostra o seu `Reason`, como `NotConformant`.
 
   - name: nereid-delete
     act: nereid

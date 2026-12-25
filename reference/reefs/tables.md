@@ -9,7 +9,7 @@ Every command of the tables Reef: the table of a data Product, its columns the c
 - [`nereus tables table create check-runs`](../../specs/cli/reefs/tables.html#create) Create copies the columns of the Product's contract
 - [`nereus tables table apply`](../../specs/cli/reefs/tables.html#apply) Apply takes a new column of the contract, and only that
 - [`nereus tables table list`](../../specs/cli/reefs/tables.html#list) The list says where each table lives
-- [`nereus tables table delete check-runs`](../../specs/cli/reefs/tables.html#delete) A table that holds rows is never deleted
+- [`nereus tables table delete check-runs`](../../specs/cli/reefs/tables.html#delete) A table that holds rows goes only when its name is given again
 
 ## Examples
 
@@ -150,7 +150,25 @@ nereus tables table delete check-runs
 ```
 
 ``` { .text .output title="output" }
-✗ tables/tables/check-runs holds rows, and a table that does is never deleted. Nothing was changed.
+✗ tables/tables/check-runs holds 1204 rows at this moment, and a delete loses them and any that land before it.
+  To delete it with its rows, give its name:
+  nereus tables table delete check-runs --confirm check-runs
+  Nothing was changed.
+```
+
+With its name, it goes with its rows.
+
+```bash
+nereus tables table delete check-runs \
+  --confirm check-runs
+```
+
+``` { .text .output title="output" }
+✓ tables/tables/check-runs deleted, with the 1204 rows it held
+
+Next steps:
+
+  nereus tables table list
 ```
 
 One that holds none goes, once its Nereid removed it.

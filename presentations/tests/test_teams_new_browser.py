@@ -6,7 +6,7 @@ hidden on a refusal or a failed can-i (fail closed); the kit's sheet with Name (
 context panel's pick, preselected with the active Project; the Organization only for who may create a team there) and
 Access, read-only; Create's two requests as `nereus teams create` and `nereus authorization binding create` send them,
 AlreadyExists under the Name, a refused binding keeping the team and saying so with its command; and the Serves card's
-"New team for <project>" when a Project cannot deploy because its team does not exist (finding 26), which opens the sheet
+"Create team" when a Project cannot deploy because its team does not exist (finding 26), which opens the sheet
 filled and binds again after Create. Edit team (owner, 2026-12-19, on #3417): Name and Owner locked, Access read-only with
 a link to the team's Access tab, Save writing the description, only for who may update the team. Screenshot baselines
 (#2706) at 390 x 844: New team's sheet, light and dark (teams-new-team), and Edit team's (teams-edit-team). Skips when
@@ -287,7 +287,7 @@ def test_a_refused_binding_keeps_the_team_and_says_so_with_the_command_that_give
   form.locator('[data-act="ok"]').click()
   expect(form).to_have_count(0)
   snack = page.locator(".nk-snack")
-  expect(snack.locator(".nk-snack-text")).to_have_text("Team audit created, without its developer binding: you may not create bindings on project/payments")
+  expect(snack.locator("p")).to_have_text(["Team audit created, without its developer binding", "you may not create bindings on project/payments"])
   # The team stays, chosen in the list; the command that gives the binding, from the snack.
   expect(page.locator("#teams-name")).to_have_text("audit")
   snack.locator(".nk-snack-action").click()
@@ -462,7 +462,7 @@ def test_a_refused_save_stays_in_the_edit_sheet_in_the_api_s_words(still_page):
   expect(form).to_be_visible()
 
 
-# ---- The Serves card (finding 26): New team for <project> in place of Bind again.
+# ---- The Serves card (finding 26): Create team in place of Bind again.
 
 ENV = serves.ENV
 CAN_I = "POST /v1/authorization/can-i"
@@ -480,11 +480,11 @@ def team_stand(open_page, rows, can=ALLOWED, width=1440, height=900, scheme="lig
 @pytest.mark.parametrize("size", [(390, 844), (1440, 900)])
 def test_the_serves_card_offers_new_team_for_a_project_whose_team_does_not_exist_and_binds_again_after_create(portal_page, size):
   open_page, expect = portal_page
-  page = team_stand(open_page, serves.deployers("bound", "bound", "bound", "bound", "notBound", "bound"), width=size[0], height=size[1])
-  new = page.locator("#env-serves-stuck .env-serves-team")
-  expect(new).to_have_text(["New team for website"])
+  page = team_stand(open_page, serves.deployers("bound", "bound", "bound", "bound", "TeamMissing", "bound"), width=size[0], height=size[1])
+  new = page.locator('#env-serves-stuck-rows [data-step="team"]')
+  expect(new).to_have_text(["Create team"])
   # Binding again cannot help until the team exists: it is not offered.
-  expect(page.locator("#env-serves-bind")).to_have_count(0)
+  expect(page.locator('#env-serves-stuck-rows [data-step="bind"]')).to_have_count(0)
   # Asked at the Project the team would sit on.
   asked = [body for key, body in page.stand.bodies if key == CAN_I and body.get("kinds") == "teams"]
   assert {"verb": "create", "reef": "teams", "kinds": "teams", "owner": {"kind": "project", "id": "prj-website"}} in asked, asked
@@ -514,21 +514,22 @@ def test_the_serves_card_offers_new_team_for_a_project_whose_team_does_not_exist
 
 
 @pytest.mark.parametrize("can", [(200, {"allowed": False}), (500, {"error": {"code": "Internal", "message": "can-i failed"}}), (200, {"nothing": "here"})])
-def test_the_serves_card_keeps_bind_again_for_who_may_not_create_the_team(portal_page, can):
+def test_the_serves_card_gives_the_teams_link_in_place_of_bind_again_for_who_may_not_create_the_team(portal_page, can):
   open_page, expect = portal_page
-  page = team_stand(open_page, serves.deployers("bound", "bound", "bound", "bound", "notBound", "bound"), can=can)
+  page = team_stand(open_page, serves.deployers("bound", "bound", "bound", "bound", "TeamMissing", "bound"), can=can)
   expect(page.locator("#env-serves-stuck")).to_have_attribute("data-can-team", "no")
-  expect(page.locator("#env-serves-bind")).to_have_text("Bind again")
-  expect(page.locator("#env-serves-stuck .env-serves-team")).to_have_count(0)
+  # Bind again cannot help (NDS M3, the owner, 2026-12-24): test_portal_environment_serves_browser.py holds the words.
+  expect(page.locator('#env-serves-stuck-rows [data-step="bind"]')).to_have_count(0)
+  expect(page.locator("#env-serves-stuck-rows button")).to_have_text(["Open teams"])
+  expect(page.locator('#env-serves-stuck-rows [data-step="team"]')).to_have_count(0)
 
 
 def test_the_serves_card_keeps_bind_again_beside_new_team_when_another_project_is_stuck_for_another_reason(portal_page):
   open_page, expect = portal_page
-  rows = serves.deployers("bound", "bound", "bound", "bound", "notBound", "notBound")
-  rows[5] = {**rows[5], "reason": "binding env-deployer-x exists and was not written for this Environment"}
+  rows = serves.deployers("bound", "bound", "bound", "bound", "TeamMissing", "NotWritten")
   page = team_stand(open_page, rows)
-  expect(page.locator("#env-serves-stuck .env-serves-team")).to_have_text(["New team for website"])
-  expect(page.locator("#env-serves-bind")).to_have_text("Bind again")
+  expect(page.locator('#env-serves-stuck-rows [data-step="team"]')).to_have_text(["Create team"])
+  expect(page.locator('#env-serves-stuck-rows [data-step="bind"]')).to_have_text("Bind again")
 
 
 def test_the_new_team_words_have_both_languages():
@@ -687,8 +688,8 @@ def test_the_sheet_speaks_portuguese(still_page):
 
 def test_a_refused_binding_from_the_serves_card_says_so_and_still_binds_again(portal_page):
   open_page, expect = portal_page
-  page = team_stand(open_page, serves.deployers("bound", "bound", "bound", "bound", "notBound", "bound"))
-  page.locator("#env-serves-stuck .env-serves-team").click()
+  page = team_stand(open_page, serves.deployers("bound", "bound", "bound", "bound", "TeamMissing", "bound"))
+  page.locator('#env-serves-stuck-rows [data-step="team"]').click()
   form = sheet(page)
   page.stand.api["PUT /v1/teams/teams/website"] = (200, {"result": "created", "id": "team-website01", "object": {"metadata": {"name": "team-website01"}}})
   page.stand.api["PUT /v1/authorization/bindings/website-developer"] = (403, {"error": {"code": "Forbidden", "message": "you may not create bindings on project/website"}})
@@ -697,8 +698,10 @@ def test_a_refused_binding_from_the_serves_card_says_so_and_still_binds_again(po
   form.locator('[data-act="ok"]').click()
   expect(form).to_have_count(0)
   snack = page.locator(".nk-snack")
-  expect(snack.locator(".nk-snack-text")).to_have_text(
-    "Team website created, without its developer binding: you may not create bindings on project/website; Bound: website's team may deploy into shop-dev")
+  expect(snack.locator("p")).to_have_text([
+    "Team website created, without its developer binding", "you may not create bindings on project/website"])
+  # What the bind did is on the card, never in the why of what is missing.
+  expect(page.locator("#env-serves-stuck")).to_be_hidden()
   snack.locator(".nk-snack-action").click()
   # This person's context lists no Organization with the Project: its id, not a path the CLI would not find (#3693).
   expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ " + BINDING_CREATE.format(name="website", path="prj-website"))
@@ -739,21 +742,60 @@ def test_the_serves_card_makes_a_missing_team_of_a_long_name_and_says_its_bindin
   the snack says so with its command."""
   open_page, expect = portal_page
   long = "w" * 58
-  rows = serves.deployers("bound", "bound", "bound", "bound", "notBound", "bound")
-  rows[4] = {**rows[4], "name": long, "reason": f"the team {long} does not exist"}
+  rows = serves.deployers("bound", "bound", "bound", "bound", "TeamMissing", "bound")
+  rows[4] = {**rows[4], "missingTeam": long, "reason": f"the team {long} does not exist"}
   page = team_stand(open_page, rows)
-  page.locator("#env-serves-stuck .env-serves-team").click()
+  page.locator('#env-serves-stuck-rows [data-step="team"]').click()
   form = sheet(page)
   expect(form.locator('input[name="name"]')).to_have_value(long)
   page.stand.api[f"PUT /v1/teams/teams/{long}"] = (200, {"result": "created", "id": "team-long000001", "object": {"metadata": {"name": "team-long000001"}}})
   page.stand.api[f"PUT {ENV}/shop-dev"] = (200, {"result": "configured"})
+  page.stand.api[f"{ENV}/shop-dev"] = serves.with_deployers(serves.serving(), serves.deployers(*["bound"] * 6))[f"{ENV}/shop-dev"]
   form.locator('[data-act="ok"]').click()
   expect(form).to_have_count(0)
-  # Then "; " and what Bind again did.
-  expect(page.locator(".nk-snack .nk-snack-text")).to_contain_text(
-    f"Team {long} created, without its developer binding: its binding {long}-developer passes 63 characters: pick a shorter binding name in its command; ")
+  expect(page.locator(".nk-snack[data-refused] p")).to_have_text([
+    f"Team {long} created, without its developer binding", f"its binding {long}-developer passes 63 characters: pick a shorter binding name in its command"])
   # The command it offers names no binding the API would refuse: a placeholder to fill.
   page.locator(".nk-snack .nk-snack-action").click()
   expect(page.locator(".nk-cli .nk-term pre")).to_have_text(f"$ nereus authorization binding create <binding> \\\n    --role developer \\\n    --team {long} \\\n    --owner project/prj-website")
   keys = [key for key, _ in page.stand.bodies if key.startswith("PUT ")]
   assert f"PUT /v1/teams/teams/{long}" in keys and not [key for key in keys if "/bindings/" in key], keys
+
+
+def test_a_new_team_whose_bind_was_refused_says_both(portal_page):
+  """#3516: the team was made and nothing was bound: one message says both, why, and offers the bind again."""
+  open_page, expect = portal_page
+  page = team_stand(open_page, serves.deployers("bound", "bound", "bound", "bound", "TeamMissing", "bound"))
+  page.locator('#env-serves-stuck-rows [data-step="team"]').click()
+  form = sheet(page)
+  page.stand.api["PUT /v1/teams/teams/website"] = (200, {"result": "created", "id": "team-website01", "object": {"metadata": {"name": "team-website01"}}})
+  page.stand.api["PUT /v1/authorization/bindings/website-developer"] = (200, {"result": "created", "object": {}})
+  page.stand.api[f"PUT {ENV}/shop-dev"] = (502, {})
+  form.locator('[data-act="ok"]').click()
+  said = page.locator(".nk-snack[data-refused]")
+  expect(said.locator("p")).to_have_text(["Team website created, but nothing was bound in shop-dev", "The API failed."])
+  page.stand.api[f"PUT {ENV}/shop-dev"] = (200, {"result": "configured"})
+  page.stand.api[f"{ENV}/shop-dev"] = serves.with_deployers(serves.serving(), serves.deployers(*["bound"] * 6))[f"{ENV}/shop-dev"]
+  said.locator(".nk-snack-action").click()
+  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team website created; Bound: website's team may deploy into shop-dev")
+
+
+@pytest.mark.parametrize("language,what,step", [
+  ("en-US", "Team website created, without its developer binding; nothing was bound in shop-dev", "Try again"),
+  ("pt-BR", "Time website criado, sem o binding de developer; nada foi vinculado em shop-dev", "Tentar de novo"),
+])
+def test_a_new_team_with_neither_its_binding_nor_the_bind_says_why_the_bind_failed_with_its_step(portal_page, language, what, step):
+  """#3516: the developer binding is named in what is missing; the why and the step are the bind's own."""
+  open_page, expect = portal_page
+  api = serves.with_deployers(serves.serving(), serves.deployers("bound", "bound", "bound", "bound", "TeamMissing", "bound"))
+  api[CAN_I] = ALLOWED
+  page = serves.navigation.environments(serves.navigation.home(open_page([], width=1440, height=900, scheme="light", api=api, locale=language)))
+  page.evaluate("() => { window.location.hash = '#/environments/shop-dev'; }")
+  page.locator('#env-serves-stuck-rows [data-step="team"]').click()
+  page.stand.api["PUT /v1/teams/teams/website"] = (200, {"result": "created", "id": "team-website01", "object": {"metadata": {"name": "team-website01"}}})
+  page.stand.api["PUT /v1/authorization/bindings/website-developer"] = (403, {"error": {"code": "Forbidden", "message": "you may not create bindings on project/website"}})
+  page.stand.api[f"PUT {ENV}/shop-dev"] = (502, {"error": {"message": "the cluster is away"}})
+  page.locator('.nk-sheet [data-act="ok"]').click()
+  said = page.locator(".nk-snack[data-refused]")
+  expect(said.locator("p")).to_have_text([what, "the cluster is away"])
+  expect(said.locator(".nk-snack-action")).to_have_text(step)

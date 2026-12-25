@@ -13,7 +13,8 @@
    - .nk-summary: a tone icon, a title and a line.
    - .nk-empty: an icon, a title, a sentence on what will happen, and an action.
    - .nk-fold: "Show N expired" and the like, a text button that opens folded rows.
-   - .nk-button (outlined), .nk-button[data-variant="text"], .nk-fab: the actions.
+   - .nk-button (outlined), .nk-button[data-variant="text"], .nk-fab: the actions. A .nk-button[aria-busy="true"] turns
+     while its write runs, and a disabled one is dimmed (#3516, NDS AF1).
    - .nk-setting: a settings row, a label and a line, with a control at the end, or under the label when the row is too
      narrow for both (#3040).
    - .nk-summary[data-form="card"]: the summary as a card of the Nereids' monochrome roles (#2874), a grid of the state icon
@@ -61,6 +62,9 @@
      .nk-tiles of .nk-tile (.nk-tile-label, .nk-tile-value, an optional .nk-tile-note and .nk-meter of .nk-meter-fill),
      .nk-table (in a .nk-table-scroll, with .nk-table-link and .nk-table-note; in a card the box reaches the card's edges and
      scrolls sideways with a shade at a hidden edge, #3036) and .nk-pairs (dt at the left, dd at the right).
+   - .nk-subjects in the place of .nk-item-main (#3786): one card per subject, .nk-subjects-lead beside .nk-subjects-side in a
+     pane measured from 760 px; its .nk-card-title takes a .nk-card-count, its .nk-row is plain, .nk-about holds each label over
+     its value (.nk-about-wide on the whole line), .nk-elements a list (.nk-element-name, .nk-element-value), .nk-card-foot a line.
    - .nk-card as the NDS card (#3631, nds/components/card, card.js's cardBoard): in a .nk-card-column, a section with data-card
      and data-card-name, its .nk-card-title of .nk-card-name (an optional .nk-card-more), .nk-card-figure hidden and the state
      chip, then its .nk-card-body. The module adds .nk-card-head, .nk-card-toggle, .nk-card-handle, .nk-card-move, the live
@@ -375,7 +379,7 @@ button.nk-row {
 }
 
 /* An icon at a row's end, in a chip or over a list with no row takes the text's colour (#3786); a screen's own size wins. */
-:where(.nk-chip, .nk-row-end, .nk-split .nk-empty-icon) svg {
+:where(.nk-chip, .nk-row-end, .nk-split .nk-empty-icon, nereus-reef-bare .nk-empty-icon) svg {
   fill: currentColor;
 }
 
@@ -588,6 +592,29 @@ button.nk-row {
   border-color: transparent;
   background: var(--nk-filled);
   color: var(--nk-on-filled);
+}
+
+/* Busy (#3516, NDS AF1): the write it sent runs, a spinner before its words; and one that waits for another's write. An
+   item's command bar keeps its own (.nk-bar-button): its buttons hold still. */
+.nk-button[aria-busy="true"] {
+  opacity: .6;
+  cursor: progress;
+}
+
+.nk-button[aria-busy="true"]:not(.nk-bar-button)::before {
+  content: "";
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: nk-spin 1s linear infinite;
+}
+
+.nk-button:disabled:not([aria-busy="true"]) {
+  opacity: .38;
+  cursor: default;
 }
 
 .nk-fab {
@@ -3237,6 +3264,178 @@ nereus-reef-screen > .nk-notice[hidden] {
   margin: 0;
 }
 
+/* One card per subject (#3786; owner, 2026-12-24): .nk-subjects takes the place of .nk-item-main in an item's body, which
+   is a .nk-subjects-body too. Its .nk-subjects-lead is what the object holds and its .nk-subjects-side what it is and what it
+   points at, side by side in a pane measured from 760 px (split.js, measure). The screen writes the cards in the order they are
+   seen, Fields first of the side from that width, so they are read in it too. data-alone: there is no lead. */
+.nk-item-body.nk-subjects-body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 16px 32px;
+}
+
+.nk-subjects,
+.nk-subjects-lead,
+.nk-subjects-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nk-subjects .nk-card-title {
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font: 500 16px/24px system-ui, sans-serif;
+}
+
+.nk-card-count {
+  color: var(--nk-mono-muted);
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-card-foot {
+  margin: 12px 0 0;
+  color: var(--nk-mono-muted);
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-card-title + .nk-card-foot {
+  margin: 0;
+}
+
+/* Its rows start at the title's edge, with a plain icon. */
+.nk-subjects .nk-row {
+  min-height: 56px;
+  padding: 8px 0;
+  color: var(--nk-mono-text);
+  text-decoration: none;
+}
+
+.nk-subjects .nk-row + .nk-row {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-subjects .nk-list:last-child {
+  margin-bottom: -8px;
+}
+
+.nk-subjects .nk-row-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  background: none;
+  color: var(--nk-mono-muted);
+}
+
+.nk-subjects .nk-row-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.nk-subjects .nk-row-title {
+  font: 400 16px/24px system-ui, sans-serif;
+}
+
+.nk-subjects .nk-row :is(.nk-row-title, .nk-row-line) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nk-subjects .nk-row :is(.nk-row-line, .nk-row-end) {
+  color: var(--nk-mono-muted);
+}
+
+.nk-subjects a.nk-row:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+/* What it is: each label over its value, a long one on the whole line. */
+.nk-about {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.nk-about > div {
+  min-width: 0;
+}
+
+.nk-about > .nk-about-wide {
+  grid-column: 1 / -1;
+}
+
+.nk-about dt {
+  color: var(--nk-mono-muted);
+  font: 500 12px/16px system-ui, sans-serif;
+}
+
+.nk-about dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-about a {
+  color: var(--nk-primary);
+}
+
+/* A list of what it holds: a name and, quieter at the end, its value. */
+.nk-elements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-elements > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 40px;
+  padding: 4px 0;
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-elements > li + li {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-elements > li > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-element-name {
+  font-weight: 500;
+}
+
+.nk-element-value {
+  max-width: 60vw;
+  color: var(--nk-mono-muted);
+}
+
+.nk-pane-item[data-width~="760"] .nk-subjects:not([data-alone]) {
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  column-gap: 24px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-subjects[data-alone] {
+  max-width: 720px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-subjects[data-alone] .nk-about {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nk-pane-item[data-width~="760"] .nk-elements > li {
+  grid-template-columns: minmax(200px, 2fr) minmax(0, 3fr);
+}
+
 /* Pairs: a label at the left, its value at the right (the side column's details). */
 .nk-pairs {
   display: grid;
@@ -4274,8 +4473,12 @@ nereus-reef-screen > .nk-notice[hidden] {
   }
 }
 
-/* The refresh control (#3510) dims in place of turning. */
+/* The refresh control (#3510) dims in place of turning; a busy button (#3516) holds its ring still. */
 @media (prefers-reduced-motion: reduce) {
+  .nk-button[aria-busy="true"]:not(.nk-bar-button)::before {
+    animation: none;
+  }
+
   .nk-refresh .nk-icon-action[aria-busy="true"] svg {
     animation: none;
   }

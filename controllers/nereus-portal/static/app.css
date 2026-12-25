@@ -2484,43 +2484,74 @@ body:has(#app-bar:not([hidden])) .card:has(> #environments:not([hidden])) {
   margin: 0 0 0 -12px;
 }
 
-#env-serves .env-serves-rows:not([hidden]) ~ .env-serves-rule {
+#env-serves :is(.env-serves-rows, .env-serves-stuck-rows):not([hidden]) ~ .env-serves-rule {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--nk-mono-line);
 }
 
-/* Whether each served Project's team may deploy here (#3444): the NDS state chip (#3515) at the end of the row, and a
-   warning box above the rows with the reason of each one that cannot, and Bind again. */
+/* Whether each served Project's team may deploy here (#3444): the NDS state chip (#3515) at the end of the row. */
 #env-serves .env-deploy {
   margin-left: auto;
 }
 
-#env-serves .env-serves-stuck {
-  margin: 8px 0;
-  padding: 12px 14px;
+/* The notice (#3516): only how many cannot deploy yet, or that it was not read; the kit's, kept to the card. */
+#env-serves .nk-notice {
+  flex-wrap: wrap;
+  margin: 8px 0 4px;
+  padding: 8px 12px;
   border-radius: var(--nk-small, 8px);
-  background: rgba(255, 185, 92, .14);
-  background: color-mix(in srgb, var(--nk-warn) 14%, transparent);
-  color: var(--nk-on-surface);
-  font-size: 14px;
+  font: 500 14px/20px system-ui, sans-serif;
 }
 
-#env-serves .env-serves-stuck p {
+#env-serves .nk-notice > span {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+#env-serves .nk-notice .nk-fold {
+  flex: none;
+  margin: -4px -8px -4px 0;
+}
+
+/* The Projects that cannot deploy, first (#3516, NDS M3): the kit's row, then its cause and its one step under the name. */
+#env-serves .env-serves-stuck-rows .nk-row {
+  min-height: 44px;
+  padding-bottom: 2px;
+}
+
+#env-serves .env-serves-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 0 0 12px 44px;
+}
+
+#env-serves .env-serves-why {
+  flex: 1 1 260px;
+  min-width: 0;
   margin: 0;
-}
-
-#env-serves .env-serves-stuck-title {
-  font-weight: 700;
-}
-
-#env-serves .env-serves-stuck-line {
+  color: var(--nk-on-surface);
+  font: 14px/20px system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 
-#env-serves .env-serves-bind {
+#env-serves .env-serves-why small {
+  display: block;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+}
+
+#env-serves .env-serves-step .nk-button {
+  flex: none;
   min-height: 36px;
-  margin: 8px 0 0 -12px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+#env-split[data-panes="one"] #env-serves :is(.env-serves-step .nk-button, .nk-notice .nk-fold, .env-serves-edit) {
+  min-height: 44px;
 }
 
 #env-serves [hidden] {

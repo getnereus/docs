@@ -8490,7 +8490,7 @@
 <tr>
 <td><a href="../../adr/0045-packages-reef/">0045. The packages Reef</a></td>
 <td>Proposed</td>
-<td>A <code>packages</code> Reef with <code>Package</code>, <code>Server</code> and <code>Release</code>. A Server's URL never changes; its backend and whether it is public or private may. A version is never replaced, and a bad one is yanked.</td>
+<td>A <code>packages</code> Reef with <code>Package</code>, <code>Server</code> and <code>Release</code>. A Server's URL never changes; its backend and whether it is public or private may. The instance serves the public files itself, from a write-once Bucket. A version is never replaced, and a bad one is yanked.</td>
 </tr>
 </tbody>
 </table>

@@ -32,7 +32,7 @@
 // The pure part runs in node (test_teams.mjs); teamsScreen draws the section. Every text through textContent.
 
 import { INVITE_CHIPS, expiryChips, inviteExpiry, inviteExpiryOf } from "./expiry.js";
-import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, linkOf, messageOf, shareOrCopy } from "./onboard.js";
+import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, linkOf, messageOf, nextOf, shareOrCopy, whyOf } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
@@ -114,16 +114,34 @@ const TEXTS = {
     removeWhat: (user, team) => `${user} leaves the team ${team} and loses what it gives.`,
     leaveWhat: (team) => `You leave the team ${team} and lose what it gives.`,
     revokeWhat: "Its link stops at once. Nobody is taken out of a team.",
-    removed: "Member removed",
-    left: "You left the team",
-    madeLead: "Lead made",
-    unleaded: "Lead removed",
+    removed: (user, team) => `${user} removed from ${team}`,
+    left: (team) => `You left ${team}`,
+    madeLead: (user, team) => `${user} is now Lead of ${team}`,
+    unleaded: (user, team) => `Lead removed from ${team}`,
+    // What did not happen, and who to ask or what to do next (#3516, NDS M2); why is onboard.js's whyOf.
+    notRemoved: (user, team) => `${user} was not removed from ${team}`,
+    notLeft: (team) => `You did not leave ${team}`,
+    notMadeLead: (user, team) => `${user} was not made Lead of ${team}`,
+    notUnleaded: (user, team) => `Lead was not removed from ${team}`,
+    notRevoked: (name) => `The invitation of ${name} was not revoked`,
+    notResent: (name) => `No new link was made for ${name}`,
+    // The same with no answer from the API, which may have done it.
+    maybeRemoved: (user, team) => `${user} may not have been removed from ${team}`,
+    maybeLeft: (team) => `You may not have left ${team}`,
+    maybeMadeLead: (user, team) => `${user} may not have been made Lead of ${team}`,
+    maybeUnleaded: (user, team) => `Lead may not have been removed from ${team}`,
+    maybeRevoked: (name) => `The invitation of ${name} may not have been revoked`,
+    maybeResent: (name) => `A new link may not have been made for ${name}`,
+    askLead: (team) => `Ask a tech-lead of ${team}, or an administrator.`,
+    tryAgain: "Try again",
+    signinAgain: "Sign in again",
+    refreshList: "Refresh the list",
     added: (user, team) => `${user} added to ${team}`,
     alreadyIn: (team) => `Already in ${team}`,
     teamGone: (team) => `No team ${team} here: it was deleted, or the context does not reach it`,
     revoked: "Invitation revoked",
     resent: "New link made: the old one no longer works",
-    invited: "Invitation made",
+    invited: (team) => `Invitation to ${team} made`,
     expired: "Expired",
     expires: (date) => `expires ${date}`,
     teamWord: "Team",
@@ -137,7 +155,8 @@ const TEXTS = {
     shareInvite: "Share link",
     shareNewInvite: "Share a new link",
     copyNewWhat: "The previous link stops working at once; the new one is copied.",
-    copyFailed: "Could not copy: tap Copy on the new link's card",
+    copyFailed: "The link was not copied",
+    copyFailedWhy: "The browser refused it.",
     copyNewNote: "The link is shown once, so this screen no longer holds it. Copy a new link makes one and the previous link stops working.",
     shareNewWhat: "The previous link stops working at once; the new one is shown to share.",
     shareNewNote: "The link is shown once, so this screen no longer holds it. Share a new link makes one and the previous link stops working.",
@@ -266,16 +285,32 @@ const TEXTS = {
     removeWhat: (user, team) => `${user} sai do time ${team} e perde o que ele dá.`,
     leaveWhat: (team) => `Você sai do time ${team} e perde o que ele dá.`,
     revokeWhat: "O link para na hora. Ninguém sai de um time.",
-    removed: "Membro removido",
-    left: "Você saiu do time",
-    madeLead: "Lead definido",
-    unleaded: "Lead removido",
+    removed: (user, team) => `${user} removido de ${team}`,
+    left: (team) => `Você saiu de ${team}`,
+    madeLead: (user, team) => `${user} agora é Lead de ${team}`,
+    unleaded: (user, team) => `Lead removido de ${team}`,
+    notRemoved: (user, team) => `${user} não foi removido de ${team}`,
+    notLeft: (team) => `Você não saiu de ${team}`,
+    notMadeLead: (user, team) => `${user} não virou Lead de ${team}`,
+    notUnleaded: (user, team) => `O Lead não foi removido de ${team}`,
+    notRevoked: (name) => `O convite de ${name} não foi revogado`,
+    notResent: (name) => `Nenhum link novo foi criado para ${name}`,
+    maybeRemoved: (user, team) => `${user} pode não ter sido removido de ${team}`,
+    maybeLeft: (team) => `Você pode não ter saído de ${team}`,
+    maybeMadeLead: (user, team) => `${user} pode não ter virado Lead de ${team}`,
+    maybeUnleaded: (user, team) => `O Lead pode não ter sido removido de ${team}`,
+    maybeRevoked: (name) => `O convite de ${name} pode não ter sido revogado`,
+    maybeResent: (name) => `Um link novo pode não ter sido criado para ${name}`,
+    askLead: (team) => `Peça a um tech-lead de ${team}, ou a um administrador.`,
+    tryAgain: "Tentar de novo",
+    signinAgain: "Entrar de novo",
+    refreshList: "Atualizar a lista",
     added: (user, team) => `${user} adicionado a ${team}`,
     alreadyIn: (team) => `Já está em ${team}`,
     teamGone: (team) => `Nenhum time ${team} aqui: foi removido, ou o contexto não o alcança`,
     revoked: "Convite revogado",
     resent: "Link novo criado: o antigo não funciona mais",
-    invited: "Convite criado",
+    invited: (team) => `Convite para ${team} criado`,
     expired: "Expirado",
     expires: (date) => `expira em ${date}`,
     teamWord: "Time",
@@ -289,7 +324,8 @@ const TEXTS = {
     shareInvite: "Compartilhar link",
     shareNewInvite: "Compartilhar um link novo",
     copyNewWhat: "O link anterior para de funcionar na hora; o novo é copiado.",
-    copyFailed: "Não foi possível copiar: toque em Copiar no card do link novo",
+    copyFailed: "O link não foi copiado",
+    copyFailedWhy: "O navegador recusou.",
     copyNewNote: "O link aparece uma vez só, então esta tela não o guarda mais. Copiar um link novo cria um e o link anterior para de funcionar.",
     shareNewWhat: "O link anterior para de funcionar na hora; o novo aparece para compartilhar.",
     shareNewNote: "O link aparece uma vez só, então esta tela não o guarda mais. Compartilhar um link novo cria um e o link anterior para de funcionar.",
@@ -873,7 +909,7 @@ export const KEPT = { sort: "nereus.teams.sort", group: "nereus.teams.group" };
 // token(), me() (GET /v1/me's answer now), current() (the bar's Organization's id), project() (the active Project's id or
 // null), base (the portal's address, for the links), nav (share, clipboard), qr(link), wide() (a desktop's window),
 // anchor() (the shell's FAB), changed() (the shell draws its path and FAB again), focusBack() (the shell's back arrow),
-// reloadMe() (GET /v1/me again, after Leave), now(), kept ({ get(key), set(key, value or null) }), trail (back.js's stack).
+// reloadMe() (GET /v1/me again, after Leave), again() (signs in again), now(), kept ({ get(key), set(key, value or null) }), trail (back.js's stack).
 export function teamsScreen(deps) {
   const { doc, section, split, kit } = deps;
   const now = () => (deps.now ? deps.now() : Date.now());
@@ -1274,9 +1310,12 @@ export function teamsScreen(deps) {
 
   // ---- Writing: one call at a time per action, its refusal on the item, then the lists again. A write with no answer
   // (a deadline, a dropped call) reads them too: the API may have applied it.
-  // about: the row the write is on ({ id, name }). Its refusal goes to its item when that is the one chosen, else (from
-  // another row, or a phone's list) to a snack that names it, never to somebody else's item (#3430).
-  async function write(key, sent, about, done) {
+  // about: the row the write is on ({ id, team, what: what did not happen when it is refused, maybe: the same with no
+  // answer, applied(): whether the lists, read again, show it done }). With no answer the lists decide: done is told as
+  // done, and else nothing says that it did not happen (#3516); lost, set here, is that a try before had none. Its refusal goes to its
+  // item when that is the one chosen, else (from another row, or a phone's list) to the kit's refused, which names it,
+  // never to somebody else's item (#3430). from: the control pressed; again(): the same write, for its Try again.
+  async function write(key, sent, about, { from, again, done }) {
     if (state.busy.has(key)) {
       return null;
     }
@@ -1286,14 +1325,19 @@ export function teamsScreen(deps) {
     try {
       const found = await ask(sent, ACT_FOR);
       if (!found.ok) {
-        if (found.status === undefined) {
+        // No answer; or the next try's 404, for what the one before may have ended.
+        const silent = found.status === undefined;
+        if (silent || (found.status === 404 && about.lost)) {
+          about.lost = true;
           await load();
+          if (!state.live.reading && !state.live.failed && about.applied && about.applied()) {
+            return true;
+          }
         }
-        const message = messageOf(found, t());
         if (pick && pick.id === about.id) {
-          state.notice = message;
+          state.notice = messageOf(found, t());
         } else {
-          kit.snack(anchor(null), `${about.name}: ${message}`, { timeout: 10000 });
+          kit.refused(anchor(from), { what: silent ? about.maybe : about.what, why: whyOf(found, deps.lang()), next: nextStep(found, about.team, again) });
         }
         return null;
       }
@@ -1307,6 +1351,19 @@ export function teamsScreen(deps) {
       draw();
     }
   }
+
+  // The next step after a refusal (#3516, NDS M2; onboard.js's nextOf).
+  const nextStep = (found, team, again) => {
+    const words = t();
+    const next = nextOf(found);
+    if (next === "ask") {
+      return words.askLead(team);
+    }
+    return next === "signin" && deps.again ? { label: words.signinAgain, run: () => deps.again() }
+      : next === "change" ? { label: words.refreshList, run: () => load() } : { label: words.tryAgain, run: again };
+  };
+
+  const teamNamed = (id) => (allTeams().find((each) => each.id === id) || { name: id }).name;
 
   const anchor = (fallback) => (fallback && fallback.isConnected ? fallback : (deps.anchor && deps.anchor()) || section);
 
@@ -1327,11 +1384,14 @@ export function teamsScreen(deps) {
     return name;
   };
 
-  const invitationRow = (invitation) => ({ id: invitation.name, name: invitation.email || invitation.name });
-  async function resend(invitation, from) {
+  const invitationRow = (invitation, what, maybe) => ({ id: invitation.name, team: teamNamed(invitation.team), what: what(invitation.email || invitation.name), maybe: maybe(invitation.email || invitation.name) });
+  // again: what a refusal's Try again runs, this write alone or the whole of what asked for it.
+  async function resend(invitation, from, again = () => resend(invitation, from)) {
     let made = "";
-    await write(`invitation:${invitation.name}`, resendRequest(invitation.name, token()), invitationRow(invitation), (answer) => {
-      made = keepLink(answer);
+    await write(`invitation:${invitation.name}`, resendRequest(invitation.name, token()), invitationRow(invitation, t().notResent, t().maybeResent), {
+      from, again, done: (answer) => {
+        made = keepLink(answer);
+      },
     });
     if (made) {
       kit.snack(anchor(from), t().resent);
@@ -1343,14 +1403,18 @@ export function teamsScreen(deps) {
   // once and stored nowhere, spec 0007), a new one after a confirm, which stops the previous link.
   async function copyInvitation(invitation, from) {
     const words = t();
-    let made = state.links.get(invitation.name);
-    if (!made) {
-      const key = `invitation-copylink:${invitation.name}`;
-      if (state.busy.has(`invitation:${invitation.name}`) || kit.isBusy(key) || !await kit.confirm(anchor(from), { verb: inviteLink(words, false), name: invitation.name, what: shareable() ? words.shareNewWhat : words.copyNewWhat, icon: "refresh", tone: "primary", command: commandOf("resend", { invitation: invitation.name }) })) {
-        return;
-      }
-      // Where the person is at the OK: the card is brought only there, never pulling them back from elsewhere.
-      const at = JSON.stringify(state.route);
+    const held = state.links.get(invitation.name);
+    if (held) {
+      await copyShown(held.link, invitation.name);
+      return;
+    }
+    const key = `invitation-copylink:${invitation.name}`;
+    if (state.busy.has(`invitation:${invitation.name}`) || kit.isBusy(key) || !await kit.confirm(anchor(from), { verb: inviteLink(words, false), name: invitation.name, what: shareable() ? words.shareNewWhat : words.copyNewWhat, icon: "refresh", tone: "primary", command: commandOf("resend", { invitation: invitation.name }) })) {
+      return;
+    }
+    // Where the person is at the OK: the card is brought only there, never pulling them back from elsewhere.
+    const at = JSON.stringify(state.route);
+    const send = async () => {
       // Busy from the confirmation's OK (#3537): a second tap while the dialog leaves or the link is made sends nothing.
       const name = await busyRun(from, key, async () => {
         // The confirmation takes the focus with it when it leaves: the card is asked to take it after it is gone.
@@ -1358,9 +1422,9 @@ export function teamsScreen(deps) {
         for (let waited = 0; roots.some((root) => root.querySelector && root.querySelector(".nk-dialog")) && waited < 20; waited += 1) {
           await new Promise((done) => setTimeout(done, 50));
         }
-        return resend(invitation, from);
+        return resend(invitation, from, send);
       });
-      made = name && state.links.get(name);
+      const made = name && state.links.get(name);
       if (!made) {
         return;
       }
@@ -1372,8 +1436,9 @@ export function teamsScreen(deps) {
         }
         return;
       }
-    }
-    await copyShown(made.link, invitation.name);
+      await copyShown(made.link, invitation.name);
+    };
+    await send();
   }
 
   // The link card of the invitation name in view and focused (#3383): from the list's row the chosen invitation is
@@ -1403,8 +1468,8 @@ export function teamsScreen(deps) {
       }, 2000);
     } else if (result === "failed") {
       // The browser refused after the awaits (no gesture left): the card's own button is a fresh gesture.
-      kit.snack(anchor(null), words.copyFailed);
       showCard(name);
+      kit.refused(anchor(null), { what: words.copyFailed, why: words.copyFailedWhy, next: { label: words.tryAgain, run: () => copyShown(link, name) } });
     }
   }
 
@@ -1413,9 +1478,16 @@ export function teamsScreen(deps) {
     if (state.busy.has(`invitation:${invitation.name}`) || !await kit.confirm(anchor(from), { verb: words.verbs.revoke, name: invitation.name, what: words.revokeWhat, command: commandOf("revoke", { invitation: invitation.name }) })) {
       return;
     }
-    if (await busyRun(from, `invitation-revoke:${invitation.name}`, () => write(`invitation:${invitation.name}`, revokeRequest(invitation.name, token()), invitationRow(invitation)))) {
-      kit.snack(anchor(from), t().revoked);
-    }
+    const about = {
+      ...invitationRow(invitation, t().notRevoked, t().maybeRevoked),
+      applied: () => !state.data.invitationsRefusal && !state.data.invitations.some((each) => each.metadata && each.metadata.name === invitation.name),
+    };
+    const send = async () => {
+      if (await busyRun(from, `invitation-revoke:${invitation.name}`, () => write(`invitation:${invitation.name}`, revokeRequest(invitation.name, token()), about, { from, again: send }))) {
+        kit.snack(anchor(from), t().revoked);
+      }
+    };
+    await send();
   }
 
   async function remove(team, member, from) {
@@ -1423,9 +1495,16 @@ export function teamsScreen(deps) {
     if (state.busy.has(`member:${member.name}`) || !await kit.confirm(anchor(from), { verb: words.verbs.remove, name: member.user, what: words.removeWhat(member.user, team.name), command: commandOf("remove", { user: member.user, team: team.id }) })) {
       return;
     }
-    if (await busyRun(from, `member:${member.name}`, () => write(`member:${member.name}`, removeRequest(member.name, token()), { id: member.user, name: member.user }))) {
-      kit.snack(anchor(from), t().removed);
-    }
+    const about = {
+      id: member.user, team: team.name, what: t().notRemoved(member.user, team.name), maybe: t().maybeRemoved(member.user, team.name),
+      applied: () => Boolean((membersRead(team) || {}).ok) && !membersOfTeam(team).some((each) => each.name === member.name),
+    };
+    const send = async () => {
+      if (await busyRun(from, `member:${member.name}`, () => write(`member:${member.name}`, removeRequest(member.name, token()), about, { from, again: send }))) {
+        kit.snack(anchor(from), t().removed(member.user, team.name));
+      }
+    };
+    await send();
   }
 
   async function leave(team, from) {
@@ -1433,8 +1512,14 @@ export function teamsScreen(deps) {
     if (state.busy.has(`leave:${team.id}`) || !await kit.confirm(anchor(from), { verb: words.verbs.leave, name: team.name, what: words.leaveWhat(team.name), command: commandOf("leave", { team: team.id }) })) {
       return;
     }
-    if (await busyRun(from, `leave:${team.id}`, () => write(`leave:${team.id}`, leaveRequest(team.id, token()), { id: String((deps.me() || {}).user || ""), name: team.name }))) {
-      kit.snack(anchor(from), t().left);
+    const me = String((deps.me() || {}).user || "");
+    // Out of it, the person may read neither the team nor its members any more.
+    const about = { id: me, team: team.name, what: words.notLeft(team.name), maybe: words.maybeLeft(team.name), applied: () => !membersOfTeam(team).some((each) => each.user === me) };
+    const send = async () => {
+      if (!await busyRun(from, `leave:${team.id}`, () => write(`leave:${team.id}`, leaveRequest(team.id, token()), about, { from, again: send }))) {
+        return;
+      }
+      kit.snack(anchor(from), t().left(team.name));
       if (deps.reloadMe) {
         try {
           await deps.reloadMe();
@@ -1442,12 +1527,18 @@ export function teamsScreen(deps) {
           // The screen keeps what it read.
         }
       }
-    }
+    };
+    await send();
   }
 
   async function lead(member, makeLead, from) {
-    if (await write(`member:${member.name}`, leadRequest(member, makeLead, token()), { id: member.user, name: member.user })) {
-      kit.snack(anchor(from), makeLead ? t().madeLead : t().unleaded);
+    const team = teamNamed(member.spec.team);
+    const about = {
+      id: member.user, team, what: (makeLead ? t().notMadeLead : t().notUnleaded)(member.user, team), maybe: (makeLead ? t().maybeMadeLead : t().maybeUnleaded)(member.user, team),
+      applied: () => membersOfTeam({ id: member.spec.team }).some((each) => each.name === member.name && each.lead === makeLead),
+    };
+    if (await write(`member:${member.name}`, leadRequest(member, makeLead, token()), about, { from, again: () => lead(member, makeLead, from) })) {
+      kit.snack(anchor(from), (makeLead ? t().madeLead : t().unleaded)(member.user, team));
     }
   }
 
@@ -1672,7 +1763,7 @@ export function teamsScreen(deps) {
         done(true);
         if (act === "invite") {
           const name = keepLink(answer.body);
-          kit.snack(anchor(from), t().invited);
+          kit.snack(anchor(from), t().invited(target.name));
           await load();
           go(hashOf({ team: state.route.team, tab: "invitations", item: name || null }));
         } else {

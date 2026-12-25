@@ -264,11 +264,11 @@ core     core             0.1.0    Ready   38m
 secrets  azure-key-vault  0.1.0    Ready   8m
 
 $ nereus nereid list
-NEREID           REEFS    IMAGE                                                              STATUS  AGE
+NEREID           REEFS    IMAGE                                                              STATUS  AGE  MEANING
 azure-key-vault  secrets  ghcr.io/getnereus/nereus/secrets-azure-key-vault-controller:0.1.0  Ready   8m
 ```
 
-`nereus status` has one row per Reef and Nereid pair; `nereus nereid list` one row per Nereid, its Reefs comma-separated (ADR 0011). `nereus nereid get <nereid>` shows one Nereid in full, with the image's OCI labels `org.opencontainers.image.title` and `org.opencontainers.image.description` and its digest, which `nereid list` leaves out.
+`nereus status` has one row per Reef and Nereid pair; `nereus nereid list` one row per Nereid, its Reefs comma-separated (ADR 0011), and under `MEANING` what a name of the myth means (#1730). `nereus nereid get <nereid>` shows one Nereid in full, with the image's OCI labels `org.opencontainers.image.title` and `org.opencontainers.image.description` and its digest, which `nereid list` leaves out.
 
 `STATUS` is computed by the CLI, not written by the Nereid (spec 0003, layer 2, #527): the Nereid's own `Ready` condition, unless its Controller has no pod serving (`Unavailable`, which wins) or it does not honour its Reefs' kinds (`NotConformant`): a Reef that exposes no kind has no `Ready` Nereid, unless it has none by design (`authentication`, `portal` and `metrics`, pinned in `contracts.REEFS_WITHOUT_KINDS`, #794), and a Nereid serves every kind its Reef exposes, declared in its `status.kinds` as `<plural>.<group>`.
 

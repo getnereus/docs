@@ -98,7 +98,7 @@ def test_edit_environment_takes_its_projects_through_the_serves_card(still_page,
   # Only for this form: the active Project stays payments.
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("payments")
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("environments/checkout-dev configured")
+  expect(page.locator(".nk-snack")).to_contain_text("checkout-dev saved")
   spec = stand.sent("PUT", f"{ENV}/checkout-dev")[-1]["spec"]
   assert spec["owner"] == {"kind": "Project", "id": PAY}
   assert "serves" not in spec
@@ -239,7 +239,7 @@ def test_two_projects_are_sent_as_serves_and_none_left_is_refused(still_page):
   expect(sheet.locator(".env-srv-warn")).to_be_hidden()
   expect(sheet.locator(".env-srv-missing")).to_be_hidden()
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("environments/checkout-dev configured")
+  expect(page.locator(".nk-snack")).to_contain_text("checkout-dev saved")
   spec = stand.sent("PUT", f"{ENV}/checkout-dev")[-1]["spec"]
   assert spec["serves"] == [{"kind": "Project", "id": CHECKOUT}, {"kind": "Project", "id": PAY}]
   assert "owner" not in spec
@@ -331,7 +331,7 @@ def test_after_save_the_detail_shows_the_saved_object_at_once_and_a_read_from_be
   chooser.locator(".nk-picker-done").click()
   expect(sheet.locator(".env-srv-card .env-srv-title")).to_have_text("2 Projects")
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("environments/checkout-dev configured")
+  expect(page.locator(".nk-snack")).to_contain_text("checkout-dev saved")
   # At once, while the read from before is still held: the saved object, its two Projects.
   expect(title).to_have_text("Serves · 2 Projects", timeout=1500)
   # The deployers of both, read again for the saved object, never only the one it had.

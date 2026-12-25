@@ -14,7 +14,7 @@ import { factsFold, released } from "./listrow.js";
 import { SORT_DEFAULT, compare, nextSort, sortMenu } from "./listview.js";
 import { asked } from "./onboard.js";
 import { keepFocus, lost } from "./refresh.js";
-import { loading, settle, splitFrame } from "./split.js";
+import { loading, measure, settle, splitFrame } from "./split.js";
 import { stateChip } from "./state.js";
 import { shellWord } from "./teams.js";
 import { yamlLines } from "./yaml.js";
@@ -26,7 +26,7 @@ const TEXT = {
     list: (many) => `The list of ${many.toLowerCase()}`, item: (one) => `The chosen ${one}`,
     filter: (many) => `Filter ${many.toLowerCase()}`, sort: (field) => `Sort: ${field}`, sortLabel: (field, dir) => `Sort: ${field}, ${dir}`,
     sortFields: { name: "Name", state: "State", created: "Created" }, dirNames: { asc: "Ascending", desc: "Descending" },
-    none: (many) => `No ${many.toLowerCase()} yet`, noMatch: (many, one) => `No ${one} matches`,
+    none: (many) => `No ${many.toLowerCase()} yet`, noMatch: (many, one, nereid) => `No ${one}${nereid ? ` of ${nereid}` : ""} matches`, all: "All",
     failed: (many) => `The ${many.toLowerCase()} could not be read`, failedText: "Nothing was changed: the Nereus API did not answer.", retry: "Retry",
     refused: (many) => `You have no access to ${many} here.`,
     unserved: (many) => `Nothing looks after ${many} here yet: ask an administrator.`, unservedAdmin: (many) => `Nothing looks after ${many} here yet.`, install: "The command that installs a Nereid for this Reef.",
@@ -34,12 +34,13 @@ const TEXT = {
     nothing: "Nothing to open yet", nothingText: (one) => `${article(one, true)} opens here once there is one.`,
     unread: "Nothing to open", unreadText: "The list was not read.",
     gone: (one, name) => `There is no ${one} ${name}`,
-    fields: "Fields", back: (many) => `All ${many}`, close: "Close", widen: "Hide the list", narrow: "Show the list",
+    fields: "Fields", used: "Used by", unreadUse: "What uses it could not be read.", unreadRest: "The rest could not be read.", readsUse: "Reading what uses it…", readsRest: "Reading the rest…", points: "Points at", looks: "The Nereid that looks after it", more: (n) => `And ${n} more.`, back: (many) => `All ${many}`, close: "Close", widen: "Hide the list", narrow: "Show the list",
     yaml: "Show YAML", yamlHint: "The object as the API gives it.",
     command: {
       show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command",
       showYaml: "Show YAML", asCode: "{name} as code", view: "What to show", yamlView: "YAML", cliView: "CLI", yaml: "The YAML", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close",
     },
+    bare: "This Reef has no screen yet: use it with the CLI.", help: "Every command of this Reef.",
   },
   // A contract's words come with no gender, so no sentence here agrees with one.
   "pt-BR": {
@@ -48,7 +49,7 @@ const TEXT = {
     list: (many) => `A lista: ${many}`, item: () => "O item escolhido",
     filter: (many) => `Filtrar ${many}`, sort: (field) => `Ordem: ${field}`, sortLabel: (field, dir) => `Ordem: ${field}, ${dir}`,
     sortFields: { name: "Nome", state: "Estado", created: "Criação" }, dirNames: { asc: "Crescente", desc: "Decrescente" },
-    none: (many) => `Ainda não há nada em ${many}`, noMatch: (many) => `Nada em ${many} combina com o filtro`,
+    none: (many) => `Ainda não há nada em ${many}`, noMatch: (many, one, nereid) => `Nada em ${many}${nereid ? ` com ${nereid}` : ""} combina com o filtro`, all: "Todas",
     failed: (many) => `Não foi possível ler ${many}`, failedText: "Nada foi alterado: a API do Nereus não respondeu.", retry: "Tentar de novo",
     refused: (many) => `Você não tem acesso a ${many} aqui.`,
     unserved: (many) => `Ninguém cuida de ${many} aqui ainda: peça a um administrador.`, unservedAdmin: (many) => `Ninguém cuida de ${many} aqui ainda.`, install: "O comando que instala uma Nereid para este Reef.",
@@ -56,8 +57,9 @@ const TEXT = {
     nothing: "Ainda não há o que abrir", nothingText: () => "O item escolhido abre aqui quando houver algum.",
     unread: "Não há o que abrir", unreadText: "A lista não foi lida.",
     gone: (one, name) => `${name} não existe mais na lista`,
-    fields: "Campos", back: (many) => `Voltar a ${many}`, close: "Fechar", widen: "Esconder a lista", narrow: "Mostrar a lista",
+    fields: "Campos", used: "Usado por", unreadUse: "Não foi possível ler o que usa este item.", unreadRest: "Não foi possível ler o resto.", readsUse: "Lendo o que usa este item…", readsRest: "Lendo o resto…", points: "Aponta para", looks: "A Nereid responsável", more: (n) => `E mais ${n}.`, back: (many) => `Voltar a ${many}`, close: "Fechar", widen: "Esconder a lista", narrow: "Mostrar a lista",
     yaml: "Mostrar o YAML", yamlHint: "O objeto como a API o entrega.",
+    bare: "Este Reef ainda não tem tela: use pela CLI.", help: "Todos os comandos deste Reef.",
     command: {
       show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando",
       showYaml: "Mostrar o YAML", asCode: "{name} como código", view: "O que mostrar", yamlView: "YAML", cliView: "CLI", yaml: "O YAML", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar",
@@ -75,8 +77,13 @@ function article(word, first = false) {
 const NAME = /^[a-z][a-z0-9-]{0,62}$/;
 const ID = /^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$/;
 const PATH = /^\.(metadata\.name|(spec|status)(\.[A-Za-z][A-Za-z0-9]*){1,7})$/;
+// Where an object sits is the platform's own business: no screen shows a namespace (owner, 2026-12-24).
+const HIDDEN = /namespaces?$/i;
 const COMMAND = /^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*){0,3}$/;
-const SORTS = ["text", "reference", "digest", "link", "time"];
+const SORTS = ["text", "reference", "digest", "link", "time", "list"];
+const TARGET = /^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}$/;
+// A part of a shown name: never a flag, a path or two words, since the command names the object by it.
+const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/;
 const BUILT_IN = ["name", "owner", "mandate", "nereid", "created"];
 const IS = ["Pending", "Ready", "Failed"];
 // The shell's row holds six tabs, the header three facts; a text and a value are cut where no screen shows more.
@@ -85,6 +92,8 @@ const FIELDS_MOST = 32;
 const FACTS_MOST = 3;
 const TEXT_MOST = 200;
 const VALUE_MOST = 2000;
+const PARTS_MOST = 3;
+const ROWS_MOST = 100;
 
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const own = (value, key) => (isObject(value) && Object.hasOwn(value, key) ? value[key] : undefined);
@@ -102,12 +111,16 @@ export const said = (text, lang) => (Object.hasOwn(text, lang) ? text[lang] : te
 
 function fieldOf(value) {
   const label = textOf(own(value, "label"));
-  if (!label || !matches(ID, own(value, "id")) || BUILT_IN.includes(value.id) || !matches(PATH, own(value, "path"))) {
+  if (!label || !matches(ID, own(value, "id")) || BUILT_IN.includes(value.id) || !matches(PATH, own(value, "path")) || HIDDEN.test(value.id) || HIDDEN.test(value.path)) {
     return null;
   }
   const options = listOf(own(value, "options")).map((each) => ({ value: own(each, "value"), label: textOf(own(each, "label")) })).filter((each) => typeof each.value === "string" && each.label);
   // A sort of a newer platform shows as text.
-  return { id: value.id, path: value.path, label, as: SORTS.includes(own(value, "as")) ? value.as : "text", none: textOf(own(value, "none")), options };
+  const as = SORTS.includes(own(value, "as")) ? value.as : "text";
+  // A reference with no kind to name, or no line, is a value of Fields alone.
+  const [to, line] = [own(value, "to"), textOf(own(value, "line"))];
+  const points = as === "reference" && matches(TARGET, to) && line ? { to, line, used: textOf(own(value, "used")), linkOnly: own(value, "linkOnly") === true } : {};
+  return { id: value.id, path: value.path, label, as, none: textOf(own(value, "none")), options, ...points };
 }
 
 function kindOf(reef, value, joined) {
@@ -133,7 +146,15 @@ function kindOf(reef, value, joined) {
   const facts = Array.isArray(own(value, "facts")) ? value.facts.filter((id) => known.includes(id)) : fields.map((each) => each.id);
   const states = listOf(own(value, "states")).filter((each) => typeof own(each, "when") === "string" && IS.includes(own(each, "is")))
     .map((each) => ({ when: each.when, is: each.is.toLowerCase(), word: textOf(own(each, "word")) }));
-  return { plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(own(joined, plural), "served") !== false };
+  const joins = own(joined, plural);
+  const parts = listOf(own(value, "name")).slice(0, PARTS_MOST);
+  // The object's own name ends it, or two objects would read the same.
+  const whole = parts.at(-1) === "name" && new Set(parts).size === parts.length && parts.every((id) => id === "name" || fields.some((each) => each.id === id));
+  const nereids = listOf(own(joins, "mandates")).map((each) => own(each, "nereid")).filter((each) => matches(NAME, each));
+  return {
+    parts: whole ? parts : [], nereids: [...new Set(nereids)],
+    plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(joins, "served") !== false,
+  };
 }
 
 // One entry of GET /v1/screens' reefs, checked again: { name, icon, title, kinds }, null for a Reef that declares no screen
@@ -150,9 +171,13 @@ export function declarationOf(entry) {
       kinds.push(kind);
     }
   }
-  const capitalised = name.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-  return kinds.length ? { name, icon: typeof own(entry, "icon") === "string" ? entry.icon : "default", title: textOf(own(screen, "title")) || { en: capitalised }, kinds } : null;
+  return kinds.length ? { ...plainOf(entry), title: textOf(own(screen, "title")) || plainOf(entry).title, kinds } : null;
 }
+
+const plainOf = ({ name, icon: of }) => ({ name, icon: typeof of === "string" ? of : "default", title: { en: name.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ") } });
+
+// What the page of an installed Reef with no screen draws: declarationOf's shape with no kind; null for what is no Reef.
+export const bareOf = (entry) => (matches(NAME, own(entry, "name")) ? { ...plainOf(entry), kinds: [] } : null);
 
 // ---- An object's values. context: { lang, clock, timeZone }, clock Settings' { hour12 } or none.
 
@@ -171,6 +196,16 @@ function asText(value, words) {
     return Object.entries(value).map(([key, each]) => [key, plain(each, words)]).filter(([, each]) => each).map(([key, each]) => `${key}=${each}`).join(", ");
   }
   return plain(value, words);
+}
+
+// The rows of a list: { name, value } per element, for a list of values, a map, or a list of things that have a name, whose
+// other values are said beside it. A yes or no of a thing has no word of its own in the contract, so it is left to the YAML.
+function elementsOf(value, words) {
+  const of = (each) => (isObject(each)
+    ? { name: plain(own(each, "name"), words), value: Object.entries(each).filter(([key, held]) => key !== "name" && typeof held !== "boolean").map(([, held]) => plain(held, words)).filter(Boolean).join(" · ") }
+    : { name: plain(each, words), value: "" });
+  const rows = Array.isArray(value) ? value.map(of) : isObject(value) ? Object.entries(value).map(([key, each]) => ({ name: plain(each, words) && key, value: plain(each, words) })) : [];
+  return rows.filter((each) => each.name.trim()).map((each) => ({ name: each.name.slice(0, VALUE_MOST), value: each.value.slice(0, VALUE_MOST) }));
 }
 
 // How an RFC 3339 date and time starts: Date.parse alone reads a year, or a "1", as one.
@@ -196,6 +231,8 @@ export function valueOf(object, field, context) {
     text = said(option.label, context.lang);
   } else if (!field.as || field.as === "text") {
     text = asText(value, words);
+  } else if (field.as === "list") {
+    text = elementsOf(value, words).map((each) => each.name).join(", ");
   } else if (typeof value === "string") {
     text = field.as === "time" ? asTime(value, context) : field.as === "digest" && !context.whole ? cut(value) : field.as === "link" && !context.whole ? value.replace(/^https:\/\//, "") : value;
   }
@@ -216,15 +253,34 @@ export function linkOf(value) {
   }
 }
 
+const metaName = (object) => valueAt(object, ".metadata.name");
+
+// The name a person reads and the CLI takes: the object's own, or the kind's parts joined by a slash, where the object's own
+// name is what it holds past the parts before it (default.oauth of vault default is default/oauth). A part with no value, one
+// that is no name, or one the object's own name does not start with, gives the object's own name alone.
+function nameShown(object, kind) {
+  const name = String(metaName(object) ?? "");
+  const said = [];
+  for (const id of kind.parts) {
+    const before = said.length ? `${said.join(".")}.` : "";
+    const value = id !== "name" ? valueAt(object, kind.fields.find((each) => each.id === id).path) : name.startsWith(before) ? name.slice(before.length) : "";
+    if (!matches(PART, value)) {
+      return name;
+    }
+    said.push(value);
+  }
+  return said.length ? said.join("/") : name;
+}
+
 // What the portal gives every object, by its id; null when this one has it not.
-function builtIn(object, id, context) {
+function builtIn(object, kind, id, context) {
   const text = (path) => valueOf(object, { path }, context);
   if (id === "owner") {
     const [kind, name] = [text(".spec.owner.kind"), text(".spec.owner.id")];
     return kind && name ? `${kind.toLowerCase()}/${name}` : null;
   }
   return {
-    name: () => text(".metadata.name"),
+    name: () => nameShown(object, kind).slice(0, VALUE_MOST) || null,
     mandate: () => text(".status.mandate") || text(".spec.mandate"),
     nereid: () => text(".status.nereid"),
     created: () => valueOf(object, { path: ".metadata.creationTimestamp", as: "time" }, context),
@@ -233,7 +289,7 @@ function builtIn(object, id, context) {
 
 function named(object, kind, id, context) {
   const field = kind.fields.find((each) => each.id === id);
-  return field ? valueOf(object, field, context) : BUILT_IN.includes(id) ? builtIn(object, id, context) : null;
+  return field ? valueOf(object, field, context) : BUILT_IN.includes(id) ? builtIn(object, kind, id, context) : null;
 }
 
 // A text with its {id}s filled in, null when one has no value: the line is not drawn.
@@ -247,11 +303,13 @@ function filled(text, object, kind, context) {
   return whole ? line : null;
 }
 
-// A row's line of facts: the lines the contract declares that have their values, else the first field's none.
-export function metaOf(object, kind, context) {
+// A row's line of facts: the lines the contract declares that have their values, else the first field's none. Before them its
+// Nereid, when the kind has several.
+export function metaOf(object, kind, context, several = false) {
   const lines = kind.row.map((text) => filled(text, object, kind, context)).filter((line) => line !== null);
   const [first] = kind.fields;
-  return lines.length ? lines.join(" · ") : first.none ? said(first.none, context.lang) : "";
+  const facts = lines.length ? lines : first.none ? [said(first.none, context.lang)] : [];
+  return [several ? named(object, kind, "nereid", context) : null, ...facts].filter((line) => line !== null).join(" · ");
 }
 
 const labelled = (kind, id, context) => {
@@ -267,7 +325,15 @@ export function factsOf(object, kind, context) {
   }).filter(([, value]) => value !== null);
 }
 
-// The card Fields: Name, the declared fields, then what every kind may have: [{ label, text, href }], href for a link.
+// The cards of a kind's lists: [{ label, count, none, rows: [{ name, value }] }]; one that is empty and has no none is left out.
+export function listsOf(object, kind, { lang }) {
+  return kind.fields.filter((field) => field.as === "list").map((field) => {
+    const rows = elementsOf(valueAt(object, field.path), wordsOf(lang));
+    return { label: said(field.label, lang), count: rows.length, none: field.none ? said(field.none, lang) : null, rows: rows.slice(0, ROWS_MOST) };
+  }).filter((each) => each.count || each.none);
+}
+
+// The card Fields: Name, the declared fields with no place of their own, then what every kind may have: [{ label, text, href }], href for a link.
 export function fieldsOf(object, kind, context) {
   const whole = { ...context, whole: true };
   const words = wordsOf(context.lang);
@@ -277,8 +343,11 @@ export function fieldsOf(object, kind, context) {
     const text = named(object, kind, id, whole);
     return { label, text: text ?? none, href: text !== null && field && field.as === "link" ? linkOf(valueAt(object, field.path)) : null };
   };
-  const { reason } = readyOf(object);
-  return [...["name", ...kind.fields.map((each) => each.id), "owner", "mandate", "created"].map(line), { label: words.state, text: reason || null, href: null }].filter((each) => each.text !== null);
+  // The reason of one that is Ready, when it says more than the state's own word; any other's is in its notice.
+  const [{ reason }, state] = [readyOf(object), stateOf(object, kind, { lang: "en" })];
+  const more = state.key === "ready" && reason.toLowerCase() !== state.word.toLowerCase() ? reason : "";
+  const fields = kind.fields.filter((each) => each.as !== "list" && !each.linkOnly).map((each) => each.id);
+  return [...["name", ...fields, "owner", "mandate", "created"].map(line), { label: words.state, text: more || null, href: null }].filter((each) => each.text !== null);
 }
 
 // ---- The state, by the contract every kind follows (interfaces/common.yaml).
@@ -314,6 +383,75 @@ export function stateOf(object, kind, { lang }) {
   return of(status === "True" && !old ? "ready" : status === "False" ? "failed" : "pending");
 }
 
+// ---- What an object points at and what uses it, from the lists the person may read. around: { reefs, items }, the Reefs that
+// declare a screen, items(reef, plural), a kind's objects or null when they were not read, and state(reef, plural), how that
+// read stands: "read", "refused" (the person may not list it), "failed", "waiting", or "slow" once it takes more than a moment. A row is { icon, title, line,
+// hash }, hash null for one that opens nothing.
+
+const targetOf = ({ to }, reefs) => {
+  const [name, plural] = to.split("/");
+  const reef = reefs.find((each) => each.name === name);
+  const kind = reef && reef.kinds.find((each) => each.plural === plural);
+  return kind ? { reef, kind } : null;
+};
+
+// Whether a reference's value names an object: by its own name or by the one shown.
+const names = (value, object, kind) => typeof value === "string" && value !== "" && (value === metaName(object) || value === nameShown(object, kind));
+
+export function pointsOf(object, kind, reef, around, context) {
+  const rows = [];
+  for (const field of kind.fields.filter((each) => each.to)) {
+    const value = valueOf(object, { path: field.path, as: "reference" }, context);
+    if (value === null) {
+      continue;
+    }
+    const target = targetOf(field, around.reefs);
+    const found = target && (around.items(target.reef.name, target.kind.plural) || []).find((each) => names(value, each, target.kind));
+    if (found || !field.linkOnly) {
+      rows.push({
+        icon: target ? target.reef.icon : "default", line: said(field.line, context.lang),
+        title: target ? `${said(target.kind.one, context.lang)}/${found ? nameShown(found, target.kind) : value}` : `${field.to}/${value}`,
+        hash: found ? hashFor(target.reef, target.kind.plural, metaName(found)) : null,
+      });
+    }
+  }
+  const nereid = builtIn(object, kind, "nereid", context);
+  return nereid ? [...rows, { icon: "shield", title: nereid, line: wordsOf(context.lang).looks, hash: matches(NAME, nereid) ? `#/nereids/${reef.name}/${nereid}` : null }] : rows;
+}
+
+export function usedOf(object, kind, reef, around, context) {
+  const rows = [];
+  for (const each of around.reefs) {
+    for (const from of each.kinds) {
+      for (const field of from.fields.filter((one) => one.used && one.to === `${reef.name}/${kind.plural}`)) {
+        for (const user of (around.items(each.name, from.plural) || []).filter((one) => names(valueAt(one, field.path), object, kind))) {
+          rows.push({ icon: each.icon, title: `${said(from.one, context.lang)}/${nameShown(user, from)}`, hash: hashFor(each, from.plural, metaName(user)), line: said(field.used, context.lang) });
+        }
+      }
+    }
+  }
+  return rows.sort((a, b) => a.title.localeCompare(b.title));
+}
+
+// The kinds that name this one and say so: [{ reef, kind }].
+const namingOf = (kind, reef, reefs) => reefs.flatMap((each) => each.kinds.filter((from) => from.fields.some((field) => field.used && field.to === `${reef.name}/${kind.plural}`)).map((from) => ({ reef: each, kind: from })));
+
+// Why Used by may not be whole: "failed" when a list that could name the object was not read, else "slow" or "waiting" while
+// one is on its way, "" when every one answered. One the person may not read is an answer, and says nothing (owner, 2026-12-24).
+export function gapOf(kind, reef, around) {
+  const states = namingOf(kind, reef, around.reefs).map((each) => around.state(each.reef.name, each.kind.plural));
+  return ["failed", "slow", "waiting"].find((each) => states.includes(each)) || "";
+}
+
+// The kinds of other Reefs whose lists an item of this kind needs: [{ reef, kind }], those it names and those that name it.
+export function relatedOf(reef, kind, reefs) {
+  const pointed = kind.fields.filter((each) => each.to).map((each) => targetOf(each, reefs)).filter(Boolean);
+  return [...new Map([...pointed, ...namingOf(kind, reef, reefs)].filter((each) => each.reef.name !== reef.name).map((each) => [addressOf(each.reef, each.kind), each])).values()];
+}
+
+// Who looks after a kind: the Nereids that serve it, the default Mandate's first, then any other its objects name.
+export const nereidsOf = (kind, items) => [...new Set([...kind.nereids, ...items.map((each) => valueAt(each, ".status.nereid")).filter((each) => matches(NAME, each))])];
+
 // ---- What is asked of the API, the route, and the item as code.
 
 export const addressOf = (reef, kind) => `/v1/${reef.name}/${kind.plural}`;
@@ -331,13 +469,13 @@ export function placeOf(hash, reef) {
     return null;
   }
   try {
-    return { tab: found[2], name: found[3] ? decodeURIComponent(found[3]) : "" };
+    return { tab: found[2], name: decodeURIComponent(found[3] || "") };
   } catch {
     return null; // a broken escape
   }
 }
 
-export const commandFor = (kind, verb, name) => `nereus ${kind.command} ${verb} ${shellWord(name)}`;
+export const commandFor = (kind, verb, object) => `nereus ${kind.command} ${verb} ${shellWord(nameShown(object, kind))}`;
 
 // The object as the API gave it, but the fields' bookkeeping, which nobody reads.
 export function yamlOf(object) {
@@ -349,18 +487,26 @@ export function yamlOf(object) {
 
 const SORT_KEYS = ["name", "state", "created"];
 const WAIT_MS = 15000;
-const nameOf = (object) => valueAt(object, ".metadata.name");
+// After this, a list still on its way is said.
+const MOMENT_MS = 1000;
+// From this width an item's own cards stand beside what it holds.
+const ROOMY = 760;
+const itemsIn = (found) => found.body.items.filter((each) => typeof metaName(each) === "string");
 
 // The portal's loader (screens.js) creates it and sets api, lang, reef (declarationOf's), clock (Settings', a function) and
-// trail (back.js, for the way back on a phone), and admin, a function that says whether the person is an administrator. With no trail nothing is routed: the screen keeps its place to itself, as
+// trail (back.js, for the way back on a phone), admin, a function that says whether the person is an administrator, and reefs, one
+// that gives every Reef's declaration, for what an item points at and what uses it. With no trail nothing is routed: the screen keeps its place to itself, as
 // on the NDS's page, and start names the tab and the item it opens on.
 class ReefElement extends (globalThis.HTMLElement ?? class {}) {
-  #ui = { tab: "", name: "", query: "", sort: SORT_DEFAULT, closed: false };
+  #ui = { tab: "", name: "", query: "", nereid: "", sort: SORT_DEFAULT, closed: false };
   #lists = new Map();
+  // The lists of other Reefs' kinds that an open item needs, by address: { items, refused, failed, slow, turn }.
+  #others = new Map();
   #live = { on: false, updated: null, reading: false, failed: false };
   #turn = 0;
   #parts = null;
-  #drawn = "";
+  // What the item's header and its cards were drawn from.
+  #drawn = { head: "", cards: "" };
   #leaving = [];
 
   connectedCallback() {
@@ -396,7 +542,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   set lang(value) {
     this.setAttribute("lang", value);
     if (this.#parts) {
-      this.#drawn = "";
+      this.#drawn = { head: "", cards: "" };
       this.#draw();
     }
   }
@@ -428,6 +574,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const turn = ++this.#turn;
     this.#live = { ...this.#live, reading: true };
     this.#draw();
+    if (this.#others.size) {
+      this.#relate(true);
+    }
     const answers = await Promise.all(this.#kinds().map(async (kind) => {
       const path = addressOf(this.reef, kind);
       const found = await asked(() => this.api.get(path), { url: path }, WAIT_MS);
@@ -444,12 +593,59 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         failed = failed === "ended" || found.status === 401 ? "ended" : true;
         this.#lists.set(plural, { ...this.#lists.get(plural), failed: true });
       } else {
-        this.#lists.set(plural, found.ok ? { items: found.body.items.filter((each) => typeof nameOf(each) === "string") } : { refused: true });
+        this.#lists.set(plural, found.ok ? { items: itemsIn(found) } : { refused: true });
       }
     }
     this.#live = { ...this.#live, reading: false, failed, updated: failed ? this.#live.updated : Date.now() };
     this.#settleRoute();
     this.#draw();
+  }
+
+  // Reads the lists of other Reefs' kinds the open item needs, once each, or all again. One the person may not read names
+  // nothing; one that fails is no failure of this screen: its card says so, and what an earlier read gave stays.
+  async #relate(again = false) {
+    const needed = relatedOf(this.reef, this.#kind(), this.#around().reefs).map((each) => ({ ...each, path: addressOf(each.reef, each.kind) }));
+    // Read again, the lists of a tab not in sight are forgotten: the next item that needs one reads it.
+    for (const path of again ? [...this.#others.keys()].filter((held) => !needed.some((each) => each.path === held)) : []) {
+      this.#others.delete(path);
+    }
+    const due = needed.filter(({ path }) => again || !this.#others.has(path));
+    const reads = due.map(async ({ path }) => {
+      const held = this.#others.get(path) || {};
+      const turn = (held.turn || 0) + 1;
+      this.#others.set(path, { ...held, turn });
+      const found = await asked(() => this.api.get(path), { url: path }, WAIT_MS);
+      if (this.#others.get(path)?.turn === turn) {
+        const now = found.ok && Array.isArray(found.body.items) ? { items: itemsIn(found) } : found.status === 403 ? { refused: true } : { items: held.items, refused: held.refused, failed: true };
+        this.#others.set(path, { ...now, turn });
+      }
+    });
+    const slow = this.ownerDocument.defaultView.setTimeout(async () => {
+      for (const path of due.map((each) => each.path).filter((each) => this.#others.has(each))) {
+        this.#others.set(path, { ...this.#others.get(path), slow: true });
+      }
+      await released(this.ownerDocument);
+      this.#draw();
+    }, MOMENT_MS);
+    await Promise.all(reads);
+    this.ownerDocument.defaultView.clearTimeout(slow);
+    if (due.length) {
+      await released(this.ownerDocument);
+      this.#draw();
+    }
+  }
+
+  #around() {
+    const reefs = this.reefs ? this.reefs() : [this.reef];
+    const held = (reef, plural) => (reef === this.reef.name ? this.#lists.get(plural) : this.#others.get(`/v1/${reef}/${plural}`)) || {};
+    return {
+      reefs,
+      items: (reef, plural) => held(reef, plural).items || null,
+      state: (reef, plural) => {
+        const { items, refused, failed, slow } = held(reef, plural);
+        return items ? "read" : refused ? "refused" : failed ? "failed" : slow ? "slow" : "waiting";
+      },
+    };
   }
 
   // ---- What is shown.
@@ -475,14 +671,21 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
 
   #sorted() {
     const [kind, context, { key, dir }] = [this.#kind(), this.#context(), this.#ui.sort];
-    const by = { name: nameOf, state: (each) => stateOf(each, kind, context).word, created: (each) => Date.parse(valueAt(each, ".metadata.creationTimestamp")) || null }[key];
-    return [...(this.#list().items || [])].sort(compare(by, dir, nameOf));
+    const name = (each) => nameShown(each, kind);
+    const by = { name, state: (each) => stateOf(each, kind, context).word, created: (each) => Date.parse(valueAt(each, ".metadata.creationTimestamp")) || null }[key];
+    return [...(this.#list().items || [])].sort(compare(by, dir, name));
+  }
+
+  // The Nereids to choose from, none when one looks after the whole kind.
+  #nereids() {
+    const all = nereidsOf(this.#kind(), this.#list().items || []);
+    return all.length > 1 ? all : [];
   }
 
   // The item open: the one asked for, else, beside its list, the first, unless the person closed it.
   #chosen() {
     const all = this.#list().items || [];
-    const asked = this.#ui.name && all.find((each) => nameOf(each) === this.#ui.name);
+    const asked = this.#ui.name && all.find((each) => metaName(each) === this.#ui.name);
     return asked || (!this.#ui.name && !this.#ui.closed && this.#parts.frame.first() ? this.#sorted()[0] : null) || null;
   }
 
@@ -502,7 +705,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       return false;
     }
     const other = place.tab !== this.#ui.tab;
-    this.#ui = { ...this.#ui, ...place, ...(other ? { query: "" } : {}), closed: !other && this.#ui.closed && !place.name };
+    this.#ui = { ...this.#ui, ...place, ...(other ? { query: "", nereid: "" } : {}), closed: !other && this.#ui.closed && !place.name };
     if (isReefs(view.location.hash, this.reef) && this.#seen()) {
       view.history.replaceState(view.history.state, "", hashFor(this.reef, place.tab));
     }
@@ -514,20 +717,30 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #settleRoute() {
     const { items } = this.#list();
     const { tab, name } = this.#ui;
-    if (!name || !items || items.some((each) => nameOf(each) === name)) {
+    if (!name || !items || items.some((each) => metaName(each) === name)) {
       return;
     }
     this.#ui = { ...this.#ui, name: "" };
     if (this.trail && this.#seen()) {
       const view = this.ownerDocument.defaultView;
       view.history.replaceState(view.history.state, "", hashFor(this.reef, tab));
-      snack(this, wordsOf(this.lang).gone(said(this.#kind().one, this.lang), name.slice(0, 63)));
+      snack(this, wordsOf(this.lang).gone(said(this.#kind().one, this.lang), name.slice(0, 127)));
+    }
+  }
+
+  // An item opened by hand, from its row or from another that names it.
+  #open(tab, name) {
+    settle(this.#parts.pane);
+    this.#go(tab, name);
+    // Alone on a phone, the item takes the focus the hidden row had; so it does when the row that led to it is gone.
+    if (!this.#parts.frame.two() || !this.ownerDocument.activeElement?.isConnected || this.ownerDocument.activeElement === this.ownerDocument.body) {
+      this.#parts.pane.focus({ preventScroll: true });
     }
   }
 
   #go(tab, name) {
     const other = tab !== this.#ui.tab;
-    this.#ui = { ...this.#ui, tab, name, closed: false, ...(other ? { query: "" } : {}) };
+    this.#ui = { ...this.#ui, tab, name, closed: false, ...(other ? { query: "", nereid: "" } : {}) };
     const view = this.ownerDocument.defaultView;
     const hash = hashFor(this.reef, tab, name);
     if (this.trail && view.location.hash !== hash) {
@@ -544,7 +757,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       this.trail.up(hashFor(this.reef, this.#ui.tab));
     }
     this.#draw();
-    const row = was && [...this.#parts.rows.children].find((each) => each.dataset.id === nameOf(was));
+    const row = was && [...this.#parts.rows.children].find((each) => each.dataset.id === metaName(was));
     if (row) {
       row.focus({ preventScroll: !alone });
     }
@@ -575,23 +788,28 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     Object.assign(find, { type: "search", autocomplete: "off", spellcheck: false });
     const sort = this.#h("button", "nk-chip");
     sort.setAttribute("aria-haspopup", "menu");
-    const listHead = this.#h("div", "nk-pane-head", this.#h("label", "nk-find", this.#h("span", "nk-find-icon", icon(doc, "search")), find), this.#h("div", "nk-chips", sort));
+    const owners = this.#h("div", "nk-chips");
+    owners.setAttribute("role", "group");
+    owners.setAttribute("aria-label", "Nereid");
+    const listHead = this.#h("div", "nk-pane-head", this.#h("label", "nk-find", this.#h("span", "nk-find-icon", icon(doc, "search")), find), this.#h("div", "nk-chips", sort), owners);
     const rows = this.#h("div", "nk-pane-rows");
     const list = this.#h("section", "nk-pane-list", listHead, rows);
     const head = itemHeader(doc, { ids: { facts: `${this.id || `reef-${this.reef.name}`}-facts` } });
     const notice = this.#h("div", "nk-notice");
     head.head.append(notice);
-    const body = this.#h("div", "nk-item-body");
+    const body = this.#h("div", "nk-item-body nk-subjects-body");
     const nothing = this.#h("div", "nk-nothing");
     const pane = this.#h("section", "nk-pane-item", head.head, head.bar, body, nothing);
     const split = this.#h("div", "nk-split", list, pane);
     const unserved = this.#h("div", "nk-notice nk-reef-unserved");
     this.replaceChildren(unserved, split);
-    this.#parts = { unserved, find, sort, listHead, rows, list, head, notice, body, nothing, pane, split, fold: factsFold(doc, head.facts) };
+    this.#parts = { unserved, find, sort, owners, listHead, rows, list, head, notice, body, nothing, pane, split, fold: factsFold(doc, head.facts) };
     this.#parts.frame = splitFrame(split, {
       onClose: () => this.#close(), onLayout: () => this.#draw(),
       words: () => ({ widen: wordsOf(this.lang).widen, narrow: wordsOf(this.lang).narrow }),
     });
+    // The cards are written in the order they are seen, which the width changes.
+    measure(pane, [ROOMY], () => this.#drawn.cards && this.#draw());
     find.addEventListener("input", () => {
       this.#ui.query = find.value;
       this.#drawList();
@@ -624,6 +842,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       loading(split, first);
     }
     this.#declare(chosen);
+    if (chosen) {
+      this.#relate();
+    }
   }
 
   // A kind nothing looks after: its objects stay in sight, and the notice says why they do not move (owner, 2026-12-24).
@@ -657,7 +878,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const title = said(this.#kind().title, this.lang);
     this.dispatchEvent(new CustomEvent("nereus-heading", {
       detail: {
-        title: chosen ? nameOf(chosen) : "",
+        title: chosen ? nameShown(chosen, this.#kind()) : "",
         back: chosen && !this.#parts.frame.two() ? words.back(title) : false,
         tabs: this.#kinds().map((kind) => ({ id: kind.plural, label: said(kind.title, this.lang), count: (this.#lists.get(kind.plural)?.items || { length: null }).length })),
         tab: this.#ui.tab,
@@ -674,7 +895,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
 
   #drawList() {
     const [doc, words, kind, context] = [this.ownerDocument, wordsOf(this.lang), this.#kind(), this.#context()];
-    const { find, sort, listHead, rows, list } = this.#parts;
+    const { find, sort, owners, listHead, rows, list } = this.#parts;
     const { items, refused, failed } = this.#list();
     const [many, one] = [said(kind.title, this.lang), said(kind.one, this.lang)];
     const { key, dir } = this.#ui.sort;
@@ -686,6 +907,20 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     }
     sort.replaceChildren(words.sort(words.sortFields[key]), icon(doc, dir === "asc" ? "arrow-upward" : "arrow-downward"));
     sort.setAttribute("aria-label", words.sortLabel(words.sortFields[key], words.dirNames[dir]));
+    const nereids = this.#nereids();
+    // One that is gone since it was chosen filters nothing.
+    const { nereid } = nereids.includes(this.#ui.nereid) ? this.#ui : { nereid: "" };
+    owners.hidden = !nereids.length;
+    owners.replaceChildren(...(nereids.length ? ["", ...nereids] : []).map((name) => {
+      const chip = this.#h("button", "nk-chip", name || words.all);
+      chip.dataset.id = `nereid-${name}`;
+      chip.setAttribute("aria-pressed", String(name === nereid));
+      chip.addEventListener("click", () => {
+        this.#ui.nereid = name;
+        this.#draw();
+      });
+      return chip;
+    }));
     listHead.hidden = !this.#reads() && !(items && items.length);
     if (this.#reads()) {
       rows.replaceChildren(...["placeholder", "another-one", "third-item"].map((name) => this.#h("div", "nk-pane-row", this.#h("span", "nk-pane-row-tile"), this.#h("span", "nk-pane-row-name", name), this.#h("span", "nk-pane-row-meta", "one line of its facts"))));
@@ -698,27 +933,20 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     } else {
       const query = this.#ui.query.trim().toLowerCase();
       const open = this.#chosen();
-      const found = this.#sorted().map((each) => ({ each, name: nameOf(each), state: stateOf(each, kind, context), meta: metaOf(each, kind, context) }))
-        .filter(({ name, state, meta }) => `${name} ${state.word} ${meta}`.toLowerCase().includes(query));
-      rows.replaceChildren(...(found.length ? found.map((row) => this.#row(row, row.each === open)) : [this.#h("p", "nk-pane-none", words.noMatch(many, one))]));
+      const found = this.#sorted().map((each) => ({ each, name: nameShown(each, kind), state: stateOf(each, kind, context), meta: metaOf(each, kind, context, nereids.length > 0) }))
+        .filter(({ each, name, state, meta }) => (!nereid || valueAt(each, ".status.nereid") === nereid) && `${name} ${state.word} ${meta}`.toLowerCase().includes(query));
+      rows.replaceChildren(...(found.length ? found.map((row) => this.#row(row, row.each === open)) : [this.#h("p", "nk-pane-none", words.noMatch(many, one, nereid))]));
     }
   }
 
-  #row({ name, state, meta }, open) {
+  #row({ each, name, state, meta }, open) {
     const doc = this.ownerDocument;
     const row = this.#h("button", "nk-pane-row", this.#h("span", "nk-pane-row-tile", icon(doc, this.reef.icon)), this.#h("span", "nk-pane-row-name", name), stateChip(doc, state.key, state.word), this.#h("span", "nk-pane-row-meta", meta));
-    row.dataset.id = name;
+    row.dataset.id = metaName(each);
     if (open) {
       row.setAttribute("aria-current", "true");
     }
-    row.addEventListener("click", () => {
-      settle(this.#parts.pane);
-      this.#go(this.#ui.tab, name);
-      // Alone on a phone, the item takes the focus the hidden row had.
-      if (!this.#parts.frame.two()) {
-        this.#parts.pane.focus({ preventScroll: true });
-      }
-    });
+    row.addEventListener("click", () => this.#open(this.#ui.tab, row.dataset.id));
     return row;
   }
 
@@ -733,27 +961,34 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     nothing.hidden = Boolean(object);
     fold.set(!frame.two());
     if (!object) {
-      this.#drawn = "";
+      this.#drawn = { head: "", cards: "" };
       const { items, refused } = this.#list();
       const [title, text] = refused || (!items && !this.#reads()) ? [words.unread, words.unreadText] : items && items.length ? [words.pick(one), words.pickText(one)] : [words.nothing, words.nothingText(one)];
       nothing.replaceChildren(this.#h("span", "nk-nothing-icon", icon(doc, this.reef.icon)), this.#h("h2", "", title), this.#h("p", "", text));
       return;
     }
-    // The same object drawn again would take the open menu, the focus and a text being selected with it.
-    const now = JSON.stringify([kind.plural, context, object]);
-    if (now === this.#drawn) {
+    // The same object drawn again would take the open menu, the focus and a text being selected with it; so what uses it,
+    // which comes later, draws the cards alone.
+    const around = this.#around();
+    const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: usedOf(object, kind, this.reef, around, context), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, context) };
+    const now = { head: JSON.stringify([kind.plural, context, object]), cards: JSON.stringify([kind.plural, context, metaName(object), cards]) };
+    const was = this.#drawn;
+    this.#drawn = now;
+    if (now.cards !== was.cards) {
+      this.#drawCards(cards, words);
+    }
+    if (now.head === was.head) {
       return;
     }
-    this.#drawn = now;
-    const [name, state] = [nameOf(object), stateOf(object, kind, context)];
+    const [name, state] = [nameShown(object, kind), stateOf(object, kind, context)];
     head.tile.replaceChildren(icon(doc, this.reef.icon));
     head.name.textContent = name;
     head.tags.replaceChildren(stateChip(doc, state.key, state.word));
     head.line.textContent = kind.name;
     head.say({ close: words.close, back: words.back(said(kind.title, this.lang)) });
-    const command = commandFor(kind, "get", name);
+    const command = commandFor(kind, "get", object);
     head.act({
-      yaml: this.#button(words.yaml, (from) => commandModal(from, command, words.command, { yaml: { name, file: `${name}.yaml`, text: yamlOf(object), hint: words.yamlHint }, view: "yaml" })),
+      yaml: this.#button(words.yaml, (from) => commandModal(from, command, words.command, { yaml: { name, file: `${metaName(object)}.yaml`, text: yamlOf(object), hint: words.yamlHint }, view: "yaml" })),
       command: commandButton(doc, command, { compact: true, words: words.command }),
     });
     const pair = (label, value) => [this.#h("dt", "", label), this.#h("dd", "", value)];
@@ -762,13 +997,61 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     notice.hidden = state.key === "ready" || !(state.reason || state.message);
     notice.dataset.tone = state.key === "failed" ? "error" : "neutral";
     notice.replaceChildren(this.#h("span", "", state.reason ? this.#h("b", "", `${state.reason}. `) : null, state.message));
-    const pairs = fieldsOf(object, kind, context).flatMap(({ label, text, href }) => pair(label, href ? this.#link(href, text) : text));
-    body.replaceChildren(this.#h("div", "nk-item-main", this.#h("div", "nk-card", this.#h("h3", "nk-card-title", words.fields), this.#h("dl", "nk-pairs", ...pairs))));
+  }
+
+  // One card per subject (owner, 2026-12-24, look A): what the object holds leads; what it is and what it points at stand
+  // aside, beside it where there is room, where Fields comes first. What was not read is said, and the count, which would
+  // not be whole, is not.
+  #drawCards({ roomy, gap, used, lists, points, fields }, words) {
+    const more = (count) => (count > ROWS_MOST ? [this.#h("p", "nk-card-foot", words.more(count - ROWS_MOST))] : []);
+    const rows = (all, card) => [this.#h("div", "nk-list", ...all.slice(0, ROWS_MOST).map((each) => this.#linkRow(each, card))), ...more(all.length)];
+    const missing = { failed: used.length ? words.unreadRest : words.unreadUse, slow: used.length ? words.readsRest : words.readsUse }[gap];
+    const lead = [
+      used.length || missing ? this.#card(words.used, gap ? 0 : used.length, ...(used.length ? rows(used, "used") : []), missing ? this.#h("p", "nk-card-foot", missing) : null) : null,
+      ...lists.map((each) => this.#card(each.label, each.count, each.count
+        ? this.#h("ul", "nk-elements", ...each.rows.map(({ name, value }) => this.#h("li", "", this.#h("span", "nk-element-name", name), value ? this.#h("span", "nk-element-value", value) : null)))
+        : this.#h("p", "nk-card-foot", each.none), ...more(each.count))),
+    ].filter(Boolean);
+    // A value longer than half a card takes the whole line.
+    const about = this.#h("dl", "nk-about", ...fields.map(({ label, text, href }) => this.#h("div", text.length > 28 ? "nk-about-wide" : "", this.#h("dt", "", label), this.#h("dd", "", href ? this.#link(href, text) : text))));
+    const aside = [points.length ? this.#card(words.points, points.length, ...rows(points, "points")) : null, this.#card(words.fields, 0, about)];
+    const side = this.#h("div", "nk-subjects-side", ...(roomy ? aside.reverse() : aside));
+    const subjects = this.#h("div", "nk-subjects", lead.length ? this.#h("div", "nk-subjects-lead", ...lead) : null, side);
+    subjects.toggleAttribute("data-alone", !lead.length);
+    this.#parts.body.replaceChildren(subjects);
+  }
+
+  #card(title, count, ...inside) {
+    return this.#h("div", "nk-card", this.#h("h3", "nk-card-title", this.#h("span", "", title), count ? this.#h("span", "nk-card-count", String(count)) : null), ...inside);
+  }
+
+  // A row that names another object. One of this Reef opens here; another's address is the portal's to follow, so with no
+  // address of its own (the NDS's page) such a row opens nothing. A redraw finds the row that had the focus by its card and
+  // its address (keepFocus).
+  #linkRow({ icon: glyph, title, line, hash }, card) {
+    const here = hash && placeOf(hash, this.reef);
+    const opens = here || (hash && this.trail);
+    const row = this.#h(opens ? "a" : "div", "nk-row", this.#h("span", "nk-row-icon", icon(this.ownerDocument, glyph)), this.#h("div", "nk-row-text", this.#h("div", "nk-row-title", title), this.#h("div", "nk-row-line", line)),
+      opens ? this.#h("span", "nk-row-end", icon(this.ownerDocument, "chevron-right")) : null);
+    if (opens) {
+      row.href = hash;
+      row.dataset.id = `${card} ${hash}`;
+    }
+    if (here) {
+      row.addEventListener("click", (event) => {
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+          event.preventDefault();
+          this.#open(here.tab, here.name);
+        }
+      });
+    }
+    return row;
   }
 
   #link(href, text) {
     const link = this.#h("a", "", text);
     Object.assign(link, { href, target: "_blank", rel: "noopener noreferrer" });
+    link.dataset.id = `fields ${href}`;
     return link;
   }
 }
@@ -776,4 +1059,38 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
 export const ELEMENT = "nereus-reef-screen";
 if (globalThis.customElements && !customElements.get(ELEMENT)) {
   customElements.define(ELEMENT, ReefElement);
+}
+
+// The page of an installed Reef with no screen: one sentence and its command, the same for every Reef.
+class BareElement extends (globalThis.HTMLElement ?? class {}) {
+  connectedCallback() {
+    this.#draw();
+  }
+
+  set lang(value) {
+    this.setAttribute("lang", value);
+    this.#draw();
+  }
+
+  get lang() {
+    return this.getAttribute("lang") || "en";
+  }
+
+  #draw() {
+    if (!this.isConnected) {
+      return;
+    }
+    const [doc, words] = [this.ownerDocument, wordsOf(this.lang)];
+    const [box, glyph, title] = [["div", "nk-empty"], ["span", "nk-empty-icon"], ["h2", "nk-empty-title"]].map(([tag, className]) => Object.assign(doc.createElement(tag), { className }));
+    glyph.append(icon(doc, this.reef.icon));
+    title.textContent = words.bare;
+    box.append(glyph, title, commandButton(doc, `nereus ${this.reef.name} --help`, { words: { ...words.command, runs: words.help } }));
+    this.replaceChildren(box);
+    this.dispatchEvent(new CustomEvent("nereus-heading", { detail: { title: said(this.reef.title, this.lang), back: false, tabs: [], actions: [] } }));
+  }
+}
+
+export const BARE = "nereus-reef-bare";
+if (globalThis.customElements && !customElements.get(BARE)) {
+  customElements.define(BARE, BareElement);
 }

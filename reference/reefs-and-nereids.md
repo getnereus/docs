@@ -91,6 +91,8 @@ Another Reef is refused: moving a Nereid between Reefs is a delete and an apply.
 
 [`nereus nereid list`](../specs/cli/core.html#nereid-list) shows each Nereid with its Reefs, image and status; [`nereus nereid get`](../specs/cli/core.html#nereid-get) adds the pinned digest, title, description and the Mandates naming it.
 
+Both explain the names. The list shows what a name of the myth means; `get` says where any name comes from, with the link to the page for a name of the myth.
+
 `reef list|get`, `nereid list|get` and `nereus status` read through the Nereus API with the token of `nereus login`, so they need no kubeconfig; only a member of `nereus-admins` reads them.
 
 Logged out, they print `Not logged in` with the `nereus login` line. Until the instance offers sign-in (core alone), they read the cluster with the kubeconfig and print the same.
