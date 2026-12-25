@@ -296,6 +296,68 @@ def test_a_phone_says_first_whether_something_failed_and_a_tap_opens_a_run(check
   expect(screen.locator(".verdict")).to_be_visible()
 
 
+def test_a_phone_s_count_shows_its_runs_as_cards_and_a_second_touch_the_whole_screen(checks):
+  opened, expect = checks
+  page = opened(390, 844, events=[event("grault", "alive", started=580), event("waldo", "alive", started=12), event("xyzzy", "finished", number=9, at=1500, started=1700, status="fail")])
+  screen = page.locator("nereus-checks")
+  running, cards = screen.locator("button.count"), screen.locator(".group .card")
+  expect(running).to_have_text("2running")  # the waiting ones are none, which is no button
+  expect(screen.locator(".count")).to_have_text(["2running", "Nonewaiting"])
+  expect(cards).to_have_count(1)
+  running.click()
+  expect(running).to_have_attribute("aria-pressed", "true")
+  expect(cards.locator(".card-name")).to_have_text(["grault", "waldo"])
+  expect(cards.last).to_be_in_viewport(ratio=1)
+  expect(screen.locator(".picked-on")).to_have_text("Only what is running. Touch the count again for the whole screen")
+  expect(screen.locator(".layers-card, .failure")).to_have_count(0)
+  # A run opened from there gives the same list back.
+  cards.last.click()
+  expect(screen.locator("#list-pane")).to_be_hidden()
+  screen.locator("[data-split-close]:visible").first.click()
+  expect(cards).to_have_count(2)
+  running.press("Enter")
+  expect(running).to_have_attribute("aria-pressed", "false")
+  expect(cards).to_have_count(1)
+  expect(screen.locator(".layers-card")).to_be_visible()
+  expect(screen.locator(".failure")).to_have_count(1)
+
+
+def test_a_count_whose_last_run_ends_gives_the_whole_screen_back(checks):
+  opened, expect = checks
+  page = opened(390, 844, events=[event("grault", "alive", started=580), event("plugh", "alive", started=245, waits_for="the kettle")])
+  screen = page.locator("nereus-checks")
+  screen.locator("button.count", has_text="waiting").click()
+  expect(screen.locator(".group .card-name")).to_have_text(["plugh"])
+  page.stand.say(event("plugh", "finished", number=2, at=1, started=245, status="pass"))
+  expect(screen.locator(".group .card-name")).to_have_text(["grault"])
+  expect(screen.locator("button.count")).to_be_focused()  # the other count: the one touched is no button any more
+  expect(screen.locator(".layers-card")).to_be_visible()
+  expect(screen.locator("[aria-pressed=true]")).to_have_count(0)
+
+
+def test_a_count_picked_in_a_short_window_brings_its_cards_into_view_and_two_panes_show_every_run(checks):
+  opened, expect = checks
+  page = opened(700, 360, events=RUNS)
+  screen = page.locator("nereus-checks")
+  screen.locator("button.count", has_text="running").click()
+  expect(screen.locator(".group .card").first).to_be_in_viewport(ratio=1)
+  page.set_viewport_size({"width": 1440, "height": 900})
+  expect(screen.locator(".group .card-name", has_text="plugh")).to_be_visible()  # it waits
+
+
+def test_the_count_and_the_group_s_figure_are_the_same_after_each_run_that_starts_or_ends(checks):
+  opened, expect = checks
+  page = opened(390, 844, events=[event("grault", "alive", started=580)])
+  screen = page.locator("nereus-checks")
+  count, group = screen.locator(".count").first, screen.locator(".group-count")
+  for number, said in enumerate((None, event("waldo", "started", started=1), event("fred", "started", started=1), event("waldo", "finished", number=2, at=0, started=1, status="fail"), event("fred", "finished", number=2, at=0, started=1, status="pass"))):
+    if said:
+      page.stand.say(said)
+    figure = (1, 2, 3, 2, 1)[number]
+    expect(count).to_have_text(f"{figure}running")
+    expect(group).to_have_text(f"{figure} running")
+
+
 @pytest.mark.parametrize("size", [(1440, 900), (390, 844)])
 def test_mine_shows_the_person_s_runs_and_their_agents_says_so_and_is_remembered(checks, size):
   opened, expect = checks

@@ -38,7 +38,7 @@
     const portal = (name) => new URL(`../../../controllers/nereus-portal/static/${name}`, import.meta.url).href;
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Checks, the test live view"), h("p", "", "Screen · Stable · 0.2.0 · approved by the owner on 2026-12-24"));
+    head.append(h("h1", "", "Checks, the test live view"), h("p", "", "Screen · Stable · 0.3.0 · approved by the owner on 2026-12-24"));
 
     // Made-up runs: a check's name, its word, when it started and its last sign, in seconds before now.
     const ago = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
@@ -88,6 +88,9 @@
       shown("Lost: no sign of life for two minutes", { events: [...running(), event("sift-check", "alive", 700, { at: 200, step: "sift", ...waves })] }).dataset.ndsState = "lost";
       shown("Short: under 30 seconds, in their conductor's line", { events: ["a-check", "b-check"].map((suite) => event(suite, "started", 2, waves)) }).dataset.ndsState = "short";
       shown("Mine: the person's runs and their agents'", { events: [...running(), failed()] }, { mine: true }).dataset.ndsState = "mine";
+      const count = shown("Count, on a phone: the running ones alone, a card each", { events: [...running(), event("a-check", "started", 2, waves)] }, { counted: "running" });
+      count.dataset.ndsState = "count";
+      count.querySelector(".nds-box").style.maxWidth = "390px";
       const history = shown("History: the runs already recorded", { events: running() });
       history.dataset.ndsState = "history";
       history.querySelector("nereus-checks").tab("history");

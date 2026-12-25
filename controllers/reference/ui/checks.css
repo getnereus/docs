@@ -140,7 +140,8 @@ h3 {
   padding: 0;
 }
 
-.mine-on {
+.mine-on,
+.picked-on {
   color: var(--muted);
   font-size: 13px;
 }
@@ -321,6 +322,26 @@ button:focus-visible {
   padding: 10px 14px;
   border-radius: 16px;
   background: var(--box);
+}
+
+/* The outline says it takes a touch; a count of none has no outline. */
+button.count {
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+/* Not after a touch, which would leave a count let go of looking picked. */
+@media (hover: hover) {
+  button.count:hover {
+    background: var(--nereus-surface-container-high, var(--md-sys-color-surface-container-high));
+  }
+}
+
+button.count[aria-pressed="true"] {
+  border-color: transparent;
+  color: var(--nereus-on-secondary-container, var(--md-sys-color-on-secondary-container));
+  background: var(--nereus-secondary-container, var(--md-sys-color-secondary-container));
 }
 
 .counts-none {

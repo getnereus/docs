@@ -89,8 +89,8 @@ export function pastRun(row, now) {
 }
 
 // One group a conductor, in the order its runs matter, under the title of the run that started last: its cards (rows) and the
-// runs still too short for one (short).
-function groupsOf(runs) {
+// runs still too short for one (short), which have one too with whole.
+function groupsOf(runs, whole = false) {
   const found = new Map();
   for (const run of runs) {
     const key = JSON.stringify([run.actor, run.who.kind, run.who.name]);
@@ -98,7 +98,7 @@ function groupsOf(runs) {
     found.get(key).runs.push(run);
   }
   return [...found.values()].map(({ key, runs: own }) => ({
-    key, who: own.reduce((last, run) => (run.started > last.started ? run : last)).who, rows: own.filter((run) => !brief(run)), short: own.filter(brief),
+    key, who: own.reduce((last, run) => (run.started > last.started ? run : last)).who, rows: own.filter((run) => whole || !brief(run)), short: whole ? [] : own.filter(brief),
   }));
 }
 
@@ -140,8 +140,9 @@ export function stepsOf(run, rows, now) {
 
 // The screen's data. runs: a Runs; readTo: when the list was last read (runOf); past: the rows of last-runs, null when they could
 // not be read; steps: the rows of last-steps, null the same way; layers: layersOf's; mine and me: only the runs of the User me, their agents' included; chosen: the id of the
-// run the person brought to the main shot. With Mine on and me not known, nothing is filtered and the screen says so.
-export function worldOf({ runs, now, readTo = now, past = [], steps = [], layers = [], mine = false, me = "", chosen = "" }) {
+// run the person brought to the main shot; state: the count they picked, "running" or "waiting", whose runs alone the groups then have
+// (picked, "" once it has none). With Mine on and me not known, nothing is filtered and the screen says so.
+export function worldOf({ runs, now, readTo = now, past = [], steps = [], layers = [], mine = false, me = "", chosen = "", state = "" }) {
   // The history's rows are the events' runs too, by who sent each and its id. A row is written when its run ends, so one whose
   // finished never came ended all the same, as its row says (#4197).
   const key = (run) => JSON.stringify([run.actor, run.runId]), rows = (past ?? []).map((row) => pastRun(row, now)), recorded = new Map(rows.map((run) => [key(run), run]));
@@ -160,6 +161,7 @@ export function worldOf({ runs, now, readTo = now, past = [], steps = [], layers
   const failures = of("failed").sort((one, other) => one.age - other.age).map((run) => ({ ...run, passedSince: passedSince(run) }));
   const failing = failures.filter((run) => !run.passedSince && run.age <= FAILED_FIRST);
   const lost = of("lost"), running = of("running"), waiting = of("waiting");
+  const counted = { running, waiting }[state] ?? [], picked = counted.length ? state : "";
   const known = new Set(lately.map(key)), kept = rows.filter((run) => run.started <= now && !known.has(key(run)) && (!only || run.who.person === me));
   const ended = [...lately, ...kept].sort((one, other) => one.age - other.age);
   const pick = chosen ? all.find((run) => run.id === chosen) : null;
@@ -168,7 +170,7 @@ export function worldOf({ runs, now, readTo = now, past = [], steps = [], layers
   const why = !main ? "" : main === pick ? "chosen" : main === failing[0] ? "failed" : main === lost[0] ? "lost" : "longest";
   return {
     now, me, main, why, steps: main && stepsOf(main, steps, now), failing, failures: fair(failures), lost, running, waiting, ended, layers, mine: only, unknown: mine && !me, unread: !past,
-    hidden: every.length - all.length, groups: groupsOf([...running, ...waiting]),
+    hidden: every.length - all.length, picked, groups: picked ? groupsOf(counted, true) : groupsOf([...running, ...waiting]),
   };
 }
 

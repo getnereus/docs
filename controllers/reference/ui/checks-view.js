@@ -76,10 +76,10 @@ function shortLine(short, t) {
 }
 
 function groupHtml(group, world, t) {
-  const { who } = group, main = group.rows.find((run) => world.main && run.id === world.main.id);
+  const { who } = group, most = world.picked ? group.rows.length : MOST_CARDS, main = group.rows.find((run) => world.main && run.id === world.main.id);
   return `<section class="group" data-key="g-${esc(group.key)}"><div class="group-head">${by(who, t, world.me)}<span class="group-count">${esc(tally([...group.rows, ...group.short], t))}</span></div>${shortLine(group.short, t)}`
     + `${main ? `<p class="short two">${icon(main.state, 16)}${esc(t.onMain(main.check))}</p>` : ""}`
-    + `${group.rows.slice(0, MOST_CARDS).map((run) => cardHtml(run, t, { who, main: run === main })).join("")}${moreHtml(group.rows.length - MOST_CARDS, t)}</section>`;
+    + `${group.rows.slice(0, most).map((run) => cardHtml(run, t, { who, main: run === main })).join("")}${moreHtml(group.rows.length - most, t)}</section>`;
 }
 
 // The phone's first look: whether something failed, else when the last failure was.
@@ -98,8 +98,12 @@ function countsHtml(world, t, lang) {
     const last = world.ended[0];
     return `<p class="counts-none">${esc(world.mine ? t.quietMine : t.quiet)}.${last ? ` ${esc(t.lastRun(last.check, t.state[last.state].toLowerCase(), ago(last.age, lang)))}` : ""}</p>`;
   }
-  const cell = (state, count) => `<div class="count">${mark(state, 24)}<b>${count || esc(t.none)}</b>${esc(t.count[state])}</div>`;
-  return `<div class="counts">${cell("running", world.running.length)}${cell("waiting", world.waiting.length)}</div>`;
+  // A count shows its runs alone, and the whole screen again; one of none does nothing, so it is no button.
+  const cell = (state, count) => {
+    const [tag, does] = count ? ["button", ` type="button" data-action="count" data-value="${state}" aria-pressed="${world.picked === state}"`] : ["div", ""];
+    return `<${tag} class="count" data-key="count-${state}"${does}>${mark(state, 24)}<b>${count || esc(t.none)}</b>${esc(t.count[state])}</${tag}>`;
+  };
+  return `<div class="counts">${cell("running", world.running.length)}${cell("waiting", world.waiting.length)}</div>${world.picked ? `<p class="picked-on" role="status">${esc(t.pickedOn[world.picked])}</p>` : ""}`;
 }
 
 export const badgeOf = (layer, t) => (layer.status === "over budget" ? chip("over", t.badge.over) : layer.status === "within budget" ? chip("ok", t.badge.within) : layer.status === "no budget" ? chip("quiet", t.badge.none) : chip("quiet", t.badge.unknown));
@@ -127,15 +131,16 @@ export function mineHtml(world, lang) {
     + `${world.mine || world.unknown ? `<p class="mine-on" role="status" data-key="mine-on">${esc(world.unknown ? t.mineUnknown : t.mineOn(world.hidden))}</p>` : ""}`;
 }
 
-// The list's pane. What only a phone shows is .one, what only a list beside the main shot shows is .two.
+// The list's pane; with a count picked, its runs alone under the first look. What only a phone shows is .one, what only a list beside the main shot shows is .two.
 export function listHtml(world, lang) {
   const t = wordsOf(lang), look = [...world.failing, ...world.lost].filter((run) => !world.main || run.id !== world.main.id);
   const running = world.groups.length ? world.groups.map((group) => groupHtml(group, world, t)).join("") : `<p class="words two" data-key="none">${esc(world.mine ? t.noneMineRunning : t.noneRunning)}</p>`;
+  const first = `${mineHtml(world, lang)}<div class="one stack" data-key="first">${verdictHtml(world, t, lang)}${countsHtml(world, t, lang)}${world.picked ? "" : layersCard(world.layers, t)}</div>`;
+  if (world.picked) return `${first}${running}`;
   // On a phone the verdict already opens the first one.
   const others = [...world.failing, ...world.lost].slice(1);
   const section = (title, runs, name) => (runs.length ? `<section class="group ${name}" data-key="look-${name}"><h3>${esc(title)}</h3>${runs.slice(0, MOST_CARDS).map((run) => cardHtml(run, t, { alone: true, me: world.me })).join("")}${moreHtml(runs.length - MOST_CARDS, t)}</section>` : "");
-  return `${mineHtml(world, lang)}<div class="one stack" data-key="first">${verdictHtml(world, t, lang)}${countsHtml(world, t, lang)}${layersCard(world.layers, t)}</div>`
-    + `${section(t.look, look, "two")}${section(t.look, others, "one")}${world.groups.length ? `<h3 class="one" data-key="progress">${esc(t.progress)}</h3>` : ""}${running}`
+  return `${first}${section(t.look, look, "two")}${section(t.look, others, "one")}${world.groups.length ? `<h3 class="one" data-key="progress">${esc(t.progress)}</h3>` : ""}${running}`
     + `<section class="group" data-key="failed-hour"><h3>${esc(t.failedHour)}</h3>${world.failures.length ? `<div class="failures">${world.failures.slice(0, MOST_FAILURES).map((run) => failureRow(run, t, lang, world.me)).join("")}</div>${moreHtml(world.failures.length - MOST_FAILURES, t)}` : `<p class="words">${esc(t.noFailure)}.</p>`}</section>`;
 }
 

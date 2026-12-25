@@ -3,7 +3,7 @@
  "title": "Checks, the test live view",
  "kind": "screen",
  "maturity": "Stable",
- "version": "0.2.0",
+ "version": "0.3.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-24"
@@ -31,6 +31,7 @@
    "lost: a run with no sign of life for two minutes, never said to have failed.",
    "short: runs under 30 seconds stay in their conductor's line, named when there is one and counted when there are more.",
    "mine: only the person's runs and their agents', and the screen says how many it does not show.",
+   "count: on a phone, a touch on how many run or wait shows those runs alone, a card each, short ones too; a second touch, or none left, gives the whole screen back.",
    "history: the last runs of each layer, of each check, of each person or agent or on each machine, as the person groups them.",
    "quiet: nothing runs, so the last runs show.",
    "no-access: the person has no approved Access to nereus-checks, said in words.",

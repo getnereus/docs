@@ -85,7 +85,7 @@ export class NereusChecks extends Base {
     this.root = this.attachShadow({ mode: "open" });
     this.language = "en";
     this.mine = kept.mine();
-    [this.shownTab, this.group, this.layer, this.pastRun, this.more] = ["live", kept.group(), "", "", ""];
+    [this.shownTab, this.group, this.layer, this.pastRun, this.more, this.counted] = ["live", kept.group(), "", "", "", ""];
     this.me = "";
     this.reading = false;
     this.failures = 0;
@@ -335,6 +335,7 @@ export class NereusChecks extends Base {
       kept.keepGroup(run);
       this.look("", "");
     }
+    if (action === "count") this.count(run);
     if (action === "mine") {
       this.mine = !this.mine;
       kept.keep(this.mine);
@@ -354,6 +355,13 @@ export class NereusChecks extends Base {
   look(run, more) {
     [this.pastRun, this.more] = [run, more];
     this.render();
+  }
+
+  // The count whose runs the list shows alone; the same one again gives the whole list back.
+  count(state) {
+    this.counted = this.counted === state ? "" : state;
+    this.render();
+    if (this.counted) this.$("list").querySelector(".group .card")?.scrollIntoView({ block: "nearest" });
   }
 
   choose(run) {
@@ -393,6 +401,8 @@ export class NereusChecks extends Base {
     morph(node, next.content);
     // A node that moved lost the focus it had.
     if (held && held.isConnected && this.root.activeElement !== held) held.focus({ preventScroll: true });
+    // A count that went to none is no button any more.
+    if (held && !held.isConnected && held.matches(".count")) node.querySelector("button.count, .card")?.focus({ preventScroll: true });
     for (const each of node.querySelectorAll("[data-h]")) each.style.height = `${each.dataset.h}px`;
     for (const each of node.querySelectorAll("[data-b]")) each.style.bottom = `${each.dataset.b}px`;
     for (const each of node.querySelectorAll(".bar > span")) {
@@ -425,7 +435,8 @@ export class NereusChecks extends Base {
     } else if (ready) {
       this.runs.prune(now);
       const layers = this.layers && layersOf(this.layers, this.past);
-      const world = worldOf({ runs: this.runs, now, readTo: this.caught ? this.caught + this.skew : 0, past: this.past, steps: this.steps, layers, mine: this.mine, me: this.me, chosen: this.chosen });
+      const world = worldOf({ runs: this.runs, now, readTo: this.caught ? this.caught + this.skew : 0, past: this.past, steps: this.steps, layers, mine: this.mine, me: this.me, chosen: this.chosen, state: this.frame.two() ? "" : this.counted });
+      this.counted = world.picked;  // none left, or a window with two panes, which has no counts
       if (this.chosen && world.why !== "chosen") this.chosen = "";
       if (this.waiting) {
         this.waiting = false;
