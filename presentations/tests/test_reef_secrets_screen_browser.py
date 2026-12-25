@@ -200,8 +200,8 @@ def test_a_vault_says_its_key_and_opens_its_secrets(lists_page, size):
   expect(screen.locator(".nk-item-title")).to_contain_text("default")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Secrets", "Key version"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["2", "1"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Secrets", "Key version", "Key fingerprint", "Mandate", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["default", "2", "1", KEY_A, "openbao", re.compile("Nov 2, 2026"), "KeyPublished"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Secrets", "Key version", "Key fingerprint", "Mandate", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["default", "2", "1", KEY_A, "openbao", re.compile("Nov 2, 2026")])
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   held = screen.locator("a.nk-row", has_text="Lives in this vault")
   expect(held).to_have_text(["secret/default/github-appLives in this vault", "secret/default/google-oauthLives in this vault"])
@@ -219,7 +219,7 @@ def test_a_vault_that_waits_for_its_key_says_so_and_is_no_failure(lists_page, si
   screen = page.locator(SCREEN_AT)
   chip, notice = screen.locator(".nk-item-head .nk-state-chip"), screen.locator(".nk-item-head .nk-notice")
   expect(chip).to_have_text("Waiting")
-  expect(notice).to_have_text(f"KeyMissing. {WAITS}")
+  expect(notice).to_have_text(f"Waiting. {WAITS}")
   expect(notice).to_have_attribute("data-tone", "neutral")
   expect(screen.locator(".nk-facts dd")).to_have_text(["0", "None yet"])
   deletes.shot(page, "vault-waits", size)
@@ -238,9 +238,9 @@ def test_a_secret_says_its_vault_its_version_and_the_names_of_its_keys(lists_pag
   expect(screen.locator(".nk-item-title")).to_contain_text("default/google-oauth")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Vault", "Version"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["default", "3"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Vault", "Version", "Stored at", "Updated", "Mandate", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Vault", "Version", "Stored at", "Updated", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd")).to_have_text([
-    "default/google-oauth", "default", "3", "openbao: secret/nereus/default/google-oauth", re.compile("Dec 20, 2026"), "openbao", re.compile("Nov 2, 2026"), "Stored"])
+    "default/google-oauth", "default", "3", "openbao: secret/nereus/default/google-oauth", re.compile("Dec 20, 2026"), "openbao", re.compile("Nov 2, 2026")])
   expect(screen.locator(".nk-element-name")).to_have_text(["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"])
   expect(screen.locator(".nk-element-value")).to_have_count(0)
   expect(screen.locator(".nk-card-foot")).to_have_text([CLI_WRITES])
@@ -254,7 +254,7 @@ def test_a_secret_says_its_vault_its_version_and_the_names_of_its_keys(lists_pag
   expect(page).to_have_url(re.compile("#/secrets/vaults/default$"))
 
 
-@pytest.mark.parametrize("name, words", [("old.webhook", f"VaultMissing. {NO_VAULT}"), ("team-a.smtp", f"KeyMismatch. {MISMATCH}")])
+@pytest.mark.parametrize("name, words", [("old.webhook", NO_VAULT), ("team-a.smtp", MISMATCH)])
 @pytest.mark.parametrize("size", SIZES)
 def test_a_secret_that_is_not_stored_says_why(lists_page, size, name, words):
   opened, expect = lists_page
@@ -400,7 +400,7 @@ def test_a_secret_whose_values_could_not_be_destroyed_stays_deleting_and_says_wh
   why = "Could not destroy the versions of secret/nereus/default/google-oauth (503): they are left, and the secret keeps its finalizer secrets.getnereus.dev/cleanup."
   stand.items["secrets"][1]["status"]["conditions"][0].update(status="False", reason="CleanupFailed", message=why)
   read_again(page)
-  expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-notice:visible")).to_have_text(f"CleanupFailed. {why}")
+  expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-notice:visible")).to_have_text(why)
   expect(chip).to_have_text("Deleting")
 
 
@@ -458,7 +458,7 @@ def test_a_secret_in_portuguese(lists_page, size):
   in_portuguese(page)
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Vault", "Versão"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Vault", "Versão", "Guardado em", "Atualização", "Mandate", "Criação", "Estado"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Vault", "Versão", "Guardado em", "Atualização", "Mandate", "Criação"])
   expect(screen.locator(".nk-card-foot")).to_have_text(["Um valor é escrito com a CLI, que o criptografa na sua máquina."])
   expect(screen.locator(".nk-subjects-side .nk-row").first).to_have_text("vault/defaultOnde fica")
   expect(screen.get_by_role("heading", name=re.compile("^Chaves"))).to_have_count(1)
@@ -487,7 +487,7 @@ def test_a_vault_in_portuguese(lists_page, size):
   in_portuguese(page)
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Secrets", "Versão da chave"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Secrets", "Versão da chave", "Fingerprint da chave", "Mandate", "Criação", "Estado"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Secrets", "Versão da chave", "Fingerprint da chave", "Mandate", "Criação"])
   expect(screen.locator("a.nk-row", has_text="Fica neste vault")).to_have_count(2)
   expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Pronto", "Pendente", "Aguardando", "Pronto"])
   expect(screen.locator(".nk-pane-row-meta").first).to_have_text("secrets: 2 · versão da chave 1")

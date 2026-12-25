@@ -2085,6 +2085,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-change-what-it-lends" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Change what it lends
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8563,6 +8574,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-change-what-it-lends" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Change what it lends
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8688,6 +8710,21 @@ Next steps:
   nereus authentication token get catalog
 </code></pre></div>
 <p>A namespace the Mandate does not allow gets no token, and the line names the <code>allow</code> to add.</p>
+<h3 id="5-change-what-it-lends">5. Change what it lends<a class="headerlink" href="#5-change-what-it-lends" title="Permanent link">&para;</a></h3>
+<p><a href="../../../specs/cli/reefs/authentication.html#token-apply"><code>nereus authentication token apply</code></a> changes a Token from its YAML, as <code>get</code> prints it: write the file, edit its <code>spec</code>, apply it. The same file again says <code>unchanged</code>, and <code>--dry-run</code> says what would change.</p>
+<p><code>spec</code> is written whole: a permission the file leaves out is removed. The output says each difference in the repository, the permissions and the Mandate.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authentication<span class="w"> </span>token<span class="w"> </span>get<span class="w"> </span>catalog<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>yaml<span class="w"> </span>&gt;<span class="w"> </span>token.yaml
+nereus<span class="w"> </span>authentication<span class="w"> </span>token<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>token.yaml
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>authentication/tokens/catalog configured
+! authentication/tokens/catalog changed: contents=read -&gt; write
+
+Next steps:
+
+  nereus authentication token get catalog
+</code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/core.html#mandate-get"><code>nereus mandate get</code></a> shows the App as GitHub answered, and the allowlist as the Nereid read it.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>get<span class="w"> </span>github

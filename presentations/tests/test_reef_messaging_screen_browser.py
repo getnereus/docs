@@ -172,9 +172,9 @@ def test_a_topic_says_its_name_its_owner_what_it_keeps_and_what_holds_its_key(li
   expect(screen.locator(".nk-item-title")).to_contain_text(ORDERS)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Called", "Owner", "Access"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["orders", "project/shop", "Owner only"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Called", "Access", "Keeps messages for", "Keeps at most", "When deleted", "Secret", "Owner", "Mandate", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Called", "Access", "Keeps messages for", "Keeps at most", "When deleted", "Secret", "Owner", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd")).to_have_text([
-    ORDERS, "orders", "Owner only", "30d", "16M", "Any message it holds is kept", f"{ORDERS}-topic", "project/shop", "nats", re.compile("Nov 24, 2026"), "Provisioned"])
+    ORDERS, "orders", "Owner only", "30d", "16M", "Any message it holds is kept", f"{ORDERS}-topic", "project/shop", "nats", re.compile("Nov 24, 2026")])
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["natsThe Nereid that looks after it"])
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   # Neither where it sits, nor its user.
@@ -190,7 +190,7 @@ def test_a_topic_says_only_the_limits_it_was_given_and_one_made_before_ids_has_o
   page, _ = opened_at(opened, DESKTOP, "topics", OLD)
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dd")).to_have_text(["project/core", "Shared"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Access", "When deleted", "Secret", "Owner", "Mandate", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Access", "When deleted", "Secret", "Owner", "Mandate", "Created"])
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -201,9 +201,9 @@ def test_a_queue_says_its_limits_and_what_it_does_when_full(lists_page, size):
   expect(screen.locator(".nk-facts dt")).to_have_text(["Owner", "Access", "When deleted"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["project/audit", "Owner only", "The messages it holds are kept"])
   expect(screen.locator(".nk-about dt")).to_have_text([
-    "Name", "Access", "When full", "Keeps messages for", "Keeps at most", "Kept on", "When deleted", "Engine", "Secret", "Owner", "Mandate", "Created", "State"])
+    "Name", "Access", "When full", "Keeps messages for", "Keeps at most", "Kept on", "When deleted", "Engine", "Secret", "Owner", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd")).to_have_text([
-    "audit", "Owner only", "Refuses the new message", "5d", "32G", "Disk", "The messages it holds are kept", "nats", "audit-queue", "project/audit", "nats", re.compile("Nov 2, 2026"), "Provisioned"])
+    "audit", "Owner only", "Refuses the new message", "5d", "32G", "Disk", "The messages it holds are kept", "nats", "audit-queue", "project/audit", "nats", re.compile("Nov 2, 2026")])
   deletes.shot(page, "queue", size)
 
 
@@ -211,7 +211,7 @@ def test_a_queue_that_drops_and_is_kept_in_memory_says_so(lists_page):
   opened, expect = lists_page
   page, stand = opened_at(opened, DESKTOP, "queues", "jobs")
   about = page.locator(f"{SCREEN_AT} .nk-about dd")
-  expect(page.locator(f"{SCREEN_AT} .nk-about dt")).to_have_text(["Name", "Access", "When deleted", "Engine", "Secret", "Owner", "Mandate", "Created", "State"])
+  expect(page.locator(f"{SCREEN_AT} .nk-about dt")).to_have_text(["Name", "Access", "When deleted", "Engine", "Secret", "Owner", "Mandate", "Created"])
   stand.items["queues"][2]["spec"].update(discard="old", storage="memory")
   read_again(page)
   expect(about.nth(2)).to_have_text("Drops its oldest message")
@@ -223,8 +223,8 @@ def test_a_queue_that_drops_and_is_kept_in_memory_says_so(lists_page):
 
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("plural, name, words", [
-  ("topics", SCRATCH, f"ProvisioningFailed. {NO_STREAM}"),
-  ("queues", "thumbnails", f"ProvisioningFailed. {NO_ROOM}"),
+  ("topics", SCRATCH, NO_STREAM),
+  ("queues", "thumbnails", NO_ROOM),
 ])
 def test_one_that_is_not_ready_says_why(lists_page, size, plural, name, words):
   opened, expect = lists_page
@@ -363,10 +363,10 @@ def test_a_failed_read_says_so_and_who_may_not_list_is_told(lists_page, size, pl
 @pytest.mark.parametrize("size", [PHONE, SHORT])
 @pytest.mark.parametrize("plural, name, facts, labels, values, meta, messages, empty", [
   ("topics", ORDERS, ["Chamado de", "Dono", "Acesso"],
-   ["Nome", "Chamado de", "Acesso", "Guarda mensagens por", "Guarda no máximo", "Ao apagar", "Secret", "Dono", "Mandate", "Criação", "Estado"],
+   ["Nome", "Chamado de", "Acesso", "Guarda mensagens por", "Guarda no máximo", "Ao apagar", "Secret", "Dono", "Mandate", "Criação"],
    ["orders", "project/shop", "Só do dono"], "orders · project/shop · Só do dono", "Se guarda mensagens, elas ficam.", "Um tópico leva cada mensagem a todos que escutam."),
   ("queues", "audit", ["Dono", "Acesso", "Ao apagar"],
-   ["Nome", "Acesso", "Quando cheia", "Guarda mensagens por", "Guarda no máximo", "Guardada em", "Ao apagar", "Engine", "Secret", "Dono", "Mandate", "Criação", "Estado"],
+   ["Nome", "Acesso", "Quando cheia", "Guarda mensagens por", "Guarda no máximo", "Guardada em", "Ao apagar", "Engine", "Secret", "Dono", "Mandate", "Criação"],
    ["project/audit", "Só do dono", "As mensagens guardadas ficam"], "project/audit · Só do dono", "As mensagens guardadas ficam.", "Uma fila guarda cada mensagem até um worker pegar."),
 ])
 def test_the_screen_in_portuguese(lists_page, size, plural, name, facts, labels, values, meta, messages, empty):

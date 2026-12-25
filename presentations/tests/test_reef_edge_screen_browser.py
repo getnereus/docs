@@ -227,7 +227,7 @@ def test_an_opened_one_says_its_facts_and_the_nereid_that_looks_after_it(lists_p
   assert pairs(screen, ".nk-facts") == facts
   about = pairs(screen, ".nk-about")
   assert about[0] == ("Name", name)
-  assert [each for each in about[1:] if each[0] not in ("Created", "State")] == fields
+  assert [each for each in about[1:] if each[0] != "Created"] == fields
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text([f"{nereid}The Nereid that looks after it"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_attribute("href", f"#/nereids/edge/{nereid}")
   deletes.shot(page, start.replace("/", "-"), size)
@@ -246,15 +246,15 @@ def test_the_address_of_a_route_opens_it_and_nothing_else_does(lists_page):
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("start, tone, words", [
   ("domains/example.org", "neutral", f"Changing. {CHANGING}"),
-  ("domains/shop.example", "neutral", f"WaitingForZone. {NO_ZONE}"),
-  ("domains/old.example", "error", f"NotAtRegistrar. {NOT_HELD}"),
-  ("zones/example.org", "neutral", f"Pending. {POINT}"),
-  ("zones/new.example", "neutral", f"WaitingForToken. {NO_TOKEN}"),
-  ("zones/example.net", "error", f"ProviderFailed. {REFUSED}"),
-  ("routes/wiki", "neutral", f"Pending. {ROLLING}"),
-  ("routes/auth", "error", f"NotPublished. {UNPUBLISHED}"),
-  ("routes/blog", "error", f"Conflict. {FOREIGN}"),
-  ("routes/docs-again", "error", f"Taken. {TAKEN}"),
+  ("domains/shop.example", "neutral", f"Waiting. {NO_ZONE}"),
+  ("domains/old.example", "error", NOT_HELD),
+  ("zones/example.org", "neutral", POINT),
+  ("zones/new.example", "neutral", NO_TOKEN),
+  ("zones/example.net", "error", REFUSED),
+  ("routes/wiki", "neutral", ROLLING),
+  ("routes/auth", "error", UNPUBLISHED),
+  ("routes/blog", "error", FOREIGN),
+  ("routes/docs-again", "error", TAKEN),
 ])
 def test_one_that_is_not_ready_says_why(lists_page, size, start, tone, words):
   opened, expect = lists_page
@@ -291,7 +291,7 @@ def test_one_that_waits_for_its_mandate_is_no_failure(lists_page, start, reason,
   stand.named(plural, name)["status"]["conditions"][0].update(reason=reason, message=message)
   read_again(page)
   notice = page.locator(f"{SCREEN_AT} .nk-item-head .nk-notice")
-  expect(notice).to_have_text(f"{reason}. {message}")
+  expect(notice).to_have_text(message)
   expect(notice).to_have_attribute("data-tone", "neutral")
   expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-state-chip")).to_have_text("Pending")
 
@@ -530,7 +530,7 @@ def test_the_screen_in_portuguese(lists_page, size, start):
     expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(states)
     expect(screen.locator(".nk-pane-row-meta")).to_have_text(metas)
   assert pairs(screen, ".nk-facts") == facts
-  assert [label for label, _ in pairs(screen, ".nk-about")[1:] if label not in ("Criação", "Estado")] == fields
+  assert [label for label, _ in pairs(screen, ".nk-about")[1:] if label != "Criação"] == fields
   expect(screen.locator(".nk-card-foot")).to_have_text([FIXED[plural]] if plural in FIXED else [])
   deletes.shot(page, f"pt-{plural}-{name}", size)
   deletes.press(page)

@@ -1,10 +1,11 @@
-"""The installation Reef's Profile in the real portal (#3748), drawn by static/reef-screen.js from the declaration this repository
+"""The installation Reef's Profile and Installation in the real portal (#3748), drawn by static/reef-screen.js from the declaration this repository
 ships (reefs/installation/screen.yaml), on a stand-in API: the one Profile with its state, opened with its Reefs, its gates and what
 it leaves out, and why it is not Ready; nobody gets an action, whatever they may do; a read that fails or is refused says so. What
 the module does for any Reef is held by test_reef_screen_browser.py. At 390 x 844, 412 x 640 and 1440 x 900.
 NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of each step.
 Skips when there is no browser."""
 import copy
+import functools
 import importlib.machinery
 import importlib.util
 import pathlib
@@ -62,13 +63,19 @@ def profile(status="True", reason="Installed", message="profile internal-develop
 READY = profile()
 BLOCKED = {"name": "nereid zot", "state": "Blocked", "reason": "ImageApplied", "message": "it keeps its image", "reef": "registry", "image": IMAGE, "wanted": WANTED}
 # The API keeps the kind, with no Nereid by design (the annotation on its CRD), so it is served and has no Mandate.
-ENTRY = {"name": "installation", "icon": None, "screen": SCREEN, "kinds": {"profiles": {"kind": "Profile", "owner": False, "served": True, "mandates": []}}}
+INSTALLATIONS = "/v1/installation/installations"
+# As the chart writes it (spec alone, no status); audited comes from the API.
+INSTALLATION = {"apiVersion": "installation.getnereus.dev/v1alpha1", "kind": "Installation",
+                "metadata": {"name": "nereus-local", "uid": "uid-installation", "creationTimestamp": "2026-11-02T10:00:00Z", "generation": 1},
+                "spec": {"id": "7c9e6679-7425-40de-944b-e07fc1f90ae7", "alias": "Acme platform", "url": "https://nereus.example.com", "timeZone": "America/Sao_Paulo", "audited": True}}
+ENTRY = {"name": "installation", "icon": None, "screen": SCREEN, "kinds": {
+  plural: {"kind": kind, "owner": False, "served": True, "mandates": []} for plural, kind in (("profiles", "Profile"), ("installations", "Installation"))}}
 
 
 def opened_at(opened, size, name="", item=READY, scheme="light", answer=None, may=True):
   """The portal on the Profile; the person may do everything, unless told: who may, still gets no action here."""
   asked = []
-  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), ROUTE: answer or (200, {"items": [item]})})
+  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), ROUTE: answer or (200, {"items": [item]}), INSTALLATIONS: (200, {"items": [INSTALLATION]})})
   page.on("request", lambda request: asked.append((request.method, request.url)) if "/v1/installation/" in request.url else None)
   page.route(f"**{deletes.CAN_I}", lambda route: route.fulfill(status=200, json={"allowed": may}))
   page.locator('#tabs [data-tab="installation"]').wait_for(state="attached")
@@ -86,15 +93,15 @@ def in_portuguese(page):
   page.evaluate("() => { for (const each of document.querySelectorAll('nereus-reef-screen')) each.lang = 'pt-BR'; }")
 
 
-def test_the_menu_has_the_profiles_in_platform(lists_page):
+def test_the_menu_has_the_profiles_and_the_installations_in_platform(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP)
   page.evaluate("() => { location.hash = '#/status'; }")
   page.locator('#tabs button[data-area="platform"]').click()
   kinds = page.locator("#menu-panel-platform .menu-kinds", has=page.get_by_role("heading", name="Installation", exact=True))
-  expect(kinds.locator(".menu-row .label")).to_have_text(["Profiles"])
+  expect(kinds.locator(".menu-row .label")).to_have_text(["Profiles", "Installations"])
   deletes.shot(page, "menu", DESKTOP)
-  kinds.locator(".menu-row").click()
+  kinds.locator(".menu-row").first.click()
   expect(page).to_have_url(re.compile("#/installation/profiles"))
   expect(deletes.rows(page)).to_have_text(["nereus"])
 
@@ -120,8 +127,8 @@ def test_an_opened_profile_says_what_it_installs_and_what_it_leaves_out(lists_pa
   expect(screen.locator(".nk-item-title")).to_contain_text("nereus")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Profile", "Left out"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["internal-developer-platform", "victoriametrics"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Profile", "Left out", "Gateway API", "Istio", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["nereus", "internal-developer-platform", "victoriametrics", "v1.3.0", "1.26.2", re.compile("Nov 2, 2026"), "Installed"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Profile", "Left out", "Gateway API", "Istio", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["nereus", "internal-developer-platform", "victoriametrics", "v1.3.0", "1.26.2", re.compile("Nov 2, 2026")])
   elements = screen.locator(".nk-elements")
   expect(elements.nth(0).locator(".nk-element-name")).to_have_text(REEFS)
   expect(elements.nth(1).locator("li")).to_have_text(["prod-deploysdelivery · 7d"])
@@ -140,7 +147,7 @@ def test_a_profile_that_leaves_nothing_out_and_has_no_gate_says_so(lists_page):
   page, _ = opened_at(opened, PHONE, "nereus", profile(profile="core", exclude=[], gates=[], reefs=[], ingress=None))
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dd")).to_have_text(["core", "Nothing"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Profile", "Left out", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Profile", "Left out", "Created"])
   expect(screen.locator(".nk-card-foot")).to_have_text(["It installs no Reef.", "It installs no gate.", FIXED])
   in_portuguese(page)
   expect(screen.locator(".nk-facts dd")).to_have_text(["core", "Nada"])
@@ -226,11 +233,71 @@ def test_the_screen_in_portuguese(lists_page, size):
   in_portuguese(page)
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Profile", "De fora"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Profile", "De fora", "Gateway API", "Istio", "Criação", "Estado"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Profile", "De fora", "Gateway API", "Istio", "Criação"])
   expect(screen.locator(".nk-item-head .nk-state-chip")).to_have_text("Pronto")
   deletes.shot(page, "profile-pt", size)
   answers(page, 200, {"items": []})
   expect(screen.locator(".nk-pane-rows")).to_contain_text("Um profile é o que esta instalação roda: os seus Reefs e as Nereids deles.")
+
+
+def at_the_installation(opened, size, scheme="light"):
+  page, asked = opened_at(opened, size, scheme=scheme)
+  page.evaluate("() => { location.hash = '#/installation/installations/nereus-local'; }")
+  page.locator(f"{SCREEN_AT} .nk-item-title", has_text="nereus-local").wait_for()
+  return page, asked
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_the_installation_says_who_it_is_and_has_no_state(lists_page, size):
+  """Spec alone: it would read Pending for good (ADR 0022, stateless)."""
+  opened, expect = lists_page
+  page, asked = at_the_installation(opened, size)
+  screen = page.locator(SCREEN_AT)
+  expect(screen.locator(".nk-facts dt")).to_have_text(["Alias", "Time zone", "Audit"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["Acme platform", "America/Sao_Paulo", "On"])
+  # publicUrl is not set, so it has no row.
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Alias", "Id", "Address of the API", "Time zone", "Audit", "Created"])
+  expect(screen.locator(".nk-about a")).to_have_attribute("href", re.compile("^https://nereus.example.com/?$"))
+  expect(screen.locator(".nk-state-chip")).to_have_count(0)
+  expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
+  expect(screen.locator(".nk-reef-unserved")).to_be_hidden()
+  expect(screen.locator(".nk-card-foot")).to_have_text(["The chart and the CLI write it: nothing here changes it."])
+  for name in ("Create", "Edit", "Delete"):
+    expect(screen.get_by_role("button", name=name)).to_have_count(0)
+  assert {method for method, _ in asked} == {"GET"}
+  deletes.shot(page, "installation", size)
+  screen.locator('[data-act="cli"]:visible').first.click()
+  expect(page.locator("dialog[open] pre")).to_contain_text("nereus installation get nereus-local")
+  page.keyboard.press("Escape")
+  in_portuguese(page)
+  expect(screen.locator(".nk-facts dt")).to_have_text(["Alias", "Fuso horário", "Auditoria"])
+  expect(screen.locator(".nk-facts dd").last).to_have_text("Ligada")
+
+
+def test_an_installation_that_holds_a_state_shows_it(lists_page):
+  """The kind has no state, but a gate's hold on the object or a delete under way is never hidden (ADR 0022)."""
+  opened, expect = lists_page
+  page, _ = at_the_installation(opened, DESKTOP)
+  screen = page.locator(SCREEN_AT)
+  expect(screen.locator(".nk-state-chip")).to_have_count(0)
+  waits = "Waiting for one approval of gate change-installation."
+  held = {"phase": "Pending", "conditions": [{"type": "Ready", "status": "False", "reason": "AwaitingApproval", "message": waits}]}
+  for more, word in (({"status": held}, "Pending"), ({"metadata": {**INSTALLATION["metadata"], "deletionTimestamp": "2026-12-24T10:00:00Z"}, "status": held}, "Deleting")):
+    page.unroute(f"**{INSTALLATIONS}")
+    answer = {"items": [{**INSTALLATION, **more}]}
+    page.route(f"**{INSTALLATIONS}", functools.partial(lambda answer, route: route.fulfill(status=200, json=answer), answer))
+    page.evaluate("(at) => document.querySelector(at).refresh()", "nereus-reef-screen:not([hidden])")
+    # In the list and in the item's header.
+    expect(screen.locator(".nk-state-chip")).to_have_text([word, word])
+    expect(screen.locator(".nk-item-head .nk-notice")).to_have_text(waits)
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+def test_the_installation_matches_its_baseline(lists_page, size, scheme):
+  opened, _ = lists_page
+  page, _ = at_the_installation(opened, size, scheme)
+  baseline.matches(page, lists.name_of("reef-installation-identity", size, scheme))
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])

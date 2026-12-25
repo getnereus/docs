@@ -166,8 +166,8 @@ def test_a_database_says_its_owner_its_engine_and_what_holds_its_connection(list
   expect(screen.locator(".nk-item-title")).to_contain_text("checks")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Owner", "Engine", "Role admin"])
   expect(screen.locator(".nk-facts dd")).to_have_text([AT_CORE, "postgres", "Yes"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Engine", "Role admin", "Secret of its connection", "Owner", "Mandate", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["checks", "postgres", "Yes", "checks-database", AT_CORE, "cloudnative-pg", re.compile("Dec 1, 2026"), "Provisioned"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Engine", "Role admin", "Secret of its connection", "Owner", "Mandate", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["checks", "postgres", "Yes", "checks-database", AT_CORE, "cloudnative-pg", re.compile("Dec 1, 2026")])
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["cloudnative-pgThe Nereid that looks after it"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_attribute("href", "#/nereids/database/cloudnative-pg")
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
@@ -189,10 +189,10 @@ def test_a_database_whose_user_manages_no_role_says_so(lists_page, name):
 
 
 @pytest.mark.parametrize("name, tone, words", [
-  ("billing", "error", f"ProvisioningFailed. {TAKEN}"),
+  ("billing", "error", TAKEN),
   ("ledger", "neutral", f"Provisioning. {OPERATOR}"),
   ("reports", "neutral", f"Provisioning. {WAITS}"),
-  ("old-shop", "neutral", "Provisioning. Being deleted."),
+  ("old-shop", "neutral", "Being deleted."),
 ])
 @pytest.mark.parametrize("size", SIZES)
 def test_a_database_that_is_not_ready_says_why(lists_page, size, name, tone, words):
@@ -365,7 +365,7 @@ def test_the_screen_in_portuguese(lists_page, size):
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Dono", "Engine", "Role admin"])
   expect(screen.locator(".nk-facts dd")).to_have_text([AT_CORE, "postgres", "Sim"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Engine", "Role admin", "Secret da conexão", "Dono", "Mandate", "Criação", "Estado"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Engine", "Role admin", "Secret da conexão", "Dono", "Mandate", "Criação"])
   expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Falhou", "Pronto", "Pronto", "Em preparo", "Pendente", "Apagando", "Em preparo", "Pronto"])
   deletes.shot(page, "database-pt", size)
   deletes.press(page)

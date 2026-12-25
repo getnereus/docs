@@ -28,7 +28,7 @@ export { said, valueAt };
 
 const TEXT = {
   en: {
-    yes: "Yes", no: "No", name: "Name", owner: "Owner", mandate: "Mandate", nereid: "Nereid", created: "Created", state: "State",
+    yes: "Yes", no: "No", name: "Name", owner: "Owner", mandate: "Mandate", nereid: "Nereid", created: "Created",
     states: { ready: "Ready", pending: "Pending", failed: "Failed", rejected: "Rejected", expired: "Expired", deleting: "Deleting" },
     list: (many) => `The list of ${many.toLowerCase()}`, item: (one) => `The chosen ${one}`,
     filter: (many) => `Filter ${many.toLowerCase()}`, sort: (field) => `Sort: ${field}`, sortLabel: (field, dir) => `Sort: ${field}, ${dir}`,
@@ -63,7 +63,7 @@ const TEXT = {
   },
   // A contract's words come with no gender, so no sentence here agrees with one.
   "pt-BR": {
-    yes: "Sim", no: "Não", name: "Nome", owner: "Dono", mandate: "Mandate", nereid: "Nereid", created: "Criação", state: "Estado",
+    yes: "Sim", no: "Não", name: "Nome", owner: "Dono", mandate: "Mandate", nereid: "Nereid", created: "Criação",
     states: { ready: "Pronto", pending: "Pendente", failed: "Falhou", rejected: "Rejeitado", expired: "Expirado", deleting: "Apagando" },
     list: (many) => `A lista: ${many}`, item: () => "O item escolhido",
     filter: (many) => `Filtrar ${many}`, sort: (field) => `Ordem: ${field}`, sortLabel: (field, dir) => `Ordem: ${field}, ${dir}`,
@@ -171,6 +171,7 @@ function kindOf(reef, value, joined) {
   const nereids = listOf(own(joins, "mandates")).map((each) => own(each, "nereid")).filter((each) => matches(NAME, each));
   return {
     parts: whole ? parts : [], form: formOf(value, { fields, joined: joins, parts: listOf(own(value, "name")) }), nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean), fixed: textOf(own(value, "fixed")),
+    stateless: own(value, "stateless") === true,
     pieces: PIECES.filter((each) => listOf(own(value, "pieces")).includes(each.id)),
     plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(joins, "served") !== false,
   };
@@ -348,20 +349,17 @@ export function listsOf(object, kind, { lang }) {
 }
 
 // The card Fields: Name, the declared fields with no place of their own, then what every kind may have: [{ label, text, href }], href for a link.
+// Its state is the chip's to say.
 export function fieldsOf(object, kind, context) {
   const whole = { ...context, whole: true };
-  const words = wordsOf(context.lang);
   const line = (id) => {
     const { label, none } = labelled(kind, id, context);
     const field = kind.fields.find((each) => each.id === id);
     const text = named(object, kind, id, whole);
     return { label, text: text ?? none, href: text !== null && field && field.as === "link" ? linkOf(valueAt(object, field.path)) : null };
   };
-  // The reason of one that is Ready, when it says more than the state's own word; any other's is in its notice.
-  const [{ reason }, state] = [readyOf(object), stateOf(object, kind, { lang: "en" })];
-  const more = state.key === "ready" && reason.toLowerCase() !== state.word.toLowerCase() ? reason : "";
   const fields = kind.fields.filter((each) => each.as !== "list" && !each.linkOnly).map((each) => each.id);
-  return [...["name", ...fields, "owner", "mandate", "created"].map(line), { label: words.state, text: more || null, href: null }].filter((each) => each.text !== null);
+  return ["name", ...fields, "owner", "mandate", "created"].map(line).filter((each) => each.text !== null);
 }
 
 // ---- The state, by the contract every kind follows (interfaces/common.yaml).
@@ -374,26 +372,33 @@ function readyOf(object) {
   return { status: text("status"), reason: text("reason"), message: text("message"), generation: own(found, "observedGeneration") ?? valueAt(object, ".status.observedGeneration") };
 }
 
-// { key, word, reason, message }: key names the tone (state.js), word is what the chip says. Being deleted first; then the
+// { key, word, why, message }: key names the tone (state.js), word is what the chip says, why the contract's word for the reason, ""
+// with none: a reason is a code, and no screen shows one (Show YAML does). Being deleted first; then the
 // contract's word for the Ready condition's reason, then for the phase; then the phase; then the condition. Ready by
 // any of them for an older generation is not done yet: what it says is of the spec before, so it is left out. The generation is the
 // condition's own or, as most Nereids write it, the status's. A phase of the contract's own that it calls Ready (a Build's Succeeded)
-// is final: its Nereid does not look at it again, so it stays done.
+// is final: its Nereid does not look at it again, so it stays done. null for an object with no state, of a kind that says it has none:
+// one being deleted, held by a gate or with a Ready condition shows it, whatever its kind says.
 export function stateOf(object, kind, { lang }) {
   const words = wordsOf(lang).states;
   const { status, reason, message, generation } = readyOf(object);
   const phase = valueAt(object, ".status.phase");
-  const of = (key, word = null) => ({ key, word: word ? said(word, lang) : words[key], reason, message });
-  if (valueAt(object, ".metadata.deletionTimestamp")) {
-    return of("deleting");
+  if (kind.stateless && !status && !phase && !valueAt(object, ".metadata.deletionTimestamp")) {
+    return null;
   }
   const declared = [reason, phase].map((each) => each && kind.states.find((state) => state.when === each)).find(Boolean);
+  const why = declared?.word ? said(declared.word, lang) : "";
+  const of = (key, word = words[key]) => ({ key, word, why, message });
+  // What it was doing before the delete is not why it is still there.
+  if (valueAt(object, ".metadata.deletionTimestamp")) {
+    return { ...of("deleting"), why: "" };
+  }
   const byCondition = status === "True" ? "ready" : status === "False" ? "failed" : "pending";
-  const found = declared ? of(declared.is, declared.word) : of(PHASES.includes(phase) ? phase.toLowerCase() : byCondition);
+  const found = declared ? of(declared.is, why || undefined) : of(PHASES.includes(phase) ? phase.toLowerCase() : byCondition);
   const made = valueAt(object, ".metadata.generation");
   const old = Number.isFinite(generation) && Number.isFinite(made) && generation < made;
   const final = declared && declared.when === phase && !PHASES.includes(phase);
-  return found.key === "ready" && old && !final ? { ...of("pending"), reason: "", message: "" } : found;
+  return found.key === "ready" && old && !final ? { ...of("pending"), why: "", message: "" } : found;
 }
 
 // ---- What an object points at and what uses it, from the lists the person may read. around: { reefs, items }, the Reefs that
@@ -576,6 +581,7 @@ export function yamlOf(object) {
 // ---- The element.
 
 const SORT_KEYS = ["name", "state", "created"];
+const sortKeysOf = (kind) => SORT_KEYS.filter((key) => key !== "state" || !kind.stateless);
 const WAIT_MS = 15000;
 // After this, a list still on its way is said.
 const MOMENT_MS = 1000;
@@ -778,8 +784,13 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     return !this.closest("[hidden]");
   }
 
+  // The sort chosen, kept from tab to tab; by state on a kind that has none, the first one.
+  #sort() {
+    return sortKeysOf(this.#kind()).includes(this.#ui.sort.key) ? this.#ui.sort : SORT_DEFAULT;
+  }
+
   #sorted() {
-    const [kind, context, { key, dir }] = [this.#kind(), this.#context(), this.#ui.sort];
+    const [kind, context, { key, dir }] = [this.#kind(), this.#context(), this.#sort()];
     const name = (each) => nameShown(each, kind);
     const by = { name, state: (each) => stateOf(each, kind, context).word, created: (each) => Date.parse(valueAt(each, ".metadata.creationTimestamp")) || null }[key];
     return [...(this.#list().items || [])].sort(compare(by, dir, name));
@@ -925,9 +936,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     });
     sort.addEventListener("click", async () => {
       const words = wordsOf(this.lang);
-      const picked = await menu(sort, sortMenu(SORT_KEYS, this.#ui.sort, { fields: words.sortFields, dirNames: words.dirNames }));
+      const picked = await menu(sort, sortMenu(sortKeysOf(this.#kind()), this.#sort(), { fields: words.sortFields, dirNames: words.dirNames }));
       if (picked) {
-        this.#ui.sort = nextSort(this.#ui.sort, picked);
+        this.#ui.sort = nextSort(this.#sort(), picked);
         this.#draw();
       }
     });
@@ -1007,7 +1018,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const { find, sort, owners, listHead, rows, list } = this.#parts;
     const { items, refused, failed } = this.#list();
     const [many, one] = [said(kind.title, this.lang), said(kind.one, this.lang)];
-    const { key, dir } = this.#ui.sort;
+    const { key, dir } = this.#sort();
     list.setAttribute("aria-label", words.list(many));
     find.placeholder = words.filter(many);
     find.setAttribute("aria-label", find.placeholder);
@@ -1043,14 +1054,14 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       const query = this.#ui.query.trim().toLowerCase();
       const open = this.#chosen();
       const found = this.#sorted().map((each) => ({ each, name: nameShown(each, kind), state: stateOf(each, kind, context), meta: metaOf(each, kind, context, nereids.length > 0) }))
-        .filter(({ each, name, state, meta }) => (!nereid || valueAt(each, ".status.nereid") === nereid) && `${name} ${state.word} ${meta}`.toLowerCase().includes(query));
+        .filter(({ each, name, state, meta }) => (!nereid || valueAt(each, ".status.nereid") === nereid) && `${name} ${state ? state.word : ""} ${meta}`.toLowerCase().includes(query));
       rows.replaceChildren(...(found.length ? found.map((row) => this.#row(row, row.each === open)) : [this.#h("p", "nk-pane-none", words.noMatch(many, one, nereid))]));
     }
   }
 
   #row({ each, name, state, meta }, open) {
     const doc = this.ownerDocument;
-    const row = this.#h("button", "nk-pane-row", this.#h("span", "nk-pane-row-tile", icon(doc, this.reef.icon)), this.#h("span", "nk-pane-row-name", name), stateChip(doc, state.key, state.word), this.#h("span", "nk-pane-row-meta", meta));
+    const row = this.#h("button", "nk-pane-row", this.#h("span", "nk-pane-row-tile", icon(doc, this.reef.icon)), this.#h("span", "nk-pane-row-name", name), state && stateChip(doc, state.key, state.word), this.#h("span", "nk-pane-row-meta", meta));
     row.dataset.id = metaName(each);
     if (open) {
       row.setAttribute("aria-current", "true");
@@ -1102,7 +1113,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const [name, state] = [nameShown(object, kind), stateOf(object, kind, context)];
     head.tile.replaceChildren(icon(doc, this.reef.icon));
     head.name.textContent = name;
-    head.tags.replaceChildren(stateChip(doc, state.key, state.word));
+    head.tags.replaceChildren(...(state ? [stateChip(doc, state.key, state.word)] : []));
     head.line.textContent = kind.name;
     head.say({ close: words.close, back: words.back(said(kind.title, this.lang)) });
     const command = commandFor(kind, "get", object);
@@ -1115,10 +1126,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     head.facts.replaceChildren(...factsOf(object, kind, context).map(([label, value]) => this.#h("div", "", ...pair(label, value))));
     // Again with the facts in: folded, it says their names.
     fold.set(!frame.two());
-    // Why it is not Ready, in its Nereid's words; of one being deleted, only what is wrong with it.
-    notice.hidden = state.key === "ready" || (state.key === "deleting" && readyOf(object).status === "True") || !(state.reason || state.message);
-    notice.dataset.tone = state.key === "failed" ? "error" : "neutral";
-    notice.replaceChildren(this.#h("span", "", state.reason ? this.#h("b", "", `${state.reason}. `) : null, state.message));
+    // Why it is not Ready, in its Nereid's sentence, after the contract's word; of one being deleted, only what is wrong with it.
+    notice.hidden = !state || state.key === "ready" || (state.key === "deleting" && readyOf(object).status === "True") || !state.message;
+    notice.dataset.tone = state?.key === "failed" ? "error" : "neutral";
+    notice.replaceChildren(this.#h("span", "", state?.why ? this.#h("b", "", `${state.why}. `) : null, state ? state.message : ""));
   }
 
   // The item's commands. Edit, Delete and a piece's button come with can-i's answers, a moment after the others, which stay the same buttons: one may

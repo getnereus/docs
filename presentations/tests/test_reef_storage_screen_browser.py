@@ -174,8 +174,8 @@ def test_a_bucket_says_its_owner_its_lock_and_what_holds_its_key(lists_page, siz
   expect(screen.locator(".nk-item-title")).to_contain_text("trail")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Owner", "Versioning", "Object lock"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["project/core", "On", "Compliance"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Engine", "Versioning", "Object lock", "Locked for", "Secret of its key", "Owner", "Mandate", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["trail", "s3", "On", "Compliance", "7d", "trail-bucket", "project/core", "versity", re.compile("Dec 12, 2026"), "Provisioned"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Engine", "Versioning", "Object lock", "Locked for", "Secret of its key", "Owner", "Mandate", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["trail", "s3", "On", "Compliance", "7d", "trail-bucket", "project/core", "versity", re.compile("Dec 12, 2026")])
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["versityThe Nereid that looks after it"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_attribute("href", "#/nereids/storage/versity")
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
@@ -191,17 +191,17 @@ def test_a_bucket_with_no_lock_says_so_and_has_no_time_of_one(lists_page):
   page, stand = opened_at(opened, DESKTOP, "nereus-backups")
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dd")).to_have_text(["project/core", "Off", "None"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Engine", "Versioning", "Object lock", "Secret of its key", "Owner", "Mandate", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Engine", "Versioning", "Object lock", "Secret of its key", "Owner", "Mandate", "Created"])
   stand.items["buckets"][1]["spec"].update(objectLock={"mode": "governance", "retention": "1y"}, versioning=True)
   read_again(page)
   expect(screen.locator(".nk-facts dd")).to_have_text(["project/core", "On", "Governance"])
 
 
 @pytest.mark.parametrize("name, tone, words", [
-  ("ledger", "error", f"CapabilityMissing. {UNABLE}"),
-  ("shop-exports", "error", f"ProvisioningFailed. {TAKEN}"),
+  ("ledger", "error", UNABLE),
+  ("shop-exports", "error", TAKEN),
   ("reports", "neutral", f"Provisioning. {WAITS}"),
-  ("reports-archive", "neutral", f"BucketNotEmpty. {HOLDS}"),
+  ("reports-archive", "neutral", HOLDS),
 ])
 @pytest.mark.parametrize("size", SIZES)
 def test_a_bucket_that_is_not_ready_says_why(lists_page, size, name, tone, words):
@@ -304,7 +304,7 @@ def test_a_deleted_bucket_that_holds_objects_stays_and_says_what_it_waits_for(li
   # Then its Nereid looks, and finds objects.
   stand.items["buckets"][1]["status"] = {**copy.deepcopy(stand.items["buckets"][4]["status"])}
   read_again(page)
-  expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-notice:visible")).to_contain_text("BucketNotEmpty. ")
+  expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-notice:visible")).to_have_text(HOLDS)
   expect(chip).to_have_text("Deleting")
   assert stand.sent == ["nereus-backups"]
 
@@ -381,7 +381,7 @@ def test_the_screen_in_portuguese(lists_page, size):
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Dono", "Versionamento", "Bloqueio de objetos"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["project/core", "Ligado", "Compliance"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Engine", "Versionamento", "Bloqueio de objetos", "Bloqueados por", "Secret da chave", "Dono", "Mandate", "Criação", "Estado"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Engine", "Versionamento", "Bloqueio de objetos", "Bloqueados por", "Secret da chave", "Dono", "Mandate", "Criação"])
   expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Falhou", "Pronto", "Pendente", "Em preparo", "Apagando", "Falhou", "Pronto"])
   expect(screen.locator(".nk-pane-row-meta").last).to_have_text("versity · project/core · bloqueio de 7d")
   deletes.shot(page, "bucket-pt", size)

@@ -2676,6 +2676,28 @@ Next steps:
 
 A namespace the Mandate does not allow gets no token, and the line names the `allow` to add.
 
+### 5. Change what it lends
+
+[`nereus authentication token apply`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#token-apply) changes a Token from its YAML, as `get` prints it: write the file, edit its `spec`, apply it. The same file again says `unchanged`, and `--dry-run` says what would change.
+
+`spec` is written whole: a permission the file leaves out is removed. The output says each difference in the repository, the permissions and the Mandate.
+
+```bash
+nereus authentication token get catalog \
+  --output yaml > token.yaml
+nereus authentication token apply \
+  --from-file token.yaml
+```
+
+``` { .text .output title="output" }
+authentication/tokens/catalog configured
+! authentication/tokens/catalog changed: contents=read -> write
+
+Next steps:
+
+  nereus authentication token get catalog
+```
+
 ## Check it worked
 
 [`nereus mandate get`](https://docs.getnereus.dev/specs/cli/core.html#mandate-get) shows the App as GitHub answered, and the allowlist as the Nereid read it.
@@ -5835,6 +5857,7 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus whoami`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#whoami-organizations) whoami lists your Organizations, or says you have none yet
 - [`nereus authentication app-register`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#app-register) With no App yet, the Nereid creates it in the browser
 - [`nereus authentication token create catalog`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#token-create) A Token lends one repository for an hour
+- [`nereus authentication token apply`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#token-apply) apply changes a Token from its file
 - [`nereus authentication token list`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#token-list) list shows each Token, never its value
 - [`nereus invitation create`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-create) An invitation is a link into one team, and names no one
 - [`nereus invitation accept`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-accept) Accepting makes the User, and puts it in the team
@@ -6029,6 +6052,38 @@ nereus authentication token create catalog \
 Next steps:
 
   nereus authentication token get catalog
+```
+
+### token-apply
+
+The file is what token get --output yaml prints, edited.
+
+```bash
+nereus authentication token apply \
+  --from-file token.yaml
+```
+
+``` { .text .output title="output" }
+authentication/tokens/catalog configured
+! authentication/tokens/catalog changed: contents=read -> write
+
+Next steps:
+
+  nereus authentication token get catalog
+```
+
+What a file with other permissions would change, changing nothing.
+
+```bash
+nereus authentication token apply \
+  --from-file token.yaml \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+authentication/tokens/catalog would be configured
+! authentication/tokens/catalog would change: contents=read -> write, packages=write removed
+Nothing changed (--dry-run).
 ```
 
 ### token-list
@@ -8708,7 +8763,11 @@ reefs: teams, secrets, authentication, messaging, rooms, registry
 ready: Waiting: nereid triton: nereid triton requires the messaging reef, whose Nereid nats is Pending
 ```
 
-The portal shows the installed Profile to administrators, under **Installation**: its profile, its Reefs, its gates, what it leaves out and why it is not Ready. It only reads. The steps, and the Installation, stay with the CLI.
+The portal shows the installed Profile to administrators, under **Installation**: its profile, its Reefs, its gates, what it leaves out and why it is not Ready.
+
+A second tab, **Installations**, shows who the installation is: its alias, its id, its addresses, its time zone and its audit.
+
+The portal only reads both. The steps, the names given and the MCP tools stay with the CLI.
 
 # messaging
 
@@ -10576,7 +10635,9 @@ nereus  example       -         Ready    3      -         -             12d
 ops     example       payments  Pending  2      -         -             1m
 ```
 
-The portal lists Rooms and Peers under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may. A Peer is only read. Room sessions stay with the CLI.
+The portal lists Rooms, Peers and Sessions under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may. A Peer is only read.
+
+A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.
 
 ### room-apply
 
@@ -12808,6 +12869,16 @@ A kind with `fixed` never changes, and says so under Fields. When the kind also 
 ```yaml
 fixed: {en: "A build cannot change: create another.", pt-BR: "Um build não muda: crie outro."}
 ```
+
+A kind whose Nereid writes no Ready condition and no phase says so. Its list has no sort by state, and its objects no chip or notice. An object being deleted, held by a gate or failed still shows it:
+
+```yaml
+stateless: true
+```
+
+`nereus reef apply` refuses it on a kind that declares `states`, reasons or phases, or whose CRD has a printer column over `.status.conditions` or `.status.phase`.
+
+A reason is a code: a screen shows the `word` its `states` give it, never the code, which is in Show YAML.
 
 What only one Reef has is a piece of the portal, which a kind names. `purge` is the only one so far: a Registry's button and the card of what a purge deletes. An unknown name draws nothing:
 

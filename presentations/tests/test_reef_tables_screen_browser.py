@@ -59,9 +59,9 @@ def test_a_table_says_its_columns_where_it_lives_and_what_it_is_of(lists_page, s
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Product", "Lives in", "Table"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["nereus-checks", "checks", "check_runs"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Product", "Table", "Contract version", "Engine", "Lives in", "Owner", "Mandate", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Product", "Table", "Contract version", "Engine", "Lives in", "Owner", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd")).to_have_text(
-    ["check-runs", "nereus-checks", "check_runs", "2.0.0", "postgres", "checks", f"project/{CORE['id']}", "panope", re.compile("Dec 1, 2026"), "Provisioned"])
+    ["check-runs", "nereus-checks", "check_runs", "2.0.0", "postgres", "checks", f"project/{CORE['id']}", "panope", re.compile("Dec 1, 2026")])
   columns = screen.locator(".nk-card", has_text=re.compile("^Columns"))
   expect(columns.locator(".nk-card-title")).to_have_text("Columns3")
   expect(columns.locator("li")).to_have_text(["run_idstring · internal · The run's own id.", "actorstring · personal · actor", "duration_secondsnumber · internal"])
@@ -77,9 +77,9 @@ def test_a_table_says_its_columns_where_it_lives_and_what_it_is_of(lists_page, s
 
 
 @pytest.mark.parametrize("name, tone, words, lives", [
-  ("check-runs-2", "error", f"ProvisioningFailed. {data.TAKEN}", "Nowhere yet"),
+  ("check-runs-2", "error", data.TAKEN, "Nowhere yet"),
   ("orders", "neutral", f"Provisioning. {data.MAKING}", "Nowhere yet"),
-  ("old-runs", "neutral", f"TableNotEmpty. {data.HOLDS}", "checks"),
+  ("old-runs", "neutral", data.HOLDS, "checks"),
 ])
 @pytest.mark.parametrize("size", SIZES)
 def test_a_table_that_is_not_ready_says_why(lists_page, size, name, tone, words, lives):
@@ -202,7 +202,7 @@ def test_the_screen_in_portuguese(lists_page, size):
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Produto", "Fica em", "Tabela"])
   expect(screen.get_by_placeholder("Filtrar Tabelas", exact=True)).to_have_count(1)
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Produto", "Tabela", "Versão do contrato", "Engine", "Fica em", "Dono", "Mandate", "Criação", "Estado"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Produto", "Tabela", "Versão do contrato", "Engine", "Fica em", "Dono", "Mandate", "Criação"])
   expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Pronto", "Falhou", "Pronto", "Pendente", "Apagando", "Em preparo"])
   expect(screen.locator(".nk-card", has_text=re.compile("^Colunas")).locator(".nk-card-title")).to_have_text("Colunas3")
   points = screen.locator(".nk-subjects-side .nk-row")

@@ -8774,6 +8774,8 @@ nereus installation profile list|get nereus
 nereus nereid apply github --reef authentication --reef scm
 nereus mandate create github --reef authentication --nereid github --param appId=&lt;id&gt; --param privateKey=&lt;secret&gt; --param allow=&lt;namespace&gt;:&lt;repository or *&gt;:&lt;permission&gt;=&lt;level&gt;[,...] [--default]
 nereus authentication token create &lt;token&gt; --repository &lt;org&gt;/&lt;repository&gt; [--permission &lt;name&gt;=&lt;access&gt;] [--mandate &lt;mandate&gt;] [--dry-run]
+# spec is written whole: every difference from the Token as it was is said on stderr (#4065)
+nereus authentication token apply --from-file &lt;file or folder&gt; [--dry-run]
 nereus authentication token list|get|delete &lt;token&gt;
 
 # The scm reef (ADR 0024, built in #1281): a Connection names an organisation

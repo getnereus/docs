@@ -3584,6 +3584,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#token-apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        token-apply
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#token-list" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8738,6 +8749,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#token-apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        token-apply
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#token-list" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8896,6 +8918,8 @@
   With no App yet, the Nereid creates it in the browser</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#token-create"><code>nereus authentication token create catalog</code></a><br>
   A Token lends one repository for an hour</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#token-apply"><code>nereus authentication token apply</code></a><br>
+  apply changes a Token from its file</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#token-list"><code>nereus authentication token list</code></a><br>
   list shows each Token, never its value</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#invitation-create"><code>nereus invitation create</code></a><br>
@@ -9036,6 +9060,27 @@ Next steps:
 Next steps:
 
   nereus authentication token get catalog
+</code></pre></div>
+<h3 id="token-apply">token-apply<a class="headerlink" href="#token-apply" title="Permanent link">&para;</a></h3>
+<p>The file is what token get --output yaml prints, edited.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authentication<span class="w"> </span>token<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>token.yaml
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>authentication/tokens/catalog configured
+! authentication/tokens/catalog changed: contents=read -&gt; write
+
+Next steps:
+
+  nereus authentication token get catalog
+</code></pre></div>
+<p>What a file with other permissions would change, changing nothing.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authentication<span class="w"> </span>token<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="w"> </span>token.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dry-run
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>authentication/tokens/catalog would be configured
+! authentication/tokens/catalog would change: contents=read -&gt; write, packages=write removed
+Nothing changed (--dry-run).
 </code></pre></div>
 <h3 id="token-list">token-list<a class="headerlink" href="#token-list" title="Permanent link">&para;</a></h3>
 <p>Every Token.</p>

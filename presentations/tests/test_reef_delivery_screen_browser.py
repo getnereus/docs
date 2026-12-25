@@ -144,8 +144,8 @@ def test_a_delivery_says_where_it_answers_its_facts_and_what_it_points_at(lists_
   expect(screen.locator(".nk-item-title")).to_contain_text("hello-dev")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Address", "Workload", "Environment"])
   expect(screen.locator(".nk-facts dd")).to_have_text([URL, "hello", "dev"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Address", "Workload", "Environment", "Image", "Digest resolved", "Digest before", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["hello-dev", URL, "hello", "dev", f"{PULL}/hello:hello-a1b2c3d", HELLO, HELLO_WAS, re.compile("Dec 5, 2026"), "Delivered"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Address", "Workload", "Environment", "Image", "Digest resolved", "Digest before", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["hello-dev", URL, "hello", "dev", f"{PULL}/hello:hello-a1b2c3d", HELLO, HELLO_WAS, re.compile("Dec 5, 2026")])
   # On this stand-in no other Reef has a screen, so both are named and open nothing; the Release is not named yet.
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["catalog/workloads/helloWhat it runs", "environment/environments/devWhere it runs"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_count(0)
@@ -171,9 +171,9 @@ def test_a_delivery_opens_its_release_once_that_reef_has_a_screen(lists_page):
 
 
 @pytest.mark.parametrize("name, tone, words, facts, digest", [
-  ("reports-dev", "error", f"ImageNotFound. The registry does not have the tag latest of the repository {PULL}/reports.", ["None", "reports", "dev"], "Not known"),
+  ("reports-dev", "error", f"The registry does not have the tag latest of the repository {PULL}/reports.", ["None", "reports", "dev"], "Not known"),
   ("shop-dev", "neutral", "Delivering. Waiting for release/releases/shop-dev to be Ready.", ["None", "shop", "dev"], SHOP),
-  ("site-dev", "neutral", f"RegistryUnreachable. The registry of {PULL}/site:next gave no answer, so nothing is known about the image: timed out.", ["http://site.dev.nereus.example.com", "site", "dev"], SITE),
+  ("site-dev", "neutral", f"The registry of {PULL}/site:next gave no answer, so nothing is known about the image: timed out.", ["http://site.dev.nereus.example.com", "site", "dev"], SITE),
 ])
 @pytest.mark.parametrize("size", [PHONE, DESKTOP])
 def test_a_delivery_that_is_not_ready_says_why_and_keeps_what_runs(lists_page, size, name, tone, words, facts, digest):

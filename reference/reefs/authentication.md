@@ -13,6 +13,7 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus whoami`](../../specs/cli/reefs/authentication.html#whoami-organizations) whoami lists your Organizations, or says you have none yet
 - [`nereus authentication app-register`](../../specs/cli/reefs/authentication.html#app-register) With no App yet, the Nereid creates it in the browser
 - [`nereus authentication token create catalog`](../../specs/cli/reefs/authentication.html#token-create) A Token lends one repository for an hour
+- [`nereus authentication token apply`](../../specs/cli/reefs/authentication.html#token-apply) apply changes a Token from its file
 - [`nereus authentication token list`](../../specs/cli/reefs/authentication.html#token-list) list shows each Token, never its value
 - [`nereus invitation create`](../../specs/cli/reefs/authentication.html#invitation-create) An invitation is a link into one team, and names no one
 - [`nereus invitation accept`](../../specs/cli/reefs/authentication.html#invitation-accept) Accepting makes the User, and puts it in the team
@@ -207,6 +208,38 @@ nereus authentication token create catalog \
 Next steps:
 
   nereus authentication token get catalog
+```
+
+### token-apply
+
+The file is what token get --output yaml prints, edited.
+
+```bash
+nereus authentication token apply \
+  --from-file token.yaml
+```
+
+``` { .text .output title="output" }
+authentication/tokens/catalog configured
+! authentication/tokens/catalog changed: contents=read -> write
+
+Next steps:
+
+  nereus authentication token get catalog
+```
+
+What a file with other permissions would change, changing nothing.
+
+```bash
+nereus authentication token apply \
+  --from-file token.yaml \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+authentication/tokens/catalog would be configured
+! authentication/tokens/catalog would change: contents=read -> write, packages=write removed
+Nothing changed (--dry-run).
 ```
 
 ### token-list

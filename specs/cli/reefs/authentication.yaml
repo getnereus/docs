@@ -367,13 +367,13 @@ slides:
               nereus mandate get team
     dependsOn: [app-mandate]
     notes: |-
-      **A Nereid action (ADR 0010, ADR 0004), not a flag of `mandate create`** (owner, 2026-11-09). The CLI opens GitHub's manifest form (named `nereus-<installation>` after this installation, or `--name`; private, `metadata` and `contents` read, the `push` event, the webhook active only with `--webhook-url`) and hands only the one-time `code` to the Nereid's `POST /run`; the Nereid converts it, seals the key, the webhook secret and the OAuth client into the vault `default`, so the key never passes through the person's machine, and answers with the App's id and the secrets' names; the CLI, as the person's client, writes them to the Mandate's `spec`, the same shape as an existing App's. The code is single-use and expires in ten minutes; a code GitHub refuses ends with GitHub's reason. Until the App exists, the Mandate reads `NotRegistered`, and `mandate create` suggests this command.
+      **A Nereid action (ADR 0010, ADR 0004), not a flag of `mandate create`** (owner, 2026-11-09). The CLI opens GitHub's manifest form (named `nereus-<installation>` after this installation, `nereus-<org>` when the installation is named `nereus`, a name GitHub reserves, or `--name`; private, `metadata` and `contents` read, the `push` event, the webhook active only with `--webhook-url`) and hands only the one-time `code` to the Nereid's `POST /run`; the Nereid converts it, seals the key, the webhook secret and the OAuth client into the vault `default`, so the key never passes through the person's machine, and answers with the App's id and the secrets' names; the CLI, as the person's client, writes them to the Mandate's `spec`, the same shape as an existing App's. The code is single-use and expires in ten minutes; a code GitHub refuses ends with GitHub's reason. Until the App exists, the Mandate reads `NotRegistered`, and `mandate create` suggests this command.
     pt:
       topic: "app-register"
       message: "Sem App ainda, o Nereid o cria no navegador"
       accent: "no navegador"
       notes: |-
-        **Uma ação do Nereid (ADR 0010, ADR 0004), não uma flag do `mandate create`** (dono, 2026-11-09). O CLI abre o formulário de manifest do GitHub (com o nome `nereus-<installation>` desta instalação, ou `--name`; privado, leitura de `metadata` e `contents`, o evento `push`, o webhook ativo só com `--webhook-url`) e entrega só o `code` de uso único ao `POST /run` do Nereid; o Nereid o converte, sela a chave, o secret do webhook e o cliente OAuth no vault `default`, de modo que a chave nunca passa pela máquina da pessoa, e responde com o id do App e os nomes dos secrets; o CLI, como cliente da pessoa, os grava no `spec` do Mandate, o mesmo formato de um App que já existe. O code é de uso único e expira em dez minutos; um code que o GitHub recusa termina com o motivo do GitHub. Até o App existir, o Mandate fica `NotRegistered`, e o `mandate create` sugere este comando.
+        **Uma ação do Nereid (ADR 0010, ADR 0004), não uma flag do `mandate create`** (dono, 2026-11-09). O CLI abre o formulário de manifest do GitHub (com o nome `nereus-<installation>` desta instalação, `nereus-<org>` quando a instalação se chama `nereus`, um nome que o GitHub reserva, ou `--name`; privado, leitura de `metadata` e `contents`, o evento `push`, o webhook ativo só com `--webhook-url`) e entrega só o `code` de uso único ao `POST /run` do Nereid; o Nereid o converte, sela a chave, o secret do webhook e o cliente OAuth no vault `default`, de modo que a chave nunca passa pela máquina da pessoa, e responde com o id do App e os nomes dos secrets; o CLI, como cliente da pessoa, os grava no `spec` do Mandate, o mesmo formato de um App que já existe. O code é de uso único e expira em dez minutos; um code que o GitHub recusa termina com o motivo do GitHub. Até o App existir, o Mandate fica `NotRegistered`, e o `mandate create` sugere este comando.
 
   - name: token-create
     act: token
@@ -407,6 +407,52 @@ slides:
       accent: "por uma hora"
       notes: |-
         **Um consumidor nunca guarda a chave do App.** O Nereid do Mandate emite um token de instalação para aquele repositório, sem passar do que o App recebeu nem da entrada do `allow` do Mandate para o namespace de quem pede (#1287: fora dela, `NotPermitted` com a linha a acrescentar, nunca estreitado), o escreve num Secret no namespace de quem pediu e o renova antes de a hora acabar. O `--mandate` escolhe outro App; o `--namespace`, o namespace de quem pede, onde o Nereid só pode criar os Secrets dos seus Tokens, e não lê nenhum. O Nereid catalog é o primeiro consumidor (o `SourceUnreachable` da #904); o build (#1070) e a cópia do publish (#1250) vêm depois. Um Nereid o pede pela API; uma pessoa raramente o faz.
+
+  - name: token-apply
+    act: token
+    topic: "token apply"
+    status: built
+    issue: 4065
+    message: "apply changes a Token from its file"
+    accent: "from its file"
+    terminal:
+      steps:
+        - comment: "The file is what token get --output yaml prints, edited"
+          run: "nereus authentication token apply"
+          options: ["--from-file token.yaml"]
+          reference: true
+          output: |-
+            authentication/tokens/catalog configured
+            ! authentication/tokens/catalog changed: contents=read -> write
+
+            Next steps:
+
+              nereus authentication token get catalog
+        - comment: "What a file with other permissions would change, changing nothing"
+          run: "nereus authentication token apply"
+          options: ["--from-file token.yaml", "--dry-run"]
+          reference: true
+          output: |-
+            authentication/tokens/catalog would be configured
+            ! authentication/tokens/catalog would change: contents=read -> write, packages=write removed
+            Nothing changed (--dry-run).
+    dependsOn: [token-create]
+    notes: |-
+      **`apply` takes files only** (ADR 0013, `create` builds from flags and `apply` reads files): a file, or a folder of them, one Token per document. To start from flags, `nereus authentication token create <token> ... --dry-run --output yaml` writes the file. Each Token is checked with a dry run before any is written, so a refusal changes nothing and prints the API's own line. A field the file gets wrong is named, its value never printed. `create` still refuses what exists.
+
+      **`spec` is written whole**, as the other kinds' `apply` does: a permission the file leaves out is removed, and a Mandate left out means the Reef's default. A line on stderr says every difference in the repository, the permissions and the Mandate, against the Token as it was read before the write, with `--dry-run` too; a file with no permission at all is refused. The labels and annotations of the file are not written.
+
+      **No `--wait`:** the line says what was written. The Nereid then mints a token for the new `spec`, and its answer is in the status, read with `get`.
+    pt:
+      topic: "token apply"
+      message: "O apply muda um Token pelo seu arquivo"
+      accent: "pelo seu arquivo"
+      notes: |-
+        **O `apply` só recebe arquivos** (ADR 0013, o `create` monta a partir de flags e o `apply` lê arquivos): um arquivo, ou uma pasta deles, um Token por documento. Para começar pelas flags, `nereus authentication token create <token> ... --dry-run --output yaml` escreve o arquivo. Cada Token é conferido com um dry run antes de qualquer escrita, então uma recusa não muda nada e imprime a linha da própria API. Um campo errado no arquivo é citado pelo nome, e o seu valor nunca é impresso. O `create` continua recusando o que já existe.
+
+        **O `spec` é escrito inteiro**, como no `apply` dos outros kinds: uma permissão que o arquivo deixa de fora é removida, e um Mandate deixado de fora significa o padrão do Reef. Uma linha no stderr diz cada diferença no repositório, nas permissões e no Mandate, em relação ao Token como foi lido antes da escrita, também com `--dry-run`; um arquivo sem nenhuma permissão é recusado. As labels e annotations do arquivo não são escritas.
+
+        **Sem `--wait`:** a linha diz o que foi escrito. O Nereid então emite um token para o novo `spec`, e a sua resposta fica no status, lida com o `get`.
 
   - name: token-list
     act: token

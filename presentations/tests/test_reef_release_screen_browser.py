@@ -231,9 +231,9 @@ def test_the_other_kinds_say_their_facts_and_no_namespace(lists_page, size, plac
 
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("place, tone, words", [
-  ("releases/grafana-next", "error", f"ReferenceMissing. {MISSING}"),
-  ("releases/shop-dev", "neutral", f"Progressing. {INSTALLS}"),
-  ("targets/next", "neutral", f"EnvironmentNotReady. {NO_KUBECONFIG}"),
+  ("releases/grafana-next", "error", MISSING),
+  ("releases/shop-dev", "neutral", INSTALLS),
+  ("targets/next", "neutral", NO_KUBECONFIG),
 ])
 def test_one_that_is_not_ready_says_why(lists_page, size, place, tone, words):
   opened, expect = lists_page

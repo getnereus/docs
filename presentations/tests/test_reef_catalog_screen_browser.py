@@ -206,30 +206,30 @@ ITEMS = {
   "workloads/hello": (
     [["Type", "web-app"], ["Owner", "project/prj-7k2m9x4q1b"], ["Audience", "people, agents"]],
     [("Name", "hello"), ("Type", "web-app"), ("Audience", "people, agents"), ("Repository", f"{GIT}/hello"), ("Branch", "main"), ("Commit", A1), ("Port", "8080"), ("Owner", "project/prj-7k2m9x4q1b")],
-    "NotApplicable", ["workload type/web-appIts type"], ["build/hello-a1b2c3dBuilds it", "delivery/hello-devTakes it to an environment", "trigger/helloBuilds its new commits"]),
+    ["workload type/web-appIts type"], ["build/hello-a1b2c3dBuilds it", "delivery/hello-devTakes it to an environment", "trigger/helloBuilds its new commits"]),
   "workloads/keycloak": (
     [["Type", "controller"], ["Owner", "project/prj-9t1h4r7z2e"], ["Audience", "Nobody"]],
     [("Name", "keycloak"), ("Type", "controller"), ("Audience", "Nobody"), ("Repository", f"{GIT}/platform"), ("Branch", "main"), ("Folder", "controllers/keycloak/"), ("Commit", D4),
      ("Runs as", "Nereid"), ("Runs under the name", "keycloak"), ("Owner", "project/prj-9t1h4r7z2e")],
-    "NereidReady", ["workload type/controllerIts type"], []),
+    ["workload type/controllerIts type"], []),
   "workloads/nightly": (
     [["Type", "job"], ["Owner", "project/prj-3c8v5n0w6d"], ["Audience", "programs"]],
     [("Name", "nightly"), ("Type", "job"), ("Runs", "Once"), ("Started by", "schedule, event"), ("Audience", "programs"), ("Repository", f"{GIT}/nightly"), ("Tag", "v1.2.0"), ("Commit", D4),
      ("Chart", "job-chart"), ("Owner", "project/prj-3c8v5n0w6d")],
-    "NotApplicable", ["workload type/jobIts type", "package/job-chartIts own chart"], []),
+    ["workload type/jobIts type", "package/job-chartIts own chart"], []),
   "workloads/reports": (
     [["Type", "service"], ["Owner", "project/prj-3c8v5n0w6d"], ["Audience", "programs"]],
     [("Name", "reports"), ("Type", "service"), ("Audience", "programs"), ("Repository", f"{GIT}/reports"), ("Branch", "next"), ("Commit", "Not known"), ("Owner", "project/prj-3c8v5n0w6d")],
-    "NotApplicable", ["workload type/serviceIts type"], ["build/reports-0718293Builds it", "delivery/reports-devTakes it to an environment", "trigger/reportsBuilds its new commits"]),
+    ["workload type/serviceIts type"], ["build/reports-0718293Builds it", "delivery/reports-devTakes it to an environment", "trigger/reportsBuilds its new commits"]),
   "packages/base-image": (
     [["Type", "image"], ["Published on", "oci"], ["Owner", "project/prj-9t1h4r7z2e"]],
     [("Name", "base-image"), ("Type", "image"), ("Published on", "oci"), ("Published as", "registry.example.com/base"), ("Audience", "programs"), ("Repository", f"{GIT}/platform"), ("Branch", "main"),
      ("Folder", "images/base/"), ("Commit", D4), ("Owner", "project/prj-9t1h4r7z2e")],
-    "InRegistry", ["package type/imageIts type"], []),
+    ["package type/imageIts type"], []),
   "workloadtypes/service": (
     [["Runs", "Always"], ["Started by", "request"]], [("Name", "service"), ("Runs", "Always"), ("Started by", "request")],
-    "NotApplicable", [], ["workload/noticesHas this type", "workload/reportsHas this type", "workload/searchHas this type", "workload/toolsHas this type"]),
-  "packagetypes/cli": ([["Published on", "pypi, npm"]], [("Name", "cli"), ("Published on", "pypi, npm")], "NotApplicable", [], ["package/shop-cliHas this type"]),
+    [], ["workload/noticesHas this type", "workload/reportsHas this type", "workload/searchHas this type", "workload/toolsHas this type"]),
+  "packagetypes/cli": ([["Published on", "pypi, npm"]], [("Name", "cli"), ("Published on", "pypi, npm")], [], ["package/shop-cliHas this type"]),
 }
 
 
@@ -237,7 +237,7 @@ ITEMS = {
 @pytest.mark.parametrize("name", ITEMS)
 def test_an_item_says_its_facts_what_it_points_at_and_what_uses_it(lists_page, size, name):
   opened, expect = lists_page
-  facts, about, reason, points, used = ITEMS[name]
+  facts, about, points, used = ITEMS[name]
   page, _ = opened_at(opened, size, f"#/catalog/{name}")
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-item-title")).to_contain_text(name.split("/")[1])
@@ -247,7 +247,7 @@ def test_an_item_says_its_facts_what_it_points_at_and_what_uses_it(lists_page, s
   # Each is there and opens.
   expect(screen.locator("a.nk-row")).to_have_count(len(points) + len(used))
   found = fields(page)
-  assert found[:-2] == about and [label for label, _ in found[-2:]] == ["Created", "State"] and found[-1][1] == reason, found
+  assert found[:-1] == about and found[-1][0] == "Created", found
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   # No Create and no Edit in this part, and nothing says why.
   expect(screen.get_by_role("button", name="Edit")).to_have_count(0)
@@ -261,11 +261,11 @@ def test_an_item_says_its_facts_what_it_points_at_and_what_uses_it(lists_page, s
 
 @pytest.mark.parametrize("name, word, tone, words", [
   # The Nereid's message may name the Deployment's namespace today (#4190): the screen's part is the rest.
-  ("workloads/notices", "Not ready", "neutral", re.compile(r"^DeploymentNotReady\. The Deployment \S*notices-api has 1 of 2 replicas ready\.$")),
-  ("workloads/search", "Failed", "error", "NereidNotInstalled. The Nereid search is not installed."),
-  ("packages/shop-cli", "Failed", "error", "NotInRegistry. example-shop is not on pypi."),
-  ("packages/shop-client", "Not checked", "neutral", "RegistryNotChecked. The catalog Nereid looks only in pypi and oci, so @example/shop on npm was not checked."),
-  ("packages/job-chart", "Pending", "neutral", "RegistryUnreachable. The lookup of registry.example.com/charts/job on oci got no answer: timed out."),
+  ("workloads/notices", "Not ready", "neutral", re.compile(r"^Not ready\. The Deployment \S*notices-api has 1 of 2 replicas ready\.$")),
+  ("workloads/search", "Failed", "error", "The Nereid search is not installed."),
+  ("packages/shop-cli", "Failed", "error", "example-shop is not on pypi."),
+  ("packages/shop-client", "Not checked", "neutral", "Not checked. The catalog Nereid looks only in pypi and oci, so @example/shop on npm was not checked."),
+  ("packages/job-chart", "Pending", "neutral", "The lookup of registry.example.com/charts/job on oci got no answer: timed out."),
 ])
 @pytest.mark.parametrize("size", [PHONE, DESKTOP])
 def test_an_item_that_is_not_ready_says_why(lists_page, size, name, word, tone, words):
@@ -444,7 +444,7 @@ def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, na
   page, _ = opened_at(opened, size, f"#/catalog/{name}", may=may)
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-item-title")).to_contain_text(name.split("/")[1])
-  assert len(fields(page)) > 3
+  assert len(fields(page)) >= 3
   expect(screen.locator('[data-act="delete"]')).to_have_count(0)
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
   deletes.shot(page, f"reader-{name.split('/')[0]}", size)

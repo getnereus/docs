@@ -3,10 +3,10 @@
 # in reef-menu.html), and this entry on the published /nds/ page the same day.
 # Alpha: the portal draws it with one module, reef-screen.js (#3786), for the scm Reef's Connections and Mirrors, the
 # build Reef's Builds and Triggers (#3727), the registry Reef's Registries and Repositories (#3728), the delivery Reef's Deliveries (#3730), the storage Reef's Buckets (#3736), the catalog Reef's Workloads, Packages and their types (#3733),
-# the edge Reef's Domains, Zones and Routes (#3740), the database Reef's Databases (#3735), the rooms Reef's Rooms and Peers (#3749), the release Reef's Releases, Sources,
+# the edge Reef's Domains, Zones and Routes (#3740), the database Reef's Databases (#3735), the rooms Reef's Rooms, Peers and Sessions (#3749), the release Reef's Releases, Sources,
 # Repositories and Targets (#3729), the secrets Reef's Vaults and Secrets (#3743),
 # the audit Reef's Trails, Holds and Exports (#3745), the messaging Reef's Topics and Queues (#3741)
-#, the authentication Reef's Tokens (#3746), the installation Reef's Profiles (#3748),
+#, the authentication Reef's Tokens (#3746), the installation Reef's Profiles and Installations (#3748),
 # the data Reef's Data products and Accesses (#3737) and the tables Reef's Tables (#3738), with Delete, a Registry's Purge, and
 # Create and Edit for the scm Reef's kinds, which alone declare a form. The page draws the states of a person who only reads through that module, and still by hand the others
 # (create, edit, delete), which need an API to write to. The menu's panels are the portal's own (#3787, menu.js).
@@ -14,7 +14,7 @@ name: reef-screen
 title: Reef screen
 kind: pattern
 maturity: Alpha
-version: 0.7.0
+version: 0.8.0
 approved:
   by: owner
   date: 2026-12-22
@@ -52,11 +52,12 @@ usage:
     - "nereids: more than one Nereid looks after the kind, so each row names its own and chips filter by it."
     - "unserved: nothing looks after the kind; its objects stay in sight under a notice, 'Nothing looks after Mirrors here yet: ask an administrator.', which gives an administrator the command that installs a Nereid instead, and there is no Create."
     - "no-access: the person may not list the kind; 'You have no access to Mirrors here.', never the empty state."
+    - "stateless: the kind's Nereid writes no state (a room's Session), and its contract says so; no sort by state, and no chip and no notice, but on an object being deleted, held by a gate or with a Ready condition."
     - "no-screen: the Reef is installed and declares no screen; 'This Reef has no screen yet: use it with the CLI.', the same for every Reef, with the command nereus <reef> --help. It is at the Reef's own address, #/<reef>; its row in the menu is under Other Reefs (#3787)."
   content:
     - The tabs, one per kind with its count; a Reef with one kind keeps its one tab.
     - "The list: the refresh line, the filter, the sort, then a row per object with its state and one line of facts."
-    - "The item: its header, a notice with the reason when it is not Ready, then one card per subject (owner, 2026-12-24): Used by, a card per list the contract declares, Points at, Fields. A card's title says how many it holds. With room (a pane from 760 px) what the object holds stands beside its Fields and Points at."
+    - "The item: its header, a notice when it is not Ready (the contract's word for it, then its Nereid's sentence, never a reason code), then one card per subject (owner, 2026-12-24): Used by, a card per list the contract declares, Points at, Fields. A card's title says how many it holds. With room (a pane from 760 px) what the object holds stands beside its Fields and Points at."
     - "What only one Reef has is a piece its kind names, the button and its card together: a Registry's Purge, with the card of what waits, what is kept with its reason and what was deleted last. It asks for the name, as a delete does."
     - "Used by and Points at name only what the person's own lists hold as a link; a name the person may not see opens nothing."
     - "What uses it and could not be read is said in Used by, with no count, as is a wait of more than a moment; a list the person may not read is not said."

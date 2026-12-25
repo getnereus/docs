@@ -189,8 +189,8 @@ def test_a_trail_says_how_far_it_goes_and_is_only_read(lists_page, size):
   expect(screen.locator(".nk-facts dt")).to_have_text(["Entries", "Retention asked", "Nereid"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["1342", "None", "apseudes"])
   expect(screen.locator(".nk-about dt")).to_have_text([
-    "Name", "Entries", "Retention asked", "Last entry's hash", "Taken over from the CLI up to", "Hash of the last one taken over", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["default", "1342", "None", HEAD, "14", HANDED, re.compile("Nov 28, 2026"), "Kept"])
+    "Name", "Entries", "Retention asked", "Last entry's hash", "Taken over from the CLI up to", "Hash of the last one taken over", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["default", "1342", "None", HEAD, "14", HANDED, re.compile("Nov 28, 2026")])
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["apseudesThe Nereid that looks after it"])
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   expect(screen).to_contain_text("A trail is made with the Reef, and nothing here changes it.")
@@ -212,7 +212,7 @@ def test_a_trail_that_asks_a_retention_and_holds_nothing_says_so(lists_page):
   page, _ = opened_at(opened, DESKTOP, "trails/default", change=change)
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dd")).to_have_text(["0", "7y", "reference-audit"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Entries", "Retention asked", "Last entry's hash", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Entries", "Retention asked", "Last entry's hash", "Created"])
   assert fields_of(screen)["Last entry's hash"] == "None yet"
 
 
@@ -245,12 +245,12 @@ def test_a_trail_that_waits_for_the_cli_is_on_its_way_and_one_with_no_destinatio
   screen = page.locator(SCREEN_AT)
   chip, notice = screen.locator(".nk-item-head .nk-state-chip"), screen.locator(".nk-item-head .nk-notice")
   expect(chip).to_have_text("Waiting")
-  expect(notice).to_have_text(f"AwaitingHandOver. {AWAITING}")
+  expect(notice).to_have_text(f"Waiting. {AWAITING}")
   expect(notice).to_have_attribute("data-tone", "neutral")
   stand.items["trails"][0]["status"] = status(False, "NoDestination", NO_DESTINATION, "2026-11-28T10:00:00Z", nereid="nemertes", sequence=0)
   read_again(page)
   expect(chip).to_have_text("Failed")
-  expect(notice).to_have_text(f"NoDestination. {NO_DESTINATION}")
+  expect(notice).to_have_text(NO_DESTINATION)
   expect(notice).to_have_attribute("data-tone", "error")
 
 
@@ -261,8 +261,8 @@ def test_a_hold_says_its_period_and_why(lists_page, size):
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["From", "To"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["2026-01-01", "2026-03-31"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "From", "To", "Why", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["case-0001", "2026-01-01", "2026-03-31", "case 0001, kept until it closes", re.compile("Dec 2, 2026"), "Kept"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "From", "To", "Why", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["case-0001", "2026-01-01", "2026-03-31", "case 0001, kept until it closes", re.compile("Dec 2, 2026")])
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   deletes.shot(page, "hold", size)
 
@@ -274,9 +274,9 @@ def test_an_export_says_its_period_and_its_package(lists_page, size):
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["From", "To", "Lines"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["2026-10-01", "2026-12-31", "1204"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "From", "To", "Why", "Lines", "Digest", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "From", "To", "Why", "Lines", "Digest", "Created"])
   expect(screen.locator(".nk-about dd")).to_have_text([
-    "q4-2026", "2026-10-01", "2026-12-31", "the year's audit, for the external auditor", "1204", PACKAGE, re.compile("Dec 23, 2026"), "Packaged"])
+    "q4-2026", "2026-10-01", "2026-12-31", "the year's audit, for the external auditor", "1204", PACKAGE, re.compile("Dec 23, 2026")])
   deletes.shot(page, "export", size)
   # One nobody packaged yet has none of it, and no word for what is missing.
   page.evaluate("() => { location.hash = '#/audit/exports/year-2026'; }")
@@ -295,7 +295,7 @@ def test_a_request_its_nereid_does_not_keep_is_a_failure_and_says_why(lists_page
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-item-head .nk-state-chip")).to_have_text("Failed")
   notice = screen.locator(".nk-item-head .nk-notice")
-  expect(notice).to_have_text(f"NotApplicable. {not_yet(kind)}")
+  expect(notice).to_have_text(not_yet(kind))
   expect(notice).to_have_attribute("data-tone", "error")
   deletes.shot(page, f"{plural}-not-kept", size)
 
@@ -437,9 +437,9 @@ def test_a_trail_in_portuguese(lists_page, size):
 
 @pytest.mark.parametrize("size", [PHONE, SHORT])
 @pytest.mark.parametrize("plural, name, labels, meta, says, empty", [
-  ("holds", "case-0001", ["Nome", "De", "Até", "Motivo", "Criação", "Estado"], "2026-01-01 a 2026-03-31",
+  ("holds", "case-0001", ["Nome", "De", "Até", "Motivo", "Criação"], "2026-01-01 a 2026-03-31",
    "O período volta à retenção do trail. Isso não apaga nenhum registro.", "Um hold guarda um período do trail além da retenção."),
-  ("exports", "q4-2026", ["Nome", "De", "Até", "Motivo", "Linhas", "Digest", "Criação", "Estado"], "2026-10-01 a 2026-12-31 · 1204 linhas",
+  ("exports", "q4-2026", ["Nome", "De", "Até", "Motivo", "Linhas", "Digest", "Criação"], "2026-10-01 a 2026-12-31 · 1204 linhas",
    "Só o pedido é apagado. Isso não apaga nenhum registro.", "Um export é um período do trail, empacotado para um auditor."),
 ])
 def test_a_request_in_portuguese(lists_page, size, plural, name, labels, meta, says, empty):

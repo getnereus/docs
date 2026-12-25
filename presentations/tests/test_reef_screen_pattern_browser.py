@@ -63,7 +63,7 @@ def test_a_phone_shows_the_list_then_the_item_and_no_piece_passes_the_window(ope
   page.wait_for_function("(width) => document.documentElement.scrollWidth === width", arg=PHONE[0])
   ready.locator('.nk-pane-row[data-id="example.net"]').click()
   expect(ready.locator(".nk-item-title")).to_contain_text("example.net")
-  expect(ready.locator(".nk-notice")).to_contain_text("NotAtRegistrar")
+  expect(ready.locator(".nk-notice")).to_contain_text("The registrar holds no domain example.net")
   expect(ready.locator(".nk-fab")).to_be_hidden()
   ready.locator(".nk-item-back").click()
   expect(ready.locator('.nk-pane-row[data-id="example.net"]')).to_be_visible()
@@ -185,3 +185,15 @@ def test_each_state_says_its_words(opened):
   failed = stage(page, "failed")
   failed.locator(".nk-empty .nk-button").click()
   expect(failed.locator(".nk-pane-row")).to_have_count(9)
+
+
+def test_a_kind_with_no_state_draws_no_chip_no_notice_and_no_sort_by_it(opened):
+  page, expect = opened(DESKTOP)
+  sessions = stage(page, "stateless")
+  expect(sessions.locator(".nk-pane-row-name")).to_have_text(["billing-20261224-0912", "ops-20261223-0930"])
+  sessions.locator('.nk-pane-row[data-id="ops-20261223-0930"]').click()
+  expect(sessions.locator(".nk-item-title")).to_contain_text("ops-20261223-0930")
+  expect(sessions.locator(".nk-state-chip")).to_have_count(0)
+  expect(sessions.locator(".nk-item-head .nk-notice")).to_be_hidden()
+  sessions.locator(".nk-chips .nk-chip:visible").click()
+  expect(page.get_by_role("menuitemradio")).to_have_text(["Name", "Created", "Ascending", "Descending"])

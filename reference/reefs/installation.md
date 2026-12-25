@@ -81,4 +81,8 @@ reefs: teams, secrets, authentication, messaging, rooms, registry
 ready: Waiting: nereid triton: nereid triton requires the messaging reef, whose Nereid nats is Pending
 ```
 
-The portal shows the installed Profile to administrators, under **Installation**: its profile, its Reefs, its gates, what it leaves out and why it is not Ready. It only reads. The steps, and the Installation, stay with the CLI.
+The portal shows the installed Profile to administrators, under **Installation**: its profile, its Reefs, its gates, what it leaves out and why it is not Ready.
+
+A second tab, **Installations**, shows who the installation is: its alias, its id, its addresses, its time zone and its audit.
+
+The portal only reads both. The steps, the names given and the MCP tools stay with the CLI.

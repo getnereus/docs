@@ -93,7 +93,9 @@ nereus  example       -         Ready    3      -         -             12d
 ops     example       payments  Pending  2      -         -             1m
 ```
 
-The portal lists Rooms and Peers under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may. A Peer is only read. Room sessions stay with the CLI.
+The portal lists Rooms, Peers and Sessions under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may. A Peer is only read.
+
+A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.
 
 ### room-apply
 

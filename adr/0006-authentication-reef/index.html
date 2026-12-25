@@ -8674,7 +8674,7 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="
 <li><strong>A second App is a second Mandate,</strong> chosen with <code>--mandate</code> wherever a command needs the platform's identity, or by its <code>match</code>; with none, ADR 0017's selection rule among the Mandates that mint tokens.</li>
 <li><strong>The App has one webhook:</strong> its secret is a Mandate parameter (<code>webhookSecret</code>), and its URL points at the scm Reef's receiver, which checks the signature (ADR 0024).</li>
 <li><strong>Creating the App from a manifest, in the browser,</strong> is an action of the <code>github</code> Nereid (ADR 0010, Nereid actions; ADR 0004, the commands a Nereid publishes), not a flag of <code>mandate create</code>; the key goes from GitHub to the Nereid, never through the person's machine. The Nereid answers with the App's id and the key's secret name, and the CLI, as the person's client, writes them to the Mandate's <code>spec</code> (owner, 2026-11-09): one shape of Mandate for a new App and an existing one, and ADR 0005 holds (#1275).</li>
-<li><strong>The App stands for this installation of Nereus towards GitHub, not for an org</strong> (owner, 2026-11-10): <code>app-register</code> names it <code>nereus-&lt;installation&gt;</code>, after the one Installation of the nereus namespace, without repeating the prefix and within GitHub's 34 characters; <code>--name</code> names it when that name is taken, since a name is unique across GitHub (#1291).</li>
+<li><strong>The App stands for this installation of Nereus towards GitHub, not for an org</strong> (owner, 2026-11-10): <code>app-register</code> names it <code>nereus-&lt;installation&gt;</code>, after the one Installation of the nereus namespace, without repeating the prefix and within GitHub's 34 characters; an installation named <code>nereus</code> gives <code>nereus-&lt;org&gt;</code>, from <code>--org</code>, since GitHub reserves the bare name for the account @nereus (owner, 2026-12-25, #4216); <code>--name</code> names it when that name is taken, since a name is unique across GitHub (#1291).</li>
 <li><strong>One <code>github</code> Nereid serves the authentication and the scm Reefs, opt-in:</strong> the <code>internal-developer-platform</code> profile does not install it, since it needs an App the person owns.</li>
 <li><strong>The same App can broker a person's GitHub login</strong> through the keycloak Nereid (#1282); the person stays a User of core.</li>
 </ul>
@@ -8737,6 +8737,7 @@ nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="
 <p><em>Amended 2026-12-23 from the design of #3783 (a Microsoft account signs up with an invitation), accepted by the owner on the same day: <code>spec.email</code> optional, a first identity from a bearer invitation alone, and the <code>/sign-ups</code> routes a login Nereid may offer (#3858, #3859).</em></p>
 <p><em>Amended 2026-12-23 by #3894 (an invitation with no e-mail takes a Google account that is in no list): <code>signUp</code> in the answer of <code>GET /sign-ups</code>.</em></p>
 <p><em>Amended 2026-12-23 by #3860 (Triton follows the rule of #3857 on an issuer's key set).</em></p>
+<p><em>Amended 2026-12-25 by #4216 (the App's default name for an installation named <code>nereus</code>).</em></p>
 
 
 

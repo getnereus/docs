@@ -133,8 +133,8 @@ def test_a_build_says_its_facts_what_it_points_at_and_that_it_cannot_change(list
   expect(screen.locator(".nk-item-title")).to_contain_text("hello-a1b2c3d")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Workload", "Branch", "Commit"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["hello", "fix/health", "a1b2c3d"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Workload", "Branch", "Commit", "Image", "Digest", "Owner", "Mandate", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["hello-a1b2c3d", "hello", "fix/health", A1, IMAGE, DIGEST, "project/prj-shop", "buildkit", re.compile("Dec 22, 2026"), "Built"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Workload", "Branch", "Commit", "Image", "Digest", "Owner", "Mandate", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["hello-a1b2c3d", "hello", "fix/health", A1, IMAGE, DIGEST, "project/prj-shop", "buildkit", re.compile("Dec 22, 2026")])
   # On this stand-in the catalog Reef has no screen, so its Workload is named and opens nothing.
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["catalog/workloads/helloWhat it builds", "buildkitThe Nereid that looks after it"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_attribute("href", "#/nereids/build/buildkit")
@@ -149,8 +149,8 @@ def test_a_build_says_its_facts_what_it_points_at_and_that_it_cannot_change(list
 
 
 @pytest.mark.parametrize("name, tone, words", [
-  ("reports-0718293", "error", "Failed. The build ran past its deadline of 1800 seconds and was stopped; it is never retried."),
-  ("shop-d4e5f60", "neutral", "Building. The build runs."), ("tools-1", "neutral", "NoCommit. The Workload tools has no commit yet."),
+  ("reports-0718293", "error", "The build ran past its deadline of 1800 seconds and was stopped; it is never retried."),
+  ("shop-d4e5f60", "neutral", "Running. The build runs."), ("tools-1", "neutral", "The Workload tools has no commit yet."),
 ])
 def test_a_build_that_did_not_end_well_or_yet_says_why(lists_page, name, tone, words):
   opened, expect = lists_page
@@ -195,7 +195,7 @@ def test_a_trigger_that_builds_nothing_says_why(lists_page):
   opened, expect = lists_page
   page, stand = opened_at(opened, DESKTOP, "#/build/triggers/reports")
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-item-head .nk-notice")).to_have_text(re.compile("^OtherBranch. The Workload reports builds the branch next"))
+  expect(screen.locator(".nk-item-head .nk-notice")).to_have_text(re.compile("^The Workload reports builds the branch next"))
   expect(screen.locator(".nk-facts dd")).to_have_text(["reports", "None yet", "None yet"])
   expect(screen.locator(".nk-about dd").nth(2)).to_have_text("reports")
   screen.locator('.nk-pane-row[data-id="shop"]').click()
@@ -203,7 +203,7 @@ def test_a_trigger_that_builds_nothing_says_why(lists_page):
   stand.items["triggers"].append(NO_MIRROR)
   page.evaluate("(at) => document.querySelector(at).refresh()", "nereus-reef-screen:not([hidden])")
   screen.locator('.nk-pane-row[data-id="tools"]').click()
-  expect(screen.locator(".nk-item-head .nk-notice")).to_contain_text("NoMirror.")
+  expect(screen.locator(".nk-item-head .nk-notice")).to_have_text("No Mirror copies the repository of the Workload tools.")
   expect(screen.locator(".nk-about dd").nth(2)).to_have_text("Not found")
 
 

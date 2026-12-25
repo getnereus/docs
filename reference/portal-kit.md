@@ -132,6 +132,16 @@ A kind with `fixed` never changes, and says so under Fields. When the kind also 
 fixed: {en: "A build cannot change: create another.", pt-BR: "Um build não muda: crie outro."}
 ```
 
+A kind whose Nereid writes no Ready condition and no phase says so. Its list has no sort by state, and its objects no chip or notice. An object being deleted, held by a gate or failed still shows it:
+
+```yaml
+stateless: true
+```
+
+`nereus reef apply` refuses it on a kind that declares `states`, reasons or phases, or whose CRD has a printer column over `.status.conditions` or `.status.phase`.
+
+A reason is a code: a screen shows the `word` its `states` give it, never the code, which is in Show YAML.
+
 What only one Reef has is a piece of the portal, which a kind names. `purge` is the only one so far: a Registry's button and the card of what a purge deletes. An unknown name draws nothing:
 
 ```yaml

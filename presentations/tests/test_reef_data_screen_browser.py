@@ -233,8 +233,8 @@ def test_a_product_says_its_tables_and_what_uses_it(lists_page, size):
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Owner", "Version", "Tables"])
   expect(screen.locator(".nk-facts dd")).to_have_text([f"team/{PLATFORM}", "2.0.0", "check_runs, check_steps"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Version", "Status", "ODCS version", "Owner", "Mandate", "Created", "State"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["nereus-checks", "2.0.0", "active", "v3.2.0", f"team/{PLATFORM}", "reference-data", re.compile("Dec 1, 2026"), "Accepted"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Version", "Status", "ODCS version", "Owner", "Mandate", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["nereus-checks", "2.0.0", "active", "v3.2.0", f"team/{PLATFORM}", "reference-data", re.compile("Dec 1, 2026")])
   expect(screen.locator(".nk-card", has_text="check_steps").locator("li")).to_have_text(["check_runstable · One row per run.", "check_steps"])
   used = screen.locator(".nk-card", has_text="Used by").locator(".nk-row")
   expect(used).to_have_text(["access/live-view-checksAn access to it", "access/old-dashboardAn access to it", "table/check-runsOne of its tables", "table/check-runs-2One of its tables", "table/check-stepsOne of its tables"])
@@ -306,10 +306,10 @@ def test_an_access_for_good_has_no_end_and_one_with_no_login_names_none(lists_pa
 
 # The module gives a notice the tone of a failure for Failed alone: the chip of one that was rejected has it, its notice not.
 @pytest.mark.parametrize("name, state, tone, words", [
-  ("lake-sample", "Revoked", "error", f"ProductNotFound. {GONE}"),
-  ("old-dashboard", "Expired", "error", f"AccessExpired. {ENDED}"),
-  ("orders-audit", "Pending", "neutral", f"WaitingApproval. {WAITS}"),
-  ("orders-report", "Rejected", "neutral", f"Rejected. {REFUSED}"),
+  ("lake-sample", "Revoked", "error", f"Revoked. {GONE}"),
+  ("old-dashboard", "Expired", "error", f"Expired. {ENDED}"),
+  ("orders-audit", "Pending", "neutral", WAITS),
+  ("orders-report", "Rejected", "neutral", REFUSED),
 ])
 @pytest.mark.parametrize("size", SIZES)
 def test_an_access_that_opens_nothing_says_why(lists_page, size, name, state, tone, words):
@@ -334,7 +334,7 @@ def test_an_access_whose_product_changed_owner_is_revoked(lists_page):
   stand.one("data/accesses", "live-view-checks")["status"] = over("Revoked", "OwnerChanged", MOVED, "2026-12-24T10:00:00Z")
   read_again(page)
   expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-state-chip")).to_have_text("Revoked")
-  expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-notice")).to_have_text(f"OwnerChanged. {MOVED}")
+  expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-notice")).to_have_text(f"Revoked. {MOVED}")
 
 
 @pytest.mark.parametrize("size", SIZES)

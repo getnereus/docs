@@ -136,9 +136,9 @@ def test_a_token_says_what_it_reaches_until_when_and_what_holds_it(lists_page, s
   expect(screen.locator(".nk-item-title")).to_contain_text("mirror-docs")
   expect(screen.locator(".nk-facts dt")).to_have_text(["Repository", "Permissions", "Expires"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["example/docs", "contents=read, metadata=read", re.compile("Dec 24, 2026")])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Repository", "Permissions", "Expires", "Secret that holds it", "Mandate", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Repository", "Permissions", "Expires", "Secret that holds it", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd")).to_have_text([
-    "mirror-docs", "example/docs", "contents=read, metadata=read", re.compile("Dec 24, 2026"), "token-mirror-docs", "github", re.compile("Dec 22, 2026"), "Minted"])
+    "mirror-docs", "example/docs", "contents=read, metadata=read", re.compile("Dec 24, 2026"), "token-mirror-docs", "github", re.compile("Dec 22, 2026")])
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   expect(screen).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}", re.IGNORECASE), use_inner_text=True)
   # Only read, for whoever may do everything: no action, and no right is asked.
@@ -158,7 +158,7 @@ def test_a_token_that_was_not_minted_says_why(lists_page, size, name, reason, me
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-item-head .nk-state-chip")).to_have_text("Failed")
   notice = screen.locator(".nk-item-head .nk-notice")
-  expect(notice).to_have_text(f"{reason}. {message}")
+  expect(notice).to_have_text(message)
   expect(notice).to_have_attribute("data-tone", "error")
   expect(screen.locator(".nk-facts dd").last).to_have_text("Not minted")
   # Nothing holds one that was not minted.
@@ -176,7 +176,7 @@ def test_a_token_its_nereid_tries_again_is_on_its_way_and_keeps_the_one_it_has(l
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-item-head .nk-state-chip")).to_have_text("Pending")
   notice = screen.locator(".nk-item-head .nk-notice")
-  expect(notice).to_have_text(f"{reason}. {message}")
+  expect(notice).to_have_text(message)
   expect(notice).to_have_attribute("data-tone", "neutral")
   expect(screen.locator(".nk-facts dd").last).to_have_text(re.compile("Dec 24, 2026"))
   expect(screen.locator(".nk-about dd", has_text="token-catalog")).to_have_count(1)
@@ -207,7 +207,7 @@ def test_the_screen_in_portuguese(lists_page, size):
   page.evaluate("() => { for (const each of document.querySelectorAll('nereus-reef-screen')) each.lang = 'pt-BR'; }")
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Repositório", "Permissões", "Expira"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Repositório", "Permissões", "Expira", "Secret que o guarda", "Mandate", "Criação", "Estado"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Repositório", "Permissões", "Expira", "Secret que o guarda", "Mandate", "Criação"])
   deletes.shot(page, "token-pt", size)
   page.evaluate("() => { location.hash = '#/authentication/tokens/tools'; }")
   expect(screen.locator(".nk-facts dd").last).to_have_text("Não emitido")

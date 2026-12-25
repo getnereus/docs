@@ -51,6 +51,11 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 - **Two pieces of the portal's kit:** the sheet with its row of chips (a query's rows, a Trail's entries), and Compare on a Trail.
 - **Left out: a delete text that depends on a count or a value.** The text says the general case, and the API's refusal says the count. A Topic's or a Queue's messages, kept or deleted by its policy, are said by a field in the text.
 
+**A kind with no state says so, and no screen shows a reason code** (amended 2026-12-25, #3786).
+
+- **`stateless: true` on a kind:** its Nereid writes no Ready condition and no phase (an Installation, a room's Session), so each object would read Pending for good. The portal offers no sort by state for it, and an object with no Ready condition, no phase and no delete under way has no state chip and no notice. An object that has one of them shows it as any other does: a delete, a gate's hold, a failure. `nereus reef apply` refuses the clause on a kind that declares `states`, reasons or phases of its own, or whose CRD has a printer column over `.status.conditions` or `.status.phase`. The clause is declared, and not computed from the object, because an object its Nereid has not looked at yet looks the same, and that one is Pending.
+- **A reason is a code, so it stays in Show YAML.** The notice of an item that is not Ready says the word the contract declares in `states`, when there is one, then the Nereid's sentence. Fields does not repeat the state, which the chip says.
+
 **An installed Reef that declares no screen is still in the menu**: its page says so in one generic text, the same for every Reef, with the command `nereus <reef> --help`.
 
 - **What a screen says when there is nothing to work with** (owner, 2026-12-24), one short sentence each: a Reef with no screen, to use the CLI; a kind nothing looks after, a notice over its objects and no Create; a kind the person may not list, that they have no access, never that it is empty. A Reef not installed has no state: its old links get the portal's page for an address that does not exist.

@@ -83,6 +83,28 @@ Next steps:
 
 A namespace the Mandate does not allow gets no token, and the line names the `allow` to add.
 
+### 5. Change what it lends
+
+[`nereus authentication token apply`](../../specs/cli/reefs/authentication.html#token-apply) changes a Token from its YAML, as `get` prints it: write the file, edit its `spec`, apply it. The same file again says `unchanged`, and `--dry-run` says what would change.
+
+`spec` is written whole: a permission the file leaves out is removed. The output says each difference in the repository, the permissions and the Mandate.
+
+```bash
+nereus authentication token get catalog \
+  --output yaml > token.yaml
+nereus authentication token apply \
+  --from-file token.yaml
+```
+
+``` { .text .output title="output" }
+authentication/tokens/catalog configured
+! authentication/tokens/catalog changed: contents=read -> write
+
+Next steps:
+
+  nereus authentication token get catalog
+```
+
 ## Check it worked
 
 [`nereus mandate get`](../../specs/cli/core.html#mandate-get) shows the App as GitHub answered, and the allowlist as the Nereid read it.

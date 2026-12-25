@@ -3213,6 +3213,8 @@ a.nk-card-row-head:hover {
   background: color-mix(in srgb, var(--nk-warn) 14%, transparent);
   color: var(--nk-mono-text);
   font-size: 13px;
+  /* A name or an address with nowhere to break, on a phone. */
+  overflow-wrap: anywhere;
 }
 
 /* A Reef's screen (reef-screen.js, #3786): the Split, under a notice over its whole width when nothing looks after the kind. */

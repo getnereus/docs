@@ -112,7 +112,7 @@ def test_beside_its_list_the_first_mirror_is_open_with_its_facts_and_fields(list
   expect(screen.locator(".nk-card-title")).to_have_text(["Fields", "Points at1"])
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["forgejoThe Nereid that looks after it"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_attribute("href", "#/nereids/scm/forgejo")
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Source", "Pulled every", "Copy", "Branch", "Commit", "Last pull", "Mandate", "Created", "State"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Source", "Pulled every", "Copy", "Branch", "Commit", "Last pull", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd").nth(5)).to_have_text(COMMIT)
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   link = screen.locator(".nk-about a")
@@ -124,7 +124,12 @@ def test_a_mirror_that_failed_says_why_and_one_with_no_pull_says_so(lists_page):
   opened, expect = lists_page
   page = at(opened, DESKTOP, "#/scm/mirrors/legacy")
   notice = page.locator("nereus-reef-screen .nk-item-head .nk-notice")
-  expect(notice).to_have_text("SyncFailed. The source answered 404: https://git.example.com/acme/legacy.git")
+  expect(notice).to_have_text("The source answered 404: https://git.example.com/acme/legacy.git")
+  # The reason is a code: Show YAML has it, the screen never.
+  expect(page.locator("nereus-reef-screen")).not_to_contain_text("SyncFailed")
+  page.get_by_role("button", name="Show YAML").click()
+  expect(page.locator("dialog[open] pre")).to_contain_text("reason: SyncFailed")
+  page.keyboard.press("Escape")
   expect(notice).to_have_attribute("data-tone", "error")
   expect(page.locator("nereus-reef-screen .nk-facts dd")).to_have_text(["None yet", "Not known", "None yet"])
   page.locator('nereus-reef-screen .nk-pane-row[data-id="reports"]').click()
@@ -418,7 +423,7 @@ def test_the_connections_stand_beside_the_mirrors_read_only(lists_page):
   expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Organisation", "Default", "Repositories", "Permissions", "Installation", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd").nth(4)).to_have_text("contents=read, metadata=read")
   screen.locator('.nk-pane-row[data-id="labs"]').click()
-  expect(screen.locator(".nk-item-head .nk-notice")).to_have_text("NotInstalled. The App is not installed on the organisation example-labs.")
+  expect(screen.locator(".nk-item-head .nk-notice")).to_have_text("The App is not installed on the organisation example-labs.")
   expect(screen.locator(".nk-about dd")).to_have_text(["labs", "example-labs", "No", "Not known", "Not known", "None", "github-scm", re.compile("Nov 9, 2026")])
   # One Nereid: neither its name in a row nor the chips.
   expect(screen.get_by_role("group", name="Nereid")).to_be_hidden()
@@ -738,6 +743,22 @@ def test_show_yaml_keeps_the_object_s_namespace(lists_page):
   page = at(opened, DESKTOP, "#/safe/bindings/courier", safe())
   page.locator("nereus-reef-screen:visible").get_by_role("button", name="Show YAML").click()
   expect(page.get_by_role("dialog").locator("pre")).to_contain_text("namespace: shop")
+
+
+def test_a_long_word_of_the_notice_breaks_on_a_phone(lists_page):
+  """An address or a name with nowhere to break: cut at the right before, with its end out of reach."""
+  opened, expect = lists_page
+  long = "a_repository_with_a_very_long_name_and_nowhere_to_break" * 2
+  failed = mirror("legacy", "SyncFailed", "False", f"The source answered 404: {long}.git")
+  page = at(opened, PHONE, "#/scm/mirrors/legacy", {**api(), "/v1/scm/mirrors": (200, {"items": [failed]})})
+  notice = page.locator("nereus-reef-screen:visible .nk-item-head .nk-notice")
+  expect(notice).to_contain_text(long)
+  ends = notice.evaluate("""(node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return [range.getBoundingClientRect().right, node.getBoundingClientRect().right, innerWidth];
+  }""")
+  assert ends[0] <= ends[1] <= ends[2], ends
 
 
 @pytest.mark.parametrize("size", [PHONE, SHORT, DESKTOP])

@@ -45,6 +45,7 @@
     <section><h2 class="nds-title">Failed: the first read did not answer</h2><div class="nds-stage" data-nds-state="failed"></div></section>
     <section><h2 class="nds-title">Nothing looks after the kind: its objects under a notice; an administrator gets the command</h2><div class="nds-stage" data-nds-state="unserved"></div></section>
     <section><h2 class="nds-title">A person who may not list the kind: never the empty state</h2><div class="nds-stage" data-nds-state="no-access"></div></section>
+    <section><h2 class="nds-title">A kind with no state: a room's Sessions, with no chip, no notice and no sort by state</h2><div class="nds-stage" data-nds-state="stateless"></div></section>
     <section><h2 class="nds-title">An installed Reef with no screen: no tabs</h2><div class="nds-stage" data-nds-state="no-screen"></div></section>
   </template>
   <script type="module">
@@ -156,12 +157,24 @@
         return new Response(JSON.stringify({ items: data[id].map((o) => objectOf(id, o)) }), { status: 200 });
       } };
     }
+    // A kind nothing writes a state of: the Sessions of the rooms Reef, whose objects have no condition.
+    const declaredRooms = () => declarationOf({
+      name: "rooms", icon: "forum", kinds: { roomsessions: { kind: "RoomSession", owner: false, served: true, mandates: [] } },
+      screen: { title: text("Rooms"), area: "platform", kinds: [
+        { kind: "roomsessions", title: text("Sessions"), one: text("session"), command: "rooms session", stateless: true, empty: text("A session runs from the first peer in a room to the last one out."), row: [text("messages: {messages}")], facts: ["messages", "created"],
+          fields: [{ id: "messages", path: ".status.messages", label: text("Messages") }] },
+      ] },
+    });
+    const sessions = [["billing-20261224-0912", 7], ["ops-20261223-0930", 18]].map(([name, messages]) => ({
+      apiVersion: "rooms.getnereus.dev/v1alpha1", kind: "RoomSession", metadata: { name, creationTimestamp: "2026-12-23T12:30:00Z" }, spec: {}, status: { messages },
+    }));
+    const roomsApi = { get: async () => new Response(JSON.stringify({ items: sessions }), { status: 200 }) };
     // The stage stands in for the shell, which draws the tabs and the refresh line from what the screen declares.
-    function declaredStage(stage, state, start = {}) {
+    function declaredStage(stage, state, start = {}, { reef = declaredEdge(state), api = standIn(state) } = {}) {
       const tabs = h("div", "reef-tabs");
       tabs.setAttribute("role", "tablist");
       const screen = doc.createElement(ELEMENT);
-      Object.assign(screen, { id: `declared-${state}`, reef: declaredEdge(state), api: standIn(state), start, lang: "en", admin: () => state === "unserved" });
+      Object.assign(screen, { id: `declared-${state}`, reef, api, start, lang: "en", admin: () => state === "unserved" });
       screen.addEventListener("nereus-heading", ({ detail }) => {
         tabs.replaceChildren(...detail.tabs.map(({ id, label, count }) => {
           const tab = h("button", "", label, count ? h("span", "tab-count", String(count)) : null);
@@ -363,7 +376,7 @@
         });
         head.facts.replaceChildren(...[["Mandate", o.nereid], ["Created", "21 Nov 2026"]].map(([label, value]) => h("div", "", h("dt", "", label), h("dd", "", value))));
         notice.hidden = !ui.refused && !o.message;
-        notice.replaceChildren(ui.refused ? h("span", "nds-grow", ui.refused.text) : h("span", "nds-grow", h("b", "", `${o.reason}. `), o.message || ""));
+        notice.replaceChildren(ui.refused ? h("span", "nds-grow", ui.refused.text) : h("span", "nds-grow", o.message || ""));
         notice.dataset.tone = ui.refused || o.state === "Failed" ? "error" : "neutral";
         notice.removeAttribute("role");
         if (ui.refused) notice.setAttribute("role", "alert");
@@ -376,7 +389,7 @@
           more3.setAttribute("aria-expanded", String(ui.refused.all));
         }
         const points = kind().points(o);
-        const pairs = [["Name", o.name], ...kind().fields.map(([name, label]) => [label, o[name]]), ["Mandate", o.nereid], ["State", o.reason]];
+        const pairs = [["Name", o.name], ...kind().fields.map(([name, label]) => [label, o[name]]), ["Mandate", o.nereid]];
         // Written in the order they are seen: Fields first where the side stands beside the lead.
         const aside = [
           points && named(points.kind, points.name) ? card("Points at", 1, h("div", "nk-list", linkRow(points.kind, points.name, points.line))) : null,
@@ -430,6 +443,7 @@
       reefScreen(stage("refused"), { state: "refused", tab: "zones", chosen: "example.com" });
       declaredStage(stage("reader"), "reader", { tab: "zones", name: "example.org" });
       for (const state of ["nereids", "loading", "empty", "failed", "unserved", "no-access"]) declaredStage(stage(state), state);
+      declaredStage(stage("stateless"), "stateless", {}, { reef: declaredRooms(), api: roomsApi });
       stage("no-screen").append(Object.assign(doc.createElement(BARE), { reef: bareOf({ name: "messaging", icon: "forum" }) }));
     }
   </script>

@@ -147,7 +147,7 @@ The `github` Mandate sits next to the login ones and is never the default (owner
 - **A second App is a second Mandate,** chosen with `--mandate` wherever a command needs the platform's identity, or by its `match`; with none, ADR 0017's selection rule among the Mandates that mint tokens.
 - **The App has one webhook:** its secret is a Mandate parameter (`webhookSecret`), and its URL points at the scm Reef's receiver, which checks the signature (ADR 0024).
 - **Creating the App from a manifest, in the browser,** is an action of the `github` Nereid (ADR 0010, Nereid actions; ADR 0004, the commands a Nereid publishes), not a flag of `mandate create`; the key goes from GitHub to the Nereid, never through the person's machine. The Nereid answers with the App's id and the key's secret name, and the CLI, as the person's client, writes them to the Mandate's `spec` (owner, 2026-11-09): one shape of Mandate for a new App and an existing one, and ADR 0005 holds (#1275).
-- **The App stands for this installation of Nereus towards GitHub, not for an org** (owner, 2026-11-10): `app-register` names it `nereus-<installation>`, after the one Installation of the nereus namespace, without repeating the prefix and within GitHub's 34 characters; `--name` names it when that name is taken, since a name is unique across GitHub (#1291).
+- **The App stands for this installation of Nereus towards GitHub, not for an org** (owner, 2026-11-10): `app-register` names it `nereus-<installation>`, after the one Installation of the nereus namespace, without repeating the prefix and within GitHub's 34 characters; an installation named `nereus` gives `nereus-<org>`, from `--org`, since GitHub reserves the bare name for the account @nereus (owner, 2026-12-25, #4216); `--name` names it when that name is taken, since a name is unique across GitHub (#1291).
 - **One `github` Nereid serves the authentication and the scm Reefs, opt-in:** the `internal-developer-platform` profile does not install it, since it needs an App the person owns.
 - **The same App can broker a person's GitHub login** through the keycloak Nereid (#1282); the person stays a User of core.
 
@@ -210,3 +210,5 @@ nereus authentication token create catalog \
 *Amended 2026-12-23 by #3894 (an invitation with no e-mail takes a Google account that is in no list): `signUp` in the answer of `GET /sign-ups`.*
 
 *Amended 2026-12-23 by #3860 (Triton follows the rule of #3857 on an issuer's key set).*
+
+*Amended 2026-12-25 by #4216 (the App's default name for an installation named `nereus`).*
