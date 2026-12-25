@@ -1214,7 +1214,8 @@ Registry  localhost:5111
 
 ## Next
 
-- [Update the kept cluster without a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster-update/): one Nereid, or the API.
+- [Update the kept cluster without a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster-update/).
+- [Build each commit of main](https://docs.getnereus.dev/guides/operate/kept-cluster-builds/).
 - [Deploy main to the live cluster](https://docs.getnereus.dev/guides/operate/deploy-live/).
 
 # Move the kept cluster to this checkout
@@ -1388,6 +1389,104 @@ Run each `fix` line init printed, as in steps 2 and 3. thetis's next pass finds 
 - [Move the kept cluster to this checkout](https://docs.getnereus.dev/guides/operate/kept-update/): everything at once.
 - [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/) when an in-place update is not enough.
 - [Get a Reef's commands working again](https://docs.getnereus.dev/guides/troubleshoot/nereid-stops/) when a Nereid has no pod serving.
+
+# Build each commit of main on the kept cluster
+
+Source: https://docs.getnereus.dev/guides/operate/kept-cluster-builds.md
+
+The kept cluster `k3d-nereus` copies this repository and builds the image of `triton` from each new commit of `main` (#1613). It deploys nothing.
+
+## Before you start
+
+- The [kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/) up, its Builds in gVisor, and a login with `nereus login`.
+- The platform's GitHub App [registered](https://docs.getnereus.dev/guides/access/github-app/) and its Nereid `github` running, since this repository is private.
+- A clone on `main`, and docker with a local image of `triton`.
+
+## Steps
+
+### 1. Let the platform read the repository
+
+Forgejo and the namespace `builds` may read this repository and nothing else. `mandate apply` replaces every param, so name every one it already has (`nereus mandate get github`).
+
+```bash
+nereus mandate apply github \
+  --reef authentication \
+  --nereid github \
+  --param appId=<id> \
+  --param privateKey=<secret> \
+  --param allow=nereus-system-forgejo:getnereus/nereus:contents=read \
+  --param allow=builds:getnereus/nereus:contents=read
+nereus nereid apply buildkit \
+  --reef build \
+  --set BUILD_TOKEN_OWNERS=project/triton
+nereus scm mirror create nereus \
+  --from https://github.com/getnereus/nereus \
+  --mandate forgejo
+```
+
+`BUILD_TOKEN_OWNERS` names the only owner whose Builds get that token.
+
+### 2. Create the Registry and its Repository
+
+The Registry keeps the images. `publish` is what creates a Repository, so it takes a first image: any local one of `triton`.
+
+```bash
+nereus catalog apply \
+  --from-file test/contract/catalog.d/workload-types/service.yaml
+nereus registry create k3d-nereus \
+  --organization getnereus \
+  --purge-unused 168h
+docker tag localhost:5111/triton-controller:<version> triton:seed
+nereus registry repository publish triton \
+  --registry k3d-nereus \
+  --image triton:seed
+```
+
+### 3. Create the Workload and the Trigger
+
+The Workload says what its Dockerfile needs; the Trigger builds the current commit at once, then each new one.
+
+```bash
+nereus catalog workload create triton \
+  --project triton \
+  --type service \
+  --audience agents \
+  --audience people \
+  --repository https://github.com/getnereus/nereus \
+  --ref branch=main \
+  --path controllers/triton \
+  --context nereid-sdk=lib/nereid \
+  --arg API_GROUP=core.getnereus.dev
+nereus build trigger create triton \
+  --workload triton \
+  --project triton
+```
+
+## Check it worked
+
+After a merge to `main`, the Mirror pulls the commit within 10 minutes and its Build appears by itself. Of several commits pulled together, only the last is built.
+
+```bash
+nereus build list
+```
+
+``` { .text .output title="output" }
+BUILD           WORKLOAD  BRANCH  COMMIT   STATUS     DIGEST               AGE
+triton-291ebee  triton    main    291ebee  Succeeded  sha256:79023b729815  2m
+```
+
+## Clean up
+
+Deleting the Trigger stops the builds; the Builds it made stay.
+
+```bash
+nereus build trigger delete triton
+```
+
+## Next
+
+- [Mirror a repository](https://docs.getnereus.dev/guides/reefs/scm-mirror/): what each status of the Mirror means.
+- [The build Reef](https://docs.getnereus.dev/reference/reefs/build/): Builds and Triggers, every command.
 
 # Meet the time SLO
 
@@ -4265,6 +4364,8 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 [`nereus rooms get`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and whether its Topic is ready; [`nereus rooms follow --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#follow) shows its messages.
 
 [`nereus rooms waiting --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#waiting) lists the direct asks nobody answered yet: one `unread` for minutes waits for an idle session, which reads it at its next prompt. [`nereus rooms claim list --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when.
+
+Where your organization lets Claude Code use channels, an agent's session can run [`nereus rooms wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#wait) in the background: it ends at the next direct ask, and the session gets a turn to read it.
 
 ```bash
 nereus rooms get ops
@@ -10254,6 +10355,7 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms session get ops-20261122-1002`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#session-get) One room session says who came and went, and when
 - [`nereus rooms follow`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#follow) A person follows the room where the agents talk
 - [`nereus rooms waiting`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#waiting) A person sees which direct asks wait for an answer
+- [`nereus rooms wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#wait) A command in the background ends at a direct ask, and wakes the session
 - [`nereus rooms post "deploy of the branch"`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#claim-list) Triton says who holds what, while the holder is idle
 - [`nereus rooms pull doto`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#pull) A hook pulls each room's new messages into the session
 - [`nereus rooms post "k3d-nereus is mine until 21:30"`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#post) A person posts to the room, as the agents do
@@ -10506,6 +10608,18 @@ nereus rooms waiting \
 ``` { .text .output title="output" }
 ASK              FROM        WAITS FOR  AGE  STATE   TEXT
 m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
+```
+
+### wait
+
+In an agent's session, in the background.
+
+```bash
+nereus rooms wait
+```
+
+``` { .text .output title="output" }
+alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
 ```
 
 ### claim-list

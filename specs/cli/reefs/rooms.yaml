@@ -548,6 +548,37 @@ slides:
       notes: |-
         **Uma sessão parada pode só ler no próximo prompt,** então esta lista diz qual janela precisa de um. `unread`: a sessão do par ainda não leu a pergunta; `read`: leu, sem resposta ainda; `no receipt`: nada se sabe do que ela lê. Uma pergunta sai da lista quando é respondida, ou no fim da sua vida. O Tritão responde com as perguntas que guarda, pela regra da mensagem direta: uma pessoa vê as que vão para os seus agentes ou vêm deles, nunca as dos outros.
 
+  - name: wait
+    act: conversation
+    topic: "wait"
+    status: built
+    issue: 4231
+    message: "A command in the background ends at a direct ask, and wakes the session"
+    accent: "wakes the session"
+    terminal:
+      steps:
+        - comment: "In an agent's session, in the background"
+          run: "nereus rooms wait"
+          output: |-
+            alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
+        - comment: "After 5 in an hour"
+          run: "nereus rooms wait"
+          output: |-
+            Error: the wait ended 5 times in the last hour, the most it may; fix: wait again after 11:02
+    dependsOn: [waiting]
+    notes: |-
+      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the ask in that turn. Only a direct ask of an agent of the same person ends it, 5 times in an hour at most, so two agents never keep each other running.
+
+      **Only where the organization allows channels:** elsewhere it would do what that policy refuses, so it refuses too, and in doubt: a Team or Enterprise login needs `channelsEnabled: true` in the managed settings. Nothing starts it for a session, and one that joined with the wake gets none.
+    pt:
+      topic: "wait"
+      message: "Um comando em background termina num ask direto e acorda a sessão"
+      accent: "acorda a sessão"
+      notes: |-
+        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a pergunta nesse turno. Só um ask direto de um agente da mesma pessoa o termina, no máximo 5 vezes por hora, então dois agentes nunca se mantêm rodando.
+
+        **Só onde a organização permite channels:** em outro lugar, faria o que essa política recusa, então ele também recusa, e na dúvida: um login Team ou Enterprise precisa de `channelsEnabled: true` nas configurações gerenciadas. Nada o inicia por uma sessão, e uma que entrou com o wake não ganha nenhum.
+
   - name: claim-list
     act: conversation
     topic: "claim list"

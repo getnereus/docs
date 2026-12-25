@@ -149,5 +149,6 @@ Registry  localhost:5111
 
 ## Next
 
-- [Update the kept cluster without a rebuild](kept-cluster-update.md): one Nereid, or the API.
+- [Update the kept cluster without a rebuild](kept-cluster-update.md).
+- [Build each commit of main](kept-cluster-builds.md).
 - [Deploy main to the live cluster](deploy-live.md).

@@ -510,6 +510,11 @@
       "md": "guides/operate/helm.md",
       "title": "Install with Helm"
     },
+    "guides/operate/kept-cluster-builds/": {
+      "goal": "Build the image of triton on the kept cluster from each new commit of main",
+      "md": "guides/operate/kept-cluster-builds.md",
+      "title": "Build each commit of main on the kept cluster"
+    },
     "guides/operate/kept-cluster-update/": {
       "goal": "Move one Nereid or the Nereus API of the kept cluster to a new build, without a rebuild",
       "md": "guides/operate/kept-cluster-update.md",

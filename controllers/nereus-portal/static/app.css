@@ -4175,7 +4175,8 @@ body:has(#status:not([hidden])):has(#tabs [data-tab="environments"]) .app-action
 
 /* The arrival (#2946): a meter is empty under the skeleton and fills as the numbers arrive; a chart's line, drawn in its
    own units so its length is the kit's pathLength, draws itself (kit.css's .nk-draw). */
-#nereid[data-loading] .meter-fill {
+#nereid[data-loading] .meter-fill,
+#detail-body[data-loading] .meter-fill {
   width: 0 !important;
 }
 

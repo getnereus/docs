@@ -310,6 +310,9 @@
         <loc>https://docs.getnereus.dev/guides/operate/helm/</loc>
       </url>
       <url>
+        <loc>https://docs.getnereus.dev/guides/operate/kept-cluster-builds/</loc>
+      </url>
+      <url>
         <loc>https://docs.getnereus.dev/guides/operate/kept-cluster-update/</loc>
       </url>
       <url>

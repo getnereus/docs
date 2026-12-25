@@ -242,6 +242,166 @@ class Held:
     self.waiting[kind] = []
 
 
+def waits_with_its_header(page, expect):
+  """flux before its answer: the header from the list's row, with no skeleton over it, and the skeleton on the body."""
+  expect(page.locator("#detail-body")).to_have_attribute("data-loading", "")
+  expect(page.locator("#nereid")).not_to_have_attribute("data-loading", "")
+  expect(page.locator("#detail-name")).to_have_text("flux")
+  expect(page.locator("#detail-chip")).to_have_text("NotReady")
+  expect(page.locator("#detail-facts dd")).to_have_text(["release", "1.0.0", "0.31/s", "12%", "840ms"])
+  expect(page.locator("#detail-facts dd").first).not_to_have_css("color", "rgba(0, 0, 0, 0)")
+
+
+def shows_its_numbers(page, expect):
+  expect(page.locator("#detail-body")).not_to_have_attribute("data-loading", "")
+  expect(page.locator("#nereid")).not_to_have_attribute("data-loading", "")
+  expect(page.locator("#detail-plots .detail-value").first).to_have_text("0.26/s")
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_a_nereid_s_header_shows_at_once_while_its_answer_is_on_its_way(portal_page, width):
+  opened, expect = portal_page
+  page = status(opened, width)
+  if width > 840:
+    navigation.detail(page)
+    page.locator("#detail-close").click()
+  held = Held(page)
+  held.release("list")
+  row(page, "openbao").click()
+  expect(page.locator("#detail-name")).to_have_text("openbao")
+  if width < 840:
+    page.locator("#app-back").click()
+  # flux was open before on a computer (it is the first pick): another range has no numbers kept.
+  page.evaluate("() => { window.location.hash = '#/nereids/release/flux/24h'; }")
+  waits_with_its_header(page, expect)
+  held.release("detail")
+  shows_its_numbers(page, expect)
+
+
+def test_a_nereid_opened_again_shows_its_last_numbers_at_once_and_reads_them_again(portal_page):
+  opened, expect = portal_page
+  page = navigation.detail(status(opened, 1440))
+  shows_its_numbers(page, expect)
+  row(page, "openbao").click()
+  expect(page.locator("#detail-name")).to_have_text("openbao")
+  held = Held(page)
+  held.release("list")
+  row(page, "flux").click()
+  expect(page.locator("#detail-name")).to_have_text("flux")
+  shows_its_numbers(page, expect)
+  # The answer is still on its way: what shows is what was kept, and the new one is asked for.
+  expect(page.locator("#nereid")).to_have_attribute("aria-busy", "true")
+  assert held.waiting["detail"]
+  held.release("detail")
+  expect(page.locator("#nereid")).to_have_attribute("aria-busy", "false")
+  shows_its_numbers(page, expect)
+
+
+def test_an_answer_that_comes_after_its_nereid_was_left_is_kept_and_shows_on_the_way_back(portal_page):
+  opened, expect = portal_page
+  page = status(opened, 390)
+  held = Held(page)
+  held.release("list")
+  row(page, "flux").click()
+  waits_with_its_header(page, expect)
+  page.locator("#app-back").click()
+  row(page, "openbao").click()
+  expect(page.locator("#detail-name")).to_have_text("openbao")
+  page.locator("#app-back").click()
+  row(page, "flux").click()
+  waits_with_its_header(page, expect)
+  for _ in range(100):
+    if len(held.waiting["detail"]) == 3:
+      break
+    page.wait_for_timeout(50)
+  # flux's first answer comes while its second is on its way: it shows, and the second is still waited for.
+  assert len(held.waiting["detail"]) == 3
+  first, second = held.waiting["detail"].pop(0), held.waiting["detail"].pop(0)
+  assert "/release/flux" in first.request.url
+  first.continue_()
+  shows_its_numbers(page, expect)
+  expect(page.locator("#nereid")).to_have_attribute("aria-busy", "true")
+  # openbao's answer comes while flux shows: it changes nothing there, and openbao opened again has its numbers.
+  with page.expect_response(re.compile(r"/v1/status/secrets/openbao")):
+    second.continue_()
+  expect(page.locator("#detail-name")).to_have_text("flux")
+  page.locator("#app-back").click()
+  row(page, "openbao").click()
+  expect(page.locator("#detail-name")).to_have_text("openbao")
+  shows_its_numbers(page, expect)
+  expect(page.locator("#nereid")).to_have_attribute("aria-busy", "true")
+  held.release("detail")
+
+
+def test_a_nereid_opened_again_says_the_new_read_failed_in_place_of_its_last_numbers(portal_page):
+  opened, expect = portal_page
+  page = navigation.detail(status(opened, 1440))
+  shows_its_numbers(page, expect)
+  row(page, "openbao").click()
+  expect(page.locator("#detail-name")).to_have_text("openbao")
+  held = Held(page)
+  held.release("list")
+  row(page, "flux").click()
+  shows_its_numbers(page, expect)
+  for _ in range(100):
+    if held.waiting["detail"]:
+      break
+    page.wait_for_timeout(50)
+  for route in held.waiting["detail"]:
+    route.fulfill(status=503, content_type="application/json", body='{"error": {"code": 503, "message": "cannot read"}}')
+  expect(page.locator("#detail-error")).to_be_visible()
+  expect(page.locator("#detail-body")).to_be_hidden()
+  expect(page.locator("#detail-name")).to_have_text("flux")
+
+
+def asked(page, held, count):
+  """Waits until count of the detail's asks are held."""
+  for _ in range(100):
+    if len(held.waiting["detail"]) >= count:
+      break
+    page.wait_for_timeout(50)
+  assert len(held.waiting["detail"]) == count
+
+
+def test_an_answer_older_than_a_not_found_is_never_kept(portal_page):
+  opened, expect = portal_page
+  page = status(opened, 390)
+  held = Held(page)
+  held.release("list")
+  row(page, "flux").click()
+  waits_with_its_header(page, expect)
+  page.locator("#app-back").click()
+  row(page, "flux").click()
+  asked(page, held, 2)
+  first, second = held.waiting["detail"]
+  held.waiting["detail"] = []
+  second.fulfill(status=404, content_type="application/json", body='{"error": {"code": 404, "message": "no such Nereid"}}')
+  expect(page.locator("#detail-error")).to_be_visible()
+  with page.expect_response(re.compile(r"/v1/status/release/flux")):
+    first.continue_()
+  page.locator("#app-back").click()
+  row(page, "flux").click()
+  asked(page, held, 1)
+  waits_with_its_header(page, expect)
+  held.release("detail")
+
+
+def test_a_sign_in_that_ended_forgets_the_last_numbers(portal_page):
+  opened, expect = portal_page
+  page = navigation.detail(status(opened, 1440))
+  shows_its_numbers(page, expect)
+  held = Held(page)
+  held.release("list")
+  page.route(re.compile(r"/v1/status/secrets/openbao"), lambda route: route.fulfill(
+    status=401, content_type="application/json", body='{"error": {"code": 401, "message": "invalid token"}}'))
+  row(page, "openbao").click()
+  expect(page.locator("#detail-error")).to_be_visible()
+  row(page, "flux").click()
+  asked(page, held, 1)
+  waits_with_its_header(page, expect)
+  held.release("detail")
+
+
 def test_the_skeleton_holds_the_split_until_the_answers_arrive(portal_page):
   opened, expect = portal_page
   page = opened([], width=1440, height=900, scheme="light", status=(200, navigation.SIGNALLED), detail=DETAILS)
@@ -255,9 +415,9 @@ def test_the_skeleton_holds_the_split_until_the_answers_arrive(portal_page):
   held.release("list")
   expect(page.locator("#status-split")).not_to_have_attribute("data-loading", "")
   expect(chosen(page).locator(".nk-pane-row-name")).to_have_text("flux")
-  # The list is there, the Nereid's numbers are not: its pane alone waits on the skeleton.
-  expect(page.locator("#nereid")).to_have_attribute("data-loading", "")
+  # The list is there, the Nereid's numbers are not: only what its answer gives waits on the skeleton (#4222).
+  waits_with_its_header(page, expect)
   expect(page.locator("#detail-plots > .detail-card")).to_have_count(6)
   held.release("detail")
-  expect(page.locator("#nereid")).not_to_have_attribute("data-loading", "")
+  shows_its_numbers(page, expect)
   expect(page.locator("#detail-plots .detail-value").first).to_have_text("0.26/s")

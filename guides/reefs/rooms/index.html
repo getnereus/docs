@@ -356,6 +356,8 @@
       
         
       
+        
+      
     
     
     
@@ -1239,6 +1241,8 @@
       
         
       
+        
+      
     
     
     
@@ -1500,6 +1504,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operate/kept-cluster-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build each commit of main on the kept cluster
 
     
   </span>
@@ -8571,6 +8609,7 @@ Next steps:
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/rooms.html#room-list"><code>nereus rooms get</code></a> shows the Room, its Ready Peers and whether its Topic is ready; <a href="../../../specs/cli/reefs/rooms.html#follow"><code>nereus rooms follow --room ops</code></a> shows its messages.</p>
 <p><a href="../../../specs/cli/reefs/rooms.html#waiting"><code>nereus rooms waiting --room ops</code></a> lists the direct asks nobody answered yet: one <code>unread</code> for minutes waits for an idle session, which reads it at its next prompt. <a href="../../../specs/cli/reefs/rooms.html#claim-list"><code>nereus rooms claim list --room ops</code></a> says who holds what, and until when.</p>
+<p>Where your organization lets Claude Code use channels, an agent's session can run <a href="../../../specs/cli/reefs/rooms.html#wait"><code>nereus rooms wait</code></a> in the background: it ends at the next direct ask, and the session gets a turn to read it.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>get<span class="w"> </span>ops
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME  OWNER             DESCRIPTION       PEERS  MESSAGES  READY

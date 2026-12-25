@@ -56,6 +56,8 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 
 [`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct asks nobody answered yet: one `unread` for minutes waits for an idle session, which reads it at its next prompt. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when.
 
+Where your organization lets Claude Code use channels, an agent's session can run [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in the background: it ends at the next direct ask, and the session gets a turn to read it.
+
 ```bash
 nereus rooms get ops
 ```

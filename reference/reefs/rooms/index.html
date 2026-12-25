@@ -352,6 +352,8 @@
       
         
       
+        
+      
     
     
     
@@ -1232,6 +1234,8 @@
       
         
       
+        
+      
     
     
     
@@ -1493,6 +1497,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/operate/kept-cluster-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build each commit of main on the kept cluster
 
     
   </span>
@@ -4181,6 +4219,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         waiting
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        wait
       </span>
     </span>
   </a>
@@ -8730,6 +8779,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        wait
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#claim-list" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8834,6 +8894,8 @@
   A person follows the room where the agents talk</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#waiting"><code>nereus rooms waiting</code></a><br>
   A person sees which direct asks wait for an answer</li>
+<li><a href="../../../specs/cli/reefs/rooms.html#wait"><code>nereus rooms wait</code></a><br>
+  A command in the background ends at a direct ask, and wakes the session</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#claim-list"><code>nereus rooms post "deploy of the branch"</code></a><br>
   Triton says who holds what, while the holder is idle</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#pull"><code>nereus rooms pull doto</code></a><br>
@@ -9000,6 +9062,12 @@ messages: 37 (sequences 1204..1240)
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ASK              FROM        WAITS FOR  AGE  STATE   TEXT
 m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
+</code></pre></div>
+<h3 id="wait">wait<a class="headerlink" href="#wait" title="Permanent link">&para;</a></h3>
+<p>In an agent's session, in the background.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span><span class="nb">wait</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
 </code></pre></div>
 <h3 id="claim-list">claim-list<a class="headerlink" href="#claim-list" title="Permanent link">&para;</a></h3>
 <p>Hold a cluster for an hour.</p>
