@@ -13,10 +13,10 @@
 
 import { filterFold } from "./list-head.js";
 
-// The frame's width from which the list and the item sit side by side: a window of 840 px less the shell's 92 px rail.
+// The frame's width from which the list and the item sit side by side: a window of 992 px less the pinned menu's 244 px (#3787).
 export const SIDE_BY_SIDE = 748;
 
-// And the window's: on an upright tablet the shell hides its menu, or draws none, and leaves a frame the whole window, over
+// And the window's: on an upright tablet the menu is away (#3787), or the shell draws none, and leaves a frame the whole window, over
 // SIDE_BY_SIDE, while the screens are drawn there for one pane (#4012).
 export const SIDE_BY_SIDE_WINDOW = 840;
 

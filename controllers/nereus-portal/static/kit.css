@@ -2299,8 +2299,8 @@ a.nk-card-row-head:hover {
 }
 
 /* The Split frame (#2945): a list at the left, the chosen item at the right. The frame's own width decides, never the
-   window's: a screen in a narrower slot still adapts. Under 748 px (a window of 840 px less the shell's 92 px rail), and in
-   any window under 840 px (#4012), it
+   window's: a screen in a narrower slot still adapts. Under 748 px (992 px of window with the menu pinned, #3787), and in any
+   window under 840 px (#4012), it
    shows one pane, the one data-pane names; from 748 px (data-panes="two") the list is a 340 px column beside the item, and
    data-wide folds it away. split.js writes the attributes, data-width too: the frame's widths reached, which the rules
    read in place of container queries, absent from the WebKit of iPadOS 15 (#3046). */
@@ -3788,7 +3788,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   outline-offset: 2px;
 }
 
-/* The desktop's frame: the content up to 1440 px, centred. It sits inside the portal's own padding (the 96 px rail), so at 1280 px it
+/* The desktop's frame: the content up to 1440 px, centred. It sits inside the portal's own padding (the menu's 244 px when pinned, #3787), so at 1280 px it
    is as wide as the window leaves it and never wider than its box. */
 .nk-desk {
   box-sizing: border-box;

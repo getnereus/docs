@@ -109,7 +109,7 @@ def test_a_computer_opens_the_list_with_its_first_item_chosen_and_close_leaves_n
   expect(chosen(page)).to_have_count(0)
   assert navigation.at_hash(page) == LIST
   # The first pick's row (the route does not name it) clears the choice the same way.
-  page.locator('#tabs [data-tab="environments"]').click()
+  navigation.through_the_menu(page, "environments")
   expect(page.locator("#env-name")).to_have_text("shop-dev")
   row(page, "shop-dev").click()
   expect(page.locator("#env-nothing")).to_be_visible()

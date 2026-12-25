@@ -169,7 +169,7 @@ def test_a_phone_s_drawer_and_settings_rows_hold_without_container_queries(porta
   navigation.settled(page, lambda box: box["x"] + box["width"] <= 0)
   page.locator("#menu").click()
   navigation.settled(page, lambda box: box["x"] == 0)
-  drawer, last = page.locator("#tabs").bounding_box(), page.locator("#tabs [data-tab]").last.bounding_box()
+  drawer, last = page.locator("#tabs").bounding_box(), page.locator("#tabs [data-area]:visible").last.bounding_box()
   foot = page.locator("#menu-settings").bounding_box(), page.locator("#menu-account").bounding_box()
   assert last["y"] + last["height"] <= foot[0]["y"] <= foot[1]["y"]
   assert all(box["y"] + box["height"] <= drawer["y"] + drawer["height"] + 0.5 for box in foot)

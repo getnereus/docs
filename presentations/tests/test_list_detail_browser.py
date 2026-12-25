@@ -11,7 +11,7 @@ and 1024x768, dark and light). Every name is invented. Skips with no browser."""
 import pytest
 from test_drive_browser import LANGS, MEASURE, SESSION, Stand, chromium, shots
 from test_follow_browser import LISTENER, portal
-from test_portal_navigation_browser import OIDC
+from test_portal_navigation_browser import OIDC, through_the_menu
 
 SCREENS = [
   {"reef": "presentations", "tab": "Sessions", "element": "nereus-presentations-drive", "module": "drive.js", "icon": "presentation"},
@@ -66,7 +66,7 @@ def portal_page(playwright, browser, stand, lang, width, height, scheme="dark"):
   page.on("pageerror", lambda error: errors.append(str(error)))
   page.on("request", lambda request: None if request.url.startswith((stand.url, "data:")) else outside.append(request.url))
   page.goto(stand.url + "/")
-  page.locator("#tabs [data-tab]").nth(1).click()
+  through_the_menu(page, 1)
   page.locator("[data-role=session]").first.wait_for(timeout=5000)
   return page, errors, outside
 
@@ -99,10 +99,12 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
           page.locator("[data-role=controls]").wait_for(timeout=5000)
           panes = page.evaluate(PANES)
           assert panes["rail"] and panes["list"] and panes["detail"], panes
-          assert panes["rail"]["right"] <= panes["list"]["left"] < panes["list"]["right"] <= panes["detail"]["left"], panes
+          # Under 1200 px the menu starts away (#3787), and the list has the window's left edge.
+          assert panes["list"]["left"] == (panes["rail"]["right"] if width >= 1200 else 0), panes
+          assert panes["list"]["left"] < panes["list"]["right"] <= panes["detail"]["left"], panes
           assert panes["selected"] == SESSION and panes["back"] is None, panes
           assert panes["detail"]["bottom"] <= height + 0.5, panes
-          # The portal keeps its rail and its app bar beside the list (nereus-focus says no whole view from 840 px).
+          # The portal keeps its menu and its app bar beside the list (nereus-focus says no whole view from 840 px).
           assert page.locator("#tabs").is_visible() and page.locator("#app-bar").is_visible()
           boxes = measured(page, width)
           prev, nxt = (next(box for box in boxes if box["role"] == role) for role in ("prev", "next"))

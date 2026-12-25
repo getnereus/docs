@@ -794,7 +794,7 @@ def test_a_project_created_as_the_person_leaves_an_organization_gone_never_bring
   page.locator('.nk-sheet input[name="name"]').fill("ledger")
   page.locator('.nk-sheet [data-act="ok"]').click()
   expect(page.locator(".nk-sheet")).to_have_count(0)
-  page.locator('#tabs [data-tab="teams"]').click()
+  navigation.through_the_menu(page, "teams")
   expect(page.locator("#teams")).to_be_visible()
   expect(page.locator("#teams-rows [data-kind=team]").first).to_be_visible()
   stand.me = {**ME, "organizations": [{"id": OTHER, "name": "other", "teams": []}]}

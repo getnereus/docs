@@ -86,7 +86,7 @@ The portal draws the shell around every screen (#2944, ADR 0038's amendment: the
 
 | Piece | Size | What it holds |
 | --- | --- | --- |
-| Menu | a bar at the bottom on a phone, a 92 px rail from 600 px, 244 px when pinned open from 1200 px | the destinations by group, Settings and the account at its foot |
+| Menu | on a phone a drawer behind its button, or a bar at the bottom with five entries or fewer; from 600 px 244 px pinned beside the content, or away behind its button (#3787) | the areas, each opening a panel with its Reefs and their kinds (`menu.js`), Settings and the account at its foot |
 | Top bar | 48 + 56 px | option G (#3323), at every width: the context (#3292) on a 48 px row of its own, a breadcrumb `org / … / project` of the current Organization and the active Project whose parts open the context panel (`context.js`), folded to `org / … / project` when it does not fit, after a phone's drawer button, which stays there at every depth (#3512, NDS NV1), or before a phone's avatar when the menu is the bar at the bottom; under it a 56 px row with the back arrow, which goes up one level, the path (the place and the item's name) large, and the search as an icon that opens the field over that row (Esc or ✕ closes it); no action of a screen's |
 | Tabs row | 42 px | the screen's declared tabs, or a Reef's screens |
 | Status bar | 30 px, 26 px on a phone | whether the screen is live and when it last read (on Environments the Live chip opens Live or Manual), the instance, the language and the theme |
@@ -190,9 +190,9 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | Frame's width | A window of | What changes |
 | --- | --- | --- |
 | under 600 px | a phone | the item's header scrolls with its body, and the paddings narrow |
-| under 748 px | under 840 px, whatever the frame's width (#4012) | one pane at a time: the one `data-pane` names |
-| from 748 px | 840 px, with the 92 px rail | the list is a 340 px column beside the item |
-| from 1008 px | 1100 px | the tiles of a card sit four in a row, not two |
+| under 748 px | under 840 px, whatever the frame's width (#4012), or under 992 px with the menu pinned | one pane at a time: the one `data-pane` names |
+| from 748 px | 840 px with the menu away, 992 px with it pinned | the list is a 340 px column beside the item |
+| from 1008 px | 1008 px with the menu away, 1252 px with it pinned | the tiles of a card sit four in a row, not two |
 | from 1256 px | 1500 px, with the menu pinned | the item's body gets its 320 px side column |
 
 | Piece | Markup |

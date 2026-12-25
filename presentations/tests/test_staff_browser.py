@@ -139,7 +139,7 @@ def staff_page():
       page.on("pageerror", lambda error: errors.append(str(error)))
       page.on("request", lambda request: None if request.url.startswith((stand.url, "blob:")) else outside.append(request.url))
       page.goto(stand.url + "/")
-      page.locator("#tabs [data-tab]").nth(1).click()
+      navigation.through_the_menu(page, 1)
       page.locator("#reef-tabs [role=tab]").nth(1).click()
       checks.append((page, errors, outside))
       return stand, page

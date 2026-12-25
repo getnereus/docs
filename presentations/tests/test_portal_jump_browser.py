@@ -65,7 +65,7 @@ def portal(opened, items=None, width=1440, height=900, locale="en-US", scheme="d
   """The portal at a window's width, with the Environments and the Nereids read."""
   page = navigation.home(opened(items if items is not None else [navigation.TIDE], width=width, height=height, locale=locale, scheme=scheme,
                                 api=navigation.desktop_api(navigation.ENVIRONMENTS)))
-  page.locator('#tabs [data-tab="environments"]:not([hidden])').wait_for()
+  page.locator('#tabs [data-tab="environments"]:not([hidden])').wait_for(state="attached")
   return page
 
 
@@ -215,9 +215,9 @@ def test_a_destination_a_reef_s_screen_and_a_tab_a_screen_declared_are_found_by_
   page.keyboard.type("hist")
   expect(page.locator("#jump-none")).to_be_visible()
   page.keyboard.press("Escape")
-  page.locator('#tabs [data-tab="fixture"]').click()
+  navigation.through_the_menu(page, "fixture")
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(2)
-  page.locator('#tabs [data-tab="status"]').click()
+  navigation.through_the_menu(page, "status")
   page.keyboard.press("Control+k")
   page.keyboard.type("hist")
   assert names(page) == ["History"]
@@ -237,9 +237,9 @@ def test_a_mounted_screen_offers_its_own_items_through_search_and_only_its_own_r
   # Not mounted yet: nobody to ask.
   expect(page.locator("#jump-none")).to_be_visible()
   page.keyboard.press("Escape")
-  page.locator('#tabs [data-tab="fixture"]').click()
+  navigation.through_the_menu(page, "fixture")
   page.locator("nereus-fixture .asked").wait_for(state="attached")
-  page.locator('#tabs [data-tab="status"]').click()
+  navigation.through_the_menu(page, "status")
   page.keyboard.press("Control+k")
   page.keyboard.type("harb")
   # Its own two; the route of another Reef's screen and the one that leaves the portal are dropped.
@@ -264,12 +264,12 @@ def test_ctrl_k_leaves_a_text_field_alone_even_inside_a_screen(portal_page):
   expect(page.locator("#search-text")).to_be_focused()
   expect(field).not_to_be_focused()
   # So does a field inside a Reef's screen, in its shadow root.
-  page.locator('#tabs [data-tab="fixture"]').click()
+  navigation.through_the_menu(page, "fixture")
   page.locator("nereus-fixture .own-text").click()
   page.keyboard.press("Control+k")
   expect(page.locator("nereus-fixture .own-text")).to_be_focused()
   # From a button, the shortcut works; and again from the field itself.
-  page.locator('#tabs [data-tab="fixture"]').focus()
+  page.locator("#menu-settings").focus()
   page.keyboard.press("Control+k")
   expect(field).to_be_focused()
   page.keyboard.press("Control+k")
@@ -411,11 +411,12 @@ def test_between_a_phone_and_a_wide_window_the_icon_opens_the_field_over_the_tit
 
 @pytest.mark.parametrize("width", [390, 1440])
 def test_closed_the_field_gives_the_keyboard_back_where_it_came_from_and_the_covered_icon_is_off_the_path(portal_page, width):
-  """#3323 (the review): Ctrl K from a menu's destination, then Escape or ✕, puts the keyboard back on that destination,
+  """#3323 (the review): Ctrl K from a menu's area, then Escape or ✕, puts the keyboard back on that area,
   not on the search's icon; while the field is open, the icon it covers is off the keyboard's path (Shift+Tab skips it)."""
   opened, expect = portal_page
   page = portal(opened, width=width, height=844)
-  start = page.locator('#tabs [data-tab="environments"]')
+  # A phone's bar has its destinations, no area (#3787).
+  start = page.locator('#tabs [data-area="platform"]' if width >= 600 else '#tabs [data-tab="status"]')
   opener = page.locator("#jump-open")
   for close in ("Escape", "button"):
     start.focus()

@@ -32,7 +32,7 @@ def in_order(page, expect, *names):
 
 def reloaded(page):
   page.reload()
-  page.locator("#tabs [data-tab]").nth(1).click()
+  shell.navigation.through_the_menu(page, 1)
   page.locator(READY).wait_for()
 
 
@@ -311,12 +311,12 @@ def test_leaving_the_screen_ends_the_arrange_mode(usage_shell, back):
     page.evaluate("location.hash = '#/settings'")
   else:
     arrange(page)
-    page.locator("#tabs [data-tab]").nth(0).click()
+    shell.navigation.through_the_menu(page, 0)
   expect(page.locator("#reef-arrange")).to_be_hidden()
   if back == "browser":
     page.go_back()
   else:
-    page.locator("#tabs [data-tab]").nth(1).click()
+    shell.navigation.through_the_menu(page, 1)
   expect(page.locator("#reef-arrange [data-arrange=start]")).to_be_visible()
   expect(page.locator("#reef-tabs [data-own=week]")).to_be_visible()
   expect(page.locator("#shell-fab-zone")).to_be_visible()

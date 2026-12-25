@@ -186,10 +186,7 @@ def screen():
       page.goto(stand.url + "/")
       destination = page.locator('#tabs [data-tab="presentations"]')
       destination.wait_for(state="attached")
-      page.locator("#tabs").wait_for(state="visible")
-      if not destination.is_visible():
-        page.locator("#menu").click()
-      destination.click()
+      navigation.through_the_menu(page, "presentations")
       if tab:
         page.locator("#reef-tabs [role=tab]").nth(tab).click()
       checks.append((page, errors, outside))

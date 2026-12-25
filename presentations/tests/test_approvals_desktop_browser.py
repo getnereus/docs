@@ -182,7 +182,7 @@ def opened():
       page.add_init_script(navigation.LISTENER)
       page.on("pageerror", lambda error: errors.append(str(error)))
       page.goto(stand.url + "/")
-      page.locator("#tabs [data-tab]").nth(1).click()
+      navigation.through_the_menu(page, 1)
       checks.append((page, errors, outside))
       return page, stand, sync_api.expect
 
@@ -714,7 +714,7 @@ def test_the_history_period_opens_the_kit_s_menu_and_a_pick_changes_the_period(o
   expect(period).to_have_text("Last 30 days")
   # The pick is kept as before: the screen opened again reads the same period.
   page.reload()
-  page.locator("#tabs [data-tab]").nth(1).click()
+  navigation.through_the_menu(page, 1)
   show(page, expect, "history")
   expect(screen(page).locator(".period-box .period")).to_have_text("Last 30 days")
 

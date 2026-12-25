@@ -105,7 +105,7 @@ ACTS = {"reef": "acts", "tab": "Acts", "element": "nereus-acts", "module": "nere
 
 def on_acts(opened, width=1440, height=900, scheme="dark"):
   page = opened([ACTS, navigation.TIDE], width=width, height=height, scheme=scheme)
-  page.locator('#tabs [data-tab="acts"]').click()
+  navigation.through_the_menu(page, "acts")
   page.locator("nereus-acts .remove").wait_for()
   return page
 

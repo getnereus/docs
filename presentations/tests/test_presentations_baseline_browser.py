@@ -40,7 +40,7 @@ def shown(still_page, screen, size, scheme):
   destination = page.locator('#tabs [data-tab="presentations"]')
   destination.wait_for(state="attached")
   page.locator("#tabs").wait_for(state="visible")
-  destination.click()
+  split.navigation.through_the_menu(page, "presentations")
   if tab:
     page.locator("#reef-tabs [role=tab]").nth(tab).click()
   expect(page.locator("#reef-tabs [role=tab]").nth(tab)).to_have_attribute("aria-selected", "true")

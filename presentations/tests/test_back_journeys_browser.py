@@ -154,7 +154,7 @@ def test_an_item_s_close_goes_to_its_list_and_the_arrow_after_it_still_leaves_th
 def test_the_menu_leaves_with_no_step_and_a_later_open_of_the_same_team_is_not_led_back(still_page):
   opened, expect = still_page
   page = walked(opened, expect, JOURNEYS[0], DESK)
-  page.locator('#tabs [data-tab="teams"]').click()
+  org.navigation.through_the_menu(page, "teams")
   is_at(page, expect, "#/teams")
   # The Teams list is drawn, so its entry was read before the next address comes.
   expect(page.locator("#app-back")).to_be_hidden()

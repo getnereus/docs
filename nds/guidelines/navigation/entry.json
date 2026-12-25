@@ -8,7 +8,7 @@
   "by": "carol",
   "date": "2026-12-22"
  },
- "summary": "However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the back arrow returns where the person came from. Under 600 px the menu is a drawer behind the \u2630 with more than five destinations, and the bar at the bottom, with no \u2630, with five or fewer; from 600 px it is at the side.",
+ "summary": "However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the back arrow returns where the person came from. Under 600 px the menu is a drawer behind the \u2630 with more than five entries, and the bar at the bottom, with no \u2630, with five or fewer; from 600 px it is pinned at the side or away behind its button, always at the same place (#3787).",
  "rules": [
   {
    "id": "NV1",

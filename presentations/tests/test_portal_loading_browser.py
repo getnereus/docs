@@ -308,6 +308,10 @@ def test_while_the_first_answer_is_on_its_way_the_menu_has_the_destination_and_t
   opened, expect = portal_page
   page, held = waiting(opened, width)
   destination = page.locator("#tabs [data-tab=environments]")
+  navigation.open_menu(page)
+  # A phone's bar shows it with no area to open.
+  if width >= 600:
+    page.locator('#tabs [data-area="platform"]').click()
   expect(destination).to_be_visible()
   expect(destination).to_have_attribute("aria-current", "page")
   expect(destination.locator(".label")).to_have_text("Environments")
@@ -331,5 +335,5 @@ def test_an_api_that_serves_no_environments_takes_the_destination_away_again(por
   page.route(re.compile(r"/v1/environment/"), lambda route: route.fulfill(status=404, content_type="application/json", body="{}"))
   page.goto(f"{page.stand.url}/#/environments")
   page.reload()
-  expect(page.locator("#tabs [data-tab=status]")).to_be_visible()
+  expect(page.locator('#tabs [data-area="platform"]')).to_be_visible()
   expect(page.locator("#tabs [data-tab=environments]")).to_have_count(0)

@@ -622,7 +622,7 @@ def test_the_menu_s_teams_leaves_an_opened_team_for_the_teams_tab(still_page):
   stand = Stand()
   page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/invitations")
   expect(page.locator("#app-title")).to_have_text("payments")
-  page.locator('#tabs [data-tab="teams"]').click()
+  org.navigation.through_the_menu(page, "teams")
   expect(page).to_have_url(f"{stand.url}/#/teams")
   attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["teams", "members", "invitations", "access"])
   expect(page.locator("#app-back")).to_be_hidden()

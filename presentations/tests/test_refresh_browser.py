@@ -284,7 +284,7 @@ def test_offline_is_said_at_once_and_back_online_the_line_is_the_read_s_again(st
   page.context.set_offline(False)
   expect(words).to_have_text(f"Updated {time}")
   # The status bar of a screen that polls never says Live while offline.
-  page.locator('#tabs [data-tab="status"]').click()
+  projects.org.navigation.through_the_menu(page, "status")
   chip = page.locator("#shell-live-text")
   expect(chip).to_have_text("Live")
   page.context.set_offline(True)
@@ -298,7 +298,7 @@ def test_the_status_bar_s_chip_stops_saying_live_once_two_beats_passed_with_no_a
   opened, expect = still_page
   stand = Stand()
   page = teams.opened_on(opened, stand, PHONE)
-  page.locator('#tabs [data-tab="status"]').click()
+  projects.org.navigation.through_the_menu(page, "status")
   chip = page.locator("#shell-live-text")
   expect(chip).to_have_text("Live")
   gate = held(stand, "/v1/status")
@@ -471,7 +471,7 @@ def test_a_pull_on_each_tab_of_an_opened_organization_reads_a_long_list_again_fr
 def test_a_pull_starts_inside_a_reef_s_shadow_root_and_not_under_its_sheet(still_page):
   opened, expect = still_page
   page = teams.opened_on(opened, Stand(), PHONE)
-  page.locator('#tabs [data-tab="status"]').click()
+  projects.org.navigation.through_the_menu(page, "status")
   page.evaluate("""async () => {
     const { pullToRefresh } = await import("/refresh.js");
     const host = document.createElement("div");
@@ -526,7 +526,7 @@ def test_a_touch_waits_for_the_page_only_where_a_pull_can_start(still_page):
   holding_is(page, "#teams-split", 0)
   page.locator("#teams-rows").evaluate("(node) => { node.scrollTop = 0; }")
   holding_is(page, "#teams-split", 1)
-  page.locator('#tabs [data-tab="status"]').click()
+  projects.org.navigation.through_the_menu(page, "status")
   expect(page.locator("#teams")).to_be_hidden()
   holding_is(page, "#teams-split", 0)
   holding_is(page, "#app-bar", 0)
@@ -650,7 +650,7 @@ def test_a_read_that_ends_after_the_person_left_never_brings_them_back(still_pag
   gate = held(stand, READ["org"])
   line.locator(CONTROL).click()
   expect(line).to_have_attribute("data-state", "updating")
-  page.locator('#tabs [data-tab="teams"]').click()
+  projects.org.navigation.through_the_menu(page, "teams")
   expect(page.locator("#teams")).to_be_visible()
   with page.expect_response(f"**{READ['org']}*"):
     gate.set()

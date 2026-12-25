@@ -60,6 +60,8 @@ CONNECTIONS = [
 
 def api(answer=None, screen=SCREEN, served=True, connections=(200, {"items": CONNECTIONS}), more=()):
   return {"/v1/screens": (200, {"items": [], "reefs": [
+    # The chart installs the tenancy everywhere; its screens, Organizations and Projects, are the portal's own (#3787).
+    {"name": "tenancy", "icon": None, "kinds": {}},
     {"name": "edge", "icon": "web", "kinds": {}},
     {"name": "scm", "icon": "account-tree", "screen": screen, "kinds": {
       "connections": {"kind": "Connection", "owner": False, "served": served, "mandates": [{"name": "github-scm", "nereid": "github", "default": True}] if served else []},
@@ -79,12 +81,12 @@ def at(opened, size, start="#/scm/mirrors", answers=None, scheme="light"):
   return page
 
 
-def test_the_menu_opens_the_reef_on_its_own_address_and_a_reef_with_no_screen_is_not_there_yet(lists_page):
+def test_the_menu_opens_the_reef_on_its_own_address_and_one_with_no_screen_has_a_row(lists_page):
   opened, expect = lists_page
   page = opened(DESKTOP, "light", api=api())
   expect(page.locator('#tabs [data-tab="scm"] .label')).to_have_text("SCM")
-  expect(page.locator('#tabs [data-tab="edge"]')).to_have_count(0)
-  page.locator('#tabs [data-tab="scm"]').click()
+  expect(page.locator('#tabs [data-tab="edge"] .label')).to_have_text("Edge")
+  navigation.through_the_menu(page, "scm", "connections")
   expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(3)
   expect(page).to_have_url(re.compile("#/scm/connections$"))
   expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Connections3", "Mirrors4"])
@@ -287,7 +289,7 @@ def test_an_old_link_to_a_reef_that_is_not_installed_says_the_page_does_not_exis
   expect(page.locator("#screen .nk-empty:visible")).to_have_text(words)
   expect(page.locator("#status")).to_be_hidden()
   # The menu leads out of it, and the address goes with it.
-  page.locator('#tabs [data-tab="scm"]').click()
+  navigation.through_the_menu(page, "scm")
   expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(3)
   expect(page.locator("#screen .nk-empty:visible")).to_have_count(0)
 

@@ -235,7 +235,7 @@ def test_environments_with_none_match_their_baselines(lists_page, size, scheme):
   opened, expect = lists_page
   api = {**environments_api(), "/v1/environment/environments": (200, {"items": []}), "/v1/environment/workloads": (200, {"items": []})}
   page = navigation.home(opened(size, scheme, api=api))
-  page.locator('#tabs [data-tab="environments"]:not([hidden])').click()
+  navigation.through_the_menu(page, "environments")
   expect(page.locator("#env-empty h2")).to_be_visible()
   expect(page.locator("#env-empty h2")).to_have_text("No environments yet")
   baseline.matches(page, name_of("environments-empty", size, scheme))

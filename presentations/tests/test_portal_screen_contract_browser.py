@@ -71,7 +71,7 @@ def fixture(reef="fixture", tab="Fixture", element="nereus-fixture", first="To d
 
 def on_fixture(opened, width=1440, height=900, locale="en-US", items=None, **words):
   page = opened(items or [fixture(**words), navigation.TIDE], width=width, height=height, locale=locale)
-  page.locator('#tabs [data-tab="fixture"]').click()
+  navigation.through_the_menu(page, "fixture")
   page.locator("nereus-fixture .declare").wait_for()
   return page
 
@@ -158,13 +158,13 @@ def test_what_a_screen_declared_shows_only_while_it_is_the_screen_shown(portal_p
   page.locator("nereus-fixture .declare").click()
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(3)
   for destination in ("ideas", "status"):
-    page.locator(f'#tabs [data-tab="{destination}"]').click()
+    navigation.through_the_menu(page, destination)
     expect(page.locator("#reef-tabs")).to_be_hidden()
     expect(page.locator("#reef-tabs [data-own]")).to_have_count(0)
     expect(page.locator("#shell-fab")).to_be_hidden()
   # The home says its own live state, never the fixture's.
   expect(page.locator("#shell-live")).to_have_text("Live")
-  page.locator('#tabs [data-tab="fixture"]').click()
+  navigation.through_the_menu(page, "fixture")
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(3)
   expect(page.locator("#shell-fab")).to_be_visible()
 
@@ -247,7 +247,7 @@ def test_an_item_beside_its_list_has_its_title_in_the_path_and_no_back_arrow(por
 def test_an_older_screen_that_declares_nothing_draws_as_before(portal_page):
   opened, expect = portal_page
   page = opened([navigation.TIDE, navigation.USAGE], width=1440, height=900)
-  page.locator('#tabs [data-tab="ideas"]').click()
+  navigation.through_the_menu(page, "ideas")
   expect(page.locator("nereus-tide p")).to_have_text("Tide")
   expect(page.locator("#app-title")).to_have_text("Tide")
   for hidden in ("#reef-tabs", "#shell-fab", "#shell-live", "#shell-updated", "#app-back"):
@@ -259,7 +259,7 @@ def test_a_reef_of_several_screens_keeps_its_screens_as_the_row_s_tabs(portal_pa
   opened, expect = portal_page
   items = [fixture(reef="presentations", tab="Sessions"), {**navigation.PRESENTATIONS[1]}, navigation.TIDE]
   page = opened(items, width=1440, height=900)
-  page.locator('#tabs [data-tab="presentations"]').click()
+  navigation.through_the_menu(page, "presentations")
   page.locator("nereus-fixture .declare").click()
   expect(page.locator("#reef-tabs [data-screen]:visible")).to_have_count(2)
   expect(page.locator("#reef-tabs [data-own]")).to_have_count(0)
@@ -302,6 +302,6 @@ def test_a_screen_that_is_a_frame_gets_the_whole_content_area_with_no_padding(po
   # The area no longer scrolls: each pane of the frame does.
   assert page.evaluate("getComputedStyle(document.querySelector('main.card')).overflowY") == "hidden"
   # Another screen keeps the content's own padding and scroll.
-  page.locator('#tabs [data-tab="ideas"]').click()
+  navigation.through_the_menu(page, "ideas")
   assert rect(page, "nereus-tide")["x"] > rect(page, "main.card")["x"]
   assert page.evaluate("getComputedStyle(document.querySelector('main.card')).overflowY") == "auto"

@@ -178,7 +178,7 @@ def test_an_open_refusal_closes_when_the_person_goes_to_another_screen(portal_pa
   page.evaluate("() => { window.location.hash = '#/environments/staging'; }")
   page.locator("#env-name").filter(has_text="staging").wait_for()
   expect(refusal(page)).to_be_visible()
-  page.locator('#tabs [data-tab="status"]').click()
+  navigation.through_the_menu(page, "status")
   expect(page.locator("#status")).to_be_visible()
   expect(refusal(page)).to_have_count(0)
 
@@ -283,9 +283,9 @@ def test_a_refusal_that_arrives_after_the_person_left_names_its_environment_and_
   page.route(f"**{ONE}", lambda route: held.append(route) if route.request.method == "PUT" else route.fallback())
   with page.expect_request(lambda request: request.method == "PUT"):
     save(page)
-  page.locator('#tabs [data-tab="status"]').click()
+  navigation.through_the_menu(page, "status")
   expect(page.locator("#status")).to_be_visible()
-  there = page.locator('#tabs [data-tab="status"]')
+  there = page.locator("#menu-settings")
   there.focus()
   held[0].fulfill(status=502, json={})
   says(page, expect, ["shop-dev was not saved", "The API failed."], "Try again")

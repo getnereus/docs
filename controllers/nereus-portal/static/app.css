@@ -635,8 +635,8 @@ body:has(#accept:not([hidden])) .lang {
 /* Signed in, the portal is an app in a shell (#1846, #2944): the window is one grid of the menu, a thin top bar that says
    where the person is, a row for a screen's tabs, the content and one status bar; the content scrolls in its own area,
    never the page. The window's width alone gives the menu's place: under 600 px a bar at the bottom (or a drawer, with
-   more than five destinations), from 600 px a rail at the side, from 1200 px pinned open or folded to the rail, the
-   person's choice (html[data-menu], nav.js). The sign-in, signed-out and failure states keep the centered card; the wall
+   more than five entries), from 600 px pinned at the side or away behind its button, the person's choice
+   (html[data-menu], nav.js, #3787). The sign-in, signed-out and failure states keep the centered card; the wall
    and a screen that asks for the whole view have no menu and no bars. */
 body:has(#app-bar:not([hidden])) {
   /* The room the shell takes at the window's bottom (the status line, and the bar on a phone): what a reef's screen adds
@@ -749,8 +749,7 @@ body:has(#app-bar:not([hidden])) .mark {
 }
 
 /* The navigation (#1838, #2944, Material 3 on the --nereus-* roles): the home, the Environments and one destination per reef.
-   Each destination is a 48 px target or more: an icon in its indicator over an 11 px name (the bar, the rail), or a row
-   (the pinned menu, the drawer). nav.js sets the remembered mode and choice on <html> before the first paint (#2943), so
+   An entry is an icon in its indicator over an 11 px name (the bar), or a row (the menu at the side, the drawer). nav.js sets the remembered mode and choice on <html> before the first paint (#2943), so
    the menu does not change place on load. */
 .tabs {
   grid-area: nav;
@@ -773,7 +772,7 @@ html[data-nav] .tabs[data-moving] {
 
 /* In the bar each destination takes its label's width and the row's spare space shares out evenly, so a long label
    (Apresentações) is never cut at 340 px (docs/agent/decks.md, Screens on a phone). */
-.tabs :is(button[data-tab], .menu-settings) {
+.tabs .menu-row {
   position: relative;
   display: flex;
   flex: 1 1 auto;
@@ -802,7 +801,7 @@ html[data-nav] .tabs[data-moving] {
   border-radius: 14px;
 }
 
-.tabs :is(button[data-tab], .menu-settings):hover .indicator {
+.tabs .menu-row:hover .indicator {
   background: var(--nereus-surface-container-high);
 }
 
@@ -858,12 +857,12 @@ html[data-nav] .tabs[data-moving] {
   white-space: nowrap;
 }
 
-.tabs button[aria-current="page"] {
+.tabs [aria-current] {
   color: var(--nereus-on-surface);
   font-weight: 700;
 }
 
-.tabs button[aria-current="page"] .indicator {
+.tabs [aria-current] .indicator {
   background: var(--nereus-secondary-container);
   color: var(--nereus-on-secondary-container);
 }
@@ -873,11 +872,12 @@ html[data-nav] .tabs[data-moving] {
   outline-offset: -2px;
 }
 
-/* The menu's head (the product's mark, its name and the instance, the button that pins or folds), its groups' headings
-   and dividers, and its foot (Settings, the account): each shows where the menu's form has it, below. */
+/* The menu's head (the product's mark, its name and the instance, the button that pins it or puts it away), an open panel's
+   way back and its title, and the foot (Settings, the account): each shows where the menu's form has it, below. */
+.tabs [hidden],
 .drawer-head,
-.drawer-group,
-.drawer-divider,
+.tabs .menu-back,
+.menu-panel-title,
 .menu-foot,
 .menu-product,
 .menu-pin,
@@ -981,6 +981,83 @@ html[data-nav] .tabs[data-moving] {
   display: none;
 }
 
+/* The areas and their panels (#3787, docs/specs/portal-pattern/reef-menu.html, menu C): an area's row ends in an arrow, and its
+   panel names each Reef over its kinds. */
+.tabs .menu-arrow {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+}
+
+.menu-panel-title,
+.menu-reef {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.menu-reef {
+  padding: 14px 16px 4px;
+  color: var(--nereus-on-surface-variant);
+  font: 400 12px/16px var(--nereus-font);
+}
+
+.tabs .menu-area .count {
+  right: 40px;
+}
+
+/* The installed Reefs' read failed: the menu says so under its areas. */
+.menu-failed {
+  flex: none;
+  padding: 12px 16px;
+  color: var(--nereus-on-surface-variant);
+  font: 400 13px/18px var(--nereus-font);
+}
+
+.menu-failed p {
+  margin: 0;
+}
+
+.menu-failed .menu-retry {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nereus-primary);
+  font: 500 14px/20px var(--nereus-font);
+}
+
+/* With a phone's bar, one line over it, so its buttons keep their room; what floats sits above the line. */
+@media (max-width: 599px) {
+  html[data-nav="bar"] .tabs:has(#menu-failed) {
+    position: relative;
+    z-index: 1;
+  }
+
+  html[data-nav="bar"] .menu-failed {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px;
+    border-top: 1px solid var(--nereus-outline-variant);
+    background: var(--nereus-surface);
+  }
+
+  html[data-nav="bar"] .menu-failed .menu-retry {
+    flex: none;
+    width: auto;
+  }
+
+  html[data-nav="bar"] body:has(#menu-failed) {
+    --nereus-shell-bottom: 110px;
+  }
+}
+
 /* A screen showing one item (#2730): the back arrow is the title row's first item and goes up one level; the menu button
    stays on the row above it (#3512, NDS NV1). */
 .app-bar .app-back {
@@ -1033,6 +1110,7 @@ html[data-nav] .tabs[data-moving] {
     min-height: 0;
     padding: max(12px, env(safe-area-inset-top)) 12px 12px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 0;
     border-radius: 0 16px 16px 0;
     background: var(--nereus-surface-container-low);
@@ -1044,7 +1122,7 @@ html[data-nav] .tabs[data-moving] {
     transform: none;
   }
 
-  html[data-nav="drawer"] .tabs button[data-tab] {
+  html[data-nav="drawer"] .tabs .menu-row {
     flex: none;
     flex-direction: row;
     gap: 12px;
@@ -1055,15 +1133,26 @@ html[data-nav] .tabs[data-moving] {
     font: var(--nereus-label-large);
   }
 
-  html[data-nav="drawer"] .tabs .indicator {
+  html[data-nav="drawer"] .tabs .indicator,
+  html[data-nav="drawer"] .tabs .menu-row:hover .indicator {
     position: static;
     width: auto;
     height: auto;
     background: none;
   }
 
-  /* The drawer's header and groups (#2709): the product and the instance on top, then Platform, Work and You, each a
-     heading, with a divider between groups. The bar has none of them. */
+  /* An open panel takes the menu's place: its way back, then its rows, over the menu's foot. */
+  html[data-nav="drawer"] .tabs[data-panel] .menu-area {
+    display: none;
+  }
+
+  html[data-nav="drawer"] .tabs .menu-back {
+    display: flex;
+    color: var(--nereus-on-surface);
+    font-weight: 600;
+  }
+
+  /* The drawer's header (#2709): the product and the instance on top. The bar has none. */
   html[data-nav="drawer"] .tabs .drawer-head {
     display: flex;
     align-items: center;
@@ -1084,23 +1173,6 @@ html[data-nav] .tabs[data-moving] {
     font: var(--nereus-body-medium);
   }
 
-  html[data-nav="drawer"] .tabs .drawer-group {
-    display: block;
-    margin: 0;
-    padding: 8px 16px;
-    color: var(--nereus-on-surface-variant);
-    font: var(--nereus-label-large);
-  }
-
-  html[data-nav="drawer"] .tabs .drawer-divider {
-    display: block;
-    flex: none;
-    height: 1px;
-    margin: 8px 16px;
-    border: 0;
-    background: var(--nereus-outline-variant);
-  }
-
   /* A destination's count sits at the end of its row, not on the icon. */
   html[data-nav="drawer"] .tabs .count {
     top: 20px;
@@ -1108,7 +1180,11 @@ html[data-nav] .tabs[data-moving] {
     left: auto;
   }
 
-  html[data-nav="drawer"] .tabs button[aria-current="page"] {
+  html[data-nav="drawer"] .tabs .menu-area .count {
+    right: 48px;
+  }
+
+  html[data-nav="drawer"] .tabs [aria-current] {
     background: var(--nereus-secondary-container);
     color: var(--nereus-on-secondary-container);
   }
@@ -1123,16 +1199,7 @@ html[data-nav] .tabs[data-moving] {
   }
 
   html[data-nav="drawer"] .tabs .menu-settings {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    height: 56px;
     margin-bottom: 8px;
-    padding: 0 16px;
-    border-radius: 28px;
-    font: var(--nereus-label-large);
   }
 
   html[data-nav="drawer"] .tabs .menu-account {
@@ -1152,12 +1219,12 @@ html[data-nav] .tabs[data-moving] {
   }
 }
 
-/* From 600 px: the menu at the side, a 92 px rail that keeps a thin divider between groups, with Settings and the
-   account at its foot; the status bar runs across the window under it. */
+/* From 600 px: the menu at the side, 244 px of rows with the instance beside its button and Settings and the account at its
+   foot, pinned beside the content or away behind the button (#3787); the status bar runs across the window under it. */
 @media (min-width: 600px) {
   body:has(#app-bar:not([hidden])) {
     --nereus-shell-bottom: 30px;
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: 244px minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "nav top" "nav tabs" "nav body" "foot foot";
   }
@@ -1213,75 +1280,39 @@ html[data-nav] .tabs[data-moving] {
     scrollbar-width: none;
   }
 
-  .tabs :is(button[data-tab], .menu-settings) {
-    flex: none;
-    width: 100%;
-  }
-
   .tabs .drawer-head {
     display: flex;
     flex: none;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 52px;
-    padding: 0 14px;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 12px;
   }
 
-  .tabs .drawer-divider {
-    display: block;
-    flex: none;
-    height: 1px;
-    margin: 6px 0;
-    border: 0;
-    background: var(--nereus-outline-variant);
-  }
-
-  .tabs .menu-foot {
-    display: block;
-    flex: none;
-    margin-top: auto;
-    padding-top: 6px;
-  }
-}
-
-/* From 1200 px the button at the menu's top pins it open (244 px: rows, the groups named, the instance beside the mark,
-   the person's name and e-mail at the foot) or folds it to the rail; the choice is the device's (nav.js). */
-@media (min-width: 1200px) {
-  html[data-menu="pinned"] body:has(#app-bar:not([hidden])) {
-    grid-template-columns: 244px minmax(0, 1fr);
-  }
-
-  .tabs .menu-pin {
-    display: flex;
-  }
-
-  html[data-menu="rail"] .tabs .drawer-head {
-    padding: 12px 14px 4px;
-  }
-
-  html[data-menu="pinned"] .tabs .drawer-head {
-    flex-direction: row;
-    justify-content: flex-start;
-  }
-
-  html[data-menu="pinned"] .tabs :is(.menu-product, .menu-who, .drawer-group) {
-    display: block;
-  }
-
-  html[data-menu="pinned"] .tabs .drawer-group {
-    margin: 0;
-    padding: 14px 16px 4px;
-    color: var(--nereus-on-surface-variant);
-    font: 400 12px/16px var(--nereus-font);
-  }
-
-  html[data-menu="pinned"] .tabs .drawer-divider {
+  .menu-mark {
     display: none;
   }
 
-  html[data-menu="pinned"] .tabs :is(button[data-tab], .menu-settings) {
+  .tabs .menu-pin {
+    position: relative;
+    display: flex;
+    order: -1;
+  }
+
+  /* A finger's 44 px around the 32 px drawn. */
+  .tabs .menu-pin::after {
+    position: absolute;
+    inset: -6px;
+    content: "";
+  }
+
+  .menu-product,
+  .menu-who {
+    display: block;
+  }
+
+  .tabs .menu-row {
+    flex: none;
     flex-direction: row;
     gap: 12px;
     width: calc(100% - 16px);
@@ -1290,41 +1321,132 @@ html[data-nav] .tabs[data-moving] {
     padding: 0 12px 0 8px;
     border-radius: 20px;
     font: 500 14px/20px var(--nereus-font);
+    text-align: left;
   }
 
-  html[data-menu="pinned"] .tabs .indicator {
+  .tabs .indicator {
     position: static;
     width: 28px;
     background: none;
   }
 
-  html[data-menu="pinned"] .tabs :is(button[data-tab], .menu-settings):hover {
+  .tabs .menu-row:hover,
+  .tabs .menu-area[aria-expanded="true"] {
     background: var(--nereus-surface-container-high);
   }
 
-  html[data-menu="pinned"] .tabs button[aria-current="page"] {
+  .tabs .menu-row:hover .indicator {
+    background: none;
+  }
+
+  .tabs .menu-row[aria-current] {
     background: var(--nereus-secondary-container);
     color: var(--nereus-on-secondary-container);
   }
 
-  html[data-menu="pinned"] .tabs button[aria-current="page"] .indicator {
+  .tabs .menu-row[aria-current] .indicator {
     background: none;
     color: inherit;
   }
 
-  html[data-menu="pinned"] .tabs .count {
+  .tabs .count {
     top: 12px;
     right: 12px;
     left: auto;
   }
 
-  html[data-menu="pinned"] .tabs .menu-account {
+  .tabs .menu-account {
     justify-content: flex-start;
     padding: 12px 14px;
   }
 
-  html[data-menu="pinned"] .tabs .menu-foot {
+  .tabs .menu-foot {
+    display: block;
+    flex: none;
+    margin-top: auto;
     padding-top: 6px;
+  }
+
+  /* An area's panel, beside the menu and over the screen. */
+  .menu-panel {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    bottom: calc(var(--nereus-shell-bottom) + env(safe-area-inset-bottom));
+    left: 244px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 280px;
+    padding: 12px 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: 1px solid var(--nereus-outline-variant);
+    border-radius: 0 16px 16px 0;
+    background: var(--nereus-surface-container-low);
+    box-shadow: 8px 0 24px rgb(0 0 0 / 28%);
+  }
+
+  .menu-panel .menu-row {
+    min-height: 44px;
+    border-radius: 22px;
+  }
+
+  .menu-panel .count {
+    top: 14px;
+  }
+
+  .menu-panel-title {
+    display: block;
+    padding: 8px 16px;
+    color: var(--nereus-on-surface);
+    font: 600 16px/24px var(--nereus-font);
+  }
+
+  /* Away: the menu takes no room and only its button is left, where it was; the top bar starts after it. */
+  html[data-menu="away"] body:has(#app-bar:not([hidden])) {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  html[data-menu="away"] .tabs {
+    position: fixed;
+    z-index: 21;
+    top: 0;
+    bottom: calc(var(--nereus-shell-bottom) + env(safe-area-inset-bottom));
+    left: 0;
+    width: 244px;
+  }
+
+  html[data-menu="away"]:not([data-peek]) .tabs {
+    border-color: transparent;
+    background: none;
+    pointer-events: none;
+  }
+
+  html[data-menu="away"]:not([data-peek]) .tabs > :not(.drawer-head),
+  html[data-menu="away"]:not([data-peek]) .drawer-head > :not(.menu-pin) {
+    visibility: hidden;
+  }
+
+  html[data-menu="away"] .tabs .menu-pin {
+    pointer-events: auto;
+  }
+
+  html[data-menu="away"][data-peek] .tabs {
+    background: var(--nereus-surface-container-low);
+    box-shadow: 8px 0 24px rgb(0 0 0 / 28%);
+  }
+
+  html[data-menu="away"] .app-path,
+  html[data-menu="away"] .app-path:has(> .context-crumb[hidden]) + .app-head {
+    padding-left: calc(56px + env(safe-area-inset-left));
+  }
+}
+
+/* A finger from 600 px (a tablet): every row of the menu is 44 px. */
+@media (min-width: 600px) and (pointer: coarse) {
+  .tabs .menu-row {
+    min-height: 44px;
   }
 }
 

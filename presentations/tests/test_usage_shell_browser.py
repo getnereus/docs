@@ -241,7 +241,7 @@ def usage_shell():
       if before:
         before(page)
       page.goto(stand.url + "/")
-      page.locator("#tabs [data-tab]").nth(1).click()
+      navigation.through_the_menu(page, 1)
       if not hold:
         page.locator("nereus-usage #board:not([data-loading]) .chart-card .corridor svg").wait_for()
       checks.append((page, errors, outside))

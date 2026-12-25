@@ -135,6 +135,18 @@ def opened_at(opened, size, start, may=True, held=None, wait=True, scheme="light
   return page, stand
 
 
+def test_the_menu_has_both_kinds_in_the_area_ship(lists_page):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, DESKTOP, "#/registry/registries/main")
+  page.locator('#tabs button[data-area="ship"]').click()
+  panel = page.locator("#menu-panel-ship")
+  kinds = panel.locator(".menu-kinds", has=page.get_by_role("heading", name="Registry", exact=True))
+  expect(kinds.locator(".menu-row .label")).to_have_text(["Registries", "Repositories"])
+  deletes.shot(page, "menu", DESKTOP)
+  kinds.locator(".menu-row", has_text="Repositories").click()
+  expect(page).to_have_url(re.compile("#/registry/repositories"))
+
+
 def refresh(page):
   page.evaluate("() => document.querySelector('nereus-reef-screen:not([hidden])').refresh()")
 

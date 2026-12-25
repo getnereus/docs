@@ -108,7 +108,7 @@ def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
   opened, expect = portal_page
   page = settings(opened, api=navigation.desktop_api(navigation.ENVIRONMENTS))
   root = page.locator("html")
-  choices = [("theme", "dark", "data-theme", "dark"), ("menu", "rail", "data-menu", "rail"), ("density", "compact", "data-density", "compact"), ("clock", "24", "data-clock", "24")]
+  choices = [("theme", "dark", "data-theme", "dark"), ("menu", "away", "data-menu", "away"), ("density", "compact", "data-density", "compact"), ("clock", "24", "data-clock", "24")]
   for setting, value, attribute, shown in choices:
     pick(page, setting)
     page.locator(f'#set-control [data-value="{value}"]').click()
@@ -128,12 +128,12 @@ def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
   expect(page.locator("#set-name")).to_have_text("Idioma")
   page.reload()
   page.locator("#set-rows .nk-pane-row").first.wait_for()
-  for attribute, shown in [("data-theme", "dark"), ("data-menu", "rail"), ("data-density", "compact"), ("data-clock", "24"), ("data-first-item", "off"), ("data-live", "off")]:
+  for attribute, shown in [("data-theme", "dark"), ("data-menu", "away"), ("data-density", "compact"), ("data-clock", "24"), ("data-first-item", "off"), ("data-live", "off")]:
     expect(root).to_have_attribute(attribute, shown)
   expect(page.locator("html")).to_have_attribute("lang", "pt-BR")
   expect(row(page, "density").locator(".nk-item-state")).to_have_text("Compacta")
   # Open the first item off: the Environments open with nothing chosen, in compact rows; live updates off says Manual.
-  page.locator('#tabs [data-tab="environments"]').click()
+  navigation.through_the_menu(page, "environments")
   page.locator("#env-rows:not([hidden])").wait_for()
   expect(page.locator("#env-nothing")).to_be_visible()
   expect(page.locator("#env-split")).to_have_attribute("data-density", "compact")

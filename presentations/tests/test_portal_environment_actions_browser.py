@@ -294,7 +294,7 @@ def test_no_environments_says_what_one_is_and_points_at_the_fab(portal_page):
   opened, expect = portal_page
   api = {**writable(), ENV: (200, {"items": []}), "/v1/environment/workloads": (200, {"items": []})}
   page = navigation.home(opened([], width=1440, height=900, api=api))
-  page.locator('#tabs [data-tab="environments"]:not([hidden])').click()
+  navigation.through_the_menu(page, "environments")
   empty = page.locator("#env-empty")
   expect(empty).to_be_visible()
   expect(empty.locator("h2")).to_have_text("No environments yet")

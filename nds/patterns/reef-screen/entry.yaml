@@ -3,7 +3,7 @@
 # in reef-menu.html), and this entry on the published /nds/ page the same day.
 # Alpha: the portal draws it with one module, reef-screen.js (#3786), for the scm Reef's Connections and Mirrors and the
 # build Reef's Builds and Triggers (#3727) and the registry Reef's Registries and Repositories (#3728), with Delete, a Registry's Purge and no form yet. The page draws the states of a person who only reads through that module, and by hand the others (create,
-# edit, delete), until the forms' slice comes; the menu's panel comes with #3787.
+# edit, delete), until the forms' slice comes. The menu's panels are the portal's own (#3787, menu.js).
 name: reef-screen
 title: Reef screen
 kind: pattern
@@ -44,7 +44,7 @@ usage:
     - "nereids: more than one Nereid looks after the kind, so each row names its own and chips filter by it."
     - "unserved: nothing looks after the kind; its objects stay in sight under a notice, 'Nothing looks after Mirrors here yet: ask an administrator.', which gives an administrator the command that installs a Nereid instead, and there is no Create."
     - "no-access: the person may not list the kind; 'You have no access to Mirrors here.', never the empty state."
-    - "no-screen: the Reef is installed and declares no screen; 'This Reef has no screen yet: use it with the CLI.', the same for every Reef, with the command nereus <reef> --help. It is at the Reef's own address, #/<reef>; its entry in the menu comes with the menu's panel (#3787)."
+    - "no-screen: the Reef is installed and declares no screen; 'This Reef has no screen yet: use it with the CLI.', the same for every Reef, with the command nereus <reef> --help. It is at the Reef's own address, #/<reef>; its row in the menu is under Other Reefs (#3787)."
   content:
     - The tabs, one per kind with its count; a Reef with one kind keeps its one tab.
     - "The list: the refresh line, the filter, the sort, then a row per object with its state and one line of facts."
@@ -53,7 +53,7 @@ usage:
     - "Used by and Points at name only what the person's own lists hold as a link; a name the person may not see opens nothing."
     - "What uses it and could not be read is said in Used by, with no count, as is a wait of more than a moment; a list the person may not read is not said."
     - "A screen never shows a namespace (owner, 2026-12-24); Show YAML is the object as it is."
-    - "The menu's place: an area (Ship, Data, Network...) opens a panel with its Reefs and their kinds, a kind under its Reef's icon; on a phone the panel takes the menu's place, with a back arrow. Drawn in docs/specs/portal-pattern/reef-menu.html."
+    - "The menu's place: an area (Ship, Data, Network...) opens a panel with its Reefs and their kinds, a kind under its Reef's icon; on a phone the panel takes the menu's place, with a back arrow. Drawn in docs/specs/portal-pattern/reef-menu.html, built by controllers/nereus-portal/static/menu.js."
     - "A Reef that names no area sits in Platform, under Other Reefs."
     - "Every text of the screen is one short sentence (owner, 2026-12-24)."
     - "A Reef that is not installed has no state here: its old links get the portal's page for an address that does not exist, 'This page does not exist.'"

@@ -2,7 +2,7 @@
 index.html, app.js, app.css, screens.js and icons.js, signed in through a stand-in of oidc-client-ts, with the reefs'
 screens of a stand-in GET /v1/screens. The home screen (#740, the instance's status from a stand-in GET /v1/status) and
 one destination per reef; a reef with several screens shows them as
-primary tabs; a navigation bar at the bottom on a phone, a rail at the side from 600 px, a modal drawer above five
+primary tabs; a navigation bar at the bottom on a phone, a menu at the side from 600 px, a modal drawer above five
 destinations; a screen's nereus-focus hides it all. Set NEREUS_SHOTS to a folder to keep the screenshots (the PR's).
 Skips when there is no browser."""
 import datetime
@@ -295,8 +295,41 @@ def account_opener(page):
   return page.locator("#avatar" if page.viewport_size["width"] < 600 else "#menu-account")
 
 
+def open_menu(page):
+  """The menu of areas (#3787) in sight at any width: a phone's drawer behind its button, or from 600 px the pointer on the
+  button when the menu is away. A phone's bar is always in sight."""
+  if page.locator("#menu").is_visible():
+    if page.locator("#tabs[data-open]").count() == 0:
+      page.locator("#menu").click()
+  elif page.locator('html[data-menu="away"]').count() and page.viewport_size["width"] >= 600:
+    page.locator("#menu-pin").hover()
+
+
+def through_the_menu(page, tab, kind=None):
+  """Opens a destination (its id, or its place among them), or a kind of a Reef, as a person does: the menu, its area, its row.
+  From 600 px the pointer then leaves the row, which is over the content, for a place where it hovers nothing."""
+  if isinstance(tab, int):
+    row = page.locator("#tabs [data-tab]").nth(tab)
+  else:
+    row = page.locator(f'#tabs [data-reef="{tab}"][data-kind="{kind}"]' if kind else f'#tabs [data-tab="{tab}"]')
+  row.wait_for(state="attached")
+  open_menu(page)
+  if not row.is_visible():
+    panel = row.evaluate("(node) => node.closest('.menu-panel').dataset.panelOf")
+    page.locator(f'#tabs button[data-area="{panel}"]').click()
+  row.click()
+  if page.viewport_size["width"] >= 600:
+    if page.locator('html[data-menu="away"]').count():
+      page.mouse.move(page.viewport_size["width"] / 2, 2)
+      page.wait_for_timeout(350)
+    else:
+      page.mouse.move(120, page.viewport_size["height"] - 180)
+
+
 def open_profile(page):
   """Opens the profile page (#2952) from the account control of this width and waits for its cards."""
+  if page.viewport_size["width"] >= 600:
+    open_menu(page)
   account_opener(page).click()
   page.locator("#profile-you").wait_for()
 
@@ -324,7 +357,7 @@ def test_a_phone_has_a_bar_at_the_bottom_one_destination_per_reef_and_its_screen
     assert box["width"] >= 48 and box["height"] >= 48
   shot(page, f"nav-phone-status-{scheme}")
 
-  page.locator('#tabs [data-tab="presentations"]').click()
+  through_the_menu(page, "presentations")
   expect(page.locator('#tabs [data-tab="presentations"]')).to_have_attribute("aria-current", "page")
   expect(page.locator("#reef-tabs")).to_be_visible()
   expect(page.locator("#reef-tabs [role=tab]:visible")).to_have_text(["Sessions", "Decks"])
@@ -337,17 +370,17 @@ def test_a_phone_has_a_bar_at_the_bottom_one_destination_per_reef_and_its_screen
   expect(page.locator("nereus-presentations-drive")).to_be_hidden()
 
   # Back on the reef, its last screen opens again; a reef of one screen shows no tabs.
-  page.locator('#tabs [data-tab="ideas"]').click()
+  through_the_menu(page, "ideas")
   expect(page.locator("#reef-tabs")).to_be_hidden()
   expect(page.locator("nereus-tide")).to_be_visible()
-  page.locator('#tabs [data-tab="presentations"]').click()
+  through_the_menu(page, "presentations")
   expect(page.locator("nereus-presentations-decks")).to_be_visible()
 
 
 def test_a_screen_that_asks_for_the_whole_view_hides_the_bar_and_the_tabs(portal_page):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS])
-  page.locator('#tabs [data-tab="presentations"]').click()
+  through_the_menu(page, "presentations")
   page.locator("nereus-presentations-drive .focus").click()
   expect(page.locator("#tabs")).to_be_hidden()
   expect(page.locator("#reef-tabs")).to_be_hidden()
@@ -368,15 +401,14 @@ def test_more_than_five_destinations_go_to_a_modal_drawer(portal_page):
   shot(page, "nav-phone-drawer-dark")
   page.keyboard.press("Escape")
   expect(page.locator("#scrim")).to_be_hidden()
-  page.locator("#menu").click()
-  page.locator('#tabs [data-tab="extra-1"]').click()
+  through_the_menu(page, "extra-1")
   expect(page.locator("#scrim")).to_be_hidden()
   expect(page.locator("nereus-extra-1")).to_be_visible()
 
 
-def test_the_menu_opens_from_an_opened_team_and_reaches_another_screen_in_one_tap(portal_page):
+def test_the_menu_opens_from_an_opened_team_and_reaches_another_screen(portal_page):
   """#3512 (NDS NV1): on a phone with the drawer, three levels down (the Teams, a team opened, one of its members), the
-  menu button is still on the top row: it opens the menu, and one tap there leaves for another screen."""
+  menu button is still on the top row: it opens the menu, and another screen is an area and a row away (#3787)."""
   opened, expect = portal_page
   org, team = "org-4p7k3m9q2x", "team-bbbbbbbbbb"
   owner = {"kind": "Organization", "id": org}
@@ -387,8 +419,7 @@ def test_the_menu_opens_from_an_opened_team_and_reaches_another_screen_in_one_ta
     "/v1/tenancy/projects": (200, {"items": []}), "/v1/teams/teams": (200, {"items": [item]}),
     f"/v1/teams/teams/{team}": (200, {"object": item, "members": members}), "/v1/authentication/invitations": (200, {"items": []})})
   expect(page.locator("html")).to_have_attribute("data-nav", "drawer")
-  page.locator("#menu").click()
-  page.locator('#tabs [data-tab="teams"]').click()
+  through_the_menu(page, "teams")
   page.locator(f'#teams-rows [data-id="{team}"]').click()
   page.locator('#teams-one [data-role="open"]').click()
   page.locator('#teams-rows [data-id="bruno"]').click()
@@ -396,7 +427,7 @@ def test_the_menu_opens_from_an_opened_team_and_reaches_another_screen_in_one_ta
   expect(page.locator("#app-back")).to_be_visible()
   page.locator("#menu").click(timeout=5000)
   expect(page.locator("#tabs")).to_have_attribute("data-open", "")
-  page.locator('#tabs [data-tab="extra-1"]').click()
+  through_the_menu(page, "extra-1")
   expect(page.locator("#scrim")).to_be_hidden()
   expect(page.locator("nereus-extra-1")).to_be_visible()
   expect(page.locator("#app-back")).to_be_hidden()
@@ -441,7 +472,7 @@ def test_the_closed_drawer_is_off_the_keyboard_s_path(portal_page):
 @pytest.mark.parametrize("locale,scheme", [("en-US", "light"), ("pt-BR", "dark")])
 def test_the_phone_s_drawer_has_settings_and_the_account_at_its_foot(portal_page, width, locale, scheme):
   """#3040: as the menu's foot from 600 px (the mockup's .nav-foot), the drawer ends with Settings and the account, under
-  the last destination; each opens its page and closes the drawer."""
+  the last area; each opens its page and closes the drawer."""
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE, *MORE], width=width, locale=locale, scheme=scheme)
   assert page.evaluate("document.documentElement.dataset.nav") == "drawer"
@@ -449,7 +480,7 @@ def test_the_phone_s_drawer_has_settings_and_the_account_at_its_foot(portal_page
   page.locator("#menu").click()
   settled(page, lambda box: box["x"] == 0)
   drawer = page.locator("#tabs").bounding_box()
-  last = page.locator("#tabs [data-tab]").last.bounding_box()
+  last = page.locator("#tabs [data-area]:visible").last.bounding_box()
   settings, account = page.locator("#menu-settings"), page.locator("#menu-account")
   expect(settings).to_be_visible()
   expect(settings.locator(".label")).to_have_text("Configurações" if locale == "pt-BR" else "Settings")
@@ -495,7 +526,7 @@ def test_a_reef_s_screen_fills_the_portal_under_a_top_app_bar_with_no_card(porta
   # The path starts with the screen: alone on a phone, before the Nereid a desktop's home opens beside its list.
   expect(page.locator("#app-title" if width < 1280 else "#app-subtitle")).to_have_text("Status")
   expect(page.locator("main .mark")).to_be_hidden()
-  page.locator('#tabs [data-tab="presentations"]').click()
+  through_the_menu(page, "presentations")
   expect(page.locator("#app-title")).to_have_text("Presentations")
   card = page.locator("main.card")
   assert card.evaluate("e => getComputedStyle(e).borderTopWidth") == "0px"
@@ -509,7 +540,7 @@ def test_a_reef_s_screen_fills_the_portal_under_a_top_app_bar_with_no_card(porta
   # 56 px row; from 600 px the title's row alone.
   assert bar["y"] == 0 and bar["height"] == pytest.approx(48 + 56 + 1 if width < 600 else 56 + 1, abs=1)
   shot(page, f"app-bar-{'wide' if width >= 600 else 'phone'}-presentations-{scheme}")
-  page.locator('#tabs [data-tab="ideas"]').click()
+  through_the_menu(page, "ideas")
   expect(page.locator("#app-title")).to_have_text("Tide")
 
 
@@ -517,7 +548,7 @@ def test_the_app_bar_follows_the_language_and_steps_aside_on_focus(portal_page):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS], locale="pt-BR")
   expect(page.locator("#app-title")).to_have_text("Status")
-  page.locator('#tabs [data-tab="presentations"]').click()
+  through_the_menu(page, "presentations")
   expect(page.locator("#app-title")).to_have_text("Apresentações")
   expect(page.locator("#reef-tabs [role=tab]:visible")).to_have_text(["Sessões", "Decks"])
   choose_language(page, "en")
@@ -535,7 +566,7 @@ def test_no_label_is_cut_on_a_phone_in_either_language(portal_page, width, local
   label of the bar, the app bar or the primary tabs cut, nothing past the screen's edge, no horizontal scroll."""
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE], width=width, locale=locale)
-  page.locator('#tabs [data-tab="presentations"]').click()
+  through_the_menu(page, "presentations")
   found = page.evaluate("""() => ({
     scroll: document.documentElement.scrollWidth > innerWidth,
     cut: [...document.querySelectorAll('#tabs .label, #app-title, #reef-tabs [role=tab]:not([hidden])')]
@@ -809,7 +840,7 @@ def test_from_600_px_the_account_at_the_menu_s_foot_opens_the_profile_in_columns
     assert session["y"] > you["y"] + you["height"]
   assert you["width"] >= 340
   shot(page, f"profile-wide-{width}-{scheme}")
-  page.locator('#tabs [data-tab="status"]').click()
+  through_the_menu(page, "status")
   expect(page.locator("#profile")).to_be_hidden()
   expect(page.locator("#menu-account")).not_to_have_attribute("aria-current", "page")
   assert not at_hash(page).startswith("#/profile")
@@ -868,7 +899,7 @@ def test_the_language_switch_lives_in_settings_and_the_profile_follows_it(portal
   expect(page.locator("#set-name")).to_have_text("Language")
   page.evaluate("location.hash = '#/profile'")
   expect(page.locator('#profile [data-action="signout"]')).to_have_text("Sign out")
-  page.locator('#tabs [data-tab="status"]').click()
+  through_the_menu(page, "status")
   expect(page.locator("#summary-title")).to_have_text("1 needs attention")
 
 
@@ -1080,6 +1111,20 @@ def ranges_asked(page):
   return [path.partition("range=")[2] for path in page.stand.detail_asked]
 
 
+def wait_asked(page, done):
+  """done(the detail paths asked so far) holds within 2 s. The screen draws the pressed range, the name and a skeleton
+  before its request reaches the stand, so reading the list once after a click or a load is a race (#4207)."""
+  for _ in range(40):
+    if done(page.stand.detail_asked):
+      return
+    page.wait_for_timeout(50)
+  assert done(page.stand.detail_asked), page.stand.detail_asked
+
+
+def wait_range_asked(page, wanted):
+  wait_asked(page, lambda asked: ranges_asked(page)[-1:] == [wanted])
+
+
 @pytest.mark.parametrize("scheme", ["dark", "light"])
 def test_a_row_with_a_nereid_opens_its_screen_and_back_returns_home(portal_page, scheme):
   opened, expect = portal_page
@@ -1245,15 +1290,13 @@ def test_the_route_reopens_on_reload_and_the_range_switch_updates_it(portal_page
   expect(page.locator('#nereid [data-range="7d"]')).to_have_attribute("aria-pressed", "true")
   expect(page.locator('#nereid [data-range="24h"]')).to_have_attribute("aria-pressed", "false")
   assert at_hash(page) == f"{ROUTE}/7d"
-  for _ in range(40):
-    if ranges_asked(page)[-1:] == ["7d"]:
-      break
-    page.wait_for_timeout(50)
+  wait_range_asked(page, "7d")
   assert ranges_asked(page) == ["24h", "7d"]
   page.reload()
   detail(page)
   expect(page.locator('#nereid [data-range="7d"]')).to_have_attribute("aria-pressed", "true")
-  assert ranges_asked(page)[-1] == "7d"
+  wait_asked(page, lambda asked: len(asked) == 3)
+  assert ranges_asked(page) == ["24h", "7d", "7d"]
   # Opened by a link, not from the home: back puts the home in place of the screen.
   page.locator("#app-back").click()
   home(page)
@@ -1339,22 +1382,23 @@ def test_the_screen_asks_again_every_step_while_visible_and_stops_once_left(port
   page = home(opened([], clock=True, status=(200, SIGNALLED), detail=FLUX))
   page.locator("#attention .nk-pane-row").first.click()
   detail(page)
+  wait_asked(page, lambda asked: len(asked) == 1)
 
-  def asked_after(milliseconds):
+  def asks(wanted, milliseconds):
     before = len(page.stand.detail_asked)
     page.clock.run_for(milliseconds)
-    page.wait_for_timeout(300)
-    return len(page.stand.detail_asked) - before
+    wait_asked(page, lambda asked: len(asked) - before >= wanted)
+    page.wait_for_timeout(300)  # time for one too many to show
+    assert len(page.stand.detail_asked) - before == wanted
 
-  assert asked_after(31000) == 1
+  asks(1, 31000)
   page.locator('#nereid [data-range="24h"]').click()
-  page.wait_for_timeout(300)
-  assert ranges_asked(page)[-1] == "24h"
-  assert asked_after(31000) == 0
-  assert asked_after(270000) == 1
+  wait_range_asked(page, "24h")
+  asks(0, 31000)
+  asks(1, 270000)
   page.locator("#app-back").click()
   home(page)
-  assert asked_after(901000) == 0
+  asks(0, 901000)
 
 
 @pytest.mark.parametrize("width", [340, 360, 390, 412])
@@ -1547,7 +1591,7 @@ def test_a_row_swaps_the_desktop_detail_names_it_in_the_url_and_back_returns(por
   split(page, expect, "openbao")
   assert at_hash(page) == f"{OPENBAO_ROUTE}/1h"
   assert marked(page) == [f"{OPENBAO_ROUTE}/1h"]
-  assert page.stand.detail_asked[-1] == "/v1/status/secrets/openbao?range=1h"
+  wait_asked(page, lambda asked: asked[-1:] == ["/v1/status/secrets/openbao?range=1h"])
   page.locator(f'#attention a.nk-pane-row[href="{ROUTE}/1h"]').click()
   split(page, expect, "flux")
   assert at_hash(page) == f"{ROUTE}/1h"
@@ -1571,6 +1615,7 @@ def test_a_shared_link_opens_the_desktop_split_with_its_nereid_selected(portal_p
   expect(page.locator('#nereid [data-range="24h"]')).to_have_attribute("aria-pressed", "true")
   assert marked(page) == [f"{OPENBAO_ROUTE}/1h"]
   # The detail asks for its own Nereid only, never the first pick too.
+  wait_asked(page, bool)
   assert {path.split("?")[0] for path in page.stand.detail_asked} == {"/v1/status/secrets/openbao"}
 
 
@@ -1658,7 +1703,7 @@ def expired_and_rejected(count=0):
 
 
 def environments(page):
-  page.locator('#tabs [data-tab="environments"]:not([hidden])').click()
+  through_the_menu(page, "environments")
   page.locator("#env-rows:not([hidden])").wait_for()
   return page
 
@@ -1759,7 +1804,7 @@ def test_the_environments_list_shows_problems_first_and_finds_one_by_name(portal
   expect(page.locator("#env-rows .nk-pane-row")).to_have_count(0)
   page.locator("#env-find").fill("DEV")
   # The text lives in the screen only: the home again empties it.
-  page.locator('#tabs [data-tab="status"]').click()
+  through_the_menu(page, "status")
   environments(page)
   expect(page.locator("#env-find")).to_have_value("")
   expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["pr-2291", "shop-dev", "billing-dev", "staging"])
@@ -1972,7 +2017,7 @@ def test_manual_holds_the_list_and_counts_the_changes_until_a_tap(portal_page):
   page.locator("#env-pending").click()
   expect(page.locator("#env-rows .nk-pane-row-name")).to_have_text(["pr-2291", "pr-2300", "shop-dev", "billing-dev", "staging"])
   expect(page.locator("#env-pending")).to_be_hidden()
-  page.locator('#tabs [data-tab="status"]').click()
+  through_the_menu(page, "status")
   environments(page)
   expect(page.locator("#shell-live")).to_have_text("Manual")
   open_env_menu(page, expect)
@@ -2945,7 +2990,7 @@ def test_crossing_840_swaps_the_list_alone_and_the_split(portal_page):
   expect(page.locator("#env-name")).to_have_text("shop-dev")
 
 
-# The shell (#2944): the menu that pins open or folds to a rail, the thin top bar, the tabs row and the status bar; the
+# The shell (#2944): the menu, pinned or away behind its button (#3787), the thin top bar, the tabs row and the status bar; the
 # window is one grid and the content scrolls in its own area. The window's width alone gives the menu's place.
 SIX = [*PRESENTATIONS, TIDE, USAGE, *MORE]
 
@@ -2960,78 +3005,42 @@ def menu_width(page, width, timeout_ms=3000):
   return rect(page, "#tabs")
 
 
+@pytest.mark.parametrize("width", [600, 900, 1199, 1440])
 @pytest.mark.parametrize("items", [[*PRESENTATIONS, TIDE, USAGE], SIX], ids=["four", "seven"])
-def test_at_1440_px_the_menu_pins_and_folds_and_the_choice_survives_a_reload(portal_page, items):
+def test_from_600_px_the_menu_is_pinned_or_away_whatever_the_count_of_destinations(portal_page, width, items):
+  """#3787: no rail of icons. Pinned, 244 px beside the content; away, the content has the whole width. What the button does and
+  what is kept is test_portal_menu_panels_browser.py's."""
   opened, expect = portal_page
-  page = opened(items, width=1440, height=900)
-  # A first visit: pinned open, 244 px, the whole height above the status bar, whatever the count of destinations.
-  menu = menu_width(page, 244)
-  assert menu["x"] == 0 and menu["y"] == 0 and menu["height"] == pytest.approx(870, abs=1)
-  assert page.evaluate("[document.documentElement.dataset.menu, window.nereusNav.place()]") == ["pinned", "pinned"]
-  expect(page.locator("#menu")).to_be_hidden()
-  expect(page.locator("#tabs .drawer-group").first).to_be_visible()
+  page = opened(items, width=width, height=900)
+  first, other = ("pinned", "away") if width >= 1200 else ("away", "pinned")
+  for place in (first, other):
+    expect(page.locator("html")).to_have_attribute("data-menu", place)
+    menu = menu_width(page, 244)
+    assert menu["x"] == 0 and menu["y"] == 0 and menu["height"] == pytest.approx(870, abs=1)
+    assert page.evaluate("window.nereusNav.place()") == place
+    page.wait_for_timeout(300)
+    assert rect(page, "main.card")["x"] == pytest.approx(244 if place == "pinned" else 0, abs=1)
+    # Never the drawer nor its button, however many destinations.
+    expect(page.locator("#menu")).to_be_hidden()
+    expect(page.locator("#tabs button[data-area]:visible")).to_have_count(2 if place == "pinned" else 0)
+    shot(page, f"shell-{width}-{place}-{len(items)}")
+    page.locator("#menu-pin").click()
+    page.mouse.move(width - 40, 700)
+
+
+def test_a_pinned_menu_has_its_head_its_areas_and_its_foot(portal_page):
+  opened, expect = portal_page
+  page = opened(SIX, width=1440, height=900)
+  menu_width(page, 244)
   expect(page.locator("#tabs .drawer-product")).to_be_visible()
   expect(page.locator("#drawer-instance")).to_have_text("nereus-local")
   expect(page.locator("#menu-name")).to_be_visible()
   expect(page.locator("#menu-email")).to_have_text("ana@example.com")
-  # A pinned destination is a row: the icon and the name side by side.
-  icon, label = rect(page, '#tabs [data-tab="status"] .indicator'), rect(page, '#tabs [data-tab="status"] .label')
+  # An area is a row: the icon and the name side by side.
+  icon, label = rect(page, '#tabs [data-area="platform"] .indicator'), rect(page, '#tabs [data-area="platform"] .label')
   assert label["x"] >= icon["x"] + icon["width"] and abs((label["y"] + label["height"] / 2) - (icon["y"] + icon["height"] / 2)) <= 2
-  assert rect(page, "main.card")["x"] == pytest.approx(244, abs=1)
-  shot(page, "shell-1440-pinned")
-
-  # The button folds it to a rail of icons, 92 px, which keeps the dividers between groups and drops their names.
-  pin = page.locator("#menu-pin")
-  expect(pin).to_have_attribute("aria-expanded", "true")
-  pin.click()
-  menu = menu_width(page, 92)
-  expect(pin).to_have_attribute("aria-expanded", "false")
-  assert page.evaluate("[document.documentElement.dataset.menu, window.localStorage.getItem('nereus.menu')]") == ["rail", "rail"]
-  expect(page.locator("#tabs .drawer-group").first).to_be_hidden()
-  expect(page.locator("#tabs .drawer-divider").first).to_be_visible()
-  expect(page.locator("#tabs .drawer-product")).to_be_hidden()
-  expect(page.locator("#menu-name")).to_be_hidden()
-  # The product's mark is centred in the rail, and a destination is an icon over its name.
-  mark = rect(page, "#tabs .menu-mark")
-  assert mark["x"] + mark["width"] / 2 == pytest.approx(46, abs=1)
-  icon, label = rect(page, '#tabs [data-tab="status"] .indicator'), rect(page, '#tabs [data-tab="status"] .label')
-  assert label["y"] >= icon["y"] + icon["height"]
-  assert rect(page, "main.card")["x"] == pytest.approx(92, abs=1)
-  shot(page, "shell-1440-rail")
-
-  # The choice is the device's: a reload opens folded, and pinning again is kept too.
-  page.reload()
-  page.locator("#tabs[data-ready]").wait_for()
-  assert rect(page, "#tabs")["width"] == pytest.approx(92, abs=1)
-  page.locator("#menu-pin").click()
-  menu_width(page, 244)
-  assert page.evaluate("window.localStorage.getItem('nereus.menu')") == "pinned"
-  page.reload()
-  page.locator("#tabs[data-ready]").wait_for()
-  assert rect(page, "#tabs")["width"] == pytest.approx(244, abs=1)
-
-
-@pytest.mark.parametrize("width", [600, 900, 1199])
-@pytest.mark.parametrize("items", [[*PRESENTATIONS, TIDE, USAGE], SIX], ids=["four", "seven"])
-def test_from_600_px_the_menu_is_a_rail_at_the_side_that_cannot_be_pinned(portal_page, width, items):
-  opened, expect = portal_page
-  page = opened(items, width=width, height=800)
-  rail = rect(page, "#tabs")
-  assert rail["x"] == 0 and rail["y"] == 0 and rail["width"] == pytest.approx(92, abs=1) and rail["height"] == pytest.approx(770, abs=1)
-  assert page.evaluate("window.nereusNav.place()") == "rail"
-  # Never the drawer nor its button, however many destinations; no pin button under 1200 px.
-  expect(page.locator("#menu")).to_be_hidden()
-  expect(page.locator("#menu-pin")).to_be_hidden()
-  expect(page.locator("#tabs")).to_be_visible()
-  for button in page.locator("#tabs [data-tab]").all():
-    box = button.bounding_box()
-    assert box["width"] == pytest.approx(91, abs=1) and box["height"] >= 48
-  # No name is cut in the rail.
   cut = page.evaluate("[...document.querySelectorAll('#tabs .label')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)")
   assert cut == []
-  assert rect(page, "main.card")["x"] == pytest.approx(92, abs=1)
-  if width == 900:
-    shot(page, f"shell-900-rail-{len(items)}")
 
 
 @pytest.mark.parametrize("scheme", ["dark", "light"])
@@ -3065,7 +3074,7 @@ def test_the_top_bar_s_title_row_is_56_px_and_says_the_path_and_the_account_is_a
   expect(page.locator("#app-title")).to_have_text("flux")
   parent, sep, here = rect(page, "#app-subtitle"), rect(page, "#app-bar .app-sep"), rect(page, "#app-title")
   assert parent["x"] < sep["x"] < here["x"] and abs(parent["y"] - here["y"]) <= 1
-  page.locator('#tabs [data-tab="ideas"]').click()
+  through_the_menu(page, "ideas")
   expect(page.locator("#app-title")).to_have_text("Tide")
   expect(page.locator("#app-subtitle")).to_be_hidden()
   expect(page.locator("#app-bar .app-sep")).to_be_hidden()
@@ -3093,7 +3102,7 @@ def test_a_reef_s_tabs_sit_in_one_42_px_row_under_the_top_bar_at_the_left(portal
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE], width=1440, height=900)
   menu_width(page, 244)
-  page.locator('#tabs [data-tab="presentations"]').click()
+  through_the_menu(page, "presentations")
   row, top = rect(page, "#reef-tabs"), rect(page, "#app-bar")
   assert row["y"] == pytest.approx(top["y"] + top["height"], abs=1) and row["height"] == pytest.approx(42, abs=1)
   assert row["x"] == pytest.approx(244, abs=1) and row["x"] + row["width"] == pytest.approx(1440, abs=1)
@@ -3102,7 +3111,7 @@ def test_a_reef_s_tabs_sit_in_one_42_px_row_under_the_top_bar_at_the_left(portal
   assert first["x"] <= 244 + 24 and last["x"] + last["width"] < 244 + 400
   assert rect(page, "main.card")["y"] == pytest.approx(row["y"] + row["height"], abs=1)
   # A reef of one screen has no row, and the content takes its room.
-  page.locator('#tabs [data-tab="ideas"]').click()
+  through_the_menu(page, "ideas")
   expect(page.locator("#reef-tabs")).to_be_hidden()
   assert rect(page, "main.card")["y"] == pytest.approx(56 + 1, abs=1)
 
@@ -3133,7 +3142,7 @@ def test_one_status_bar_across_the_window_says_live_the_instance_the_language_an
     expect(page.locator("#settings")).to_be_visible()
     assert at_hash(page) == f"#/settings/general/{setting}"
   # A reef's screen that declares no live state (#2948) leaves the bar's left empty.
-  page.locator('#tabs [data-tab="ideas"]').click()
+  through_the_menu(page, "ideas")
   expect(page.locator("#shell-live")).to_be_hidden()
   expect(page.locator("#shell-updated")).to_be_hidden()
   expect(page.locator("#shell-instance")).to_be_visible()
@@ -3187,18 +3196,12 @@ def test_no_control_of_the_shell_passes_its_bar_s_edge_on_a_phone(portal_page, w
     return { out, scroll: document.documentElement.scrollWidth > innerWidth, statusTop: status.top > innerHeight / 2 };
   }"""
   page.locator('#tabs [data-tab="environments"]').wait_for(state="attached")
-  if len(items) > 5:
-    page.locator("#menu").click()
-    settled(page, lambda box: box["x"] == 0)
-  page.locator('#tabs [data-tab="environments"]').click()
+  through_the_menu(page, "environments")
   page.locator("#env-rows:not([hidden])").wait_for()
   if len(items) > 5:
     settled(page, lambda box: box["x"] + box["width"] <= 0)
   assert page.evaluate(measure) == {"out": [], "scroll": False, "statusTop": True}
-  if len(items) > 5:
-    page.locator("#menu").click()
-    settled(page, lambda box: box["x"] == 0)
-  page.locator('#tabs [data-tab="presentations"]').click()
+  through_the_menu(page, "presentations")
   if len(items) > 5:
     settled(page, lambda box: box["x"] + box["width"] <= 0)
   expect(page.locator("#reef-tabs")).to_be_visible()
@@ -3206,14 +3209,13 @@ def test_no_control_of_the_shell_passes_its_bar_s_edge_on_a_phone(portal_page, w
 
 
 def test_a_window_that_changes_width_moves_the_menu_with_no_reload(portal_page):
-  """The four widths are one layout (#2944): a window dragged narrower or wider moves the menu, and its groups follow."""
+  """The four widths are one layout (#2944): a window dragged narrower or wider moves the menu, and its areas follow."""
   opened, expect = portal_page
   page = opened(SIX, width=1440, height=900)
   menu_width(page, 244)
   page.set_viewport_size({"width": 900, "height": 900})
-  menu_width(page, 92)
-  expect(page.locator("#menu-pin")).to_be_hidden()
-  # Under 600 px, seven destinations are the drawer behind the menu button, off screen until it opens, with its groups.
+  expect(page.locator("html")).to_have_attribute("data-menu", "away")
+  # Under 600 px, seven destinations are the drawer behind the menu button, off screen until it opens, with its areas.
   page.set_viewport_size({"width": 390, "height": 844})
   settled(page, lambda box: box["x"] + box["width"] <= 0)
   expect(page.locator("#menu")).to_be_visible()
@@ -3221,25 +3223,25 @@ def test_a_window_that_changes_width_moves_the_menu_with_no_reload(portal_page):
   expect(page.locator("#avatar")).to_be_hidden()
   page.locator("#menu").click()
   settled(page, lambda box: box["x"] == 0)
-  expect(page.locator("#tabs .drawer-group").first).to_be_visible()
+  expect(page.locator("#tabs button[data-area]").first).to_be_visible()
   # Wider again with the drawer open: it closes, its scrim goes, and the menu is pinned as the person left it.
   page.set_viewport_size({"width": 1440, "height": 900})
   menu_width(page, 244)
   expect(page.locator("#scrim")).to_be_hidden()
   expect(page.locator("#tabs")).not_to_have_attribute("data-open", "")
-  expect(page.locator("#tabs .drawer-group").first).to_be_visible()
+  expect(page.locator("#tabs button[data-area]").first).to_be_visible()
 
 
 # The mockup's primary and its on-primary (pattern-v2.html), the kit's --md-sys-color-primary and on-primary.
 PRIMARY = {"dark": (rgb("#4CDADA"), rgb("#003737")), "light": (rgb("#006A6A"), rgb("#FFFFFF"))}
 
 
-@pytest.mark.parametrize("width,height,scheme,place", [(1440, 900, "dark", "pinned"), (900, 900, "light", "rail"), (390, 844, "dark", "bar")])
+@pytest.mark.parametrize("width,height,scheme,place", [(1440, 900, "dark", "pinned"), (900, 900, "light", "away"), (390, 844, "dark", "bar")])
 def test_a_destinations_count_has_the_mockups_colour_and_shape(portal_page, width, height, scheme, place):
   """The owner, 2026-12-08: the count follows the mockup (#2944), primary on both themes, no longer the red of #2666."""
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE], width=width, height=height, scheme=scheme)
-  page.locator('#tabs [data-tab="ideas"]').click()
+  through_the_menu(page, "ideas")
   page.locator("nereus-tide").wait_for(state="attached")
   page.evaluate("document.querySelector('nereus-tide').dispatchEvent(new CustomEvent('nereus-count', { detail: { count: 3 } }))")
   count = page.locator('#tabs [data-tab="ideas"] .count')
@@ -3248,9 +3250,22 @@ def test_a_destinations_count_has_the_mockups_colour_and_shape(portal_page, widt
   count.evaluate("e => Promise.all(e.getAnimations().map((one) => one.finished))")
   style = count.evaluate("e => { const s = getComputedStyle(e); return [s.backgroundColor, s.color, s.fontSize, s.fontWeight, s.lineHeight, s.borderRadius, s.minWidth]; }")
   assert style == [*PRIMARY[scheme], "10px", "700", "16px", "8px", "16px"]
+  if place != "bar":
+    # In its area's panel (#3787): it pops once, when first seen, and is still when the panel opens again.
+    open_menu(page)
+    area = page.locator('#tabs button[data-area="platform"]')
+    area.click()
+    expect(count).to_be_visible()
+    expect(count).not_to_have_class(re.compile("pop"))
+    area.click()
+    expect(count).to_be_hidden()
+    area.click()
+    expect(count).to_be_visible()
+    playing = count.evaluate("e => e.getAnimations().length")
+    assert playing == 0
   mark, icon, row = rect(page, '#tabs [data-tab="ideas"] .count'), rect(page, '#tabs [data-tab="ideas"] .indicator svg'), rect(page, '#tabs [data-tab="ideas"]')
   assert mark["height"] == pytest.approx(16, abs=0.5)
-  if place == "pinned":
+  if place != "bar":
     # At the end of the row, in the row's middle.
     assert mark["x"] + mark["width"] == pytest.approx(row["x"] + row["width"] - 12, abs=2)
     assert mark["y"] + mark["height"] / 2 == pytest.approx(row["y"] + row["height"] / 2, abs=1)

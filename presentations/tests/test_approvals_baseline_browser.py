@@ -151,7 +151,7 @@ def approvals_page():
       page.add_init_script(navigation.LISTENER)
       page.on("pageerror", lambda error: errors.append(str(error)))
       page.goto(stand.url + "/")
-      page.locator("#tabs [data-tab]").nth(1).click()
+      navigation.through_the_menu(page, 1)
       checks.append((page, errors, outside, stand))
       return page
 

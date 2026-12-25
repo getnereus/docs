@@ -124,7 +124,7 @@ def test_the_item_s_header_has_the_facts_and_the_range_at_their_right(portal_pag
   ranges.nth(2).click()
   expect(ranges.nth(2)).to_have_attribute("aria-pressed", "true")
   assert navigation.at_hash(page) == "#/nereids/release/flux/24h"
-  assert navigation.ranges_asked(page)[-1] == "24h"
+  navigation.wait_range_asked(page, "24h")
 
 
 @pytest.mark.parametrize(("width", "wanted"), [(1440, 3), (1100, 2)])
@@ -213,7 +213,7 @@ def test_the_charts_arrive_the_bars_grow_the_lines_draw_and_the_numbers_count_up
 def test_the_top_bar_has_the_wall_when_the_environments_are_served(portal_page):
   opened, expect = portal_page
   page = status(opened, 1440, api=navigation.ENVIRONMENTS)
-  page.locator('#tabs [data-tab="environments"]').wait_for()
+  page.locator('#tabs [data-tab="environments"]').wait_for(state="attached")
   expect(page.locator("#env-wall-open")).to_be_visible()
   expect(page.locator("#env-wall-open")).to_have_attribute("href", "#/wall/environments")
   # Live or Manual is the status bar's Live chip (#3153), never a menu in the top bar.

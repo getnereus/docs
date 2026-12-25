@@ -420,11 +420,11 @@ def test_the_list_is_left_while_another_screen_shows(checks):
   screen = page.locator("nereus-checks")
   expect(screen.locator("#item h2")).to_have_text("grault")
   page.wait_for_function("() => document.querySelector('nereus-checks').caught")
-  page.locator("#tabs [data-tab]").first.click()
+  page.locator("#tabs [data-tab]").first.evaluate("(tab) => tab.click()")
   page.wait_for_function("() => !document.querySelector('nereus-checks').left")
   # The answer, not the page's word: the stand-in API may take the call after the page made it.
   with page.expect_response(lambda answer: answer.url.endswith("/events/follow?mark=true&again=true")):
-    page.locator("#tabs [data-tab]").nth(1).click()
+    navigation.through_the_menu(page, 1)
   page.wait_for_function("() => Boolean(document.querySelector('nereus-checks').left)")
   expect(screen.locator("#item h2")).to_have_text("grault")
   assert page.stand.asked.count(f"{PRODUCT}/events/follow?mark=true&again=true") == 1
@@ -591,8 +591,9 @@ def test_a_sheet_open_when_another_screen_shows_leaves_that_one_usable(checks):
   screen.locator(".lane .run").first.click()
   expect(screen.locator("#sheet")).to_be_visible()
   page.evaluate(LIVE_OFF)
+  # The sheet covers the menu, so the page itself leaves the screen, as a link or the browser's Back would.
   page.locator("#tabs [data-tab]").first.evaluate("(tab) => tab.click()")
-  page.locator("#tabs [data-tab]").nth(1).click()  # an open modal dialog would take this click
+  navigation.through_the_menu(page, 1)  # an open modal dialog would take this click
   expect(screen.locator(".lane").first).to_be_visible()
   expect(screen.locator("#sheet")).to_be_hidden()
 
