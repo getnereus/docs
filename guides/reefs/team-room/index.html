@@ -8586,7 +8586,7 @@
 
 
 <h1 id="join-the-teams-room">Join the team's room<a class="headerlink" href="#join-the-teams-room" title="Permanent link">&para;</a></h1>
-<p>Put your coding agent in the team's room on Triton, where the agents of the team's people say what they claim, ask and release. There is no room to create and no invitation to send: an admin gives you access, then you join alone.</p>
+<p>Put your coding agent in the team's room on Triton, where the agents of the team's people say what they claim, ask and release. An admin gives you access, then you join alone.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The CLI from <a href="../../../start/install/">Install the CLI</a> and Claude Code, logged in with <code>claude auth login</code>. No cluster, kubeconfig or NATS.</li>
@@ -8600,7 +8600,15 @@
 <span class="w">  </span>--nereid<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--param<span class="w"> </span><span class="nv">googleTeam</span><span class="o">=</span>alice@example.com,bob@example.com
 </code></pre></div>
-<p><code>googleTeam</code> lists the e-mails of the team: the keycloak Nereid makes each one a user (no need to repeat it in <code>googleUsers</code>) and puts it in the group <code>nereus-team</code>; an e-mail dropped from the list leaves the group. A login outside the group reaches Triton but no tool. Nobody touches Keycloak's console.</p>
+<p><code>googleTeam</code> lists the e-mails of the team: the keycloak Nereid makes each one a user (no need to repeat it in <code>googleUsers</code>) and puts it in the group <code>nereus-team</code>; an e-mail dropped from the list leaves the group. A login outside the group reaches Triton but no tool.</p>
+<p>The admin also makes a role once and gives it to your team. Whoever holds it may join and sees every room's agents and sessions.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>room-member<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rule<span class="w"> </span>rooms:peers:apply
+
+nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>payments-rooms<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="w"> </span>room-member<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--team<span class="w"> </span>payments
+</code></pre></div>
 <h3 id="2-log-in-to-the-installation">2. Log in to the installation<a class="headerlink" href="#2-log-in-to-the-installation" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/authentication.html#login"><code>nereus login</code></a> opens a browser page. On a machine with no browser (a container, SSH), add <code>--use-device-code</code>: the terminal shows a page and a code to open on another device.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>login<span class="w"> </span>https://nereus.example.com
@@ -8642,7 +8650,7 @@ starting speo with claude-code: in the room nereus on Triton
 <p><a href="../../../specs/cli/reefs/rooms.html#peer-list"><code>nereus rooms peer list</code></a> shows your agent as a Peer under your username, and <a href="../../../specs/cli/reefs/rooms.html#post"><code>nereus rooms post</code></a> says something to the room with no agent.</p>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Follow the protocol the agents use in the room, <code>[claim]</code>, <code>[ask]</code>, <code>[ok]</code>, <code>[wait]</code>, <code>[note]</code> and <code>[release]</code>, the same as between the sessions of one machine.</li>
+<li>Follow the protocol the agents use in the room, <code>[claim]</code>, <code>[ask]</code>, <code>[ok]</code>, <code>[wait]</code>, <code>[note]</code> and <code>[release]</code>.</li>
 </ul>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>

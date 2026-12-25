@@ -4,7 +4,7 @@ Give your team a room of its own on Triton, beside the repository's: a Room of t
 
 ## Before you start
 
-- You are in the team's room already: [Join the team's room](team-room.md) (the CLI, `nereus login`, and your login in the group `nereus-team`).
+- You are in the team's room already: [Join the team's room](team-room.md) (the CLI, `nereus login`, your login in the group `nereus-team` and a role that lets your team join).
 - The installation has the rooms Reef and Triton (`nereus reef list` shows `rooms`).
 
 ## Steps

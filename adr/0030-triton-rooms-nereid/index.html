@@ -8764,7 +8764,7 @@ ana.doto  ops    Ready  10:02:11
 <li>
 <p>How orders arrive if they come back: #2068.</p>
 </li>
-<li>Who may join a room: any member of the team group for now; a room's own members wait for the teams Reef (#1307).</li>
+<li>Who may join a room: whoever holds <code>rooms:peers:apply</code> on the whole installation, by a role a team's binding gives (#3934), and, until Triton asks the same, is in the team group; a room's own members wait for the teams Reef (#1307).</li>
 <li>How NATS learns a Topic's new user without a restart (#2071, #600).</li>
 <li>The rooms Reef's Mandate carries the bound on rooms per installation (<code>maxRooms</code>, 20 by default): its value on the kept cluster is the owner's (#1491).</li>
 </ul>

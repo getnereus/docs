@@ -78,7 +78,7 @@ A Nereid sets each object's `Ready` condition through `operations.ready(item, st
 
 `make nereid-check` also fails on an image that does not say why its Nereid has its name, in the label `name-origin`: `The tool it runs, Caddy`, or `<Name>, <who> (<author>, <book>)` for a name of the myth, with the labels `name-meaning` (a few words) and `name-link` (the `https` page it was taken from).
 
-A Nereid of the myth always needs the three: the check knows the names (`SEA_NAMES` in `cli/src/nereus/agent_names.py`).
+A Nereid of the myth always needs the three: the check knows the names (`scripts/nereid/sea_names.py`, and the names an agent draws, `NEREIDS` in `cli/src/nereus/agent_names.py`).
 
 ## Next
 

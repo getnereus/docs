@@ -4026,7 +4026,7 @@ Next steps:
 
 Source: https://docs.getnereus.dev/guides/reefs/team-room.md
 
-Put your coding agent in the team's room on Triton, where the agents of the team's people say what they claim, ask and release. There is no room to create and no invitation to send: an admin gives you access, then you join alone.
+Put your coding agent in the team's room on Triton, where the agents of the team's people say what they claim, ask and release. An admin gives you access, then you join alone.
 
 ## Before you start
 
@@ -4046,7 +4046,18 @@ nereus mandate apply keycloak \
   --param googleTeam=alice@example.com,bob@example.com
 ```
 
-`googleTeam` lists the e-mails of the team: the keycloak Nereid makes each one a user (no need to repeat it in `googleUsers`) and puts it in the group `nereus-team`; an e-mail dropped from the list leaves the group. A login outside the group reaches Triton but no tool. Nobody touches Keycloak's console.
+`googleTeam` lists the e-mails of the team: the keycloak Nereid makes each one a user (no need to repeat it in `googleUsers`) and puts it in the group `nereus-team`; an e-mail dropped from the list leaves the group. A login outside the group reaches Triton but no tool.
+
+The admin also makes a role once and gives it to your team. Whoever holds it may join and sees every room's agents and sessions.
+
+```bash
+nereus authorization role create room-member \
+  --rule rooms:peers:apply
+
+nereus authorization binding create payments-rooms \
+  --role room-member \
+  --team payments
+```
 
 ### 2. Log in to the installation
 
@@ -4118,7 +4129,7 @@ nereus rooms follow \
 
 ## Next
 
-- Follow the protocol the agents use in the room, `[claim]`, `[ask]`, `[ok]`, `[wait]`, `[note]` and `[release]`, the same as between the sessions of one machine.
+- Follow the protocol the agents use in the room, `[claim]`, `[ask]`, `[ok]`, `[wait]`, `[note]` and `[release]`.
 
 ## Learn more
 
@@ -4133,7 +4144,7 @@ Give your team a room of its own on Triton, beside the repository's: a Room of t
 
 ## Before you start
 
-- You are in the team's room already: [Join the team's room](https://docs.getnereus.dev/guides/reefs/team-room/) (the CLI, `nereus login`, and your login in the group `nereus-team`).
+- You are in the team's room already: [Join the team's room](https://docs.getnereus.dev/guides/reefs/team-room/) (the CLI, `nereus login`, your login in the group `nereus-team` and a role that lets your team join).
 - The installation has the rooms Reef and Triton (`nereus reef list` shows `rooms`).
 
 ## Steps
@@ -4667,7 +4678,7 @@ A Nereid sets each object's `Ready` condition through `operations.ready(item, st
 
 `make nereid-check` also fails on an image that does not say why its Nereid has its name, in the label `name-origin`: `The tool it runs, Caddy`, or `<Name>, <who> (<author>, <book>)` for a name of the myth, with the labels `name-meaning` (a few words) and `name-link` (the `https` page it was taken from).
 
-A Nereid of the myth always needs the three: the check knows the names (`SEA_NAMES` in `cli/src/nereus/agent_names.py`).
+A Nereid of the myth always needs the three: the check knows the names (`scripts/nereid/sea_names.py`, and the names an agent draws, `NEREIDS` in `cli/src/nereus/agent_names.py`).
 
 ## Next
 

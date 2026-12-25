@@ -198,7 +198,7 @@ Decided by the owner on 2026-11-18, refining #1812 (Triton's tools served by the
 - The hard and soft gates on creating a Room: the pending phase's name, and what is OpenFGA's and what a policy's (#2102).
 
 - How orders arrive if they come back: #2068.
-- Who may join a room: any member of the team group for now; a room's own members wait for the teams Reef (#1307).
+- Who may join a room: whoever holds `rooms:peers:apply` on the whole installation, by a role a team's binding gives (#3934), and, until Triton asks the same, is in the team group; a room's own members wait for the teams Reef (#1307).
 - How NATS learns a Topic's new user without a restart (#2071, #600).
 - The rooms Reef's Mandate carries the bound on rooms per installation (`maxRooms`, 20 by default): its value on the kept cluster is the owner's (#1491).
 
