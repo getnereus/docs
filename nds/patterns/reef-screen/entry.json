@@ -3,7 +3,7 @@
  "title": "Reef screen",
  "kind": "pattern",
  "maturity": "Alpha",
- "version": "0.3.0",
+ "version": "0.4.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-22"
@@ -34,7 +34,7 @@
    "loading: the kit's skeleton on the first read, the line saying Updating.",
    "empty: the kind has no object yet; one sentence says what an object of it does.",
    "failed: the first read did not answer; it says nothing was changed, with Retry.",
-   "refused: the API refused the delete of an object in use; its item says so, with what uses it.",
+   "refused: the API refused the delete of an object in use; the dialog says so, with what uses it, as a Project's Delete does (#4067). This page still draws the mockup's, on the item.",
    "reader: the person may only read, so nothing that writes is drawn.",
    "nereids: more than one Nereid looks after the kind, so each row names its own and chips filter by it.",
    "unserved: nothing looks after the kind; its objects stay in sight under a notice, 'Nothing looks after Mirrors here yet: ask an administrator.', which gives an administrator the command that installs a Nereid instead, and there is no Create.",
@@ -57,7 +57,8 @@
    "Declare the kind as data, and let the one module draw it.",
    "Leave out an action the API does not serve or can-i denies, and say under Fields why a kind cannot change.",
    "Ask for the object's name before a delete, on every kind.",
-   "Show the first three objects that refuse a delete, each opening its own, and the rest behind Show more.",
+   "Say in a delete's confirmation the lines the contract declares, two short sentences at most (owner, 2026-12-24).",
+   "List every object that refuses a delete, each opening its own, in a list that scrolls inside the dialog, and count those the person may not see.",
    "Ask for the Mandate in the form only when there is a choice, with the default already chosen."
   ],
   "dont": [

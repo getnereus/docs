@@ -33,7 +33,7 @@ import { nameSheet, textOf as formTextOf } from "./project-form.js";
 import { leadOf, membersOf, nodePathOf, pickOf, scopeOf, shellWord, teamRequest } from "./teams.js";
 import { SORT_DEFAULT as LIST_SORT, nextSort, sortMenu, sortOf as keptSort } from "./listview.js";
 import { itemHeader } from "./item-header.js";
-import { released, swipeList, swipeRow } from "./listrow.js";
+import { focusFold, released, swipeList, swipeRow, treeNodes } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
 import { envStateOf, isLive } from "./state.js";
 
@@ -389,6 +389,9 @@ export function treeOf(items, org) {
   return nodes;
 }
 
+// Whether a Project of the tree has one under it: the tree keeps its chevrons' column (#4011), whatever a filter shows.
+export const folds = (tree) => tree.some((node) => node.parent);
+
 // The Projects an Environment serves exactly (ADR 0041): those spec.serves names when it is a list (an empty one serves
 // none, as the CLI reads it), else its owner when that is a Project. One owned by an Organization or a parent Project
 // serves no Project under it: no inheritance.
@@ -689,7 +692,7 @@ export function openTabs(facts, words) {
 
 // The view's settings this screen keeps on the device (#3259), through deps.kept: the list's width beside the detail,
 // the detail folded away, and the tree's order. Never a token, a name or anything the API answered.
-export const KEPT = { width: "nereus.organizations.list-width", details: "nereus.organizations.details", sort: "nereus.organizations.sort" };
+export const KEPT = { width: "nereus.organizations.list-width", details: "nereus.organizations.details", sort: "nereus.organizations.sort", folds: "nereus.organizations.folds" };
 export const ENVIRONMENTS = "/v1/environment/environments";
 
 // Draws the section and answers { open(route), redraw(), declared(), tab(id), act(id), back() }. deps: doc, section,
@@ -1254,32 +1257,18 @@ export function organizationsScreen(deps) {
     const swipes = projectSwipes(projectAct);
     const chosen = pick ? pick.id : null;
     const typed = query().trim();
-    return found.map((each) => {
-      const node = h("div", "org-node");
-      node.dataset.node = each.id;
-      node.dataset.depth = String(each.row.depth);
-      node.style.setProperty("--org-depth", String(each.row.depth));
-      let twisty;
-      if (each.row.kids) {
-        twisty = h("button", "org-twisty");
-        twisty.type = "button";
-        twisty.setAttribute("aria-expanded", String(each.row.open));
-        const label = each.row.open ? words.collapseOne(each.row.name) : words.expandOne(each.row.name);
-        twisty.setAttribute("aria-label", label);
-        twisty.title = label;
-        twisty.disabled = Boolean(typed);
-        twisty.append(deps.icon("expand-more"));
-      } else {
-        twisty = h("span", "org-twisty");
-        twisty.setAttribute("aria-hidden", "true");
-      }
+    const column = folds(projects());
+    kept.set(KEPT.folds, column ? "1" : null);
+    return treeNodes(doc, found.map((each) => {
       const row = rowButton(each.id, "project", letters(each.row.name), each.row.name, projectMeta(words, numbers.get(each.id)), each.id === chosen, each.id === active() ? activeTag(itemTextOf(deps.lang())) : null);
       if (!each.row.match) {
         row.setAttribute("data-dim", "");
       }
-      node.append(twisty, swipes(row, each.id));
-      return node;
-    });
+      return {
+        id: each.id, depth: each.row.depth, row: swipes(row, each.id),
+        fold: each.row.kids ? { open: each.row.open, label: each.row.open ? words.collapseOne(each.row.name) : words.expandOne(each.row.name), disabled: Boolean(typed) } : null,
+      };
+    }), { column });
   }
 
   function drawList(words) {
@@ -1314,7 +1303,7 @@ export function organizationsScreen(deps) {
         const row = rowButton(name, "placeholder", letters(name), name, words.teamCount(1), false);
         row.setAttribute("aria-hidden", "true");
         row.inert = true;
-        return row;
+        return opened && tab === "projects" ? treeNodes(doc, [{ id: name, row }], { column: kept.get(KEPT.folds) === "1" })[0] : row;
       }));
       return;
     }
@@ -1574,15 +1563,16 @@ export function organizationsScreen(deps) {
     drawPanes(t());
   };
   rows.addEventListener("click", (event) => {
-    const twisty = event.target.closest("button.org-twisty");
-    if (twisty) {
-      const id = twisty.closest("[data-node]").dataset.node;
+    const chevron = event.target.closest("button.nk-tree-fold");
+    if (chevron) {
+      const id = chevron.closest("[data-node]").dataset.node;
       if (state.ui.folded.has(id)) {
         state.ui.folded.delete(id);
       } else {
         state.ui.folded.add(id);
       }
       draw();
+      focusFold(rows, id);
       return;
     }
     const row = event.target.closest("[data-kind]");

@@ -72,7 +72,7 @@ def until(page, check, tries=50):
 # The twisty's box and its row button's box, as the page lays them out.
 TWISTY_APART = """() => {
   const node = document.querySelector('#projects-rows [data-node="%s"]');
-  const twisty = node.querySelector(".org-twisty").getBoundingClientRect();
+  const twisty = node.querySelector(".nk-tree-fold").getBoundingClientRect();
   const row = node.querySelector(".nk-pane-row").getBoundingClientRect();
   return twisty.width >= 44 && twisty.height >= 44 && twisty.right <= row.left;
 }"""
@@ -81,9 +81,9 @@ TWISTY_APART = """() => {
 # A point 2 px inside the twisty's right edge, at its vertical centre, is the twisty's: the row never paints over it.
 TWISTY_HIT = """() => {
   const node = document.querySelector('#projects-rows [data-node="%s"]');
-  const twisty = node.querySelector(".org-twisty");
+  const twisty = node.querySelector(".nk-tree-fold");
   const box = twisty.getBoundingClientRect();
-  return document.elementFromPoint(box.right - 2, box.top + box.height / 2).closest(".org-twisty") === twisty;
+  return document.elementFromPoint(box.right - 2, box.top + box.height / 2).closest(".nk-tree-fold") === twisty;
 }"""
 
 
@@ -94,7 +94,7 @@ def test_a_parent_project_s_row_opens_it_and_its_chevron_folds_on_a_phone(still_
   stand = org.org_stand()
   page = opened_on(opened, stand, PHONE)
   parent = page.locator(f'#projects-rows [data-node="{PAY}"]')
-  twisty = parent.locator(".org-twisty")
+  twisty = parent.locator(".nk-tree-fold")
   expect(parent.locator(".nk-pane-row .projects-row-go")).to_have_count(1)
   expect(page.locator(f'#projects-rows [data-node="{CHECKOUT}"] .nk-pane-row .projects-row-go')).to_have_count(1)
   until(page, TWISTY_APART % PAY)

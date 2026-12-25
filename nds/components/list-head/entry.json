@@ -1,0 +1,49 @@
+{
+ "name": "list-head",
+ "title": "List head",
+ "kind": "component",
+ "maturity": "Beta",
+ "version": "0.2.0",
+ "proposed": {
+  "by": "wanda",
+  "date": "2026-12-24"
+ },
+ "modules": [
+  "controllers/nereus-portal/static/list-head.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "What stands over a list's rows (kit.css's .nk-pane-head): a summary line, the filter field and the chips. A button at the right end of the line folds the field and the chips, so the rows go up about 90 px on a phone. The choice is one for every list and stays on the device. Folded with a filter on, the head names the filter in a button that opens it again.",
+ "usage": {
+  "when": [
+   "Every list with a filter field, at every width: unfolded at first."
+  ],
+  "not-when": [
+   "A list with no filter field: its head has nothing to fold.",
+   "A sheet or a picker's search: it is what the person opened it for."
+  ],
+  "states": [
+   "open: the filter field and the chips under the line; the button's aria-expanded is true.",
+   "folded: the line alone, the rows right under it.",
+   "filtered: folded with a filter on; the button takes the primary color and a line says which filter, such as Filtered: \u201cpay\u201d \u00b7 Expired."
+  ],
+  "content": [
+   "The summary's dot, title and line, its own controls, then the fold's button, 36 x 36, named Filter in aria-label, with what filters when a filter is on.",
+   "With no summary, the button is the last of the refresh line over the list.",
+   "The filter field, then the chips."
+  ],
+  "do": [
+   "Nothing: splitFrame (static/split.js) gives the button to every list whose .nk-pane-head, right under its .nk-pane-list, holds its filter field when the frame is made, a Reef's too, and follows what the screen draws.",
+   "Give a head with no .nk-pane-summary a refresh line, which takes the button.",
+   "Put the default chip first in its group (All, Live), with aria-pressed on each chip that filters.",
+   "Draw a summary that is written again whole in a .nk-pane-summary-text inside the .nk-pane-summary, so the button beside it stays."
+  ],
+  "dont": [
+   "Give aria-pressed without aria-haspopup to a chip that only sorts or groups.",
+   "Clear the filter when it is folded.",
+   "Keep a choice of the screen's own."
+  ]
+ },
+ "used-by": [
+  "controllers/nereus-portal/static/split.js"
+ ]
+}

@@ -10,7 +10,8 @@
 // Each text is one short sentence, at most two in the confirmation (owner, 2026-12-24): never the API's own message, which
 // names commands and codes for the CLI. Every name comes from the API and is written through textContent.
 //
-// The pure part runs in node (test_project_delete.mjs); deleteDialog and projectDeleter draw.
+// The pure part runs in node (test_project_delete.mjs); deleteDialog and projectDeleter draw. deleteDialog is also the one
+// of a Reef's objects (reef-screen.js, #3786), with its own words and its own reading of the answers.
 
 import { deletion } from "./actions.js";
 import { ACT_FOR, CHECK_FOR } from "./onboard.js";
@@ -301,8 +302,10 @@ export function nextRow(before, id, now) {
 // spec: { id, name, shown (the name as the dialog says it, with its place when two have it), command, heldCommand, cli (the command button's words), check() and send(), each resolving the API's
 // answer, unsure() (the delete may have run, or a part of it: the lists are read again behind) }. Resolves null when closed,
 // { tab } to open the Project on that tab, or { deleted: true } or { deleted: false } (it was gone already).
-export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name, shown, command, heldCommand, cli, check, send, unsure }) {
-  const words = textOf(lang);
+// Of a Reef's object: words; read(answer) in the place of checkedOf, whose row with a hash resolves { hash } when chosen
+// and whose state "changed" resolves { changed: true }; known, what the dialog says at once with no check(), since a Reef's
+// API may not know a dry run; and exact, the name taken with no space around it.
+export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, words = textOf(lang), read = (answer) => checkedOf(answer, id, name, words) }) {
   const view = doc.defaultView;
   // The delete on its way: its answer counts even when the dialog was taken away meanwhile.
   let sending = null;
@@ -364,13 +367,26 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name,
       cancel.addEventListener("click", () => close(null));
       return cancel;
     };
+    const linkTo = (hash, said) => {
+      const link = h("a", "project-delete-link");
+      link.href = hash;
+      link.append(...said, icon("chevron-right"));
+      link.addEventListener("click", (event) => {
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+          event.preventDefault();
+          close({ hash });
+        }
+      });
+      return link;
+    };
     const frame = (state, { heading, lines, rows = [], label = "" }) => {
       box.dataset.state = state;
       title.textContent = heading;
       text.replaceChildren(...(lines.length ? [h("p", "nk-dialog-text", lines.join(" "))] : []));
       list.replaceChildren(...rows.map((row) => {
         const item = h("li", "");
-        item.append(h("span", "project-delete-name", row.name), h("span", "project-delete-line", row.line));
+        const said = [h("span", "project-delete-name", row.name), h("span", "project-delete-line", row.line)];
+        item.append(...(row.hash ? [linkTo(row.hash, said)] : said));
         return item;
       }));
       list.hidden = !rows.length;
@@ -383,6 +399,8 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name,
     const show = (found) => {
       if (found.state === "gone") {
         close({ deleted: false });
+      } else if (found.state === "changed") {
+        close({ changed: true });
       } else if (found.state === "held") {
         frame("held", { heading: words.heldTitle(shown), lines: found.lines, rows: found.rows, label: words.list });
         middle.append(kit.commandButton(doc, heldCommand, { words: cli }));
@@ -415,6 +433,8 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name,
     const ready = (found) => {
       frame("ready", { heading: words.title(shown), lines: found.lines, rows: found.rows, label: words.goesList });
       const field = kit.field(doc, { name: "confirm-name", label: words.typeName(name) });
+      // Whole, where the kit cuts a label: the person copies the name from it.
+      field.querySelector(".nk-field-label").textContent = words.typeName(name);
       const typed = field.querySelector("input");
       typed.dataset.act = "name";
       typed.autocomplete = "off";
@@ -426,7 +446,7 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name,
       ok.textContent = words.remove;
       ok.disabled = true;
       actions.replaceChildren(cancel, ok);
-      const right = () => typed.value.trim() === name;
+      const right = () => (exact ? typed.value : typed.value.trim()) === name;
       typed.addEventListener("input", () => {
         ok.disabled = !right();
       });
@@ -448,7 +468,7 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name,
           delete box.dataset.holding;
           cancel.disabled = false;
           typed.readOnly = false;
-          const next = done.ok ? { state: "done" } : checkedOf(done, id, name, words);
+          const next = done.ok ? { state: "done" } : read(done);
           if (next.state === "done") {
             close({ deleted: true });
           } else if (next.state === "failed") {
@@ -472,6 +492,7 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name,
       });
       reach();
       focus(typed);
+      return typed;
     };
 
     // The dry run: Cancel holds the focus meanwhile, and an answer after the dialog closed is dropped.
@@ -486,7 +507,7 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name,
       focus(cancel);
       check().then((done) => {
         if (box.isConnected) {
-          show(checkedOf(done, id, name, words));
+          show(read(done));
         }
       });
       return cancel;
@@ -500,7 +521,7 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { id, name,
     };
     view.addEventListener("hashchange", moved);
     leave = () => view.removeEventListener("hashchange", moved);
-    return ask();
+    return known ? ready(known) : ask();
   });
   leave();
   if (!answer && sending) {

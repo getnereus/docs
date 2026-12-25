@@ -3,7 +3,7 @@
  "title": "List row",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.1.2",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-17"
@@ -13,7 +13,7 @@
   "controllers/nereus-portal/static/listrow.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "On a phone a swipe to the left slides the whole row and uncovers its actions (the destructive last), one row open at a time; the first row hints it the first 3 times on a device; a long press opens the same actions in the kit's menu; on a desktop a hover shows them. With it, the panel button (its side a parameter) and the facts folded on a phone.",
+ "summary": "On a phone a swipe to the left slides the whole row and uncovers its actions (the destructive last), one row open at a time; the first row hints it the first 3 times on a device; a long press opens the same actions in the kit's menu; on a desktop a hover shows them. With it, the panel button (its side a parameter) and the facts folded on a phone. As a tree, one column holds the chevrons only when a row folds, and the chosen row keeps its inner space.",
  "usage": {
   "when": [
    "A list of items the person opens, each with actions on the item itself (edit, delete)."
@@ -25,7 +25,10 @@
   "states": [
    "closed: the row at rest, its actions out of sight on a phone.",
    "chosen: the item open beside the list, marked aria-current.",
-   "no-actions: a row the person may not change, with no swipe and no menu."
+   "no-actions: a row the person may not change, with no swipe and no menu.",
+   "tree: rows under rows, 18 px a level, after one column of 44 px for the chevrons; no row is under 44 px, compact density included.",
+   "tree-chosen: the chosen row of a tree, with the same space before its avatar as in any list.",
+   "tree-flat: a tree where no row folds, with no column, its rows where any list's start."
   ],
   "content": [
    "The item's name, then one line of its facts.",
@@ -33,6 +36,7 @@
   ],
   "do": [
    "Offer the same actions by swipe, by long press and by hover.",
+   "Draw a tree with treeNodes, so its rows start and align the same way on every screen.",
    "Keep one row open at a time; a tap elsewhere closes it."
   ],
   "dont": [

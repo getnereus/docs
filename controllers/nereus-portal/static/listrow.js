@@ -3,8 +3,8 @@
 // uncovers its actions under its end, as mail apps do, one row open at a time, a tap elsewhere closing it; a long press
 // (or the context menu) opens the same actions in the kit's menu; from 600 px they show over the row's end on hover or
 // focus. The swipe hint moves a list's first row a little to the left and back. Also the panel button (item 16), one piece
-// for the two panels beside the content, its side a parameter, and the fold of an item's facts on one pane. Its look is
-// kit.css's (.nk-swipe, .nk-panel-button, .nk-facts-toggle); the rules below are pure, so node runs them (test_listrow.mjs).
+// for the two panels beside the content, its side a parameter, the fold of an item's facts on one pane, and the tree's form
+// of the row (#4011). Its look is kit.css's (.nk-swipe, .nk-panel-button, .nk-facts-toggle, .nk-tree-row); the rules below are pure, so node runs them (test_listrow.mjs).
 import { menu } from "./actions.js";
 import { icon } from "./icons.js";
 
@@ -93,6 +93,46 @@ export function deviceStore(win = globalThis) {
       }
     },
   };
+}
+
+// The rows of a tree (#4011), one node per row: rows [{ id, depth, row, fold }], row what swipeRow answered and fold
+// { open, label, disabled } on a row that folds what is under it. One column holds the chevrons (.nk-tree-fold, the list
+// answers its click by the node's data-node, then focusFold) when a row folds, so a level stays aligned; with none there is no
+// column and the rows start where any list's do. A screen that shows a part of its tree (a filter) or none yet gives column.
+export function treeNodes(doc, rows, { column = rows.some((each) => each.fold) } = {}) {
+  return rows.map(({ id, depth = 0, row, fold = null }) => {
+    const node = doc.createElement("div");
+    node.className = "nk-tree-row";
+    node.dataset.node = id;
+    node.dataset.depth = String(depth);
+    node.style.setProperty("--nk-depth", String(depth));
+    if (column) {
+      const chevron = doc.createElement(fold ? "button" : "span");
+      chevron.className = "nk-tree-fold";
+      if (fold) {
+        chevron.type = "button";
+        chevron.setAttribute("aria-expanded", String(fold.open));
+        chevron.setAttribute("aria-label", fold.label);
+        chevron.title = fold.label;
+        chevron.disabled = Boolean(fold.disabled);
+        chevron.append(icon(doc, "expand-more"));
+      } else {
+        chevron.setAttribute("aria-hidden", "true");
+      }
+      node.append(chevron);
+    }
+    node.append(row);
+    return node;
+  });
+}
+
+// The list was drawn again by a chevron: the one drawn in its place takes the keyboard's focus.
+export function focusFold(container, id) {
+  const node = [...container.querySelectorAll(".nk-tree-row")].find((each) => each.dataset.node === id);
+  const chevron = node && node.querySelector("button.nk-tree-fold");
+  if (chevron) {
+    chevron.focus({ preventScroll: true });
+  }
 }
 
 const wordsOf = (doc) => WORDS[String(doc.documentElement.lang || "").slice(0, 2)] || WORDS.en;

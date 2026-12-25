@@ -12,10 +12,10 @@
   <link rel="stylesheet" href="../../nds.css">
   <style>
     .nds-gallery figcaption { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; }
-    .nds-gallery iframe { height: 620px; }
+    .nds-gallery iframe { height: 1080px; }
     .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 1100px; padding: 16px; }
     .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
-    .nds-demo .nk-pane-rows { padding: 0; overflow: visible; }
+    .nds-demo .nk-pane-rows { padding: 0 8px; margin: 0 -8px; overflow: visible; }
     .nds-panels { display: flex; gap: 8px; }
     @media (min-width: 748px) { .nds-demo { grid-template-columns: 340px minmax(0, 1fr); } }
   </style>
@@ -24,7 +24,7 @@
   <main id="nds"></main>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
-    import { factsFold, panelButton, setPanel, swipeList, swipeRow } from "../../../controllers/nereus-portal/static/listrow.js";
+    import { factsFold, panelButton, setPanel, swipeList, swipeRow, treeNodes } from "../../../controllers/nereus-portal/static/listrow.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
     import { snack } from "../../../controllers/nereus-portal/static/actions.js";
 
@@ -39,7 +39,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "List row"), h("p", "", "Component · Beta · 0.1.2 · approved by the owner on 2026-12-17"));
+    head.append(h("h1", "", "List row"), h("p", "", "Component · Beta · 0.2.0 · 0.1.2 approved by the owner on 2026-12-17, the tree awaits the owner's review"));
 
     if (!theme) {
       // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
@@ -67,6 +67,39 @@
       }
       const list = h("section");
       list.append(h("h2", "", "Swipe a row left on a phone, hover it on a desktop, or press it long"), rows);
+      // The row as a tree (#4011): one with a parent that folds, its second level chosen, and one where no row folds.
+      const project = (name, meta, chosen = false) => {
+        const row = h("button", "nk-pane-row");
+        row.type = "button";
+        row.dataset.id = name;
+        if (chosen) row.setAttribute("aria-current", "true");
+        const tile = h("span", "nk-pane-row-tile", name.slice(0, 2).toUpperCase());
+        row.append(tile, h("span", "nk-pane-row-name", name), h("span", "nk-pane-row-meta", meta));
+        return swipeRow(doc, row, [{ id: "edit", label: "Edit", icon: "edit" }], done);
+      };
+      const tree = h("div", "nk-pane-rows");
+      tree.dataset.ndsState = "tree";
+      let open = true;
+      const drawTree = () => {
+        const label = open ? "Collapse shop" : "Expand shop";
+        const shown = [{ id: "billing", row: project("billing", "1 team") }, { id: "shop", row: project("shop", "2 sub-projects"), fold: { open, label } }];
+        if (open) shown.push({ id: "cart", depth: 1, row: project("cart", "2 teams", true) }, { id: "search", depth: 1, row: project("search", "1 team") });
+        tree.replaceChildren(...treeNodes(doc, shown));
+        const chosen = tree.querySelector('[aria-current="true"]');
+        if (chosen) chosen.dataset.ndsState = "tree-chosen";
+      };
+      drawTree();
+      tree.addEventListener("click", (event) => {
+        if (!event.target.closest("button.nk-tree-fold")) return;
+        open = !open;
+        drawTree();
+        tree.querySelector("button.nk-tree-fold").focus();
+      });
+      const flat = h("div", "nk-pane-rows");
+      flat.dataset.ndsState = "tree-flat";
+      flat.append(...treeNodes(doc, [{ id: "docs", row: project("docs", "1 team") }, { id: "tools", row: project("tools", "2 teams") }]));
+      const trees = h("section");
+      trees.append(h("h2", "", "A tree: the chevron folds, the row opens"), tree, h("h2", "", "A tree where no row folds"), flat);
       // The chosen item's facts, folded on one pane; the two panel buttons.
       const item = h("section", "nk-item-head");
       const facts = h("dl", "nk-facts");
@@ -83,13 +116,15 @@
         panels.append(button);
       }
       item.append(h("h2", "", "checkout"), facts, h("h2", "", "The panel button, left and right"), panels);
-      demo.append(list, item);
+      demo.append(list, item, trees);
       main.append(head, demo);
       const fold = factsFold(doc, facts);
       const onePane = matchMedia("(max-width: 747px)");
       fold.set(onePane.matches);
       onePane.addEventListener("change", () => fold.set(onePane.matches));
       swipeList(rows).hint("nds");
+      swipeList(tree);
+      swipeList(flat);
     }
   </script>
 </body>

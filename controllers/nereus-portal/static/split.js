@@ -11,6 +11,8 @@
 //   data-density "comfortable" or "compact": the row height chosen in Settings (#2951, prefs.js keeps it on <html>).
 //   data-width  the frame's widths reached, from WIDTHS: "600 748 1008" for a frame of 1100 px (#3046, measure below).
 
+import { filterFold } from "./list-head.js";
+
 // The frame's width from which the list and the item sit side by side: a window of 840 px less the shell's 92 px rail.
 export const SIDE_BY_SIDE = 748;
 
@@ -114,6 +116,11 @@ export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
       draw();
     }
   });
+  // The list's head folds its filter (#4013, the NDS's list head): every list with a filter field, a Reef's too.
+  const head = frame.querySelector(":scope > .nk-pane-list > .nk-pane-head");
+  if (head) {
+    filterFold(frame.ownerDocument, head);
+  }
   // The frame's own width: a window resized, the menu pinned or folded, a frame shown for the first time.
   new ResizeObserver(() => {
     if (draw()) {

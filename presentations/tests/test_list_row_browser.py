@@ -223,7 +223,14 @@ def test_the_nds_page_shows_the_row_closed_and_chosen_and_swipes_on_a_phone(nds_
     page.goto(f"{nds_url}?theme={scheme}")
     expect = sync_api.expect
     expect(page.locator("html")).to_have_attribute("data-theme", scheme)
-    expect(page.locator(".nk-swipe .nk-pane-row[aria-current=true]")).to_have_count(1)
+    expect(page.locator(".nk-swipe .nk-pane-row[aria-current=true]")).to_have_count(2)
+    # The tree's form (#4011): the parent's chevron folds what is under it.
+    tree = page.locator('[data-nds-state="tree"] .nk-tree-row')
+    expect(tree).to_have_count(4)
+    page.locator("button.nk-tree-fold").first.click()
+    expect(page.locator("button.nk-tree-fold").first).to_have_attribute("aria-expanded", "false")
+    expect(tree).to_have_count(2)
+    expect(page.locator('[data-nds-state="tree-flat"] .nk-tree-fold')).to_have_count(0)
     swipe(page, ".nk-swipe >> nth=0", -160)
     expect(page.locator(".nk-swipe").first).to_have_attribute("data-open", "")
     gallery = browser.new_page(viewport={"width": 1440, "height": 900})
@@ -599,13 +606,146 @@ def test_a_tree_s_rows_swipe_and_still_fold_and_keep_their_indent_3430(still_pag
   swipe(page, parent, -200)
   expect(page.locator(parent)).to_have_attribute("data-open", "")
   # The fold is a control of its own beside the row: with the row open its tap only folds.
-  twisty = page.locator(f"{node} .org-twisty")
+  twisty = page.locator(f"{node} .nk-tree-fold")
   twisty.click()
   expect(twisty).to_have_attribute("aria-expanded", "false")
   expect(page.locator(child)).to_have_count(0)
   twisty.click()
   expect(page.locator(child)).to_have_count(1)
   expect(page.locator(f"#{screen}-split")).to_have_attribute("data-pane", "list")
+
+
+# A row's geometry in the window: where it starts, and the space between its left edge and its avatar.
+ROW_AT = """(at) => {
+  const row = document.querySelector(at).getBoundingClientRect();
+  const tile = document.querySelector(at + " .nk-pane-row-tile").getBoundingClientRect();
+  return { left: row.left, inside: tile.left - row.left, width: row.width };
+}"""
+ROW_IS = """([at, left, inside]) => {
+  const row = document.querySelector(at).getBoundingClientRect();
+  const tile = document.querySelector(at + " .nk-pane-row-tile").getBoundingClientRect();
+  return row.width > 0 && (left === null || Math.abs(row.left - left) < 1) && Math.abs(tile.left - row.left - inside) < 1;
+}"""
+
+
+def tree_of(screen, opened, size, scheme="light", flat=False):
+  """The tree on Projects or on an opened Organization; flat, with no sub-project."""
+  stand = org.org_stand()
+  if flat:
+    under = {each["metadata"]["name"] for each in org.SUBPROJECTS}
+    stand.projects[:] = [each for each in stand.projects if each["metadata"]["name"] not in under]
+  open_on, route = (projects.opened_on, "#/projects") if screen == "projects" else (org.opened_on, org.OPENED)
+  return open_on(opened, stand, size, route=route, scheme=scheme)
+
+
+def a_team_s_row(opened, size):
+  """Where a Team's row starts and its inner space; on a desktop, the chosen Team's."""
+  page = opened_on(opened, Stand(), size, route="#/teams")
+  if size == DESK:
+    page.locator(f'#teams-rows [data-id="{PAYMENTS}"]').click()
+    page.locator(f'#teams-rows [data-id="{PAYMENTS}"][aria-current="true"]').wait_for()
+  return page.evaluate(ROW_AT, f'#teams-rows [data-id="{PAYMENTS}"]')
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_a_tree_where_no_row_folds_starts_its_rows_where_the_teams_do_4011(still_page, screen, size):
+  opened, expect = still_page
+  team = a_team_s_row(opened, size)
+  page = tree_of(screen, opened, size, flat=True)
+  expect(page.locator(f"#{screen}-rows [data-node]")).to_have_count(2)
+  expect(page.locator(f"#{screen}-rows .nk-tree-fold")).to_have_count(0)
+  for key in (org.PAY, org.CHECKOUT):
+    page.wait_for_function(ROW_IS, arg=[f'#{screen}-rows [data-id="{key}"]', team["left"], team["inside"]])
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_a_tree_with_a_row_that_folds_keeps_one_column_no_wider_than_its_chevron_4011(still_page, screen, size):
+  opened, expect = still_page
+  team = a_team_s_row(opened, size)
+  page = tree_of(screen, opened, size)
+  chevron = page.locator(f'#{screen}-rows [data-node="{org.PAY}"] button.nk-tree-fold')
+  expect(chevron).to_have_count(1)
+  # The chevron is a target of 44 px that starts at the list's edge, and the row starts where it ends.
+  page.wait_for_function("""([screen, node]) => {
+    const list = document.querySelector(`#${screen}-rows`).getBoundingClientRect();
+    const fold = document.querySelector(`#${screen}-rows [data-node="${node}"] .nk-tree-fold`).getBoundingClientRect();
+    const row = document.querySelector(`#${screen}-rows [data-id="${node}"]`).getBoundingClientRect();
+    return fold.width >= 44 && fold.height >= 44 && Math.abs(fold.left - list.left) < 1 && Math.abs(row.left - fold.right) < 1;
+  }""", arg=[screen, org.PAY])
+  # The Projects of a level start at one x, with or without a chevron, 18 px a level.
+  start = page.evaluate(ROW_AT, f'#{screen}-rows [data-id="{org.PAY}"]')["left"]
+  for key, depth in ((org.CHECKOUT, 0), (org.PAY, 0), (org.LEDGER, 1), (org.API, 1), (org.HOOKS, 2)):
+    page.wait_for_function(ROW_IS, arg=[f'#{screen}-rows [data-id="{key}"]', start + 18 * depth, team["inside"]])
+
+
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_the_chosen_row_keeps_a_chosen_team_s_space_before_its_avatar_at_every_level_4011(still_page, screen):
+  opened, expect = still_page
+  team = a_team_s_row(opened, DESK)
+  page = tree_of(screen, opened, DESK)
+  for key in (org.PAY, org.LEDGER, org.HOOKS):
+    row = f'#{screen}-rows [data-id="{key}"]'
+    page.locator(row).click()
+    expect(page.locator(row)).to_have_attribute("aria-current", "true")
+    page.wait_for_function(ROW_IS, arg=[row, None, team["inside"]])
+
+
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_a_fold_keeps_the_keyboard_s_focus_on_its_chevron_4011(still_page, screen):
+  opened, expect = still_page
+  page = tree_of(screen, opened, DESK)
+  chevron = page.locator(f'#{screen}-rows [data-node="{org.API}"] button.nk-tree-fold')
+  chevron.focus()
+  for shown in ("false", "true"):
+    page.keyboard.press("Enter")
+    expect(chevron).to_have_attribute("aria-expanded", shown)
+    expect(chevron).to_be_focused()
+
+
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_a_tree_s_column_stays_while_the_filter_shows_only_rows_with_nothing_to_fold_4011(still_page, screen):
+  opened, expect = still_page
+  page = tree_of(screen, opened, DESK)
+  row = f'#{screen}-rows [data-id="{org.CHECKOUT}"]'
+  before = page.evaluate(ROW_AT, row)
+  page.locator(f"#{screen}-filter").fill("checkout")
+  expect(page.locator(f"#{screen}-rows [data-node]")).to_have_count(1)
+  page.wait_for_function(ROW_IS, arg=[row, before["left"], before["inside"]])
+
+
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_a_tree_s_placeholder_has_no_column_until_the_last_tree_had_one_4011(still_page, screen):
+  opened, expect = still_page
+  team = a_team_s_row(opened, DESK)
+  stand = org.org_stand()
+  gate = stand.hold_once("GET", "/v1/tenancy/projects", times=50)
+  page = opened(stand, DESK, "light", org.NOW, "#/projects" if screen == "projects" else org.OPENED)
+  first = f'#{screen}-rows [data-id="payments"][data-kind="placeholder"]'
+  page.locator(first).wait_for()
+  page.wait_for_function(ROW_IS, arg=[first, team["left"], team["inside"]])
+  gate.set()
+  row = f'#{screen}-rows [data-id="{org.PAY}"]'
+  page.locator(row).wait_for()
+  there = page.evaluate(ROW_AT, row)
+  gate.clear()
+  page.reload()
+  page.locator(first).wait_for()
+  page.wait_for_function(ROW_IS, arg=[first, there["left"], there["inside"]])
+  gate.set()
+  page.locator(row).wait_for()
+
+
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_on_the_compact_density_the_chevron_keeps_44_px_and_never_makes_a_row_taller_4011(still_page, screen):
+  opened, _ = still_page
+  page = tree_of(screen, opened, DESK)
+  page.evaluate("(at) => { document.querySelector(at).dataset.density = 'compact'; }", f"#{screen}-split")
+  page.wait_for_function("""([at, node]) => {
+    const high = (each) => document.querySelector(`${at} [data-node="${node}"]${each}`).getBoundingClientRect().height;
+    return getComputedStyle(document.querySelector(`${at} .nk-pane-row`)).paddingTop === "4px" && high(" .nk-tree-fold") >= 44 && high("") === high(" .nk-pane-row");
+  }""", arg=[f"#{screen}-rows", org.PAY])
 
 
 def test_a_row_swiped_open_stays_open_when_the_same_list_is_drawn_again_3430(still_page):

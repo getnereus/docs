@@ -5389,76 +5389,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
   fill: currentColor;
 }
 
-/* The tree: a twisty, then the row, indented by its depth. */
-.org-node {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding-left: calc(var(--org-depth, 0) * 18px);
-}
-
-.org-node > .nk-pane-row,
-.org-node > .nk-swipe {
-  flex: 1;
-  min-width: 0;
-}
-
-.org-twisty {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--nk-mono-muted);
-  cursor: pointer;
-}
-
-.org-twisty:hover:not(:disabled) {
-  background: var(--nk-mono-container);
-}
-
-.org-twisty:disabled {
-  cursor: default;
-  opacity: .5;
-}
-
-.org-twisty svg {
-  width: 20px;
-  height: 20px;
-  fill: currentColor;
-  transition: transform .2s ease;
-}
-
-.org-twisty[aria-expanded="false"] svg {
-  transform: rotate(-90deg);
-}
-
-/* The Projects tree (#3536): a parent's chevron is a target of its own, 48 px, with its hover and pressed state, apart from
-   the row that opens the Project (the row gives up its left padding for the room); the row ends in a › as every row that
-   opens. */
-#projects-rows .org-node > .nk-pane-row,
-#projects-rows .org-node > .nk-swipe > .nk-pane-row {
-  padding-left: 0;
-}
-
-#projects-rows .org-node {
-  gap: 0;
-}
-
-#projects-rows .org-twisty {
-  width: 48px;
-  height: 48px;
-  border-radius: 24px;
-}
-
-#projects-rows .org-twisty:active:not(:disabled) {
-  background: var(--nk-mono-highest);
-}
-
+/* A Project's row on the Projects screen (#3536) ends in a › as every row that opens. */
 #projects-rows .projects-row-go {
   display: grid;
   grid-column: 3;
@@ -5488,11 +5419,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 }
 
 #org-split .nk-find:focus-within {
-  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
-  outline-offset: -2px;
-}
-
-.org-twisty:focus-visible {
   outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
   outline-offset: -2px;
 }
@@ -5582,8 +5508,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #org-split[data-panes="two"] > .nk-pane-list,
-  .org-twisty svg {
+  #org-split[data-panes="two"] > .nk-pane-list {
     transition: none;
   }
 }
@@ -5789,7 +5714,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
 }
 
 /* ---- The Projects screen (#3326, projects.js): the tree the context reaches and an opened Project's tabs. Its own block,
-   so it moves as one piece; the tree's rows and twisties are the Organizations' (.org-node, .org-twisty). */
+   so it moves as one piece; the tree's rows are the kit's (.nk-tree-row). */
 body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   display: flex;
   flex-direction: column;
@@ -5878,6 +5803,19 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   flex: none;
 }
 
+/* A name or a text longer than the window (#3786): it wraps, and scrolls behind the buttons. */
+.project-delete {
+  overflow-wrap: anywhere;
+}
+
+.project-delete:not([data-keys]) > .nk-dialog-actions {
+  position: sticky;
+  bottom: -24px;
+  margin-bottom: -24px;
+  padding-bottom: 24px;
+  background: var(--nk-container-high);
+}
+
 .project-delete > .project-delete-list {
   flex: 0 1 auto;
   min-height: 48px;
@@ -5906,6 +5844,32 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
 .project-delete-line {
   color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
   overflow-wrap: anywhere;
+}
+
+/* What uses a Reef's object (#3786): the row opens it, for a finger too. */
+.project-delete-link {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 8px 0;
+  text-decoration: none;
+}
+
+.project-delete-link > .project-delete-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.project-delete-link > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
 }
 
 .project-delete-refusal {

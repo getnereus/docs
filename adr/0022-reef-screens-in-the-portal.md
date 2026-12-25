@@ -39,6 +39,7 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 
 - **`list`, the sixth sort:** a card with one row per element (a Table's columns, a binding's keys, a token's permissions). Three Reefs ask for it. In a form, a list or a map is one box, one element a line.
 - **`name` of a kind:** the parts of its shown name, when it is not `metadata.name` alone (`vault/secret`). The command says the same name, and a delete asks for it.
+- **A delete says two short sentences at most** (owner, 2026-12-24), about 20 words in each language: `nereus reef apply` refuses more.
 - **`once` on a form entry:** asked at creation, shown fixed on Edit.
 - **`from` on a form's choice:** its options come from a list the API gives, not only from a kind.
 - **`confirm` on a form entry:** changing it asks for the object's name, with one sentence (a Domain's nameservers).

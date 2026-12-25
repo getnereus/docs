@@ -555,6 +555,19 @@ def changed_pixels(expected, actual):
   return sum(changed.histogram()[255:]), changed
 
 
+# Whether each list on screen with a filter field, a Reef's in its shadow root too, shows one button that folds it (#4013).
+FOLDS = """() => {
+  const roots = [document];
+  for (const root of roots) {
+    roots.push(...[...root.querySelectorAll("*")].filter((node) => node.shadowRoot).map((node) => node.shadowRoot));
+  }
+  const seen = (node) => node.getClientRects().length > 0;
+  return roots.flatMap((root) => [...root.querySelectorAll(".nk-pane-list")])
+    .filter((list) => seen(list) && [...list.querySelectorAll(".nk-pane-head")].some((head) => seen(head) && head.querySelector(".nk-find")))
+    .every((list) => [...list.querySelectorAll(".nk-filter-toggle")].filter(seen).length === 1);
+}"""
+
+
 def matches(page, name):
   """Compares the screen with baselines/<name>.png: the same size, and no pixel past CHANNEL on any channel (more than
   PIXELS of them fails). On a failure, <name>.actual.png and <name>.diff.png (the changed pixels in red over the baseline,
@@ -569,6 +582,8 @@ def matches(page, name):
   # The portal's own frame (#3277): its menu and its FAB come with the reefs' screens, a request of their own that a busy
   # machine answers after the screen under test is drawn; app.js marks the menu once both are laid out.
   page.wait_for_function(FRAMED)
+  # A list with a filter field that never gets its button stops here.
+  page.wait_for_function(FOLDS)
   page.evaluate("document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))")
   # A phone's picture is also checked for a piece wider than the window or its card (#3037).
   if page.viewport_size["width"] < 600:

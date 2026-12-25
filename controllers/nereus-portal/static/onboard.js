@@ -207,6 +207,8 @@ export async function outcome(response) {
     ok: false, status: response.status, code: error.code || "", message: typeof error.message === "string" && error.message ? error.message : null,
     // What an object that cannot be deleted still holds (409 InUse, #3722).
     ...(Array.isArray(error.holds) ? { holds: error.holds } : {}),
+    // What still uses it, of what the person may see, and how many others (409 InUse, #3773).
+    ...(Array.isArray(error.usedBy) ? { usedBy: error.usedBy, usedByHidden: error.usedByHidden } : {}),
   };
 }
 

@@ -24,7 +24,7 @@
 
 import { ACT_FOR, CHECK_FOR, asked, messageOf } from "./onboard.js";
 import {
-  PROJECTS, READ_FOR, SORTS, TEAMS, canIRequest, commandOf as orgCommandOf, commandPathOf, countsOf, lettersOf, mayCreateProject, organizationsOf, pathOf, projectQuestion,
+  PROJECTS, READ_FOR, SORTS, TEAMS, canIRequest, commandOf as orgCommandOf, commandPathOf, countsOf, folds, lettersOf, mayCreateProject, organizationsOf, pathOf, projectQuestion,
   projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
 } from "./organizations.js";
 import { projectDeleter, textOf as deleteTextOf } from "./project-delete.js";
@@ -33,7 +33,7 @@ import { createQuestion, leadOf, membersOf, nodePathOf, pickOf, shellWord, teamR
 import { envStateOf, isLive, stateChip } from "./state.js";
 import { ago, remaining, servesView } from "./environments.js";
 import { itemHeader } from "./item-header.js";
-import { released, swipeList, swipeRow } from "./listrow.js";
+import { focusFold, released, swipeList, swipeRow, treeNodes } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
 
 export const ENVIRONMENTS = "/v1/environment/environments";
@@ -478,8 +478,9 @@ export function fabOf({ tab, project, environments, team = false, chosen = false
   ];
 }
 
-// The view's settings kept on the device, shared with the Organizations' Projects tab (#3259): the tree's order.
-export const KEPT = { sort: "nereus.organizations.sort" };
+// The view's settings kept on the device, shared with the Organizations' Projects tab (#3259): the tree's order, and
+// whether the last tree had the chevrons' column, for the placeholder of the next (#4011).
+export const KEPT = { sort: "nereus.organizations.sort", folds: "nereus.organizations.folds" };
 
 // What a Project offers besides Open, on its item and on its row's swipe alike (#3430): Make active when it is not the
 // active one, New environment where the instance serves Environments, Delete for who may (mayDelete(id), #3722).
@@ -1140,11 +1141,9 @@ export function projectsScreen(deps) {
         if (!isTree) {
           return row;
         }
-        // The tree's own shape, so the rows do not jump once it loads (#3536).
-        const node = h("div", "org-node");
+        // The last tree's shape, so the rows do not jump once it loads (#3536, #4011).
         goes(row);
-        node.append(h("span", "org-twisty"), row);
-        return node;
+        return treeNodes(doc, [{ id: name, row }], { column: kept.get(KEPT.folds) === "1" })[0];
       }));
       return;
     }
@@ -1155,33 +1154,19 @@ export function projectsScreen(deps) {
     if (isTree) {
       const numbers = scopedCounts();
       const swipes = projectSwipes(projectAct);
-      for (const each of found) {
-        const node = h("div", "org-node");
-        node.dataset.node = each.id;
-        node.dataset.depth = String(each.row.depth);
-        node.style.setProperty("--org-depth", String(each.row.depth));
-        let twisty;
-        if (each.row.kids) {
-          twisty = h("button", "org-twisty");
-          twisty.type = "button";
-          twisty.setAttribute("aria-expanded", String(each.row.open));
-          const label = each.row.open ? words.collapseOne(each.row.name) : words.expandOne(each.row.name);
-          twisty.setAttribute("aria-label", label);
-          twisty.title = label;
-          twisty.disabled = Boolean(typed);
-          twisty.append(deps.icon("expand-more"));
-        } else {
-          twisty = h("span", "org-twisty");
-          twisty.setAttribute("aria-hidden", "true");
-        }
+      const column = folds(scoped());
+      kept.set(KEPT.folds, column ? "1" : null);
+      nodes.push(...treeNodes(doc, found.map((each) => {
         const row = rowButton(each.id, "project", letters(each.row.name), each.row.name, projectMeta(words, numbers.get(each.id)), each.id === chosen, each.id === state.project ? activeTag(words) : null);
         if (!each.row.match) {
           row.setAttribute("data-dim", "");
         }
         goes(row);
-        node.append(twisty, swipes(row, each.id));
-        nodes.push(node);
-      }
+        return {
+          id: each.id, depth: each.row.depth, row: swipes(row, each.id),
+          fold: each.row.kids ? { open: each.row.open, label: each.row.open ? words.collapseOne(each.row.name) : words.expandOne(each.row.name), disabled: Boolean(typed) } : null,
+        };
+      }), { column }));
     } else if (state.route.tab === "environments") {
       for (const each of found) {
         nodes.push(envRow(each.id, each.env, each.id === chosen, opened().id));
@@ -1311,15 +1296,16 @@ export function projectsScreen(deps) {
     deps.trail.open(hashOf({ project: id }), here());
   };
   rows.addEventListener("click", (event) => {
-    const twisty = event.target.closest("button.org-twisty");
-    if (twisty) {
-      const id = twisty.closest("[data-node]").dataset.node;
+    const chevron = event.target.closest("button.nk-tree-fold");
+    if (chevron) {
+      const id = chevron.closest("[data-node]").dataset.node;
       if (state.ui.folded.has(id)) {
         state.ui.folded.delete(id);
       } else {
         state.ui.folded.add(id);
       }
       draw();
+      focusFold(rows, id);
       return;
     }
     const row = event.target.closest("[data-kind]");

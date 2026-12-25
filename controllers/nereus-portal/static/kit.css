@@ -46,7 +46,8 @@
      in its nereus-heading event (tabs and tab, action, live; ADR 0038's amendment) and the shell draws them, calling
      element.tab(id) and element.act(id). In the .nk-side column a card's .nk-tiles stay two in a row.
    - .nk-pane-list: the list's pane, with its own scroll: .nk-pane-head (.nk-pane-summary, one line of a .nk-dot in the
-     tone, a bold title, .nk-pane-summary-line and a refresh .nk-icon-action; .nk-find, the filter field; .nk-chips), then
+     tone, a bold title, .nk-pane-summary-line and a refresh .nk-icon-action;
+     .nk-find, the filter field; .nk-chips; .nk-filter-toggle, which folds the two, static/list-head.js, #4013), then
      .nk-pane-rows of .nk-group-title groups of .nk-pane-row (a button or a link, aria-current when chosen:
      .nk-pane-row-tile, .nk-pane-row-name, a .nk-item-state and .nk-pane-row-meta, one line), .nk-pane-none when nothing
      matches, and an optional .nk-pane-foot.
@@ -143,6 +144,9 @@
      destructive last, [data-danger]); on a phone a swipe slides the row left and uncovers them ([data-open]), the hint
      ([data-hint]) shows their edge once; from 600 px they show over the row's end on hover or focus. listrow.js's
      swipeRow(doc, row, actions, run) and swipeList(container).
+   - .nk-tree-row (#4011, the NDS's list row as a tree): a row indented by its depth (--nk-depth, 18 px a level), after the
+     column of the chevrons (.nk-tree-fold, a button of 44 px, or an empty span on a row with nothing to fold), which is
+     there only when the tree folds; it stands in the 8 px .nk-pane-rows keeps at its left. listrow.js's treeNodes(doc, rows).
    - .nk-panel-button (#3406, item 16): the button of a panel beside the content, [data-side] left (the menu) or right
      (the details), its glyph's strip filled, its arrow turned and the button pressed while aria-expanded is true.
      listrow.js's panelButton(doc, side) or panelGlyph(doc).
@@ -2497,6 +2501,15 @@ a.nk-card-row-head:hover {
   font-size: 13px;
 }
 
+/* A summary a screen draws again whole, inside the line, so the filter's button beside it stays. */
+.nk-pane-summary-text {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .nk-pane-summary b {
   color: var(--nk-mono-text);
   font-weight: 600;
@@ -2513,6 +2526,89 @@ a.nk-card-row-head:hover {
 
 .nk-pane-summary .nk-icon-action {
   margin: -8px -6px -8px 0;
+}
+
+/* The list's filter, folded by the button of static/list-head.js (#4013). In a head with no summary the refresh line takes
+   the button; until then it waits out of sight, except in a folded head, which always keeps a way back. */
+.nk-pane-summary .nk-filter-toggle {
+  margin-left: auto;
+}
+
+/* Another control before it stands against it, with no margin of its own past the line's end. */
+.nk-pane-summary-text .nk-icon-action {
+  margin-right: 0;
+}
+
+.nk-pane-summary-text + .nk-filter-toggle {
+  margin-left: -6px;
+}
+
+/* Beside two buttons in a narrow list the words take two lines, as the refresh line's do, and are never cut. */
+.nk-pane-summary-text .nk-pane-summary-line {
+  line-height: 16px;
+  white-space: normal;
+}
+
+.nk-refresh .nk-filter-toggle {
+  margin: 0 -4px 0 -8px;
+}
+
+.nk-refresh[data-fold] {
+  gap: 6px;
+}
+
+.nk-refresh[data-fold] > i {
+  margin-right: 2px;
+}
+
+.nk-refresh[data-fold] .nk-refresh-retry {
+  padding: 0 4px;
+}
+
+.nk-pane-head[data-folded] > .nk-filter-toggle {
+  justify-self: end;
+}
+
+.nk-pane-head:not([data-folded]) > .nk-filter-toggle,
+.nk-pane-head[data-folded] :is(.nk-find, .nk-chips, [data-filter-part]),
+.nk-filter-toggle[hidden] {
+  display: none;
+}
+
+/* Nothing left to show: the head takes no room and draws no line. */
+.nk-pane-head[data-bare][data-folded][data-handed] {
+  display: none;
+}
+
+/* A filter that is on marks its button, open or folded. */
+.nk-filter-toggle[data-on] {
+  color: var(--nk-primary);
+}
+
+.nk-filter-on {
+  justify-self: start;
+  max-width: 100%;
+  width: auto;
+  min-height: 28px;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: var(--nk-small);
+  background: var(--nk-mono-high);
+  color: var(--nk-mono-text);
+  font: 400 13px/18px system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nk-filter-on[hidden] {
+  display: none;
+}
+
+.nk-filter-on:focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: 2px;
 }
 
 .nk-dot {
@@ -4189,6 +4285,74 @@ nereus-reef-screen > .nk-notice[hidden] {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* The list row as a tree (#4011): the chevrons' column, only as wide as their 44 px target, then the row, whole, with its
+   own inner space. The column starts at the list's edge, in the 8 px the rows keep from it. */
+.nk-tree-row {
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--nk-depth, 0) * 18px);
+}
+
+.nk-tree-row > .nk-pane-row,
+.nk-tree-row > .nk-swipe {
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-tree-fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--nk-mono-muted);
+  cursor: pointer;
+}
+
+span.nk-tree-fold {
+  cursor: default;
+}
+
+button.nk-tree-fold:hover:not(:disabled) {
+  background: var(--nk-mono-container);
+}
+
+button.nk-tree-fold:active:not(:disabled) {
+  background: var(--nk-mono-highest);
+}
+
+.nk-tree-fold:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+.nk-tree-fold:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -2px;
+}
+
+.nk-tree-fold svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  transition: transform .2s ease;
+}
+
+.nk-tree-fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-tree-fold svg {
+    transition: none;
+  }
 }
 
 .nk-swipe[data-n="1"] {

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>List head · Nereus Design System</title>
+  <!-- The NDS's list head (#4013): the portal's own stylesheets and module (list-head.js), never a copy. Opened with
+       ?theme=<id> it is the live page: a list whose filter folds, and each state; with no theme it shows it once per theme
+       of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 980px; }
+    .nds-demo { display: grid; gap: 20px; max-width: 520px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-box { overflow: hidden; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; background: var(--card); }
+    .nds-box .nk-split { height: auto; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { FOLD_KEY, filterFold } from "../../../controllers/nereus-portal/static/list-head.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const ROWS = [["Firefox on Linux", "Computer · last push 30m ago", "on"], ["Chrome on Android", "Phone · last push 1d ago", "on"], ["Safari on iOS", "Phone · stopped 1d ago", "stopped"]];
+    const CHIPS = [["all", "All"], ["on", "Push on"], ["stopped", "Stopped"]];
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "List head"), h("p", "", "Component · Beta · 0.2.0 · proposed by wanda on 2026-12-24"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // One list with its own store, so a page of several shows each state at once; the portal keeps one choice for all.
+      const list = (title, { folded = false, text = "", chip = "all" } = {}) => {
+        const kept = new Map([[FOLD_KEY, folded ? "1" : "0"]]);
+        const section = h("section");
+        const box = h("div", "nds-box");
+        const frame = h("div", "nk-split");
+        const pane = h("div", "nk-pane-list");
+        const top = h("div", "nk-pane-head");
+        const summary = h("div", "nk-pane-summary");
+        summary.append(h("span", "nk-dot"), h("b", "", "3 devices"), h("span", "nk-pane-summary-line", "2 receive push"));
+        const find = h("label", "nk-find");
+        const glass = h("span", "nk-find-icon");
+        glass.append(icon(doc, "search"));
+        const field = h("input");
+        field.type = "search";
+        field.placeholder = "Filter devices";
+        field.setAttribute("aria-label", "Filter devices");
+        field.value = text;
+        find.append(glass, field);
+        const chips = h("div", "nk-chips");
+        const rows = h("div", "nk-pane-rows");
+        top.append(summary, find, chips);
+        filterFold(doc, top, { store: { get: (key) => kept.get(key) ?? null, set: (key, value) => kept.set(key, value) } });
+        const draw = () => {
+          chips.replaceChildren(...CHIPS.map(([id, label]) => {
+            const button = h("button", "nk-chip", label);
+            button.type = "button";
+            button.setAttribute("aria-pressed", String(id === chip));
+            button.addEventListener("click", () => {
+              chip = id;
+              draw();
+            });
+            return button;
+          }));
+          const shown = ROWS.filter(([name, , push]) => name.toLowerCase().includes(field.value.trim().toLowerCase()) && (chip === "all" || push === chip));
+          rows.replaceChildren(...shown.map(([name, meta]) => {
+            const row = h("button", "nk-pane-row");
+            row.type = "button";
+            row.append(h("span", "nk-pane-row-tile", name.slice(0, 2).toUpperCase()), " ", h("span", "nk-pane-row-name", name), " ", h("span", "nk-pane-row-meta", meta));
+            return row;
+          }));
+        };
+        field.addEventListener("input", draw);
+        draw();
+        pane.append(top, rows);
+        frame.append(pane);
+        box.append(frame);
+        section.append(h("h2", "", title), box);
+        demo.append(section);
+        return section;
+      };
+      list("Open: press the button at the right").dataset.ndsState = "open";
+      list("Folded: the rows go up", { folded: true }).dataset.ndsState = "folded";
+      list("Folded with a filter on: the head says which", { folded: true, text: "ios", chip: "stopped" }).dataset.ndsState = "filtered";
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

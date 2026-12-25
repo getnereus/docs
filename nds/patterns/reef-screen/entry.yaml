@@ -1,14 +1,14 @@
 # The NDS's pattern of a Reef's screen (#3725): the kinds of one Reef listed, opened, created, edited and deleted, the same
 # for every Reef and with any Nereid (ADR 0022). The owner approved its mockup on 2026-12-22 (reef-screen.html, and the menu
 # in reef-menu.html), and this entry on the published /nds/ page the same day.
-# Alpha: the portal draws it with one module, reef-screen.js (#3786), read only so far, for the scm Reef's Connections and
-# Mirrors. The page draws the states of a person who only reads through that module, and by hand what the module does not draw
-# yet (create, edit, delete), until its slice comes; the menu's panel comes with #3787.
+# Alpha: the portal draws it with one module, reef-screen.js (#3786), for the scm Reef's Connections and Mirrors, with Delete
+# and no form yet. The page draws the states of a person who only reads through that module, and by hand the others (create,
+# edit, delete), until the forms' slice comes; the menu's panel comes with #3787.
 name: reef-screen
 title: Reef screen
 kind: pattern
 maturity: Alpha
-version: 0.3.0
+version: 0.4.0
 approved:
   by: owner
   date: 2026-12-22
@@ -38,7 +38,7 @@ usage:
     - "loading: the kit's skeleton on the first read, the line saying Updating."
     - "empty: the kind has no object yet; one sentence says what an object of it does."
     - "failed: the first read did not answer; it says nothing was changed, with Retry."
-    - "refused: the API refused the delete of an object in use; its item says so, with what uses it."
+    - "refused: the API refused the delete of an object in use; the dialog says so, with what uses it, as a Project's Delete does (#4067). This page still draws the mockup's, on the item."
     - "reader: the person may only read, so nothing that writes is drawn."
     - "nereids: more than one Nereid looks after the kind, so each row names its own and chips filter by it."
     - "unserved: nothing looks after the kind; its objects stay in sight under a notice, 'Nothing looks after Mirrors here yet: ask an administrator.', which gives an administrator the command that installs a Nereid instead, and there is no Create."
@@ -59,7 +59,8 @@ usage:
     - Declare the kind as data, and let the one module draw it.
     - Leave out an action the API does not serve or can-i denies, and say under Fields why a kind cannot change.
     - Ask for the object's name before a delete, on every kind.
-    - "Show the first three objects that refuse a delete, each opening its own, and the rest behind Show more."
+    - "Say in a delete's confirmation the lines the contract declares, two short sentences at most (owner, 2026-12-24)."
+    - "List every object that refuses a delete, each opening its own, in a list that scrolls inside the dialog, and count those the person may not see."
     - "Ask for the Mandate in the form only when there is a choice, with the default already chosen."
   dont:
     - Add a column, a field or an action for one Nereid; what two need goes into the Reef's contract.

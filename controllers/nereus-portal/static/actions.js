@@ -248,6 +248,11 @@ export function deletion(url, accessToken) {
   return { url, init: { method: "DELETE", headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, cache: "no-store" } };
 }
 
+// The same for a Reef's screen (#3786), which holds the portal's api (screens.js bound) and never the token: the delete of
+// the object at path, and a can-i question at url, which changes nothing.
+export const deleteBy = (api, path) => api.delete(path);
+export const questionBy = (api, url, question) => api.post(url, question);
+
 // ---------- The item's dialogs (#3153, PR 2): the confirmation, the side sheet, the snackbar and the terminal ----------
 // The mockup's .dialog, .sheet, .snack and .term, as kit.css's .nk-dialog, .nk-sheet, .nk-snack and .nk-term. Like menu,
 // each is drawn in its anchor's root (a Reef's shadow root or the page), so the kit linked there styles it.

@@ -1326,7 +1326,7 @@ def test_projects_is_the_organization_s_tree_each_node_folds_and_collapse_all_fo
   # Each row counts its sub-projects, the Environments that serve it exactly and its teams.
   expect(page.locator(f'#org-rows [data-id="{PAY}"] .nk-pane-row-meta')).to_have_text("3 sub-projects · 2 Environments · 2 teams")
   expect(page.locator(f'#org-rows [data-id="{LEDGER}"] .nk-pane-row-meta')).to_have_text("0 Environments · 0 teams")
-  twisty = page.locator(f'#org-rows [data-node="{PAY}"] .org-twisty')
+  twisty = page.locator(f'#org-rows [data-node="{PAY}"] .nk-tree-fold')
   expect(twisty).to_have_attribute("aria-expanded", "true")
   twisty.click()
   expect(page.locator("#org-rows .nk-pane-row-name")).to_have_text(["checkout", "payments"])

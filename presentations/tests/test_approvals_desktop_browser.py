@@ -501,6 +501,28 @@ def test_the_split_matches_its_baseline(opened, view, size, scheme):
   baseline.matches(page, f"approvals-{view}-{'tablet' if size[0] == 900 else 'desktop'}-{size[0]}x{size[1]}-{scheme}")
 
 
+@pytest.mark.parametrize("size", [(390, 844), (1440, 900)])
+def test_the_filter_folds_and_what_is_beside_it_stays(opened, size):
+  """#4013: the button outlives the summary, which each read draws again; the field and the chips fold; the Organization,
+  Project and requester menus stay, since a menu that filters is never hidden without being named."""
+  page, _, expect = opened(*size)
+  nk = screen(page)
+  toggle, menus = nk.locator(".nk-filter-toggle"), nk.locator(".list-menus")
+  expect(rows(page).first).to_be_visible()
+  expect(toggle).to_have_count(1)
+  toggle.click()
+  expect(nk.locator("#find")).to_be_hidden()
+  expect(nk.locator("#filters .nk-chips")).to_be_hidden()
+  expect(menus).to_be_visible()
+  nk.locator('#summary [data-action="refresh"]').click()
+  expect(toggle).to_be_visible()
+  expect(toggle).to_have_attribute("aria-expanded", "false")
+  toggle.click()
+  nk.locator("#filters .nk-chips .nk-chip").nth(1).click()
+  toggle.click()
+  expect(nk.locator(".nk-filter-on")).to_contain_text("Filtered: ")
+
+
 def test_approve_all_lists_the_requesters_requests_and_approves_each_ticked_one_alone(opened):
   """#2817: with To decide filtered to ana, Approve all 2… opens a dialog with both ticked; Cancel sends nothing; an unticked
   one is left alone; each ticked one is its own decision with the reason, and a refused one stays in the dialog with why."""

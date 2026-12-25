@@ -223,7 +223,7 @@ def test_a_read_that_fails_later_keeps_the_list_and_says_so(lists_page):
   opened, expect = lists_page
   page = at(opened, DESKTOP)
   answer_now(page, 503, {})
-  page.locator("nereus-reef-screen .nk-pane-list .nk-refresh button").last.click()
+  page.locator('nereus-reef-screen .nk-pane-list .nk-refresh [data-act="refresh"]').click()
   expect(page.locator("nereus-reef-screen .nk-pane-list .nk-refresh")).to_contain_text("Could not update")
   expect(page.locator("nereus-reef-screen .nk-pane-row")).to_have_count(4)
 

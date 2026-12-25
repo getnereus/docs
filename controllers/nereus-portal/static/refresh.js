@@ -161,6 +161,13 @@ export function drawRefresh(frame, live, context, run) {
   if (list && !frame.contains(lines[0].node)) {
     list.prepend(lines[0].node);
   }
+  // A list's head with no summary gives its filter's button to the line over it (#4013, list-head.js), the last one there.
+  const fold = list && list.querySelector(".nk-pane-head > .nk-filter-toggle");
+  if (fold) {
+    fold.parentElement.dataset.handed = "";
+    lines[0].node.append(fold);
+    lines[0].node.dataset.fold = "";
+  }
   if (body && !frame.contains(lines[1].node)) {
     body.before(lines[1].node);
   }
