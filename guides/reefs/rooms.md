@@ -47,7 +47,7 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 ```
 
 ``` { .text .output title="output" }
-✓ rooms/rooms/ops note posted (id m-20261122-0128)
+✓ rooms/rooms/ops note posted (id m-20261122-0128, wakes nobody: each agent reads it at its next tool call or prompt)
 ```
 
 ## Check it worked

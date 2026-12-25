@@ -8566,7 +8566,7 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>post<span class="w"> </span><span class="s2">"k3d-nereus is mine until 21:30"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--room<span class="w"> </span>ops
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ rooms/rooms/ops note posted (id m-20261122-0128)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ rooms/rooms/ops note posted (id m-20261122-0128, wakes nobody: each agent reads it at its next tool call or prompt)
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/rooms.html#room-list"><code>nereus rooms get</code></a> shows the Room, its Ready Peers and whether its Topic is ready; <a href="../../../specs/cli/reefs/rooms.html#follow"><code>nereus rooms follow --room ops</code></a> shows its messages.</p>
