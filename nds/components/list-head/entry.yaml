@@ -1,13 +1,13 @@
 # The NDS's list head (#4013): the summary, the filter field and the chips over a list, with a button that folds the filter
-# and the chips and brings them back. Proposed for the owner's approval on the published /nds/ page.
+# and the chips and brings them back. Approved by the owner (2026-12-25).
 name: list-head
 title: List head
 kind: component
 maturity: Beta
 version: 0.2.0
-proposed:
-  by: wanda
-  date: 2026-12-24
+approved:
+  by: owner
+  date: 2026-12-25
 modules:
   - controllers/nereus-portal/static/list-head.js
   - controllers/nereus-portal/static/kit.css

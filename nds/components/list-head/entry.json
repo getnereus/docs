@@ -4,9 +4,9 @@
  "kind": "component",
  "maturity": "Beta",
  "version": "0.2.0",
- "proposed": {
-  "by": "wanda",
-  "date": "2026-12-24"
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-25"
  },
  "modules": [
   "controllers/nereus-portal/static/list-head.js",
