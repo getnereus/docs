@@ -97,10 +97,10 @@ nereus registry repository delete hello
 ```
 
 ``` { .text .output title="output" }
-✗ registry/repositories/hello is still in use by delivery/deliveries/hello-dev. To delete it, run:
-  # first, the Deliveries that run its images
-  nereus delivery delete hello-dev
-  nereus registry repository delete hello
+✗ registry/repositories/hello is used by 1 object:
+  delivery/delivery/hello-dev
+  Delete it first: nereus delivery delete <delivery>
+  Nothing was changed.
 ```
 
 ```bash

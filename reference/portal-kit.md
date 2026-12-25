@@ -130,6 +130,12 @@ A kind with `fixed` never changes, and says so under Fields. When the kind also 
 fixed: {en: "A build cannot change: create another.", pt-BR: "Um build não muda: crie outro."}
 ```
 
+What only one Reef has is a piece of the portal, which a kind names. `purge` is the only one so far: a Registry's button and the card of what a purge deletes. An unknown name draws nothing:
+
+```yaml
+pieces: [purge]
+```
+
 A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 
 The portal's own addresses come first: a Reef named like one of them (`settings`, `teams`) gets no screen.

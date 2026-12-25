@@ -68,7 +68,8 @@
      scrolls sideways with a shade at a hidden edge, #3036) and .nk-pairs (dt at the left, dd at the right).
    - .nk-subjects in the place of .nk-item-main (#3786): one card per subject, .nk-subjects-lead beside .nk-subjects-side in a
      pane measured from 760 px; its .nk-card-title takes a .nk-card-count, its .nk-row is plain, .nk-about holds each label over
-     its value (.nk-about-wide on the whole line), .nk-elements a list (.nk-element-name, .nk-element-value), .nk-card-foot a line.
+     its value (.nk-about-wide on the whole line), .nk-elements a list (.nk-element-name, .nk-element-value), .nk-card-foot a line,
+     .nk-card-part the title of a part of the card's list.
    - .nk-card as the NDS card (#3631, nds/components/card, card.js's cardBoard): in a .nk-card-column, a section with data-card
      and data-card-name, its .nk-card-title of .nk-card-name (an optional .nk-card-more), .nk-card-figure hidden and the state
      chip, then its .nk-card-body. The module adds .nk-card-head, .nk-card-toggle, .nk-card-handle, .nk-card-move, the live
@@ -3535,6 +3536,12 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 .nk-card-title + .nk-card-foot {
   margin: 0;
+}
+
+.nk-card-part {
+  margin: 16px 0 4px;
+  color: var(--nk-mono-text);
+  font: 500 14px/20px system-ui, sans-serif;
 }
 
 /* Its rows start at the title's edge, with a plain icon. */

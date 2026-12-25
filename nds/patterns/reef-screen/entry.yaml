@@ -2,19 +2,20 @@
 # for every Reef and with any Nereid (ADR 0022). The owner approved its mockup on 2026-12-22 (reef-screen.html, and the menu
 # in reef-menu.html), and this entry on the published /nds/ page the same day.
 # Alpha: the portal draws it with one module, reef-screen.js (#3786), for the scm Reef's Connections and Mirrors and the
-# build Reef's Builds and Triggers (#3727), with Delete and no form yet. The page draws the states of a person who only reads through that module, and by hand the others (create,
+# build Reef's Builds and Triggers (#3727) and the registry Reef's Registries and Repositories (#3728), with Delete, a Registry's Purge and no form yet. The page draws the states of a person who only reads through that module, and by hand the others (create,
 # edit, delete), until the forms' slice comes; the menu's panel comes with #3787.
 name: reef-screen
 title: Reef screen
 kind: pattern
 maturity: Alpha
-version: 0.5.0
+version: 0.6.0
 approved:
   by: owner
   date: 2026-12-22
 mockup: docs/specs/portal-pattern/reef-screen.html
 modules:
   - controllers/nereus-portal/static/reef-screen.js
+  - controllers/nereus-portal/static/purge.js
   - controllers/nereus-portal/static/split.js
   - controllers/nereus-portal/static/listrow.js
   - controllers/nereus-portal/static/listview.js
@@ -48,6 +49,7 @@ usage:
     - The tabs, one per kind with its count; a Reef with one kind keeps its one tab.
     - "The list: the refresh line, the filter, the sort, then a row per object with its state and one line of facts."
     - "The item: its header, a notice with the reason when it is not Ready, then one card per subject (owner, 2026-12-24): Used by, a card per list the contract declares, Points at, Fields. A card's title says how many it holds. With room (a pane from 760 px) what the object holds stands beside its Fields and Points at."
+    - "What only one Reef has is a piece its kind names, the button and its card together: a Registry's Purge, with the card of what waits, what is kept with its reason and what was deleted last. It asks for the name, as a delete does."
     - "Used by and Points at name only what the person's own lists hold as a link; a name the person may not see opens nothing."
     - "What uses it and could not be read is said in Used by, with no count, as is a wait of more than a moment; a list the person may not read is not said."
     - "A screen never shows a namespace (owner, 2026-12-24); Show YAML is the object as it is."

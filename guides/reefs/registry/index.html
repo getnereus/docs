@@ -8602,10 +8602,10 @@ localhost:30763 is a NodePort, for an image reference on this cluster's nodes. R
 <p>A repository that a Delivery runs is refused, and so is a registry that still has repositories: delete the Deliveries first.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>registry<span class="w"> </span>repository<span class="w"> </span>delete<span class="w"> </span>hello
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ registry/repositories/hello is still in use by delivery/deliveries/hello-dev. To delete it, run:
-  # first, the Deliveries that run its images
-  nereus delivery delete hello-dev
-  nereus registry repository delete hello
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ registry/repositories/hello is used by 1 object:
+  delivery/delivery/hello-dev
+  Delete it first: nereus delivery delete &lt;delivery&gt;
+  Nothing was changed.
 </code></pre></div>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>registry<span class="w"> </span>delete<span class="w"> </span>main
 </code></pre></div>

@@ -252,6 +252,8 @@ export function deletion(url, accessToken) {
 // the object at path, and a can-i question at url, which changes nothing.
 export const deleteBy = (api, path) => api.delete(path);
 export const questionBy = (api, url, question) => api.post(url, question);
+// What a kind's own button asks of the object at path (a Registry's purge, #3728).
+export const askBy = (api, path) => api.post(path, {});
 
 // The requests that change the object at url (#3723), as deletion's: its whole spec, or only the fields given.
 const changing = (method, url, body, accessToken) => ({

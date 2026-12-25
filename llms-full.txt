@@ -3022,10 +3022,10 @@ nereus registry repository delete hello
 ```
 
 ``` { .text .output title="output" }
-✗ registry/repositories/hello is still in use by delivery/deliveries/hello-dev. To delete it, run:
-  # first, the Deliveries that run its images
-  nereus delivery delete hello-dev
-  nereus registry repository delete hello
+✗ registry/repositories/hello is used by 1 object:
+  delivery/delivery/hello-dev
+  Delete it first: nereus delivery delete <delivery>
+  Nothing was changed.
 ```
 
 ```bash
@@ -9493,6 +9493,10 @@ Next steps:
   nereus registry get main
 ```
 
+The portal shows the same under **Registry**: the tabs **Registries** and **Repositories**, each with its list, the chosen item and **Delete** for who may. It creates and edits none yet.
+
+A registry that purges also shows what a purge deletes and keeps, and **Purge** for who may.
+
 ### registry-apply
 
 Create or update from a file or a folder, and return at once.
@@ -12491,6 +12495,12 @@ A kind with `fixed` never changes, and says so under Fields. When the kind also 
 
 ```yaml
 fixed: {en: "A build cannot change: create another.", pt-BR: "Um build não muda: crie outro."}
+```
+
+What only one Reef has is a piece of the portal, which a kind names. `purge` is the only one so far: a Registry's button and the card of what a purge deletes. An unknown name draws nothing:
+
+```yaml
+pieces: [purge]
 ```
 
 A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.

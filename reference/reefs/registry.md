@@ -85,6 +85,10 @@ Next steps:
   nereus registry get main
 ```
 
+The portal shows the same under **Registry**: the tabs **Registries** and **Repositories**, each with its list, the chosen item and **Delete** for who may. It creates and edits none yet.
+
+A registry that purges also shows what a purge deletes and keeps, and **Purge** for who may.
+
 ### registry-apply
 
 Create or update from a file or a folder, and return at once.

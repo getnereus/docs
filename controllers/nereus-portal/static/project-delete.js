@@ -345,8 +345,9 @@ export function nextRow(before, id, now) {
 // { tab } to open the Project, or the Organization, on that tab, or { deleted: true } or { deleted: false } (it was gone already).
 // Of a Reef's object: words; read(answer) in the place of checkedOf, whose row with a hash resolves { hash } when chosen
 // and whose state "changed" resolves { changed: true }; known, what the dialog says at once with no check(), since a Reef's
-// API may not know a dry run; and exact, the name taken with no space around it.
-export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind) }) {
+// API may not know a dry run; exact, the name taken with no space around it; and glyph, the
+// icon of what is asked when it is no delete (a Registry's purge, #3728).
+export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind) }) {
   const view = doc.defaultView;
   // The delete on its way: its answer counts even when the dialog was taken away meanwhile.
   let sending = null;
@@ -372,7 +373,7 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
     box.dataset.tone = "error";
     box.setAttribute("role", "alertdialog");
     const mark = h("span", "nk-dialog-icon");
-    mark.append(icon("delete"));
+    mark.append(icon(glyph));
     const title = h("h2", "nk-dialog-title");
     title.id = "project-delete-title";
     const text = h("div", "project-delete-text");
