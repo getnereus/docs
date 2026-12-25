@@ -236,6 +236,39 @@ slides:
       notes: |-
         **O catálogo descreve, não executa:** apagar uma entrada nunca toca o Deployment nem o Nereid que ela nomeia em `runtime`; remover uma delivery é o [`delivery delete`](delivery.html#delivery-delete).
 
+  - name: workload-delete-in-use
+    act: workload
+    topic: "workload delete, in use"
+    status: built
+    issue: 3801
+    message: "A workload still in use is not deleted, and every one that uses it is named"
+    accent: "every one that uses it"
+    terminal:
+      steps:
+        - comment: "Delete a workload that a trigger and a delivery name"
+          run: "nereus catalog workload delete hello"
+          output: |-
+            ✗ catalog/workloads/hello is used by 2 objects:
+              build/trigger/hello
+              delivery/delivery/hello-dev
+              Delete them first:
+                nereus build trigger delete <trigger>
+                nereus delivery delete <delivery>
+              Nothing was changed.
+    dependsOn: [workload-delete]
+    notes: |-
+      **A Trigger, a Delivery and a Build that is not over use the Workload they name**, even while they are being deleted. A Build that is over (finished, rejected or expired) is history and uses nothing. `--dry-run` is refused the same way.
+
+      **The API answers the whole list as data**, in `usedBy`, and the CLI prints all of it. It names only what the person may list, and counts the others in `usedByHidden`. It gives a command only when the person may delete at least one of its kind, and sends them to an administrator for the ones they may not. A Reef that is not installed uses nothing; when one that is installed cannot be read, the delete is refused too.
+    pt:
+      topic: "workload delete, em uso"
+      message: "Um workload ainda em uso não é apagado, e todos os que o usam são nomeados"
+      accent: "todos os que o usam"
+      notes: |-
+        **Um Trigger, uma Delivery e um Build que não está encerrado usam o Workload que nomeiam**, mesmo enquanto são apagados. Um Build encerrado (terminado, rejeitado ou expirado) é histórico e não usa nada. O `--dry-run` é recusado do mesmo jeito.
+
+        **A API responde a lista inteira como dado**, em `usedBy`, e a CLI imprime tudo. Ela nomeia só o que a pessoa pode listar, e conta os outros em `usedByHidden`. Ela dá um comando só quando a pessoa pode apagar ao menos um do kind dele, e a manda a um administrador para os que não pode. Um Reef que não está instalado não usa nada; quando um instalado não pode ser lido, o delete também é recusado.
+
   - name: package-apply
     act: package
     topic: "package"

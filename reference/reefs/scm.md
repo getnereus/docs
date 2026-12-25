@@ -12,6 +12,7 @@ Every command that lets Nereus reach a source host as an application, never as a
 - [`nereus nereid apply forgejo`](../../specs/cli/reefs/scm.html#mirror-apply) The forgejo Nereid runs Forgejo in the cluster, in the profile
 - [`nereus scm mirror create nereus`](../../specs/cli/reefs/scm.html#mirror-create) A Mirror copies a repository into the cluster
 - [`nereus scm mirror list`](../../specs/cli/reefs/scm.html#mirror-list) list shows the commit each copy holds
+- [`nereus scm mirror delete nereus`](../../specs/cli/reefs/scm.html#mirror-delete) A mirror that a trigger still follows is not deleted, and every one that uses it is named
 
 ## Examples
 
@@ -162,4 +163,20 @@ nereus scm mirror list
 MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
 nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
 outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+```
+
+### mirror-delete
+
+Delete a mirror that two triggers follow.
+
+```bash
+nereus scm mirror delete nereus
+```
+
+``` { .text .output title="output" }
+✗ scm/mirrors/nereus is used by 2 objects:
+  build/trigger/docs
+  build/trigger/hello
+  Delete them first: nereus build trigger delete <trigger>
+  Nothing was changed.
 ```

@@ -353,6 +353,37 @@ slides:
       notes: |-
         **Os status:** `Syncing` até o primeiro pull, `Ready` com o commit, `SourceUnreachable` quando o Forgejo recusa a fonte (um host de onde não pode copiar, um repositório que não existe), `Taken`, `NoMandate`, `WaitingForForgejo`. O endereço de clone só responde dentro do cluster. O `delete` remove a cópia também, nunca a fonte.
 
+  - name: mirror-delete
+    act: mirror
+    topic: "mirror delete"
+    status: built
+    issue: 3801
+    message: "A mirror that a trigger still follows is not deleted, and every one that uses it is named"
+    accent: "every one that uses it"
+    terminal:
+      steps:
+        - comment: "Delete a mirror that two triggers follow"
+          run: "nereus scm mirror delete nereus"
+          output: |-
+            ✗ scm/mirrors/nereus is used by 2 objects:
+              build/trigger/docs
+              build/trigger/hello
+              Delete them first: nereus build trigger delete <trigger>
+              Nothing was changed.
+    dependsOn: [mirror-create]
+    notes: |-
+      **A Trigger follows the Mirror of its Workload's repository**, in any case, with or without `.git` or a final slash. Of two Mirrors of one repository it follows the oldest, so the other one can be deleted. `--dry-run` is refused the same way.
+
+      **The API answers the whole list as data**, in `usedBy`, and the CLI prints all of it. It names only the Triggers the person may list, and counts the others in `usedByHidden`. It gives the command only when the person may delete at least one, and sends them to an administrator for the ones they may not. When the Workloads or the Triggers cannot be read, the delete is refused too.
+    pt:
+      topic: "mirror delete"
+      message: "Um mirror que um trigger ainda segue não é apagado, e todos os que o usam são nomeados"
+      accent: "todos os que o usam"
+      notes: |-
+        **Um Trigger segue o Mirror do repositório do seu Workload**, com maiúsculas ou não, com ou sem `.git` ou barra no fim. De dois Mirrors de um repositório ele segue o mais antigo, então o outro pode ser apagado. O `--dry-run` é recusado do mesmo jeito.
+
+        **A API responde a lista inteira como dado**, em `usedBy`, e a CLI imprime tudo. Ela nomeia só os Triggers que a pessoa pode listar, e conta os outros em `usedByHidden`. Ela dá o comando só quando a pessoa pode apagar ao menos um, e a manda a um administrador para os que não pode. Quando os Workloads ou os Triggers não podem ser lidos, o delete também é recusado.
+
   - name: credits
     act: references
     topic: "references"

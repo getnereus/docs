@@ -4098,6 +4098,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mirror-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mirror-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8580,6 +8591,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mirror-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mirror-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8627,6 +8649,8 @@
   A Mirror copies a repository into the cluster</li>
 <li><a href="../../../specs/cli/reefs/scm.html#mirror-list"><code>nereus scm mirror list</code></a><br>
   list shows the commit each copy holds</li>
+<li><a href="../../../specs/cli/reefs/scm.html#mirror-delete"><code>nereus scm mirror delete nereus</code></a><br>
+  A mirror that a trigger still follows is not deleted, and every one that uses it is named</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="apply-github">apply-github<a class="headerlink" href="#apply-github" title="Permanent link">&para;</a></h3>
@@ -8724,6 +8748,16 @@ Next steps:
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
 nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
 outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+</code></pre></div>
+<h3 id="mirror-delete">mirror-delete<a class="headerlink" href="#mirror-delete" title="Permanent link">&para;</a></h3>
+<p>Delete a mirror that two triggers follow.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>delete<span class="w"> </span>nereus
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ scm/mirrors/nereus is used by 2 objects:
+  build/trigger/docs
+  build/trigger/hello
+  Delete them first: nereus build trigger delete &lt;trigger&gt;
+  Nothing was changed.
 </code></pre></div>
 
 

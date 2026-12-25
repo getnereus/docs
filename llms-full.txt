@@ -6804,6 +6804,7 @@ Every command that says what Nereus has: what runs, what is published, and wheth
 - [`nereus catalog workload create edge-cloudflare`](https://docs.getnereus.dev/specs/cli/reefs/catalog.html#workload-create) create writes an entry from flags
 - [`nereus catalog list`](https://docs.getnereus.dev/specs/cli/reefs/catalog.html#workload-list) list searches by type
 - [`nereus catalog delete openbao`](https://docs.getnereus.dev/specs/cli/reefs/catalog.html#workload-delete) delete never touches what runs
+- [`nereus catalog workload delete hello`](https://docs.getnereus.dev/specs/cli/reefs/catalog.html#workload-delete-in-use) A workload still in use is not deleted, and every one that uses it is named
 - [`nereus catalog package create nereus`](https://docs.getnereus.dev/specs/cli/reefs/catalog.html#package-apply) A Package says where it is published
 - [`nereus catalog workload-type list`](https://docs.getnereus.dev/specs/cli/reefs/catalog.html#workload-type-list) A type is a name plus answers
 - [`nereus catalog check`](https://docs.getnereus.dev/specs/cli/reefs/catalog.html#check) A contradiction fails, a gap points
@@ -6880,6 +6881,24 @@ nereus catalog delete openbao
 
 ``` { .text .output title="output" }
 ✓ catalog/workloads/openbao deleted
+```
+
+### workload-delete-in-use
+
+Delete a workload that a trigger and a delivery name.
+
+```bash
+nereus catalog workload delete hello
+```
+
+``` { .text .output title="output" }
+✗ catalog/workloads/hello is used by 2 objects:
+  build/trigger/hello
+  delivery/delivery/hello-dev
+  Delete them first:
+    nereus build trigger delete <trigger>
+    nereus delivery delete <delivery>
+  Nothing was changed.
 ```
 
 ### package-apply
@@ -10431,6 +10450,7 @@ Every command that lets Nereus reach a source host as an application, never as a
 - [`nereus nereid apply forgejo`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#mirror-apply) The forgejo Nereid runs Forgejo in the cluster, in the profile
 - [`nereus scm mirror create nereus`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#mirror-create) A Mirror copies a repository into the cluster
 - [`nereus scm mirror list`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#mirror-list) list shows the commit each copy holds
+- [`nereus scm mirror delete nereus`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#mirror-delete) A mirror that a trigger still follows is not deleted, and every one that uses it is named
 
 ## Examples
 
@@ -10581,6 +10601,22 @@ nereus scm mirror list
 MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
 nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
 outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+```
+
+### mirror-delete
+
+Delete a mirror that two triggers follow.
+
+```bash
+nereus scm mirror delete nereus
+```
+
+``` { .text .output title="output" }
+✗ scm/mirrors/nereus is used by 2 objects:
+  build/trigger/docs
+  build/trigger/hello
+  Delete them first: nereus build trigger delete <trigger>
+  Nothing was changed.
 ```
 
 # secrets

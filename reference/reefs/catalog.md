@@ -8,6 +8,7 @@ Every command that says what Nereus has: what runs, what is published, and wheth
 - [`nereus catalog workload create edge-cloudflare`](../../specs/cli/reefs/catalog.html#workload-create) create writes an entry from flags
 - [`nereus catalog list`](../../specs/cli/reefs/catalog.html#workload-list) list searches by type
 - [`nereus catalog delete openbao`](../../specs/cli/reefs/catalog.html#workload-delete) delete never touches what runs
+- [`nereus catalog workload delete hello`](../../specs/cli/reefs/catalog.html#workload-delete-in-use) A workload still in use is not deleted, and every one that uses it is named
 - [`nereus catalog package create nereus`](../../specs/cli/reefs/catalog.html#package-apply) A Package says where it is published
 - [`nereus catalog workload-type list`](../../specs/cli/reefs/catalog.html#workload-type-list) A type is a name plus answers
 - [`nereus catalog check`](../../specs/cli/reefs/catalog.html#check) A contradiction fails, a gap points
@@ -84,6 +85,24 @@ nereus catalog delete openbao
 
 ``` { .text .output title="output" }
 ✓ catalog/workloads/openbao deleted
+```
+
+### workload-delete-in-use
+
+Delete a workload that a trigger and a delivery name.
+
+```bash
+nereus catalog workload delete hello
+```
+
+``` { .text .output title="output" }
+✗ catalog/workloads/hello is used by 2 objects:
+  build/trigger/hello
+  delivery/delivery/hello-dev
+  Delete them first:
+    nereus build trigger delete <trigger>
+    nereus delivery delete <delivery>
+  Nothing was changed.
 ```
 
 ### package-apply

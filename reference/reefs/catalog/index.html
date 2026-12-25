@@ -3530,6 +3530,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#workload-delete-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        workload-delete-in-use
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#package-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8537,6 +8548,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#workload-delete-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        workload-delete-in-use
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#package-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8619,6 +8641,8 @@
   list searches by type</li>
 <li><a href="../../../specs/cli/reefs/catalog.html#workload-delete"><code>nereus catalog delete openbao</code></a><br>
   delete never touches what runs</li>
+<li><a href="../../../specs/cli/reefs/catalog.html#workload-delete-in-use"><code>nereus catalog workload delete hello</code></a><br>
+  A workload still in use is not deleted, and every one that uses it is named</li>
 <li><a href="../../../specs/cli/reefs/catalog.html#package-apply"><code>nereus catalog package create nereus</code></a><br>
   A Package says where it is published</li>
 <li><a href="../../../specs/cli/reefs/catalog.html#workload-type-list"><code>nereus catalog workload-type list</code></a><br>
@@ -8675,6 +8699,18 @@ triton    getnereus     nereus/triton  service  agents, people  DeploymentNotFou
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>delete<span class="w"> </span>openbao
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ catalog/workloads/openbao deleted
+</code></pre></div>
+<h3 id="workload-delete-in-use">workload-delete-in-use<a class="headerlink" href="#workload-delete-in-use" title="Permanent link">&para;</a></h3>
+<p>Delete a workload that a trigger and a delivery name.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>workload<span class="w"> </span>delete<span class="w"> </span>hello
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ catalog/workloads/hello is used by 2 objects:
+  build/trigger/hello
+  delivery/delivery/hello-dev
+  Delete them first:
+    nereus build trigger delete &lt;trigger&gt;
+    nereus delivery delete &lt;delivery&gt;
+  Nothing was changed.
 </code></pre></div>
 <h3 id="package-apply">package-apply<a class="headerlink" href="#package-apply" title="Permanent link">&para;</a></h3>
 <p>The same verbs, the kind in the path.</p>
