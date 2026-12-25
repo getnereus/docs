@@ -157,6 +157,47 @@ def test_the_speaker_drives_the_session_with_the_engine_s_pad_and_index_on_a_pho
   assert violations == [] and errors == []
 
 
+def test_the_deck_s_language_switch_redraws_the_drive_screen_both_ways_and_keeps_the_step(tmp_path):
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  stand = Stand(tmp_path)
+  stand.step = 1
+  try:
+    with sync_api.sync_playwright() as playwright:
+      browser = chromium(playwright)
+      phone = {key: value for key, value in playwright.devices["iPhone 13"].items() if key != "default_browser_type"}
+      page = browser.new_context(**phone, locale="en-US").new_page()
+      errors = []
+      page.on("pageerror", lambda error: errors.append(str(error)))
+      page.goto(f"{stand.url}/host.html", wait_until="load")
+      page.locator("[data-role=session]").click()
+      deck = page.frame_locator("iframe")
+      deck.locator("#joy").wait_for(timeout=5000)
+      frame = next(each for each in page.frames if each.url.endswith("/present.html"))
+      frame.wait_for_function("() => document.documentElement.dataset.mode === 'drive' && document.querySelector('.slide.on')", timeout=5000)
+      frame.wait_for_timeout(300)
+      frame.evaluate("() => { window.__same = true; }")
+      share, back = page.locator("[data-role=share]"), page.locator("[data-role=back]")
+      sync_api.expect(share).to_have_attribute("aria-label", "Share this Session")
+      for language, shared, returns, spent in (("pt", "Compartilhar esta Sessão", "Sessões", "a seguir"), ("en", "Share this Session", "Sessions", "to go")):
+        # The key L is the engine's own switch, as its EN | PT button.
+        deck.locator("#notesBtn").press("l")
+        frame.wait_for_function("language => document.documentElement.dataset.lang === language", arg=language, timeout=2000)
+        sync_api.expect(share).to_have_attribute("aria-label", shared)
+        sync_api.expect(back).to_have_attribute("aria-label", returns)
+        frame.wait_for_function("spent => document.getElementById('clock').title.endsWith(spent)", arg=spent, timeout=3000)
+      # The switch writes a button's word beside its icon.
+      sync_api.expect(page.locator("[data-role=full]")).to_have_text("Presentation")
+      sync_api.expect(page.locator("[data-role=share] svg")).to_have_count(1)
+      # The same frame, never loaded again, on the same step.
+      frame.wait_for_function("() => window.__same === true", timeout=1000)
+      assert stand.posts == []
+      browser.close()
+  finally:
+    stand.close()
+  assert errors == []
+
+
 def test_a_page_of_another_origin_cannot_frame_the_portal_but_present_html(tmp_path):
   """The control: the app's other pages refuse any frame, so only /present.html runs inside the drive screen."""
   stand = Stand(tmp_path)

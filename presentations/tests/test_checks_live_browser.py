@@ -258,6 +258,8 @@ def test_the_steps_of_the_last_passing_run_stand_beside_the_step_now_and_give_wa
   steps[:0] = [{**STEPS[0], "run_status": "fail", "position": place, "step": step, "status": status, "duration_seconds": took, "steps": 2, "actor": "user:ana-sub", "run_id": "grault", "started": ago(580)}
                for place, (step, took, status) in enumerate((("sort", 5, "pass"), ("soak", 575, "fail")), 1)]
   page.stand.say(event("grault", "finished", number=3, at=0, started=580, status="fail", **NIX))
+  # The end reaches the page before its clock moves: the next read of the steps is due from the time the page hears it (#4166).
+  expect(screen.locator("#item")).to_contain_text("Failed after")
   page.clock.set_fixed_time(NOW + datetime.timedelta(seconds=10))
   expect(screen.locator(".steps li")).to_have_count(2)
   expect(screen.locator("#item")).to_contain_text("Its steps")

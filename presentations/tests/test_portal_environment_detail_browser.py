@@ -40,6 +40,15 @@ def stand(rows=None):
   return {**api, ORGANIZATIONS: (200, {"items": [{"metadata": {"name": "org-acme"}, "spec": {"name": "acme"}}]})}
 
 
+def still(page):
+  """Waits until the item has settled: it rises 6 px as it opens (nk-settle), so two boxes read meanwhile do not match (#4166)."""
+  for _ in range(100):
+    if not page.locator("#env-one").evaluate("one => one.getAnimations({ subtree: true }).filter((each) => each.animationName === 'nk-settle').length"):
+      return
+    page.wait_for_timeout(50)
+  raise AssertionError("the item is still settling after 5 s")
+
+
 def detail(opened, size, api=None, name="shop-dev", locale="en-US", scheme="light"):
   """The Environment name open by its route, its own signals drawn."""
   page = navigation.environments(navigation.home(opened([], width=size[0], height=size[1], scheme=scheme, locale=locale, api=api or stand())))
@@ -194,6 +203,7 @@ def test_a_phone_s_header_has_the_way_back_over_the_title_and_the_controls_in_th
   page = detail(opened, PHONE)
   back = page.locator("#env-back")
   expect(back).to_have_text("‹ All Environments")
+  still(page)
   link, name = back.bounding_box(), page.locator("#env-name").bounding_box()
   assert link["y"] + link["height"] <= name["y"] + 1, (link, name)
   # No control beside the title: the bar under the header has them, Edit first; what does not fit is in More.
