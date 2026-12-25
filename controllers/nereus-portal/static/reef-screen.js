@@ -1,14 +1,14 @@
 // The one screen of every Reef (#3786, nds/patterns/reef-screen, ADR 0022): a tab per kind, the kind's list beside the chosen
 // item, drawn from what the Reef's contract declares as data (spec.screen of the Reef, GET /v1/screens). It names no Reef
-// and no Nereid. The writes drawn so far are Delete, where the kind declares it, and the button of a piece it names (a
-// Registry's purge, purge.js), each where can-i allows it.
+// and no Nereid. Create, Edit (reef-form.js) and Delete are drawn where the kind declares them, and the button of a piece it
+// names (a Registry's purge, purge.js), each where can-i allows it.
 //
 // A declaration and an object are both untrusted. Every text reaches the page through textContent; a path is plain keys,
 // walked over own properties; a link opens only an https address; the addresses asked of the API are built here, from the
 // Reef's name and the kind's plural. Reading degrades: what is not understood is left out, never half-shown.
 //
 // The first half is pure, so node runs it (test_reef_screen.mjs); the element after it draws.
-import { askBy, busy, commandButton, commandModal, deleteBy, field, menu, modal, questionBy, refused, snack } from "./actions.js";
+import { askBy, busy, commandButton, commandModal, confirm, deleteBy, field, legend, menu, modal, putBy, questionBy, refused, sheet, snack } from "./actions.js";
 import { icon } from "./icons.js";
 import { itemHeader } from "./item-header.js";
 import { factsFold, released } from "./listrow.js";
@@ -16,11 +16,15 @@ import { SORT_DEFAULT, compare, nextSort, sortMenu } from "./listview.js";
 import { ACT_FOR, CAN_I, CHECK_FOR, asked } from "./onboard.js";
 import { deleteDialog, nextRow, reasonOf, textOf as deleteTextOf } from "./project-delete.js";
 import { purge } from "./purge.js";
+import { commandWith, formOf, formSheet, formWords, listedIn } from "./reef-form.js";
+import { LINE_MOST, VALUE_MOST, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { keepFocus, lost } from "./refresh.js";
 import { loading, measure, settle, splitFrame } from "./split.js";
 import { stateChip } from "./state.js";
 import { shellWord } from "./teams.js";
 import { yamlLines } from "./yaml.js";
+
+export { said, valueAt };
 
 const TEXT = {
   en: {
@@ -43,6 +47,7 @@ const TEXT = {
       show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command",
       showYaml: "Show YAML", asCode: "{name} as code", view: "What to show", yamlView: "YAML", cliView: "CLI", yaml: "The YAML", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close",
     },
+    write: { made: (name) => `${name} created`, saved: (name) => `${name} saved`, same: "Nothing changed" },
     bare: "This Reef has no screen yet: use it with the CLI.", help: "Every command of this Reef.",
     // Over a Project's (project-delete.js), whose other words serve any object.
     delete: {
@@ -73,6 +78,7 @@ const TEXT = {
     gone: (one, name) => `${name} não existe mais na lista`,
     fields: "Campos", used: "Usado por", unreadUse: "Não foi possível ler o que usa este item.", unreadRest: "Não foi possível ler o resto.", readsUse: "Lendo o que usa este item…", readsRest: "Lendo o resto…", points: "Aponta para", looks: "A Nereid responsável", more: (n) => `E mais ${n}.`, back: (many) => `Voltar a ${many}`, close: "Fechar", widen: "Esconder a lista", narrow: "Mostrar a lista",
     yaml: "Mostrar o YAML", yamlHint: "O objeto como a API o entrega.",
+    write: { made: (name) => `Item criado: ${name}`, saved: (name) => `Item salvo: ${name}`, same: "Nada mudou" },
     bare: "Este Reef ainda não tem tela: use pela CLI.", help: "Todos os comandos deste Reef.",
     command: {
       show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando",
@@ -116,34 +122,17 @@ const IS = ["Pending", "Ready", "Failed"];
 const KINDS_MOST = 6;
 const FIELDS_MOST = 32;
 const FACTS_MOST = 3;
-const TEXT_MOST = 200;
-const VALUE_MOST = 2000;
 const PARTS_MOST = 3;
 const ROWS_MOST = 100;
 // What a delete says beside the name to type: two sentences (owner, 2026-12-24), each cut where a phone still shows its buttons.
 const LINES_MOST = 2;
-const LINE_MOST = 160;
-
-const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-const own = (value, key) => (isObject(value) && Object.hasOwn(value, key) ? value[key] : undefined);
-const matches = (pattern, value) => typeof value === "string" && pattern.test(value);
-const listOf = (value) => (Array.isArray(value) ? value : []);
-
-// A text of the contract: an object of languages, en required. null when it is none.
-function textOf(value) {
-  const words = isObject(value) ? Object.entries(value).filter(([, each]) => typeof each === "string" && each.trim()) : [];
-  const text = Object.fromEntries(words.map(([lang, each]) => [lang, each.trim().slice(0, TEXT_MOST)]));
-  return Object.hasOwn(text, "en") ? text : null;
-}
-
-export const said = (text, lang) => (Object.hasOwn(text, lang) ? text[lang] : text.en);
 
 function fieldOf(value) {
   const label = textOf(own(value, "label"));
   if (!label || !matches(ID, own(value, "id")) || BUILT_IN.includes(value.id) || !matches(PATH, own(value, "path")) || HIDDEN.test(value.id) || HIDDEN.test(value.path)) {
     return null;
   }
-  const options = listOf(own(value, "options")).map((each) => ({ value: own(each, "value"), label: textOf(own(each, "label")) })).filter((each) => typeof each.value === "string" && each.label);
+  const options = listOf(own(value, "options")).map((each) => ({ value: own(each, "value"), label: textOf(own(each, "label")), line: textOf(own(each, "line")) })).filter((each) => typeof each.value === "string" && each.label);
   // A sort of a newer platform shows as text.
   const as = SORTS.includes(own(value, "as")) ? value.as : "text";
   // A reference with no kind to name, or no line, is a value of Fields alone.
@@ -181,7 +170,7 @@ function kindOf(reef, value, joined) {
   const whole = parts.at(-1) === "name" && new Set(parts).size === parts.length && parts.every((id) => id === "name" || fields.some((each) => each.id === id));
   const nereids = listOf(own(joins, "mandates")).map((each) => own(each, "nereid")).filter((each) => matches(NAME, each));
   return {
-    parts: whole ? parts : [], nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean), fixed: textOf(own(value, "fixed")),
+    parts: whole ? parts : [], form: formOf(value, { fields, joined: joins, parts: listOf(own(value, "name")) }), nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean), fixed: textOf(own(value, "fixed")),
     pieces: PIECES.filter((each) => listOf(own(value, "pieces")).includes(each.id)),
     plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(joins, "served") !== false,
   };
@@ -210,11 +199,6 @@ const plainOf = ({ name, icon: of }) => ({ name, icon: typeof of === "string" ? 
 export const bareOf = (entry) => (matches(NAME, own(entry, "name")) ? { ...plainOf(entry), kinds: [] } : null);
 
 // ---- An object's values. context: { lang, clock, timeZone }, clock Settings' { hour12 } or none.
-
-// What a path leads to, by own properties only: __proto__ and constructor find nothing.
-export function valueAt(object, path) {
-  return path.split(".").slice(1).reduce((value, key) => own(value, key), object);
-}
 
 const plain = (value, words) => (typeof value === "boolean" ? words[value ? "yes" : "no"] : typeof value === "string" || Number.isFinite(value) ? String(value) : "");
 
@@ -504,6 +488,12 @@ function questionOf(verb, reef, kind, object) {
 // The one of its delete, null too when its kind declares none.
 export const deletionQuestion = (reef, kind, object) => (kind.deletes.length ? questionOf("delete", reef, kind, object) : null);
 
+// The one of its edit, null too when its kind declares no form that changes one.
+export const editQuestion = (reef, kind, object) => (kind.form && kind.form.edit ? questionOf("apply", reef, kind, object) : null);
+
+// The can-i question of a new one, null when its kind declares no way to make one or nothing looks after it.
+export const creationQuestion = (reef, kind) => (kind.form && kind.form.create && kind.served ? { verb: "create", reef: reef.name, kinds: kind.plural } : null);
+
 // What the confirmation says: the first of the declared lines that have their values.
 export const deletionLines = (object, kind, context) => kind.deletes.map((text) => filled(text, object, kind, context)).filter((line) => line !== null).slice(0, LINES_MOST)
   .map((line) => (line.length > LINE_MOST ? `${line.slice(0, LINE_MOST - 1)}…` : line));
@@ -521,16 +511,6 @@ function userOf(path, reefs, lang) {
   const reef = reefs.find((each) => each.name === steps[0]);
   const kind = reef && reef.kinds.find((each) => each.command === `${reef.name} ${word}` || each.name.toLowerCase() === word.replaceAll("-", ""));
   return { name: `${word}/${name}`, line: said((reef || plainOf({ name: steps[0] })).title, lang), hash: kind ? hashFor(reef, kind.plural, name) : null };
-}
-
-// Up to the first stop that ends a sentence, with the quote or bracket that closes after it; the one of "e.g." ends none.
-const SENTENCE = /^.*?(?:[^.].|\.[^a-z])[.!?]["')\]”’»]*(?=\s|$)/i;
-
-// A refusal that sends no list says the API's own sentence, its first, when it is one a person can read; else ours.
-function sentenceOf(message, ours) {
-  const line = (message || "").split("\n")[0].trim();
-  const [first] = SENTENCE.exec(line) || [line];
-  return first && first.length <= LINE_MOST && !/namespace/i.test(first) ? first : ours;
 }
 
 // Why a delete failed. A 409 the portal has no words for says what the API says (#3786's amendment).
@@ -623,7 +603,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #leaving = [];
   // can-i's answers by question: { value, pending, again }, again for one to ask anew at the next draw.
   #rights = new Map();
-  // The dialog of a write is open, or its answer on its way.
+  // The form or the dialog of a write is open, or its answer on its way: one at a time.
   #asking = false;
   // What the API agreed to delete and a read may still hold, by address: { kind, name, shown, object, rows, told, left }.
   #going = new Map();
@@ -1001,7 +981,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     return !items && !refused && !failed;
   }
 
-  // What the shell draws: the path, the back arrow, the tabs with their counts and the refresh line. No action: read only.
+  // What the shell draws: the path, the back arrow, the tabs with their counts the refresh line, and Create, for who may.
   #declare(chosen) {
     const words = wordsOf(this.lang);
     const title = said(this.#kind().title, this.lang);
@@ -1011,7 +991,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         back: chosen && !this.#parts.frame.two() ? words.back(title) : false,
         tabs: this.#kinds().map((kind) => ({ id: kind.plural, label: said(kind.title, this.lang), count: (this.#lists.get(kind.plural)?.items || { length: null }).length })),
         tab: this.#ui.tab,
-        actions: [],
+        actions: this.#mayCreate() ? [{ id: "create", label: formWords(this.lang).create(said(this.#kind().one, this.lang)), icon: "add" }] : [],
         live: this.#live,
       },
     }));
@@ -1099,13 +1079,14 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     // The same object drawn again would take the open menu, the focus and a text being selected with it; so what uses it,
     // which comes later, draws the cards alone.
     const around = this.#around();
+    const mayEdit = this.#may(editQuestion(this.reef, kind, object));
     const may = this.#mayDelete(kind, object);
     const pieces = this.#offered(kind, object);
     const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: usedOf(object, kind, this.reef, around, context), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, context) };
     cards.pieces = kind.pieces.map((each) => [each.id, each.read(object, this.lang, (value, as) => valueOf({ value }, { path: ".value", as }, context))]).filter(([, read]) => read);
     // What to do in the place of an edit is said to who may do it: not to who only reads (the pattern's mockup).
     cards.fixed = may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
-    const acts = [...pieces.map((each) => each.id), may ? "delete" : ""].join();
+    const acts = [mayEdit ? "edit" : "", ...pieces.map((each) => each.id), may ? "delete" : ""].join();
     const now = { head: JSON.stringify([kind.plural, context, object]), acts, cards: JSON.stringify([kind.plural, context, metaName(object), cards]) };
     const was = this.#drawn;
     this.#drawn = now;
@@ -1114,7 +1095,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     }
     if (now.head === was.head) {
       if (now.acts !== was.acts) {
-        this.#drawBar(kind, object, may, pieces);
+        this.#drawBar(kind, object, { mayEdit, may, pieces });
       }
       return;
     }
@@ -1129,7 +1110,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       yaml: this.#button(words.yaml, (from) => commandModal(from, command, words.command, { yaml: { name, file: `${metaName(object)}.yaml`, text: yamlOf(object), hint: words.yamlHint }, view: "yaml" })),
       command: commandButton(doc, command, { compact: true, words: words.command }),
     };
-    this.#drawBar(kind, object, may, pieces);
+    this.#drawBar(kind, object, { mayEdit, may, pieces });
     const pair = (label, value) => [this.#h("dt", "", label), this.#h("dd", "", value)];
     head.facts.replaceChildren(...factsOf(object, kind, context).map(([label, value]) => this.#h("div", "", ...pair(label, value))));
     // Again with the facts in: folded, it says their names.
@@ -1140,19 +1121,20 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     notice.replaceChildren(this.#h("span", "", state.reason ? this.#h("b", "", `${state.reason}. `) : null, state.message));
   }
 
-  // The item's commands. Delete and a piece's button come with can-i's answer, a moment after the others, which stay the same buttons: one may
+  // The item's commands. Edit, Delete and a piece's button come with can-i's answers, a moment after the others, which stay the same buttons: one may
   // have a dialog open that gives the focus back to it.
-  #drawBar(kind, object, may, pieces) {
+  #drawBar(kind, object, { mayEdit, may, pieces }) {
+    const edit = { id: "edit", label: formWords(this.lang).change, icon: "edit", run: (from) => this.#write(kind, object, from) };
     const own = pieces.map((each) => ({ id: each.id, label: each.label(this.lang), icon: each.icon, danger: true, run: (from) => this.#ask(each, kind, object, from) }));
     const remove = { id: "delete", label: deletionWords(this.lang).remove, icon: "delete", danger: true, run: (from) => this.#delete(kind, object, from) };
     const had = this.ownerDocument.activeElement;
-    this.#parts.head.act({ item: metaName(object), others: [...own, ...(may ? [remove] : [])], ...this.#parts.standard });
+    this.#parts.head.act({ item: metaName(object), others: [...(mayEdit ? [edit] : []), ...own, ...(may ? [remove] : [])], ...this.#parts.standard });
     if (this.#parts.head.bar.contains(had)) {
       had.focus({ preventScroll: true });
     }
   }
 
-  // ---- Delete, and what a piece asks.
+  // ---- What the person may do.
   #mayDelete(kind, object) {
     return this.#may(deletionQuestion(this.reef, kind, object));
   }
@@ -1193,6 +1175,104 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     }
   }
 
+  // ---- Create and Edit.
+  // The shell's FAB.
+  act(id) {
+    const kind = this.#kind();
+    const from = this.ownerDocument.getElementById("shell-fab") || this.#parts.pane;
+    if (id !== "create" || !this.#mayCreate()) {
+      return;
+    }
+    if (kind.form.create === "command") {
+      commandModal(from, commandWith(this.reef, kind, {}), { ...wordsOf(this.lang).command, runs: formWords(this.lang).copyRuns });
+      return;
+    }
+    this.#write(kind, null, from);
+  }
+
+  // Not before the list was read, nor where the person may not see it.
+  #mayCreate() {
+    return Boolean(this.#list().items) && this.#may(creationQuestion(this.reef, this.#kind()));
+  }
+
+  // The options of a field: the objects of the kind it names, but one being deleted, or the items of a list of the API.
+  async #choices(entry) {
+    const path = `/v1/${entry.to || entry.from.list}`;
+    const found = await asked(() => this.api.get(path), { url: path }, WAIT_MS);
+    if (!found.ok || !Array.isArray(found.body.items)) {
+      return { state: found.status === 403 ? "refused" : "failed", options: [] };
+    }
+    if (entry.from) {
+      return { state: "read", options: listedIn(found.body.items, entry.from) };
+    }
+    const target = targetOf(entry, this.#around().reefs);
+    const options = itemsIn(found).filter((each) => !valueAt(each, ".metadata.deletionTimestamp"))
+      .map((each) => ({ value: metaName(each), title: target ? nameShown(each, target.kind) : metaName(each), line: target ? metaOf(each, target.kind, this.#context()) : "" }));
+    return { state: "read", options: options.sort((a, b) => a.title.localeCompare(b.title)) };
+  }
+
+  async #write(kind, object, from) {
+    if (this.#asking) {
+      return;
+    }
+    this.#asking = true;
+    const [doc, lang, path] = [this.ownerDocument, this.lang, addressOf(this.reef, kind)];
+    const context = this.#context();
+    let saved = null;
+    try {
+      saved = await formSheet(from, { doc, kit: { confirm, field, legend, sheet }, lang }, {
+        reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "",
+        shown: (entry, of) => named(of, kind, entry.id, { ...context, whole: true }),
+        choices: (entry) => this.#choices(entry),
+        read: async () => {
+          const list = await asked(() => this.api.get(path), { url: path }, CHECK_FOR);
+          return list.ok && Array.isArray(list.body.items) ? { items: itemsIn(list) } : { answer: list };
+        },
+        is: sameObject,
+        send: async (name, body) => {
+          const done = await asked(() => putBy(this.api, `${path}/${name}`, body), {}, ACT_FOR);
+          if (done.status === 403) {
+            this.#askAgain(() => true);
+          }
+          return done;
+        },
+        unsure: () => this.refresh(),
+      });
+    } finally {
+      this.#asking = false;
+    }
+    if (!saved) {
+      this.#giveBack(from, "edit");
+      return;
+    }
+    const words = wordsOf(lang).write;
+    const held = this.#lists.get(kind.plural);
+    if (saved.object && held?.items) {
+      const others = held.items.filter((each) => metaName(each) !== saved.name);
+      this.#lists.set(kind.plural, { ...held, items: [...others, saved.object] });
+    }
+    if (!saved.kept) {
+      snack(this, !saved.changed ? words.same : object ? words.saved(nameShown(object, kind)) : words.made(saved.name));
+    }
+    // One just made opens, whatever filter hid it, when the person is still here; read first when the answer did not hold it.
+    if (!object && !saved.object) {
+      await this.refresh();
+    }
+    if (!object && this.#seen() && this.#ui.tab === kind.plural && (this.#lists.get(kind.plural)?.items || []).some((each) => metaName(each) === saved.name)) {
+      this.#ui = { ...this.#ui, query: "", nereid: "" };
+      this.#open(kind.plural, saved.name);
+    } else {
+      this.#draw();
+    }
+    if (object) {
+      this.#giveBack(from, "edit");
+    }
+    if (saved.changed) {
+      await this.refresh();
+    }
+  }
+
+  // ---- Delete, and what a piece asks.
   // Sends a delete or what a piece asks, by act(path), once the list is read again: what the person agreed to may be gone by
   // now, or be another object of the same name, or one of which the dialog, by lines(object), would say something else. The
   // address says the name alone: of two that have it, none is touched. going is the answer for one already being deleted.

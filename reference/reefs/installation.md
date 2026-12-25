@@ -1,0 +1,84 @@
+# The installation Reef
+
+Every command of the installation Reef: who this installation is, and the profile it runs.
+
+## Commands
+
+- [`nereus installation list`](../../specs/cli/reefs/installation.html#installation-list) One Installation says where its API is
+- [`nereus installation get nereus-local`](../../specs/cli/reefs/installation.html#installation-get) Its id never changes, and its audit stays on
+- [`nereus installation profile list`](../../specs/cli/reefs/installation.html#profile-list) The installed Profile says how far its steps went
+- [`nereus installation profile get nereus`](../../specs/cli/reefs/installation.html#profile-get) One Profile says why it is not Ready
+
+## Examples
+
+### installation-list
+
+The Installation, the Reef's default kind.
+
+```bash
+nereus installation list
+```
+
+``` { .text .output title="output" }
+NAME          ALIAS             URL
+nereus-local  Example Platform  https://nereus.example.com
+```
+
+### installation-get
+
+Who the installation is.
+
+```bash
+nereus installation get nereus-local
+```
+
+``` { .text .output title="output" }
+NAME          ALIAS             ID
+nereus-local  Example Platform  3f2c0d4e-8b1a-4c2d-9e3f-0a1b2c3d4e5f
+url: https://nereus.example.com
+time zone: Europe/Lisbon
+audit: on
+```
+
+### profile-list
+
+What this installation runs.
+
+```bash
+nereus installation profile list
+```
+
+``` { .text .output title="output" }
+NAME    PROFILE                      STEPS  STATUS
+nereus  internal-developer-platform  41/41  Ready
+```
+
+### profile-get
+
+Its Reefs, and what it leaves out.
+
+```bash
+nereus installation profile get nereus
+```
+
+``` { .text .output title="output" }
+NAME    PROFILE                      STEPS  STATUS
+nereus  internal-developer-platform  41/41  Ready
+reefs: teams, secrets, authentication, messaging, rooms, registry
+left out: victoriametrics
+```
+
+A step waits.
+
+```bash
+nereus installation profile get nereus
+```
+
+``` { .text .output title="output" }
+NAME    PROFILE                      STEPS  STATUS
+nereus  internal-developer-platform  30/41  Waiting
+reefs: teams, secrets, authentication, messaging, rooms, registry
+ready: Waiting: nereid triton: nereid triton requires the messaging reef, whose Nereid nats is Pending
+```
+
+The portal shows the installed Profile to administrators, under **Installation**: its profile, its Reefs, its gates, what it leaves out and why it is not Ready. It only reads. The steps, and the Installation, stay with the CLI.

@@ -974,23 +974,23 @@ Delete the cluster with `k3d cluster delete nereus` and its folder with `rm -r n
 
 - [Runtime and profiles](https://docs.getnereus.dev/concepts/runtime-and-profiles/): what a profile installs and in what order.
 
-# Deploy main to the live cluster
+# Deploy to the live cluster
 
 Source: https://docs.getnereus.dev/guides/operate/deploy-live.md
 
-Upgrade the `live` cluster in place to the commit of `main`, from the published charts, and check it with the smoke test.
+Upgrade the `live` cluster in place from the published charts, check it with the smoke test, and go back one version.
 
 ## Before you start
 
-- `live` is today the kept cluster `k3d-nereus` (see [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/)). The end-to-end tests use it too, so the script refuses it without `--allow-kept-cluster`, and the other sessions on the repository are asked first.
-- A clone of the repository: the script runs on your machine, by hand; no GitHub Action is involved, and the trigger on every push comes later (#914).
+- `live` is today the kept cluster `k3d-nereus` (see [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/)). The end-to-end tests use it too: the script refuses it without `--allow-kept-cluster`; ask the other sessions first.
+- A clone of the repository: the script runs on your machine, by hand (#914).
 - `NEREUS_LIVE_CONTEXT=k3d-nereus` exported, the kubeconfig context the script uses; `kubectl --context k3d-nereus get nodes` answers.
 
 ## Steps
 
 ### 1. See the plan
 
-A dry run prints every command, resolves the commit of `main` and touches nothing.
+A dry run reads what `live` runs, prints every command and changes nothing.
 
 ```bash
 scripts/deploy/live --allow-kept-cluster --dry-run
@@ -998,23 +998,51 @@ scripts/deploy/live --allow-kept-cluster --dry-run
 
 ### 2. Deploy and test
 
-The script fetches `origin/main`, runs `helm upgrade --install` for `nereus-reefs`, then `nereus`, from `oci://ghcr.io/getnereus/nereus/charts`, records the commit as the annotation `deploy.getnereus.dev/commit` on `nereus-system`, then runs the smoke test. The first run on a cluster names the installation, which never changes after that.
+The script upgrades `nereus-reefs`, then `nereus`, from `oci://ghcr.io/getnereus/nereus/charts`, records the commit of the version's tag as the annotation `deploy.getnereus.dev/commit` on `nereus-system`, then runs the smoke test. Without `--version`, the charts stay at the version `live` runs.
 
 ```bash
-scripts/deploy/live --allow-kept-cluster --installation-name nereus
+scripts/deploy/live --allow-kept-cluster
 ```
 
-A failed upgrade ends the run before the commit is recorded. Each upgrade runs with `--force-conflicts`: on `live`, the chart decides over a field another manager changed.
+The first run on a cluster, or one over a local build, has no version to keep, so it names one; the first also names the installation.
+
+```bash
+scripts/deploy/live --allow-kept-cluster --version 0.1.2 --installation-name nereus
+```
+
+Each upgrade runs with `--force-conflicts` (the chart decides over a field another manager changed) and `--rollback-on-failure`. When one fails, both charts go back to the last verified version. When there is none, or that fails too, or you press Ctrl-C, the error says what each chart runs and the `--version` that brings both together.
+
+A killed run leaves a release pending, which Helm refuses to upgrade: the next run prints the command that mends it.
 
 ### 3. Drop values the chart owns now
 
-A release installed by hand or by `nereus init` may hold values such as an `image` pointing at the local registry. `--reset-values` drops them, so the chart's published images, by digest, apply; give the installation's name again.
+A release installed by hand or by `nereus init` may hold values such as an `image` in the local registry. `--reset-values` drops them; give the installation's name again.
 
 ```bash
-scripts/deploy/live --allow-kept-cluster --reset-values --installation-name nereus
+scripts/deploy/live --allow-kept-cluster --version 0.1.2 --reset-values --installation-name nereus
 ```
 
-### 4. Verify main before it is published
+### 4. Install a published version
+
+`--version` takes the two charts at that version and the commit of its tag, and refuses one with no tag or no chart. It does not check that the version passed [the published release's check](https://docs.getnereus.dev/agent/publish/#the-published-releases-check).
+
+```bash
+scripts/deploy/live --allow-kept-cluster --version 0.1.2
+```
+
+After the smoke test passes, the namespace records the version (`deploy.getnereus.dev/version`) and the one before it (`previous-version`); until then the new one is `unverified-version`, which a later `--smoke-only` that passes also clears. A local build is no previous version: nothing to roll back to.
+
+### 5. Go back to the previous version
+
+`--rollback` installs the previous version from its published charts, or, after a failed smoke test, the version that passed last, and runs the smoke test. It is refused twice in a row, and when `live` runs another version than the recorded one; the error names the `--version` to use.
+
+The release keeps its values: one set for the newer version also reaches the older chart, which may not know it. `--reset-values` drops them all.
+
+```bash
+scripts/deploy/live --allow-kept-cluster --rollback
+```
+
+### 6. Verify main before it is published
 
 `scripts/deploy/line` compares the new `main` with the last green commit, else the highest tag, on the paths a release is built from, and runs `make test-contract` and `make test-e2e` on it in a kept worktree. A merge that changed none of those paths is green by inheritance.
 
@@ -1035,7 +1063,7 @@ A failed test marks the line red, keeps its log in `~/.local/state/nereus/line/<
 
 ## Check it worked
 
-The smoke test only reads: every Deployment of `nereus-system` rolled out, the annotation equals the commit, the API answers `/healthz`, and [`nereus doctor`](https://docs.getnereus.dev/specs/cli/core.html#doctor) passes. Run it alone any time.
+The smoke test only reads, then records an unverified version that passed: every Deployment of `nereus-system` rolled out, the annotation `deploy.getnereus.dev/commit` equals the commit, the API answers `/healthz`, and [`nereus doctor`](https://docs.getnereus.dev/specs/cli/core.html#doctor) passes. Run it alone any time: it expects the commit of the version `live` runs, or of `--ref`.
 
 ```bash
 scripts/deploy/live --allow-kept-cluster --smoke-only
@@ -1058,7 +1086,7 @@ paused   no   (<main clone>/.deploy-paused)
 
 ## Learn more
 
-- `scripts/deploy/live --help`: the settings, all options or environment variables (`NEREUS_CHART_REF`, `NEREUS_CHART_VERSION`, `NEREUS_LIVE_INGRESS_ADDRESS`), so the repository holds no address or token.
+- `scripts/deploy/live --help`: every option and environment variable; the repository holds no address or token.
 - The line is a stand-in: on the platform, k3d-nereus mirrors `main` and builds it (#159, #1613).
 
 # Rebuild the kept cluster
@@ -1216,7 +1244,7 @@ Registry  localhost:5111
 
 - [Update the kept cluster without a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster-update/).
 - [Build each commit of main](https://docs.getnereus.dev/guides/operate/kept-cluster-builds/).
-- [Deploy main to the live cluster](https://docs.getnereus.dev/guides/operate/deploy-live/).
+- [Deploy to the live cluster](https://docs.getnereus.dev/guides/operate/deploy-live/).
 
 # Move the kept cluster to this checkout
 
@@ -1406,7 +1434,7 @@ The kept cluster `k3d-nereus` copies this repository and builds the image of `tr
 
 ### 1. Let the platform read the repository
 
-Forgejo and the namespace `builds` may read this repository and nothing else. `mandate apply` replaces every param, so name every one it already has (`nereus mandate get github`).
+Forgejo, the namespace `builds` and the catalog may read this repository and nothing else. Without the catalog's line, a Workload says `SourceUnreachable`. `mandate apply` replaces every param, so name every one it already has (`nereus mandate get github`).
 
 ```bash
 nereus mandate apply github \
@@ -1415,7 +1443,8 @@ nereus mandate apply github \
   --param appId=<id> \
   --param privateKey=<secret> \
   --param allow=nereus-system-forgejo:getnereus/nereus:contents=read \
-  --param allow=builds:getnereus/nereus:contents=read
+  --param allow=builds:getnereus/nereus:contents=read \
+  --param allow=nereus-system-catalog:getnereus/nereus:contents=read
 nereus nereid apply buildkit \
   --reef build \
   --set BUILD_TOKEN_OWNERS=project/triton
@@ -5606,6 +5635,10 @@ NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
 default  reference-audit  True   0         -     -            -
 ```
 
+The portal shows the Trail under **Security**, in **Audit**, and only reads it: how many entries it has, its last hash and what waits to be stored.
+
+The last comparison with the cluster is there too, when its Nereid makes one. The entries stay with `nereus audit list`.
+
 ### hold-create
 
 ```bash
@@ -5644,6 +5677,8 @@ nereus audit hold list
 NAME       FROM        TO          READY  REASON
 case-0001  2026-01-01  2026-03-31  False  NoDestination
 ```
+
+The portal lists the Holds and the Exports beside the Trail. An opened one says its period, why it was asked and why it is not Ready, with **Delete** for who may. An Export's package is downloaded with the CLI.
 
 ### hold-get
 
@@ -6008,6 +6043,10 @@ nereus authentication token list
 TOKEN    REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
 catalog  example/app  contents=read  github   1h       Ready
 ```
+
+The portal lists the same Tokens under **Security**, in **Authentication**, and only reads them. An opened one says its repository, its permissions, when it expires, the Secret that holds it by name and why it is not Ready.
+
+A Token of another namespace is not in the portal: `--namespace` lists it here. The CLI deletes one.
 
 ### invitation-create
 
@@ -6857,6 +6896,7 @@ Project:       -
 Mandate:       -
 Nereid:        buildkit
 Phase:         Succeeded
+Inputs:        src-0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b
 Image:         localhost:31874/hello:hello-1
 Digest:        sha256:3517762d3517762d3517762d3517762d3517762d3517762d3517762d3517762d
 Job:           hello-1
@@ -6864,17 +6904,17 @@ Job:           hello-1
 
 ### build-list
 
-The Workload, the branch when it was made from one, the commit, the phase and the digest.
+The Workload, the branch when it was made from one, the commit, the inputs, the phase and the digest.
 
 ```bash
 nereus build list
 ```
 
 ``` { .text .output title="output" }
-BUILD          WORKLOAD  BRANCH         COMMIT   STATUS     DIGEST               AGE
-hello-1        hello     -              a1b2c3d  Succeeded  sha256:3517762d3517  1h
-hello-2        hello     -              -        Pending    -                    5m
-hello-3c4d5e6  hello     feat/greeting  3c4d5e6  Running    -                    5s
+BUILD          WORKLOAD  BRANCH         COMMIT   INPUTS        STATUS     DIGEST               AGE
+hello-1        hello     -              a1b2c3d  src-0f3e1a2b  Succeeded  sha256:3517762d3517  1h
+hello-2        hello     -              -        -             Pending    -                    5m
+hello-3c4d5e6  hello     feat/greeting  3c4d5e6  src-7c41d09e  Running    -                    5s
 ```
 
 The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may. It creates none yet, and a Build or a Trigger is never edited.
@@ -7289,6 +7329,8 @@ table check_steps: actor (string, internal, primary key), run_id (string, intern
 sla: retention 90 d, freshness 1 d
 ```
 
+The portal lists the Products under **Data products**. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns and its delete stay with the CLI.
+
 ### describe
 
 ```bash
@@ -7418,6 +7460,8 @@ nereus data access create live-view-checks \
 ✗ data/accesses/live-view-checks refused: product nope not found. To see the products, run:
   nereus data product list
 ```
+
+The portal lists the Accesses beside the Products. An opened one says who asked, when it ends, why it is not granted and the Secret of its login by name, with **Delete** for who may.
 
 ### access-approve
 
@@ -7693,6 +7737,8 @@ Nereid:        cloudnative-pg
 Ready:         True
 Connection:    secret nereus-system/keycloak-database (host, port, dbname, username, password, uri)
 ```
+
+The portal lists the Databases under **Database**. An opened one says its owner, whether its user manages roles, the Secret of its connection by name and why it is not Ready, with **Delete** for who may.
 
 ### refused
 
@@ -8213,6 +8259,8 @@ Nameservers:
   (from zone/getnereus.dev)
 ```
 
+The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may. It creates and edits none yet.
+
 ### route-hostname
 
 Carry Triton's hostname through the tunnel.
@@ -8575,6 +8623,93 @@ Next steps:
   nereus mandate list
 ```
 
+# installation
+
+Source: https://docs.getnereus.dev/reference/reefs/installation.md
+
+Every command of the installation Reef: who this installation is, and the profile it runs.
+
+## Commands
+
+- [`nereus installation list`](https://docs.getnereus.dev/specs/cli/reefs/installation.html#installation-list) One Installation says where its API is
+- [`nereus installation get nereus-local`](https://docs.getnereus.dev/specs/cli/reefs/installation.html#installation-get) Its id never changes, and its audit stays on
+- [`nereus installation profile list`](https://docs.getnereus.dev/specs/cli/reefs/installation.html#profile-list) The installed Profile says how far its steps went
+- [`nereus installation profile get nereus`](https://docs.getnereus.dev/specs/cli/reefs/installation.html#profile-get) One Profile says why it is not Ready
+
+## Examples
+
+### installation-list
+
+The Installation, the Reef's default kind.
+
+```bash
+nereus installation list
+```
+
+``` { .text .output title="output" }
+NAME          ALIAS             URL
+nereus-local  Example Platform  https://nereus.example.com
+```
+
+### installation-get
+
+Who the installation is.
+
+```bash
+nereus installation get nereus-local
+```
+
+``` { .text .output title="output" }
+NAME          ALIAS             ID
+nereus-local  Example Platform  3f2c0d4e-8b1a-4c2d-9e3f-0a1b2c3d4e5f
+url: https://nereus.example.com
+time zone: Europe/Lisbon
+audit: on
+```
+
+### profile-list
+
+What this installation runs.
+
+```bash
+nereus installation profile list
+```
+
+``` { .text .output title="output" }
+NAME    PROFILE                      STEPS  STATUS
+nereus  internal-developer-platform  41/41  Ready
+```
+
+### profile-get
+
+Its Reefs, and what it leaves out.
+
+```bash
+nereus installation profile get nereus
+```
+
+``` { .text .output title="output" }
+NAME    PROFILE                      STEPS  STATUS
+nereus  internal-developer-platform  41/41  Ready
+reefs: teams, secrets, authentication, messaging, rooms, registry
+left out: victoriametrics
+```
+
+A step waits.
+
+```bash
+nereus installation profile get nereus
+```
+
+``` { .text .output title="output" }
+NAME    PROFILE                      STEPS  STATUS
+nereus  internal-developer-platform  30/41  Waiting
+reefs: teams, secrets, authentication, messaging, rooms, registry
+ready: Waiting: nereid triton: nereid triton requires the messaging reef, whose Nereid nats is Pending
+```
+
+The portal shows the installed Profile to administrators, under **Installation**: its profile, its Reefs, its gates, what it leaves out and why it is not Ready. It only reads. The steps, and the Installation, stay with the CLI.
+
 # messaging
 
 Source: https://docs.getnereus.dev/reference/reefs/messaging.md
@@ -8678,6 +8813,10 @@ Access:           shared
 Ready:            True
 Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
 ```
+
+The portal lists the Topics and the Queues under **Messaging**. An opened one says who may use it, its limits, what a delete does to its messages and why it is not Ready, with **Delete** for who may.
+
+One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.
 
 ### topic-delete
 
@@ -10161,6 +10300,14 @@ NAME                SOURCE    TARGET        VERSION  NEREID             STATUS
 keycloak-reference  keycloak  dev-identity  7.0.2    reference-release  Ready
 ```
 
+The Nereus API says who made a Release in `status.madeBy`, worked out at each read and never stored:
+
+- `kind: Nereid`, with its name in `nereid`. `platform: true` beside it says that the platform runs on this Release.
+- `kind: Person`: someone asked the API for it, themselves or through a Machine or an agent.
+- `kind: Unknown`: nothing in the cluster says who, as for one written with a kubeconfig. The Releases of Istio that `nereus init` writes are among them: the platform runs on them, and no answer or delete says so.
+
+The portal shows them under **Release**, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and **Delete** for who may. It does not create or edit yet.
+
 ### release-delete
 
 See what would go.
@@ -10428,6 +10575,8 @@ NAME    ORGANIZATION  PROJECT   STATUS   PEERS  MESSAGES  LAST MESSAGE  AGE
 nereus  example       -         Ready    3      -         -             12d
 ops     example       payments  Pending  2      -         -             1m
 ```
+
+The portal lists Rooms and Peers under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may. A Peer is only read. Room sessions stay with the CLI.
 
 ### room-apply
 
@@ -11016,6 +11165,8 @@ Status    Ready
 Age       10s
 ```
 
+The portal lists Vaults and Secrets under **Security**, in **Secrets**. An opened Secret says its vault, keys' names, version and why it is not Ready, never a value, with **Delete** for who may. Values and bindings stay with the CLI.
+
 ### get-yaml
 
 The object, without its values.
@@ -11565,6 +11716,8 @@ nereus tables table list
 NAME        ENGINE    WHERE            PRODUCT        STATUS
 check-runs  postgres  database/checks  nereus-checks  Ready
 ```
+
+The portal lists the Tables under **Tables**. An opened one says its product, its database, its columns and why it is not Ready, with **Delete** for who may, which takes only a table with no rows.
 
 ### delete
 
@@ -12644,7 +12797,9 @@ delete:
   - {en: The source is not touched., pt-BR: A origem não é alterada.}
 ```
 
-The confirmation shows these lines and asks for the name. `nereus reef apply` refuses more than 2 sentences or 20 words in a language, and a line whose field has no value is left out.
+The confirmation shows these lines and asks for the name.
+
+A line whose field has no value is left out, and the first 2 that remain are drawn. `nereus reef apply` refuses lines that together say more than 2 sentences or 20 words in a language.
 
 A Namespaced kind declares its `delete` as any other. The API keeps such a kind in one namespace, and the portal sends no delete when a list holds two objects of one name.
 
@@ -12659,6 +12814,37 @@ What only one Reef has is a piece of the portal, which a kind names. `purge` is 
 ```yaml
 pieces: [purge]
 ```
+
+A kind with `form` gets Create, on the shell's plus, and Edit on an opened item, for who may:
+
+```yaml
+form:
+  - {field: engine, once: true}
+  - {field: endpoint, from: {list: edge/endpoints, value: [reef, endpoint], line: [nereid]}}
+  - {field: nameservers, confirm: {en: What it serves may stop answering., pt-BR: O que ele serve pode parar de responder.}}
+  - {field: interval, help: {en: "Minutes or hours, 1m at least."}, example: 10m}
+```
+
+- The name comes first and the Mandate last, neither declared. The Mandate is asked when there are two or more; the only one, when it is not the default, is shown locked.
+- A field's `id` is the name of the command's flag: `last-pull` is `--last-pull`. Nothing checks it for a Reef that Nereus does not ship.
+- `from` reads only an item's own keys, and does not offer an item with a `/` inside a part it joins.
+- The box follows the field: a reference, `from`, `options` or a boolean is a choice; a list with `options` is chips; any other list or map is one box, one element a line; the rest is a text box.
+- The type and whether it is required come from the CRD, in `GET /v1/screens`.
+- `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved.
+- `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy.
+- `fixed` keeps Create and takes Edit away.
+
+An edit sends the object's whole spec with the changed fields alone, so what the form does not show stays. When the API's answer holds another value than the one asked for, the form stays open and names the field.
+
+`nereus reef apply` refuses a form that leaves out a field the kind requires, writes one path twice, or asks for a field named like a secret, in any part of its path (`clientSecret`, `tokens`, `token.value`).
+
+A name is a guess: mark a secret's field with `format: password` in the CRD, which is always refused.
+
+A Namespaced kind has none, nor one with a `name` of parts.
+
+A `help` and a `confirm` say one sentence each.
+
+A kind whose objects have an owner gets Edit and no Create yet: the form has no choice of an owner.
 
 A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 
@@ -13048,7 +13234,7 @@ Source: https://docs.getnereus.dev/reference/installation.md
 
 Every installation has a name, an id and an alias, held by one `Installation` object in `nereus-system` that the first `nereus init` creates ([spec 0006](https://docs.getnereus.dev/specs/0006-installation-identity/)).
 
-See it with [`nereus config installation show`](https://docs.getnereus.dev/specs/cli/core.html#installation-show). `show` and `set` go through the Nereus API with the token of `nereus login`, never a kubeconfig, so they need an instance that offers sign-in.
+See it with [`nereus config installation show`](https://docs.getnereus.dev/specs/cli/core.html#installation-show), or whole with [`nereus installation get`](https://docs.getnereus.dev/reference/reefs/installation/). `show` and `set` go through the Nereus API with the token of `nereus login`, never a kubeconfig, so they need an instance that offers sign-in.
 
 ## Name
 
@@ -14717,6 +14903,7 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `docs-build` | the docs lint, then a strict build of the site | `docs-build.json` |
 | `shellcheck` | shellcheck on every bash script of the repository | `shellcheck.json` |
 | `kubeconfig-ban` | no kubeconfig access in the CLI outside `nereus init`, against an allowlist that only shrinks | `kubeconfig-ban.json` |
+| `publish-path` | no `gh` call and no `ghcr.io` literal in the publish path but the configured default against an allowlist that only shrinks; a new configuration line or adapter file, listed in the check itself, is a review matter; in the `Makefile` only recipes that name `scripts/registry/` are read, so a script or `gh` behind a make variable is missed (#1561) | `publish-path.json` |
 | `core-imports` | no core module of the `nereus` package imports a command (`nereus.commands`) or `nereus.cli`, which loads them all, at the top of a file or inside a function, read by import-linter against an allowlist that only shrinks (#4009) | `core-imports.json` |
 | `color-ratchet` | a Reef's stylesheet's colors only as fallbacks of `--md-sys-*` tokens, against an allowlist that only shrinks (#2707) | `color-ratchet.json` |
 | `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954) | `frame-ratchet.json` |

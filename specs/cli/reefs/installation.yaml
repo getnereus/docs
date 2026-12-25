@@ -1,0 +1,147 @@
+deck:
+  name: installation
+  title: "The installation Reef"
+  subtitle: "Every command of the installation Reef: who this installation is, and the profile it runs"
+  accent: "the profile it runs"
+  pt:
+    title: "O Reef installation"
+    subtitle: "Todos os comandos do Reef installation: quem é esta instalação, e o profile que ela roda"
+    accent: "o profile que ela roda"
+
+acts:
+  - name: opening
+    title: "Opening"
+    pt: {title: "Abertura"}
+  - name: identity
+    title: "Identity"
+    question: "Which installation is this?"
+    pt: {title: "Identidade", question: "Que instalação é esta?"}
+  - name: profile
+    title: "Profile"
+    question: "What does it run?"
+    pt: {title: "Profile", question: "O que ela roda?"}
+
+slides:
+  - name: cover
+    act: opening
+    cover: true
+    message: "The installation Reef"
+    notes: |-
+      **The source of truth for the commands of the installation Reef** (#1063, #3748). Its kinds are `Installation`, the default kind, and `Profile`, in `installation.getnereus.dev/v1alpha1`, one object of each. It comes with core, and every command here only reads, through the Nereus API, for administrators.
+
+      **What changes them is elsewhere:** `nereus config installation set` changes the alias and the address (the core deck), and the chart writes the Profile.
+    pt:
+      message: "O Reef installation"
+      notes: |-
+        **A fonte da verdade dos comandos do Reef installation** (#1063, #3748). Os seus kinds são `Installation`, o kind padrão, e `Profile`, em `installation.getnereus.dev/v1alpha1`, um objeto de cada. Ele vem com o core, e todo comando daqui só lê, pela Nereus API, para administradores.
+
+        **O que os muda fica em outro lugar:** o `nereus config installation set` muda o alias e o endereço (o deck do core), e o chart escreve o Profile.
+
+  - name: installation-list
+    act: identity
+    topic: "installation list"
+    status: built
+    issue: 3748
+    message: "One Installation says where its API is"
+    accent: "where its API is"
+    terminal:
+      steps:
+        - comment: "The Installation, the Reef's default kind"
+          run: "nereus installation list"
+          output: |-
+            NAME          ALIAS             URL
+            nereus-local  Example Platform  https://nereus.example.com
+    notes: |-
+      **`nereus installation list` is `nereus installation installation list`:** Installation is the default kind. A person who may not read it gets no row, and the line says which right to ask about.
+    pt:
+      topic: "installation list"
+      message: "Uma Installation diz onde está a sua API"
+      accent: "onde está a sua API"
+      notes: |-
+        **`nereus installation list` é `nereus installation installation list`:** Installation é o kind padrão. Quem não pode lê-la não recebe linha, e a mensagem diz sobre qual direito perguntar.
+
+  - name: installation-get
+    act: identity
+    topic: "installation get"
+    status: built
+    issue: 3748
+    message: "Its id never changes, and its audit stays on"
+    accent: "never changes"
+    terminal:
+      steps:
+        - comment: "Who the installation is"
+          run: "nereus installation get nereus-local"
+          output: |-
+            NAME          ALIAS             ID
+            nereus-local  Example Platform  3f2c0d4e-8b1a-4c2d-9e3f-0a1b2c3d4e5f
+            url: https://nereus.example.com
+            time zone: Europe/Lisbon
+            audit: on
+    dependsOn: [installation-list]
+    notes: |-
+      **`--output yaml` prints the whole object,** with the names given when a generated one was taken and the MCP tools turned on or off. A line `log in at:` shows when people log in at another address than the ingress's.
+    pt:
+      topic: "installation get"
+      message: "O seu id nunca muda, e a sua auditoria fica ligada"
+      accent: "nunca muda"
+      notes: |-
+        **O `--output yaml` imprime o objeto inteiro,** com os nomes dados quando um gerado já estava em uso e as ferramentas MCP ligadas ou desligadas. Uma linha `log in at:` aparece quando as pessoas entram por outro endereço que não o do ingress.
+
+  - name: profile-list
+    act: profile
+    topic: "profile list"
+    status: built
+    issue: 3748
+    message: "The installed Profile says how far its steps went"
+    accent: "how far its steps went"
+    terminal:
+      steps:
+        - comment: "What this installation runs"
+          run: "nereus installation profile list"
+          output: |-
+            NAME    PROFILE                      STEPS  STATUS
+            nereus  internal-developer-platform  41/41  Ready
+    notes: |-
+      **Not `nereus profile list`,** which lists the profiles the CLI ships. This one reads the `Profile` of the installation, one per platform, named `nereus`.
+    pt:
+      topic: "profile list"
+      message: "O Profile instalado diz até onde foram os seus passos"
+      accent: "até onde foram os seus passos"
+      notes: |-
+        **Não é o `nereus profile list`,** que lista os profiles que vêm com a CLI. Este lê o `Profile` da instalação, um por plataforma, chamado `nereus`.
+
+  - name: profile-get
+    act: profile
+    topic: "profile get"
+    status: built
+    issue: 3748
+    message: "One Profile says why it is not Ready"
+    accent: "why it is not Ready"
+    terminal:
+      steps:
+        - comment: "Its Reefs, and what it leaves out"
+          run: "nereus installation profile get nereus"
+          output: |-
+            NAME    PROFILE                      STEPS  STATUS
+            nereus  internal-developer-platform  41/41  Ready
+            reefs: teams, secrets, authentication, messaging, rooms, registry
+            left out: victoriametrics
+        - comment: "A step waits"
+          run: "nereus installation profile get nereus"
+          reference: true
+          output: |-
+            NAME    PROFILE                      STEPS  STATUS
+            nereus  internal-developer-platform  30/41  Waiting
+            reefs: teams, secrets, authentication, messaging, rooms, registry
+            ready: Waiting: nereid triton: nereid triton requires the messaging reef, whose Nereid nats is Pending
+    reference: |-
+      The portal shows the installed Profile to administrators, under **Installation**: its profile, its Reefs, its gates, what it leaves out and why it is not Ready. It only reads. The steps, and the Installation, stay with the CLI.
+    dependsOn: [profile-list]
+    notes: |-
+      **A Nereid that keeps another image is `ImageApplied`,** and one whose image the registry lacks is `ImageMissing`: `get` prints each image, then the command that fixes it. `--output yaml` prints every step with its message.
+    pt:
+      topic: "profile get"
+      message: "Um Profile diz por que não está Ready"
+      accent: "por que não está Ready"
+      notes: |-
+        **Uma Nereid que mantém outra imagem é `ImageApplied`,** e uma cuja imagem falta no registry é `ImageMissing`: o `get` imprime cada imagem, e depois o comando que corrige. O `--output yaml` imprime cada passo com a sua mensagem.

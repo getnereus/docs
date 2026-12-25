@@ -17,7 +17,7 @@
       
       
       
-        <link rel="prev" href="../ideas/">
+        <link rel="prev" href="../installation/">
       
       
         <link rel="next" href="../metrics/">
@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3302,6 +3302,8 @@
       
         
       
+        
+      
     
     
     
@@ -3699,6 +3701,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8886,6 +8922,8 @@ Access:           shared
 Ready:            True
 Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
 </code></pre></div>
+<p>The portal lists the Topics and the Queues under <strong>Messaging</strong>. An opened one says who may use it, its limits, what a delete does to its messages and why it is not Ready, with <strong>Delete</strong> for who may.</p>
+<p>One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.</p>
 <h3 id="topic-delete">topic-delete<a class="headerlink" href="#topic-delete" title="Permanent link">&para;</a></h3>
 <p>Delete a topic that two readers name.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>delete<span class="w"> </span>orders
@@ -9111,7 +9149,7 @@ spec:
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../ideas/" class="md-footer__link md-footer__link--prev" aria-label="Previous: ideas">
+          <a href="../installation/" class="md-footer__link md-footer__link--prev" aria-label="Previous: installation">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -9121,7 +9159,7 @@ spec:
                 Previous
               </span>
               <div class="md-ellipsis">
-                ideas
+                installation
               </div>
             </div>
           </a>

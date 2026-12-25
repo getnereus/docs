@@ -151,4 +151,4 @@ Registry  localhost:5111
 
 - [Update the kept cluster without a rebuild](kept-cluster-update.md).
 - [Build each commit of main](kept-cluster-builds.md).
-- [Deploy main to the live cluster](deploy-live.md).
+- [Deploy to the live cluster](deploy-live.md).

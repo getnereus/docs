@@ -5915,6 +5915,83 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   margin: 0;
 }
 
+/* ---- The form of a Reef's kind (#3786, reef-form.js), in the kit's sheet: a choice is a list in a box of its own, which scrolls
+   when it is long; its names are never cut, since each is an exact choice. */
+.reef-form-picks {
+  max-height: 296px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--nk-outline);
+  border-radius: var(--nk-small);
+  background: var(--nk-container-lowest);
+}
+
+.reef-form-picks[hidden],
+.reef-form-status[hidden],
+.reef-form-find[hidden] {
+  display: none;
+}
+
+.reef-form-picks .nk-pick-choose {
+  padding: 8px 12px 8px 14px;
+}
+
+.reef-form-picks .nk-pick-title,
+.reef-form-picks .nk-pick-line {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.reef-form .nk-field[data-invalid] > .reef-form-picks {
+  border: 2px solid var(--nk-error);
+}
+
+.nk-notice.reef-form-refusal {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: var(--nk-small);
+}
+
+.reef-form-chips {
+  flex-wrap: wrap;
+  gap: 12px 8px;
+  padding: 6px 0;
+  overflow: visible;
+}
+
+.reef-form-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--nk-on-surface-variant);
+  font-size: 14px;
+}
+
+/* On a phone every control of the form is a finger's target, the sheet's own too. */
+@media (max-width: 599px) {
+  .nk-sheet:has(.reef-form) button {
+    min-height: 44px;
+  }
+
+  .nk-sheet:has(.reef-form) .nk-icon-action {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.reef-form-refusal {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: var(--nk-small);
+  overflow-wrap: anywhere;
+}
+
+.reef-form-refusal[hidden] {
+  display: none;
+}
+
 /* A Project's Delete (#3722): the kit's dialog as a column, so a long list of what goes or holds scrolls inside it and the
    buttons stay in view on a short phone. */
 .project-delete[open] {

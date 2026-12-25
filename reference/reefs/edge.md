@@ -182,6 +182,8 @@ Nameservers:
   (from zone/getnereus.dev)
 ```
 
+The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may. It creates and edits none yet.
+
 ### route-hostname
 
 Carry Triton's hostname through the tunnel.

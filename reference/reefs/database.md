@@ -104,6 +104,8 @@ Ready:         True
 Connection:    secret nereus-system/keycloak-database (host, port, dbname, username, password, uri)
 ```
 
+The portal lists the Databases under **Database**. An opened one says its owner, whether its user manages roles, the Secret of its connection by name and why it is not Ready, with **Delete** for who may.
+
 ### refused
 
 ```bash

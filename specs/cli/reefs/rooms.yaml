@@ -204,6 +204,8 @@ slides:
 
             PEERS: ana.doto (Ready), bia.speo (Ready)
     dependsOn: [room-create]
+    reference: |-
+      The portal lists Rooms and Peers under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may. A Peer is only read. Room sessions stay with the CLI.
     notes: |-
       **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes` and `spec.deletionPolicy`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
 

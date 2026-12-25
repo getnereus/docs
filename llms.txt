@@ -30,7 +30,7 @@
 - [Keep the CLI up to date](https://docs.getnereus.dev/guides/operate/cli-update.md): Keep a nereus installed from a release up to date, or choose how it upgrades
 - [Prepare a cluster for Nereus](https://docs.getnereus.dev/guides/operate/cluster.md): Prepare a cluster that offers what Nereus needs, on k3d or AKS
 - [Install with Helm](https://docs.getnereus.dev/guides/operate/helm.md): Install Nereus and a profile with two Helm charts, without nereus init
-- [Deploy main to the live cluster](https://docs.getnereus.dev/guides/operate/deploy-live.md): Upgrade the live cluster in place to the commit of main, then run its smoke test
+- [Deploy to the live cluster](https://docs.getnereus.dev/guides/operate/deploy-live.md): Upgrade the live cluster in place to a published version, run its smoke test, and roll back
 - [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster.md): Rebuild the kept cluster that runs Triton from nothing, with its public hostnames
 - [Move the kept cluster to this checkout](https://docs.getnereus.dev/guides/operate/kept-update.md): Move the kept cluster to the build of this checkout in one command, and prove it runs that build
 - [Update the kept cluster without a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster-update.md): Move one Nereid or the Nereus API of the kept cluster to a new build, without a rebuild
@@ -87,6 +87,7 @@
 - [edge](https://docs.getnereus.dev/reference/reefs/edge.md): Every command of the edge Reef
 - [environment](https://docs.getnereus.dev/reference/reefs/environment.md): Every command of the environment Reef
 - [ideas](https://docs.getnereus.dev/reference/reefs/ideas.md): Every command of the ideas Reef
+- [installation](https://docs.getnereus.dev/reference/reefs/installation.md): Every command of the installation Reef
 - [messaging](https://docs.getnereus.dev/reference/reefs/messaging.md): Every command of the messaging Reef
 - [metrics](https://docs.getnereus.dev/reference/reefs/metrics.md): Every command of the metrics Reef
 - [notifications](https://docs.getnereus.dev/reference/reefs/notifications.md): Every command of the notifications Reef
@@ -146,7 +147,7 @@
 - [Messaging reef](https://docs.getnereus.dev/adr/0019-messaging-reef.md): Status: Proposed (2026-10-26, amended 2026-11-30)
 - [Delivery reef](https://docs.getnereus.dev/adr/0020-delivery-reef.md): Status: Proposed (2026-11-03)
 - [Registry reef](https://docs.getnereus.dev/adr/0021-registry-reef.md): Status: Proposed (2026-11-05)
-- [Reef screens in the portal](https://docs.getnereus.dev/adr/0022-reef-screens-in-the-portal.md): Status: Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24)
+- [Reef screens in the portal](https://docs.getnereus.dev/adr/0022-reef-screens-in-the-portal.md): Status: Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25)
 - [External registry push credential](https://docs.getnereus.dev/adr/0023-external-registry-push-credential.md): Status: Proposed
 - [SCM reef](https://docs.getnereus.dev/adr/0024-scm-reef.md): Status: Proposed
 - [Metrics intake](https://docs.getnereus.dev/adr/0025-metrics-intake.md): Status: Accepted (2026-11-14, by the owner; proposed the same day), amended 2026-12-22 (Prometheus remote write)

@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3295,6 +3295,8 @@
       
         
       
+        
+      
     
     
     
@@ -3692,6 +3694,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8315,13 +8351,14 @@
 <li><code>cli/src/nereus/charts/nereus-reefs/</code>: the chart nereus-reefs (#1050): the kinds, as templates kept on uninstall, inside the CLI's package; <code>make chart</code> writes its <code>templates/</code> from <code>cli/src/nereus/crds/</code>.</li>
 <li><code>cli/src/nereus/charts/nereus/</code>: the chart nereus (#1043): the namespace and the API, inside the CLI's package, installed after nereus-reefs.</li>
 <li><code>cli/</code>: the CLI (ADR 0008); the <code>nereus</code> CLI, with the commands of <a href="../cli/">The CLI design</a> (#409; the legacy <code>nereus system ...</code> are deprecated aliases until #410). <code>controllers/&lt;name&gt;/</code>: one image per Controller (<code>controllers/openbao/</code>, the <code>openbao-controller</code> image, #612; <code>controllers/flux/</code>, the <code>flux-controller</code> image, #613; <code>controllers/keycloak/</code>, the <code>keycloak-controller</code> image, #614). <code>api/</code>: the Nereus API (<code>nereus-api</code> image, #607), the server <code>nereus whoami</code> asks and the MCP clients reach at <code>/mcp</code> (ADR 0029); <code>nereus init</code> installs it. <code>lib/nereid/</code>: <code>nereid-sdk</code>, the Nereids' shared library (#754), its own package (<code>getnereus-nereid-sdk</code>, imported as <code>nereid</code>) and version, built by <code>make nereid-sdk</code> into the wheel a Nereid pins. <code>templates/nereid/</code>: the Copier template of a new Nereid (#752), included by the root <code>copier.yml</code> (Copier follows a template's history only from a repository's root); <code>scripts/nereid/new</code> renders it into <code>controllers/&lt;tool&gt;/</code>, and <code>scripts/nereid/check</code> (<code>make nereid-check</code>, run by <code>make test</code>) holds every Nereid's <code>nereid-sdk</code> pin to the library's version. <code>test/e2e/platform</code>: the end-to-end test on a throwaway k3d cluster; it prints how long each part took when it ends, and <code>test/lib/cache</code> keeps the public images it pulls in pull-through caches (#563). <code>docs/specs/</code>, <code>docs/adr/</code>: designs and decisions.</li>
-<li><code>scripts/deploy/live</code>: takes <code>main</code> to the <code>live</code> cluster through the tailnet with <code>helm upgrade --install</code> from the published charts, then a read-only smoke test (#162, first slice; the push trigger waits for #914); <code>test/deploy-live-test</code> checks it with fakes, run by <code>make test</code>; the how-to is <code>docs/guides/operate/deploy-live.md</code>.</li>
+<li><code>scripts/deploy/live</code>: takes a published version (<code>--version</code>; without it, the one <code>live</code> runs) to the <code>live</code> cluster through the tailnet with <code>helm upgrade --install</code> from the published charts, then a read-only smoke test; <code>--rollback</code> goes back one version (#1352) (#162, first slice; the push trigger waits for #914); <code>test/deploy-live-test</code> checks it with fakes, run by <code>make test</code>; the how-to is <code>docs/guides/operate/deploy-live.md</code>.</li>
 <li><code>scripts/journey/log</code>: appends a line to a journey's log (<code>~/.local/state/nereus/journeys/&lt;n&gt;.md</code>, outside git) stamped with the clock's time in America/Sao_Paulo (#3044); its tests are in <code>scripts/journey/tests/</code>, run by <code>make test</code>; the rule is in <a href="../journeys/">Journeys</a>.</li>
 <li><code>test/contract/catalog.d/</code>: the catalog fixture of <code>test/contract/catalog</code> (#2608, ADR 0016's amendment of 2026-12-03): <code>workload-types/</code>, <code>package-types/</code>, <code>workloads/</code> and <code>packages/</code>, one file per entry, applied by the contract test and <code>make catalog-check</code>; a test's input, not a description of what Nereus runs. The kinds are in <code>reefs/catalog/</code>, the Nereid in <code>controllers/catalog/</code>.</li>
 <li><code>images/</code>: the images of third-party tools that publish none Nereus can pull, built from their source at a pinned tag: <code>smokescreen/</code>, the build egress proxy (#1142).</li>
 <li><code>scripts/images/build</code>: every image the Makefile builds goes through it (#3043): silent when the build passes, it builds once more after a failure and prints <code>image: &lt;label&gt; build failed once, passed on retry</code>, or after a second failure the build's last 40 lines; <code>test/image-build-test</code> checks it with a stand-in <code>docker</code>, run by <code>make test</code>.</li>
 <li><code>deploy/install/</code>: the public repository <code>getnereus/install</code>'s files (#1782): <code>install.sh</code>, the one command that installs the CLI on Linux, and its GitHub Pages (<code>index.html</code>, <code>README.md</code>); <code>scripts/registry/cli-publish</code> (<code>make cli-publish</code>) builds the wheel at a tag and publishes them with its release, <code>test/cli-install-test</code> (<code>make cli-install-test</code>) installs it in a clean container.</li>
 <li><code>deploy/pypi/</code>: the README and the page of the public repository <code>getnereus/pypi</code>, the record of what <code>pypi.getnereus.dev</code> is to serve (#4017), with <code>{package}</code> for the SDK's name; <code>scripts/registry/sdk-publish</code> (<code>make sdk-publish</code>) builds the wheel and the index, <code>scripts/registry/sdk-check</code> installs from it with <code>pip</code> and <code>uv</code>, <code>scripts/registry/sdk-publish-pypi</code> (<code>make sdk-publish-pypi</code>) uploads that repository's wheel to public PyPI (#4034), and <code>scripts/registry/packages-fill</code> (<code>make packages-fill</code>) fills the write-once Bucket behind a public host from its record, whatever the files are (#4119); their tests are in <code>scripts/registry/tests/</code>, run by <code>make test</code>.</li>
+<li><code>scripts/registry/image-workloads</code> prints the catalog Workload of every image of <code>PUBLISHED_IMAGES</code> (<code>--triggers</code>: its build Trigger), from the Makefile and the Dockerfiles, so no list of them is committed (#4241).</li>
 <li><code>deploy/ingress/</code>: the cluster's ingress (#728), the Gateway <code>ingress</code> (routes only from the namespaces it lists), one <code>HTTPRoute</code> per public hostname in its backend's namespace, and the <code>istio-gateway</code> release's values; linked into the CLI's package as <code>nereus/ingress</code>, whose entrance applies the Gateway and the values (#951), the routes applied by hand, a stand-in until the release Reef installs manifests from git (#751) and the edge Reef owns routes (#470).</li>
 <li><code>docs/start/</code>, <code>docs/concepts/</code>, <code>docs/guides/</code> and <code>docs/reference/</code>: the pages a reader follows, one template per page type (<code>docs/agent/docs.md</code>, #1985). A new command, or a change to what one prints, updates the page that shows it in the same PR, with the output it really prints. <code>docs/walkthrough/decks/</code> keeps the get-started, release and edge decks, unpublished.</li>
 <li><code>docs/reference/what-is-built.md</code> (what runs today), <code>docs/project/roadmap.md</code> (what comes next, the radar, the ideas being refined) and <code>docs/project/stand-ins.md</code> (the workarounds): a new capability, queued issue, idea or stand-in gets its line in the same PR.</li>

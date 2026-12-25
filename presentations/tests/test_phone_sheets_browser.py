@@ -297,10 +297,11 @@ def test_a_sheet_holds_together_on_a_phone_and_keeps_its_actions_over_the_keyboa
 
 
 def test_the_portal_has_no_sheet_this_file_does_not_open():
-  """A module that opens a sheet (the kit's sheet, or a dialog of its own through modal) is one whose sheets SHEETS opens."""
+  """A module that opens a sheet (the kit's sheet, or a dialog of its own through modal) is one whose sheets SHEETS opens; those of a
+  Reef's form are opened and measured the same way in test_reef_screen_form_browser.py."""
   static = HERE.parents[2] / "controllers" / "nereus-portal" / "static"
   opens = {path.name for path in static.glob("*.js") if any(call in path.read_text() for call in ("kit.sheet(", "await sheet(", "modal(anchor", "kit.modal("))}
-  assert opens == {"actions.js", "app.js", "context.js", "env-create.js", "node-edit.js", "project-delete.js", "project-form.js", "team-form.js", "teams.js"}
+  assert opens == {"actions.js", "app.js", "context.js", "env-create.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-form.js", "team-form.js", "teams.js"}
 
 
 def test_the_matches_of_a_search_sit_right_under_its_field(still_page):

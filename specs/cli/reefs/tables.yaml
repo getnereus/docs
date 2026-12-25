@@ -190,6 +190,8 @@ slides:
             NAME        ENGINE    WHERE            PRODUCT        STATUS
             check-runs  postgres  database/checks  nereus-checks  Ready
             table check_runs (contract nereus-checks 2.0.0): actor (string, internal, primary key), run_id (string, internal, primary key), suite (string, internal), status (string, internal), started (timestamp, internal), duration_seconds (number, internal), passed (integer, internal), failed (integer, internal), failure (string, internal), commit (string, internal), tree (string, internal), load (number, internal), machine (string, internal), layer (string, internal), budget_seconds (integer, internal), agent (string, internal), session_title (string, internal)
+    reference: |-
+      The portal lists the Tables under **Tables**. An opened one says its product, its database, its columns and why it is not Ready, with **Delete** for who may, which takes only a table with no rows.
     notes: |-
       **WHERE is the Mandate's database, as the Nereid wrote it in the status.** Records go in with [`nereus data send`](data.html#send).
     pt:

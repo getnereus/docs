@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3295,6 +3295,8 @@
       
         
       
+        
+      
     
     
     
@@ -3692,6 +3694,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -6850,6 +6886,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-inputs-4240" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The inputs (#4240)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#security-owasp" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8479,6 +8526,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-inputs-4240" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The inputs (#4240)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#security-owasp" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8575,8 +8633,16 @@
 <span class="go">triton   triton    nereus  a1b2c3d  triton-a1b2c3d  Ready</span>
 
 <span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>list
-<span class="go">BUILD           WORKLOAD  BRANCH  COMMIT   STATUS     DIGEST        AGE</span>
-<span class="go">triton-a1b2c3d  triton    main    a1b2c3d  Succeeded  sha256:4f2a…  2m</span>
+<span class="go">BUILD           WORKLOAD  BRANCH  COMMIT   INPUTS        STATUS     DIGEST        AGE</span>
+<span class="go">triton-a1b2c3d  triton    main    a1b2c3d  src-0f3e1a2b  Succeeded  sha256:4f2a…  2m</span>
+</code></pre></div>
+<p>A commit that changes none of the Workload's inputs makes no Build (#4240):</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>trigger<span class="w"> </span>get<span class="w"> </span>triton<span class="w">      </span><span class="c1"># after a commit that changed only another folder</span>
+<span class="go">...</span>
+<span class="go">Commit:      f0e1d2c3b4a5968778695a4b3c2d1e0f12345678</span>
+<span class="go">Last Build:  triton-a1b2c3d</span>
+<span class="go">Status:      SameInputs</span>
+<span class="go">Message:     f0e1d2c changes none of its inputs: triton-a1b2c3d stands.</span>
 </code></pre></div>
 <h2 id="decided-owner-2026-11-11">Decided (owner, 2026-11-11)<a class="headerlink" href="#decided-owner-2026-11-11" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8585,6 +8651,7 @@
 <li><strong>The opt-in is a kind of the build Reef, <code>Trigger</code></strong>, not a field of the Workload: the catalog Reef stays as it is, and deleting the Trigger stops it.</li>
 <li><strong>A new Trigger builds the commit the Mirror holds now</strong>, without waiting for the next one: its list shows a result at once.</li>
 <li><strong>A burst of pushes builds the last commit only:</strong> while a Build of the Trigger is not over (no phase yet, <code>Pending</code> or <code>Running</code>), nothing new starts, which bounds the builds, as spec 0009 asks.</li>
+<li><strong>A commit is built only when the inputs of the Workload changed since the last Build that succeeded</strong> (owner, 2026-12-25, #4240). The inputs are the Workload's own <code>spec.source.path</code>, <code>contexts</code> and <code>args</code>: the Nereid holds no list of images. A failed Build does not count, and a commit whose inputs cannot be read is built: never a silent skip.</li>
 <li><strong>Deleting a Trigger keeps its Builds:</strong> a Build is an image in the registry; the Trigger only automates them.</li>
 </ul>
 <h2 id="the-trigger-kind">The <code>Trigger</code> kind<a class="headerlink" href="#the-trigger-kind" title="Permanent link">&para;</a></h2>
@@ -8593,7 +8660,7 @@
 <li><code>spec.workload</code> (required, never changes): the Workload of the catalog Reef it builds.</li>
 <li><code>spec.owner</code> (an Organization or a Project): the owner of every Build it creates; absent, the Builds have none, as a Build created by hand.</li>
 <li><code>spec.mandate</code>: a build Mandate, so the Nereid that serves it and builds; absent, the Reef's default.</li>
-<li><code>status</code>: <code>nereid</code>, <code>mirror</code> (the Mirror it follows), <code>branch</code>, <code>commit</code> (the last commit it saw on the Mirror), <code>lastBuild</code> (the Build it created last) and the <code>Ready</code> condition.</li>
+<li><code>status</code>: <code>nereid</code>, <code>mirror</code> (the Mirror it follows), <code>branch</code>, <code>commit</code> (the last commit it saw on the Mirror), <code>lastBuild</code> (the Build it created last, or the one that stands for <code>commit</code>), <code>read</code> (what the Workload is built from at the last commit read, path by path, so a commit is read once), <code>reading</code> (the Job, and the Token, that read a commit now) and the <code>Ready</code> condition.</li>
 </ul>
 <h2 id="what-the-nereid-does-on-each-pass">What the Nereid does on each pass<a class="headerlink" href="#what-the-nereid-does-on-each-pass" title="Permanent link">&para;</a></h2>
 <ol>
@@ -8601,6 +8668,7 @@
 <li>Finds the Mirror whose <code>spec.from</code> is that repository (same host, owner and name, any case, with or without <code>.git</code>). None: <code>NoMirror</code>. More than one: the oldest, as the forgejo Nereid does.</li>
 <li>The Mirror is not <code>Ready</code>: <code>MirrorNotReady</code>. The Workload names a branch other than the Mirror's <code>status.branch</code>: <code>OtherBranch</code> (a Mirror follows its default branch only).</li>
 <li>The Build it made last is <code>Pending</code> or <code>Running</code>: nothing new (<code>Building</code>); intermediate commits are skipped, so a burst of pushes builds the last one.</li>
+<li>No Build of the Mirror's commit exists for this Trigger, and its last Build of this Workload that succeeded recorded its inputs: the Nereid reads the commit's (<code>Fetching</code> meanwhile, see "The inputs"). The same: no Build, <code>Ready</code> is <code>True</code> with reason <code>SameInputs</code>, and <code>lastBuild</code> is the one that stands. Different, or not readable: step 6.</li>
 <li>Otherwise, when no Build of the Mirror's commit exists for this Trigger, it creates <code>&lt;trigger&gt;-&lt;first 7 digits of the commit&gt;</code> (the Trigger's name cut to 55 characters), with the Workload, the full commit, the branch the Mirror follows (#3790), the Trigger's owner and Mandate, and the label <code>build.getnereus.dev/trigger: &lt;trigger&gt;</code>. A Build of that name that is not this Trigger's: <code>NameTaken</code>. Then <code>Ready</code>, with <code>commit</code> and <code>lastBuild</code>.</li>
 </ol>
 <p>The details of those steps:</p>
@@ -8611,12 +8679,20 @@
 <li>The Build carries the Trigger's <code>spec.mandate</code> only when it names one; with none, the Build names none either and gets the Reef's default, as a Build created by hand.</li>
 </ul>
 <p>A new Trigger builds the commit the Mirror holds when it is created. A Build it created is never deleted by it: deleting the Trigger leaves its Builds.</p>
+<h2 id="the-inputs-4240">The inputs (#4240)<a class="headerlink" href="#the-inputs-4240" title="Permanent link">&para;</a></h2>
+<p>The hash of a Workload's inputs at a commit, <code>src-&lt;sha256&gt;</code>, covers its <code>path</code>, its <code>contexts</code> with their names, its <code>args</code>, the git tree id of each of those folders at the commit, and the blob id of the <code>.gitattributes</code> of every folder above them, or that there is none. A tree id changes with any file under the folder, so nothing has to be compared file by file; a <code>.gitattributes</code> above the folder changes what git checks out in it (line endings, for one) with the same tree id, so it is hashed on its own. <code>status.inputs</code> of a Build holds the hash of what that Build was made from: its own fetch says the tree ids it cloned, and the hash takes the path, contexts and arguments its build Job got, so a Workload changed while a Build waited is never recorded wrong. A Build made by hand has it too, but only this Trigger's own Builds stand for a commit.</p>
+<p><strong>Where the tree ids of a new commit are read from:</strong> a Job of the namespace <code>builds</code>, made for the Trigger (<code>0-inputs-&lt;hash of the Trigger's uid&gt;</code>), with what a Build's fetch may do: git alone, 443 to public addresses, and a private repository's Token under the same rule (<code>BUILD_TOKEN_OWNERS</code>). It fetches the commit's trees with no file content (<code>--filter=blob:none</code>), checks nothing out, and writes one line per path to its termination message. It needs no permission the Nereid did not have. Forgejo's copy was the other way: it asks for a credential of Forgejo in a Nereid that reads no Secret, a way to its Service, and is not what a Build clones.</p>
+<p><strong>Before anything is read,</strong> the Nereid runs the gates of a Build that refuse it for good (its owner, the sandbox, its Mandate's mode and egress hosts): a Trigger whose Build would be refused gets no Job and no Token, only that Build, which says why. <strong>However a reading ends,</strong> its Job and Token go: when it was read or could not be, and when the Trigger stops waiting for it in another way (the Mirror not Ready, the Workload with no source, the last Build deleted, the Trigger held or without its Mandate). <code>status.reading</code> is written before they are made and cleared after they are deleted, so a pass that stopped halfway leaves none. <strong>A reading has a bound:</strong> the Job ends in 5 minutes, and a Token still pending 5 minutes after it was asked counts as not readable, so the commit is built.</p>
+<p>A burst of commits starts the reading again for the newest one each time, so while commits come faster than a reading takes, the Trigger stays in <code>Fetching</code>; it reads the last one once they stop.</p>
+<p>What always builds, as before: the first Build, one after a Build that recorded no inputs (made before #4240), a Workload whose <code>path</code> is the whole repository (its tree changes with every commit), a folder that is a symbolic link, and any failure on the way (<code>builds</code> not proven contained yet, no token, a failed Job, an answer that is not one id per path).</p>
+<p>What the hash does not see: a base image whose tag moved, and a package a <code>RUN</code> downloads. <code>nereus build create</code> builds the commit again by hand.</p>
 <h2 id="security-owasp">Security (OWASP)<a class="headerlink" href="#security-owasp" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>A08, software and data integrity:</strong> only the commits a Mirror pulled are built, from the repository the Workload names; nothing outside the cluster can name a commit. The Forgejo webhook slice adds its signature check before it changes anything.</li>
 <li><strong>A01, broken access control:</strong> a Trigger's Builds carry its owner, so the gates of spec 0009 hold: in portable mode only an operator's Builds run, a team's ends <code>SandboxRequired</code>. A Trigger cannot give its Builds an owner the person could not give a Build by hand (the CLI checks it as for <code>nereus build create</code>).</li>
 <li><strong>CI/CD-SEC-04, poisoned pipeline execution:</strong> a Mirror pulls a branch, never a fork's pull request.</li>
-<li><strong>Bounded builds:</strong> at most one Build of a Trigger runs at a time (step 4).</li>
+<li><strong>Bounded builds:</strong> at most one Build of a Trigger runs at a time (step 4), and one Job that reads its folders, of 5 minutes at most.</li>
+<li><strong>What the repository says is untrusted:</strong> the folders' names are checked before they reach the Job, by its environment and never its script, and its answer counts only as one 40-digit id (or, for a <code>.gitattributes</code>, none) per path asked, in order and of its kind, from the Pod of that very Job. Whoever may push can at most have a commit built, or their own left out.</li>
 </ul>
 <h2 id="stand-ins">Stand-ins<a class="headerlink" href="#stand-ins" title="Permanent link">&para;</a></h2>
 <p>None: the trigger watches the Mirror's status; the webhook is a later slice, not a stand-in.</p>

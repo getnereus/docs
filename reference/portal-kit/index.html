@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3300,6 +3300,8 @@
       
         
       
+        
+      
     
     
     
@@ -3697,6 +3699,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8868,7 +8904,8 @@
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"Its</span><span class="nv"> </span><span class="s">copy,</span><span class="nv"> </span><span class="s">{copy},</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">deleted."</span><span class="p p-Indicator">,</span><span class="nt"> pt-BR</span><span class="p">:</span><span class="w"> </span><span class="s">"A</span><span class="nv"> </span><span class="s">cópia,</span><span class="nv"> </span><span class="s">{copy},</span><span class="nv"> </span><span class="s">é</span><span class="nv"> </span><span class="s">apagada."</span><span class="p p-Indicator">}</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">The source is not touched.</span><span class="p p-Indicator">,</span><span class="nt"> pt-BR</span><span class="p">:</span><span class="w"> </span><span class="nv">A origem não é alterada.</span><span class="p p-Indicator">}</span>
 </code></pre></div>
-<p>The confirmation shows these lines and asks for the name. <code>nereus reef apply</code> refuses more than 2 sentences or 20 words in a language, and a line whose field has no value is left out.</p>
+<p>The confirmation shows these lines and asks for the name.</p>
+<p>A line whose field has no value is left out, and the first 2 that remain are drawn. <code>nereus reef apply</code> refuses lines that together say more than 2 sentences or 20 words in a language.</p>
 <p>A Namespaced kind declares its <code>delete</code> as any other. The API keeps such a kind in one namespace, and the portal sends no delete when a list holds two objects of one name.</p>
 <p>A kind with <code>fixed</code> never changes, and says so under Fields. When the kind also declares a <code>delete</code>, only who may delete the object reads it:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">fixed</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"A</span><span class="nv"> </span><span class="s">build</span><span class="nv"> </span><span class="s">cannot</span><span class="nv"> </span><span class="s">change:</span><span class="nv"> </span><span class="s">create</span><span class="nv"> </span><span class="s">another."</span><span class="p p-Indicator">,</span><span class="nt"> pt-BR</span><span class="p">:</span><span class="w"> </span><span class="s">"Um</span><span class="nv"> </span><span class="s">build</span><span class="nv"> </span><span class="s">não</span><span class="nv"> </span><span class="s">muda:</span><span class="nv"> </span><span class="s">crie</span><span class="nv"> </span><span class="s">outro."</span><span class="p p-Indicator">}</span>
@@ -8876,6 +8913,29 @@
 <p>What only one Reef has is a piece of the portal, which a kind names. <code>purge</code> is the only one so far: a Registry's button and the card of what a purge deletes. An unknown name draws nothing:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">pieces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">purge</span><span class="p p-Indicator">]</span>
 </code></pre></div>
+<p>A kind with <code>form</code> gets Create, on the shell's plus, and Edit on an opened item, for who may:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">form</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="nv">engine</span><span class="p p-Indicator">,</span><span class="nt"> once</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="nv">endpoint</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">list</span><span class="p">:</span><span class="w"> </span><span class="nv">edge/endpoints</span><span class="p p-Indicator">,</span><span class="nt"> value</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">reef</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">endpoint</span><span class="p p-Indicator">],</span><span class="nt"> line</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">nereid</span><span class="p p-Indicator">]}}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="nv">nameservers</span><span class="p p-Indicator">,</span><span class="nt"> confirm</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">What it serves may stop answering.</span><span class="p p-Indicator">,</span><span class="nt"> pt-BR</span><span class="p">:</span><span class="w"> </span><span class="nv">O que ele serve pode parar de responder.</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="nv">interval</span><span class="p p-Indicator">,</span><span class="nt"> help</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"Minutes</span><span class="nv"> </span><span class="s">or</span><span class="nv"> </span><span class="s">hours,</span><span class="nv"> </span><span class="s">1m</span><span class="nv"> </span><span class="s">at</span><span class="nv"> </span><span class="s">least."</span><span class="p p-Indicator">},</span><span class="nt"> example</span><span class="p">:</span><span class="w"> </span><span class="nv">10m</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<ul>
+<li>The name comes first and the Mandate last, neither declared. The Mandate is asked when there are two or more; the only one, when it is not the default, is shown locked.</li>
+<li>A field's <code>id</code> is the name of the command's flag: <code>last-pull</code> is <code>--last-pull</code>. Nothing checks it for a Reef that Nereus does not ship.</li>
+<li><code>from</code> reads only an item's own keys, and does not offer an item with a <code>/</code> inside a part it joins.</li>
+<li>The box follows the field: a reference, <code>from</code>, <code>options</code> or a boolean is a choice; a list with <code>options</code> is chips; any other list or map is one box, one element a line; the rest is a text box.</li>
+<li>The type and whether it is required come from the CRD, in <code>GET /v1/screens</code>.</li>
+<li><code>once</code> is asked at creation and shown locked on Edit. <code>confirm</code> asks for the object's name before a changed field is saved.</li>
+<li><code>createWith</code> is the command Create shows: <code>create</code> (the default), <code>apply</code>, or <code>file</code>. With <code>command</code> there is no form: the plus opens the command to copy.</li>
+<li><code>fixed</code> keeps Create and takes Edit away.</li>
+</ul>
+<p>An edit sends the object's whole spec with the changed fields alone, so what the form does not show stays. When the API's answer holds another value than the one asked for, the form stays open and names the field.</p>
+<p><code>nereus reef apply</code> refuses a form that leaves out a field the kind requires, writes one path twice, or asks for a field named like a secret, in any part of its path (<code>clientSecret</code>, <code>tokens</code>, <code>token.value</code>).</p>
+<p>A name is a guess: mark a secret's field with <code>format: password</code> in the CRD, which is always refused.</p>
+<p>A Namespaced kind has none, nor one with a <code>name</code> of parts.</p>
+<p>A <code>help</code> and a <code>confirm</code> say one sentence each.</p>
+<p>A kind whose objects have an owner gets Edit and no Create yet: the form has no choice of an owner.</p>
 <p>A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.</p>
 <p>The portal's own addresses come first: a Reef named like one of them (<code>settings</code>, <code>teams</code>) gets no screen.</p>
 <p>Write a Web Component, as the rest of this page says, only for a screen that is not a list of kinds.</p>

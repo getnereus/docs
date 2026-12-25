@@ -123,6 +123,10 @@ nereus rooms list|get <room>
 nereus rooms delete <room> --yes [--dry-run]
 nereus rooms peer list|get <owner>.<agent>
 
+# The installation reef (#3748): who this installation is, and its installed Profile, read only
+nereus installation list|get <installation>
+nereus installation profile list|get nereus
+
 # The platform's identity (ADR 0006, planned in the authentication deck): a GitHub App is a Mandate
 # of the opt-in github Nereid (#1273), its key a plain secret; Token is #1274, the browser action #1275
 nereus nereid apply github --reef authentication --reef scm

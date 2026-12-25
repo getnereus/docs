@@ -123,6 +123,8 @@ table check_steps: actor (string, internal, primary key), run_id (string, intern
 sla: retention 90 d, freshness 1 d
 ```
 
+The portal lists the Products under **Data products**. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns and its delete stay with the CLI.
+
 ### describe
 
 ```bash
@@ -252,6 +254,8 @@ nereus data access create live-view-checks \
 ✗ data/accesses/live-view-checks refused: product nope not found. To see the products, run:
   nereus data product list
 ```
+
+The portal lists the Accesses beside the Products. An opened one says who asked, when it ends, why it is not granted and the Secret of its login by name, with **Delete** for who may.
 
 ### access-approve
 

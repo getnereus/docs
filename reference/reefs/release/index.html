@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3302,6 +3302,8 @@
       
         
       
+        
+      
     
     
     
@@ -3699,6 +3701,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -9549,6 +9585,13 @@ keycloak-reference  keycloak  dev-identity  7.0.2    reference-release  Ready
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME                SOURCE    TARGET        VERSION  NEREID             STATUS
 keycloak-reference  keycloak  dev-identity  7.0.2    reference-release  Ready
 </code></pre></div>
+<p>The Nereus API says who made a Release in <code>status.madeBy</code>, worked out at each read and never stored:</p>
+<ul>
+<li><code>kind: Nereid</code>, with its name in <code>nereid</code>. <code>platform: true</code> beside it says that the platform runs on this Release.</li>
+<li><code>kind: Person</code>: someone asked the API for it, themselves or through a Machine or an agent.</li>
+<li><code>kind: Unknown</code>: nothing in the cluster says who, as for one written with a kubeconfig. The Releases of Istio that <code>nereus init</code> writes are among them: the platform runs on them, and no answer or delete says so.</li>
+</ul>
+<p>The portal shows them under <strong>Release</strong>, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and <strong>Delete</strong> for who may. It does not create or edit yet.</p>
 <h3 id="release-delete">release-delete<a class="headerlink" href="#release-delete" title="Permanent link">&para;</a></h3>
 <p>See what would go.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>release<span class="w"> </span>delete<span class="w"> </span>keycloak-reference<span class="w"> </span><span class="se">\</span>

@@ -31,7 +31,7 @@
     
     
       
-        <title>Deploy main to the live cluster - Nereus</title>
+        <title>Deploy to the live cluster - Nereus</title>
       
     
     
@@ -121,7 +121,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Deploy main to the live cluster
+              Deploy to the live cluster
             
           </span>
         </div>
@@ -1414,7 +1414,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -1438,7 +1438,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -1527,10 +1527,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-verify-main-before-it-is-published" class="md-nav__link">
+  <a href="#4-install-a-published-version" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Verify main before it is published
+        4. Install a published version
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-go-back-to-the-previous-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Go back to the previous version
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-verify-main-before-it-is-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Verify main before it is published
       </span>
     </span>
   </a>
@@ -3465,6 +3487,8 @@
       
         
       
+        
+      
     
     
     
@@ -3862,6 +3886,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/reefs/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8506,10 +8564,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-verify-main-before-it-is-published" class="md-nav__link">
+  <a href="#4-install-a-published-version" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Verify main before it is published
+        4. Install a published version
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-go-back-to-the-previous-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Go back to the previous version
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-verify-main-before-it-is-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Verify main before it is published
       </span>
     </span>
   </a>
@@ -8574,29 +8654,43 @@
   
 
 
-<h1 id="deploy-main-to-the-live-cluster">Deploy main to the live cluster<a class="headerlink" href="#deploy-main-to-the-live-cluster" title="Permanent link">&para;</a></h1>
-<p>Upgrade the <code>live</code> cluster in place to the commit of <code>main</code>, from the published charts, and check it with the smoke test.</p>
+<h1 id="deploy-to-the-live-cluster">Deploy to the live cluster<a class="headerlink" href="#deploy-to-the-live-cluster" title="Permanent link">&para;</a></h1>
+<p>Upgrade the <code>live</code> cluster in place from the published charts, check it with the smoke test, and go back one version.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>live</code> is today the kept cluster <code>k3d-nereus</code> (see <a href="../kept-cluster/">Rebuild the kept cluster</a>). The end-to-end tests use it too, so the script refuses it without <code>--allow-kept-cluster</code>, and the other sessions on the repository are asked first.</li>
-<li>A clone of the repository: the script runs on your machine, by hand; no GitHub Action is involved, and the trigger on every push comes later (#914).</li>
+<li><code>live</code> is today the kept cluster <code>k3d-nereus</code> (see <a href="../kept-cluster/">Rebuild the kept cluster</a>). The end-to-end tests use it too: the script refuses it without <code>--allow-kept-cluster</code>; ask the other sessions first.</li>
+<li>A clone of the repository: the script runs on your machine, by hand (#914).</li>
 <li><code>NEREUS_LIVE_CONTEXT=k3d-nereus</code> exported, the kubeconfig context the script uses; <code>kubectl --context k3d-nereus get nodes</code> answers.</li>
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-see-the-plan">1. See the plan<a class="headerlink" href="#1-see-the-plan" title="Permanent link">&para;</a></h3>
-<p>A dry run prints every command, resolves the commit of <code>main</code> and touches nothing.</p>
+<p>A dry run reads what <code>live</code> runs, prints every command and changes nothing.</p>
 <div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--dry-run
 </code></pre></div>
 <h3 id="2-deploy-and-test">2. Deploy and test<a class="headerlink" href="#2-deploy-and-test" title="Permanent link">&para;</a></h3>
-<p>The script fetches <code>origin/main</code>, runs <code>helm upgrade --install</code> for <code>nereus-reefs</code>, then <code>nereus</code>, from <code>oci://ghcr.io/getnereus/nereus/charts</code>, records the commit as the annotation <code>deploy.getnereus.dev/commit</code> on <code>nereus-system</code>, then runs the smoke test. The first run on a cluster names the installation, which never changes after that.</p>
-<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--installation-name<span class="w"> </span>nereus
+<p>The script upgrades <code>nereus-reefs</code>, then <code>nereus</code>, from <code>oci://ghcr.io/getnereus/nereus/charts</code>, records the commit of the version's tag as the annotation <code>deploy.getnereus.dev/commit</code> on <code>nereus-system</code>, then runs the smoke test. Without <code>--version</code>, the charts stay at the version <code>live</code> runs.</p>
+<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster
 </code></pre></div>
-<p>A failed upgrade ends the run before the commit is recorded. Each upgrade runs with <code>--force-conflicts</code>: on <code>live</code>, the chart decides over a field another manager changed.</p>
+<p>The first run on a cluster, or one over a local build, has no version to keep, so it names one; the first also names the installation.</p>
+<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.1.2<span class="w"> </span>--installation-name<span class="w"> </span>nereus
+</code></pre></div>
+<p>Each upgrade runs with <code>--force-conflicts</code> (the chart decides over a field another manager changed) and <code>--rollback-on-failure</code>. When one fails, both charts go back to the last verified version. When there is none, or that fails too, or you press Ctrl-C, the error says what each chart runs and the <code>--version</code> that brings both together.</p>
+<p>A killed run leaves a release pending, which Helm refuses to upgrade: the next run prints the command that mends it.</p>
 <h3 id="3-drop-values-the-chart-owns-now">3. Drop values the chart owns now<a class="headerlink" href="#3-drop-values-the-chart-owns-now" title="Permanent link">&para;</a></h3>
-<p>A release installed by hand or by <code>nereus init</code> may hold values such as an <code>image</code> pointing at the local registry. <code>--reset-values</code> drops them, so the chart's published images, by digest, apply; give the installation's name again.</p>
-<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--reset-values<span class="w"> </span>--installation-name<span class="w"> </span>nereus
+<p>A release installed by hand or by <code>nereus init</code> may hold values such as an <code>image</code> in the local registry. <code>--reset-values</code> drops them; give the installation's name again.</p>
+<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.1.2<span class="w"> </span>--reset-values<span class="w"> </span>--installation-name<span class="w"> </span>nereus
 </code></pre></div>
-<h3 id="4-verify-main-before-it-is-published">4. Verify main before it is published<a class="headerlink" href="#4-verify-main-before-it-is-published" title="Permanent link">&para;</a></h3>
+<h3 id="4-install-a-published-version">4. Install a published version<a class="headerlink" href="#4-install-a-published-version" title="Permanent link">&para;</a></h3>
+<p><code>--version</code> takes the two charts at that version and the commit of its tag, and refuses one with no tag or no chart. It does not check that the version passed <a href="../../../agent/publish/#the-published-releases-check">the published release's check</a>.</p>
+<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.1.2
+</code></pre></div>
+<p>After the smoke test passes, the namespace records the version (<code>deploy.getnereus.dev/version</code>) and the one before it (<code>previous-version</code>); until then the new one is <code>unverified-version</code>, which a later <code>--smoke-only</code> that passes also clears. A local build is no previous version: nothing to roll back to.</p>
+<h3 id="5-go-back-to-the-previous-version">5. Go back to the previous version<a class="headerlink" href="#5-go-back-to-the-previous-version" title="Permanent link">&para;</a></h3>
+<p><code>--rollback</code> installs the previous version from its published charts, or, after a failed smoke test, the version that passed last, and runs the smoke test. It is refused twice in a row, and when <code>live</code> runs another version than the recorded one; the error names the <code>--version</code> to use.</p>
+<p>The release keeps its values: one set for the newer version also reaches the older chart, which may not know it. <code>--reset-values</code> drops them all.</p>
+<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--rollback
+</code></pre></div>
+<h3 id="6-verify-main-before-it-is-published">6. Verify main before it is published<a class="headerlink" href="#6-verify-main-before-it-is-published" title="Permanent link">&para;</a></h3>
 <p><code>scripts/deploy/line</code> compares the new <code>main</code> with the last green commit, else the highest tag, on the paths a release is built from, and runs <code>make test-contract</code> and <code>make test-e2e</code> on it in a kept worktree. A merge that changed none of those paths is green by inheritance.</p>
 <div class="language-bash highlight"><pre><span></span><code>scripts/deploy/line<span class="w"> </span>run
 </code></pre></div>
@@ -8609,7 +8703,7 @@ publish: off (would run: make release)
 </code></pre></div>
 <p>A failed test marks the line red, keeps its log in <code>~/.local/state/nereus/line/&lt;commit&gt;.log</code> and exits non-zero. <code>run --publish</code> runs <code>make release</code> only after green tests; a file <code>.deploy-paused</code> in the main clone's root suspends every run.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
-<p>The smoke test only reads: every Deployment of <code>nereus-system</code> rolled out, the annotation equals the commit, the API answers <code>/healthz</code>, and <a href="../../../specs/cli/core.html#doctor"><code>nereus doctor</code></a> passes. Run it alone any time.</p>
+<p>The smoke test only reads, then records an unverified version that passed: every Deployment of <code>nereus-system</code> rolled out, the annotation <code>deploy.getnereus.dev/commit</code> equals the commit, the API answers <code>/healthz</code>, and <a href="../../../specs/cli/core.html#doctor"><code>nereus doctor</code></a> passes. Run it alone any time: it expects the commit of the version <code>live</code> runs, or of <code>--ref</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--smoke-only
 </code></pre></div>
 <p><code>scripts/deploy/line status</code> shows the last verified commit and whether the line is paused.</p>
@@ -8624,7 +8718,7 @@ paused   no   (&lt;main clone&gt;/.deploy-paused)
 </ul>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>scripts/deploy/live --help</code>: the settings, all options or environment variables (<code>NEREUS_CHART_REF</code>, <code>NEREUS_CHART_VERSION</code>, <code>NEREUS_LIVE_INGRESS_ADDRESS</code>), so the repository holds no address or token.</li>
+<li><code>scripts/deploy/live --help</code>: every option and environment variable; the repository holds no address or token.</li>
 <li>The line is a stand-in: on the platform, k3d-nereus mirrors <code>main</code> and builds it (#159, #1613).</li>
 </ul>
 

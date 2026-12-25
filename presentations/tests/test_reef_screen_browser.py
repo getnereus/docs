@@ -58,14 +58,21 @@ CONNECTIONS = [
 ]
 
 
+# What the API joins of the kinds' CRDs for their forms (cli/tests/test_reef_screen.py holds it).
+FORMS = {
+  "connections": {"apiVersion": "scm.getnereus.dev/v1alpha1", "mandate": True, "form": {"org": {"type": "string", "required": True}, "default": {"type": "boolean", "required": False}}},
+  "mirrors": {"apiVersion": "scm.getnereus.dev/v1alpha1", "mandate": True, "form": {"from": {"type": "string", "required": True}, "interval": {"type": "string", "required": False}}},
+}
+
+
 def api(answer=None, screen=SCREEN, served=True, connections=(200, {"items": CONNECTIONS}), more=()):
   return {"/v1/screens": (200, {"items": [], "reefs": [
     # The chart installs the tenancy everywhere; its screens, Organizations and Projects, are the portal's own (#3787).
     {"name": "tenancy", "icon": None, "kinds": {}},
     {"name": "edge", "icon": "web", "kinds": {}},
     {"name": "scm", "icon": "account-tree", "screen": screen, "kinds": {
-      "connections": {"kind": "Connection", "owner": False, "served": served, "mandates": [{"name": "github-scm", "nereid": "github", "default": True}] if served else []},
-      "mirrors": {"kind": "Mirror", "owner": False, "served": served, "mandates": [{"name": "forgejo", "nereid": "forgejo", "default": True}] if served else []},
+      "connections": {"kind": "Connection", "owner": False, "served": served, "mandates": [{"name": "github-scm", "nereid": "github", "default": True}] if served else [], **FORMS["connections"]},
+      "mirrors": {"kind": "Mirror", "owner": False, "served": served, "mandates": [{"name": "forgejo", "nereid": "forgejo", "default": True}] if served else [], **FORMS["mirrors"]},
     }}, *more,
   ]}), "/v1/scm/connections": connections, "/v1/scm/mirrors": (200, {"items": MIRRORS}) if answer is None else answer}
 

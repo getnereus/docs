@@ -120,7 +120,9 @@ delete:
   - {en: The source is not touched., pt-BR: A origem não é alterada.}
 ```
 
-The confirmation shows these lines and asks for the name. `nereus reef apply` refuses more than 2 sentences or 20 words in a language, and a line whose field has no value is left out.
+The confirmation shows these lines and asks for the name.
+
+A line whose field has no value is left out, and the first 2 that remain are drawn. `nereus reef apply` refuses lines that together say more than 2 sentences or 20 words in a language.
 
 A Namespaced kind declares its `delete` as any other. The API keeps such a kind in one namespace, and the portal sends no delete when a list holds two objects of one name.
 
@@ -135,6 +137,37 @@ What only one Reef has is a piece of the portal, which a kind names. `purge` is 
 ```yaml
 pieces: [purge]
 ```
+
+A kind with `form` gets Create, on the shell's plus, and Edit on an opened item, for who may:
+
+```yaml
+form:
+  - {field: engine, once: true}
+  - {field: endpoint, from: {list: edge/endpoints, value: [reef, endpoint], line: [nereid]}}
+  - {field: nameservers, confirm: {en: What it serves may stop answering., pt-BR: O que ele serve pode parar de responder.}}
+  - {field: interval, help: {en: "Minutes or hours, 1m at least."}, example: 10m}
+```
+
+- The name comes first and the Mandate last, neither declared. The Mandate is asked when there are two or more; the only one, when it is not the default, is shown locked.
+- A field's `id` is the name of the command's flag: `last-pull` is `--last-pull`. Nothing checks it for a Reef that Nereus does not ship.
+- `from` reads only an item's own keys, and does not offer an item with a `/` inside a part it joins.
+- The box follows the field: a reference, `from`, `options` or a boolean is a choice; a list with `options` is chips; any other list or map is one box, one element a line; the rest is a text box.
+- The type and whether it is required come from the CRD, in `GET /v1/screens`.
+- `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved.
+- `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy.
+- `fixed` keeps Create and takes Edit away.
+
+An edit sends the object's whole spec with the changed fields alone, so what the form does not show stays. When the API's answer holds another value than the one asked for, the form stays open and names the field.
+
+`nereus reef apply` refuses a form that leaves out a field the kind requires, writes one path twice, or asks for a field named like a secret, in any part of its path (`clientSecret`, `tokens`, `token.value`).
+
+A name is a guess: mark a secret's field with `format: password` in the CRD, which is always refused.
+
+A Namespaced kind has none, nor one with a `name` of parts.
+
+A `help` and a `confirm` say one sentence each.
+
+A kind whose objects have an owner gets Edit and no Create yet: the form has no choice of an owner.
 
 A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 

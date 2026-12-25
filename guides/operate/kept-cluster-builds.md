@@ -12,7 +12,7 @@ The kept cluster `k3d-nereus` copies this repository and builds the image of `tr
 
 ### 1. Let the platform read the repository
 
-Forgejo and the namespace `builds` may read this repository and nothing else. `mandate apply` replaces every param, so name every one it already has (`nereus mandate get github`).
+Forgejo, the namespace `builds` and the catalog may read this repository and nothing else. Without the catalog's line, a Workload says `SourceUnreachable`. `mandate apply` replaces every param, so name every one it already has (`nereus mandate get github`).
 
 ```bash
 nereus mandate apply github \
@@ -21,7 +21,8 @@ nereus mandate apply github \
   --param appId=<id> \
   --param privateKey=<secret> \
   --param allow=nereus-system-forgejo:getnereus/nereus:contents=read \
-  --param allow=builds:getnereus/nereus:contents=read
+  --param allow=builds:getnereus/nereus:contents=read \
+  --param allow=nereus-system-catalog:getnereus/nereus:contents=read
 nereus nereid apply buildkit \
   --reef build \
   --set BUILD_TOKEN_OWNERS=project/triton

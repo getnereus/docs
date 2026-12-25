@@ -111,7 +111,7 @@
       "title": "Registry reef"
     },
     "adr/0022-reef-screens-in-the-portal/": {
-      "goal": "Status: Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24)",
+      "goal": "Status: Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25)",
       "md": "adr/0022-reef-screens-in-the-portal.md",
       "title": "Reef screens in the portal"
     },
@@ -496,9 +496,9 @@
       "title": "Prepare a cluster for Nereus"
     },
     "guides/operate/deploy-live/": {
-      "goal": "Upgrade the live cluster in place to the commit of main, then run its smoke test",
+      "goal": "Upgrade the live cluster in place to a published version, run its smoke test, and roll back",
       "md": "guides/operate/deploy-live.md",
-      "title": "Deploy main to the live cluster"
+      "title": "Deploy to the live cluster"
     },
     "guides/operate/edge/": {
       "goal": "Publish a Reef's endpoint at a hostname of your own domain, through a Cloudflare tunnel",
@@ -789,6 +789,11 @@
       "goal": "Every command of the ideas Reef",
       "md": "reference/reefs/ideas.md",
       "title": "ideas"
+    },
+    "reference/reefs/installation/": {
+      "goal": "Every command of the installation Reef",
+      "md": "reference/reefs/installation.md",
+      "title": "installation"
     },
     "reference/reefs/messaging/": {
       "goal": "Every command of the messaging Reef",

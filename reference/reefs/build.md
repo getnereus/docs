@@ -87,6 +87,7 @@ Project:       -
 Mandate:       -
 Nereid:        buildkit
 Phase:         Succeeded
+Inputs:        src-0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b
 Image:         localhost:31874/hello:hello-1
 Digest:        sha256:3517762d3517762d3517762d3517762d3517762d3517762d3517762d3517762d
 Job:           hello-1
@@ -94,17 +95,17 @@ Job:           hello-1
 
 ### build-list
 
-The Workload, the branch when it was made from one, the commit, the phase and the digest.
+The Workload, the branch when it was made from one, the commit, the inputs, the phase and the digest.
 
 ```bash
 nereus build list
 ```
 
 ``` { .text .output title="output" }
-BUILD          WORKLOAD  BRANCH         COMMIT   STATUS     DIGEST               AGE
-hello-1        hello     -              a1b2c3d  Succeeded  sha256:3517762d3517  1h
-hello-2        hello     -              -        Pending    -                    5m
-hello-3c4d5e6  hello     feat/greeting  3c4d5e6  Running    -                    5s
+BUILD          WORKLOAD  BRANCH         COMMIT   INPUTS        STATUS     DIGEST               AGE
+hello-1        hello     -              a1b2c3d  src-0f3e1a2b  Succeeded  sha256:3517762d3517  1h
+hello-2        hello     -              -        -             Pending    -                    5m
+hello-3c4d5e6  hello     feat/greeting  3c4d5e6  src-7c41d09e  Running    -                    5s
 ```
 
 The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may. It creates none yet, and a Build or a Trigger is never edited.

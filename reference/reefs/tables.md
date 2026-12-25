@@ -143,6 +143,8 @@ NAME        ENGINE    WHERE            PRODUCT        STATUS
 check-runs  postgres  database/checks  nereus-checks  Ready
 ```
 
+The portal lists the Tables under **Tables**. An opened one says its product, its database, its columns and why it is not Ready, with **Delete** for who may, which takes only a table with no rows.
+
 ### delete
 
 ```bash

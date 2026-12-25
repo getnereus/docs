@@ -1403,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3454,6 +3454,8 @@
       
         
       
+        
+      
     
     
     
@@ -3851,6 +3853,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/reefs/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8562,14 +8598,15 @@
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-let-the-platform-read-the-repository">1. Let the platform read the repository<a class="headerlink" href="#1-let-the-platform-read-the-repository" title="Permanent link">&para;</a></h3>
-<p>Forgejo and the namespace <code>builds</code> may read this repository and nothing else. <code>mandate apply</code> replaces every param, so name every one it already has (<code>nereus mandate get github</code>).</p>
+<p>Forgejo, the namespace <code>builds</code> and the catalog may read this repository and nothing else. Without the catalog's line, a Workload says <code>SourceUnreachable</code>. <code>mandate apply</code> replaces every param, so name every one it already has (<code>nereus mandate get github</code>).</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>github<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>authentication<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--nereid<span class="w"> </span>github<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--param<span class="w"> </span><span class="nv">appId</span><span class="o">=</span>&lt;id&gt;<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--param<span class="w"> </span><span class="nv">privateKey</span><span class="o">=</span>&lt;secret&gt;<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--param<span class="w"> </span><span class="nv">allow</span><span class="o">=</span>nereus-system-forgejo:getnereus/nereus:contents<span class="o">=</span><span class="nb">read</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--param<span class="w"> </span><span class="nv">allow</span><span class="o">=</span>builds:getnereus/nereus:contents<span class="o">=</span><span class="nb">read</span>
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">allow</span><span class="o">=</span>builds:getnereus/nereus:contents<span class="o">=</span><span class="nb">read</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">allow</span><span class="o">=</span>nereus-system-catalog:getnereus/nereus:contents<span class="o">=</span><span class="nb">read</span>
 nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>buildkit<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>build<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--set<span class="w"> </span><span class="nv">BUILD_TOKEN_OWNERS</span><span class="o">=</span>project/triton

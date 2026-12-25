@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3302,6 +3302,8 @@
       
         
       
+        
+      
     
     
     
@@ -3904,6 +3906,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8736,18 +8772,19 @@ Project:       -
 Mandate:       -
 Nereid:        buildkit
 Phase:         Succeeded
+Inputs:        src-0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b0f3e1a2b
 Image:         localhost:31874/hello:hello-1
 Digest:        sha256:3517762d3517762d3517762d3517762d3517762d3517762d3517762d3517762d
 Job:           hello-1
 </code></pre></div>
 <h3 id="build-list">build-list<a class="headerlink" href="#build-list" title="Permanent link">&para;</a></h3>
-<p>The Workload, the branch when it was made from one, the commit, the phase and the digest.</p>
+<p>The Workload, the branch when it was made from one, the commit, the inputs, the phase and the digest.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>build<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>BUILD          WORKLOAD  BRANCH         COMMIT   STATUS     DIGEST               AGE
-hello-1        hello     -              a1b2c3d  Succeeded  sha256:3517762d3517  1h
-hello-2        hello     -              -        Pending    -                    5m
-hello-3c4d5e6  hello     feat/greeting  3c4d5e6  Running    -                    5s
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>BUILD          WORKLOAD  BRANCH         COMMIT   INPUTS        STATUS     DIGEST               AGE
+hello-1        hello     -              a1b2c3d  src-0f3e1a2b  Succeeded  sha256:3517762d3517  1h
+hello-2        hello     -              -        -             Pending    -                    5m
+hello-3c4d5e6  hello     feat/greeting  3c4d5e6  src-7c41d09e  Running    -                    5s
 </code></pre></div>
 <p>The portal shows the same under <strong>Build</strong>: the tabs <strong>Builds</strong> and <strong>Triggers</strong>, each with its list, the chosen item and <strong>Delete</strong> for who may. It creates none yet, and a Build or a Trigger is never edited.</p>
 <h3 id="build-private">build-private<a class="headerlink" href="#build-private" title="Permanent link">&para;</a></h3>

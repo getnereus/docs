@@ -93,6 +93,8 @@ nereus  example       -         Ready    3      -         -             12d
 ops     example       payments  Pending  2      -         -             1m
 ```
 
+The portal lists Rooms and Peers under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may. A Peer is only read. Room sessions stay with the CLI.
+
 ### room-apply
 
 The YAML of a room, written by a dry run.

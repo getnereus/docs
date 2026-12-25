@@ -1,0 +1,744 @@
+// The form of a Reef's kind (#3786, nds/patterns/reef-screen, ADR 0022): Create and Edit in the kit's sheet, drawn from the form the
+// Reef's contract declares and the types GET /v1/screens gives from the CRD. reef-screen.js opens it.
+//
+// What it never does: write what is not on the form (an edit sends the spec the object has now, with the changed fields
+// alone), write over a change made meanwhile without a word, or ask for a secret's value (createWith: command shows the
+// command instead). A form with anything it does not know is not drawn: a form half understood could write a wrong object.
+//
+// The first half is pure, so node runs it (test_reef_form.mjs). Every text through textContent.
+import { whyOf } from "./onboard.js";
+import { isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
+import { shellWord } from "./teams.js";
+import { yamlLines } from "./yaml.js";
+
+const TEXT = {
+  en: {
+    create: (one) => `New ${one}`, edit: (name) => `Edit ${name}`, make: "Create", save: "Save", change: "Edit", cancel: "Cancel", close: "Close",
+    name: "Name", nameHelp: "Lowercase letters, digits and '-'.", taken: "This name is taken: choose another.", star: "required",
+    locked: "It cannot change.", perLine: "One per line.", pairs: "One key=value per line.", yes: "Yes", no: "No", none: "None", mandate: "Mandate", owner: "Owner",
+    wrong: { name: "A name takes lowercase letters, digits and '-'.", required: (label) => `${label} is required.`, integer: "It takes a whole number.", number: "It takes a number.", pair: "Each line is key=value.", twice: "Each key goes once." },
+    reading: "Reading the list…", unread: "The list could not be read.", refusedList: "You may not see this list: ask an administrator.", empty: "There is none to choose yet.",
+    retry: "Try again", find: (label) => `Filter ${label}`, noMatch: "None matches.", more: (n) => `And ${n} more: filter them.`, unlisted: "Not in the list", now: "The one it has now",
+    looks: (nereid, first) => `Looked after by ${nereid}${first ? ", the default" : ""}`,
+    changed: "It changed meanwhile: check it and save again.", gone: (name) => `${name} was deleted meanwhile.`, several: "More than one item has this name: ask an administrator.",
+    unchecked: "The API could not check it: try again.", forbidden: "You may not do this: ask an administrator.", refused: "The API refused it.",
+    kept: (labels) => `The API kept its own value of ${labels}.`, madeWith: (labels) => `The API created it with its own value of ${labels}.`,
+    ask: (name) => `Change ${name}?`, typeName: (name) => `Type ${name} to confirm`,
+    yamlHint: "The file the command takes.", copyRuns: "Run it in your terminal: the portal never asks for the value.",
+  },
+  // A contract's words come with no gender, so no sentence here agrees with one.
+  "pt-BR": {
+    create: (one) => `Criar ${one}`, edit: (name) => `Editar ${name}`, make: "Criar", save: "Salvar", change: "Editar", cancel: "Cancelar", close: "Fechar",
+    name: "Nome", nameHelp: "Letras minúsculas, dígitos e '-'.", taken: "Este nome já existe: escolha outro.", star: "obrigatório",
+    locked: "Este campo não muda.", perLine: "Um por linha.", pairs: "Um chave=valor por linha.", yes: "Sim", no: "Não", none: "Nada", mandate: "Mandate", owner: "Dono",
+    wrong: { name: "Um nome leva letras minúsculas, dígitos e '-'.", required: (label) => `Falta preencher: ${label}.`, integer: "Este campo leva um número inteiro.", number: "Este campo leva um número.", pair: "Cada linha é chave=valor.", twice: "Cada chave aparece uma vez." },
+    reading: "Lendo a lista…", unread: "Não foi possível ler a lista.", refusedList: "Você não pode ver esta lista: peça a um administrador.", empty: "Ainda não há o que escolher.",
+    retry: "Tentar de novo", find: (label) => `Filtrar ${label}`, noMatch: "Nada combina com o filtro.", more: (n) => `E mais ${n}: use o filtro.`, unlisted: "Fora da lista", now: "O valor de agora",
+    looks: (nereid, first) => `Nereid ${nereid}${first ? ", a padrão" : ""}`,
+    changed: "Houve uma mudança nesse meio-tempo: confira e salve de novo.", gone: (name) => `${name} não existe mais.`, several: "Há mais de um item com este nome: peça a um administrador.",
+    unchecked: "A API não conseguiu verificar: tente de novo.", forbidden: "Você não pode fazer isto: peça a um administrador.", refused: "A API recusou.",
+    kept: (labels) => `A API manteve o valor dela em ${labels}.`, madeWith: (labels) => `A API criou com o valor dela em ${labels}.`,
+    ask: (name) => `Alterar ${name}?`, typeName: (name) => `Digite ${name} para confirmar`,
+    yamlHint: "O arquivo que o comando recebe.", copyRuns: "Rode no seu terminal: o portal nunca pede o valor.",
+  },
+};
+export const formWords = (lang) => TEXT[lang] || TEXT.en;
+
+// ---- The declaration.
+
+const ENTRY = ["field", "help", "example", "once", "from", "confirm"];
+const MADE = ["create", "apply", "file", "command"];
+const BUILT_IN = ["name", "owner", "mandate"];
+const SCALARS = ["string", "integer", "number", "boolean", "int-or-string"];
+const LISTED = /^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}$/;
+const KEY = /^[A-Za-z][A-Za-z0-9]{0,62}$/;
+const HIDDEN = /namespaces?$/i;
+const SECRET = /(password|passphrase|token|apikey|privatekey|secretkey|accesskey|secret|secretvalue|credential)s?$/i;
+const API_VERSION = /^[a-z0-9.-]{1,253}\/v[a-z0-9]{1,20}$/;
+// An object's name as Kubernetes takes one, so it is always one step of an address; what the kind asks beyond it, the API says.
+const NAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
+const OPTIONS_MOST = 100;
+// From this many, a list of choices has a filter.
+const MANY = 8;
+
+function listedOf(value) {
+  const keys = (name) => (own(value, name) === undefined ? [] : Array.isArray(value[name]) && value[name].every((each) => matches(KEY, each) && !HIDDEN.test(each)) ? value[name] : null);
+  const [parts, line] = [keys("value"), keys("line")];
+  const known = isObject(value) && Object.keys(value).every((key) => ["list", "value", "line"].includes(key));
+  return known && matches(LISTED, own(value, "list")) && !HIDDEN.test(value.list) && parts && line ? { list: value.list, value: parts, line } : null;
+}
+
+// How a field is asked: "pick" one, "chips" that stay pressed, "lines" (one element a line) or "text"; null for what no box holds.
+function controlOf(field, type, from) {
+  const values = field.options.length || type.enum.length;
+  if (type.type === "array") {
+    return !SCALARS.includes(type.items) ? null : values ? "chips" : "lines";
+  }
+  if (type.type === "object") {
+    return SCALARS.includes(type.items) ? "lines" : null;
+  }
+  return !SCALARS.includes(type.type) ? null : field.to || from || values || type.type === "boolean" ? "pick" : "text";
+}
+
+function optionsOf(field, type) {
+  const options = field.options.length ? field.options : type.enum.map((value) => ({ value: String(value), label: null, line: null }));
+  const missing = type.type === "boolean" ? ["false", "true"].filter((value) => !options.some((each) => each.value === value)) : [];
+  return [...missing.map((value) => ({ value, label: null, line: null })), ...options];
+}
+
+// One entry with its field and what the CRD says of it, null when anything of it is not known.
+function entryOf(value, fields, types) {
+  const texts = ["help", "confirm"].map((key) => (own(value, key) === undefined ? undefined : textOf(value[key])));
+  const [id, once, example] = ["field", "once", "example"].map((key) => own(value, key));
+  const from = own(value, "from") === undefined ? undefined : listedOf(value.from);
+  if (!isObject(value) || Object.keys(value).some((key) => !ENTRY.includes(key)) || texts.includes(null) || from === null
+    || !["undefined", "boolean"].includes(typeof once) || !["undefined", "string"].includes(typeof example)) {
+    return null;
+  }
+  const [help = null, confirm = null] = texts;
+  if (BUILT_IN.includes(id)) {
+    return { id, help, example: example || "", builtIn: true };
+  }
+  const [field, given] = [fields.find((each) => each.id === id), own(types, id)];
+  if (!field || !field.path.startsWith(".spec.") || !isObject(given) || (field.as === "reference" ? !field.to : [...field.path.split("."), id.replaceAll("-", "")].some((key) => SECRET.test(key)))) {
+    return null;
+  }
+  const type = { type: given.type, items: given.items, enum: listOf(given.enum), default: given.default };
+  const control = controlOf(field, type, from);
+  return control ? { id, path: field.path, label: field.label, help, example: example || "", once: once === true, confirm, from: from || null, to: field.to || null, type, control, required: given.required === true, options: optionsOf(field, type) } : null;
+}
+
+// Whether two entries write one place, one path the other's or under it, or an entry writes what the portal asks itself: one box
+// would win over the other without a word.
+function twiceAsked(entries) {
+  const paths = [".spec.owner", ".spec.mandate", ...entries.filter((each) => !each.builtIn).map((each) => each.path)];
+  return paths.some((one, at) => paths.some((other, index) => index !== at && `${one}.`.startsWith(`${other}.`)));
+}
+
+// The form of a kind, from its declaration and what the API joins (GET /v1/screens): { create, edit, made, entries, flags,
+// apiVersion, mandates }. create is "form", "command" (the + is the command to copy) or "" for none; null when it has neither.
+export function formOf(value, { fields, joined, parts }) {
+  const made = own(value, "createWith") === undefined ? "create" : value.createWith;
+  const given = listOf(own(value, "form"));
+  if (!MADE.includes(made)) {
+    return null;
+  }
+  if (made === "command") {
+    const flags = given.map((each) => ({ id: own(each, "field"), example: typeof own(each, "example") === "string" ? each.example : "" }));
+    return flags.every(({ id }) => BUILT_IN.includes(id) || fields.some((each) => each.id === id)) ? { create: "command", edit: false, made, entries: [], flags: flags.filter(({ id }) => id !== "name"), apiVersion: "", mandates: [] } : null;
+  }
+  const entries = given.map((each) => entryOf(each, fields, own(joined, "form")));
+  const [apiVersion, mandates] = [own(joined, "apiVersion"), own(joined, "mandate") === true ? listOf(own(joined, "mandates")).filter((each) => typeof own(each, "name") === "string") : []];
+  if (!entries.length || entries.includes(null) || new Set(entries.map((each) => each.id)).size !== entries.length || twiceAsked(entries) || parts.length || !matches(API_VERSION, apiVersion)) {
+    return null;
+  }
+  const changes = own(value, "fixed") === undefined && entries.some((each) => !each.builtIn && !each.once);
+  // Whose an object is has no choice here yet, so a kind with an owner is made with the CLI.
+  return { create: own(joined, "owner") === true ? "" : "form", edit: changes, made, entries, flags: [], apiVersion, mandates };
+}
+
+// ---- What a box holds, and the spec it makes. A box holds a text (a choice's value, an element a line), chips a list of them.
+
+const scalar = (value) => ["string", "number", "boolean"].includes(typeof value);
+const sameText = (one, other) => JSON.stringify(one) === JSON.stringify(other);
+
+// Whether two values of a spec are the same, whatever the order of their keys.
+export function same(one, other) {
+  if (Array.isArray(one) || Array.isArray(other)) {
+    return Array.isArray(one) && Array.isArray(other) && one.length === other.length && one.every((each, at) => same(each, other[at]));
+  }
+  if (isObject(one) && isObject(other)) {
+    const keys = Object.keys(one);
+    return keys.length === Object.keys(other).length && keys.every((key) => Object.hasOwn(other, key) && same(one[key], other[key]));
+  }
+  return one === other;
+}
+
+// What the box of an entry shows of a spec, null when it cannot hold what is there: the field is then left as it is.
+export function boxOf(entry, spec) {
+  const value = valueAt({ spec }, entry.path);
+  const { control, type } = entry;
+  if (value === undefined || value === null) {
+    return control === "chips" ? [] : control !== "pick" ? "" : type.default !== undefined ? String(type.default) : type.type === "boolean" ? "false" : "";
+  }
+  if (control === "chips") {
+    return Array.isArray(value) && value.every(scalar) ? value.map(String) : null;
+  }
+  if (control === "lines") {
+    const lines = type.type === "array" ? Array.isArray(value) && value.every(scalar) && value.map(String)
+      : isObject(value) && Object.entries(value).every(([key, each]) => scalar(each) && !key.includes("=")) && Object.entries(value).map(([key, each]) => `${key}=${each}`);
+    return lines && lines.every((each) => each && each === each.trim() && !each.includes("\n")) ? lines.join("\n") : null;
+  }
+  return scalar(value) && !String(value).includes("\n") ? String(value) : null;
+}
+
+function cast(type, text) {
+  if (type === "integer" || type === "number") {
+    const number = Number(text);
+    return (type === "integer" ? /^-?\d+$/.test(text) && Number.isSafeInteger(number) : /^[-+.\deE]+$/.test(text) && Number.isFinite(number)) ? { value: number } : { error: type };
+  }
+  return { value: type === "boolean" ? text === "true" : type === "int-or-string" && /^\d{1,15}$/.test(text) ? Number(text) : text };
+}
+
+// { value }, undefined for an empty box, or { error }, a key of the words' wrong.
+export function valueIn(entry, box) {
+  const { control, type } = entry;
+  if (control !== "chips" && control !== "lines") {
+    const text = box.trim();
+    return text ? cast(type.type, text) : { value: undefined };
+  }
+  const lines = control === "chips" ? box : box.split("\n").map((each) => each.trim()).filter(Boolean);
+  if (!lines.length) {
+    return { value: undefined };
+  }
+  if (type.type === "array") {
+    const found = lines.map((each) => cast(type.items, each));
+    return found.find((each) => each.error) || { value: found.map((each) => each.value) };
+  }
+  const pairs = lines.map((each) => [each.slice(0, each.indexOf("=")).trim(), each.includes("=") ? cast(type.items, each.slice(each.indexOf("=") + 1).trim()) : { error: "pair" }]);
+  const wrong = pairs.find(([key, each]) => each.error || !key);
+  if (wrong) {
+    return { error: wrong[1].error || "pair" };
+  }
+  return new Set(pairs.map(([key]) => key)).size < pairs.length ? { error: "twice" } : { value: Object.fromEntries(pairs.map(([key, each]) => [key, each.value])) };
+}
+
+// Writes a value at a path of a spec, or takes it away, with what it leaves empty over it.
+function put(spec, path, value) {
+  const keys = path.split(".").slice(2);
+  const over = [spec];
+  for (const key of keys.slice(0, -1)) {
+    const at = over.at(-1);
+    if (!isObject(own(at, key))) {
+      if (value === undefined) {
+        return;
+      }
+      at[key] = {};
+    }
+    over.push(at[key]);
+  }
+  if (value !== undefined) {
+    over.at(-1)[keys.at(-1)] = value;
+    return;
+  }
+  delete over.at(-1)[keys.at(-1)];
+  for (let depth = over.length - 1; depth > 0 && !Object.keys(over[depth]).length; depth -= 1) {
+    delete over[depth - 1][keys[depth - 1]];
+  }
+}
+
+// The spec a form makes: base with the changed boxes alone. asked: [{ entry, first, now }], first what the box held when it
+// opened. { spec, changed: [entry], errors: [{ id, error }] }; a box with an error changes nothing.
+export function made(base, asked) {
+  const spec = structuredClone(base);
+  const [changed, errors] = [[], []];
+  for (const { entry, first, now } of asked) {
+    const { value, error } = valueIn(entry, now);
+    const had = valueAt({ spec: base }, entry.path);
+    if (error || (value === undefined && entry.required)) {
+      errors.push({ id: entry.id, error: error || "required" });
+    } else if (!sameText(first, now) || (entry.required && had === undefined)) {
+      put(spec, entry.path, value);
+      if (!same(value, had)) {
+        changed.push(entry);
+      }
+    }
+  }
+  return { spec, changed, errors };
+}
+
+// The changed entries of what made() gave whose value an object does not hold; an emptied one holds the default of its type.
+export function keptIn(object, { spec, changed }) {
+  return changed.filter(({ path, type }) => {
+    const [wanted, has] = [valueAt({ spec }, path), valueAt(object, path)];
+    return !same(wanted, has) && !(wanted === undefined && type.default !== undefined && same(has, type.default));
+  });
+}
+
+// ---- The command and the file.
+
+const flag = (id, text) => (text.startsWith("-") ? `--${id}=${shellWord(text)}` : `--${id} ${shellWord(text)}`);
+
+function flagsOf(entry, spec) {
+  const value = valueAt({ spec }, entry.path);
+  if (value === undefined) {
+    return entry.required ? [`--${entry.id} <${entry.id}>`] : [];
+  }
+  if (typeof value === "boolean") {
+    return value ? [`--${entry.id}`] : entry.type.default === true ? [`--no-${entry.id}`] : [];
+  }
+  return (Array.isArray(value) ? value.map(String) : isObject(value) ? Object.entries(value).map(([key, each]) => `${key}=${each}`) : [String(value)]).map((each) => flag(entry.id, each));
+}
+
+const fileOf = (kind, name) => `${name || kind.command.split(" ").at(-1)}.yaml`;
+
+// The command that does the same as the form. An edit is always by the file, which holds what is not on the form too.
+export function commandWith(reef, kind, { name = "", spec = {}, entries = [], edit = false }) {
+  const { made: verb, flags } = kind.form;
+  if (verb === "command") {
+    return ["nereus", kind.command, "create <name>", ...flags.map(({ id, example }) => (example ? flag(id, example) : `--${id} <${id}>`))].join(" ");
+  }
+  if (edit || verb === "file") {
+    return `nereus ${reef.name} apply --from-file ${shellWord(fileOf(kind, name))}`;
+  }
+  return ["nereus", kind.command, verb, name ? shellWord(name) : "<name>", ...entries.flatMap((entry) => flagsOf(entry, spec))].join(" ");
+}
+
+// The object the form writes, as the file `apply --from-file` takes: its name and its spec, nothing the cluster keeps.
+export const fileWith = (kind, name, spec) => ({
+  name: name || kind.name, file: fileOf(kind, name),
+  text: `${yamlLines({ apiVersion: kind.form.apiVersion, kind: kind.name, metadata: { name }, spec }, "", ["apiVersion", "kind", "metadata", "spec"]).join("\n")}\n`,
+});
+
+// ---- A refusal.
+
+// The field a refusal names, by the flag the API's line starts with or the path the cluster gives: { id, text }, the line
+// with the field's own word in the flag's place, or whole beside words of another language, since the API speaks English; null when
+// it names none of the form.
+export function blamed(message, entries, lang) {
+  const line = message || "";
+  if (/^'[^']*' is not a valid [\w -]*name\b/.test(line)) {
+    return { id: "name", text: line };
+  }
+  const [head, dashes, id, end] = /^(--)?([a-z][a-z0-9-]*)(:| takes\b)/.exec(line) || [];
+  const entry = entries.find((each) => each.id === id);
+  if (entry && (dashes || end === " takes")) {
+    const rest = line.slice(head.length);
+    return { id, text: end !== ":" && lang !== "en" ? line : end === ":" ? rest.trim().replace(/^./, (first) => first.toUpperCase()) : `${said(entry.label, lang)} takes${rest}` };
+  }
+  const path = (/(?:^|[\s"'(])spec((?:\.[A-Za-z][A-Za-z0-9]*)+)/.exec(line) || [])[1];
+  const at = path && entries.find((each) => `.spec${path}` === each.path || `.spec${path}`.startsWith(`${each.path}.`));
+  return at ? { id: at.id, text: line } : null;
+}
+
+// ---- The choices.
+
+// What a list of the API that is no kind of a screen offers: [{ value, title, line }], a value once. An item with no value of its
+// own offers nothing, nor one with a slash inside a part of several: two items would then give one value.
+export function listedIn(items, { value, line }) {
+  const text = (item, key) => (["string", "number"].includes(typeof own(item, key)) ? String(item[key]) : "");
+  const found = new Map();
+  for (const item of items) {
+    const parts = value.length ? value.map((key) => text(item, key)) : [text(item, "name") || text(own(item, "metadata"), "name") || (typeof item === "string" ? item : "")];
+    const whole = parts.every((each) => each.trim() && (parts.length === 1 || !each.includes("/"))) ? parts.join("/") : "";
+    if (whole && !found.has(whole)) {
+      found.set(whole, { value: whole, title: whole, line: line.map((key) => text(item, key)).filter(Boolean).join(" · ") });
+    }
+  }
+  return [...found.values()];
+}
+
+// ---- The sheet.
+
+// How many choices were drawn, for the ids of their words.
+let count = 0;
+
+// The boxes of the form: each { element, get(), set(value), say(error), focus() }.
+function boxes(doc, kit, words, lang) {
+  const h = (tag, className = "", ...inside) => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    node.append(...inside.filter((each) => each !== null));
+    if (tag === "button") {
+      node.type = "button";
+    }
+    return node;
+  };
+  const marks = (element, node) => (message) => {
+    const error = element.querySelector(".nk-field-error");
+    element.toggleAttribute("data-invalid", Boolean(message));
+    if (node.getAttribute("role") !== "group") {
+      node.setAttribute("aria-invalid", String(Boolean(message)));
+    }
+    error.textContent = message;
+    error.hidden = !message;
+  };
+
+  const typed = (entry, value) => {
+    const lines = entry.control === "lines";
+    const help = entry.help ? said(entry.help, lang) : lines ? words[entry.type.type === "object" ? "pairs" : "perLine"] : "";
+    const element = kit.field(doc, { name: entry.id, label: said(entry.label, lang), required: entry.required, help, placeholder: entry.example || (entry.type.default === undefined ? "" : String(entry.type.default)) });
+    let input = element.querySelector("input");
+    if (lines) {
+      const area = h("textarea", "nk-field-input");
+      Object.assign(area, { name: input.name, rows: 3, required: input.required, placeholder: input.placeholder });
+      area.setAttribute("aria-describedby", input.getAttribute("aria-describedby"));
+      input.replaceWith(area);
+      input = area;
+    }
+    Object.assign(input, { value, autocomplete: "off", spellcheck: false });
+    input.setAttribute("autocapitalize", "none");
+    if (["integer", "number"].includes(entry.type.type)) {
+      input.inputMode = "decimal";
+    }
+    const say = marks(element, input);
+    input.addEventListener("input", () => say(""));
+    return { element, get: () => input.value, set: (next) => { input.value = next; }, say, focus: () => input.focus() };
+  };
+
+  // The frame of a choice: its label, what is chosen from, its help and its error.
+  const frame = (entry, role) => {
+    count += 1;
+    const id = `reef-form-${count}`;
+    const [label, group, error] = [h("span", "nk-field-label", said(entry.label, lang)), h("div"), h("span", "nk-field-error")];
+    const help = entry.help ? h("span", "nk-field-help", said(entry.help, lang)) : null;
+    const element = h("div", "nk-field", label, group, help, error);
+    element.toggleAttribute("data-required", entry.required);
+    label.id = `${id}-label`;
+    error.id = `${id}-error`;
+    error.hidden = true;
+    group.setAttribute("role", role);
+    group.setAttribute("aria-labelledby", label.id);
+    if (help) {
+      help.id = `${id}-help`;
+    }
+    group.setAttribute("aria-describedby", [help && help.id, error.id].filter(Boolean).join(" "));
+    if (role === "radiogroup" && entry.required) {
+      group.setAttribute("aria-required", "true");
+    }
+    return { element, group, say: marks(element, group) };
+  };
+
+  const chips = (entry, value) => {
+    const { element, group, say } = frame(entry, "group");
+    group.className = "nk-chips reef-form-chips";
+    let now = value;
+    const draw = () => {
+      const known = entry.options.map((each) => ({ value: each.value, title: each.label ? said(each.label, lang) : each.value }));
+      const others = now.filter((each) => !known.some((one) => one.value === each)).map((each) => ({ value: each, title: each }));
+      const at = [...group.children].indexOf(doc.activeElement);
+      group.replaceChildren(...[...known, ...others].map((option) => {
+        const chip = h("button", "nk-chip", option.title);
+        chip.dataset.value = option.value;
+        chip.setAttribute("aria-pressed", String(now.includes(option.value)));
+        chip.addEventListener("click", () => {
+          now = now.includes(option.value) ? now.filter((each) => each !== option.value) : [...now, option.value];
+          chip.setAttribute("aria-pressed", String(now.includes(option.value)));
+          say("");
+        });
+        return chip;
+      }));
+      group.children[at]?.focus();
+    };
+    draw();
+    return { element, get: () => now, set: (next) => { now = next; draw(); }, say, focus: () => group.querySelector("button")?.focus() };
+  };
+
+  // One of several, exactly: a value of the contract, or one of a list of the API, which may still be on its way, not be read or be
+  // refused; each is said, and the value the object has stays chosen. load() reads the list, null when there is none to read.
+  const pick = (entry, value, load) => {
+    const { element, group, say } = frame(entry, "radiogroup");
+    group.className = "reef-form-picks";
+    const status = h("div", "reef-form-status");
+    status.setAttribute("role", "status");
+    const find = h("input", "nk-field-input reef-form-find");
+    Object.assign(find, { type: "search", autocomplete: "off", spellcheck: false, placeholder: words.find(said(entry.label, lang)), hidden: true });
+    find.setAttribute("aria-label", find.placeholder);
+    group.before(find);
+    group.after(status);
+    const fixed = entry.options.map((each) => ({ value: each.value, title: each.label ? said(each.label, lang) : entry.type.type === "boolean" ? words[each.value === "true" ? "yes" : "no"] : each.value, line: each.line ? (typeof each.line === "string" ? each.line : said(each.line, lang)) : "" }));
+    let [now, state, listed] = [value, load ? "reading" : "read", load ? [] : fixed];
+    const first = value;
+    const options = () => {
+      const none = entry.required || (!load && entry.type.type === "boolean") ? [] : [{ value: "", title: words.none, line: "" }];
+      // The value the object has stays a choice, listed or not.
+      const lost = [...new Set([now, first])].filter((each) => each && !listed.some((one) => one.value === each)).map((each) => ({ value: each, title: each, line: state === "read" ? words.unlisted : words.now }));
+      return [...none, ...lost, ...listed];
+    };
+    const draw = () => {
+      const all = options();
+      find.hidden = all.length <= MANY;
+      const query = find.hidden ? "" : find.value.trim().toLowerCase();
+      const found = all.filter((each) => `${each.title} ${each.line}`.toLowerCase().includes(query));
+      // The one chosen and the one the object has are drawn from beyond the most too: with none checked, an arrow would change it unseen.
+      const far = found.slice(OPTIONS_MOST).filter((each) => [now, first].includes(each.value));
+      const shown = [...far, ...found.slice(0, OPTIONS_MOST)];
+      const had = group.contains(doc.activeElement) ? doc.activeElement.dataset.value : null;
+      const stop = shown.some((each) => each.value === now) ? now : shown[0]?.value;
+      group.replaceChildren(...shown.map((option) => {
+        const row = h("button", "nk-pick-choose", h("span", "nk-pick-radio"), h("span", "nk-pick-text", h("span", "nk-pick-title", option.title), option.line ? h("span", "nk-pick-line", option.line) : null));
+        row.dataset.value = option.value;
+        row.setAttribute("role", "radio");
+        row.setAttribute("aria-checked", String(option.value === now));
+        row.tabIndex = option.value === stop ? 0 : -1;
+        row.addEventListener("click", () => choose(option.value));
+        return h("div", "nk-pick", row);
+      }));
+      group.hidden = !shown.length;
+      if (had !== null) {
+        rowOf(had)?.focus();
+      }
+      const line = { reading: words.reading, failed: words.unread, refused: words.refusedList }[state] || (!listed.length ? words.empty : !found.length ? words.noMatch : found.length > shown.length ? words.more(found.length - shown.length) : "");
+      const again = state === "failed" ? h("button", "nk-button", words.retry) : null;
+      again?.addEventListener("click", () => read());
+      status.replaceChildren(...(line ? [h("span", "", line)] : []), ...(again ? [again] : []));
+      status.hidden = !line;
+    };
+    const rowOf = (of) => [...group.querySelectorAll("[role=radio]")].find((each) => each.dataset.value === of);
+    const choose = (next) => {
+      now = next;
+      say("");
+      draw();
+      rowOf(next)?.focus();
+    };
+    const read = async () => {
+      state = "reading";
+      const waited = status.contains(doc.activeElement);
+      draw();
+      ({ state, options: listed } = await load());
+      draw();
+      if (waited && element.isConnected && (!doc.activeElement || doc.activeElement === doc.body)) {
+        (group.querySelector('[tabindex="0"]') || status.querySelector("button"))?.focus();
+      }
+    };
+    find.addEventListener("input", draw);
+    group.addEventListener("keydown", (event) => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+      const rows = [...group.querySelectorAll("[role=radio]")];
+      const at = rows.indexOf(doc.activeElement);
+      if (step && at >= 0) {
+        event.preventDefault();
+        choose(rows[(at + step + rows.length) % rows.length].dataset.value);
+      }
+    });
+    if (load) {
+      read();
+    } else {
+      draw();
+    }
+    return { element, get: () => now, set: (next) => { now = next; draw(); }, say, focus: () => (group.querySelector('[tabindex="0"]') || status.querySelector("button"))?.focus() };
+  };
+
+  const locked = (id, label, value, help = words.locked) => kit.field(doc, { name: id, label, value, readonly: true, help });
+  // A value the form writes and nobody chooses: seen, and a refusal of it is said there.
+  const told = (entry, value) => {
+    const element = locked(entry.id, said(entry.label, lang), value);
+    const input = element.querySelector("input");
+    return { element, get: () => value, set: () => {}, say: marks(element, input), focus: () => input.focus() };
+  };
+  return { h, typed, chips, pick, locked, told };
+}
+
+// Opens the form of a kind over anchor. object: the one to edit, null to create. deps: { doc, kit (actions.js), lang }.
+//   shown(entry, object): what a field that stays says; owner, its owner's words
+//   choices(entry): the options of a list of the API: a promise of { state: "read" | "failed" | "refused", options }
+//   read(): the kind's objects now: { items }, or { answer } when they were not read
+//   is(one, other): whether two reads give the same object
+//   send(name, body): the write, a promise of the API's answer (onboard.js asked)
+//   unsure(): the write may have been taken: nobody answered
+// Resolves { name, object, changed, kept }, object the one written, null when the answer has none, kept when the form said that the
+// API kept a value of its own, so nobody says "saved" after it; null when closed with nothing written.
+export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object, cli, owner = "", shown, choices, read, is, send, unsure }) {
+  const words = formWords(lang);
+  const { form } = kind;
+  const { h, typed, chips, pick, locked, told } = boxes(doc, kit, words, lang);
+  const nameOf = (each) => valueAt(each, ".metadata.name");
+  const refusal = h("p", "nk-notice reef-form-refusal");
+  refusal.dataset.tone = "error";
+  refusal.setAttribute("role", "alert");
+  refusal.hidden = true;
+  const refuse = (line) => {
+    refusal.textContent = line;
+    refusal.hidden = false;
+    refusal.scrollIntoView({ block: "nearest" });
+    return false;
+  };
+
+  // The object under the form: its spec now, which a change made meanwhile replaces.
+  let base = object ? object.spec || {} : {};
+  const asked = [];
+  const body = h("div", "reef-form");
+  const add = (entry, box) => {
+    asked.push({ entry, first: box.get(), box });
+    body.append(box.element);
+  };
+  const special = (id) => form.entries.find((each) => each.id === id) || { help: null, example: "" };
+  const named = object ? null : typed({ id: "name", label: { en: words.name }, help: special("name").help || { en: words.nameHelp }, example: special("name").example, required: true, control: "text", type: { type: "string" } }, "");
+  const starred = () => asked.some(({ entry }) => entry.required && !entry.locked) || Boolean(named);
+  body.append(refusal, named ? named.element : locked("name", words.name, nameOf(object)));
+  for (const entry of form.entries) {
+    if (entry.builtIn) {
+      if (entry.id === "owner" && object && owner) {
+        body.append(locked("owner", words.owner, owner));
+      }
+      continue;
+    }
+    const held = boxOf(entry, base);
+    if (object && (entry.once || held === null)) {
+      body.append(locked(entry.id, said(entry.label, lang), shown(entry, object) || ""));
+    } else if (entry.control === "pick") {
+      add(entry, pick(entry, held, entry.to || entry.from ? () => choices(entry) : null));
+    } else {
+      add(entry, (entry.control === "chips" ? chips : typed)(entry, held));
+    }
+  }
+  // Who looks after it, asked only when there is a choice, the default chosen; the one there is, when it is no default, is shown and goes with it.
+  const [chief, ...others] = form.mandates;
+  const mandate = chief && { id: "mandate", path: ".spec.mandate", label: { en: words.mandate }, help: special("mandate").help, control: "pick", required: true, type: { type: "string" },
+    options: form.mandates.map((each) => ({ value: each.name, label: { en: each.name }, line: typeof each.nereid === "string" ? words.looks(each.nereid, each.default === true) : "" })) };
+  if (object && others.length) {
+    body.append(locked("mandate", words.mandate, String(valueAt(object, ".spec.mandate") || valueAt(object, ".status.mandate") || "")));
+  } else if (!object && others.length) {
+    add(mandate, pick(mandate, chief.name, null));
+  } else if (!object && chief && chief.default !== true) {
+    add({ ...mandate, locked: true }, told(mandate, chief.name));
+  }
+  const legend = starred() ? kit.legend(doc, words.star) : "";
+  body.prepend(legend);
+
+  const now = () => made(base, asked.map(({ entry, first, box }) => ({ entry, first, now: box.get() })));
+  const name = () => (object ? nameOf(object) : named.get().trim());
+  const entries = asked.map(({ entry }) => entry);
+  const boxNamed = (id) => (id === "name" ? named : asked.find(({ entry }) => entry.id === id)?.box);
+  let result = null;
+  let lost = false;
+  const done = (found, changed = true) => {
+    result = { name: name(), object: found, changed, kept: false };
+    return true;
+  };
+  // The API took the write and holds another value than one asked for: the sheet stays, says so and shows the object as it is.
+  const settled = (found, entriesKept) => {
+    const [creating, labels] = [!object, entriesKept.map((entry) => said(entry.label, lang)).join(", ")];
+    result = { name: name(), object: found, changed: true, kept: true };
+    object = found;
+    base = found.spec || {};
+    if (creating) {
+      // It is made, so nothing here writes any more: a change of it is its own Edit.
+      named.element.replaceWith(locked("name", words.name, name(), ""));
+      for (const { entry, box } of asked.splice(0)) {
+        box.element.replaceWith(locked(entry.id, said(entry.label, lang), shown(entry, found) || "", ""));
+      }
+      legend && legend.remove();
+      const buttons = body.closest("dialog").querySelector(".nk-sheet-actions");
+      buttons.querySelector('[data-act="ok"]').textContent = words.close;
+      buttons.querySelector('[data-act="cancel"]').remove();
+      return refuse(words.madeWith(labels));
+    }
+    for (const each of asked) {
+      const held = boxOf(each.entry, base);
+      if (held !== null) {
+        each.box.set(held);
+      }
+      each.first = each.box.get();
+    }
+    return refuse(words.kept(labels));
+  };
+  const wrong = (faults) => {
+    for (const { id, error } of faults) {
+      const label = id === "name" ? words.name : said(entries.find((each) => each.id === id).label, lang);
+      boxNamed(id).say(error === "required" ? words.wrong.required(label) : words.wrong[error]);
+    }
+    boxNamed(faults[0].id).focus();
+    return false;
+  };
+  const answered = (answer, wanted) => {
+    if (answer.ok) {
+      const object = own(answer.body, "object");
+      const found = isObject(object) && nameOf(object) === name() ? object : null;
+      const others = found ? keptIn(found, wanted) : [];
+      return others.length ? settled(found, others) : done(found);
+    }
+    if (answer.code === "AlreadyExists" && named) {
+      named.say(words.taken);
+      named.focus();
+      return false;
+    }
+    if (!answer.status || answer.status >= 500) {
+      // No answer, or one of a gateway in between: the API may have taken it.
+      lost = true;
+      unsure();
+      return refuse(whyOf({ ...answer, message: null }, lang));
+    }
+    if (answer.status === 401 || answer.status === 403) {
+      return refuse(answer.status === 403 ? words.forbidden : whyOf(answer, lang));
+    }
+    const at = blamed(answer.message, entries, lang);
+    const box = at && boxNamed(at.id);
+    if (box) {
+      box.say(sentenceOf(at.text, words.refused));
+      box.focus();
+      return false;
+    }
+    return refuse(sentenceOf(answer.message, words.refused));
+  };
+  // The kind's objects of this name now: { one }, null when there is none, or { line } when that cannot be told.
+  const latest = async () => {
+    const { items } = await read();
+    const all = listOf(items).filter((each) => nameOf(each) === name());
+    return !items ? { line: words.unchecked } : all.length > 1 ? { line: words.several } : { one: all[0] || null };
+  };
+  // Whether an object already holds what the form asks for.
+  const holds = (one, wanted) => !keptIn(one, wanted).length;
+
+  const create = async (wanted) => {
+    if (lost) {
+      const { one, line } = await latest();
+      if (line) {
+        return refuse(line);
+      }
+      if (one && holds(one, wanted)) {
+        return done(one);
+      }
+    }
+    return answered(await send(name(), { spec: wanted.spec, mustNotExist: true }), wanted);
+  };
+  const edit = async (wanted) => {
+    const asking = wanted.changed.filter((entry) => entry.confirm);
+    if (asking.length) {
+      const input = boxNamed(asking[0].id);
+      const yes = await kit.confirm(doc.activeElement && body.contains(doc.activeElement) ? doc.activeElement : body, {
+        verb: "save", name: name(), title: words.ask(name()), what: asking.map((entry) => said(entry.confirm, lang)), button: words.save, cancel: words.cancel,
+        typeName: true, typeLabel: words.typeName(name()), icon: "edit", tone: "primary",
+      });
+      if (!yes) {
+        input.focus();
+        return false;
+      }
+    }
+    const { one, line } = await latest();
+    if (line) {
+      return refuse(line);
+    }
+    if (!one || !is(one, object) || valueAt(one, ".metadata.deletionTimestamp")) {
+      return refuse(words.gone(name()));
+    }
+    const spec = one.spec || {};
+    if (!same(spec, base)) {
+      if (holds(one, wanted)) {
+        return done(one);
+      }
+      // Another's change: what this form did not touch shows it, what the person typed stays, and nothing is sent yet.
+      base = spec;
+      for (const each of asked) {
+        const [held, box] = [boxOf(each.entry, spec), each.box];
+        const touched = !sameText(each.first, box.get());
+        each.first = held === null ? each.first : held;
+        if (!touched && held !== null) {
+          box.set(held);
+        }
+      }
+      return refuse(words.changed);
+    }
+    return answered(await send(name(), { spec: wanted.spec }), wanted);
+  };
+
+  await kit.sheet(anchor, {
+    title: object ? words.edit(name()) : words.create(said(kind.one, lang)), body, verb: object ? words.save : words.make, words: { ...cli, cancel: words.cancel, close: words.close },
+    command: () => commandWith(reef, kind, { name: name(), spec: now().spec, entries, edit: Boolean(object) }),
+    yaml: () => ({ ...fileWith(kind, name(), now().spec), hint: words.yamlHint }),
+    save: () => {
+      if (result && !asked.length) {
+        return true;
+      }
+      refusal.hidden = true;
+      [named, ...asked.map(({ box }) => box)].forEach((box) => box?.say(""));
+      const wanted = now();
+      const faults = [...(named && !NAME.test(name()) ? [{ id: "name", error: name() ? "name" : "required" }] : []), ...wanted.errors];
+      if (faults.length) {
+        return wrong(faults);
+      }
+      return !object ? create(wanted) : wanted.changed.length ? edit(wanted) : result ? true : done(object, false);
+    },
+  });
+  return result;
+}

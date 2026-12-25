@@ -1,9 +1,9 @@
 # 0022. A Reef's contract declares its screen and the portal draws it; any other screen is a Web Component its Nereid serves
 
 !!! note "In short"
-    The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime. Status: Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24).
+    The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime. Status: Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25).
 
-**Status:** Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24)
+**Status:** Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25)
 
 ## Context
 
@@ -44,7 +44,8 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 - **`from` on a form's choice:** its options come from a list the API gives, not only from a kind.
 - **`confirm` on a form entry:** changing it asks for the object's name, with one sentence (a Domain's nameservers).
 - **`createWith: command`:** Create opens the command to copy, with no form.
-- **The four of the form (`once`, `from`, `confirm`, `createWith: command`) come with the forms:** until the portal draws them, `nereus reef apply` refuses them.
+- **How `from` is written:** `{list: edge/endpoints, value: [reef, endpoint], line: [nereid]}`: the list `GET /v1/<list>` gives, the keys that make an item's value, joined by a slash (its name by default), and those said beside it. Only an item's own keys are read, and one with a slash inside a joined part is not offered. A contract never gives an address.
+- **A form asks for no field named like a secret, or with `format: password` in the CRD:** `nereus reef apply` refuses it, and `createWith: command` is for it. A name is a guess, so `format: password` is the sure way to mark one; a reference holds a name, and is asked.
 - **The portal draws alone, with nothing declared:** an opened item as one card per subject; and a refusal, as the API's list when it sends one and its sentence when not.
 - **A screen never shows a namespace** (owner, 2026-12-24).
 - **Two pieces of the portal's kit:** the sheet with its row of chips (a query's rows, a Trail's entries), and Compare on a Trail.

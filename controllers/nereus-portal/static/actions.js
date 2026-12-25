@@ -249,8 +249,9 @@ export function deletion(url, accessToken) {
 }
 
 // The same for a Reef's screen (#3786), which holds the portal's api (screens.js bound) and never the token: the delete of
-// the object at path, and a can-i question at url, which changes nothing.
+// the object at path, its write, and a can-i question at url, which changes nothing.
 export const deleteBy = (api, path) => api.delete(path);
+export const putBy = (api, path, body) => api.put(path, body);
 export const questionBy = (api, url, question) => api.post(url, question);
 // What a kind's own button asks of the object at path (a Registry's purge, #3728).
 export const askBy = (api, path) => api.post(path, {});
@@ -285,14 +286,14 @@ export function confirmOf(spec) {
   }
   const what = Array.isArray(spec.what) ? spec.what : [spec.what];
   return {
-    // title, button and cancel (#3797): a screen that speaks the person's language gives its own words.
+    // title, button, cancel (#3797) and typeLabel: a screen that speaks the person's language gives its own words.
     title: text(spec.title, NAME_MOST + LABEL_MOST) || `${capital(verb)} ${name}?`,
     lines: what.map((line) => text(line, LINE_MOST)).filter(Boolean),
     command: typeof spec.command === "string" ? spec.command.trim() : "",
     button: text(spec.button, LABEL_MOST) || capital(verb),
     ...(spec.cancel ? { cancel: text(spec.cancel, LABEL_MOST) } : {}),
     typeName: spec.typeName ? name : "",
-    typeLabel: spec.typeName ? `Type ${name} to confirm` : "",
+    typeLabel: spec.typeName ? text(spec.typeLabel, NAME_MOST + LABEL_MOST) || `Type ${name} to confirm` : "",
     // What the dialog draws: a delete by default (#3527); "primary" is the filled button with no tone.
     icon: typeof spec.icon === "string" && spec.icon ? spec.icon : "delete",
     tone: spec.tone === "primary" ? "primary" : "error",
@@ -1136,13 +1137,13 @@ export function mark(box, message) {
 }
 
 // The one "* required" legend of a sheet or a step.
-export function legend(doc) {
+export function legend(doc, word = "required") {
   const line = doc.createElement("p");
   line.className = "nk-field-legend";
   const star = doc.createElement("span");
   star.className = "nk-field-star";
   star.textContent = "*";
-  line.append(star, " required");
+  line.append(star, ` ${word}`);
   return line;
 }
 
@@ -1165,14 +1166,14 @@ const sheetWords = (doc) => SHEET_WORDS[String((doc.documentElement && doc.docum
 
 // A side sheet (.nk-sheet) for a change to the item: its title and a close, the screen's body (its fields), the command
 // it runs and, when given, the YAML it applies, each behind its Show button (codeButtons, #3409; a function is read when
-// the button is pressed; words: COMMAND_WORDS's, in the screen's language), and Cancel beside the verb. save(), when
+// the button is pressed; words: COMMAND_WORDS's, in the screen's language, with cancel and close, the sheet's own), and Cancel beside the verb. save(), when
 // given, may return false to keep the sheet open (a required field is empty), or a promise of it (a write the API may
 // refuse, said in the sheet): while it runs the verb is busy, the sheet's buttons and Escape wait, one write at a time. On a
 // desktop it slides in at the right; on a phone it takes the whole window. Resolves true once saved, false when closed.
 export function sheet(anchor, { title, body, verb = "Save", command, yaml, words, save } = {}) {
   const doc = anchor.ownerDocument;
   const name = text(title, NAME_MOST);
-  const said = sheetWords(doc);
+  const said = { ...sheetWords(doc), ...words };
   return modal(anchor, (box, close) => {
     box.className = "nk-sheet";
     box.setAttribute("role", "dialog");

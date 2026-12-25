@@ -100,6 +100,10 @@ slides:
           output: |-
             NAME     NEREID    READY  SEQUENCE  HEAD             HANDED OVER           STORE
             default  nemertes  False  1342      sha256:5b7a02ce  14 (sha256:9c41e0d2)  unreachable 2h13m: 4120 entries spilled to the volume (12 MiB of 1 GiB)
+    reference: |-
+      The portal shows the Trail under **Security**, in **Audit**, and only reads it: how many entries it has, its last hash and what waits to be stored.
+
+      The last comparison with the cluster is there too, when its Nereid makes one. The entries stay with `nereus audit list`.
     dependsOn: [trail-list]
     notes: |-
       **No create and no delete:** the Trail is made with the Reef and never deleted by a person: the cluster refuses its delete, kubectl's included (#2405). `apply`, for the retention, comes with the Reef's own Nereid (#2386); `--output yaml` prints the whole object. With `apseudes`, the Reef's permissive Nereid (#2405), the row reads `default  apseudes  False  0  -  -  -` until the hand-over (reason `AwaitingHandOver`); once it keeps the trail, `default  apseudes  True  17  sha256:5b7a02ce  14 (sha256:9c41e0d2)  kept`.
@@ -173,6 +177,8 @@ slides:
           output: |-
             NAME       FROM        TO          READY  REASON
             case-0001  2026-01-01  2026-03-31  False  NoDestination
+    reference: |-
+      The portal lists the Holds and the Exports beside the Trail. An opened one says its period, why it was asked and why it is not Ready, with **Delete** for who may. An Export's package is downloaded with the CLI.
     dependsOn: [hold-apply]
     notes: |-
       **NoDestination is nemertes saying it keeps nothing:** its Mandate's params name no destination, so no period is kept beyond anything, and the status says so instead of claiming it. The reference Nereid answers `True  Reference`. `--output json` prints the objects.

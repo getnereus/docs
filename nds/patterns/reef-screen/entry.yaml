@@ -2,13 +2,19 @@
 # for every Reef and with any Nereid (ADR 0022). The owner approved its mockup on 2026-12-22 (reef-screen.html, and the menu
 # in reef-menu.html), and this entry on the published /nds/ page the same day.
 # Alpha: the portal draws it with one module, reef-screen.js (#3786), for the scm Reef's Connections and Mirrors, the
-# build Reef's Builds and Triggers (#3727), the registry Reef's Registries and Repositories (#3728), the delivery Reef's Deliveries (#3730), the storage Reef's Buckets (#3736) and the catalog Reef's Workloads, Packages and their types (#3733), with Delete, a Registry's Purge and no form yet. The page draws the states of a person who only reads through that module, and by hand the others (create,
-# edit, delete), until the forms' slice comes. The menu's panels are the portal's own (#3787, menu.js).
+# build Reef's Builds and Triggers (#3727), the registry Reef's Registries and Repositories (#3728), the delivery Reef's Deliveries (#3730), the storage Reef's Buckets (#3736), the catalog Reef's Workloads, Packages and their types (#3733),
+# the edge Reef's Domains, Zones and Routes (#3740), the database Reef's Databases (#3735), the rooms Reef's Rooms and Peers (#3749), the release Reef's Releases, Sources,
+# Repositories and Targets (#3729), the secrets Reef's Vaults and Secrets (#3743),
+# the audit Reef's Trails, Holds and Exports (#3745), the messaging Reef's Topics and Queues (#3741)
+#, the authentication Reef's Tokens (#3746), the installation Reef's Profiles (#3748),
+# the data Reef's Data products and Accesses (#3737) and the tables Reef's Tables (#3738), with Delete, a Registry's Purge, and
+# Create and Edit for the scm Reef's kinds, which alone declare a form. The page draws the states of a person who only reads through that module, and still by hand the others
+# (create, edit, delete), which need an API to write to. The menu's panels are the portal's own (#3787, menu.js).
 name: reef-screen
 title: Reef screen
 kind: pattern
 maturity: Alpha
-version: 0.6.0
+version: 0.7.0
 approved:
   by: owner
   date: 2026-12-22
@@ -16,6 +22,8 @@ mockup: docs/specs/portal-pattern/reef-screen.html
 modules:
   - controllers/nereus-portal/static/reef-screen.js
   - controllers/nereus-portal/static/purge.js
+  - controllers/nereus-portal/static/reef-form.js
+  - controllers/nereus-portal/static/reef-read.js
   - controllers/nereus-portal/static/split.js
   - controllers/nereus-portal/static/listrow.js
   - controllers/nereus-portal/static/listview.js
@@ -63,8 +71,13 @@ usage:
     - Ask for the object's name before a delete, on every kind.
     - "Say in a delete's confirmation the lines the contract declares, two short sentences at most (owner, 2026-12-24)."
     - "List every object that refuses a delete, each opening its own, in a list that scrolls inside the dialog, and count those the person may not see."
+    - "Keep in an edit what the form does not show, and say a change somebody else made meanwhile before anything is written over it."
+    - "Show locked, on an edit, what is written once; offer the names of another list as an exact choice, and say when that list was not read."
+    - "Say a refusal at the field the API names, and keep what was typed."
+    - "Say it when the API kept a value of its own, with the form open, and never call it saved."
     - "Ask for the Mandate in the form only when there is a choice, with the default already chosen."
   dont:
+    - Ask for a secret's value, or put one in the YAML or the command; the plus shows the command to run instead.
     - Add a column, a field or an action for one Nereid; what two need goes into the Reef's contract.
     - Draw a disabled button for what the person may not do.
     - Name a Nereid in the list or the form when there is only one.

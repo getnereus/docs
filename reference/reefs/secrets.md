@@ -149,6 +149,8 @@ Status    Ready
 Age       10s
 ```
 
+The portal lists Vaults and Secrets under **Security**, in **Secrets**. An opened Secret says its vault, keys' names, version and why it is not Ready, never a value, with **Delete** for who may. Values and bindings stay with the CLI.
+
 ### get-yaml
 
 The object, without its values.

@@ -223,6 +223,10 @@ slides:
 
               nereus messaging topic list
     dependsOn: [topic-create]
+    reference: |-
+      The portal lists the Topics and the Queues under **Messaging**. An opened one says who may use it, its limits, what a delete does to its messages and why it is not Ready, with **Delete** for who may.
+
+      One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.
     notes: |-
       **The connection is a Secret in the Service Binding layout:** `get` names its keys, never their values. A shared topic's has no credential; with `access: owner` it adds `username`, `password` and `inboxPrefix` (#2071). `retain`, the default, keeps a stream's messages on delete.
     pt:

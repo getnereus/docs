@@ -1477,6 +1477,12 @@ button.nk-tile:focus-visible {
   font-size: 16px;
 }
 
+textarea.nk-field-input {
+  min-height: 88px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
 .nk-field-input:focus-visible {
   outline: 2px solid var(--nk-primary);
   outline-offset: -1px;

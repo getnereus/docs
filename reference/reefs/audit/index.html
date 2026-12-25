@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3302,6 +3302,8 @@
       
         
       
+        
+      
     
     
     
@@ -3937,6 +3939,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8776,6 +8812,8 @@ default  reference-audit  True   0         -     -            -
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
 default  reference-audit  True   0         -     -            -
 </code></pre></div>
+<p>The portal shows the Trail under <strong>Security</strong>, in <strong>Audit</strong>, and only reads it: how many entries it has, its last hash and what waits to be stored.</p>
+<p>The last comparison with the cluster is there too, when its Nereid makes one. The entries stay with <code>nereus audit list</code>.</p>
 <h3 id="hold-create">hold-create<a class="headerlink" href="#hold-create" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>hold<span class="w"> </span>create<span class="w"> </span>case-0001<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from<span class="w"> </span><span class="m">2026</span>-01-01<span class="w"> </span><span class="se">\</span>
@@ -8798,6 +8836,7 @@ default  reference-audit  True   0         -     -            -
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME       FROM        TO          READY  REASON
 case-0001  2026-01-01  2026-03-31  False  NoDestination
 </code></pre></div>
+<p>The portal lists the Holds and the Exports beside the Trail. An opened one says its period, why it was asked and why it is not Ready, with <strong>Delete</strong> for who may. An Export's package is downloaded with the CLI.</p>
 <h3 id="hold-get">hold-get<a class="headerlink" href="#hold-get" title="Permanent link">&para;</a></h3>
 <p>The Hold case-0001.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>audit<span class="w"> </span>hold<span class="w"> </span>get<span class="w"> </span>case-0001

@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3295,6 +3295,8 @@
       
         
       
+        
+      
     
     
     
@@ -3692,6 +3694,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8635,7 +8671,7 @@
 <li>
 <p><strong>Markdown files only:</strong> <code>make docs-build</code> alone (owner, 2026-11-23: no test reads them), plus <code>make test-integration-browser</code> when one is a deck's under <code>docs/presentations/</code> (#3481: a deck embeds it).</p>
 </li>
-<li><strong>Anything else:</strong> <code>make checks</code>: lint, docs-build, shellcheck, kubeconfig-ban, core-imports (a core module of the <code>nereus</code> package that imports a command, #4009), color-ratchet, frame-ratchet, action-ratchet, oneshot-ratchet (a browser test's assert on a value read once from the page, #2263), size-ratchet (a unit test that sleeps, starts a binary other than a file of this repository or opens a socket, #3454), css-floor, project-field (a free-text Project field in a portal form, #3295), removed-selectors (a data-role, id or class the change removes from the UI while an end-to-end test or a browser test still uses it, #3039), mcp-coverage, denylist, retired-words (a word the project retired, #3465) and ratchets (an allowlist of <code>scripts/checks/</code> that grew, #3435), then test (ADR 0042, "Test levels": <code>make static</code> runs the static ones; the browser tests, <code>make test-integration</code>, the old <code>make deck-test</code> which still works and says so, are no part of <code>make checks</code>: <code>scripts/checks/which</code> asks for them by path, #3451), the cheap checks first. It runs <code>make docs-lint</code> first and stops there when it fails, so a lint of seconds never costs a whole run (#3038). The <code>pre-commit</code> hook (<code>make hooks</code>, once per clone) runs <code>scripts/docs/lint --staged</code> on the Markdown a commit adds or changes and refuses the commit when it fails (#3304). The suites of <code>make test</code> over 20 s and <code>make test-integration</code> (when asked for) run with pytest-xdist, <code>NEREUS_TEST_WORKERS</code> workers (default 4, 0 for serial; #2270): about 12 minutes against 35 serial on 2026-12-11.</li>
+<li><strong>Anything else:</strong> <code>make checks</code>: lint, docs-build, shellcheck, kubeconfig-ban, publish-path (a <code>gh</code> call or a <code>ghcr.io</code> literal in the publish path, #1561; a new <code>CONFIGURATION</code> or <code>ADAPTER</code> entry in the check is a review matter), core-imports (a core module of the <code>nereus</code> package that imports a command, #4009), color-ratchet, frame-ratchet, action-ratchet, oneshot-ratchet (a browser test's assert on a value read once from the page, #2263), size-ratchet (a unit test that sleeps, starts a binary other than a file of this repository or opens a socket, #3454), css-floor, project-field (a free-text Project field in a portal form, #3295), removed-selectors (a data-role, id or class the change removes from the UI while an end-to-end test or a browser test still uses it, #3039), mcp-coverage, denylist, retired-words (a word the project retired, #3465) and ratchets (an allowlist of <code>scripts/checks/</code> that grew, #3435), then test (ADR 0042, "Test levels": <code>make static</code> runs the static ones; the browser tests, <code>make test-integration</code>, the old <code>make deck-test</code> which still works and says so, are no part of <code>make checks</code>: <code>scripts/checks/which</code> asks for them by path, #3451), the cheap checks first. It runs <code>make docs-lint</code> first and stops there when it fails, so a lint of seconds never costs a whole run (#3038). The <code>pre-commit</code> hook (<code>make hooks</code>, once per clone) runs <code>scripts/docs/lint --staged</code> on the Markdown a commit adds or changes and refuses the commit when it fails (#3304). The suites of <code>make test</code> over 20 s and <code>make test-integration</code> (when asked for) run with pytest-xdist, <code>NEREUS_TEST_WORKERS</code> workers (default 4, 0 for serial; #2270): about 12 minutes against 35 serial on 2026-12-11.</li>
 <li><strong>A static failure stops the run before the unit tests</strong> (owner, 2026-12-22, #3760): <code>make checks</code> runs docs-lint first and stops at its failure (#3038), then every static check, so one run lists every failure of about a minute, and starts <code>test</code> only when all of them passed: <code>run: test not started: lint failed.</code> No flag turns it off; <code>make test</code> runs the unit tests alone.</li>
 <li><strong>The unit packages run side by side</strong> (owner, 2026-12-22, #3837): <code>make test</code> gives every command of the Makefile's <code>test-packages</code> to <code>scripts/checks/parallel</code>, which keeps <code>NEREUS_UNIT_WORKERS</code> workers busy in all (default 6: <code>cli</code> takes <code>NEREUS_TEST_WORKERS</code> of them, default 4, and decides the time; the other suites over 20 s take 2 and run next to it). A failure stops nothing, each package's output is printed whole when it ends, and the last line names every package that failed. A new package is one line in <code>test-packages</code>; <code>make test-packages</code> runs them one after the other, for a failure that only shows side by side.</li>
 <li><strong>A commit whose staged Python fails <code>make lint</code> is refused</strong> (owner, 2026-12-22, #3761): <code>.githooks/pre-commit</code> runs <code>scripts/checks/lint_staged.py</code>, which reads the folders and their ruff configuration from <code>make -n lint</code> and checks the staged content only, so the gate finds no lint error a commit could have shown.</li>

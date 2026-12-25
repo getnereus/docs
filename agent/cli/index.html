@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3295,6 +3295,8 @@
       
         
       
+        
+      
     
     
     
@@ -3692,6 +3694,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8728,6 +8764,10 @@ nereus rooms apply --from-file &lt;path&gt; [--dry-run]
 nereus rooms list|get &lt;room&gt;
 nereus rooms delete &lt;room&gt; --yes [--dry-run]
 nereus rooms peer list|get &lt;owner&gt;.&lt;agent&gt;
+
+# The installation reef (#3748): who this installation is, and its installed Profile, read only
+nereus installation list|get &lt;installation&gt;
+nereus installation profile list|get nereus
 
 # The platform's identity (ADR 0006, planned in the authentication deck): a GitHub App is a Mandate
 # of the opt-in github Nereid (#1273), its key a plain secret; Token is #1274, the browser action #1275

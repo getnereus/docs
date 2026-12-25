@@ -336,6 +336,8 @@ slides:
               bob.ns.cloudflare.com
               (from zone/getnereus.dev)
     dependsOn: [domain-list]
+    reference: |-
+      The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may. It creates and edits none yet.
     notes: |-
       **Nameservers are always a list, one per line** (the owner, 2026-10-29), and the line under them says where they came from. While not delegated, `get` also shows what the registrar holds and why, and `get --watch` follows it.
     pt:

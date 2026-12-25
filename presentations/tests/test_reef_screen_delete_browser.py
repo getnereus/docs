@@ -51,6 +51,10 @@ class Api:
     page.route(re.compile(r"/v1/scm/(mirrors|connections)(/[^/?]+)?$"), self.answer)
 
   def can_i(self, route):
+    # Create and Edit are asked too, and are not here (test_reef_screen_form_browser.py).
+    if route.request.post_data_json["verb"] != "delete":
+      route.fulfill(status=200, json={"allowed": False})
+      return
     self.asked.append(route.request.post_data_json)
     status, body = self.may if isinstance(self.may, tuple) else (200, {"allowed": self.may})
     route.fulfill(status=status, json=body)

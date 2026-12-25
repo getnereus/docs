@@ -1394,7 +1394,7 @@
   <span class="md-ellipsis">
     
   
-  Deploy main to the live cluster
+  Deploy to the live cluster
 
     
   </span>
@@ -3295,6 +3295,8 @@
       
         
       
+        
+      
     
     
     
@@ -3692,6 +3694,40 @@
     
   
   ideas
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  installation
 
     
   </span>
@@ -8490,9 +8526,9 @@
 <h1 id="0022-a-reefs-contract-declares-its-screen-and-the-portal-draws-it-any-other-screen-is-a-web-component-its-nereid-serves">0022. A Reef's contract declares its screen and the portal draws it; any other screen is a Web Component its Nereid serves<a class="headerlink" href="#0022-a-reefs-contract-declares-its-screen-and-the-portal-draws-it-any-other-screen-is-a-web-component-its-nereid-serves" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime. Status: Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24).</p>
+<p>The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime. Status: Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25).</p>
 </div>
-<p><strong>Status:</strong> Accepted (2026-11-08, amended 2026-12-22 and 2026-12-24)</p>
+<p><strong>Status:</strong> Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>The portal (spec 0008, #729) is a PWA with no build and no framework: <code>static/index.html</code>, <code>app.js</code> and <code>app.css</code>, served by the <code>nereus-portal</code> Nereid on port 8081. It forwards <code>/v1/*</code> to the Nereus API (ADR 0018, the one door) and sends a Content Security Policy of <code>default-src 'self'</code>, <code>connect-src 'self' &lt;issuer origin&gt;</code> and <code>frame-ancestors 'none'</code>. Reefs and their Nereids extend the CLI with their own commands (ADR 0004), and Reefs are installed at runtime (ADR 0010); the portal has no such extension point, and #46 asks that "a new Controller adds screens without a portal release".</p>
 <p>The owner asked on 2026-11-06 "microfrontends? Module? How?" (#1102, Tide in the portal; this is its step 1, #1103). Tide, the idea timeline, is the first screen that belongs to a Reef that is not the portal: the <code>ideas</code> Reef. The tabs already planned as portal features (#740 status, #750 orders, #777 threads) show the platform's own state, not a Reef's.</p>
@@ -8527,7 +8563,8 @@
 <li><strong><code>from</code> on a form's choice:</strong> its options come from a list the API gives, not only from a kind.</li>
 <li><strong><code>confirm</code> on a form entry:</strong> changing it asks for the object's name, with one sentence (a Domain's nameservers).</li>
 <li><strong><code>createWith: command</code>:</strong> Create opens the command to copy, with no form.</li>
-<li><strong>The four of the form (<code>once</code>, <code>from</code>, <code>confirm</code>, <code>createWith: command</code>) come with the forms:</strong> until the portal draws them, <code>nereus reef apply</code> refuses them.</li>
+<li><strong>How <code>from</code> is written:</strong> <code>{list: edge/endpoints, value: [reef, endpoint], line: [nereid]}</code>: the list <code>GET /v1/&lt;list&gt;</code> gives, the keys that make an item's value, joined by a slash (its name by default), and those said beside it. Only an item's own keys are read, and one with a slash inside a joined part is not offered. A contract never gives an address.</li>
+<li><strong>A form asks for no field named like a secret, or with <code>format: password</code> in the CRD:</strong> <code>nereus reef apply</code> refuses it, and <code>createWith: command</code> is for it. A name is a guess, so <code>format: password</code> is the sure way to mark one; a reference holds a name, and is asked.</li>
 <li><strong>The portal draws alone, with nothing declared:</strong> an opened item as one card per subject; and a refusal, as the API's list when it sends one and its sentence when not.</li>
 <li><strong>A screen never shows a namespace</strong> (owner, 2026-12-24).</li>
 <li><strong>Two pieces of the portal's kit:</strong> the sheet with its row of chips (a query's rows, a Trail's entries), and Compare on a Trail.</li>

@@ -3,7 +3,7 @@
  "title": "Reef screen",
  "kind": "pattern",
  "maturity": "Alpha",
- "version": "0.6.0",
+ "version": "0.7.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-22"
@@ -12,6 +12,8 @@
  "modules": [
   "controllers/nereus-portal/static/reef-screen.js",
   "controllers/nereus-portal/static/purge.js",
+  "controllers/nereus-portal/static/reef-form.js",
+  "controllers/nereus-portal/static/reef-read.js",
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/listrow.js",
   "controllers/nereus-portal/static/listview.js",
@@ -61,9 +63,14 @@
    "Ask for the object's name before a delete, on every kind.",
    "Say in a delete's confirmation the lines the contract declares, two short sentences at most (owner, 2026-12-24).",
    "List every object that refuses a delete, each opening its own, in a list that scrolls inside the dialog, and count those the person may not see.",
+   "Keep in an edit what the form does not show, and say a change somebody else made meanwhile before anything is written over it.",
+   "Show locked, on an edit, what is written once; offer the names of another list as an exact choice, and say when that list was not read.",
+   "Say a refusal at the field the API names, and keep what was typed.",
+   "Say it when the API kept a value of its own, with the form open, and never call it saved.",
    "Ask for the Mandate in the form only when there is a choice, with the default already chosen."
   ],
   "dont": [
+   "Ask for a secret's value, or put one in the YAML or the command; the plus shows the command to run instead.",
    "Add a column, a field or an action for one Nereid; what two need goes into the Reef's contract.",
    "Draw a disabled button for what the person may not do.",
    "Name a Nereid in the list or the form when there is only one.",

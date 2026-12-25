@@ -157,6 +157,8 @@ slides:
           output: |-
             PRODUCT        OWNER          VERSION  CLASSIFICATION  TABLES                  NEREID          STATUS
             nereus-checks  team/platform  2.0.0    internal        check_runs,check_steps  reference-data  Ready
+    reference: |-
+      The portal lists the Products under **Data products**. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns and its delete stay with the CLI.
     notes: |-
       **Every read goes through the Nereus API, checked where the owning Team sits in the tenancy tree** (ADR 0015, ADR 0018). `--output yaml` prints the Product, the contract's typed projection.
     pt:
@@ -321,6 +323,8 @@ slides:
           output: |-
             ✗ data/accesses/live-view-checks refused: product nope not found. To see the products, run:
               nereus data product list
+    reference: |-
+      The portal lists the Accesses beside the Products. An opened one says who asked, when it ends, why it is not granted and the Secret of its login by name, with **Delete** for who may.
     notes: |-
       **An Access is held by a Gate by configuration only** (ADR 0031 (gates and approvals: a hard gate refuses, a soft gate holds the object Pending until an approver decides)), as a Room's: the data Reef writes no approval flow of its own. The Nereus API writes the Access on the producer's node, where the Product's owner Team sits; there the Gate holds it, and the approvers it lists, `team/platform`, are told. `--expires` takes 30m, 4h, 3d or never; people get a temporary access by default (ADR 0043 (data Reefs: storage, tables, query and data)). A product that does not exist answers 422 only to whoever may ask on the whole instance: the request of anyone else is asked there too, since no owner Team is known, and is refused 403 (fail closed, as a Product's), in the words of every refusal of an Access, which name no node.
     pt:

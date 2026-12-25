@@ -32,6 +32,7 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `docs-build` | the docs lint, then a strict build of the site | `docs-build.json` |
 | `shellcheck` | shellcheck on every bash script of the repository | `shellcheck.json` |
 | `kubeconfig-ban` | no kubeconfig access in the CLI outside `nereus init`, against an allowlist that only shrinks | `kubeconfig-ban.json` |
+| `publish-path` | no `gh` call and no `ghcr.io` literal in the publish path but the configured default against an allowlist that only shrinks; a new configuration line or adapter file, listed in the check itself, is a review matter; in the `Makefile` only recipes that name `scripts/registry/` are read, so a script or `gh` behind a make variable is missed (#1561) | `publish-path.json` |
 | `core-imports` | no core module of the `nereus` package imports a command (`nereus.commands`) or `nereus.cli`, which loads them all, at the top of a file or inside a function, read by import-linter against an allowlist that only shrinks (#4009) | `core-imports.json` |
 | `color-ratchet` | a Reef's stylesheet's colors only as fallbacks of `--md-sys-*` tokens, against an allowlist that only shrinks (#2707) | `color-ratchet.json` |
 | `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954) | `frame-ratchet.json` |

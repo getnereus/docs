@@ -47,6 +47,10 @@ NAME     NEREID           READY  SEQUENCE  HEAD  HANDED OVER  STORE
 default  reference-audit  True   0         -     -            -
 ```
 
+The portal shows the Trail under **Security**, in **Audit**, and only reads it: how many entries it has, its last hash and what waits to be stored.
+
+The last comparison with the cluster is there too, when its Nereid makes one. The entries stay with `nereus audit list`.
+
 ### hold-create
 
 ```bash
@@ -85,6 +89,8 @@ nereus audit hold list
 NAME       FROM        TO          READY  REASON
 case-0001  2026-01-01  2026-03-31  False  NoDestination
 ```
+
+The portal lists the Holds and the Exports beside the Trail. An opened one says its period, why it was asked and why it is not Ready, with **Delete** for who may. An Export's package is downloaded with the CLI.
 
 ### hold-get
 
