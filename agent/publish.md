@@ -84,13 +84,13 @@ read git@github.com:getnereus/pypi.git: 1 published wheel(s) on main
 built getnereus_nereid_sdk-0.16.0-py3-none-any.whl at 9d0e886: 18 files, every file of lib/nereid/src/ inside, and the LICENSE
 wrote the public repository's content into /tmp/nereus-sdk-publish.Ab12Cd:
   ...
-dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.git, one commit); the check, after a publish:
+dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.git, one commit); the check, once pypi.getnereus.dev serves it:
   scripts/registry/sdk-check --package getnereus-nereid-sdk --version 0.16.0 --sha256 627c...
 ```
 
 - **The name** is `getnereus-nereid-sdk` (owner, 2026-12-24), the only one a publish takes; the module stays `nereid`. Up to 0.15.0 it was `nereid-sdk`, never tagged nor published; a tag with that prefix is never picked (#4030).
 - **The commit** must be on `main` of this checkout's `origin`, which a publish fetches first.
-- **`PUBLISH=1`** is the only value that publishes; any other, `PUBLISH=0` too, is an error.
+- **`PUBLISH=1`** is the only value that publishes; any other, `PUBLISH=0` too, is an error. It and `VERSION` count only after `make sdk-publish`, never from the environment (`PUBLISH=1 make sdk-publish` is a dry run).
 - **A published version is never replaced:** the same bytes change nothing, other bytes are refused: bump the version instead.
 - **What is published** is read from a clone of the public repository. When it cannot be read, was changed by hand or is another repository, the script refuses; only a repository with no commit counts as empty.
 - **Its history** is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in `packages/` or `simple/`; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed.
@@ -110,6 +110,33 @@ Once, for the first publish, by the owner and in this order:
 7. Then run the `sdk-check` line the publish printed, from a machine with no credential.
 
 Stand-in: the index published from a workstation, until the packages Reef publishes it (#2766).
+
+### The same file on public PyPI
+
+Public PyPI does not wait for `pypi.getnereus.dev` (owner, 2026-12-24). `make sdk-publish-pypi` takes the wheel from the record, the repository `make sdk-publish` pushes to, checks it and uploads that file, never another build (#4034). It is a dry run unless `PUBLISH=1`, which waits for the owner's go; `VERSION=0.N.0` names another version than the highest in the record; both count only on `make`'s command line.
+
+```console
+$ make sdk-publish-pypi
+read git@github.com:getnereus/pypi.git: getnereus_nereid_sdk-0.16.0-py3-none-any.whl, 75288 bytes, sha256 627c..., which its link gives too
+built getnereus_nereid_sdk-0.16.0-py3-none-any.whl at 9d0e886: 18 files, every file of lib/nereid/src/ inside, and the LICENSE
+the wheel built from getnereus-nereid-sdk-v0.16.0, on the main of git@github.com:getnereus/nereus.git, has the same sha256
+read https://pypi.org: getnereus-nereid-sdk 0.16.0 is not there (...)
+dry run: nothing was sent and no token was read (--publish uploads that file to https://upload.pypi.org/legacy/)
+```
+
+1. Tag the merged commit and push the tag, then create the repository if it does not exist, as in the first publish above.
+2. `make sdk-publish`, then `make sdk-publish PUBLISH=1`. The steps after it, up to the host answering, are no condition of the next ones.
+3. `make sdk-publish-pypi`, and read what it would send.
+4. Put the token where the script reads it (below), then `make sdk-publish-pypi PUBLISH=1`.
+5. Run the `pip install --no-deps getnereus-nereid-sdk==<version>` it prints, in a new environment.
+
+- **The check of the file** does not trust the record alone, a dry run too: the version has its release tag, the tag's commit is on `main` of `origin`, and the wheel built from that tag has the same sha256. Otherwise it is refused. The same tag gives the same bytes on Python 3.12 to 3.14, but not with another `HATCHLING`: upload a version before you change that pin.
+- **From a fork** a publish to the real PyPI is refused: this checkout's `origin` must be `getnereus/nereus` and the record `getnereus/pypi`, by https or ssh, since the record and the release tag both follow `origin`. A dry run works there and prints both addresses; `make sdk-publish` works from a fork as before.
+- **The token** goes into a file outside the repository that only you can read (`chmod 600`): `--token-file` or `NEREUS_PYPI_TOKEN_FILE` names it, and `scripts/registry/sdk-publish-pypi --help` says the default. The variable `NEREUS_PYPI_TOKEN` may hold the token instead. It is never an argument and never printed; a dry run does not read it.
+- **The first upload** of a project needs a token of the whole account. Right after it, make a token for this project alone, put it in the file and delete the first one on PyPI.
+- **A version on PyPI is never replaced:** the same file there changes nothing; any other file for that version, or a yanked one, is refused: publish a new version, in the record first.
+- **The result** is read from PyPI's JSON API: the sha256 there must be the record's. An upload that ends with no clear answer (a timeout, a 5xx) is settled by that reading, never by a second upload. When it still says the file is not there, make a dry run some minutes later before you publish again.
+- **A stand-in** for a test: `--remote` or `NEREUS_PYPI_REMOTE` for the record, and `--pypi-url` with `--upload-url`, always both, each https, or http on loopback.
 
 ## Publishing the docs
 
