@@ -17,12 +17,10 @@ The admin adds your e-mail to the keycloak Mandate's `googleUsers`: the list is 
 nereus mandate apply keycloak \
   --reef authentication \
   --nereid keycloak \
-  --param googleTeam=alice@example.com,bob@example.com
+  --param googleUsers=alice@example.com,bob@example.com
 ```
 
-`googleTeam` lists the e-mails of the team: the keycloak Nereid makes each one a user (no need to repeat it in `googleUsers`) and puts it in the group `nereus-team`; an e-mail dropped from the list leaves the group. A login outside the group reaches Triton but no tool.
-
-The admin also makes a role once and gives it to your team. Whoever holds it may join and sees every room's agents and sessions.
+The admin then puts you in your team, whose role lets its people join and see every room's agents and sessions. The role and its binding are made once:
 
 ```bash
 nereus authorization role create room-member \
@@ -31,7 +29,12 @@ nereus authorization role create room-member \
 nereus authorization binding create payments-rooms \
   --role room-member \
   --team payments
+
+nereus teams member create alice \
+  --team payments
 ```
+
+A person who leaves the team is refused about a minute later.
 
 ### 2. Log in to the installation
 
@@ -39,7 +42,11 @@ nereus authorization binding create payments-rooms \
 
 ```bash
 nereus login https://nereus.example.com
+
+nereus whoami
 ```
+
+`nereus whoami` ties this login to your user: before it, Triton does not know you and refuses you.
 
 ### 3. Work in a clone of the repository
 

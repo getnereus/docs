@@ -170,7 +170,7 @@ slides:
 
       **A topic is the subject `topics.<id>`:** whoever is not listening when a message is sent misses it, unless the Mandate says `jetstream=true`, and then the stream `topic-<id>` keeps it. The owner is a node of the tenancy tree; the Mandate is the one whose match holds, the most specific (ADR 0017, #1598), else the Reef's default, unless `--mandate` names one, and it is pinned in `spec.mandate`: a later Mandate never moves the topic.
 
-      **`--max-age` and `--max-bytes` set what its stream keeps** (#2070): `spec.maxAge` is a duration (`30d`, `12h`, `90m`, `45s`) and `spec.maxBytes` a decimal size as NATS says it (`512K`, `16M`, `1G`); both are optional, absent means no limit, and changing either updates the stream. Either needs `jetstream=true` in the Mandate: without it the topic fails, and its condition names the command that turns it on. **What a topic with a stream guarantees:** its messages are kept in order, each has a sequence, and a reader may start after a sequence.
+      **`--max-age` and `--max-bytes` set what its stream keeps** (#2070): `spec.maxAge` is a duration (`30d`, `12h`, `90m`, `45s`) and `spec.maxBytes` a decimal size as NATS says it (`512K`, `16M`, `1G`); both are optional, and changing either updates the stream. Without `maxAge` a message has no age limit; without `maxBytes` the stream keeps at most the Mandate's `streamMaxBytes`, `32M` by default (#1902). Either needs `jetstream=true` in the Mandate: without it the topic fails, and its condition names the command that turns it on. **What a topic with a stream guarantees:** its messages are kept in order, each has a sequence, and a reader may start after a sequence.
 
       **`--access owner` gives it a NATS user of its own** (#2071): the topic lives in the NATS account of its owner (`project-triton`), and its binding carries `username`, `password` and `inboxPrefix`; `client`, whom anyone reaching NATS logs in as, lives in the account `MESSAGING` and never reaches it. `shared`, the default, stays open to `client`. The boundary is the owner: two topics of one owner share its account. With a stream, the owner's account takes the Mandate's `ownerMaxFile` (`32M`) of the server's disk; an owner past the room fails, saying what to free. `--access` and `--owner` cannot change after create.
 
@@ -184,7 +184,7 @@ slides:
 
         **Um tópico é o subject `topics.<id>`:** quem não está escutando quando uma mensagem é enviada a perde, a não ser que o Mandate diga `jetstream=true`, e então o stream `topic-<id>` a guarda. O dono é um nó da árvore de tenancy; o Mandate é aquele cujo match vale, o mais específico (ADR 0017, #1598), senão o padrão do Reef, a não ser que `--mandate` nomeie outro, e ele fica fixado em `spec.mandate`: um Mandate posterior nunca move o tópico.
 
-        **`--max-age` e `--max-bytes` definem o que o stream guarda** (#2070): `spec.maxAge` é uma duração (`30d`, `12h`, `90m`, `45s`) e `spec.maxBytes` um tamanho decimal como o NATS o escreve (`512K`, `16M`, `1G`); ambos são opcionais, ausente significa sem limite, e mudar um deles atualiza o stream. Qualquer um exige `jetstream=true` no Mandate: sem ele o tópico falha, e a condição nomeia o comando que o liga. **O que um tópico com stream garante:** as mensagens são guardadas em ordem, cada uma tem uma sequência, e um leitor pode começar depois de uma sequência.
+        **`--max-age` e `--max-bytes` definem o que o stream guarda** (#2070): `spec.maxAge` é uma duração (`30d`, `12h`, `90m`, `45s`) e `spec.maxBytes` um tamanho decimal como o NATS o escreve (`512K`, `16M`, `1G`); ambos são opcionais, e mudar um deles atualiza o stream. Sem `maxAge` uma mensagem não tem limite de idade; sem `maxBytes` o stream guarda no máximo o `streamMaxBytes` do Mandate, `32M` por padrão (#1902). Qualquer um exige `jetstream=true` no Mandate: sem ele o tópico falha, e a condição nomeia o comando que o liga. **O que um tópico com stream garante:** as mensagens são guardadas em ordem, cada uma tem uma sequência, e um leitor pode começar depois de uma sequência.
 
         **`--access owner` dá ao tópico um usuário NATS próprio** (#2071): o tópico vive na conta NATS do seu dono (`project-triton`), e o binding leva `username`, `password` e `inboxPrefix`; o `client`, como entra quem alcança o NATS, vive na conta `MESSAGING` e nunca o alcança. `shared`, o padrão, fica aberto ao `client`. A fronteira é o dono: dois tópicos de um dono dividem a conta dele. Com stream, a conta do dono ocupa o `ownerMaxFile` do Mandate (`32M`) do disco do servidor; um dono que não cabe falha, dizendo o que liberar. `--access` e `--owner` não mudam depois do create.
 
@@ -210,7 +210,7 @@ slides:
             Nereid:           nats
             Deletion policy:  retain
             Max age:          unlimited
-            Max bytes:        unlimited
+            Max bytes:        default
             Access:           shared
             Ready:            True
             Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
@@ -328,12 +328,16 @@ slides:
     dependsOn: [apply-nats]
     notes: |-
       **A queue is the JetStream stream `queue-<name>`** on the subject `queues.<name>`, with work-queue retention: each message goes to one worker and stays until one takes it. Its Mandate must say `jetstream=true`; without it the queue fails and its condition names the command that turns it on.
+
+      **`--max-bytes` sets how much it keeps** (#1902), such as `64M`. Without it the queue keeps at most the Mandate's `streamMaxBytes`, `32M` by default, and refuses a message when full, so it never drops one it accepted. On a size of its own a full queue drops its oldest message; `--discard old|new` chooses either.
     pt:
       topic: "create e list"
       message: "Uma fila guarda cada mensagem até um worker pegá-la"
       accent: "um worker"
       notes: |-
         **Uma fila é o stream do JetStream `queue-<name>`** no subject `queues.<name>`, com retenção work-queue: cada mensagem vai para um worker e fica até um pegá-la. O seu Mandate precisa dizer `jetstream=true`; sem isso a fila falha e a sua condição nomeia o comando que o liga.
+
+        **`--max-bytes` define quanto ela guarda** (#1902), como `64M`. Sem ele a fila guarda no máximo o `streamMaxBytes` do Mandate, `32M` por padrão, e recusa uma mensagem quando cheia, então nunca descarta uma que aceitou. Com um tamanho próprio, uma fila cheia descarta a mensagem mais antiga; `--discard old|new` escolhe um dos dois.
 
   - name: queue-get
     act: queue
@@ -353,6 +357,9 @@ slides:
             Mandate:          nats
             Nereid:           nats
             Deletion policy:  retain
+            Max bytes:        default
+            When full:        default
+            Access:           shared
             Ready:            True
             Connection:       secret nereus-system/builds-queue (host, port, uri, subject, stream)
         - comment: "Remove it: its stream and messages stay"

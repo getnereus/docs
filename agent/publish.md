@@ -93,7 +93,8 @@ dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.
 - **`PUBLISH=1`** is the only value that publishes; any other, `PUBLISH=0` too, is an error. It and `VERSION` count only after `make sdk-publish`, never from the environment (`PUBLISH=1 make sdk-publish` is a dry run).
 - **A published version is never replaced:** the same bytes change nothing, other bytes are refused: bump the version instead.
 - **What is published** is read from a clone of the public repository. When it cannot be read, was changed by hand or is another repository, the script refuses; only a repository with no commit counts as empty.
-- **Its history** is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in `packages/` or `simple/`; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed.
+- **The mark** is `record.json`, which the first publish writes: it says the repository is the record of `pypi.getnereus.dev` and names its index pages. A repository with commits and without it is refused.
+- **Its history** is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in `packages/`, `simple/` or `record.json`; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed.
 - **The bytes** are the same for the same tag while `HATCHLING` in the script stays the same: hatchling writes its own version into the wheel.
 - **The public commit** is unsigned, dated in UTC and by `Nereus <noreply@getnereus.dev>`, author and committer, whatever the checkout, the config or the environment say. Your git hooks run; a commit one of them changed is not pushed.
 - **The repository** is `pypi` beside this checkout's `origin`, so git uses the same credential; `NEREUS_PYPI_REMOTE` names another. A user or a token in that URL goes to git only, never to the output.
@@ -105,11 +106,51 @@ Once, for the first publish, by the owner and in this order:
 2. Tag the merged commit whose `lib/nereid/pyproject.toml` has the version to publish, and push the tag: `git tag getnereus-nereid-sdk-v<version> <commit>`, `git push origin getnereus-nereid-sdk-v<version>`.
 3. Create the repository with no file in it: `gh repo create getnereus/pypi --public`.
 4. `make sdk-publish`, read the folder it names, then `make sdk-publish PUBLISH=1`.
-5. Leave GitHub Pages off and make no DNS record by hand. The `CNAME` and `.nojekyll` files the script still writes there do nothing, and go when the script changes.
-6. The host answers once the instance has the storage Reef with its `versity` Nereid, the packages Reef's Nereid and a Route of the edge Reef for `pypi.getnereus.dev`, whose Mandate, given an API token, makes the DNS record. None of the three is there yet.
-7. Then run the `sdk-check` line the publish printed, from a machine with no credential.
+5. Leave GitHub Pages off and make no DNS record by hand: the repository serves nobody.
+6. On the machine that runs the instance, with the owner's go, the storage Reef, its `versity` Nereid and the Bucket: the work of #4118 (the storage Reef and its versity Nereid run on the instance, with the Bucket packages-pypi). The lock never changes once the Bucket is made:
+
+   ```console
+   $ nereus reef apply storage
+   $ nereus nereid apply versity --reef storage
+   $ nereus storage bucket create packages-pypi --owner project/core --object-lock governance --retention 1y
+   ```
+
+7. There too, write the key file and fill the Bucket, a dry run first (below).
+8. The host answers once the packages Reef's Nereid and a Route of the edge Reef for `pypi.getnereus.dev` are there, whose Mandate, given an API token, makes the DNS record: #4121 (pip installs the SDK from pypi.getnereus.dev, served by the instance). Neither is there yet.
+9. Then run the `sdk-check` line the publish printed, from a machine with no credential.
 
 Stand-in: the index published from a workstation, until the packages Reef publishes it (#2766).
+
+### The Bucket behind the host
+
+`make packages-fill HOST=pypi` sends the record's files to the write-once Bucket behind `pypi.getnereus.dev` (#4119), and is the restore as well: it sends only what the Bucket lacks. Run it where the instance runs, since the Bucket answers only there. It is a dry run unless `SEND=1`, which waits for the owner's go and needs `COMMIT`, the record's commit the dry run showed. The three count only on `make`'s command line.
+
+```console
+$ export NEREUS_PACKAGES_S3_URL=http://s3.example.com:7070 NEREUS_PACKAGES_KEY_FILE=<file>
+$ make packages-fill HOST=pypi
+read https://github.com/getnereus/pypi.git at 3f2a91c04be1d5b7a6f8e9c0d1b2a3f4e5c6d7b8, the record of pypi.getnereus.dev: 1 file(s) and 3 index page(s); not sent: README.md, record.json
+read the bucket packages-pypi at http://s3.example.com:7070, Object Lock governance, 1y:
+  missing  packages/getnereus_nereid_sdk-0.16.0-py3-none-any.whl  sha256 627c...
+  missing  simple/getnereus-nereid-sdk/index.html  sha256 91b0...
+  missing  simple/index.html  sha256 0c4e...
+  missing  index.html  sha256 5d77...
+dry run: nothing was sent (--send --commit 3f2a91c04be1d5b7a6f8e9c0d1b2a3f4e5c6d7b8 sends these 4, in this order; with make, SEND=1 COMMIT=<that commit>)
+$ make packages-fill HOST=pypi SEND=1 COMMIT=3f2a91c04be1d5b7a6f8e9c0d1b2a3f4e5c6d7b8
+```
+
+The key file is written from the Bucket's Secret with no value on the screen. `nereus storage bucket get packages-pypi` names the Secret and its namespace, and the CLI never reads it, so an administrator uses `kubectl`:
+
+```console
+$ (umask 077; kubectl get secret packages-pypi-bucket --namespace <namespace> --output go-template='access-key-id={{index .data "access-key-id" | base64decode}}{{"\n"}}secret-access-key={{index .data "secret-access-key" | base64decode}}{{"\n"}}' > <file>)
+```
+
+- **The files go first and the index pages last,** each read back and compared with the record by sha256. A run that stops in the middle is finished by the next one; run again after that, it changes nothing.
+- **A file under `packages/` with other bytes in the Bucket** stops the run before anything is sent. An index page that changed is written as a new version, so a bucket without Object Lock, or with no default retention, is refused.
+- **A file under `packages/` that the record lacks** stops the run too: the record is older than the Bucket and would put old index pages back, or somebody else wrote to the Bucket. The message names the files.
+- **The key** is the Bucket's writer's, `access-key-id` and `secret-access-key` of its Secret. Give it by a file outside the repository that only you can read (`chmod 600`): `--key-file` or `NEREUS_PACKAGES_KEY_FILE` names it, and `scripts/registry/packages-fill --help` says its two lines. It is never an argument and never printed. A dry run needs it too.
+- **The record** is `getnereus/<HOST>` on GitHub, from a fork's checkout too; `--record` or `NEREUS_PACKAGES_RECORD` names another https or ssh URL, or a clone, which is read at the commit it has checked out.
+- **A file over 100 MiB** in the record is refused before the Bucket is read, and no proxy of the environment is used to reach the Bucket.
+- **Any host's record works,** the charts' too: it needs its files under `packages/` and a `record.json` with `kind` (`record`), `host` and `index`, the pages that may change.
 
 ### The same file on public PyPI
 

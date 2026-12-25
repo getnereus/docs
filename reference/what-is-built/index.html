@@ -5100,6 +5100,8 @@
       
         
       
+        
+      
     
     
     
@@ -6425,6 +6427,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8678,7 +8708,7 @@
 </tr>
 <tr>
 <td>storage</td>
-<td>An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in <code>seaweedfs</code> Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in <code>versity</code> Nereid, placed by the capability <code>storage.&lt;domain&gt;/object-lock</code>), or the reference Nereid's placeholder. <a href="https://github.com/getnereus/nereus/issues/3600">#3600</a>, <a href="https://github.com/getnereus/nereus/issues/3601">#3601</a></td>
+<td>An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in <code>seaweedfs</code> Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in <code>versity</code> Nereid, placed by the capability <code>storage.&lt;domain&gt;/object-lock</code>), or the reference Nereid's placeholder; with <code>--read-key</code>, a second key that only reads (<a href="https://github.com/getnereus/nereus/issues/4120">#4120</a> (a Bucket has a second key that only reads)). <a href="https://github.com/getnereus/nereus/issues/3600">#3600</a>, <a href="https://github.com/getnereus/nereus/issues/3601">#3601</a></td>
 <td><span class="chip built">built</span></td>
 </tr>
 <tr>

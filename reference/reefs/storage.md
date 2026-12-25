@@ -98,6 +98,24 @@ Next steps:
   nereus storage bucket get trail
 ```
 
+A second key that only reads, for a consumer that never writes, in a Secret of its own.
+
+```bash
+nereus storage bucket create packages-pypi \
+  --owner project/core \
+  --object-lock governance \
+  --retention 1y \
+  --read-key
+```
+
+``` { .text .output title="output" }
+✓ storage/buckets/packages-pypi created, Ready (mandate: versity, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket get packages-pypi
+```
+
 With no such Nereid, nothing is created.
 
 ```bash
@@ -125,6 +143,16 @@ BUCKET          OWNER                   ENGINE  NEREID     STATUS  BINDING
 nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
 endpoint: https://s3.example.com
 binding: secret nereus-system/nereus-backups-bucket (type, provider, endpoint, bucket, region, access-key-id, secret-access-key)
+```
+
+A Bucket with a key that only reads: the same table, then the lines of its two keys.
+
+```bash
+nereus storage bucket get packages-pypi | grep 'read key'
+```
+
+``` { .text .output title="output" }
+read key: secret packages-pypi-bucket-read (the same keys; it reads and lists, nothing else)
 ```
 
 ### apply

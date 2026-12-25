@@ -1139,12 +1139,11 @@ nereus mandate apply keycloak \
   --nereid keycloak \
   --param publicUrl=https://auth.getnereus.dev \
   --param googleSecret=google-oauth-keycloak \
-  --param googleUsers=owner@example.com \
-  --param googleAdmins=owner@example.com \
-  --param googleTeam=teammate@example.com
+  --param googleUsers=owner@example.com,teammate@example.com \
+  --param googleAdmins=owner@example.com
 ```
 
-`googleTeam` is Triton's team; each person runs `nereus login https://api.getnereus.dev`. [Microsoft](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#microsoft).
+Each person runs `nereus login https://api.getnereus.dev`. [Triton's rooms](https://docs.getnereus.dev/guides/reefs/team-room/). [Microsoft](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#microsoft).
 
 ### 6. Set the portal's address and bring up Triton
 
@@ -2404,18 +2403,37 @@ nereus config set owner project/checkout
 
 The kinds come from the installation, not the CLI: an installation whose `reefs/tenancy/` adds `Department` and `Squad` gets `nereus tenancy squad create` the same way. To keep the tree in files, [`nereus tenancy apply --from-file tenancy/`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#apply) writes parents before children.
 
+### 5. Rename a Project
+
+[`nereus tenancy project rename`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#rename) changes the name only: the id stays, and so does everything under the Project or that refers to it. An Organization is renamed the same way.
+
+```bash
+nereus tenancy project rename example/shop/checkout cart
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/example/projects/shop/projects/cart renamed (id prj-q2x4p7k3m9)
+✓ config: owner = project/example/shop/cart
+
+Next steps:
+
+  nereus tenancy project get example/shop/cart
+```
+
+Your default owner follows, on this machine. Change the name in your files too: `apply` creates another Project from a file that still has the old one.
+
 ## Check it worked
 
 [`nereus tenancy project get`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#project-get) shows the full path and the boundary Organization.
 
 ```bash
-nereus tenancy project get checkout
+nereus tenancy project get cart
 ```
 
 ``` { .text .output title="output" }
-Name:        checkout
+Name:        cart
 Kind:        Project
-Path:        tenancy/organizations/example/projects/shop/projects/checkout
+Path:        tenancy/organizations/example/projects/shop/projects/cart
 Parent:      Project/shop
 Boundary:    Organization/example
 Repository:  -
@@ -3695,7 +3713,7 @@ Next steps:
 
 Source: https://docs.getnereus.dev/guides/reefs/scm-mirror.md
 
-Copy a public Git repository into the cluster, where the `forgejo` Nereid keeps it in a Forgejo it runs, pulled again on an interval. A public source needs no [Connection](https://docs.getnereus.dev/guides/reefs/scm-connection/) and no App.
+Copy a Git repository into the cluster, where the `forgejo` Nereid keeps it in a Forgejo it runs, pulled again on an interval. A public source needs no credential; a private one on GitHub is read with a short-lived token of the platform's GitHub App ([step 3](https://docs.getnereus.dev/guides/reefs/scm-mirror/#3-mirror-a-private-repository)). Neither needs a [Connection](https://docs.getnereus.dev/guides/reefs/scm-connection/).
 
 ## Before you start
 
@@ -3753,7 +3771,39 @@ Next steps:
 
 A source is `https://`. A plain `http://` host in the cluster needs both `--allow-http` here and the setting `MIRROR_ALLOW_HTTP=true` on the Nereid.
 
-### 3. Change a mirror
+### 3. Mirror a private repository
+
+A private GitHub repository needs a line in the allowlist of the GitHub App's Mandate: Forgejo's namespace, the repository and `contents=read`. The App itself is [registered once](https://docs.getnereus.dev/guides/reefs/scm-connection/).
+
+```bash
+nereus mandate apply github \
+  --reef authentication \
+  --nereid github \
+  --param appId=<id> \
+  --param privateKey=<secret> \
+  --param allow=nereus-system-forgejo:example/private:contents=read
+```
+
+`nereus mandate apply` replaces every param, so name them all; repeat `--param allow=` for each line the Mandate already has.
+
+```bash
+nereus scm mirror create private \
+  --from https://github.com/example/private
+```
+
+``` { .text .output title="output" }
+✓ scm/mirrors/private created (mandate forgejo)
+
+Next steps:
+
+  nereus scm mirror get private
+```
+
+The Nereid asks a [Token](https://docs.getnereus.dev/reference/reefs/authentication/) for that repository alone, and the App's Nereid renews it before its hour ends. The first copy takes a minute or two, until the token reaches Forgejo's Pod.
+
+Whoever may create a Mirror can copy any repository the allowlist names: list them one by one, not `*`.
+
+### 4. Change a mirror
 
 [`nereus scm apply`](https://docs.getnereus.dev/specs/cli/reefs/scm.html#apply) changes a Mirror from its YAML, such as its `interval`. A plain `http://` source needs `--allow-http` here too.
 
@@ -3783,10 +3833,13 @@ nereus scm mirror list
 ```
 
 ``` { .text .output title="output" }
-MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
-nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
-outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+MIRROR   FROM                                 MANDATE  IDENTITY  LAST SYNC             COMMIT   STATUS
+nereus   https://github.com/getnereus/nereus  forgejo  -         2026-11-10T12:00:00Z  68d7a0d  Ready
+outside  https://example.com/example/outside  forgejo  -         -                     -        SourceUnreachable
+private  https://github.com/example/private   forgejo  github    2026-11-10T12:00:00Z  3c4d5e6  Ready
 ```
+
+`IDENTITY` is the authentication Mandate that lends the token of a private source.
 
 `nereus scm mirror get` adds the address the cluster clones from, the default branch, and the newest 50 branches, each with the commit at its tip and how old that commit is. The default branch is always among them, and a branch deleted at the source leaves the list after the next pull.
 
@@ -3799,6 +3852,7 @@ Name:         nereus
 From:         https://github.com/getnereus/nereus
 Interval:     10m
 Mandate:      forgejo
+Identity:     -
 Nereid:       forgejo
 Status:       Ready
 Repository:   getnereus/nereus
@@ -3820,7 +3874,10 @@ Any other status names what to fix:
 
 | Status | Meaning |
 |---|---|
-| `SourceUnreachable` | a host outside `MIRROR_ALLOWED_DOMAINS`, a repository that is not there, or a plain `http://` source without `MIRROR_ALLOW_HTTP` |
+| `SourceUnreachable` | a host outside `MIRROR_ALLOWED_DOMAINS`, a repository that is not there or is private with no line in the allowlist, or a plain `http://` source without `MIRROR_ALLOW_HTTP` |
+| `WaitingForToken` | a private source's token is not minted yet, or has not reached Forgejo's Pod |
+| `TokenRefused` | the GitHub App cannot lend the token and the source is not public; the message gives its reason, such as an App not installed on the account |
+| `CredentialExpired` | the token expired and GitHub gave no new one; the copy keeps its last commit |
 | `Taken` | another Mirror, the oldest, holds the same `<owner>/<repository>`, or Forgejo holds one there copied from another source |
 | `NoMandate` | no scm Mandate names the forgejo Nereid |
 | `WaitingForForgejo` | Forgejo is not up yet; the message gives the reason the Mandate `forgejo` carries |
@@ -3835,7 +3892,7 @@ nereus scm mirror delete nereus
 
 ## Next
 
-- [Connect an organisation](https://docs.getnereus.dev/guides/reefs/scm-connection/) to reach its private repositories through a GitHub App.
+- [Connect an organisation](https://docs.getnereus.dev/guides/reefs/scm-connection/) to register the platform's GitHub App and check what it reaches.
 
 ## Learn more
 
@@ -4043,12 +4100,10 @@ The admin adds your e-mail to the keycloak Mandate's `googleUsers`: the list is 
 nereus mandate apply keycloak \
   --reef authentication \
   --nereid keycloak \
-  --param googleTeam=alice@example.com,bob@example.com
+  --param googleUsers=alice@example.com,bob@example.com
 ```
 
-`googleTeam` lists the e-mails of the team: the keycloak Nereid makes each one a user (no need to repeat it in `googleUsers`) and puts it in the group `nereus-team`; an e-mail dropped from the list leaves the group. A login outside the group reaches Triton but no tool.
-
-The admin also makes a role once and gives it to your team. Whoever holds it may join and sees every room's agents and sessions.
+The admin then puts you in your team, whose role lets its people join and see every room's agents and sessions. The role and its binding are made once:
 
 ```bash
 nereus authorization role create room-member \
@@ -4057,7 +4112,12 @@ nereus authorization role create room-member \
 nereus authorization binding create payments-rooms \
   --role room-member \
   --team payments
+
+nereus teams member create alice \
+  --team payments
 ```
+
+A person who leaves the team is refused about a minute later.
 
 ### 2. Log in to the installation
 
@@ -4065,7 +4125,11 @@ nereus authorization binding create payments-rooms \
 
 ```bash
 nereus login https://nereus.example.com
+
+nereus whoami
 ```
+
+`nereus whoami` ties this login to your user: before it, Triton does not know you and refuses you.
 
 ### 3. Work in a clone of the repository
 
@@ -4144,7 +4208,7 @@ Give your team a room of its own on Triton, beside the repository's: a Room of t
 
 ## Before you start
 
-- You are in the team's room already: [Join the team's room](https://docs.getnereus.dev/guides/reefs/team-room/) (the CLI, `nereus login`, your login in the group `nereus-team` and a role that lets your team join).
+- You are in the team's room already: [Join the team's room](https://docs.getnereus.dev/guides/reefs/team-room/) (the CLI, `nereus login`, a role that lets your team join).
 - The installation has the rooms Reef and Triton (`nereus reef list` shows `rooms`).
 
 ## Steps
@@ -4676,7 +4740,7 @@ A Nereid sets each object's `Ready` condition through `operations.ready(item, st
 
 `make nereid-check` fails on a Nereid that compares statuses without `lastTransitionTime` (the mark of a status built with `now`) and does not import `nereid.operations`; `scripts/nereid/ready-allowlist` names the ones not adopted yet, a list that only shrinks.
 
-`make nereid-check` also fails on an image that does not say why its Nereid has its name, in the label `name-origin`: `The tool it runs, Caddy`, or `<Name>, <who> (<author>, <book>)` for a name of the myth, with the labels `name-meaning` (a few words) and `name-link` (the `https` page it was taken from).
+`make nereid-check` also fails on an image that does not say why its Nereid has its name, in the label `name-origin`: `The tool it runs, Caddy`, or `<Name>, <who> (<author>, <book>)` for a name of the myth, at most 100 characters, with the labels `name-meaning` (a few words) and `name-link` (the `https` page it was taken from).
 
 A Nereid of the myth always needs the three: the check knows the names (`scripts/nereid/sea_names.py`, and the names an agent draws, `NEREIDS` in `cli/src/nereus/agent_names.py`).
 
@@ -8494,7 +8558,7 @@ Mandate:          nats
 Nereid:           nats
 Deletion policy:  retain
 Max age:          unlimited
-Max bytes:        unlimited
+Max bytes:        default
 Access:           shared
 Ready:            True
 Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
@@ -8574,6 +8638,9 @@ Engine:           nats
 Mandate:          nats
 Nereid:           nats
 Deletion policy:  retain
+Max bytes:        default
+When full:        default
+Access:           shared
 Ready:            True
 Connection:       secret nereus-system/builds-queue (host, port, uri, subject, stream)
 ```
@@ -10609,9 +10676,10 @@ nereus scm mirror list
 ```
 
 ``` { .text .output title="output" }
-MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
-nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
-outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+MIRROR   FROM                                 MANDATE  IDENTITY  LAST SYNC             COMMIT   STATUS
+nereus   https://github.com/getnereus/nereus  forgejo  -         2026-11-10T12:00:00Z  68d7a0d  Ready
+outside  https://example.com/example/outside  forgejo  -         -                     -        SourceUnreachable
+private  https://github.com/example/private   forgejo  github    2026-11-10T12:00:00Z  3c4d5e6  Ready
 ```
 
 ### mirror-delete
@@ -11100,6 +11168,24 @@ Next steps:
   nereus storage bucket get trail
 ```
 
+A second key that only reads, for a consumer that never writes, in a Secret of its own.
+
+```bash
+nereus storage bucket create packages-pypi \
+  --owner project/core \
+  --object-lock governance \
+  --retention 1y \
+  --read-key
+```
+
+``` { .text .output title="output" }
+✓ storage/buckets/packages-pypi created, Ready (mandate: versity, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket get packages-pypi
+```
+
 With no such Nereid, nothing is created.
 
 ```bash
@@ -11127,6 +11213,16 @@ BUCKET          OWNER                   ENGINE  NEREID     STATUS  BINDING
 nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
 endpoint: https://s3.example.com
 binding: secret nereus-system/nereus-backups-bucket (type, provider, endpoint, bucket, region, access-key-id, secret-access-key)
+```
+
+A Bucket with a key that only reads: the same table, then the lines of its two keys.
+
+```bash
+nereus storage bucket get packages-pypi | grep 'read key'
+```
+
+``` { .text .output title="output" }
+read key: secret packages-pypi-bucket-read (the same keys; it reads and lists, nothing else)
 ```
 
 ### apply
@@ -11651,6 +11747,7 @@ Every command of the tenancy Reef: whose a thing is, as a tree of Organizations 
 - [`nereus tenancy project list`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#project-list) Each Project with its parent, the path only in get
 - [`nereus tenancy project get checkout`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#project-get) One Project in full: its path and its boundary
 - [`nereus tenancy apply`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#apply) Nereus's own tree, from files, parents before children
+- [`nereus tenancy project rename example/shop store`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#rename) A new name, and everything else stays
 - [`nereus tenancy project delete shop`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#delete) A node that holds something waits for it
 - [`nereus tenancy project delete shop`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#delete-cascade) A node and everything under it, deepest first
 - [`nereus tenancy namespace apply apps`](https://docs.getnereus.dev/specs/cli/reefs/tenancy.html#namespace-apply) A namespace has one owner in the tree, set only by the API
@@ -11804,6 +11901,32 @@ tenancy/organizations/getnereus/projects/nereus/projects/triton unchanged
 Next steps:
 
   nereus tenancy --help
+```
+
+### rename
+
+By its name, its path from the root or its id.
+
+```bash
+nereus tenancy project rename example/shop store
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/example/projects/store renamed (id prj-c4h8w1z6tn)
+
+Next steps:
+
+  nereus tenancy project get example/store
+```
+
+A name taken under the same parent is refused.
+
+```bash
+nereus tenancy project rename example/store payments
+```
+
+``` { .text .output title="output" }
+✗ tenancy/organizations/example/projects/payments is taken: a name is unique under its parent. Nothing was changed.
 ```
 
 ### delete
@@ -12413,6 +12536,8 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | State | `.nk-item-state[data-tone]` (`ok`, `warn`, `error`, `neutral`): a dot and a word, for a value of a setting or a Nereid's state |
 | Item's pane | `.nk-pane-item`, with its own scroll |
 | Item's header | `.nk-item-head`, which scrolls away with the body: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`, `warning`: a caution with an icon, #3526) |
+| Why the name | What an item's name means and where it comes from (#1730, `nds/components/name-origin`), untrusted text in English on every screen: `rowMeaning(document, meaning)` of `static/name-origin.js` draws `.nk-pane-row-meaning`, last in the row's `.nk-pane-row-name` after a space, cut before the name; `drawOrigin(block, { nameOrigin, nameLink })` fills a `.nk-item-origin`, last in `.nk-item-top`, with the origin and its link, and hides it with no origin |
+| Outside link | A link to a page outside the portal (#1730, `nds/components/outside-link`): `outsideLink(document, address, label)` of `static/outside-link.js` draws `.nk-outside`, the label, the site's host in `.nk-outside-host`, the icon `open-in-new` and "opens outside the portal", in a new tab with `rel="noopener noreferrer"`, 44 px high for a finger; `null` for anything but one `https` address |
 | Item's command bar | The NDS's item header (#3514, #3800, `nds/components/item-header`): a portal screen builds the header and its bar with `itemHeader(document, { icon, ids, tags, own })` of `static/item-header.js`, puts `head` and then `bar` in the item's pane, and draws the controls with its `act({ primary, secondary, others, yaml, command })` and the close's words with `say({ close, back })`. `.nk-item-bar` stays at the pane's top while the header scrolls away: the list's fold (`.nk-item-widen` with `data-split-widen`), then `.nk-item-own` (the item's own actions, the main one first and Delete last, a `.nk-item-rule`, Show YAML and Command), then More and `.nk-item-close` with `data-split-close`. Each is a `.nk-bar-button`, an icon (`data-icon`) and a word, `data-danger` in the error colour. What does not fit gets `data-away` and is listed in More, which shows only then. `others` are entries `{ id, label, icon, danger, run(from) }`, what a ⋮ would hold; `pane(node)` adds a pane button before Close. On one pane the fold and Close are gone and the close is `.nk-item-back` with `data-split-close`, over the title, the list it returns to ("‹ All Projects"). A Reef's screen builds the same from `element.itemHeader` (below) |
 | Item's body | `.nk-item-body`: `.nk-item-main` and `.nk-side` |
 | Card | `.nk-card` with a `.nk-card-title` |
@@ -14168,7 +14293,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | environment | An Environment per agent, with an expiry; the kept cluster `nereus`. [ADR 0026](https://docs.getnereus.dev/adr/0026-environment-reef/) | [built] |
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
-| storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder. [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
+| storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder; with `--read-key`, a second key that only reads ([#4120](https://github.com/getnereus/nereus/issues/4120) (a Bucket has a second key that only reads)). [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
 | data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up; the portal's Checks screen shows them live, and the runs already recorded in its History tab. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is deleted only with its name given again. In a PostgreSQL `Database` with the opt-in `panope` Nereid, which also gives each `Granted` `Access` a role that only reads, and ends it with its open sessions; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |

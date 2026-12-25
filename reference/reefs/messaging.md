@@ -94,7 +94,7 @@ Mandate:          nats
 Nereid:           nats
 Deletion policy:  retain
 Max age:          unlimited
-Max bytes:        unlimited
+Max bytes:        default
 Access:           shared
 Ready:            True
 Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
@@ -174,6 +174,9 @@ Engine:           nats
 Mandate:          nats
 Nereid:           nats
 Deletion policy:  retain
+Max bytes:        default
+When full:        default
+Access:           shared
 Ready:            True
 Connection:       secret nereus-system/builds-queue (host, port, uri, subject, stream)
 ```

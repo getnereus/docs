@@ -5154,6 +5154,8 @@
       
         
       
+        
+      
     
     
     
@@ -6479,6 +6481,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8635,7 +8665,7 @@ Next steps:
 <p>A Nereid lists its objects through <code>held.actionable(items)</code>, so it never acts on a held object (ADR 0031: no status, no finalizer while the Nereus API's hold is on, #2214). The skeleton does already; <code>scripts/nereid/held-allowlist</code> names the Nereids not adopted yet, a list that only shrinks.</p>
 <p>A Nereid sets each object's <code>Ready</code> condition through <code>operations.ready(item, status, ready, reason, message, now)</code>, which keeps the stored <code>lastTransitionTime</code> while <code>Ready</code>'s status stays the same, so a pass that changes another field never moves it (#2242).</p>
 <p><code>make nereid-check</code> fails on a Nereid that compares statuses without <code>lastTransitionTime</code> (the mark of a status built with <code>now</code>) and does not import <code>nereid.operations</code>; <code>scripts/nereid/ready-allowlist</code> names the ones not adopted yet, a list that only shrinks.</p>
-<p><code>make nereid-check</code> also fails on an image that does not say why its Nereid has its name, in the label <code>name-origin</code>: <code>The tool it runs, Caddy</code>, or <code>&lt;Name&gt;, &lt;who&gt; (&lt;author&gt;, &lt;book&gt;)</code> for a name of the myth, with the labels <code>name-meaning</code> (a few words) and <code>name-link</code> (the <code>https</code> page it was taken from).</p>
+<p><code>make nereid-check</code> also fails on an image that does not say why its Nereid has its name, in the label <code>name-origin</code>: <code>The tool it runs, Caddy</code>, or <code>&lt;Name&gt;, &lt;who&gt; (&lt;author&gt;, &lt;book&gt;)</code> for a name of the myth, at most 100 characters, with the labels <code>name-meaning</code> (a few words) and <code>name-link</code> (the <code>https</code> page it was taken from).</p>
 <p>A Nereid of the myth always needs the three: the check knows the names (<code>scripts/nereid/sea_names.py</code>, and the names an agent draws, <code>NEREIDS</code> in <code>cli/src/nereus/agent_names.py</code>).</p>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>

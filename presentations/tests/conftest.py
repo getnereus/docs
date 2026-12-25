@@ -20,9 +20,14 @@ test_host_bus.py holds it.
 
 Nor does a browser see a font the person installed (#3990): fontconfig reads fonts.conf, beside this file, which offers the
 distribution's fonts alone, so a screenshot baseline is the same on a machine with Consolas or a Nerd Font and on one without.
-test_host_fonts.py holds it."""
+test_host_fonts.py holds it.
+
+A whole run that passes fails when baselines/ holds a picture no test compared (#4014): compared.py, whose hooks pytest reads
+from here."""
 import os
 import pathlib
+
+from compared import pytest_sessionfinish, pytest_terminal_summary, pytest_testnodedown  # noqa: F401
 
 # Refused at once (ECONNREFUSED), with no daemon to wait for.
 NO_BUS = "unix:path=/dev/null"

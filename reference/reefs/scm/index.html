@@ -5174,6 +5174,8 @@
       
         
       
+        
+      
     
     
     
@@ -6499,6 +6501,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8745,9 +8775,10 @@ Next steps:
 <p>Every Mirror, the commit it holds and its status.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
-nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
-outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>MIRROR   FROM                                 MANDATE  IDENTITY  LAST SYNC             COMMIT   STATUS
+nereus   https://github.com/getnereus/nereus  forgejo  -         2026-11-10T12:00:00Z  68d7a0d  Ready
+outside  https://example.com/example/outside  forgejo  -         -                     -        SourceUnreachable
+private  https://github.com/example/private   forgejo  github    2026-11-10T12:00:00Z  3c4d5e6  Ready
 </code></pre></div>
 <h3 id="mirror-delete">mirror-delete<a class="headerlink" href="#mirror-delete" title="Permanent link">&para;</a></h3>
 <p>Delete a mirror that two triggers follow.</p>

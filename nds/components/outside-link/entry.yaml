@@ -1,0 +1,37 @@
+# The NDS's outside link (#1730): a link that leaves the portal says so and shows where it goes; approved by the owner
+# (2026-12-24) with the Status screen's mockup, with the icon open-in-new of icons.js.
+name: outside-link
+title: Outside link
+kind: component
+maturity: Alpha
+version: 0.1.0
+approved:
+  by: owner
+  date: 2026-12-24
+mockup: docs/specs/portal-pattern/status-names.html
+modules:
+  - controllers/nereus-portal/static/outside-link.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  One function (outside-link.js's outsideLink) draws a link to a page that is not the portal's: a label, the site's host, the
+  icon open-in-new and the words "opens outside the portal", all one link and one tap target. It opens a new tab with
+  rel "noopener noreferrer". The address is checked again in the portal: anything but one https address draws no link.
+usage:
+  when:
+    - A page outside the portal says more about what the screen shows, such as the source of a Nereid's name.
+  not-when:
+    - A screen of the portal; link to its route.
+    - The sign-in's own pages; they are a step of the portal.
+  states:
+    - "short: the label, the host and the words on one line."
+    - "long: a host longer than the line breaks inside it, whole."
+  content:
+    - The label with its colon, the host as the address has it, the icon, the words in the person's language.
+  do:
+    - Draw it with outsideLink and draw nothing when it answers null.
+    - Keep it 44 px high where a finger taps.
+  dont:
+    - Hide the host behind a name; the person sees where the link goes before the tap.
+    - Write the address in markup.
+used-by:
+  - controllers/nereus-portal/static/name-origin.js

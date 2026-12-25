@@ -4991,6 +4991,8 @@
       
         
       
+        
+      
     
     
     
@@ -6316,6 +6318,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8332,7 +8362,7 @@
 <li><code>images/</code>: the images of third-party tools that publish none Nereus can pull, built from their source at a pinned tag: <code>smokescreen/</code>, the build egress proxy (#1142).</li>
 <li><code>scripts/images/build</code>: every image the Makefile builds goes through it (#3043): silent when the build passes, it builds once more after a failure and prints <code>image: &lt;label&gt; build failed once, passed on retry</code>, or after a second failure the build's last 40 lines; <code>test/image-build-test</code> checks it with a stand-in <code>docker</code>, run by <code>make test</code>.</li>
 <li><code>deploy/install/</code>: the public repository <code>getnereus/install</code>'s files (#1782): <code>install.sh</code>, the one command that installs the CLI on Linux, and its GitHub Pages (<code>index.html</code>, <code>README.md</code>); <code>scripts/registry/cli-publish</code> (<code>make cli-publish</code>) builds the wheel at a tag and publishes them with its release, <code>test/cli-install-test</code> (<code>make cli-install-test</code>) installs it in a clean container.</li>
-<li><code>deploy/pypi/</code>: the README and the page of the public repository behind <code>pypi.getnereus.dev</code> (#4017), with <code>{package}</code> for the SDK's name; <code>scripts/registry/sdk-publish</code> (<code>make sdk-publish</code>) builds the wheel and the index, <code>scripts/registry/sdk-check</code> installs from it with <code>pip</code> and <code>uv</code>, <code>scripts/registry/sdk-publish-pypi</code> (<code>make sdk-publish-pypi</code>) uploads that repository's wheel to public PyPI (#4034); their tests are in <code>scripts/registry/tests/</code>, run by <code>make test</code>.</li>
+<li><code>deploy/pypi/</code>: the README and the page of the public repository <code>getnereus/pypi</code>, the record of what <code>pypi.getnereus.dev</code> is to serve (#4017), with <code>{package}</code> for the SDK's name; <code>scripts/registry/sdk-publish</code> (<code>make sdk-publish</code>) builds the wheel and the index, <code>scripts/registry/sdk-check</code> installs from it with <code>pip</code> and <code>uv</code>, <code>scripts/registry/sdk-publish-pypi</code> (<code>make sdk-publish-pypi</code>) uploads that repository's wheel to public PyPI (#4034), and <code>scripts/registry/packages-fill</code> (<code>make packages-fill</code>) fills the write-once Bucket behind a public host from its record, whatever the files are (#4119); their tests are in <code>scripts/registry/tests/</code>, run by <code>make test</code>.</li>
 <li><code>deploy/ingress/</code>: the cluster's ingress (#728), the Gateway <code>ingress</code> (routes only from the namespaces it lists), one <code>HTTPRoute</code> per public hostname in its backend's namespace, and the <code>istio-gateway</code> release's values; linked into the CLI's package as <code>nereus/ingress</code>, whose entrance applies the Gateway and the values (#951), the routes applied by hand, a stand-in until the release Reef installs manifests from git (#751) and the edge Reef owns routes (#470).</li>
 <li><code>docs/start/</code>, <code>docs/concepts/</code>, <code>docs/guides/</code> and <code>docs/reference/</code>: the pages a reader follows, one template per page type (<code>docs/agent/docs.md</code>, #1985). A new command, or a change to what one prints, updates the page that shows it in the same PR, with the output it really prints. <code>docs/walkthrough/decks/</code> keeps the get-started, release and edge decks, unpublished.</li>
 <li><code>docs/reference/what-is-built.md</code> (what runs today), <code>docs/project/roadmap.md</code> (what comes next, the radar, the ideas being refined) and <code>docs/project/stand-ins.md</code> (the workarounds): a new capability, queued issue, idea or stand-in gets its line in the same PR.</li>

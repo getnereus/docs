@@ -26,8 +26,8 @@ Labels in the image config (`LABEL` in the Dockerfile). The platform's keys use 
 | `<API_GROUP>/requires` | no | the Reefs it requires, comma-separated; absent means none | `auth,secrets` |
 | `<API_GROUP>/nereid` | yes | the Nereid's name, the default for `nereid apply`'s name | `keycloak` |
 | `<API_GROUP>/reference` | no | `true` for a reference Nereid, a test stand-in never next to another kind of Nereid in its Reef (#552, #1423) | `true` |
-| `<API_GROUP>/name-origin` | no | why it has its name, the tool or the myth (#1730), shown by `nereid get` | `The tool it runs, OpenFGA` |
-| `<API_GROUP>/name-meaning` | no | what a name of the myth means, at most 40 characters, shown by `nereid list` | `sees all` |
+| `<API_GROUP>/name-origin` | no | why it has its name, the tool or the myth (#1730), shown by `nereid get` and in the portal's Status, at most 128 characters, 100 in an image of ours | `The tool it runs, OpenFGA` |
+| `<API_GROUP>/name-meaning` | no | what a name of the myth means, at most 40 characters, shown by `nereid list` and in the portal's Status | `sees all` |
 | `<API_GROUP>/name-link` | no | the `https` address of the page that says so, at most 256 characters | `https://www.example.com/panope` |
 | `org.opencontainers.image.version` | yes | the Nereid's version, shown in `nereus status` | `0.1.0` |
 | `org.opencontainers.image.title` | no | the repository's name | `auth-keycloak-controller` |

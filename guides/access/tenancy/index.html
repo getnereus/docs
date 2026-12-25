@@ -1935,6 +1935,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-rename-a-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Rename a Project
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5165,6 +5176,8 @@
       
         
       
+        
+      
     
     
     
@@ -6490,6 +6503,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8538,6 +8579,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-rename-a-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Rename a Project
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8652,13 +8704,25 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>owner<span class="w"> </span>project/checkout
 </code></pre></div>
 <p>The kinds come from the installation, not the CLI: an installation whose <code>reefs/tenancy/</code> adds <code>Department</code> and <code>Squad</code> gets <code>nereus tenancy squad create</code> the same way. To keep the tree in files, <a href="../../../specs/cli/reefs/tenancy.html#apply"><code>nereus tenancy apply --from-file tenancy/</code></a> writes parents before children.</p>
+<h3 id="5-rename-a-project">5. Rename a Project<a class="headerlink" href="#5-rename-a-project" title="Permanent link">&para;</a></h3>
+<p><a href="../../../specs/cli/reefs/tenancy.html#rename"><code>nereus tenancy project rename</code></a> changes the name only: the id stays, and so does everything under the Project or that refers to it. An Organization is renamed the same way.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>rename<span class="w"> </span>example/shop/checkout<span class="w"> </span>cart
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/shop/projects/cart renamed (id prj-q2x4p7k3m9)
+✓ config: owner = project/example/shop/cart
+
+Next steps:
+
+  nereus tenancy project get example/shop/cart
+</code></pre></div>
+<p>Your default owner follows, on this machine. Change the name in your files too: <code>apply</code> creates another Project from a file that still has the old one.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/tenancy.html#project-get"><code>nereus tenancy project get</code></a> shows the full path and the boundary Organization.</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>get<span class="w"> </span>checkout
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>get<span class="w"> </span>cart
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Name:        checkout
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Name:        cart
 Kind:        Project
-Path:        tenancy/organizations/example/projects/shop/projects/checkout
+Path:        tenancy/organizations/example/projects/shop/projects/cart
 Parent:      Project/shop
 Boundary:    Organization/example
 Repository:  -

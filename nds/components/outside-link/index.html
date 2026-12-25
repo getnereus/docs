@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outside link · Nereus Design System</title>
+  <!-- The NDS's outside link (#1730), as the approved mockup docs/specs/portal-pattern/status-names.html draws it. The portal's own stylesheets and module, never a copy. Opened with ?theme=<id> it is the live page; with no
+       theme it shows it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 560px; }
+    .nds-demo { display: grid; gap: 24px; max-width: 420px; padding: 16px; }
+    .nds-demo > * { min-width: 0; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { outsideLink } from "../../../controllers/nereus-portal/static/outside-link.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Outside link"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-24"));
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      for (const [title, address] of [
+        ["A site's host", "https://www.example.com/a-page.html"],
+        ["A host longer than the line", `https://${"a-very-long-name-of-a-site.".repeat(4)}example.com/`],
+      ]) {
+        const box = h("section");
+        box.append(h("h2", "", title), outsideLink(doc, address, "Source:"));
+        demo.append(box);
+      }
+      const [short, long] = demo.querySelectorAll(".nk-outside");
+      short.dataset.ndsState = "short";
+      long.dataset.ndsState = "long";
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

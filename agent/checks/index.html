@@ -4991,6 +4991,8 @@
       
         
       
+        
+      
     
     
     
@@ -6316,6 +6318,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8663,7 +8693,7 @@ test-contract           pass in 9m40s
 </code></pre></div>
 <ul>
 <li><strong>A known flaky step runs once more, never twice</strong> (owner, 2026-12-10, #3140): <code>scripts/checks/flaky</code> lists each one as <code>&lt;target&gt; | &lt;regex of its failure in the log&gt; | #&lt;issue&gt; | owner &lt;date&gt;</code>; when a cluster test fails and its log matches a line, <code>scripts/checks/everyday</code> and <code>scripts/merge/batch</code> run it once more and say so, and any other failure is a real red. The list is a ratchet: <code>scripts/checks/flake --check</code> (in <code>make test</code>) refuses a line <code>origin/main</code> lacks unless it carries the owner's word, and a test refuses a line whose issue is closed.</li>
-<li><strong>A failed test of <code>make checks</code> runs once more, alone</strong> (owner, 2026-12-24, #4047): in a batch of the merge queue, when all that failed in <code>make checks</code> is up to 3 tests the unit suite names, <code>scripts/merge/batch</code> runs just those once, with the command and from the folder of the run that failed them, while the other targets go on. All pass, each run ending in one pytest summary of exactly those tests passed (one skipped or deselected proves nothing): the target passes, the log says <code>flake: checks &lt;test&gt; failed and passed when run again alone</code>, the flake is kept on the machine by test name (<code>~/.local/state/nereus/merge-batches/flakes.json</code>: when, the batch, the log; written under a lock), commented on the open issue whose title or body holds the test function's name, or on a new one, and named in each pull request, on GitHub without the test's parameters; a comment that fails to post never changes the verdict, and a record that cannot be written is a red. Any fails again, or takes over 10 minutes: a real red, as before; a second run that a stop or another target's red ended is not finished, never a red of <code>make checks</code>. The same test again within 24 hours is a real red with no second run (<code>rerun: none, ...</code>), also when the other half recorded it meanwhile (<code>flake: not counted, ...</code>). A failure that is not a named test (a static check, a collection error, a crash, a timeout, a stop, a name that is not a plain path and function) is never run again. In its comments the queue leaves out the first failure of a target a flake made pass. The gates of the halves follow the same rule; the cluster tests keep the list of #3140.</li>
+<li><strong>A failed test of <code>make checks</code>, <code>make test-integration-browser</code> or <code>make test-integration-kube</code> runs once more, alone</strong> (owner, 2026-12-24, #4047, #4077): in a batch of the merge queue, when all that failed in the target is up to 3 tests its pytest run names (in <code>make checks</code>, the unit suite's), <code>scripts/merge/batch</code> runs just those once, with the command and from the folder of the run that failed them, while the other targets go on. All pass, each run ending in one pytest summary of exactly those tests passed (one skipped or deselected proves nothing): the target passes, the log says <code>flake: &lt;target&gt; &lt;test&gt; failed and passed when run again alone</code>, the flake is kept on the machine by test name (<code>~/.local/state/nereus/merge-batches/flakes.json</code>: when, the batch, the log; written under a lock), commented on the open issue whose title or body holds the test function's name, or on a new one, and named in each pull request, on GitHub without the test's parameters; a comment that fails to post never changes the verdict, and a record that cannot be written is a red. Any fails again, or takes over 10 minutes: a real red, as before; a second run that a stop or another target's red ended is not finished, never the target's red. The same test again within 24 hours is a real red with no second run (<code>rerun: none, ...</code>), also when the other half recorded it meanwhile (<code>flake: not counted, ...</code>). A failure that is not a named test (a static check, a collection error, a crash, a run cut short by a stop or a time limit of its own, a name that is not a plain path and function) is never run again. In its comments the queue leaves out the first failure of a target a flake made pass. The gates of the halves follow the same rule; the contract tests and the cluster tests keep the list of #3140.</li>
 </ul>
 <div class="language-text highlight"><pre><span></span><code>$ scripts/checks/everyday test-contract
 test-contract  fail in 11m02s

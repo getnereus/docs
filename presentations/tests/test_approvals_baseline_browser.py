@@ -11,6 +11,7 @@ import pathlib
 import threading
 import time
 
+import compared
 import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -573,6 +574,7 @@ def matches(page, name):
   if page.viewport_size["width"] < 600:
     assert_no_overflow(page)
   assert_no_raw_time(page)
+  compared.note(name)
   baseline = BASELINES / f"{name}.png"
   actual_path, diff_path = BASELINES / f"{name}.actual.png", BASELINES / f"{name}.diff.png"
   deadline = time.monotonic() + SETTLE_SECONDS

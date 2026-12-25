@@ -230,6 +230,11 @@
       "md": "adr/0045-packages-reef.md",
       "title": "The packages Reef"
     },
+    "adr/0046-docs-engine/": {
+      "goal": "Status: Proposed (2026-12-25)",
+      "md": "adr/0046-docs-engine.md",
+      "title": "The docs engine"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",
@@ -581,7 +586,7 @@
       "title": "Connect an organisation"
     },
     "guides/reefs/scm-mirror/": {
-      "goal": "Copy a public Git repository into the cluster, kept in a Forgejo the platform runs",
+      "goal": "Copy a Git repository, public or private, into the cluster, kept in a Forgejo the platform runs",
       "md": "guides/reefs/scm-mirror.md",
       "title": "Mirror a repository"
     },

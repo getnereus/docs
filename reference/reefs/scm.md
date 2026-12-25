@@ -160,9 +160,10 @@ nereus scm mirror list
 ```
 
 ``` { .text .output title="output" }
-MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
-nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
-outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+MIRROR   FROM                                 MANDATE  IDENTITY  LAST SYNC             COMMIT   STATUS
+nereus   https://github.com/getnereus/nereus  forgejo  -         2026-11-10T12:00:00Z  68d7a0d  Ready
+outside  https://example.com/example/outside  forgejo  -         -                     -        SourceUnreachable
+private  https://github.com/example/private   forgejo  github    2026-11-10T12:00:00Z  3c4d5e6  Ready
 ```
 
 ### mirror-delete

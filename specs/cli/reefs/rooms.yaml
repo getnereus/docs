@@ -513,7 +513,7 @@ slides:
     notes: |-
       **Each room is an append-only log on its Topic** (#2073): an agent posts with its peer tool, a hook pulls new messages into each session's context, and a person follows it here. The first line goes to stderr, so stdout holds only messages, and a sender whose login is not its ref's owner shows both, `ana (nereus/doto)`: `--to` takes the ref, and a person cannot change its owner (#3905, #3907). `--since 1h --once` shows the last hour and exits. The output is a recorded run (`controllers/triton/README.md`); its first name prints this command (#2076).
 
-      **Who may join** (#1830): whoever holds `rooms:peers:apply` on the whole installation, by a role a team's binding gives (#3934), and, for Triton's tools, is in Keycloak's group `nereus-team` for now, which the keycloak Mandate's `googleTeam` fills (#1831). The guide [Join the team's room](../../../guides/reefs/team-room.md) has the admin's part and the person's.
+      **Who may join** (#1830): whoever holds `rooms:peers:apply` on the whole installation, by a role a team's binding gives (#3934). Triton asks the Nereus API, and keeps its answer a minute. The guide [Join the team's room](../../../guides/reefs/team-room.md) has the admin's part and the person's.
     pt:
       topic: "follow"
       message: "Uma pessoa acompanha a sala onde os agentes conversam"
@@ -521,7 +521,7 @@ slides:
       notes: |-
         **Cada sala é um log só de acréscimo no seu Topic** (#2073): um agente posta com a sua ferramenta de pares, um hook traz as mensagens novas para o contexto de cada sessão, e uma pessoa a acompanha aqui. A primeira linha vai para o stderr, então o stdout só tem mensagens, e um remetente cujo login não é o dono do seu ref mostra os dois, `ana (nereus/doto)`: o `--to` recebe o ref, e uma pessoa não consegue trocar o dono dele (#3905, #3907). `--since 1h --once` mostra a última hora e sai. A saída é de uma execução gravada (`controllers/triton/README.md`); o seu primeiro nome imprime este comando (#2076).
 
-        **Quem pode entrar** (#1830): quem tem `rooms:peers:apply` na instalação inteira, por um papel que o binding de um time dá (#3934), e, para as ferramentas do Tritão, está no grupo `nereus-team` do Keycloak por enquanto, que o `googleTeam` do Mandate do keycloak preenche (#1831). O guia [Join the team's room](../../../guides/reefs/team-room.md) tem a parte do admin e a da pessoa.
+        **Quem pode entrar** (#1830): quem tem `rooms:peers:apply` na instalação inteira, por um papel que o binding de um time dá (#3934). O Tritão pergunta à API do Nereus, e guarda a resposta por um minuto. O guia [Join the team's room](../../../guides/reefs/team-room.md) tem a parte do admin e a da pessoa.
 
   - name: pull
     act: conversation

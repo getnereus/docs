@@ -12,6 +12,7 @@ Every command of the tenancy Reef: whose a thing is, as a tree of Organizations 
 - [`nereus tenancy project list`](../../specs/cli/reefs/tenancy.html#project-list) Each Project with its parent, the path only in get
 - [`nereus tenancy project get checkout`](../../specs/cli/reefs/tenancy.html#project-get) One Project in full: its path and its boundary
 - [`nereus tenancy apply`](../../specs/cli/reefs/tenancy.html#apply) Nereus's own tree, from files, parents before children
+- [`nereus tenancy project rename example/shop store`](../../specs/cli/reefs/tenancy.html#rename) A new name, and everything else stays
 - [`nereus tenancy project delete shop`](../../specs/cli/reefs/tenancy.html#delete) A node that holds something waits for it
 - [`nereus tenancy project delete shop`](../../specs/cli/reefs/tenancy.html#delete-cascade) A node and everything under it, deepest first
 - [`nereus tenancy namespace apply apps`](../../specs/cli/reefs/tenancy.html#namespace-apply) A namespace has one owner in the tree, set only by the API
@@ -165,6 +166,32 @@ tenancy/organizations/getnereus/projects/nereus/projects/triton unchanged
 Next steps:
 
   nereus tenancy --help
+```
+
+### rename
+
+By its name, its path from the root or its id.
+
+```bash
+nereus tenancy project rename example/shop store
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/example/projects/store renamed (id prj-c4h8w1z6tn)
+
+Next steps:
+
+  nereus tenancy project get example/store
+```
+
+A name taken under the same parent is refused.
+
+```bash
+nereus tenancy project rename example/store payments
+```
+
+``` { .text .output title="output" }
+✗ tenancy/organizations/example/projects/payments is taken: a name is unique under its parent. Nothing was changed.
 ```
 
 ### delete

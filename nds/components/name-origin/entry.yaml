@@ -1,0 +1,42 @@
+# The NDS's name origin (#1730): every Nereid explains its name, in its row and in its header; approved by the owner
+# (2026-12-24), the image's words in English in every language of the portal.
+name: name-origin
+title: Name origin
+kind: component
+maturity: Alpha
+version: 0.1.0
+approved:
+  by: owner
+  date: 2026-12-24
+mockup: docs/specs/portal-pattern/status-names.html
+modules:
+  - controllers/nereus-portal/static/name-origin.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  Why an item has its name (name-origin.js). In a row of a list, rowMeaning draws the few words of what the name means, quiet
+  beside it, on the row's one line, which cuts them before the name. In the item's header, drawOrigin draws a sentence under
+  the name, wrapped and never cut, with the outside link to the page it was taken from. The words come from a Nereid's image,
+  so they are data, drawn as text, in English and marked so.
+usage:
+  when:
+    - An item whose name comes from somewhere else (a myth, a tool) and says so itself, as each Nereid on Status.
+  not-when:
+    - What the item does or how it is; its line, its facts and its state say it.
+  states:
+    - "meaning: the words fit beside the name."
+    - "cut: with no room the words end in an ellipsis, and the name stays whole."
+    - "origin: the sentence and its link, under the name."
+    - "no-link: a sentence with no page, or with an address that is not https."
+    - "none: an item that says nothing has only its name."
+  content:
+    - In the row, at most 40 characters.
+    - In the header, one sentence, then the outside link after "Source:".
+  do:
+    - Put the meaning last in the row's name after a space, and the block last in the header's top.
+    - Call drawOrigin at each draw; the same words again leave the link and its focus alone.
+  dont:
+    - Translate the image's words, or draw a dash where there are none.
+    - Read them as markup.
+components: [outside-link]
+used-by:
+  - controllers/nereus-portal/static/app.js

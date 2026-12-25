@@ -4991,6 +4991,8 @@
       
         
       
+        
+      
     
     
     
@@ -6316,6 +6318,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8247,6 +8277,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-bucket-behind-the-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Bucket behind the host
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-same-file-on-public-pypi" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8486,6 +8527,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-bucket-behind-the-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Bucket behind the host
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-same-file-on-public-pypi" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8655,7 +8707,8 @@
 <li><strong><code>PUBLISH=1</code></strong> is the only value that publishes; any other, <code>PUBLISH=0</code> too, is an error. It and <code>VERSION</code> count only after <code>make sdk-publish</code>, never from the environment (<code>PUBLISH=1 make sdk-publish</code> is a dry run).</li>
 <li><strong>A published version is never replaced:</strong> the same bytes change nothing, other bytes are refused: bump the version instead.</li>
 <li><strong>What is published</strong> is read from a clone of the public repository. When it cannot be read, was changed by hand or is another repository, the script refuses; only a repository with no commit counts as empty.</li>
-<li><strong>Its history</strong> is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in <code>packages/</code> or <code>simple/</code>; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed.</li>
+<li><strong>The mark</strong> is <code>record.json</code>, which the first publish writes: it says the repository is the record of <code>pypi.getnereus.dev</code> and names its index pages. A repository with commits and without it is refused.</li>
+<li><strong>Its history</strong> is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in <code>packages/</code>, <code>simple/</code> or <code>record.json</code>; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed.</li>
 <li><strong>The bytes</strong> are the same for the same tag while <code>HATCHLING</code> in the script stays the same: hatchling writes its own version into the wheel.</li>
 <li><strong>The public commit</strong> is unsigned, dated in UTC and by <code>Nereus &lt;noreply@getnereus.dev&gt;</code>, author and committer, whatever the checkout, the config or the environment say. Your git hooks run; a commit one of them changed is not pushed.</li>
 <li><strong>The repository</strong> is <code>pypi</code> beside this checkout's <code>origin</code>, so git uses the same credential; <code>NEREUS_PYPI_REMOTE</code> names another. A user or a token in that URL goes to git only, never to the output.</li>
@@ -8667,11 +8720,44 @@
 <li>Tag the merged commit whose <code>lib/nereid/pyproject.toml</code> has the version to publish, and push the tag: <code>git tag getnereus-nereid-sdk-v&lt;version&gt; &lt;commit&gt;</code>, <code>git push origin getnereus-nereid-sdk-v&lt;version&gt;</code>.</li>
 <li>Create the repository with no file in it: <code>gh repo create getnereus/pypi --public</code>.</li>
 <li><code>make sdk-publish</code>, read the folder it names, then <code>make sdk-publish PUBLISH=1</code>.</li>
-<li>Leave GitHub Pages off and make no DNS record by hand. The <code>CNAME</code> and <code>.nojekyll</code> files the script still writes there do nothing, and go when the script changes.</li>
-<li>The host answers once the instance has the storage Reef with its <code>versity</code> Nereid, the packages Reef's Nereid and a Route of the edge Reef for <code>pypi.getnereus.dev</code>, whose Mandate, given an API token, makes the DNS record. None of the three is there yet.</li>
+<li>Leave GitHub Pages off and make no DNS record by hand: the repository serves nobody.</li>
+<li>On the machine that runs the instance, with the owner's go, the storage Reef, its <code>versity</code> Nereid and the Bucket: the work of #4118 (the storage Reef and its versity Nereid run on the instance, with the Bucket packages-pypi). The lock never changes once the Bucket is made:</li>
+</ol>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>reef<span class="w"> </span>apply<span class="w"> </span>storage
+<span class="gp">$ </span>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>versity<span class="w"> </span>--reef<span class="w"> </span>storage
+<span class="gp">$ </span>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>create<span class="w"> </span>packages-pypi<span class="w"> </span>--owner<span class="w"> </span>project/core<span class="w"> </span>--object-lock<span class="w"> </span>governance<span class="w"> </span>--retention<span class="w"> </span>1y
+</code></pre></div>
+<ol>
+<li>There too, write the key file and fill the Bucket, a dry run first (below).</li>
+<li>The host answers once the packages Reef's Nereid and a Route of the edge Reef for <code>pypi.getnereus.dev</code> are there, whose Mandate, given an API token, makes the DNS record: #4121 (pip installs the SDK from pypi.getnereus.dev, served by the instance). Neither is there yet.</li>
 <li>Then run the <code>sdk-check</code> line the publish printed, from a machine with no credential.</li>
 </ol>
 <p>Stand-in: the index published from a workstation, until the packages Reef publishes it (#2766).</p>
+<h3 id="the-bucket-behind-the-host">The Bucket behind the host<a class="headerlink" href="#the-bucket-behind-the-host" title="Permanent link">&para;</a></h3>
+<p><code>make packages-fill HOST=pypi</code> sends the record's files to the write-once Bucket behind <code>pypi.getnereus.dev</code> (#4119), and is the restore as well: it sends only what the Bucket lacks. Run it where the instance runs, since the Bucket answers only there. It is a dry run unless <code>SEND=1</code>, which waits for the owner's go and needs <code>COMMIT</code>, the record's commit the dry run showed. The three count only on <code>make</code>'s command line.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">NEREUS_PACKAGES_S3_URL</span><span class="o">=</span>http://s3.example.com:7070<span class="w"> </span><span class="nv">NEREUS_PACKAGES_KEY_FILE</span><span class="o">=</span>&lt;file&gt;
+<span class="gp">$ </span>make<span class="w"> </span>packages-fill<span class="w"> </span><span class="nv">HOST</span><span class="o">=</span>pypi
+<span class="go">read https://github.com/getnereus/pypi.git at 3f2a91c04be1d5b7a6f8e9c0d1b2a3f4e5c6d7b8, the record of pypi.getnereus.dev: 1 file(s) and 3 index page(s); not sent: README.md, record.json</span>
+<span class="go">read the bucket packages-pypi at http://s3.example.com:7070, Object Lock governance, 1y:</span>
+<span class="go">  missing  packages/getnereus_nereid_sdk-0.16.0-py3-none-any.whl  sha256 627c...</span>
+<span class="go">  missing  simple/getnereus-nereid-sdk/index.html  sha256 91b0...</span>
+<span class="go">  missing  simple/index.html  sha256 0c4e...</span>
+<span class="go">  missing  index.html  sha256 5d77...</span>
+<span class="go">dry run: nothing was sent (--send --commit 3f2a91c04be1d5b7a6f8e9c0d1b2a3f4e5c6d7b8 sends these 4, in this order; with make, SEND=1 COMMIT=&lt;that commit&gt;)</span>
+<span class="gp">$ </span>make<span class="w"> </span>packages-fill<span class="w"> </span><span class="nv">HOST</span><span class="o">=</span>pypi<span class="w"> </span><span class="nv">SEND</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">COMMIT</span><span class="o">=</span>3f2a91c04be1d5b7a6f8e9c0d1b2a3f4e5c6d7b8
+</code></pre></div>
+<p>The key file is written from the Bucket's Secret with no value on the screen. <code>nereus storage bucket get packages-pypi</code> names the Secret and its namespace, and the CLI never reads it, so an administrator uses <code>kubectl</code>:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="o">(</span><span class="nb">umask</span><span class="w"> </span><span class="m">077</span><span class="p">;</span><span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>packages-pypi-bucket<span class="w"> </span>--namespace<span class="w"> </span>&lt;namespace&gt;<span class="w"> </span>--output<span class="w"> </span>go-template<span class="o">=</span><span class="s1">'access-key-id={{index .data "access-key-id" | base64decode}}{{"\n"}}secret-access-key={{index .data "secret-access-key" | base64decode}}{{"\n"}}'</span><span class="w"> </span>&gt;<span class="w"> </span>&lt;file&gt;<span class="o">)</span>
+</code></pre></div>
+<ul>
+<li><strong>The files go first and the index pages last,</strong> each read back and compared with the record by sha256. A run that stops in the middle is finished by the next one; run again after that, it changes nothing.</li>
+<li><strong>A file under <code>packages/</code> with other bytes in the Bucket</strong> stops the run before anything is sent. An index page that changed is written as a new version, so a bucket without Object Lock, or with no default retention, is refused.</li>
+<li><strong>A file under <code>packages/</code> that the record lacks</strong> stops the run too: the record is older than the Bucket and would put old index pages back, or somebody else wrote to the Bucket. The message names the files.</li>
+<li><strong>The key</strong> is the Bucket's writer's, <code>access-key-id</code> and <code>secret-access-key</code> of its Secret. Give it by a file outside the repository that only you can read (<code>chmod 600</code>): <code>--key-file</code> or <code>NEREUS_PACKAGES_KEY_FILE</code> names it, and <code>scripts/registry/packages-fill --help</code> says its two lines. It is never an argument and never printed. A dry run needs it too.</li>
+<li><strong>The record</strong> is <code>getnereus/&lt;HOST&gt;</code> on GitHub, from a fork's checkout too; <code>--record</code> or <code>NEREUS_PACKAGES_RECORD</code> names another https or ssh URL, or a clone, which is read at the commit it has checked out.</li>
+<li><strong>A file over 100 MiB</strong> in the record is refused before the Bucket is read, and no proxy of the environment is used to reach the Bucket.</li>
+<li><strong>Any host's record works,</strong> the charts' too: it needs its files under <code>packages/</code> and a <code>record.json</code> with <code>kind</code> (<code>record</code>), <code>host</code> and <code>index</code>, the pages that may change.</li>
+</ul>
 <h3 id="the-same-file-on-public-pypi">The same file on public PyPI<a class="headerlink" href="#the-same-file-on-public-pypi" title="Permanent link">&para;</a></h3>
 <p>Public PyPI does not wait for <code>pypi.getnereus.dev</code> (owner, 2026-12-24). <code>make sdk-publish-pypi</code> takes the wheel from the record, the repository <code>make sdk-publish</code> pushes to, checks it and uploads that file, never another build (#4034). It is a dry run unless <code>PUBLISH=1</code>, which waits for the owner's go; <code>VERSION=0.N.0</code> names another version than the highest in the record; both count only on <code>make</code>'s command line.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>make<span class="w"> </span>sdk-publish-pypi

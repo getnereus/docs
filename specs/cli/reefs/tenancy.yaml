@@ -151,7 +151,7 @@ slides:
     notes: |-
       **`nereus init` already wrote Nereus's own tree** (#647): its step `tenancy tree` applies `tenancy/` right after the Reef, so a fresh cluster starts with the Organization `getnereus` and its Projects ([apply](#apply)). `organization create` adds another one, here `example`. Signed in, through the Nereus API, it comes with its team and the creator in it ([The first tree](#organization-onboarding)); on the kubeconfig it writes the node alone.
 
-      **The command is built from the Reef's schema** (ADR 0013, command conventions): `nereus tenancy <kind> <verb> <name>`, kinds singular, each kind with `create`, `list`, `get` and `delete`, built from the cluster's CRDs (a flag per string field of `spec`, such as `--repository`), `apply` for the whole group, and `--dry-run` on every command that changes something: its lines end in `(dry run)`.
+      **The command is built from the Reef's schema** (ADR 0013, command conventions): `nereus tenancy <kind> <verb> <name>`, kinds singular, each kind with `create`, `list`, `get`, `rename` and `delete`, built from the cluster's CRDs (a flag per string field of `spec`, such as `--repository`), `apply` for the whole group, and `--dry-run` on every command that changes something: its lines end in `(dry run)`.
     pt:
       topic: "organization create"
       message: "Outra fronteira: uma Organization, a raiz da sua árvore"
@@ -159,7 +159,7 @@ slides:
       notes: |-
         **O `nereus init` já escreveu a própria árvore do Nereus** (#647): o seu passo `tenancy tree` aplica `tenancy/` logo depois do Reef, então um cluster novo começa com a Organization `getnereus` e os seus Projects ([apply](#apply)). O `organization create` adiciona outra, aqui `example`. Com login, pela Nereus API, ela vem com o seu time e quem a criou nele ([A primeira árvore](#organization-onboarding)); pelo kubeconfig ele escreve só o nó.
 
-        **O comando é construído a partir do schema do Reef** (ADR 0013, convenções de comando): `nereus tenancy <kind> <verb> <name>`, kinds no singular, cada kind com `create`, `list`, `get` e `delete`, construídos a partir dos CRDs do cluster (uma flag por campo string do `spec`, como `--repository`), `apply` para o grupo inteiro, e `--dry-run` em todo comando que muda algo: as suas linhas terminam em `(dry run)`.
+        **O comando é construído a partir do schema do Reef** (ADR 0013, convenções de comando): `nereus tenancy <kind> <verb> <name>`, kinds no singular, cada kind com `create`, `list`, `get`, `rename` e `delete`, construídos a partir dos CRDs do cluster (uma flag por campo string do `spec`, como `--repository`), `apply` para o grupo inteiro, e `--dry-run` em todo comando que muda algo: as suas linhas terminam em `(dry run)`.
 
   - name: project-create
     act: tree
@@ -322,6 +322,42 @@ slides:
         **O `apply` recebe arquivos ou pastas de `.yaml`, de qualquer kind do grupo, e aplica os pais antes dos filhos** seja qual for a ordem dos arquivos (ADR 0013), recusando um parent que falta ou um ciclo antes de escrever qualquer coisa. O `apply` é do grupo, não de um kind (não há `project apply`): os arquivos nomeiam os seus kinds, e cada linha termina em `created`, `configured` ou `unchanged`.
 
         **As primeiras entradas são o próprio Nereus** (ADR 0015, dogfooding): a Organization `getnereus`, o Project `nereus`, e `core`, `nereids`, `triton` e `docs` sob ele. O `nereus init` as aplica no seu passo `tenancy tree` (`6 created`), então os mesmos arquivos de novo leem `unchanged`.
+
+  - name: rename
+    act: tree
+    topic: "rename"
+    status: built
+    issue: 3723
+    message: "A new name, and everything else stays"
+    accent: "everything else stays"
+    terminal:
+      steps:
+        - comment: "By its name, its path from the root or its id"
+          run: "nereus tenancy project rename example/shop store"
+          output: |-
+            ✓ tenancy/organizations/example/projects/store renamed (id prj-c4h8w1z6tn)
+
+            Next steps:
+
+              nereus tenancy project get example/store
+        - comment: "A name taken under the same parent is refused"
+          reference: true
+          run: "nereus tenancy project rename example/store payments"
+          output: |-
+            ✗ tenancy/organizations/example/projects/payments is taken: a name is unique under its parent. Nothing was changed.
+    dependsOn: [project-nested]
+    notes: |-
+      **A rename changes the name only** (ADR 0039, object identity, #3723): the id stays, and so does what refers to it: the nodes under it, its team (which keeps its own name), its Environments, Workloads and Bindings. An Organization is renamed the same way. Whoever may `apply` the node may rename it. The old name is free at once.
+
+      **What names it by its path changes**: the paths of what is under it, and a file for `apply`, which creates another node when it still has the old name. The CLI's current owner (`nereus config set owner`) follows on the machine that runs the rename; on another one, set it again. The platform's own tree (`getnereus` and what is under it) and a node made before ids keep their names.
+    pt:
+      topic: "rename"
+      message: "Um nome novo, e todo o resto fica"
+      accent: "todo o resto fica"
+      notes: |-
+        **Um rename muda só o nome** (ADR 0039, identidade dos objetos, #3723): o id fica, e também o que se refere a ele: os nós sob ele, o seu time (que mantém o próprio nome), os seus Environments, Workloads e Bindings. Uma Organization é renomeada do mesmo jeito. Quem pode fazer `apply` do nó pode renomeá-lo. O nome antigo fica livre na hora.
+
+        **O que o nomeia pelo caminho muda**: os caminhos do que está sob ele, e um arquivo do `apply`, que cria outro nó quando ainda tem o nome antigo. O owner atual do CLI (`nereus config set owner`) acompanha na máquina que roda o rename; em outra, defina-o de novo. A própria árvore da plataforma (`getnereus` e o que está sob ela) e um nó criado antes dos ids mantêm os seus nomes.
 
   - name: delete
     act: tree

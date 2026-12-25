@@ -5154,6 +5154,8 @@
       
         
       
+        
+      
     
     
     
@@ -6479,6 +6481,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8598,21 +8628,27 @@
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>authentication<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--nereid<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--param<span class="w"> </span><span class="nv">googleTeam</span><span class="o">=</span>alice@example.com,bob@example.com
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">googleUsers</span><span class="o">=</span>alice@example.com,bob@example.com
 </code></pre></div>
-<p><code>googleTeam</code> lists the e-mails of the team: the keycloak Nereid makes each one a user (no need to repeat it in <code>googleUsers</code>) and puts it in the group <code>nereus-team</code>; an e-mail dropped from the list leaves the group. A login outside the group reaches Triton but no tool.</p>
-<p>The admin also makes a role once and gives it to your team. Whoever holds it may join and sees every room's agents and sessions.</p>
+<p>The admin then puts you in your team, whose role lets its people join and see every room's agents and sessions. The role and its binding are made once:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>room-member<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--rule<span class="w"> </span>rooms:peers:apply
 
 nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>payments-rooms<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--role<span class="w"> </span>room-member<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--team<span class="w"> </span>payments
+
+nereus<span class="w"> </span>teams<span class="w"> </span>member<span class="w"> </span>create<span class="w"> </span>alice<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--team<span class="w"> </span>payments
 </code></pre></div>
+<p>A person who leaves the team is refused about a minute later.</p>
 <h3 id="2-log-in-to-the-installation">2. Log in to the installation<a class="headerlink" href="#2-log-in-to-the-installation" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/authentication.html#login"><code>nereus login</code></a> opens a browser page. On a machine with no browser (a container, SSH), add <code>--use-device-code</code>: the terminal shows a page and a code to open on another device.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>login<span class="w"> </span>https://nereus.example.com
+
+nereus<span class="w"> </span>whoami
 </code></pre></div>
+<p><code>nereus whoami</code> ties this login to your user: before it, Triton does not know you and refuses you.</p>
 <h3 id="3-work-in-a-clone-of-the-repository">3. Work in a clone of the repository<a class="headerlink" href="#3-work-in-a-clone-of-the-repository" title="Permanent link">&para;</a></h3>
 <p>Without a room named, the room is the name of the folder's git <code>origin</code>: a clone of <code>nereus.git</code> is in the room <code>nereus</code>. A room is a Room of the rooms Reef; Triton serves only the Rooms that exist, and a refusal lists them. A team member makes another with <code>nereus rooms create</code> (<a href="../rooms/">Create a room for your team</a>).</p>
 <div class="language-bash highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/getnereus/nereus.git

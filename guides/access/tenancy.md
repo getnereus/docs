@@ -69,18 +69,37 @@ nereus config set owner project/checkout
 
 The kinds come from the installation, not the CLI: an installation whose `reefs/tenancy/` adds `Department` and `Squad` gets `nereus tenancy squad create` the same way. To keep the tree in files, [`nereus tenancy apply --from-file tenancy/`](../../specs/cli/reefs/tenancy.html#apply) writes parents before children.
 
+### 5. Rename a Project
+
+[`nereus tenancy project rename`](../../specs/cli/reefs/tenancy.html#rename) changes the name only: the id stays, and so does everything under the Project or that refers to it. An Organization is renamed the same way.
+
+```bash
+nereus tenancy project rename example/shop/checkout cart
+```
+
+``` { .text .output title="output" }
+✓ tenancy/organizations/example/projects/shop/projects/cart renamed (id prj-q2x4p7k3m9)
+✓ config: owner = project/example/shop/cart
+
+Next steps:
+
+  nereus tenancy project get example/shop/cart
+```
+
+Your default owner follows, on this machine. Change the name in your files too: `apply` creates another Project from a file that still has the old one.
+
 ## Check it worked
 
 [`nereus tenancy project get`](../../specs/cli/reefs/tenancy.html#project-get) shows the full path and the boundary Organization.
 
 ```bash
-nereus tenancy project get checkout
+nereus tenancy project get cart
 ```
 
 ``` { .text .output title="output" }
-Name:        checkout
+Name:        cart
 Kind:        Project
-Path:        tenancy/organizations/example/projects/shop/projects/checkout
+Path:        tenancy/organizations/example/projects/shop/projects/cart
 Parent:      Project/shop
 Boundary:    Organization/example
 Repository:  -

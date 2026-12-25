@@ -4991,6 +4991,8 @@
       
         
       
+        
+      
     
     
     
@@ -6316,6 +6318,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8771,7 +8801,7 @@ nereus config set check_interval 24h
 </code></pre></div>
 <ul>
 <li><strong>Output:</strong> every command with <code>--output</code> (<code>-o</code>) takes <code>table</code> (the default), <code>yaml</code>, <code>yamlc</code> (coloured YAML), <code>json</code> and <code>jsonc</code> (coloured JSON); the coloured forms colour even in a pipe, since the person asked for them (#409). Every <code>-o</code> also has the long form <code>--output</code> (owner, 2026-10-31). Every <code>get</code>, <code>list</code>, <code>describe</code> and <code>show</code> takes it, and every <code>--output</code> has <code>-o</code> (owner, 2026-11-16, #1734): <code>cli/tests/test_help.py</code> walks the command tree and fails otherwise. A <code>get</code> or <code>list</code> of an API object prints the object without <code>managedFields</code>; a command that shows settings or a table of its own prints its rows keyed by their headers in camelCase (<code>REQUIRED BY</code> is <code>requiredBy</code>). A command may add a form of its own that writes an export: <code>presentation get --output html</code> (#1703) and <code>session get --output agent</code> (#1718, a YAML for an agent, with a <code>✓ … written</code> line on stderr when stdout is not a terminal). An export made to be redirected writes its summary line on stderr, never stdout, so the file holds only the export (owner, 2026-11-18).</li>
-<li><strong>Project paths:</strong> what reads (<code>project get</code>, and the lists of environments, bindings, teams, topics and queues narrowed to a node) takes a Project's path from the root or as <code>project list</code> prints it, and what writes (<code>project delete</code>, <code>--parent</code>, a team's or a member's owner) never takes one only the list prints: it is refused with the path from the root and the id to use, since the same delete run again would reach another Project; a path that names two nodes, one each way included, is refused by both with their full paths and ids (#3694). A file and the API take the path from the root only.</li>
+<li><strong>Project paths:</strong> what reads (<code>project get</code>, and the lists of environments, bindings, teams, topics and queues narrowed to a node) takes a Project's path from the root or as <code>project list</code> prints it, and what writes (<code>project delete</code>, <code>project rename</code>, <code>--parent</code>, a team's or a member's owner) never takes one only the list prints: it is refused with the path from the root and the id to use, since the same delete run again would reach another Project; a path that names two nodes, one each way included, is refused by both with their full paths and ids (#3694). A file and the API take the path from the root only.</li>
 <li><strong>Order:</strong> <code>status</code> and every <code>list</code> come in alphabetical order; <code>--sort-by &lt;path&gt;</code>, as kubectl's, sorts by any field of the objects (<code>.metadata.creationTimestamp</code>; <code>.createdAt</code> on <code>status</code>), in every form of <code>--output</code>; rows without the field go last, a field no row has is refused (#808). <code>sorted_by</code> in <code>output.py</code> is the one place. Over secrets it reads what the command shows, never the encrypted values. A table whose order means something keeps it (plan steps, <code>doctor</code>, <code>profile describe</code>, settings).</li>
 <li><strong>Help:</strong> every command and group takes <code>-h</code> as well as <code>--help</code>, with the same output and the same precedence over <code>--version</code> and <code>--examples</code> (#1733); the root sets both in its <code>context_settings</code>, and every command inherits them.</li>
 <li><strong>Examples:</strong> every command and group takes <code>--examples</code>, or <code>-e</code> (#674): each example after a <code># &lt;what it does&gt;</code> line, as tldr prints them; a group lists every command under it, each after a <code>## &lt;path&gt;</code> line, and <code>nereus --examples</code> lists the whole CLI. With <code>--output</code>, they come as data for agents: <code>command</code> and <code>description</code>, plus <code>path</code> on a group (#675). In code, <code>examples()</code> takes <code>(description, command)</code> pairs, and <code>cli/tests/test_help.py</code> requires a description for each.</li>
@@ -8808,7 +8838,7 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-D</code></td>
-<td><code>--decided</code>, <code>--default</code>, <code>--description</code>, <code>--domain</code></td>
+<td><code>--decided</code>, <code>--default</code>, <code>--description</code>, <code>--discard</code>, <code>--domain</code></td>
 </tr>
 <tr>
 <td><code>-E</code></td>
@@ -8844,7 +8874,7 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-k</code></td>
-<td><code>--key</code>, <code>--key-file</code>, <code>--key-type</code>, <code>--kind</code>, <code>--kinds</code>, <code>--vkey</code></td>
+<td><code>--key</code>, <code>--key-file</code>, <code>--key-type</code>, <code>--kind</code>, <code>--kinds</code>, <code>--read-key</code>, <code>--vkey</code></td>
 </tr>
 <tr>
 <td><code>-l</code></td>

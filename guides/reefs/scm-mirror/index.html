@@ -2389,10 +2389,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-change-a-mirror" class="md-nav__link">
+  <a href="#3-mirror-a-private-repository" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Change a mirror
+        3. Mirror a private repository
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-change-a-mirror" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Change a mirror
       
     </span>
   </a>
@@ -5154,6 +5165,8 @@
       
         
       
+        
+      
     
     
     
@@ -6479,6 +6492,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8506,10 +8547,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-change-a-mirror" class="md-nav__link">
+  <a href="#3-mirror-a-private-repository" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Change a mirror
+        3. Mirror a private repository
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-change-a-mirror" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Change a mirror
       
     </span>
   </a>
@@ -8586,7 +8638,7 @@
 
 
 <h1 id="mirror-a-repository">Mirror a repository<a class="headerlink" href="#mirror-a-repository" title="Permanent link">&para;</a></h1>
-<p>Copy a public Git repository into the cluster, where the <code>forgejo</code> Nereid keeps it in a Forgejo it runs, pulled again on an interval. A public source needs no <a href="../scm-connection/">Connection</a> and no App.</p>
+<p>Copy a Git repository into the cluster, where the <code>forgejo</code> Nereid keeps it in a Forgejo it runs, pulled again on an interval. A public source needs no credential; a private one on GitHub is read with a short-lived token of the platform's GitHub App (<a href="#3-mirror-a-private-repository">step 3</a>). Neither needs a <a href="../scm-connection/">Connection</a>.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Logged in with <code>nereus login</code>: every <code>nereus scm</code> command goes through the Nereus API, never a kubeconfig. Creating and deleting need the group <code>nereus-admins</code>.</li>
@@ -8624,7 +8676,28 @@ Next steps:
   nereus scm mirror get nereus
 </code></pre></div>
 <p>A source is <code>https://</code>. A plain <code>http://</code> host in the cluster needs both <code>--allow-http</code> here and the setting <code>MIRROR_ALLOW_HTTP=true</code> on the Nereid.</p>
-<h3 id="3-change-a-mirror">3. Change a mirror<a class="headerlink" href="#3-change-a-mirror" title="Permanent link">&para;</a></h3>
+<h3 id="3-mirror-a-private-repository">3. Mirror a private repository<a class="headerlink" href="#3-mirror-a-private-repository" title="Permanent link">&para;</a></h3>
+<p>A private GitHub repository needs a line in the allowlist of the GitHub App's Mandate: Forgejo's namespace, the repository and <code>contents=read</code>. The App itself is <a href="../scm-connection/">registered once</a>.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>github<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reef<span class="w"> </span>authentication<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--nereid<span class="w"> </span>github<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">appId</span><span class="o">=</span>&lt;id&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">privateKey</span><span class="o">=</span>&lt;secret&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">allow</span><span class="o">=</span>nereus-system-forgejo:example/private:contents<span class="o">=</span><span class="nb">read</span>
+</code></pre></div>
+<p><code>nereus mandate apply</code> replaces every param, so name them all; repeat <code>--param allow=</code> for each line the Mandate already has.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>create<span class="w"> </span>private<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from<span class="w"> </span>https://github.com/example/private
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ scm/mirrors/private created (mandate forgejo)
+
+Next steps:
+
+  nereus scm mirror get private
+</code></pre></div>
+<p>The Nereid asks a <a href="../../../reference/reefs/authentication/">Token</a> for that repository alone, and the App's Nereid renews it before its hour ends. The first copy takes a minute or two, until the token reaches Forgejo's Pod.</p>
+<p>Whoever may create a Mirror can copy any repository the allowlist names: list them one by one, not <code>*</code>.</p>
+<h3 id="4-change-a-mirror">4. Change a mirror<a class="headerlink" href="#4-change-a-mirror" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/scm.html#apply"><code>nereus scm apply</code></a> changes a Mirror from its YAML, such as its <code>interval</code>. A plain <code>http://</code> source needs <code>--allow-http</code> here too.</p>
 <p><code>spec</code> is written whole: a field the file leaves out is removed, and a Mandate left out means the Reef's default.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>get<span class="w"> </span>nereus<span class="w"> </span><span class="se">\</span>
@@ -8642,10 +8715,12 @@ Next steps:
 <p><a href="../../../specs/cli/reefs/scm.html#mirror-list"><code>nereus scm mirror list</code></a> shows the commit each copy holds: <code>Syncing</code> until the first pull, then <code>Ready</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
-nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
-outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>MIRROR   FROM                                 MANDATE  IDENTITY  LAST SYNC             COMMIT   STATUS
+nereus   https://github.com/getnereus/nereus  forgejo  -         2026-11-10T12:00:00Z  68d7a0d  Ready
+outside  https://example.com/example/outside  forgejo  -         -                     -        SourceUnreachable
+private  https://github.com/example/private   forgejo  github    2026-11-10T12:00:00Z  3c4d5e6  Ready
 </code></pre></div>
+<p><code>IDENTITY</code> is the authentication Mandate that lends the token of a private source.</p>
 <p><code>nereus scm mirror get</code> adds the address the cluster clones from, the default branch, and the newest 50 branches, each with the commit at its tip and how old that commit is. The default branch is always among them, and a branch deleted at the source leaves the list after the next pull.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>scm<span class="w"> </span>mirror<span class="w"> </span>get<span class="w"> </span>nereus
 </code></pre></div>
@@ -8653,6 +8728,7 @@ outside  https://example.com/example/outside        forgejo  -                  
 From:         https://github.com/getnereus/nereus
 Interval:     10m
 Mandate:      forgejo
+Identity:     -
 Nereid:       forgejo
 Status:       Ready
 Repository:   getnereus/nereus
@@ -8679,7 +8755,19 @@ fix/health     a1b2c3d  6h
 <tbody>
 <tr>
 <td><code>SourceUnreachable</code></td>
-<td>a host outside <code>MIRROR_ALLOWED_DOMAINS</code>, a repository that is not there, or a plain <code>http://</code> source without <code>MIRROR_ALLOW_HTTP</code></td>
+<td>a host outside <code>MIRROR_ALLOWED_DOMAINS</code>, a repository that is not there or is private with no line in the allowlist, or a plain <code>http://</code> source without <code>MIRROR_ALLOW_HTTP</code></td>
+</tr>
+<tr>
+<td><code>WaitingForToken</code></td>
+<td>a private source's token is not minted yet, or has not reached Forgejo's Pod</td>
+</tr>
+<tr>
+<td><code>TokenRefused</code></td>
+<td>the GitHub App cannot lend the token and the source is not public; the message gives its reason, such as an App not installed on the account</td>
+</tr>
+<tr>
+<td><code>CredentialExpired</code></td>
+<td>the token expired and GitHub gave no new one; the copy keeps its last commit</td>
 </tr>
 <tr>
 <td><code>Taken</code></td>
@@ -8701,7 +8789,7 @@ fix/health     a1b2c3d  6h
 </code></pre></div>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../scm-connection/">Connect an organisation</a> to reach its private repositories through a GitHub App.</li>
+<li><a href="../scm-connection/">Connect an organisation</a> to register the platform's GitHub App and check what it reaches.</li>
 </ul>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>

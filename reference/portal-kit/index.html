@@ -5200,6 +5200,8 @@
       
         
       
+        
+      
     
     
     
@@ -6525,6 +6527,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -9005,6 +9035,14 @@
 <tr>
 <td>Item's header</td>
 <td><code>.nk-item-head</code>, which scrolls away with the body: <code>.nk-item-top</code> (<code>.nk-item-tile</code>, <code>.nk-item-titles</code> of <code>.nk-item-title</code> and <code>.nk-item-line</code>), then <code>.nk-facts</code> (a <code>div</code> per fact, <code>dt</code> over <code>dd</code>; an optional <code>.nk-facts-end</code> for a control of the whole item), then optional <code>.nk-notice[data-tone]</code> lines (<code>warn</code>, <code>neutral</code>, <code>error</code>, <code>warning</code>: a caution with an icon, #3526)</td>
+</tr>
+<tr>
+<td>Why the name</td>
+<td>What an item's name means and where it comes from (#1730, <code>nds/components/name-origin</code>), untrusted text in English on every screen: <code>rowMeaning(document, meaning)</code> of <code>static/name-origin.js</code> draws <code>.nk-pane-row-meaning</code>, last in the row's <code>.nk-pane-row-name</code> after a space, cut before the name; <code>drawOrigin(block, { nameOrigin, nameLink })</code> fills a <code>.nk-item-origin</code>, last in <code>.nk-item-top</code>, with the origin and its link, and hides it with no origin</td>
+</tr>
+<tr>
+<td>Outside link</td>
+<td>A link to a page outside the portal (#1730, <code>nds/components/outside-link</code>): <code>outsideLink(document, address, label)</code> of <code>static/outside-link.js</code> draws <code>.nk-outside</code>, the label, the site's host in <code>.nk-outside-host</code>, the icon <code>open-in-new</code> and "opens outside the portal", in a new tab with <code>rel="noopener noreferrer"</code>, 44 px high for a finger; <code>null</code> for anything but one <code>https</code> address</td>
 </tr>
 <tr>
 <td>Item's command bar</td>

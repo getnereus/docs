@@ -124,6 +124,16 @@ slides:
             Next steps:
 
               nereus storage bucket get trail
+        - comment: "A second key that only reads, for a consumer that never writes, in a Secret of its own"
+          run: "nereus storage bucket create packages-pypi"
+          reference: true
+          options: ["--owner project/core", "--object-lock governance", "--retention 1y", "--read-key"]
+          output: |-
+            ✓ storage/buckets/packages-pypi created, Ready (mandate: versity, nereid: versity)
+
+            Next steps:
+
+              nereus storage bucket get packages-pypi
         - comment: "With no such Nereid, nothing is created"
           run: "nereus storage bucket create trail"
           reference: true
@@ -134,13 +144,13 @@ slides:
               nereus mandate create <mandate> --reef storage --nereid <nereid>
               Nothing was changed.
     notes: |-
-      **`--engine s3` is the protocol the code speaks, never the Tool** (ADR 0002); `--versioning` keeps every version of an object. Every verb goes through the Nereus API, checked at the owner (ADR 0018, ADR 0015). **`--object-lock compliance|governance --retention <N>d|<N>y`** makes the bucket write-once (#3601): at most ten years (3650d or 10y), set only at create and never changed, versioning on with it. With no `--mandate`, the API places it among the storage Mandates whose Nereid publishes `storage.getnereus.dev/object-lock` (ADR 0017); a Nereid that does not publish it keeps such a Bucket not Ready, `CapabilityMissing`.
+      **`--engine s3` is the protocol the code speaks, never the Tool** (ADR 0002); `--versioning` keeps every version of an object. Every verb goes through the Nereus API, checked at the owner (ADR 0018, ADR 0015). **`--object-lock compliance|governance --retention <N>d|<N>y`** makes the bucket write-once (#3601): at most ten years (3650d or 10y), set only at create and never changed, versioning on with it. With no `--mandate`, the API places it among the storage Mandates whose Nereid publishes `storage.getnereus.dev/object-lock` (ADR 0017); a Nereid that does not publish it keeps such a Bucket not Ready, `CapabilityMissing`. **`--read-key`** (#4120) asks for a second key that gets and lists the objects and their versions and is refused everything else; it is set or removed at any time.
     pt:
       topic: "bucket create"
       message: "Um Bucket diz o seu owner, e o create espera o Ready"
       accent: "espera o Ready"
       notes: |-
-        **O `--engine s3` é o protocolo que o código fala, nunca a Tool** (ADR 0002); o `--versioning` guarda toda versão de um objeto. Todo verbo passa pela API do Nereus, conferido no owner (ADR 0018, ADR 0015). **O `--object-lock compliance|governance --retention <N>d|<N>y`** torna o bucket write-once (#3601): no máximo dez anos (3650d ou 10y), definido só no create e nunca mudado, com o versioning ligado. Sem `--mandate`, a API o coloca entre os Mandates de storage cuja Nereid publica `storage.getnereus.dev/object-lock` (ADR 0017); uma Nereid que não a publica deixa esse Bucket não Ready, `CapabilityMissing`.
+        **O `--engine s3` é o protocolo que o código fala, nunca a Tool** (ADR 0002); o `--versioning` guarda toda versão de um objeto. Todo verbo passa pela API do Nereus, conferido no owner (ADR 0018, ADR 0015). **O `--object-lock compliance|governance --retention <N>d|<N>y`** torna o bucket write-once (#3601): no máximo dez anos (3650d ou 10y), definido só no create e nunca mudado, com o versioning ligado. Sem `--mandate`, a API o coloca entre os Mandates de storage cuja Nereid publica `storage.getnereus.dev/object-lock` (ADR 0017); uma Nereid que não a publica deixa esse Bucket não Ready, `CapabilityMissing`. **O `--read-key`** (#4120) pede uma segunda chave que lê e lista os objetos e as suas versões e tem todo o resto recusado; pode ser definida ou removida a qualquer momento.
 
   - name: get
     act: use
@@ -156,18 +166,23 @@ slides:
             nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
             endpoint: https://s3.example.com
             binding: secret nereus-system/nereus-backups-bucket (type, provider, endpoint, bucket, region, access-key-id, secret-access-key)
+        - comment: "A Bucket with a key that only reads: the same table, then the lines of its two keys"
+          run: "nereus storage bucket get packages-pypi | grep 'read key'"
+          reference: true
+          output: |-
+            read key: secret packages-pypi-bucket-read (the same keys; it reads and lists, nothing else)
         - run: "nereus storage list"
           output: |-
             BUCKET          OWNER                   ENGINE  NEREID     STATUS  BINDING
             nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
     notes: |-
-      **`nereus-backups-bucket` follows the Service Binding layout** (type `servicebinding.io/s3`). The spec defines no s3 type: these key names are Nereus's convention. No output shows a value.
+      **`nereus-backups-bucket` follows the Service Binding layout** (type `servicebinding.io/s3`). The spec defines no s3 type: these key names are Nereus's convention. No output shows a value. **`packages-pypi-bucket-read` holds the key that only reads** (#4120), in the same layout, for a consumer that faces readers and never writes.
     pt:
       topic: "bucket get, list"
       message: "Ready, com as credenciais num Secret"
       accent: "num Secret"
       notes: |-
-        **O `nereus-backups-bucket` segue o layout do Service Binding** (type `servicebinding.io/s3`). A spec não define um type s3: estes nomes de chave são a convenção do Nereus. Nenhuma saída mostra um valor.
+        **O `nereus-backups-bucket` segue o layout do Service Binding** (type `servicebinding.io/s3`). A spec não define um type s3: estes nomes de chave são a convenção do Nereus. Nenhuma saída mostra um valor. **O `packages-pypi-bucket-read` guarda a chave que só lê** (#4120), no mesmo layout, para quem atende leitores e nunca escreve.
 
   - name: apply
     act: use
@@ -186,13 +201,13 @@ slides:
 
               nereus storage bucket list
     notes: |-
-      **Each Bucket of the file is checked by a dry run before any is written;** `--dry-run` writes nothing.
+      **Each Bucket of the file is checked by a dry run before any is written;** `--dry-run` writes nothing. `readKey: true` in the file gives a Bucket that exists a key that only reads (#4120); without it, the key and its Secret go.
     pt:
       topic: "bucket apply"
       message: "O apply recebe um arquivo: created, configured ou unchanged"
       accent: "um arquivo"
       notes: |-
-        **Cada Bucket do arquivo é conferido por um dry run antes de qualquer escrita;** o `--dry-run` não escreve nada.
+        **Cada Bucket do arquivo é conferido por um dry run antes de qualquer escrita;** o `--dry-run` não escreve nada. O `readKey: true` no arquivo dá a um Bucket que já existe uma chave que só lê (#4120); sem ele, a chave e o seu Secret saem.
 
   - name: delete
     act: use

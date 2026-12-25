@@ -320,9 +320,10 @@ slides:
         - comment: "Every Mirror, the commit it holds and its status"
           run: "nereus scm mirror list"
           output: |-
-            MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
-            nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
-            outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+            MIRROR   FROM                                 MANDATE  IDENTITY  LAST SYNC             COMMIT   STATUS
+            nereus   https://github.com/getnereus/nereus  forgejo  -         2026-11-10T12:00:00Z  68d7a0d  Ready
+            outside  https://example.com/example/outside  forgejo  -         -                     -        SourceUnreachable
+            private  https://github.com/example/private   forgejo  github    2026-11-10T12:00:00Z  3c4d5e6  Ready
         - comment: "One of them, and where the cluster clones it from"
           run: "nereus scm mirror get nereus"
           output: |-
@@ -330,6 +331,7 @@ slides:
             From:         https://github.com/getnereus/nereus
             Interval:     10m
             Mandate:      forgejo
+            Identity:     -
             Nereid:       forgejo
             Status:       Ready
             Repository:   getnereus/nereus
@@ -345,13 +347,13 @@ slides:
             fix/health     a1b2c3d  6h
     dependsOn: [mirror-create]
     notes: |-
-      **The statuses:** `Syncing` until the first pull, `Ready` with the commit, `SourceUnreachable` when Forgejo refuses the source (a host it may not copy from, a repository that is not there), `Taken`, `NoMandate`, `WaitingForForgejo`. The clone address answers inside the cluster only. `delete` removes the copy too, never the source.
+      **The statuses:** `Syncing` until the first pull, `Ready` with the commit, `SourceUnreachable` when Forgejo refuses the source (a host it may not copy from, a repository that is not there), `Taken`, `NoMandate`, `WaitingForForgejo`; for a private source, `WaitingForToken`, `TokenRefused` or `CredentialExpired`. **IDENTITY** is the authentication Mandate that lends a private source's token, when its allowlist covers `nereus-system-forgejo` and the repository. The clone address answers inside the cluster only. `delete` removes the copy too, never the source.
     pt:
       topic: "mirror list"
       message: "O list mostra o commit que cada cópia tem"
       accent: "o commit"
       notes: |-
-        **Os status:** `Syncing` até o primeiro pull, `Ready` com o commit, `SourceUnreachable` quando o Forgejo recusa a fonte (um host de onde não pode copiar, um repositório que não existe), `Taken`, `NoMandate`, `WaitingForForgejo`. O endereço de clone só responde dentro do cluster. O `delete` remove a cópia também, nunca a fonte.
+        **Os status:** `Syncing` até o primeiro pull, `Ready` com o commit, `SourceUnreachable` quando o Forgejo recusa a fonte (um host de onde não pode copiar, um repositório que não existe), `Taken`, `NoMandate`, `WaitingForForgejo`; para uma fonte privada, `WaitingForToken`, `TokenRefused` ou `CredentialExpired`. **IDENTITY** é o Mandate de authentication que empresta o token de uma fonte privada, quando a allowlist dele cobre `nereus-system-forgejo` e o repositório. O endereço de clone só responde dentro do cluster. O `delete` remove a cópia também, nunca a fonte.
 
   - name: mirror-delete
     act: mirror

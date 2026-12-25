@@ -3409,7 +3409,7 @@ const MESSAGING = {
     yaml: (o) => yamlOf("messaging", "Topic", [`name: ${o.id || "<its id>"}`], [`name: ${o.name}`, ...ownerYaml(o.owner), `access: ${o.access}`, o.maxAge && `maxAge: ${o.maxAge}`, o.maxBytes && `maxBytes: ${o.maxBytes}`, `deletionPolicy: ${o.policy}`, o.mandate && `mandate: ${o.mandate}`]),
     form: (o) => [nameField(o), ownerField(o), o ? fixedField("access", "Access", o.access) : choices("access", "Access", ACCESS, "shared"),
       field(doc, { name: "maxAge", label: "Keeps messages for", optional: "optional", value: (o && o.maxAge) || "", placeholder: "30d", help: "Empty is no limit." }),
-      field(doc, { name: "maxBytes", label: "Keeps at most", optional: "optional", value: (o && o.maxBytes) || "", placeholder: "16M", help: "Empty is no limit." }),
+      field(doc, { name: "maxBytes", label: "Keeps at most", optional: "optional", value: (o && o.maxBytes) || "", placeholder: "16M", help: "Empty is the Mandate's default, 32M." }),
       choices("policy", "When deleted", POLICY, o ? o.policy : "retain")],
     read: (body, o) => ({ ...(o || {}), name: valueOf(body, "name"), owner: valueOf(body, "owner"), access: valueOf(body, "access"), maxAge: valueOf(body, "maxAge") || undefined, maxBytes: valueOf(body, "maxBytes") || undefined, policy: valueOf(body, "policy") }),
     refuse: (o) => badName("topic", o.name) || (o.maxAge && !/^[1-9][0-9]{0,8}[smhd]$/.test(o.maxAge) ? "--max-age takes a duration such as 30d, 12h, 90m or 45s" : "") || (o.maxBytes && !/^[1-9][0-9]{0,11}[KMG]?$/.test(o.maxBytes) ? "--max-bytes takes a size such as 512K, 16M or 1G" : ""),

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Name origin · Nereus Design System</title>
+  <!-- The NDS's name origin (#1730), as the approved mockup docs/specs/portal-pattern/status-names.html draws it. The portal's own stylesheets and module, never a copy. Opened with ?theme=<id> it is the live page; with no
+       theme it shows it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 560px; }
+    .nds-demo { display: grid; gap: 24px; max-width: 420px; padding: 16px; }
+    .nds-demo > * { min-width: 0; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { drawOrigin, rowMeaning } from "../../../controllers/nereus-portal/static/name-origin.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Name origin"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-24"));
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const row = (name, meaning) => {
+        const node = h("button", "nk-pane-row");
+        node.type = "button";
+        const title = h("span", "nk-pane-row-name", name);
+        const words = rowMeaning(doc, meaning);
+        if (words) title.append(" ", words);
+        const chip = h("span", "nk-item-state", "Ready");
+        chip.dataset.tone = "ok";
+        node.append(h("span", "nk-pane-row-tile", name.slice(0, 2)), title, chip, h("span", "nk-pane-row-meta", "tables · 0.2/s · 0% err · p95 15ms"));
+        return node;
+      };
+      const rows = h("section");
+      rows.append(h("h2", "", "In a row of a list"), row("panope", "sees all"),
+        row("kymopoleia", "walks the waves and stills the storm sea"), row("openfga", ""));
+      demo.append(rows);
+      for (const [name, item] of [
+        ["panope", { nameOrigin: "Panope, the Nereid who sees all (Hesiod, Theogony)", nameLink: "https://www.theoi.com/Pontios/NereisPanopeia.html" }],
+        ["openfga", { nameOrigin: "The tool it runs, OpenFGA" }],
+      ]) {
+        const top = h("div", "nk-item-top");
+        const titles = h("div", "nk-item-titles");
+        titles.append(h("h2", "nk-item-title", name), h("p", "nk-item-line", `Nereid ${name}`));
+        const block = h("div", "nk-item-origin");
+        drawOrigin(block, item);
+        top.append(h("span", "nk-item-tile", name.slice(0, 2)), titles, block);
+        demo.append(top);
+      }
+      const [meaning, cut, none] = demo.querySelectorAll(".nk-pane-row");
+      meaning.dataset.ndsState = "meaning";
+      cut.dataset.ndsState = "cut";
+      none.dataset.ndsState = "none";
+      const [origin, noLink] = demo.querySelectorAll(".nk-item-origin");
+      origin.dataset.ndsState = "origin";
+      noLink.dataset.ndsState = "no-link";
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

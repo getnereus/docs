@@ -4274,6 +4274,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rename" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rename
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5180,6 +5191,8 @@
   
     
     
+      
+        
       
         
       
@@ -6598,6 +6611,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8691,6 +8732,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rename" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rename
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#delete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8847,6 +8899,8 @@
   One Project in full: its path and its boundary</li>
 <li><a href="../../../specs/cli/reefs/tenancy.html#apply"><code>nereus tenancy apply</code></a><br>
   Nereus's own tree, from files, parents before children</li>
+<li><a href="../../../specs/cli/reefs/tenancy.html#rename"><code>nereus tenancy project rename example/shop store</code></a><br>
+  A new name, and everything else stays</li>
 <li><a href="../../../specs/cli/reefs/tenancy.html#delete"><code>nereus tenancy project delete shop</code></a><br>
   A node that holds something waits for it</li>
 <li><a href="../../../specs/cli/reefs/tenancy.html#delete-cascade"><code>nereus tenancy project delete shop</code></a><br>
@@ -8962,6 +9016,21 @@ tenancy/organizations/getnereus/projects/nereus/projects/triton unchanged
 Next steps:
 
   nereus tenancy --help
+</code></pre></div>
+<h3 id="rename">rename<a class="headerlink" href="#rename" title="Permanent link">&para;</a></h3>
+<p>By its name, its path from the root or its id.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>rename<span class="w"> </span>example/shop<span class="w"> </span>store
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tenancy/organizations/example/projects/store renamed (id prj-c4h8w1z6tn)
+
+Next steps:
+
+  nereus tenancy project get example/store
+</code></pre></div>
+<p>A name taken under the same parent is refused.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>tenancy<span class="w"> </span>project<span class="w"> </span>rename<span class="w"> </span>example/store<span class="w"> </span>payments
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ tenancy/organizations/example/projects/payments is taken: a name is unique under its parent. Nothing was changed.
 </code></pre></div>
 <h3 id="delete">delete<a class="headerlink" href="#delete" title="Permanent link">&para;</a></h3>
 <p>A Project with a child is refused.</p>

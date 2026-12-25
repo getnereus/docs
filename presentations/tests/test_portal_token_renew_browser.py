@@ -2,7 +2,8 @@
 reef's screen): the real portal (index.html, app.js, screens.js) signed in through a stand-in of oidc-client-ts whose
 signinSilent hands a new token, with the API's Environments refusing the old one. A 401 renews once and asks again,
 with no error shown; a tab that comes back with an expired token renews before it asks; only a renewal that fails
-shows an error, whose action is to sign in again, and the status bar keeps its Live line. Skips when there is no browser."""
+shows an error, whose action is to sign in again, and the status bar keeps its Live line. Once the refresh token is
+refused the page asks nothing more of the token endpoint or the API (#3280). Skips when there is no browser."""
 import datetime
 import pathlib
 
@@ -24,7 +25,8 @@ navigation = load("portal_navigation_renew", HERE / "test_portal_navigation_brow
 portal_page = navigation.portal_page
 
 # oidc-client-ts stood in: the user signed in holds the token "old", which lives five minutes; signinSilent counts the
-# renewals, loads a user with the token "new" (userLoaded, as the library does) or fails when window.__renewFails is set;
+# renewals, loads a user with the token "new" (userLoaded, as the library does) or fails when window.__renewFails is set,
+# as the library does for the token endpoint's own refusal when it holds that refusal's code ("invalid_grant");
 # signinRedirect keeps what it was asked.
 OIDC = """window.__renewals = 0;
 window.oidc = {
@@ -40,7 +42,10 @@ window.oidc = {
     signinSilent() {
       window.__renewals += 1;
       if (window.__renewFails) {
-        return Promise.reject(new Error("login_required"));
+        const code = window.__renewFails;
+        return Promise.reject(typeof code === "string"
+          ? Object.assign(new Error("Session not active"), { name: "ErrorResponse", error: code })
+          : new TypeError("Failed to fetch"));
       }
       const user = { access_token: "new", refresh_token: "refresh-2", id_token: "id", expired: false, expires_at: Date.now() / 1000 + 300 };
       this.loaded.forEach((run) => run(user));
@@ -145,3 +150,48 @@ def test_a_renewal_that_fails_asks_to_sign_in_again_and_keeps_the_list(portal_pa
   retry.click()
   waited(page, lambda: page.evaluate("Boolean(window.__redirected)"))
   assert page.evaluate("window.__redirected.state.route").startswith("#/environments")
+
+
+def returned(page):
+  page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+
+def test_after_the_sign_in_ended_the_page_asks_nothing_until_the_person_signs_in(portal_page):
+  opened, expect = portal_page
+  gate = Gate()
+  page = navigation.environments(navigation.home(opened([], api=navigation.ENVIRONMENTS, before=gate, clock=True)))
+  expect(page.locator("#env-rows")).to_be_visible()
+  page.evaluate("window.__renewFails = 'invalid_grant'")
+  gate.refusing = True
+  line = page.locator("#env-list > .nk-refresh")
+  line.locator('[data-act="refresh"]').click()
+  expect(line.locator(".nk-refresh-text")).to_contain_text("Your sign-in ended")
+  sent = []
+  page.on("request", lambda request: sent.append(request.url) if "/v1/" in request.url else None)
+  # Two rounds of the pollers, and a tab back after each.
+  for _ in range(2):
+    page.clock.run_for(31000)
+    returned(page)
+    page.wait_for_timeout(200)
+  assert sent == []
+  waited(page, lambda: page.evaluate("window.__renewals") == 1)
+  expect(line.locator(".nk-refresh-text")).to_contain_text("Your sign-in ended")
+  expect(line.locator('[data-act="retry"]')).to_have_text("Sign in again")
+  line.locator('[data-act="retry"]').click()
+  waited(page, lambda: page.evaluate("Boolean(window.__redirected)"))
+
+
+def test_a_renewal_the_network_lost_is_tried_again(portal_page):
+  opened, expect = portal_page
+  gate = Gate()
+  page = navigation.environments(navigation.home(opened([], api=navigation.ENVIRONMENTS, before=gate, clock=True)))
+  expect(page.locator("#env-rows")).to_be_visible()
+  page.evaluate("window.__renewFails = true")
+  gate.refusing = True
+  line = page.locator("#env-list > .nk-refresh")
+  line.locator('[data-act="refresh"]').click()
+  expect(line.locator(".nk-refresh-text")).to_contain_text("Your sign-in ended")
+  page.evaluate("window.__renewFails = false")
+  page.clock.run_for(31000)
+  waited(page, lambda: gate.seen[-1] == "Bearer new")
+  expect(line.locator(".nk-refresh-text")).to_contain_text("Live, every 30 s")

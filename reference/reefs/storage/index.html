@@ -5141,6 +5141,8 @@
       
         
       
+        
+      
     
     
     
@@ -6466,6 +6468,34 @@
     
   
     The packages Reef
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0046-docs-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The docs engine
   
 
     
@@ -8638,6 +8668,19 @@ Next steps:
 
   nereus storage bucket get trail
 </code></pre></div>
+<p>A second key that only reads, for a consumer that never writes, in a Secret of its own.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>create<span class="w"> </span>packages-pypi<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--owner<span class="w"> </span>project/core<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--object-lock<span class="w"> </span>governance<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--retention<span class="w"> </span>1y<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--read-key
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ storage/buckets/packages-pypi created, Ready (mandate: versity, nereid: versity)
+
+Next steps:
+
+  nereus storage bucket get packages-pypi
+</code></pre></div>
 <p>With no such Nereid, nothing is created.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>create<span class="w"> </span>trail<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--owner<span class="w"> </span>project/nereids<span class="w"> </span><span class="se">\</span>
@@ -8656,6 +8699,11 @@ Next steps:
 nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
 endpoint: https://s3.example.com
 binding: secret nereus-system/nereus-backups-bucket (type, provider, endpoint, bucket, region, access-key-id, secret-access-key)
+</code></pre></div>
+<p>A Bucket with a key that only reads: the same table, then the lines of its two keys.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>get<span class="w"> </span>packages-pypi<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">'read key'</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>read key: secret packages-pypi-bucket-read (the same keys; it reads and lists, nothing else)
 </code></pre></div>
 <h3 id="apply">apply<a class="headerlink" href="#apply" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>

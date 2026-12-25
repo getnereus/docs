@@ -74,12 +74,11 @@ nereus mandate apply keycloak \
   --nereid keycloak \
   --param publicUrl=https://auth.getnereus.dev \
   --param googleSecret=google-oauth-keycloak \
-  --param googleUsers=owner@example.com \
-  --param googleAdmins=owner@example.com \
-  --param googleTeam=teammate@example.com
+  --param googleUsers=owner@example.com,teammate@example.com \
+  --param googleAdmins=owner@example.com
 ```
 
-`googleTeam` is Triton's team; each person runs `nereus login https://api.getnereus.dev`. [Microsoft](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#microsoft).
+Each person runs `nereus login https://api.getnereus.dev`. [Triton's rooms](../reefs/team-room.md). [Microsoft](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#microsoft).
 
 ### 6. Set the portal's address and bring up Triton
 

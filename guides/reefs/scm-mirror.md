@@ -1,6 +1,6 @@
 # Mirror a repository
 
-Copy a public Git repository into the cluster, where the `forgejo` Nereid keeps it in a Forgejo it runs, pulled again on an interval. A public source needs no [Connection](scm-connection.md) and no App.
+Copy a Git repository into the cluster, where the `forgejo` Nereid keeps it in a Forgejo it runs, pulled again on an interval. A public source needs no credential; a private one on GitHub is read with a short-lived token of the platform's GitHub App ([step 3](#3-mirror-a-private-repository)). Neither needs a [Connection](scm-connection.md).
 
 ## Before you start
 
@@ -58,7 +58,39 @@ Next steps:
 
 A source is `https://`. A plain `http://` host in the cluster needs both `--allow-http` here and the setting `MIRROR_ALLOW_HTTP=true` on the Nereid.
 
-### 3. Change a mirror
+### 3. Mirror a private repository
+
+A private GitHub repository needs a line in the allowlist of the GitHub App's Mandate: Forgejo's namespace, the repository and `contents=read`. The App itself is [registered once](scm-connection.md).
+
+```bash
+nereus mandate apply github \
+  --reef authentication \
+  --nereid github \
+  --param appId=<id> \
+  --param privateKey=<secret> \
+  --param allow=nereus-system-forgejo:example/private:contents=read
+```
+
+`nereus mandate apply` replaces every param, so name them all; repeat `--param allow=` for each line the Mandate already has.
+
+```bash
+nereus scm mirror create private \
+  --from https://github.com/example/private
+```
+
+``` { .text .output title="output" }
+✓ scm/mirrors/private created (mandate forgejo)
+
+Next steps:
+
+  nereus scm mirror get private
+```
+
+The Nereid asks a [Token](../../reference/reefs/authentication.md) for that repository alone, and the App's Nereid renews it before its hour ends. The first copy takes a minute or two, until the token reaches Forgejo's Pod.
+
+Whoever may create a Mirror can copy any repository the allowlist names: list them one by one, not `*`.
+
+### 4. Change a mirror
 
 [`nereus scm apply`](../../specs/cli/reefs/scm.html#apply) changes a Mirror from its YAML, such as its `interval`. A plain `http://` source needs `--allow-http` here too.
 
@@ -88,10 +120,13 @@ nereus scm mirror list
 ```
 
 ``` { .text .output title="output" }
-MIRROR   FROM                                       MANDATE  LAST SYNC             COMMIT   STATUS
-nereus   https://github.com/getnereus/nereus        forgejo  2026-11-10T12:00:00Z  68d7a0d  Ready
-outside  https://example.com/example/outside        forgejo  -                     -        SourceUnreachable
+MIRROR   FROM                                 MANDATE  IDENTITY  LAST SYNC             COMMIT   STATUS
+nereus   https://github.com/getnereus/nereus  forgejo  -         2026-11-10T12:00:00Z  68d7a0d  Ready
+outside  https://example.com/example/outside  forgejo  -         -                     -        SourceUnreachable
+private  https://github.com/example/private   forgejo  github    2026-11-10T12:00:00Z  3c4d5e6  Ready
 ```
+
+`IDENTITY` is the authentication Mandate that lends the token of a private source.
 
 `nereus scm mirror get` adds the address the cluster clones from, the default branch, and the newest 50 branches, each with the commit at its tip and how old that commit is. The default branch is always among them, and a branch deleted at the source leaves the list after the next pull.
 
@@ -104,6 +139,7 @@ Name:         nereus
 From:         https://github.com/getnereus/nereus
 Interval:     10m
 Mandate:      forgejo
+Identity:     -
 Nereid:       forgejo
 Status:       Ready
 Repository:   getnereus/nereus
@@ -125,7 +161,10 @@ Any other status names what to fix:
 
 | Status | Meaning |
 |---|---|
-| `SourceUnreachable` | a host outside `MIRROR_ALLOWED_DOMAINS`, a repository that is not there, or a plain `http://` source without `MIRROR_ALLOW_HTTP` |
+| `SourceUnreachable` | a host outside `MIRROR_ALLOWED_DOMAINS`, a repository that is not there or is private with no line in the allowlist, or a plain `http://` source without `MIRROR_ALLOW_HTTP` |
+| `WaitingForToken` | a private source's token is not minted yet, or has not reached Forgejo's Pod |
+| `TokenRefused` | the GitHub App cannot lend the token and the source is not public; the message gives its reason, such as an App not installed on the account |
+| `CredentialExpired` | the token expired and GitHub gave no new one; the copy keeps its last commit |
 | `Taken` | another Mirror, the oldest, holds the same `<owner>/<repository>`, or Forgejo holds one there copied from another source |
 | `NoMandate` | no scm Mandate names the forgejo Nereid |
 | `WaitingForForgejo` | Forgejo is not up yet; the message gives the reason the Mandate `forgejo` carries |
@@ -140,7 +179,7 @@ nereus scm mirror delete nereus
 
 ## Next
 
-- [Connect an organisation](scm-connection.md) to reach its private repositories through a GitHub App.
+- [Connect an organisation](scm-connection.md) to register the platform's GitHub App and check what it reaches.
 
 ## Learn more
 

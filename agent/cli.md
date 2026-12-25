@@ -154,7 +154,7 @@ nereus config set check_interval 24h
 ```
 
 - **Output:** every command with `--output` (`-o`) takes `table` (the default), `yaml`, `yamlc` (coloured YAML), `json` and `jsonc` (coloured JSON); the coloured forms colour even in a pipe, since the person asked for them (#409). Every `-o` also has the long form `--output` (owner, 2026-10-31). Every `get`, `list`, `describe` and `show` takes it, and every `--output` has `-o` (owner, 2026-11-16, #1734): `cli/tests/test_help.py` walks the command tree and fails otherwise. A `get` or `list` of an API object prints the object without `managedFields`; a command that shows settings or a table of its own prints its rows keyed by their headers in camelCase (`REQUIRED BY` is `requiredBy`). A command may add a form of its own that writes an export: `presentation get --output html` (#1703) and `session get --output agent` (#1718, a YAML for an agent, with a `✓ … written` line on stderr when stdout is not a terminal). An export made to be redirected writes its summary line on stderr, never stdout, so the file holds only the export (owner, 2026-11-18).
-- **Project paths:** what reads (`project get`, and the lists of environments, bindings, teams, topics and queues narrowed to a node) takes a Project's path from the root or as `project list` prints it, and what writes (`project delete`, `--parent`, a team's or a member's owner) never takes one only the list prints: it is refused with the path from the root and the id to use, since the same delete run again would reach another Project; a path that names two nodes, one each way included, is refused by both with their full paths and ids (#3694). A file and the API take the path from the root only.
+- **Project paths:** what reads (`project get`, and the lists of environments, bindings, teams, topics and queues narrowed to a node) takes a Project's path from the root or as `project list` prints it, and what writes (`project delete`, `project rename`, `--parent`, a team's or a member's owner) never takes one only the list prints: it is refused with the path from the root and the id to use, since the same delete run again would reach another Project; a path that names two nodes, one each way included, is refused by both with their full paths and ids (#3694). A file and the API take the path from the root only.
 - **Order:** `status` and every `list` come in alphabetical order; `--sort-by <path>`, as kubectl's, sorts by any field of the objects (`.metadata.creationTimestamp`; `.createdAt` on `status`), in every form of `--output`; rows without the field go last, a field no row has is refused (#808). `sorted_by` in `output.py` is the one place. Over secrets it reads what the command shows, never the encrypted values. A table whose order means something keeps it (plan steps, `doctor`, `profile describe`, settings).
 - **Help:** every command and group takes `-h` as well as `--help`, with the same output and the same precedence over `--version` and `--examples` (#1733); the root sets both in its `context_settings`, and every command inherits them.
 - **Examples:** every command and group takes `--examples`, or `-e` (#674): each example after a `# <what it does>` line, as tldr prints them; a group lists every command under it, each after a `## <path>` line, and `nereus --examples` lists the whole CLI. With `--output`, they come as data for agents: `command` and `description`, plus `path` on a group (#675). In code, `examples()` takes `(description, command)` pairs, and `cli/tests/test_help.py` requires a description for each.
@@ -168,7 +168,7 @@ nereus config set check_interval 24h
 | `-b` | `--back`, `--background`, `--branch`, `--build`, `--by-user`, `--requested-by` |
 | `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--create-cluster`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
-| `-D` | `--decided`, `--default`, `--description`, `--domain` |
+| `-D` | `--decided`, `--default`, `--description`, `--discard`, `--domain` |
 | `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
 | `-f` | `--file`, `--follow`, `--from`, `--from-file` |
 | `-F` | `--force`, `--from-env` |
@@ -177,7 +177,7 @@ nereus config set check_interval 24h
 | `-I` | `--invitation-expires` |
 | `-i` | `--image`, `--installation`, `--interval`, `--whoami` |
 | `-j` | `--project` |
-| `-k` | `--key`, `--key-file`, `--key-type`, `--kind`, `--kinds`, `--vkey` |
+| `-k` | `--key`, `--key-file`, `--key-type`, `--kind`, `--kinds`, `--read-key`, `--vkey` |
 | `-l` | `--deletion-policy`, `--label`, `--local` |
 | `-L` | `--audit-log`, `--object-lock` |
 | `-m` | `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |

@@ -1,7 +1,7 @@
 """Screenshot baselines of the portal's own list screens (#2874, #2706): the Nereids home, a Nereid's screen and the
 Environments list, in the real portal (index.html, app.js, kit.css, app.css) on a stand-in API with fixed data, at 390 x 844
 and on a desktop at 1280 x 720 and 1920 x 1080, in light and in dark, with the clock frozen, motion reduced and the caret
-hidden. #2874 moves both screens onto the kit's pieces: the Nereids images were written before the move and must not change;
+hidden. #2874 moves both screens onto the kit's pieces: the Nereids images were written before the move, and again with why each Nereid has its name (#1730);
 the Environments images were written from the new screen, and again from the kit's Split frame (#2945). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md,
 Screenshot baselines). Skips when there is no browser."""
 import pathlib
@@ -28,6 +28,12 @@ navigation = baseline.navigation
 baseline.PIXELS = 4
 # The frozen clock: a minute after the Nereid's screen was read (navigation.DETAIL's "at").
 NOW = "2026-11-24T20:30:00Z"
+# Why two of the Nereids have their names (#1730): the meaning in a row, the origin and its link in the one opened.
+NAMES = {
+  "leagore": {"nameOrigin": "Leagore, the Nereid who gathers the people (Hesiod, Theogony)", "nameMeaning": "gathers the people", "nameLink": "https://www.example.com/leagore"},
+  "flux": {"nameOrigin": "The tool it drives, Flux", "nameLink": "https://www.example.com/flux"},
+}
+STATUS = {**navigation.SIGNALLED, "items": [{**item, **NAMES.get(item["nereid"], {})} for item in navigation.SIGNALLED["items"]]}
 # 1440 x 900 is the size every screen on the Split has a baseline at, beside the phone's (#2954, test_split_baselines.py).
 SIZES = [(390, 844), (1280, 720), (1440, 900), (1920, 1080)]
 
@@ -82,7 +88,7 @@ def lists_page():
 @pytest.mark.parametrize("size", SIZES)
 def test_the_nereids_home_matches_its_baseline(lists_page, size, scheme):
   opened, expect = lists_page
-  page = navigation.home(opened(size, scheme, status=(200, navigation.SIGNALLED), detail=navigation.FLUX))
+  page = navigation.home(opened(size, scheme, status=(200, STATUS), detail=navigation.FLUX))
   expect(page.locator("#status-list")).to_be_visible()
   expect(page.locator("#attention-title")).to_be_visible()
   if size[0] >= 840:
@@ -99,7 +105,7 @@ def test_the_nereids_home_matches_its_baseline(lists_page, size, scheme):
 @pytest.mark.parametrize("size", SIZES)
 def test_a_nereid_s_screen_matches_its_baseline(lists_page, size, scheme):
   opened, expect = lists_page
-  page = navigation.detail(opened(size, scheme, status=(200, navigation.SIGNALLED), detail=navigation.FLUX, start=navigation.ROUTE))
+  page = navigation.detail(opened(size, scheme, status=(200, STATUS), detail=navigation.FLUX, start=navigation.ROUTE))
   expect(page.locator("#detail-body")).to_be_visible()
   # Live and the time: the shell's status bar (#2944), on a phone too (#2947).
   expect(page.locator("#shell-live")).to_be_visible()

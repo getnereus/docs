@@ -1,5 +1,6 @@
 // The portal's home screen (#740): is this instance all right? Reads what GET /v1/status answers (#739, the contract of
-// `nereus status --output json`: {installation, registry, items: [{reef, nereid, reefs, version, status, reason, createdAt, icon}]})
+// `nereus status --output json`: {installation, registry, items: [{reef, nereid, reefs, version, status, reason, createdAt, icon}]}, and nameOrigin,
+// nameMeaning and nameLink where a Nereid says why it has its name, #1730, drawn by name-origin.js)
 // and says it as Material 3 draws it: a summary with the worst state, the rows that need attention first, and each
 // Nereid's signals (#744) in a list or a grid. Pure: no DOM,
 // so node tests it (test_status.mjs); app.js draws.
