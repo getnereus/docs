@@ -133,6 +133,17 @@ def test_nothing_that_writes_is_drawn(lists_page):
     expect(page.locator("nereus-reef-screen").get_by_role("button", name=word)).to_have_count(0)
 
 
+def test_a_kind_that_never_changes_and_declares_no_delete_says_so_to_everyone(lists_page):
+  """With a delete, only who may delete reads it (test_reef_build_screen_browser.py); with none there is no right to ask."""
+  opened, expect = lists_page
+  screen = copy.deepcopy(SCREEN)
+  mirrors = next(each for each in screen["kinds"] if each["kind"] == "mirrors")
+  del mirrors["delete"]
+  mirrors["fixed"] = {"en": "A mirror of {from} cannot change."}
+  page = at(opened, DESKTOP, answers=api(screen=screen))
+  expect(page.locator("nereus-reef-screen .nk-card-foot")).to_have_text(["A mirror of git.example.com/acme/billing.git cannot change."])
+
+
 def test_show_yaml_and_the_command(lists_page):
   opened, expect = lists_page
   page = at(opened, DESKTOP)

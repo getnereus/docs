@@ -177,7 +177,7 @@ function kindOf(reef, value, joined) {
   const whole = parts.at(-1) === "name" && new Set(parts).size === parts.length && parts.every((id) => id === "name" || fields.some((each) => each.id === id));
   const nereids = listOf(own(joins, "mandates")).map((each) => own(each, "nereid")).filter((each) => matches(NAME, each));
   return {
-    parts: whole ? parts : [], nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean),
+    parts: whole ? parts : [], nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean), fixed: textOf(own(value, "fixed")),
     plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(joins, "served") !== false,
   };
 }
@@ -476,6 +476,9 @@ export function relatedOf(reef, kind, reefs) {
 
 // Who looks after a kind: the Nereids that serve it, the default Mandate's first, then any other its objects name.
 export const nereidsOf = (kind, items) => [...new Set([...kind.nereids, ...items.map((each) => valueAt(each, ".status.nereid")).filter((each) => matches(NAME, each))])];
+
+// Why an object of a kind that never changes has no Edit, null when its kind says nothing of it or a value it names is not there.
+export const fixedOf = (object, kind, context) => (kind.fixed ? filled(kind.fixed, object, kind, context) : null);
 
 // ---- Delete: who may, what it says, and what the API answers.
 
@@ -1086,8 +1089,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     // The same object drawn again would take the open menu, the focus and a text being selected with it; so what uses it,
     // which comes later, draws the cards alone.
     const around = this.#around();
-    const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: usedOf(object, kind, this.reef, around, context), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, context) };
     const may = this.#mayDelete(kind, object);
+    const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: usedOf(object, kind, this.reef, around, context), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, context) };
+    // What to do in the place of an edit is said to who may do it: not to who only reads (the pattern's mockup).
+    cards.fixed = may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
     const now = { head: JSON.stringify([kind.plural, context, object]), may, cards: JSON.stringify([kind.plural, context, metaName(object), cards]) };
     const was = this.#drawn;
     this.#drawn = now;
@@ -1333,7 +1338,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // One card per subject (owner, 2026-12-24, look A): what the object holds leads; what it is and what it points at stand
   // aside, beside it where there is room, where Fields comes first. What was not read is said, and the count, which would
   // not be whole, is not.
-  #drawCards({ roomy, gap, used, lists, points, fields }, words) {
+  #drawCards({ roomy, gap, used, lists, points, fields, fixed }, words) {
     const more = (count) => (count > ROWS_MOST ? [this.#h("p", "nk-card-foot", words.more(count - ROWS_MOST))] : []);
     const rows = (all, card) => [this.#h("div", "nk-list", ...all.slice(0, ROWS_MOST).map((each) => this.#linkRow(each, card))), ...more(all.length)];
     const missing = { failed: used.length ? words.unreadRest : words.unreadUse, slow: used.length ? words.readsRest : words.readsUse }[gap];
@@ -1345,7 +1350,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     ].filter(Boolean);
     // A value longer than half a card takes the whole line.
     const about = this.#h("dl", "nk-about", ...fields.map(({ label, text, href }) => this.#h("div", text.length > 28 ? "nk-about-wide" : "", this.#h("dt", "", label), this.#h("dd", "", href ? this.#link(href, text) : text))));
-    const aside = [points.length ? this.#card(words.points, points.length, ...rows(points, "points")) : null, this.#card(words.fields, 0, about)];
+    const aside = [points.length ? this.#card(words.points, points.length, ...rows(points, "points")) : null, this.#card(words.fields, 0, about, fixed ? this.#h("p", "nk-card-foot", fixed) : null)];
     const side = this.#h("div", "nk-subjects-side", ...(roomy ? aside.reverse() : aside));
     const subjects = this.#h("div", "nk-subjects", lead.length ? this.#h("div", "nk-subjects-lead", ...lead) : null, side);
     subjects.toggleAttribute("data-alone", !lead.length);

@@ -1,6 +1,11 @@
 /* Graphite (#1986, the owner's choice, variant E): the page, its header, tabs and footer in greys, links in the
    text color, underlined. The only color is inside the terminals: the prompt blue, option values amber, ✓ green and
    ✗ red, on a neutral graphite panel. Terminal look reused from the wasp-idp docs. */
+/* Zensical keeps room for the scrollbar on both sides, which narrows the article on a phone (ADR 0046). */
+html {
+  scrollbar-gutter: auto;
+}
+
 :root {
   --doc-page: #ffffff;
   --doc-text: #1d2025;

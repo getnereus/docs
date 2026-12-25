@@ -1,13 +1,14 @@
 # The NDS's card (#3631): a screen's cards collapse to their header and reorder, the layout kept for the person; approved by
-# the owner (2026-12-21) with the mockup docs/specs/0015-usage-m3/cards.html (C1 to C7).
+# the owner (2026-12-21) with the mockup docs/specs/0015-usage-m3/cards.html (C1 to C7). 0.2.0 adds the plain card and the pair
+# of an opened item (#4012), approved by the owner (2026-12-25).
 name: card
 title: Card
 kind: component
 maturity: Alpha
-version: 0.1.0
+version: 0.2.0
 approved:
   by: owner
-  date: 2026-12-21
+  date: 2026-12-25
 mockup: docs/specs/0015-usage-m3/cards.html
 modules:
   - controllers/nereus-portal/static/card.js
@@ -17,17 +18,23 @@ summary: >-
   (card.js's cardBoard). Arrange, at the end of the tabs' line, opens the mode: every card is its header with a handle,
   Move up and Move down, and the line holds Reset layout and Done. The order and the collapsed cards are kept per screen,
   or per tab, in this browser (localStorage nereus.cards.<screen>). The Usage screen's Week and Days use it first.
+  An opened item's cards are plain: always open, in a fixed order, with no board; two that go together stand in a pair
+  (.nk-card-pair), which shares their top and bottom edges side by side. An open Session's slide and clock use it first.
 usage:
   when:
     - A screen, or a tab of it, made of cards the person reads side by side and may want in another order.
+    - "Plain: the cards of an opened item, whose order is part of what the item says."
+    - "A pair: two plain cards read together, as the slide and the talk's clock."
   not-when:
     - A list of items; the list row (list-row) and the Split hold it.
-    - The cards of an opened item, whose order is part of what the item says.
+    - A board that folds or reorders the cards of an opened item; those are plain.
   states:
     - "expanded: the title with its second words, the state chip, a chevron up, and the body."
     - "collapsed: the header alone: the title, the key figure, the state chip and a chevron down."
     - "arranging: every card is its header with the handle, Move up and Move down; the one at an end is disabled."
     - "dragging: the card follows the pointer and a line shows where it lands."
+    - "plain: the title and the body, with no chevron and no handle."
+    - "pair: two plain cards stacked, and side by side with the same edges where the element around them has 500 px."
   content:
     - The title, then the key figure (only collapsed), then the state chip, then the chevron.
     - "Arrange on the tabs' line, an icon and its word; its icon alone, still named Arrange cards, where the line has no room."
@@ -35,10 +42,12 @@ usage:
     - Give the key figure that answers for the card while it is collapsed, short enough for a phone's line.
     - Declare arrange in the heading and answer arrange(what); the shell draws Arrange, Reset layout and Done and hides the FAB.
     - Redraw through the board's draw, so the focus stays on the control used.
+    - "Measure the pair's parent with split.js's measure and the step 500; the kit reads its data-width."
     - Where columns sit side by side, keep each card in its own column; on one column every card is in the one order.
   dont:
     - Make a drag the only way to move a card; the handle's Up and Down arrows and the two buttons do the same.
     - Put the collapse or the move behind a menu.
     - Keep the layout anywhere else in a screen; card.js reads and writes it.
 used-by:
+  - controllers/leagore/ui/drive.js
   - controllers/reference/ui/usage.js

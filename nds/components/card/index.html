@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
   <style>
-    .nds-gallery iframe { height: 1080px; }
+    .nds-gallery iframe { height: 1560px; }
     .nds-demo { display: grid; gap: 28px; max-width: 760px; padding: 16px; }
     .nds-demo h2 { margin: 0 0 4px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-demo figure { min-width: 0; margin: 0; }
@@ -28,6 +28,7 @@
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
     import { cardBoard, shellTools } from "../../../controllers/nereus-portal/static/card.js";
+    import { measure } from "../../../controllers/nereus-portal/static/split.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
     const doc = document;
@@ -41,7 +42,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-21"));
+    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.2.0 · approved by the owner on 2026-12-25"));
 
     const CARDS = [
       { id: "week", name: "Week", more: " · resets Mon 00:00", figure: "58%", state: "Ready", body: "58% used. Inside the corridor, heading for 92%." },
@@ -116,6 +117,25 @@
       dragged.querySelector('[data-card="pace"]').toggleAttribute("data-dragging", true);
       dragged.querySelector('[data-card="pace"]').style.transform = "translateY(-50px)";
       dragged.querySelector('[data-card="today"]').dataset.drop = "before";
+      // An opened item's cards (#4012): plain, two of them in a pair.
+      const plain = (name, ...lines) => {
+        const section = h("section", "nk-card");
+        section.append(h("h3", "nk-card-title", name));
+        const body = h("div", "nk-card-body");
+        body.append(...lines.map((line) => h("p", "", line)));
+        section.append(body);
+        return section;
+      };
+      const figure = h("figure");
+      const pair = h("div", "nk-card-pair");
+      pair.dataset.ndsState = "pair";
+      pair.append(plain("Slide", "One order, one service", "The payments team asks once and gets it all", "Step 2 of 4"), plain("Talk", "12:40 / 30:00"));
+      pair.firstElementChild.dataset.ndsState = "plain";
+      const around = h("div");
+      around.append(pair);
+      figure.append(h("h2", "", "Plain, in a pair"), h("figcaption", "", "An opened item's two cards: the same edges side by side, stacked on a phone."), around);
+      demo.append(figure);
+      measure(around, [500]);
     }
   </script>
 </body>

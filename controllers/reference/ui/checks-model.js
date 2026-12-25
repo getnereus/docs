@@ -142,7 +142,16 @@ export function stepsOf(run, rows, now) {
 // not be read; steps: the rows of last-steps, null the same way; layers: layersOf's; mine and me: only the runs of the User me, their agents' included; chosen: the id of the
 // run the person brought to the main shot. With Mine on and me not known, nothing is filtered and the screen says so.
 export function worldOf({ runs, now, readTo = now, past = [], steps = [], layers = [], mine = false, me = "", chosen = "" }) {
-  const every = [...runs.held].map(([source, held]) => runOf(source, held, now, readTo)).filter((run) => run.silent <= LOST_SHOWN && run.age <= RECENT);
+  // The history's rows are the events' runs too, by who sent each and its id. A row is written when its run ends, so one whose
+  // finished never came ended all the same, as its row says (#4197).
+  const key = (run) => JSON.stringify([run.actor, run.runId]), rows = (past ?? []).map((row) => pastRun(row, now)), recorded = new Map(rows.map((run) => [key(run), run]));
+  const endedAs = (run, row) => {
+    if (run.ended !== null || !row || !(row.started <= now)) return run;
+    // A row with no duration does not say when: its last sign does.
+    const { ended, seconds: took, age } = row.seconds === null ? { ended: run.sign, seconds: seconds(run.started, run.sign), age: seconds(run.sign, now) } : row;
+    return { ...run, state: row.state, failure: row.failure, ended, seconds: took, age, silent: 0 };
+  };
+  const every = [...runs.held].map(([source, held]) => runOf(source, held, now, readTo)).map((run) => endedAs(run, recorded.get(key(run)))).filter((run) => run.silent <= LOST_SHOWN && run.age <= RECENT);
   const only = mine && Boolean(me), all = only ? every.filter((run) => run.who.person === me) : every;
   const of = (state) => all.filter((run) => run.state === state).sort((one, other) => other.seconds - one.seconds);
   const lately = all.filter((run) => run.ended !== null);
@@ -151,9 +160,7 @@ export function worldOf({ runs, now, readTo = now, past = [], steps = [], layers
   const failures = of("failed").sort((one, other) => one.age - other.age).map((run) => ({ ...run, passedSince: passedSince(run) }));
   const failing = failures.filter((run) => !run.passedSince && run.age <= FAILED_FIRST);
   const lost = of("lost"), running = of("running"), waiting = of("waiting");
-  // The history's rows of the last hour are the events' runs too, by who sent each and its id.
-  const key = (run) => JSON.stringify([run.actor, run.runId]), known = new Set(lately.map(key));
-  const kept = (past ?? []).map((row) => pastRun(row, now)).filter((run) => run.started <= now && !known.has(key(run)) && (!only || run.who.person === me));
+  const known = new Set(lately.map(key)), kept = rows.filter((run) => run.started <= now && !known.has(key(run)) && (!only || run.who.person === me));
   const ended = [...lately, ...kept].sort((one, other) => one.age - other.age);
   const pick = chosen ? all.find((run) => run.id === chosen) : null;
   const long = [...running, ...waiting].find((run) => !brief(run));

@@ -29,6 +29,8 @@ def load(name, path):
 
 new_team = load("teams_new_sheets", HERE / "test_teams_new_browser.py")
 creates = load("projects_create_sheets", HERE / "test_projects_create_browser.py")
+node_edits = load("node_edit_sheets", HERE / "test_node_edit_browser.py")
+org_changes = load("organization_change_sheets", HERE / "test_organization_change_browser.py")
 deletes = load("project_delete_sheets", HERE / "test_project_delete_browser.py")
 edits = load("environment_edit_sheets", HERE / "test_portal_environment_edit_browser.py")
 wizard = load("environment_create_sheets", HERE / "test_portal_environment_create_browser.py")
@@ -168,11 +170,28 @@ def environment_name(still_page, size=PHONE):
   return page, dialog
 
 
+def project_edit(still_page):
+  page = node_edits.projects.opened_on(still_page[0], node_edits.edit_stand(), PHONE, route=f"#/projects/projects/{node_edits.LEDGER}")
+  return page, node_edits.item_edit(page, still_page[1])
+
+
+def org_edit(still_page):
+  page = org_changes.opened_at(*still_page, org_changes.change_stand(), PHONE, org_changes.ORG)
+  return page, org_changes.edits.item_edit(page, still_page[1], "org")
+
+
+def org_delete(still_page):
+  page = org_changes.opened_at(*still_page, org_changes.change_stand(), PHONE, org_changes.EMPTY)
+  org_changes.press_delete(page)
+  return page, org_changes.dialog_in(page, still_page[1], "ready")
+
+
 SHEETS = {
   "add": add, "add-picked": add_picked, "invite": invite, "new-team": team_new, "edit-team": team_edit,
   "new-project": project_new, "new-sub-project": sub_project_new, "new-organization": organization_new,
   "edit-environment": environment_edit, "events": environment_events, "apply-a-file": environment_apply,
   "delete-environment": environment_delete, "delete-project": project_delete,
+  "edit-project": project_edit, "edit-organization": org_edit, "delete-organization": org_delete,
   "new-environment": environment_new, "new-environment-name": environment_name,
 }
 
@@ -281,7 +300,7 @@ def test_the_portal_has_no_sheet_this_file_does_not_open():
   """A module that opens a sheet (the kit's sheet, or a dialog of its own through modal) is one whose sheets SHEETS opens."""
   static = HERE.parents[2] / "controllers" / "nereus-portal" / "static"
   opens = {path.name for path in static.glob("*.js") if any(call in path.read_text() for call in ("kit.sheet(", "await sheet(", "modal(anchor", "kit.modal("))}
-  assert opens == {"actions.js", "app.js", "context.js", "env-create.js", "project-delete.js", "project-form.js", "team-form.js", "teams.js"}
+  assert opens == {"actions.js", "app.js", "context.js", "env-create.js", "node-edit.js", "project-delete.js", "project-form.js", "team-form.js", "teams.js"}
 
 
 def test_the_matches_of_a_search_sit_right_under_its_field(still_page):

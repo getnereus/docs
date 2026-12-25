@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -13,6 +15,8 @@
         <link rel="canonical" href="https://docs.getnereus.dev/reference/reefs/delivery/">
       
       
+      
+      
         <link rel="prev" href="../database/">
       
       
@@ -23,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/logo/favicon-honeycomb.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -31,10 +35,16 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/classic/main.87aac699.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/classic/palette.813d4b3f.min.css">
+      
       
       
 
@@ -48,14 +58,14 @@
         
         
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
         <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
       
     
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -76,14 +86,11 @@
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
     <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
-    <label class="md-overlay" for="__drawer"></label>
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
     <div data-md-component="skip">
-      
-        
-        <a href="#the-delivery-reef" class="md-skip">
-          Skip to content
-        </a>
-      
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
     </div>
     <div data-md-component="announce">
       
@@ -96,12 +103,13 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../../.." title="Nereus" class="md-header__button md-logo" aria-label="Nereus" data-md-component="logo">
       
-  <img src="../../../assets/logo/honeycomb-mark.svg" alt="logo">
+  <img src="../../../assets/logo/honeycomb-mark.svg" alt="Nereus">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
     </label>
     <div class="md-header__title" data-md-component="header-title">
       <div class="md-header__ellipsis">
@@ -166,54 +174,28 @@
         <label class="md-header__button md-icon" for="__search">
           
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+          <span class="md-visually-hidden">Search</span>
         </label>
-        <div class="md-search" data-md-component="search" role="dialog">
-  <label class="md-search__overlay" for="__search"></label>
-  <div class="md-search__inner" role="search">
-    <form class="md-search__form" name="search">
-      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
-      <label class="md-search__icon md-icon" for="__search">
-        
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
-        
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
-      </label>
-      <nav class="md-search__options" aria-label="Search">
-        
-        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
-          
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </button>
-      </nav>
-      
-    </form>
-    <div class="md-search__output">
-      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
-        <div class="md-search-result" data-md-component="search-result">
-          <div class="md-search-result__meta">
-            Initializing search
-          </div>
-          <ol class="md-search-result__list" role="presentation"></ol>
-        </div>
-      </div>
-    </div>
-  </div>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
 </div>
       
     
-    
-      <div class="md-header__source">
+    <div class="md-header__source">
+      
         <a href="https://github.com/getnereus/nereus" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
   </div>
   <div class="md-source__repository">
     getnereus/nereus
   </div>
 </a>
-      </div>
-    
+      
+    </div>
   </nav>
   
 </header>
@@ -237,9 +219,6 @@
       <a href="../../.." class="md-tabs__link">
         
   
-  
-    
-  
   Home
 
       </a>
@@ -253,13 +232,29 @@
   
   
     
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
     
       <li class="md-tabs__item">
         <a href="../../../start/install/" class="md-tabs__link">
           
-  
-  
-    
   
   Start
 
@@ -275,13 +270,27 @@
   
   
     
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
     
       <li class="md-tabs__item">
         <a href="../../../concepts/what-is-nereus/" class="md-tabs__link">
           
-  
-  
-    
   
   Concepts
 
@@ -297,6 +306,21 @@
   
   
     
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
     
       
   
@@ -304,13 +328,37 @@
   
   
     
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
     
       <li class="md-tabs__item">
         <a href="../../../guides/operate/cli-update/" class="md-tabs__link">
           
-  
-  
-    
   
   Guides
 
@@ -331,13 +379,49 @@
   
   
     
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../../../specs/cli/" class="md-tabs__link">
+        <a href="../../../specs/cli/index.html" class="md-tabs__link">
           
-  
-  
-    
   
   Reference
 
@@ -353,13 +437,37 @@
   
   
     
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
     
       <li class="md-tabs__item">
         <a href="../../../vision/" class="md-tabs__link">
           
-  
-  
-    
   
   Project
 
@@ -393,7 +501,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="../../.." title="Nereus" class="md-nav__button md-logo" aria-label="Nereus" data-md-component="logo">
       
-  <img src="../../../assets/logo/honeycomb-mark.svg" alt="logo">
+  <img src="../../../assets/logo/honeycomb-mark.svg" alt="Nereus">
 
     </a>
     Nereus
@@ -403,7 +511,7 @@
       <a href="https://github.com/getnereus/nereus" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
   </div>
   <div class="md-source__repository">
     getnereus/nereus
@@ -427,8 +535,7 @@
   <span class="md-ellipsis">
     
   
-    Home
-  
+  Home
 
     
   </span>
@@ -491,8 +598,7 @@
   <span class="md-ellipsis">
     
   
-    Start
-  
+  Start
 
     
   </span>
@@ -502,19 +608,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_2">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Start
-  
+  Start
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -527,8 +633,7 @@
   <span class="md-ellipsis">
     
   
-    Install the CLI
-  
+  Install the CLI
 
     
   </span>
@@ -546,10 +651,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -562,8 +667,7 @@
   <span class="md-ellipsis">
     
   
-    Write the settings
-  
+  Write the settings
 
     
   </span>
@@ -581,10 +685,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -597,8 +701,7 @@
   <span class="md-ellipsis">
     
   
-    Prepare the cluster
-  
+  Prepare the cluster
 
     
   </span>
@@ -616,10 +719,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -632,8 +735,7 @@
   <span class="md-ellipsis">
     
   
-    Look around
-  
+  Look around
 
     
   </span>
@@ -651,10 +753,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -667,8 +769,7 @@
   <span class="md-ellipsis">
     
   
-    Apply a reef and its Nereid
-  
+  Apply a reef and its Nereid
 
     
   </span>
@@ -686,10 +787,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -702,8 +803,7 @@
   <span class="md-ellipsis">
     
   
-    Run its commands
-  
+  Run its commands
 
     
   </span>
@@ -721,10 +821,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -737,8 +837,7 @@
   <span class="md-ellipsis">
     
   
-    Clean up
-  
+  Clean up
 
     
   </span>
@@ -756,10 +855,11 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
@@ -807,8 +907,7 @@
   <span class="md-ellipsis">
     
   
-    Concepts
-  
+  Concepts
 
     
   </span>
@@ -818,19 +917,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Concepts
-  
+  Concepts
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -843,8 +942,7 @@
   <span class="md-ellipsis">
     
   
-    What Nereus is
-  
+  What Nereus is
 
     
   </span>
@@ -862,10 +960,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -878,8 +976,7 @@
   <span class="md-ellipsis">
     
   
-    Reef, Nereid and Mandate
-  
+  Reef, Nereid and Mandate
 
     
   </span>
@@ -897,10 +994,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -913,8 +1010,7 @@
   <span class="md-ellipsis">
     
   
-    Runtime install and profiles
-  
+  Runtime install and profiles
 
     
   </span>
@@ -932,10 +1028,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -948,8 +1044,7 @@
   <span class="md-ellipsis">
     
   
-    Undercloud and overcloud
-  
+  Undercloud and overcloud
 
     
   </span>
@@ -967,10 +1062,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -983,8 +1078,7 @@
   <span class="md-ellipsis">
     
   
-    Tenancy and access
-  
+  Tenancy and access
 
     
   </span>
@@ -1002,10 +1096,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1018,8 +1112,7 @@
   <span class="md-ellipsis">
     
   
-    The Nereus API
-  
+  The Nereus API
 
     
   </span>
@@ -1037,10 +1130,11 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
@@ -1086,8 +1180,7 @@
   <span class="md-ellipsis">
     
   
-    Guides
-  
+  Guides
 
     
   </span>
@@ -1097,19 +1190,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Guides
-  
+  Guides
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1160,8 +1253,7 @@
   <span class="md-ellipsis">
     
   
-    Install and operate
-  
+  Install and operate
 
     
   </span>
@@ -1171,19 +1263,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_1">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_1">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Install and operate
-  
+  Install and operate
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1196,8 +1288,7 @@
   <span class="md-ellipsis">
     
   
-    Keep the CLI up to date
-  
+  Keep the CLI up to date
 
     
   </span>
@@ -1215,10 +1306,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1231,8 +1322,7 @@
   <span class="md-ellipsis">
     
   
-    Prepare a cluster for Nereus
-  
+  Prepare a cluster for Nereus
 
     
   </span>
@@ -1250,10 +1340,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1266,8 +1356,7 @@
   <span class="md-ellipsis">
     
   
-    Install with Helm
-  
+  Install with Helm
 
     
   </span>
@@ -1285,10 +1374,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1301,8 +1390,7 @@
   <span class="md-ellipsis">
     
   
-    Deploy main to the live cluster
-  
+  Deploy main to the live cluster
 
     
   </span>
@@ -1320,10 +1408,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1336,8 +1424,7 @@
   <span class="md-ellipsis">
     
   
-    Rebuild the kept cluster
-  
+  Rebuild the kept cluster
 
     
   </span>
@@ -1355,10 +1442,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1371,8 +1458,7 @@
   <span class="md-ellipsis">
     
   
-    Move the kept cluster to this checkout
-  
+  Move the kept cluster to this checkout
 
     
   </span>
@@ -1390,10 +1476,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1406,8 +1492,7 @@
   <span class="md-ellipsis">
     
   
-    Update the kept cluster without a rebuild
-  
+  Update the kept cluster without a rebuild
 
     
   </span>
@@ -1425,10 +1510,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1441,8 +1526,7 @@
   <span class="md-ellipsis">
     
   
-    Meet the time SLO
-  
+  Meet the time SLO
 
     
   </span>
@@ -1460,10 +1544,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1476,8 +1560,7 @@
   <span class="md-ellipsis">
     
   
-    Prepare the undercloud
-  
+  Prepare the undercloud
 
     
   </span>
@@ -1495,10 +1578,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1511,8 +1594,7 @@
   <span class="md-ellipsis">
     
   
-    Connect to the cloud
-  
+  Connect to the cloud
 
     
   </span>
@@ -1530,10 +1612,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1546,8 +1628,7 @@
   <span class="md-ellipsis">
     
   
-    Publish at a hostname
-  
+  Publish at a hostname
 
     
   </span>
@@ -1565,18 +1646,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1617,8 +1699,7 @@
   <span class="md-ellipsis">
     
   
-    Access
-  
+  Access
 
     
   </span>
@@ -1628,19 +1709,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_2">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_2">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Access
-  
+  Access
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1653,8 +1734,7 @@
   <span class="md-ellipsis">
     
   
-    Turn on authentication
-  
+  Turn on authentication
 
     
   </span>
@@ -1672,10 +1752,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1688,8 +1768,7 @@
   <span class="md-ellipsis">
     
   
-    Grant access
-  
+  Grant access
 
     
   </span>
@@ -1707,10 +1786,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1723,8 +1802,7 @@
   <span class="md-ellipsis">
     
   
-    Say who may do what
-  
+  Say who may do what
 
     
   </span>
@@ -1742,10 +1820,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1758,8 +1836,7 @@
   <span class="md-ellipsis">
     
   
-    Ask for an approval
-  
+  Ask for an approval
 
     
   </span>
@@ -1777,10 +1854,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1793,8 +1870,7 @@
   <span class="md-ellipsis">
     
   
-    Know whose each thing is
-  
+  Know whose each thing is
 
     
   </span>
@@ -1812,10 +1888,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1828,8 +1904,7 @@
   <span class="md-ellipsis">
     
   
-    Prove a GitHub App is installed
-  
+  Prove a GitHub App is installed
 
     
   </span>
@@ -1847,18 +1922,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1917,8 +1993,7 @@
   <span class="md-ellipsis">
     
   
-    Reefs
-  
+  Reefs
 
     
   </span>
@@ -1928,19 +2003,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_3">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Reefs
-  
+  Reefs
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1953,8 +2028,7 @@
   <span class="md-ellipsis">
     
   
-    Keep a secret
-  
+  Keep a secret
 
     
   </span>
@@ -1972,10 +2046,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1988,8 +2062,7 @@
   <span class="md-ellipsis">
     
   
-    Use a secret in a namespace
-  
+  Use a secret in a namespace
 
     
   </span>
@@ -2007,10 +2080,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2023,8 +2096,7 @@
   <span class="md-ellipsis">
     
   
-    Release a chart
-  
+  Release a chart
 
     
   </span>
@@ -2042,10 +2114,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2058,8 +2130,7 @@
   <span class="md-ellipsis">
     
   
-    Run a registry
-  
+  Run a registry
 
     
   </span>
@@ -2077,10 +2148,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2093,8 +2164,7 @@
   <span class="md-ellipsis">
     
   
-    Say what Nereus has
-  
+  Say what Nereus has
 
     
   </span>
@@ -2112,10 +2182,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2128,8 +2198,7 @@
   <span class="md-ellipsis">
     
   
-    Follow the golden path
-  
+  Follow the golden path
 
     
   </span>
@@ -2147,10 +2216,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2163,8 +2232,7 @@
   <span class="md-ellipsis">
     
   
-    Collect metrics
-  
+  Collect metrics
 
     
   </span>
@@ -2182,10 +2250,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2198,8 +2266,7 @@
   <span class="md-ellipsis">
     
   
-    Connect a Prometheus
-  
+  Connect a Prometheus
 
     
   </span>
@@ -2217,10 +2284,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2233,8 +2300,7 @@
   <span class="md-ellipsis">
     
   
-    Connect an organisation
-  
+  Connect an organisation
 
     
   </span>
@@ -2252,10 +2318,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2268,8 +2334,7 @@
   <span class="md-ellipsis">
     
   
-    Mirror a repository
-  
+  Mirror a repository
 
     
   </span>
@@ -2287,10 +2352,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2303,8 +2368,7 @@
   <span class="md-ellipsis">
     
   
-    Send messages
-  
+  Send messages
 
     
   </span>
@@ -2322,10 +2386,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2338,8 +2402,7 @@
   <span class="md-ellipsis">
     
   
-    Join the team's room
-  
+  Join the team's room
 
     
   </span>
@@ -2357,10 +2420,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2373,8 +2436,7 @@
   <span class="md-ellipsis">
     
   
-    Create a room for your team
-  
+  Create a room for your team
 
     
   </span>
@@ -2392,10 +2454,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2408,8 +2470,7 @@
   <span class="md-ellipsis">
     
   
-    Use the MCP server
-  
+  Use the MCP server
 
     
   </span>
@@ -2427,10 +2488,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2443,8 +2504,7 @@
   <span class="md-ellipsis">
     
   
-    Follow your agent's quota
-  
+  Follow your agent's quota
 
     
   </span>
@@ -2462,18 +2522,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2514,8 +2575,7 @@
   <span class="md-ellipsis">
     
   
-    Build a Nereid
-  
+  Build a Nereid
 
     
   </span>
@@ -2525,19 +2585,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_4">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_4">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Build a Nereid
-  
+  Build a Nereid
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -2550,8 +2610,7 @@
   <span class="md-ellipsis">
     
   
-    Run the CLI from a checkout
-  
+  Run the CLI from a checkout
 
     
   </span>
@@ -2569,10 +2628,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2585,8 +2644,7 @@
   <span class="md-ellipsis">
     
   
-    Start a new Nereid
-  
+  Start a new Nereid
 
     
   </span>
@@ -2604,10 +2662,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2620,8 +2678,7 @@
   <span class="md-ellipsis">
     
   
-    Build a Nereid's image
-  
+  Build a Nereid's image
 
     
   </span>
@@ -2639,10 +2696,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2655,8 +2712,7 @@
   <span class="md-ellipsis">
     
   
-    Build, test and deploy from the folder
-  
+  Build, test and deploy from the folder
 
     
   </span>
@@ -2674,10 +2730,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2690,8 +2746,7 @@
   <span class="md-ellipsis">
     
   
-    Require a reef
-  
+  Require a reef
 
     
   </span>
@@ -2709,10 +2764,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2725,8 +2780,7 @@
   <span class="md-ellipsis">
     
   
-    Pass the conformance tests
-  
+  Pass the conformance tests
 
     
   </span>
@@ -2744,18 +2798,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2794,8 +2849,7 @@
   <span class="md-ellipsis">
     
   
-    Troubleshoot
-  
+  Troubleshoot
 
     
   </span>
@@ -2805,19 +2859,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_5">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_5">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Troubleshoot
-  
+  Troubleshoot
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -2830,8 +2884,7 @@
   <span class="md-ellipsis">
     
   
-    A name is taken
-  
+  A name is taken
 
     
   </span>
@@ -2849,10 +2902,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2865,8 +2918,7 @@
   <span class="md-ellipsis">
     
   
-    When the Nereid stops
-  
+  When the Nereid stops
 
     
   </span>
@@ -2884,10 +2936,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2900,8 +2952,7 @@
   <span class="md-ellipsis">
     
   
-    See what happened
-  
+  See what happened
 
     
   </span>
@@ -2919,10 +2970,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2935,8 +2986,7 @@
   <span class="md-ellipsis">
     
   
-    The issuer is not public
-  
+  The issuer is not public
 
     
   </span>
@@ -2954,10 +3004,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2970,8 +3020,7 @@
   <span class="md-ellipsis">
     
   
-    A cloud request is refused
-  
+  A cloud request is refused
 
     
   </span>
@@ -2989,36 +3038,36 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-    
-  
-  
-  
-    
-    
-      
+            </ul>
+          </nav>
         
-          
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
         
       
         
@@ -3070,46 +3119,63 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
-          <div class="md-nav__link md-nav__container">
-            <a href="../../../specs/cli/" class="md-nav__link ">
-              
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
     
   
-    Reference
-  
+  Reference
 
     
   </span>
   
   
 
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
-            
-  
-    Reference
-  
-
           </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
               
-            
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../specs/cli/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
   
   
   
@@ -3122,8 +3188,7 @@
   <span class="md-ellipsis">
     
   
-    Design system (NDS)
-  
+  Design system (NDS)
 
     
   </span>
@@ -3134,10 +3199,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
     
@@ -3220,8 +3285,7 @@
   <span class="md-ellipsis">
     
   
-    Reefs
-  
+  Reefs
 
     
   </span>
@@ -3231,19 +3295,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5_3">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5_3">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Reefs
-  
+  Reefs
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -3256,8 +3320,7 @@
   <span class="md-ellipsis">
     
   
-    audit
-  
+  audit
 
     
   </span>
@@ -3275,10 +3338,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3291,8 +3354,7 @@
   <span class="md-ellipsis">
     
   
-    authentication
-  
+  authentication
 
     
   </span>
@@ -3310,10 +3372,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3326,8 +3388,7 @@
   <span class="md-ellipsis">
     
   
-    authorization
-  
+  authorization
 
     
   </span>
@@ -3345,10 +3406,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3361,8 +3422,7 @@
   <span class="md-ellipsis">
     
   
-    build
-  
+  build
 
     
   </span>
@@ -3380,10 +3440,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3396,8 +3456,7 @@
   <span class="md-ellipsis">
     
   
-    catalog
-  
+  catalog
 
     
   </span>
@@ -3415,10 +3474,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3431,8 +3490,7 @@
   <span class="md-ellipsis">
     
   
-    data
-  
+  data
 
     
   </span>
@@ -3450,10 +3508,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3466,8 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    database
-  
+  database
 
     
   </span>
@@ -3485,10 +3542,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
     
@@ -3497,7 +3554,9 @@
   
     <li class="md-nav__item md-nav__item--active">
       
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
       
       
         
@@ -3510,8 +3569,7 @@
   <span class="md-ellipsis">
     
   
-    delivery
-  
+  delivery
 
     
   </span>
@@ -3528,15 +3586,14 @@
           <span class="md-nav__icon md-icon"></span>
         </label>
       
-      <a href="./" class="md-nav__link md-nav__link--active">
+      <a href="././" class="md-nav__link md-nav__link--active">
         
   
   
   <span class="md-ellipsis">
     
   
-    delivery
-  
+  delivery
 
     
   </span>
@@ -3554,7 +3611,8 @@
       
         
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
   
   
   
@@ -3563,16 +3621,16 @@
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
-      Table of contents
+      On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
   <a href="#commands" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Commands
-      
+      </span>
     </span>
   </a>
   
@@ -3581,9 +3639,9 @@
         <li class="md-nav__item">
   <a href="#examples" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Examples
-      
+      </span>
     </span>
   </a>
   
@@ -3593,9 +3651,9 @@
           <li class="md-nav__item">
   <a href="#reef-apply" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         reef-apply
-      
+      </span>
     </span>
   </a>
   
@@ -3604,9 +3662,9 @@
           <li class="md-nav__item">
   <a href="#workload-deploy" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         workload-deploy
-      
+      </span>
     </span>
   </a>
   
@@ -3615,9 +3673,9 @@
           <li class="md-nav__item">
   <a href="#deploy-refuses" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-refuses
-      
+      </span>
     </span>
   </a>
   
@@ -3626,9 +3684,9 @@
           <li class="md-nav__item">
   <a href="#deploy-outside-reach" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-outside-reach
-      
+      </span>
     </span>
   </a>
   
@@ -3637,9 +3695,9 @@
           <li class="md-nav__item">
   <a href="#deploy-build" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-build
-      
+      </span>
     </span>
   </a>
   
@@ -3648,9 +3706,9 @@
           <li class="md-nav__item">
   <a href="#deploy-update" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-update
-      
+      </span>
     </span>
   </a>
   
@@ -3659,9 +3717,9 @@
           <li class="md-nav__item">
   <a href="#deploy-dry-run" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-dry-run
-      
+      </span>
     </span>
   </a>
   
@@ -3670,9 +3728,9 @@
           <li class="md-nav__item">
   <a href="#deploy-wait" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-wait
-      
+      </span>
     </span>
   </a>
   
@@ -3681,9 +3739,9 @@
           <li class="md-nav__item">
   <a href="#workload-list" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         workload-list
-      
+      </span>
     </span>
   </a>
   
@@ -3692,9 +3750,9 @@
           <li class="md-nav__item">
   <a href="#delivery-list" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         delivery-list
-      
+      </span>
     </span>
   </a>
   
@@ -3703,9 +3761,9 @@
           <li class="md-nav__item">
   <a href="#delivery-get" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         delivery-get
-      
+      </span>
     </span>
   </a>
   
@@ -3714,9 +3772,9 @@
           <li class="md-nav__item">
   <a href="#workload-logs" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         workload-logs
-      
+      </span>
     </span>
   </a>
   
@@ -3725,9 +3783,9 @@
           <li class="md-nav__item">
   <a href="#delivery-apply" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         delivery-apply
-      
+      </span>
     </span>
   </a>
   
@@ -3736,9 +3794,9 @@
           <li class="md-nav__item">
   <a href="#delivery-delete" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         delivery-delete
-      
+      </span>
     </span>
   </a>
   
@@ -3747,9 +3805,9 @@
           <li class="md-nav__item">
   <a href="#template-render" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         template-render
-      
+      </span>
     </span>
   </a>
   
@@ -3767,10 +3825,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3783,8 +3841,7 @@
   <span class="md-ellipsis">
     
   
-    edge
-  
+  edge
 
     
   </span>
@@ -3802,10 +3859,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3818,8 +3875,7 @@
   <span class="md-ellipsis">
     
   
-    environment
-  
+  environment
 
     
   </span>
@@ -3837,10 +3893,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3853,8 +3909,7 @@
   <span class="md-ellipsis">
     
   
-    ideas
-  
+  ideas
 
     
   </span>
@@ -3872,10 +3927,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3888,8 +3943,7 @@
   <span class="md-ellipsis">
     
   
-    messaging
-  
+  messaging
 
     
   </span>
@@ -3907,10 +3961,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3923,8 +3977,7 @@
   <span class="md-ellipsis">
     
   
-    metrics
-  
+  metrics
 
     
   </span>
@@ -3942,10 +3995,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3958,8 +4011,7 @@
   <span class="md-ellipsis">
     
   
-    notifications
-  
+  notifications
 
     
   </span>
@@ -3977,10 +4029,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -3993,8 +4045,7 @@
   <span class="md-ellipsis">
     
   
-    portal
-  
+  portal
 
     
   </span>
@@ -4012,10 +4063,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4028,8 +4079,7 @@
   <span class="md-ellipsis">
     
   
-    presentations
-  
+  presentations
 
     
   </span>
@@ -4047,10 +4097,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4063,8 +4113,7 @@
   <span class="md-ellipsis">
     
   
-    registry
-  
+  registry
 
     
   </span>
@@ -4082,10 +4131,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4098,8 +4147,7 @@
   <span class="md-ellipsis">
     
   
-    release
-  
+  release
 
     
   </span>
@@ -4117,10 +4165,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4133,8 +4181,7 @@
   <span class="md-ellipsis">
     
   
-    rooms
-  
+  rooms
 
     
   </span>
@@ -4152,10 +4199,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4168,8 +4215,7 @@
   <span class="md-ellipsis">
     
   
-    scm
-  
+  scm
 
     
   </span>
@@ -4187,10 +4233,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4203,8 +4249,7 @@
   <span class="md-ellipsis">
     
   
-    secrets
-  
+  secrets
 
     
   </span>
@@ -4222,10 +4267,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4238,8 +4283,7 @@
   <span class="md-ellipsis">
     
   
-    storage
-  
+  storage
 
     
   </span>
@@ -4257,10 +4301,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4273,8 +4317,7 @@
   <span class="md-ellipsis">
     
   
-    tables
-  
+  tables
 
     
   </span>
@@ -4292,10 +4335,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4308,8 +4351,7 @@
   <span class="md-ellipsis">
     
   
-    teams
-  
+  teams
 
     
   </span>
@@ -4327,10 +4369,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4343,8 +4385,7 @@
   <span class="md-ellipsis">
     
   
-    tenancy
-  
+  tenancy
 
     
   </span>
@@ -4362,10 +4403,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4378,8 +4419,7 @@
   <span class="md-ellipsis">
     
   
-    usage
-  
+  usage
 
     
   </span>
@@ -4397,18 +4437,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4421,8 +4462,7 @@
   <span class="md-ellipsis">
     
   
-    The settings file
-  
+  The settings file
 
     
   </span>
@@ -4440,10 +4480,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4456,8 +4496,7 @@
   <span class="md-ellipsis">
     
   
-    The portal's kit
-  
+  The portal's kit
 
     
   </span>
@@ -4475,10 +4514,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4491,8 +4530,7 @@
   <span class="md-ellipsis">
     
   
-    The installation
-  
+  The installation
 
     
   </span>
@@ -4510,10 +4548,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4526,8 +4564,7 @@
   <span class="md-ellipsis">
     
   
-    What init does
-  
+  What init does
 
     
   </span>
@@ -4545,10 +4582,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4561,8 +4598,7 @@
   <span class="md-ellipsis">
     
   
-    The audit journal
-  
+  The audit journal
 
     
   </span>
@@ -4580,10 +4616,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4596,8 +4632,7 @@
   <span class="md-ellipsis">
     
   
-    The audit digest
-  
+  The audit digest
 
     
   </span>
@@ -4615,10 +4650,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4631,8 +4666,7 @@
   <span class="md-ellipsis">
     
   
-    The audit comparison
-  
+  The audit comparison
 
     
   </span>
@@ -4650,10 +4684,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4666,8 +4700,7 @@
   <span class="md-ellipsis">
     
   
-    The feature toggles
-  
+  The feature toggles
 
     
   </span>
@@ -4685,10 +4718,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4701,8 +4734,7 @@
   <span class="md-ellipsis">
     
   
-    The profiles
-  
+  The profiles
 
     
   </span>
@@ -4720,10 +4752,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4736,8 +4768,7 @@
   <span class="md-ellipsis">
     
   
-    Reefs and Nereids
-  
+  Reefs and Nereids
 
     
   </span>
@@ -4755,10 +4786,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4771,8 +4802,7 @@
   <span class="md-ellipsis">
     
   
-    Inside the metrics reef
-  
+  Inside the metrics reef
 
     
   </span>
@@ -4790,10 +4820,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4806,8 +4836,7 @@
   <span class="md-ellipsis">
     
   
-    What is built
-  
+  What is built
 
     
   </span>
@@ -4825,10 +4854,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4841,8 +4870,7 @@
   <span class="md-ellipsis">
     
   
-    Glossary
-  
+  Glossary
 
     
   </span>
@@ -4860,10 +4888,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -4876,8 +4904,7 @@
   <span class="md-ellipsis">
     
   
-    The checks
-  
+  The checks
 
     
   </span>
@@ -4895,10 +4922,11 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
@@ -4956,8 +4984,7 @@
   <span class="md-ellipsis">
     
   
-    Project
-  
+  Project
 
     
   </span>
@@ -4967,19 +4994,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Project
-  
+  Project
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -4992,8 +5019,7 @@
   <span class="md-ellipsis">
     
   
-    Vision
-  
+  Vision
 
     
   </span>
@@ -5004,10 +5030,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5020,8 +5046,7 @@
   <span class="md-ellipsis">
     
   
-    Thinking in platforms
-  
+  Thinking in platforms
 
     
   </span>
@@ -5032,10 +5057,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5048,8 +5073,7 @@
   <span class="md-ellipsis">
     
   
-    Roadmap
-  
+  Roadmap
 
     
   </span>
@@ -5067,10 +5091,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5083,8 +5107,7 @@
   <span class="md-ellipsis">
     
   
-    Inception
-  
+  Inception
 
     
   </span>
@@ -5102,10 +5125,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5118,8 +5141,7 @@
   <span class="md-ellipsis">
     
   
-    Stand-ins
-  
+  Stand-ins
 
     
   </span>
@@ -5137,10 +5159,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5263,8 +5285,7 @@
   <span class="md-ellipsis">
     
   
-    Decisions
-  
+  Decisions
 
     
   </span>
@@ -5274,19 +5295,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Decisions
-  
+  Decisions
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -5299,8 +5320,7 @@
   <span class="md-ellipsis">
     
   
-    Decisions
-  
+  Decisions
 
     
   </span>
@@ -5318,10 +5338,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5334,8 +5354,7 @@
   <span class="md-ellipsis">
     
   
-    Record architecture decisions
-  
+  Record architecture decisions
 
     
   </span>
@@ -5346,10 +5365,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5362,8 +5381,7 @@
   <span class="md-ellipsis">
     
   
-    Conceptual model
-  
+  Conceptual model
 
     
   </span>
@@ -5374,10 +5392,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5390,8 +5408,7 @@
   <span class="md-ellipsis">
     
   
-    Reefs and Nereids added at runtime
-  
+  Reefs and Nereids added at runtime
 
     
   </span>
@@ -5402,10 +5419,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5418,8 +5435,7 @@
   <span class="md-ellipsis">
     
   
-    Reefs extend the CLI
-  
+  Reefs extend the CLI
 
     
   </span>
@@ -5430,10 +5446,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5446,8 +5462,7 @@
   <span class="md-ellipsis">
     
   
-    One writer per field
-  
+  One writer per field
 
     
   </span>
@@ -5458,10 +5473,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5474,8 +5489,7 @@
   <span class="md-ellipsis">
     
   
-    Authentication reef
-  
+  Authentication reef
 
     
   </span>
@@ -5486,10 +5500,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5502,8 +5516,7 @@
   <span class="md-ellipsis">
     
   
-    Public by design
-  
+  Public by design
 
     
   </span>
@@ -5514,10 +5527,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5530,8 +5543,7 @@
   <span class="md-ellipsis">
     
   
-    CLI in Python
-  
+  CLI in Python
 
     
   </span>
@@ -5542,10 +5554,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5558,8 +5570,7 @@
   <span class="md-ellipsis">
     
   
-    API group per reef
-  
+  API group per reef
 
     
   </span>
@@ -5570,10 +5581,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5586,8 +5597,7 @@
   <span class="md-ellipsis">
     
   
-    Reefs at runtime
-  
+  Reefs at runtime
 
     
   </span>
@@ -5598,10 +5608,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5614,8 +5624,7 @@
   <span class="md-ellipsis">
     
   
-    Reefs, Nereids and Mandates
-  
+  Reefs, Nereids and Mandates
 
     
   </span>
@@ -5626,10 +5635,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5642,8 +5651,7 @@
   <span class="md-ellipsis">
     
   
-    Error messages
-  
+  Error messages
 
     
   </span>
@@ -5654,10 +5662,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5670,8 +5678,7 @@
   <span class="md-ellipsis">
     
   
-    Command conventions
-  
+  Command conventions
 
     
   </span>
@@ -5682,10 +5689,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5698,8 +5705,7 @@
   <span class="md-ellipsis">
     
   
-    Profiles
-  
+  Profiles
 
     
   </span>
@@ -5710,10 +5716,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5726,8 +5732,7 @@
   <span class="md-ellipsis">
     
   
-    Tenancy
-  
+  Tenancy
 
     
   </span>
@@ -5738,10 +5743,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5754,8 +5759,7 @@
   <span class="md-ellipsis">
     
   
-    The catalog reef
-  
+  The catalog reef
 
     
   </span>
@@ -5766,10 +5770,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5782,8 +5786,7 @@
   <span class="md-ellipsis">
     
   
-    Resource reefs
-  
+  Resource reefs
 
     
   </span>
@@ -5794,10 +5797,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5810,8 +5813,7 @@
   <span class="md-ellipsis">
     
   
-    The Nereus API
-  
+  The Nereus API
 
     
   </span>
@@ -5822,10 +5824,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5838,8 +5840,7 @@
   <span class="md-ellipsis">
     
   
-    Messaging reef
-  
+  Messaging reef
 
     
   </span>
@@ -5850,10 +5851,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5866,8 +5867,7 @@
   <span class="md-ellipsis">
     
   
-    Delivery reef
-  
+  Delivery reef
 
     
   </span>
@@ -5878,10 +5878,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5894,8 +5894,7 @@
   <span class="md-ellipsis">
     
   
-    Registry reef
-  
+  Registry reef
 
     
   </span>
@@ -5906,10 +5905,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5922,8 +5921,7 @@
   <span class="md-ellipsis">
     
   
-    Reef screens in the portal
-  
+  Reef screens in the portal
 
     
   </span>
@@ -5934,10 +5932,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5950,8 +5948,7 @@
   <span class="md-ellipsis">
     
   
-    External registry push credential
-  
+  External registry push credential
 
     
   </span>
@@ -5962,10 +5959,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -5978,8 +5975,7 @@
   <span class="md-ellipsis">
     
   
-    SCM reef
-  
+  SCM reef
 
     
   </span>
@@ -5990,10 +5986,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6006,8 +6002,7 @@
   <span class="md-ellipsis">
     
   
-    Metrics intake
-  
+  Metrics intake
 
     
   </span>
@@ -6018,10 +6013,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6034,8 +6029,7 @@
   <span class="md-ellipsis">
     
   
-    Environment reef
-  
+  Environment reef
 
     
   </span>
@@ -6046,10 +6040,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6062,8 +6056,7 @@
   <span class="md-ellipsis">
     
   
-    Teams, roles and Users
-  
+  Teams, roles and Users
 
     
   </span>
@@ -6074,10 +6067,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6090,8 +6083,7 @@
   <span class="md-ellipsis">
     
   
-    Presentations reef
-  
+  Presentations reef
 
     
   </span>
@@ -6102,10 +6094,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6118,8 +6110,7 @@
   <span class="md-ellipsis">
     
   
-    MCP tools
-  
+  MCP tools
 
     
   </span>
@@ -6130,10 +6121,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6146,8 +6137,7 @@
   <span class="md-ellipsis">
     
   
-    Triton, the rooms Nereid
-  
+  Triton, the rooms Nereid
 
     
   </span>
@@ -6158,10 +6148,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6174,8 +6164,7 @@
   <span class="md-ellipsis">
     
   
-    Gates and approvals
-  
+  Gates and approvals
 
     
   </span>
@@ -6186,10 +6175,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6202,8 +6191,7 @@
   <span class="md-ellipsis">
     
   
-    Machines assume a role
-  
+  Machines assume a role
 
     
   </span>
@@ -6214,10 +6202,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6230,8 +6218,7 @@
   <span class="md-ellipsis">
     
   
-    The audit Reef
-  
+  The audit Reef
 
     
   </span>
@@ -6242,10 +6229,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6258,8 +6245,7 @@
   <span class="md-ellipsis">
     
   
-    Folder-aware verbs
-  
+  Folder-aware verbs
 
     
   </span>
@@ -6270,10 +6256,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6286,8 +6272,7 @@
   <span class="md-ellipsis">
     
   
-    The event contract
-  
+  The event contract
 
     
   </span>
@@ -6298,10 +6283,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6314,8 +6299,7 @@
   <span class="md-ellipsis">
     
   
-    The audit notary
-  
+  The audit notary
 
     
   </span>
@@ -6326,10 +6310,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6342,8 +6326,7 @@
   <span class="md-ellipsis">
     
   
-    The declaration next to the code
-  
+  The declaration next to the code
 
     
   </span>
@@ -6354,10 +6337,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6370,8 +6353,7 @@
   <span class="md-ellipsis">
     
   
-    The portal's bar and kit
-  
+  The portal's bar and kit
 
     
   </span>
@@ -6382,10 +6364,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6398,8 +6380,7 @@
   <span class="md-ellipsis">
     
   
-    Object identity
-  
+  Object identity
 
     
   </span>
@@ -6410,10 +6391,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6426,8 +6407,7 @@
   <span class="md-ellipsis">
     
   
-    Organization creation and node teams
-  
+  Organization creation and node teams
 
     
   </span>
@@ -6438,10 +6418,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6454,8 +6434,7 @@
   <span class="md-ellipsis">
     
   
-    Environment reach
-  
+  Environment reach
 
     
   </span>
@@ -6466,10 +6445,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6482,8 +6461,7 @@
   <span class="md-ellipsis">
     
   
-    Test levels
-  
+  Test levels
 
     
   </span>
@@ -6494,10 +6472,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6510,8 +6488,7 @@
   <span class="md-ellipsis">
     
   
-    Data reefs
-  
+  Data reefs
 
     
   </span>
@@ -6522,10 +6499,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6538,8 +6515,7 @@
   <span class="md-ellipsis">
     
   
-    The API never lifts its own guards
-  
+  The API never lifts its own guards
 
     
   </span>
@@ -6550,10 +6526,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6566,8 +6542,7 @@
   <span class="md-ellipsis">
     
   
-    The packages Reef
-  
+  The packages Reef
 
     
   </span>
@@ -6578,10 +6553,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6594,8 +6569,7 @@
   <span class="md-ellipsis">
     
   
-    The docs engine
-  
+  The docs engine
 
     
   </span>
@@ -6606,18 +6580,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6676,8 +6651,7 @@
   <span class="md-ellipsis">
     
   
-    Specs
-  
+  Specs
 
     
   </span>
@@ -6687,19 +6661,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_7">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_7">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Specs
-  
+  Specs
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -6712,8 +6686,7 @@
   <span class="md-ellipsis">
     
   
-    Specs
-  
+  Specs
 
     
   </span>
@@ -6731,10 +6704,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6747,8 +6720,7 @@
   <span class="md-ellipsis">
     
   
-    First slice
-  
+  First slice
 
     
   </span>
@@ -6759,10 +6731,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6775,8 +6747,7 @@
   <span class="md-ellipsis">
     
   
-    Reef at runtime
-  
+  Reef at runtime
 
     
   </span>
@@ -6787,10 +6758,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6803,8 +6774,7 @@
   <span class="md-ellipsis">
     
   
-    Nereid conformance
-  
+  Nereid conformance
 
     
   </span>
@@ -6815,10 +6785,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6831,8 +6801,7 @@
   <span class="md-ellipsis">
     
   
-    Init time SLO
-  
+  Init time SLO
 
     
   </span>
@@ -6843,10 +6812,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6859,8 +6828,7 @@
   <span class="md-ellipsis">
     
   
-    Cloud reef
-  
+  Cloud reef
 
     
   </span>
@@ -6871,10 +6839,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6887,8 +6855,7 @@
   <span class="md-ellipsis">
     
   
-    Installation identity
-  
+  Installation identity
 
     
   </span>
@@ -6899,10 +6866,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6915,8 +6882,7 @@
   <span class="md-ellipsis">
     
   
-    Invitation
-  
+  Invitation
 
     
   </span>
@@ -6927,10 +6893,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6943,8 +6909,7 @@
   <span class="md-ellipsis">
     
   
-    Portal first slice
-  
+  Portal first slice
 
     
   </span>
@@ -6955,10 +6920,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6971,8 +6936,7 @@
   <span class="md-ellipsis">
     
   
-    Build security
-  
+  Build security
 
     
   </span>
@@ -6983,10 +6947,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -6999,8 +6963,7 @@
   <span class="md-ellipsis">
     
   
-    Build trigger
-  
+  Build trigger
 
     
   </span>
@@ -7011,10 +6974,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7027,8 +6990,7 @@
   <span class="md-ellipsis">
     
   
-    Authorization first slice
-  
+  Authorization first slice
 
     
   </span>
@@ -7039,10 +7001,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7055,8 +7017,7 @@
   <span class="md-ellipsis">
     
   
-    Presentations first slice
-  
+  Presentations first slice
 
     
   </span>
@@ -7067,10 +7028,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7083,8 +7044,7 @@
   <span class="md-ellipsis">
     
   
-    Nereids screens
-  
+  Nereids screens
 
     
   </span>
@@ -7095,10 +7055,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7111,8 +7071,7 @@
   <span class="md-ellipsis">
     
   
-    Ways to sign in
-  
+  Ways to sign in
 
     
   </span>
@@ -7123,18 +7082,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7183,8 +7143,7 @@
   <span class="md-ellipsis">
     
   
-    Research
-  
+  Research
 
     
   </span>
@@ -7194,19 +7153,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_8">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_8">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Research
-  
+  Research
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -7219,8 +7178,7 @@
   <span class="md-ellipsis">
     
   
-    Research
-  
+  Research
 
     
   </span>
@@ -7238,10 +7196,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7254,8 +7212,7 @@
   <span class="md-ellipsis">
     
   
-    Platform orchestrators
-  
+  Platform orchestrators
 
     
   </span>
@@ -7266,10 +7223,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7282,8 +7239,7 @@
   <span class="md-ellipsis">
     
   
-    kagent for Amphitrite
-  
+  kagent for Amphitrite
 
     
   </span>
@@ -7294,10 +7250,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7310,8 +7266,7 @@
   <span class="md-ellipsis">
     
   
-    Kamaji or vCluster
-  
+  Kamaji or vCluster
 
     
   </span>
@@ -7322,10 +7277,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7338,8 +7293,7 @@
   <span class="md-ellipsis">
     
   
-    Production-grade checklist
-  
+  Production-grade checklist
 
     
   </span>
@@ -7350,10 +7304,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7366,8 +7320,7 @@
   <span class="md-ellipsis">
     
   
-    Board tools
-  
+  Board tools
 
     
   </span>
@@ -7378,10 +7331,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7394,8 +7347,7 @@
   <span class="md-ellipsis">
     
   
-    Nereid SDK metrics
-  
+  Nereid SDK metrics
 
     
   </span>
@@ -7406,10 +7358,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7422,8 +7374,7 @@
   <span class="md-ellipsis">
     
   
-    Audit sizing
-  
+  Audit sizing
 
     
   </span>
@@ -7434,10 +7385,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7450,8 +7401,7 @@
   <span class="md-ellipsis">
     
   
-    Platform in an era of AI agents
-  
+  Platform in an era of AI agents
 
     
   </span>
@@ -7462,10 +7412,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7478,8 +7428,7 @@
   <span class="md-ellipsis">
     
   
-    Infrastructure governance in the agentic era
-  
+  Infrastructure governance in the agentic era
 
     
   </span>
@@ -7490,18 +7439,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7514,8 +7464,7 @@
   <span class="md-ellipsis">
     
   
-    Decks
-  
+  Decks
 
     
   </span>
@@ -7533,10 +7482,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7549,8 +7498,7 @@
   <span class="md-ellipsis">
     
   
-    References
-  
+  References
 
     
   </span>
@@ -7568,10 +7516,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7665,8 +7613,7 @@
   <span class="md-ellipsis">
     
   
-    Working with agents
-  
+  Working with agents
 
     
   </span>
@@ -7682,21 +7629,21 @@
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_11">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Working with agents
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_11">
+              <span class="md-nav__icon md-icon"></span>
               
-            
+  
+  Working with agents
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+              
+                
+                  
   
   
   
@@ -7709,8 +7656,7 @@
   <span class="md-ellipsis">
     
   
-    The CLI design
-  
+  The CLI design
 
     
   </span>
@@ -7721,10 +7667,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7737,8 +7683,7 @@
   <span class="md-ellipsis">
     
   
-    The docs
-  
+  The docs
 
     
   </span>
@@ -7749,10 +7694,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7765,8 +7710,7 @@
   <span class="md-ellipsis">
     
   
-    Saving tokens
-  
+  Saving tokens
 
     
   </span>
@@ -7777,10 +7721,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7793,8 +7737,7 @@
   <span class="md-ellipsis">
     
   
-    Read budget
-  
+  Read budget
 
     
   </span>
@@ -7805,10 +7748,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7821,8 +7764,7 @@
   <span class="md-ellipsis">
     
   
-    Triggers
-  
+  Triggers
 
     
   </span>
@@ -7833,10 +7775,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7849,8 +7791,7 @@
   <span class="md-ellipsis">
     
   
-    How the owner works
-  
+  How the owner works
 
     
   </span>
@@ -7861,10 +7802,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7877,8 +7818,7 @@
   <span class="md-ellipsis">
     
   
-    Rules
-  
+  Rules
 
     
   </span>
@@ -7889,10 +7829,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7905,8 +7845,7 @@
   <span class="md-ellipsis">
     
   
-    Private data
-  
+  Private data
 
     
   </span>
@@ -7917,10 +7856,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7933,8 +7872,7 @@
   <span class="md-ellipsis">
     
   
-    The API
-  
+  The API
 
     
   </span>
@@ -7945,10 +7883,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7961,8 +7899,7 @@
   <span class="md-ellipsis">
     
   
-    Clusters
-  
+  Clusters
 
     
   </span>
@@ -7973,10 +7910,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -7989,8 +7926,7 @@
   <span class="md-ellipsis">
     
   
-    Checks
-  
+  Checks
 
     
   </span>
@@ -8001,10 +7937,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8017,8 +7953,7 @@
   <span class="md-ellipsis">
     
   
-    The queue
-  
+  The queue
 
     
   </span>
@@ -8029,10 +7964,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8045,8 +7980,7 @@
   <span class="md-ellipsis">
     
   
-    Layout
-  
+  Layout
 
     
   </span>
@@ -8057,10 +7991,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8073,8 +8007,7 @@
   <span class="md-ellipsis">
     
   
-    Worktrees
-  
+  Worktrees
 
     
   </span>
@@ -8085,10 +8018,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8101,8 +8034,7 @@
   <span class="md-ellipsis">
     
   
-    How we work
-  
+  How we work
 
     
   </span>
@@ -8113,10 +8045,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8129,8 +8061,7 @@
   <span class="md-ellipsis">
     
   
-    Issues
-  
+  Issues
 
     
   </span>
@@ -8141,10 +8072,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8157,8 +8088,7 @@
   <span class="md-ellipsis">
     
   
-    Raw data
-  
+  Raw data
 
     
   </span>
@@ -8169,10 +8099,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8185,8 +8115,7 @@
   <span class="md-ellipsis">
     
   
-    ADRs
-  
+  ADRs
 
     
   </span>
@@ -8197,10 +8126,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8213,8 +8142,7 @@
   <span class="md-ellipsis">
     
   
-    API groups
-  
+  API groups
 
     
   </span>
@@ -8225,10 +8153,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8241,8 +8169,7 @@
   <span class="md-ellipsis">
     
   
-    Portal UI
-  
+  Portal UI
 
     
   </span>
@@ -8253,10 +8180,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8269,8 +8196,7 @@
   <span class="md-ellipsis">
     
   
-    Decks
-  
+  Decks
 
     
   </span>
@@ -8281,10 +8207,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8297,8 +8223,7 @@
   <span class="md-ellipsis">
     
   
-    Beach
-  
+  Beach
 
     
   </span>
@@ -8309,10 +8234,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8325,8 +8250,7 @@
   <span class="md-ellipsis">
     
   
-    Peers
-  
+  Peers
 
     
   </span>
@@ -8337,10 +8261,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8353,8 +8277,7 @@
   <span class="md-ellipsis">
     
   
-    AI and teams
-  
+  AI and teams
 
     
   </span>
@@ -8365,10 +8288,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8381,8 +8304,7 @@
   <span class="md-ellipsis">
     
   
-    The session prompt
-  
+  The session prompt
 
     
   </span>
@@ -8393,10 +8315,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8409,8 +8331,7 @@
   <span class="md-ellipsis">
     
   
-    The status bar
-  
+  The status bar
 
     
   </span>
@@ -8421,10 +8342,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8437,8 +8358,7 @@
   <span class="md-ellipsis">
     
   
-    Publishing on ghcr.io
-  
+  Publishing on ghcr.io
 
     
   </span>
@@ -8449,10 +8369,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8465,8 +8385,7 @@
   <span class="md-ellipsis">
     
   
-    Journeys
-  
+  Journeys
 
     
   </span>
@@ -8477,10 +8396,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8493,8 +8412,7 @@
   <span class="md-ellipsis">
     
   
-    Autonomous brief
-  
+  Autonomous brief
 
     
   </span>
@@ -8505,10 +8423,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -8521,8 +8439,7 @@
   <span class="md-ellipsis">
     
   
-    Subagent models
-  
+  Subagent models
 
     
   </span>
@@ -8533,18 +8450,20 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
@@ -8560,10 +8479,12 @@
               
               <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
                 <div class="md-sidebar__scrollwrap">
+                  
                   <div class="md-sidebar__inner">
                     
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
   
   
   
@@ -8572,16 +8493,16 @@
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
-      Table of contents
+      On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
   <a href="#commands" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Commands
-      
+      </span>
     </span>
   </a>
   
@@ -8590,9 +8511,9 @@
         <li class="md-nav__item">
   <a href="#examples" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Examples
-      
+      </span>
     </span>
   </a>
   
@@ -8602,9 +8523,9 @@
           <li class="md-nav__item">
   <a href="#reef-apply" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         reef-apply
-      
+      </span>
     </span>
   </a>
   
@@ -8613,9 +8534,9 @@
           <li class="md-nav__item">
   <a href="#workload-deploy" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         workload-deploy
-      
+      </span>
     </span>
   </a>
   
@@ -8624,9 +8545,9 @@
           <li class="md-nav__item">
   <a href="#deploy-refuses" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-refuses
-      
+      </span>
     </span>
   </a>
   
@@ -8635,9 +8556,9 @@
           <li class="md-nav__item">
   <a href="#deploy-outside-reach" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-outside-reach
-      
+      </span>
     </span>
   </a>
   
@@ -8646,9 +8567,9 @@
           <li class="md-nav__item">
   <a href="#deploy-build" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-build
-      
+      </span>
     </span>
   </a>
   
@@ -8657,9 +8578,9 @@
           <li class="md-nav__item">
   <a href="#deploy-update" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-update
-      
+      </span>
     </span>
   </a>
   
@@ -8668,9 +8589,9 @@
           <li class="md-nav__item">
   <a href="#deploy-dry-run" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-dry-run
-      
+      </span>
     </span>
   </a>
   
@@ -8679,9 +8600,9 @@
           <li class="md-nav__item">
   <a href="#deploy-wait" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         deploy-wait
-      
+      </span>
     </span>
   </a>
   
@@ -8690,9 +8611,9 @@
           <li class="md-nav__item">
   <a href="#workload-list" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         workload-list
-      
+      </span>
     </span>
   </a>
   
@@ -8701,9 +8622,9 @@
           <li class="md-nav__item">
   <a href="#delivery-list" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         delivery-list
-      
+      </span>
     </span>
   </a>
   
@@ -8712,9 +8633,9 @@
           <li class="md-nav__item">
   <a href="#delivery-get" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         delivery-get
-      
+      </span>
     </span>
   </a>
   
@@ -8723,9 +8644,9 @@
           <li class="md-nav__item">
   <a href="#workload-logs" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         workload-logs
-      
+      </span>
     </span>
   </a>
   
@@ -8734,9 +8655,9 @@
           <li class="md-nav__item">
   <a href="#delivery-apply" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         delivery-apply
-      
+      </span>
     </span>
   </a>
   
@@ -8745,9 +8666,9 @@
           <li class="md-nav__item">
   <a href="#delivery-delete" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         delivery-delete
-      
+      </span>
     </span>
   </a>
   
@@ -8756,9 +8677,9 @@
           <li class="md-nav__item">
   <a href="#template-render" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         template-render
-      
+      </span>
     </span>
   </a>
   
@@ -8781,9 +8702,9 @@
             <div class="md-content" data-md-component="content">
               
               <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
                 
                   
-
 
   
   
@@ -9003,6 +8924,8 @@ Next steps:
 
 
 
+
+
   
   
 
@@ -9075,8 +8998,8 @@ Next steps:
   
   
     Made with
-    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
-      Material for MkDocs
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
     </a>
   
 </div>
@@ -9086,7 +9009,7 @@ Next steps:
 </footer>
       
     </div>
-    <div class="md-dialog" data-md-component="dialog">
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
       <div class="md-dialog__inner md-typeset"></div>
     </div>
     
@@ -9094,10 +9017,15 @@ Next steps:
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.code.copy", "navigation.footer", "navigation.indexes", "navigation.tabs", "navigation.instant", "navigation.top", "navigation.tracking", "search.highlight", "toc.follow"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.code.copy","navigation.footer","navigation.indexes","navigation.tabs","navigation.instant","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.3509a7a6.min.js"></script>
+      
       
         <script src="../../../javascripts/terminal.js"></script>
       

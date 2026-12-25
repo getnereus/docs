@@ -3,7 +3,7 @@
  "title": "Reef screen",
  "kind": "pattern",
  "maturity": "Alpha",
- "version": "0.4.0",
+ "version": "0.5.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-22"
@@ -55,7 +55,7 @@
   ],
   "do": [
    "Declare the kind as data, and let the one module draw it.",
-   "Leave out an action the API does not serve or can-i denies, and say under Fields why a kind cannot change.",
+   "Leave out an action the API does not serve or can-i denies, and say under Fields why a kind cannot change, but not to who only reads.",
    "Ask for the object's name before a delete, on every kind.",
    "Say in a delete's confirmation the lines the contract declares, two short sentences at most (owner, 2026-12-24).",
    "List every object that refuses a delete, each opening its own, in a list that scrolls inside the dialog, and count those the person may not see.",

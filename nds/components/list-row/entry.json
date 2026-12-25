@@ -3,7 +3,7 @@
  "title": "List row",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.2.0",
+ "version": "0.2.1",
  "approved": {
   "by": "owner",
   "date": "2026-12-17"
@@ -32,6 +32,7 @@
   ],
   "content": [
    "The item's name, then one line of its facts.",
+   "In a tree where rows are nested, each row's description says its level (\"level 2\"), for a screen reader.",
    "Only the actions the person may do, the destructive one last."
   ],
   "do": [

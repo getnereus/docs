@@ -27,8 +27,8 @@ const PHONE = "(max-width: 599px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const SVG = "http://www.w3.org/2000/svg";
 const WORDS = {
-  en: { actions: "Actions", details: "Details", show: "Show the details", hide: "Hide the details" },
-  pt: { actions: "Ações", details: "Detalhes", show: "Mostrar os detalhes", hide: "Esconder os detalhes" },
+  en: { actions: "Actions", details: "Details", show: "Show the details", hide: "Hide the details", level: (n) => `level ${n}` },
+  pt: { actions: "Ações", details: "Detalhes", show: "Mostrar os detalhes", hide: "Esconder os detalhes", level: (n) => `nível ${n}` },
 };
 
 // Whether the swipe hint plays: on a phone, never under reduced motion, only when the list's first row has an action the
@@ -95,10 +95,14 @@ export function deviceStore(win = globalThis) {
   };
 }
 
+// Each level's words have an id of their own, since two screens' lists are in the page at once.
+let levels = 0;
+
 // The rows of a tree (#4011), one node per row: rows [{ id, depth, row, fold }], row what swipeRow answered and fold
 // { open, label, disabled } on a row that folds what is under it. One column holds the chevrons (.nk-tree-fold, the list
 // answers its click by the node's data-node, then focusFold) when a row folds, so a level stays aligned; with none there is no
 // column and the rows start where any list's do. A screen that shows a part of its tree (a filter) or none yet gives column.
+// Where rows are nested, each row's description says its level (#4146), since the depth is only drawn.
 export function treeNodes(doc, rows, { column = rows.some((each) => each.fold) } = {}) {
   return rows.map(({ id, depth = 0, row, fold = null }) => {
     const node = doc.createElement("div");
@@ -122,6 +126,15 @@ export function treeNodes(doc, rows, { column = rows.some((each) => each.fold) }
       node.append(chevron);
     }
     node.append(row);
+    if (column) {
+      const level = doc.createElement("span");
+      level.id = `nk-level-${(levels += 1)}`;
+      level.hidden = true;
+      level.textContent = wordsOf(doc).level(depth + 1);
+      // A row with actions is a box; what takes the focus is the row inside it.
+      (row.classList.contains("nk-swipe") ? row.firstElementChild : row).setAttribute("aria-describedby", level.id);
+      node.append(level);
+    }
     return node;
   });
 }

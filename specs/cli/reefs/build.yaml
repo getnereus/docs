@@ -201,6 +201,8 @@ slides:
             hello-2        hello     -              -        Pending    -                    5m
             hello-3c4d5e6  hello     feat/greeting  3c4d5e6  Running    -                    5s
     dependsOn: [build-create]
+    reference: |-
+      The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may. It creates none yet, and a Build or a Trigger is never edited.
     notes: |-
       **A Build with no commit yet shows `-`:** it waits for the Workload's Nereid to read one. `--sort-by .metadata.creationTimestamp` lists from the oldest.
     pt:

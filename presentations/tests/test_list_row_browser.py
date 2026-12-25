@@ -704,6 +704,34 @@ def test_a_fold_keeps_the_keyboard_s_focus_on_its_chevron_4011(still_page, scree
     expect(chevron).to_be_focused()
 
 
+@pytest.mark.parametrize("lang,level", [("en", "level"), ("pt-BR", "nível")])
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_a_tree_s_row_says_its_level_to_a_screen_reader_4146(still_page, screen, lang, level):
+  opened, expect = still_page
+  page = tree_of(screen, opened, DESK)
+  if lang != "en":
+    page.evaluate("window.localStorage.setItem('nereus.language', 'pt-BR')")
+    page.reload()
+  for key, number in ((org.CHECKOUT, 1), (org.PAY, 1), (org.LEDGER, 2), (org.API, 2), (org.HOOKS, 3)):
+    expect(page.locator(f'#{screen}-rows [data-id="{key}"]')).to_have_accessible_description(f"{level} {number}")
+  # A redraw, here by a fold, keeps the levels and leaves no words of the rows it replaced.
+  page.locator(f'#{screen}-rows [data-node="{org.API}"] button.nk-tree-fold').click()
+  expect(page.locator(f'#{screen}-rows [data-id="{org.HOOKS}"]')).to_have_count(0)
+  expect(page.locator(f'#{screen}-rows [data-id="{org.LEDGER}"]')).to_have_accessible_description(f"{level} 2")
+  expect(page.locator('[id^="nk-level-"]')).to_have_count(4)
+  # The level is the description alone: the row's name stays the Project's own.
+  expect(page.locator(f'#{screen}-rows [data-id="{org.LEDGER}"]')).not_to_have_accessible_name(re.compile(level))
+
+
+@pytest.mark.parametrize("screen", ["projects", "org"])
+def test_a_tree_where_nothing_is_nested_says_no_level_4146(still_page, screen):
+  opened, expect = still_page
+  page = tree_of(screen, opened, DESK, flat=True)
+  expect(page.locator(f"#{screen}-rows [data-node]")).to_have_count(2)
+  for key in (org.PAY, org.CHECKOUT):
+    expect(page.locator(f'#{screen}-rows [data-id="{key}"]')).to_have_accessible_description("")
+
+
 @pytest.mark.parametrize("screen", ["projects", "org"])
 def test_a_tree_s_column_stays_while_the_filter_shows_only_rows_with_nothing_to_fold_4011(still_page, screen):
   opened, expect = still_page

@@ -1,9 +1,9 @@
-# The NDS's list row (#3406): a row of a list with its actions, from the mockup v2 the owner approved (#3405). 0.1.1 (#3508): its usage. 0.1.2 (#3430): an action's label of two words breaks in two lines, as the mockup draws it. 0.2.0 (#4011): the row of a tree, awaiting the owner's review.
+# The NDS's list row (#3406): a row of a list with its actions, from the mockup v2 the owner approved (#3405). 0.1.1 (#3508): its usage. 0.1.2 (#3430): an action's label of two words breaks in two lines, as the mockup draws it. 0.2.0 (#4011): the row of a tree, awaiting the owner's review. 0.2.1 (#4146): in a tree with nested rows, every row says its level to a screen reader.
 name: list-row
 title: List row
 kind: component
 maturity: Beta
-version: 0.2.0
+version: 0.2.1
 approved:
   by: owner
   date: 2026-12-17
@@ -31,6 +31,7 @@ usage:
     - "tree-flat: a tree where no row folds, with no column, its rows where any list's start."
   content:
     - The item's name, then one line of its facts.
+    - In a tree where rows are nested, each row's description says its level ("level 2"), for a screen reader.
     - Only the actions the person may do, the destructive one last.
   do:
     - Offer the same actions by swipe, by long press and by hover.

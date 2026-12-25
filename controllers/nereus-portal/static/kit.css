@@ -13,7 +13,8 @@
    - .nk-summary: a tone icon, a title and a line.
    - .nk-empty: an icon, a title, a sentence on what will happen, and an action.
    - .nk-fold: "Show N expired" and the like, a text button that opens folded rows.
-   - .nk-button (outlined), .nk-button[data-variant="text"], .nk-fab: the actions. A .nk-button[aria-busy="true"] turns
+   - .nk-button (outlined), .nk-button[data-variant="text"], filled or tonal, data-size="large" (nds/components/button,
+     #4012), .nk-fab: the actions. A .nk-button[aria-busy="true"] turns
      while its write runs, and a disabled one is dimmed (#3516, NDS AF1).
    - .nk-setting: a settings row, a label and a line, with a control at the end, or under the label when the row is too
      narrow for both (#3040).
@@ -37,7 +38,7 @@
    - .nk-live-bar: a footer, a .nk-live (with a pulsing .nk-live-dot) and the time of the last update.
    - .nk-group-title: the title of a group of rows.
    - .nk-split: the Split frame (#2945), a list at the left and the chosen item at the right, on the frame's own width
-     (its attributes, never a container query, #3046): under 748 px one pane, the one data-pane names (list or item); from
+     (its attributes, never a container query, #3046): under 748 px, and in any window under 840 px (#4012), one pane, the one data-pane names (list or item); from
      748 px the list is a 340 px column beside the item, and data-wide folds it away so the item takes the whole width.
      split.js writes data-pane, data-panes (one or two), data-wide and data-width (the widths reached, 600 748 1008 1256),
      and wires the item's two buttons and Escape; its measure(element, steps) writes data-width on any other element. A Reef's screen imports it from
@@ -598,6 +599,48 @@ button.nk-row {
   border-color: transparent;
   background: var(--nk-filled);
   color: var(--nk-on-filled);
+}
+
+/* Tonal (#4012, nds/components/button): the second of two actions that go together, beside a filled one; the fill of a
+   chosen row. The tone ok makes it green: the action that finishes. */
+.nk-button[data-variant="tonal"] {
+  border-color: transparent;
+  background: var(--nk-mono-pick);
+  color: var(--nk-mono-on-pick);
+}
+
+.nk-button[data-variant="tonal"][data-tone="ok"] {
+  background: var(--nk-mono-pick);
+  background: color-mix(in srgb, var(--nk-mono-ok) 18%, var(--nk-mono-surface));
+  color: var(--nereus-success-text, var(--nk-mono-ok));
+}
+
+.nk-button:is([data-variant="tonal"], [data-size="large"]) > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* Large (#4012): one or two actions pressed again and again without looking, as Previous and Next while speaking. Their equal
+   widths come from the row they stand in, two equal columns. */
+.nk-button[data-size="large"] {
+  min-width: 0;
+  height: 96px;
+  padding: 0 16px;
+  font: 500 20px/28px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.nk-button[data-size="large"] > svg {
+  width: 24px;
+  height: 24px;
+}
+
+@media (min-width: 840px) {
+  .nk-button[data-size="large"] {
+    height: 72px;
+  }
 }
 
 /* Busy (#3516, NDS AF1): the write it sent runs, a spinner before its words; and one that waits for another's write. An
@@ -2255,7 +2298,8 @@ a.nk-card-row-head:hover {
 }
 
 /* The Split frame (#2945): a list at the left, the chosen item at the right. The frame's own width decides, never the
-   window's: a screen in a narrower slot still adapts. Under 748 px (a window of 840 px less the shell's 92 px rail) it
+   window's: a screen in a narrower slot still adapts. Under 748 px (a window of 840 px less the shell's 92 px rail), and in
+   any window under 840 px (#4012), it
    shows one pane, the one data-pane names; from 748 px (data-panes="two") the list is a 340 px column beside the item, and
    data-wide folds it away. split.js writes the attributes, data-width too: the frame's widths reached, which the rules
    read in place of container queries, absent from the WebKit of iPadOS 15 (#3046). */
@@ -3243,6 +3287,28 @@ nereus-reef-screen > .nk-notice[hidden] {
   font: 600 15px/20px system-ui, sans-serif;
 }
 
+/* Two cards of an opened item that go together (#4012, nds/components/card's pair): stacked, and side by side where the element
+   around them has 500 px (split.js's measure writes its data-width), sharing their top and bottom edges. */
+.nk-card-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.nk-card-pair > .nk-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.nk-card-pair > .nk-card > .nk-card-title {
+  min-height: 22px;
+}
+
+[data-width~="500"] > .nk-card-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
 .nk-card-title-note {
   color: var(--nk-mono-muted);
   font-weight: 400;
@@ -3310,6 +3376,45 @@ nereus-reef-screen > .nk-notice[hidden] {
 }
 
 .nk-meter[data-level="error"] .nk-meter-fill {
+  background: var(--nk-mono-error);
+}
+
+/* The meter as a <progress> (#4012), for a screen that writes no style of its own: its value is its width. */
+progress.nk-meter {
+  display: block;
+  width: 100%;
+  border: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+progress.nk-meter::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.nk-meter::-webkit-progress-value {
+  border-radius: inherit;
+  background: var(--nk-mono-ok);
+}
+
+progress.nk-meter::-moz-progress-bar {
+  border-radius: inherit;
+  background: var(--nk-mono-ok);
+}
+
+progress.nk-meter[data-level="warning"]::-webkit-progress-value {
+  background: var(--nk-warn);
+}
+
+progress.nk-meter[data-level="warning"]::-moz-progress-bar {
+  background: var(--nk-warn);
+}
+
+progress.nk-meter[data-level="error"]::-webkit-progress-value {
+  background: var(--nk-mono-error);
+}
+
+progress.nk-meter[data-level="error"]::-moz-progress-bar {
   background: var(--nk-mono-error);
 }
 
@@ -4055,6 +4160,28 @@ nereus-reef-screen > .nk-notice[hidden] {
 .nk-cli-show .nk-cli-button {
   width: auto;
   min-height: 40px;
+}
+
+/* 44 px for a finger (#3723): what a sheet and a dialog are pressed by on a phone. The way back to the list grows upwards, its
+   words where they were and nothing under it moved. */
+@media (max-width: 599px) {
+  .nk-sheet-actions .nk-button,
+  .nk-dialog-actions .nk-button,
+  .nk-sheet .nk-cli-button,
+  .nk-dialog .nk-cli-button {
+    min-height: 44px;
+  }
+
+  .nk-sheet-head .nk-icon-action {
+    width: 44px;
+    height: 44px;
+  }
+
+  .nk-item-back {
+    min-height: 44px;
+    margin: -10px 0 2px -8px;
+    padding-top: 4px;
+  }
 }
 
 .nk-cli-glyph {

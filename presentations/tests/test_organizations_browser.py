@@ -157,6 +157,9 @@ class Stand:
           self.json(200, {"items": []})
         elif path == "/v1/tenancy/projects":
           self.json(200, {"items": stand.projects})
+        elif path.startswith("/v1/tenancy/projects/"):
+          found = stand.project(path.rsplit("/", 1)[1])
+          self.json(*((200, {"object": found}) if found else (404, {"error": {"code": "NotFound", "message": f"{path} does not exist"}})))
         elif path == "/v1/teams/teams":
           self.json(200, {"items": stand.teams})
         elif path.startswith("/v1/teams/teams/"):
@@ -198,6 +201,9 @@ class Stand:
       def do_PUT(self):
         self.write("PUT")
 
+      def do_PATCH(self):
+        self.write("PATCH")
+
       def do_DELETE(self):
         self.write("DELETE")
 
@@ -209,8 +215,8 @@ class Stand:
     """What the API does with a write, as the routes of steps 8 to 10 do it."""
     if (method, path) == ("POST", "/v1/authorization/can-i"):
       owner = (body.get("owner") or {}).get("id")
-      # Delete is a right of its own (#3722): a test names it.
-      asked = ("delete", body.get("kinds"), owner) if body.get("verb") == "delete" else (body.get("kinds"), owner)
+      # Delete (#3722) and apply (#3723) are rights of their own: a test names them.
+      asked = (body["verb"], body.get("kinds"), owner) if body.get("verb") in ("delete", "apply") else (body.get("kinds"), owner)
       return self.can.get(asked, (200, {"allowed": False}))
     if (method, path) == ("POST", "/v1/tenancy/projects"):
       made = "prj-5c5c5c5c5c"
@@ -219,6 +225,8 @@ class Stand:
       self.teams.append({"metadata": {"name": team}, "spec": {"name": body["name"], "owner": {"kind": "Project", "id": made}}})
       self.members[team] = [member(team, "dora-lima", "tech-lead")]
       return 200, {"result": "created", "id": made, "object": {}, "steps": []}
+    if method in ("PATCH", "PUT") and path.startswith("/v1/tenancy/projects/"):
+      return self.changed_project(method, path.rsplit("/", 1)[1], body)
     if (method, path) == ("POST", "/v1/tenancy/organizations"):
       made, team = "org-6d6d6d6d6d", "team-gggggggggg"
       self.teams.append({"metadata": {"name": team}, "spec": {"name": "administrators", "owner": {"kind": "Organization", "id": made}}})
@@ -248,6 +256,29 @@ class Stand:
       self.members[team] = [each for each in self.members[team] if each["spec"]["user"] != "dora-lima"]
       return 200, {"result": "deleted", "members": gone}
     return 404, {}
+
+  def project(self, node):
+    return next((each for each in self.projects if each["metadata"]["name"] == node), None)
+
+  def changed_project(self, method, node, body):
+    """The rename and the apply by the id, as api/tenancy_routes.py answers them (#3723)."""
+    found = self.project(node)
+    if found is None and method == "PUT" and not node.startswith("prj-"):
+      # No id: the apply takes it as a NAME under spec.parent, which nothing has, and makes one (tenancy_service.py put_once).
+      made = {"metadata": {"name": "prj-6e6e6e6e6e"}, "spec": {**body["spec"], "name": node}}
+      self.projects.append(made)
+      return 200, {"result": "created", "existed": False, "id": "prj-6e6e6e6e6e", "object": made}
+    if found is None:
+      return 404, {"error": {"code": "NotFound", "message": f"project {node} does not exist: see 'nereus project list'"}}
+    if method == "PUT":
+      assert body["spec"].get("name") in (None, found["spec"].get("name")), "an apply by id never renames (409 Immutable)"
+      found["spec"] = {**body["spec"], **({"name": found["spec"]["name"]} if found["spec"].get("name") else {})}
+      return 200, {"result": "configured", "existed": True, "id": node, "object": found}
+    assert set(body) == {"name"}, "a PATCH takes the name alone"
+    if any(each is not found and each["spec"].get("name") == body["name"] and each["spec"]["parent"] == found["spec"]["parent"] for each in self.projects):
+      return 409, {"error": {"code": "AlreadyExists", "message": f"tenancy/projects/{body['name']} is taken under its parent: a NAME is unique there. Nothing was changed."}}
+    found["spec"] = {**found["spec"], "name": body["name"]}
+    return 200, {"result": "renamed", "existed": True, "id": node, "object": found}
 
   def hold(self, method, path):
     self.gates[(method, path)] = threading.Event()

@@ -15,7 +15,7 @@
 // Routes: #/projects[/projects/<project>] and #/projects/open/<project>[/<tab>[/<item>]].
 //
 // The screen writes only New Project and New sub-project (#3434, POST /v1/tenancy/projects, from project-form.js's sheet) and
-// a Project's Delete (#3722, project-delete.js), on its item and its row, for who may delete it:
+// a Project's Edit (#3723, node-edit.js) and Delete (#3722, project-delete.js), on its item and its row, for who may:
 // New environment hands over to the Environments' own dialog (deps.newEnvironment), Make active to the bar's context
 // (deps.activate), and a team's Open to the Teams screen (#3293). The list's width and the tree's order are the
 // Organizations' (organizations.js), kept on the device through deps.kept.
@@ -25,9 +25,10 @@
 import { ACT_FOR, CHECK_FOR, asked, messageOf } from "./onboard.js";
 import {
   PROJECTS, READ_FOR, SORTS, TEAMS, canIRequest, commandOf as orgCommandOf, commandPathOf, countsOf, folds, lettersOf, mayCreateProject, organizationsOf, pathOf, projectQuestion,
-  projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
+  parentOf, projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
 } from "./organizations.js";
 import { projectDeleter, textOf as deleteTextOf } from "./project-delete.js";
+import { nodeEditor, textOf as editTextOf } from "./node-edit.js";
 import { nameSheet, textOf as formTextOf } from "./project-form.js";
 import { createQuestion, leadOf, membersOf, nodePathOf, pickOf, shellWord, teamRequest } from "./teams.js";
 import { envStateOf, isLive, stateChip } from "./state.js";
@@ -85,7 +86,7 @@ const TEXTS = {
     open: "Open",
     openTitle: (name) => `Open ${name}: its Environments, Teams and Sub-projects`,
     openLine: (name) => `Open ${name} to see its Environments, its Teams and its Sub-projects, each in a tab.`,
-    cli: { show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close" },
+    cli: { show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command", showYaml: "Show YAML", asCode: "{name} as code", view: "What to show", yamlView: "YAML", cliView: "CLI", file: "The file: what Save applies, as the CLI takes it.", yaml: "The YAML", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close" },
     makeActive: "Make active",
     makeActiveTitle: (name) => `Make ${name} the active Project`,
     newEnvironment: "New environment",
@@ -178,7 +179,7 @@ const TEXTS = {
     open: "Abrir",
     openTitle: (name) => `Abrir ${name}: os Environments, os Times e os Subprojetos dele`,
     openLine: (name) => `Abra ${name} para ver os Environments, os Times e os Subprojetos dele, cada um numa aba.`,
-    cli: { show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar" },
+    cli: { show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando", showYaml: "Mostrar o YAML", asCode: "{name} como código", view: "O que mostrar", yamlView: "YAML", cliView: "CLI", file: "O arquivo: o que Salvar aplica, como a CLI o recebe.", yaml: "O YAML", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar" },
     makeActive: "Tornar ativo",
     makeActiveTitle: (name) => `Tornar ${name} o Projeto ativo`,
     newEnvironment: "Novo environment",
@@ -483,15 +484,16 @@ export function fabOf({ tab, project, environments, team = false, chosen = false
 export const KEPT = { sort: "nereus.organizations.sort", folds: "nereus.organizations.folds" };
 
 // What a Project offers besides Open, on its item and on its row's swipe alike (#3430): Make active when it is not the
-// active one, New environment where the instance serves Environments, Delete for who may (mayDelete(id), #3722).
-export function projectOffers(id, { active, activate, newEnvironment, envsServed, mayDelete }) {
-  return { activate: Boolean(activate) && id !== active, newEnvironment: Boolean(newEnvironment && envsServed), remove: Boolean(mayDelete && mayDelete(id)) };
+// active one, New environment where the instance serves Environments, Edit (mayEdit(id), #3723) and Delete (mayDelete(id),
+// #3722) for who may.
+export function projectOffers(id, { active, activate, newEnvironment, envsServed, mayEdit, mayDelete }) {
+  return { edit: Boolean(mayEdit && mayEdit(id)), activate: Boolean(activate) && id !== active, newEnvironment: Boolean(newEnvironment && envsServed), remove: Boolean(mayDelete && mayDelete(id)) };
 }
 
 // The rows and items an opened Project and an opened Organization (#3327, organizations.js) draw alike: a row of a list,
 // a Project's, an Environment's and a team's item. nodes: the item's tile, itemName, itemTags, line, act (the item header's, #3514), facts and
 // main. at() answers what they read now: tree, org (its id), orgName, counts (countsOf's), active (the active Project's id), envsServed,
-// activate and newEnvironment (whether each is offered), mayDelete(id), members(team) and read(team) (a team's members, its read).
+// activate and newEnvironment (whether each is offered), mayEdit(id), mayDelete(id), members(team) and read(team) (a team's members, its read).
 export function itemsOf(deps, nodes, at) {
   const { doc, kit } = deps;
   const { tile, itemName, itemTags, line, act, facts, main } = nodes;
@@ -578,15 +580,16 @@ export function itemsOf(deps, nodes, at) {
     words.teamCount(numbers.teams),
   ].join(" · ");
 
-  // The Projects' rows swiped (#3430, the NDS's list row): New environment, Make active and Delete, as the item offers them.
-  // Called once per draw, since at() counts the whole tree, it answers what wraps each row; act(role, project, from) runs
-  // the item's roles "new-env", "activate" and "delete".
+  // The Projects' rows swiped (#3430, the NDS's list row): Edit, New environment, Make active and Delete, as the item offers
+  // them. Called once per draw, since at() counts the whole tree, it answers what wraps each row; act(role, project, from)
+  // runs the item's roles "edit", "new-env", "activate" and "delete".
   const projectSwipes = (act) => {
     const words = textOf(deps.lang());
     const now = at();
     return (row, id) => {
       const offers = projectOffers(id, now);
       return swipeRow(doc, row, [
+        ...(offers.edit ? [{ id: "edit", label: editTextOf(deps.lang()).edit, icon: "edit" }] : []),
         ...(offers.newEnvironment ? [{ id: "new-env", label: words.newEnvironment, icon: "add" }] : []),
         ...(offers.activate ? [{ id: "activate", label: words.makeActive, icon: "star" }] : []),
         ...(offers.remove ? [{ id: "delete", label: deleteTextOf(deps.lang()).remove, icon: "delete", danger: true }] : []),
@@ -621,6 +624,15 @@ export function itemsOf(deps, nodes, at) {
       made.setAttribute("aria-label", words.newEnvironmentFor(project.name));
       made.title = words.newEnvironmentFor(project.name);
       parts.push(made);
+    }
+    // The last of the item's own before Delete: a short bar sends its actions to More from the left (#3723).
+    if (offers.edit) {
+      const texts = editTextOf(deps.lang());
+      const edit = outlined(texts.edit, "edit", "edit");
+      edit.dataset.project = project.id;
+      edit.setAttribute("aria-label", texts.editOf(project.name));
+      edit.title = texts.editOf(project.name);
+      parts.push(edit);
     }
     if (offers.remove) {
       const texts = deleteTextOf(deps.lang());
@@ -758,7 +770,7 @@ export function projectsScreen(deps) {
   const t = () => textOf(deps.lang());
   // can-i by question (#3417, #3434): { value, pending, gen }.
   const rights = new Map();
-  const fresh = () => ({ tree: null, teams: null, envs: null, envsServed: false, envsRefusal: null, refusals: {}, reads: new Map(), hadReads: new Map(), missed: [] });
+  const fresh = () => ({ items: [], tree: null, teams: null, envs: null, envsServed: false, envsRefusal: null, refusals: {}, reads: new Map(), hadReads: new Map(), missed: [] });
   const state = {
     route: { tab: "projects", item: null, project: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0,
     // opening: a team's or an Environment's button pressed here ({ hash, role, id }), which takes the focus when Back
@@ -1024,6 +1036,8 @@ export function projectsScreen(deps) {
     const words = t();
     const stays = (found) => Boolean(old.tree) && lost(found);
     data.tree = projectsFound.ok ? treeOf(projectsFound.body.items, org) : stays(projectsFound) ? old.tree : [];
+    // As the API lists them: Edit's sheet starts from one (#3723).
+    data.items = projectsFound.ok ? projectsFound.body.items : stays(projectsFound) ? old.items : [];
     data.teams = teamsFound.ok && Array.isArray(teamsFound.body.items) ? teamsFound.body.items : stays(teamsFound) ? old.teams : [];
     // Why a list is empty stays with it: a lost read after a refusal, or after another lost one, is no "none".
     const refusalOf = (found, before) => (found.ok ? null : stays(found) ? before : messageOf(found, words));
@@ -1098,7 +1112,7 @@ export function projectsScreen(deps) {
   // ---- Drawing: the rows and items an opened Organization draws alike (itemsOf, #3327).
   const items = itemsOf(deps, { tile, itemName, itemTags, line, act: header.act, facts, main }, () => ({
     tree: tree(), org: state.org, orgName: orgName(), counts: counts(), active: state.project, envsServed: state.data.envsServed, activate: Boolean(deps.activate),
-    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf, mayDelete: (id) => deleter.may(id),
+    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf, mayEdit: (id) => editor.may(id), mayDelete: (id) => deleter.may(id),
   }));
   const { rowButton, envRow, letters, activeTag, projectMeta, projectSwipes, projectItem, environmentItem, teamItem } = items;
 
@@ -1253,8 +1267,8 @@ export function projectsScreen(deps) {
     deleter.refocus();
   }
 
-  // ---- A Project's Delete (#3722).
-  const deleter = projectDeleter(deps, {
+  // ---- A Project's Edit (#3723) and Delete (#3722).
+  const projectScreen = {
     send: ask, canI: (question) => ask(canIRequest(question, token()), CHECK_FOR), gen: () => state.gen, org: () => state.org, active: () => state.project,
     node: byId, tree: tree, orgName, rowsNode: rows, one, filter, anchor, draw, load,
     path: (id) => {
@@ -1264,7 +1278,7 @@ export function projectsScreen(deps) {
       }
       return path;
     },
-    command: (id) => commandOf("delete", { path: commandPathOf(tree(), id, { id: state.org, name: orgName() }) }),
+    command: (id) => commandOf("delete", { path: commandPath(id) }),
     cli: () => t().cli,
     rows: () => rowsNow().filter((each) => !each.hidden).map((each) => each.id),
     chosen: () => (pick && pick.project ? pick.id : null),
@@ -1285,6 +1299,29 @@ export function projectsScreen(deps) {
       deps.trail.open(hashOf({ project: id, tab }), here());
     },
     reloadMe: () => deps.reloadMe && deps.reloadMe().catch(() => {}),
+  };
+  const commandPath = (id) => commandPathOf(tree(), id, { id: state.org, name: orgName() });
+  const deleter = projectDeleter(deps, projectScreen);
+  // A read already on its way holds what was true before a write: a new one takes its place.
+  const readAnew = () => {
+    if (state.live.reading) {
+      load();
+    }
+  };
+  const editor = nodeEditor(deps, {
+    ...projectScreen,
+    command: commandPath,
+    item: (id) => state.data.items.find((item) => idOf(item) === id),
+    parent: (id) => parentOf(tree(), id, { id: state.org, name: orgName() }),
+    read: (id, wait) => ask(readRequest(`${PROJECTS}/${encodeURIComponent(id)}`, token()), wait),
+    changed: (id, item) => {
+      state.data.items = state.data.items.map((each) => (idOf(each) === id ? item : each));
+      state.data.tree = treeOf(state.data.items, state.org);
+      if (!section.hidden) {
+        redraw();
+      }
+      readAnew();
+    },
   });
 
   // ---- Events.
@@ -1454,6 +1491,8 @@ export function projectsScreen(deps) {
       deps.activate(project);
     } else if (role === "new-env") {
       newEnvironment(project, from);
+    } else if (role === "edit") {
+      editor.edit(project, from);
     } else if (role === "delete") {
       deleter.remove(project, from);
     }
@@ -1466,7 +1505,7 @@ export function projectsScreen(deps) {
     const role = target.dataset.role;
     if (role === "open") {
       openProject(target.dataset.project);
-    } else if (role === "activate" || role === "new-env" || role === "delete") {
+    } else if (role === "activate" || role === "new-env" || role === "edit" || role === "delete") {
       projectAct(role, target.dataset.project, target);
     } else if (role === "open-team") {
       state.opening = { hash: here(), role, id: target.dataset.team };

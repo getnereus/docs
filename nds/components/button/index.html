@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Button · Nereus Design System</title>
+  <!-- The NDS's button (#4012): the portal's own stylesheets, never a copy (kit.css's .nk-button). Opened with ?theme=<id> it is
+       the live button; with no theme it shows it in every theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 620px; }
+    .nds-demo { display: grid; gap: 28px; max-width: 760px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 4px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo p { margin: 0 0 12px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; line-height: 18px; }
+    .nds-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .nds-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .nds-pair + .nds-pair { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Button"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-25"));
+
+    const GLYPHS = {
+      back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z",
+      next: "M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z",
+      check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+    };
+    const glyph = (name) => {
+      const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      const path = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", GLYPHS[name]);
+      svg.append(path);
+      return svg;
+    };
+    const button = (text, { variant, tone, size, before, after, disabled } = {}) => {
+      const node = h("button", "nk-button", text);
+      node.type = "button";
+      if (variant) node.dataset.variant = variant;
+      if (tone) node.dataset.tone = tone;
+      if (size) node.dataset.size = size;
+      if (before) node.prepend(glyph(before));
+      if (after) node.append(glyph(after));
+      node.disabled = Boolean(disabled);
+      return node;
+    };
+    const part = (title, words, ...rows) => {
+      const section = h("section");
+      section.append(h("h2", "", title), h("p", "", words), ...rows);
+      return section;
+    };
+    const row = (cls, ...nodes) => {
+      const box = h("div", cls);
+      box.append(...nodes);
+      return box;
+    };
+
+    if (!theme) {
+      // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const filled = button("Create", { variant: "filled" }), tonal = button("Ask the room to rate", { variant: "tonal" });
+      const outlined = button("Close question"), text = button("Cancel", { variant: "text" });
+      const large = button("Next", { variant: "filled", size: "large", after: "next" });
+      const disabled = button("Previous", { variant: "tonal", size: "large", before: "back", disabled: true });
+      const finish = button("End", { variant: "tonal", tone: "ok", size: "large", before: "check" });
+      filled.dataset.ndsState = "filled";
+      tonal.dataset.ndsState = "tonal";
+      outlined.dataset.ndsState = "outlined";
+      text.dataset.ndsState = "text";
+      large.dataset.ndsState = "large";
+      disabled.dataset.ndsState = "disabled";
+      finish.dataset.ndsState = "finish";
+      demo.append(
+        part("Variants", "The usual size, 40 px high.", row("nds-row", filled, tonal, outlined, text)),
+        part("Large", "Pressed again and again without looking: two equal columns, the first action filled.",
+          row("nds-pair", button("Previous", { variant: "tonal", size: "large", before: "back" }), large),
+          row("nds-pair", disabled, finish)));
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

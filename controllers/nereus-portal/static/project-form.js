@@ -4,6 +4,7 @@
 // open, its Create busy (NDS AF1): a refusal stays in the sheet, under the Name when it is taken, else over the field.
 // Every text through textContent.
 
+import { mark as marked } from "./actions.js";
 import { messageOf, nameRule } from "./onboard.js";
 
 const TEXTS = {
@@ -37,16 +38,6 @@ const TEXTS = {
 
 export function textOf(lang) {
   return Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en;
-}
-
-// A field's error under it, as the kit marks one (actions.js checked()); "" clears it.
-export function marked(box, message) {
-  const input = box.querySelector(".nk-field-input");
-  const error = box.querySelector(".nk-field-error");
-  box.toggleAttribute("data-invalid", Boolean(message));
-  input.setAttribute("aria-invalid", String(Boolean(message)));
-  error.textContent = message;
-  error.hidden = !message;
 }
 
 // deps: { doc, kit (actions.js), lang }. title, label and help: the sheet's words; cli: the command's (COMMAND_WORDS's);

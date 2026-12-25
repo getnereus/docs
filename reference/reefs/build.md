@@ -107,6 +107,8 @@ hello-2        hello     -              -        Pending    -                   
 hello-3c4d5e6  hello     feat/greeting  3c4d5e6  Running    -                    5s
 ```
 
+The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may. It creates none yet, and a Build or a Trigger is never edited.
+
 ### build-private
 
 An allow line for builds on the App's Mandate, then the Build.

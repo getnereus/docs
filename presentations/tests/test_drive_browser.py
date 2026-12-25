@@ -44,7 +44,7 @@ element.addEventListener("nereus-focus", (event) => {
 });
 const params = new URLSearchParams(location.search);
 element.lang = params.get("lang") || "en";
-// The portal's kit (#2705), as the portal gives it, for a test that asks for it (?kit=1, #2776).
+// The portal's kit (#2705), as the portal gives it; the screen's cards and buttons are the kit's (#4012).
 if (params.get("kit")) { element.kit = "/kit.css"; }
 element.api = api;
 document.body.append(element);
@@ -186,7 +186,7 @@ def pressable(boxes):
       assert box["height"] >= 48, box
 
 
-def opened(page, stand, lang, width, height=844, scheme="dark", kit=False):
+def opened(page, stand, lang, width, height=844, scheme="dark", kit=True):
   page.set_viewport_size({"width": width, "height": height})
   page.emulate_media(color_scheme=scheme)
   page.goto(f"{stand.url}/host.html?lang={lang}{'&kit=1' if kit else ''}", wait_until="load")
@@ -257,7 +257,7 @@ def test_the_buttons_screen_walks_to_the_last_step_where_end_takes_next_s_place(
           boxes = fits(page)
           pressable(boxes)
           prev, nxt = (next(box for box in boxes if box["role"] == role) for role in ("prev", "next"))
-          assert prev["height"] == nxt["height"] == 96 and 1.8 < nxt["width"] / prev["width"] < 2.2, (prev, nxt)
+          assert prev["height"] == nxt["height"] == 96 and abs(nxt["width"] - prev["width"]) < 0.6, (prev, nxt)
           assert page.locator("[data-role=upcoming]").inner_text() == ("Next: The map of the talk" if lang == "en" else "A seguir: The map of the talk")
           for _ in range(3):
             page.locator("[data-role=next]").click()
@@ -266,10 +266,10 @@ def test_the_buttons_screen_walks_to_the_last_step_where_end_takes_next_s_place(
           assert page.locator("[data-role=progress]").inner_text() == ("Step 4 of 4" if lang == "en" else "Passo 4 de 4")
           boxes = fits(page)
           end = next(box for box in boxes if box["role"] == "end")
-          assert end["height"] == 96 and 1.8 < end["width"] / prev["width"] < 2.2
+          assert end["height"] == 96 and abs(end["width"] - prev["width"]) < 0.6
           # Ask the room to rate (#1876): over Previous and End, the whole row, before End is pressed.
           rate = next(box for box in boxes if box["role"] == "rate")
-          assert rate["height"] == 56 and rate["width"] > end["width"], (rate, end)
+          assert rate["height"] == 40 and rate["width"] > end["width"], (rate, end)
           if width == 390 and lang == "en" and shots():
             for scheme in ("dark", "light"):
               page.emulate_media(color_scheme=scheme)

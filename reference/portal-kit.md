@@ -20,16 +20,16 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Summary | `.nk-summary` with `.nk-summary-icon`, `.nk-summary-title` and `.nk-summary-line` |
 | Empty state | `.nk-empty` with `.nk-empty-icon`, `.nk-empty-title`, `.nk-empty-text` and a `.nk-button` |
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
-| Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-fab`; a `.nk-button[aria-busy="true"]` turns a ring before its words while its write runs, and a disabled one is dimmed (#3516, NDS AF1) |
+| Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-button[data-variant="tonal"]` (the second of two actions, `data-tone="ok"` for the one that finishes), `data-size="large"` for one or two actions pressed without looking (96 px high, 72 px from a window of 840 px; #4012, `nds/components/button`), `.nk-fab`; a `.nk-button[aria-busy="true"]` turns a ring before its words while its write runs, and a disabled one is dimmed (#3516, NDS AF1) |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
 | FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`; a screen draws none |
 | Menu | `.nk-menu` (#3153, Material 3 Expressive): `.nk-menu-group` boxes of `.nk-menu-item` entries, the destructive ones last in red (`data-danger`), `aria-checked` for a radio. Drawn by `menu(anchor, groups)` of `actions.js` |
 | Dialog | `.nk-dialog` (#3153): the delete confirmation, a modal `<dialog role="alertdialog">`: `.nk-dialog-icon`, `.nk-dialog-title`, `.nk-dialog-text`, the command behind a "Show CLI command" button (`commandButton`, which opens the `.nk-cli` modal over the dialog, #3528), and `.nk-dialog-actions` with Cancel beside `.nk-button[data-variant="filled"][data-tone="error"]` (with `spec.tone: "primary"` the filled button has no tone and the dialog's `data-tone="primary"` colours the icon, which `spec.icon` names, #3527). Drawn by `confirm(anchor, spec)` of `actions.js` |
-| Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`. Drawn by `sheet(anchor, options)` |
+| Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`, whose Cancel and Close follow the page's language. On a phone its buttons, and a dialog's, are 44 px high. Drawn by `sheet(anchor, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
-| Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js` |
+| Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`, in place of the help. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js`; `mark(box, text)` puts or takes an error |
 | Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
 | Refusal | `.nk-snack[data-refused]` (#3516, NDS M2): `.nk-snack-what`, `.nk-snack-why` and either a `.nk-snack-next` sentence or the step's `.nk-snack-action`, and `.nk-snack-close`; it stays until closed or taken. Drawn by `refused(anchor, { what, why, next })` |
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
@@ -124,6 +124,12 @@ The confirmation shows these lines and asks for the name. `nereus reef apply` re
 
 A Namespaced kind declares no `delete`, and `nereus reef apply` refuses it: the portal's delete says the name alone, which two of its objects may share.
 
+A kind with `fixed` never changes, and says so under Fields. When the kind also declares a `delete`, only who may delete the object reads it:
+
+```yaml
+fixed: {en: "A build cannot change: create another.", pt-BR: "Um build não muda: crie outro."}
+```
+
 A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 
 The portal's own addresses come first: a Reef named like one of them (`settings`, `teams`) gets no screen.
@@ -169,14 +175,16 @@ Reef screens on it: Approvals (#2948) and the presentations Reef's Sessions, Dec
 </div>
 ```
 
-The frame follows its own width, never the window's: a screen in a narrower slot still adapts. `split.js` writes the widths reached in `data-width` (`600 748 1008 1256`), and the rules read it, never a container query (#3046).
+The frame follows its own width: a screen in a narrower slot still adapts. The window counts once: under 840 px it is always one pane (#4012).
+
+`split.js` writes the widths reached in `data-width` (`600 748 1008 1256`), and the rules read it, never a container query (#3046).
 
 Another element with widths of its own gets them from `measure(element, steps)`, which `split.js` exports: `measure(board, [1000])` writes `data-width="1000"` from 1000 px, and an empty one under it.
 
 | Frame's width | A window of | What changes |
 | --- | --- | --- |
 | under 600 px | a phone | the item's header scrolls with its body, and the paddings narrow |
-| under 748 px | under 840 px | one pane at a time: the one `data-pane` names |
+| under 748 px | under 840 px, whatever the frame's width (#4012) | one pane at a time: the one `data-pane` names |
 | from 748 px | 840 px, with the 92 px rail | the list is a 340 px column beside the item |
 | from 1008 px | 1100 px | the tiles of a card sit four in a row, not two |
 | from 1256 px | 1500 px, with the menu pinned | the item's body gets its 320 px side column |
@@ -195,8 +203,8 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | Outside link | A link to a page outside the portal (#1730, `nds/components/outside-link`): `outsideLink(document, address, label)` of `static/outside-link.js` draws `.nk-outside`, the label, the site's host in `.nk-outside-host`, the icon `open-in-new` and "opens outside the portal", in a new tab with `rel="noopener noreferrer"`, 44 px high for a finger; `null` for anything but one `https` address |
 | Item's command bar | The NDS's item header (#3514, #3800, `nds/components/item-header`): a portal screen builds the header and its bar with `itemHeader(document, { icon, ids, tags, own })` of `static/item-header.js`, puts `head` and then `bar` in the item's pane, and draws the controls with its `act({ primary, secondary, others, yaml, command })` and the close's words with `say({ close, back })`. `.nk-item-bar` stays at the pane's top while the header scrolls away: the list's fold (`.nk-item-widen` with `data-split-widen`), then `.nk-item-own` (the item's own actions, the main one first and Delete last, a `.nk-item-rule`, Show YAML and Command), then More and `.nk-item-close` with `data-split-close`. Each is a `.nk-bar-button`, an icon (`data-icon`) and a word, `data-danger` in the error colour. What does not fit gets `data-away` and is listed in More, which shows only then. `others` are entries `{ id, label, icon, danger, run(from) }`, what a ⋮ would hold; `pane(node)` adds a pane button before Close. On one pane the fold and Close are gone and the close is `.nk-item-back` with `data-split-close`, over the title, the list it returns to ("‹ All Projects"). A Reef's screen builds the same from `element.itemHeader` (below) |
 | Item's body | `.nk-item-body`: `.nk-item-main` and `.nk-side` |
-| Card | `.nk-card` with a `.nk-card-title` |
-| Tiles | `.nk-tiles > .nk-tile`: `.nk-tile-label`, `.nk-tile-value`, an optional `.nk-tile-note` and `.nk-meter > .nk-meter-fill` (`data-level` `warning` or `error`) |
+| Card | `.nk-card` with a `.nk-card-title`; two that go together in a `.nk-card-pair`, side by side with the same edges where the element around them has `data-width="500"` (`measure(element, [500])`, #4012) |
+| Tiles | `.nk-tiles > .nk-tile`: `.nk-tile-label`, `.nk-tile-value`, an optional `.nk-tile-note` and `.nk-meter > .nk-meter-fill` (`data-level` `warning` or `error`), or a `<progress class="nk-meter">` where the screen writes no style |
 | Table | `.nk-table` inside `.nk-table-scroll`, with `.nk-table-link` and `.nk-table-note`: a piece inside a card, never a frame. In a card the box reaches the card's edges, scrolls sideways with a shade at a hidden edge, and is a named region with `tabindex="0"` (#3036) |
 | Pairs | `dl.nk-pairs`: `dt` at the left, `dd` at the right |
 | Nothing chosen | `.nk-nothing`: `.nk-nothing-icon`, an `h2`, one sentence and up to three `.nk-tile` with the list's numbers |
@@ -217,7 +225,7 @@ frame.two();
 
 - **Side by side**, a list opens with its first item chosen. A click on the chosen row, or on the close button, leaves nothing chosen, and the item's pane says so (`.nk-nothing`).
 - **The item at the whole width:** the command bar's fold (`data-split-widen`, "Hide the list") folds the list away. The same button, or Escape, brings the list back with the item still chosen; the close button brings it back with nothing chosen. It is not kept between visits.
-- **One pane** (under 748 px): the fold is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.
+- **One pane** (under 748 px, or in a window under 840 px): the fold is not there. A tap on a row opens the item, and the shell's back arrow returns to the list.
 
 The portal's own screens import `split.js`. A Reef's screen receives its URL as `element.split`, set beside `element.kit`, and imports it:
 
@@ -354,7 +362,7 @@ swipeList(rows).hint(listShown);
 
 A pick of Delete asks first with `confirm(anchor, spec)`: the item's name, the command behind a button, and a red button repeating the verb (`icon`, `tone: "primary"` for a confirmation that deletes nothing). Cancel holds focus.
 
-Its request is `deletion(url, accessToken)`, sent through `busy`.
+Its request is `deletion(url, accessToken)`, sent through `busy`; a change's is `amendment(url, body, accessToken)` (a PATCH) or `replacement(url, body, accessToken)` (a PUT).
 
 Once done, `snack` says it in the action's own verb, from `doneText`:
 

@@ -88,6 +88,8 @@ Next steps:
 
 Your default owner follows, on this machine. Change the name in your files too: `apply` creates another Project from a file that still has the old one.
 
+In the portal, **Edit** is on the Project's row and on its item, for who may change it: its name and its repository. An Organization has it too, for its name.
+
 ## Check it worked
 
 [`nereus tenancy project get`](../../specs/cli/reefs/tenancy.html#project-get) shows the full path and the boundary Organization.
@@ -114,7 +116,7 @@ Repository:  -
 nereus tenancy project delete shop --cascade
 ```
 
-In the portal, **Delete** is on the Project's row and on its item, for who may delete it. It deletes only a Project that holds nothing but its own team; otherwise it lists what the Project holds.
+In the portal, **Delete** is on the Project's row and on its item, for who may delete it. It deletes only a Project that holds nothing but its own team; otherwise it lists what the Project holds. An Organization is deleted the same way.
 
 ## Next
 

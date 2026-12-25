@@ -1,9 +1,9 @@
 # 0046. The docs engine: Zensical takes over from MkDocs, in its classic theme
 
 !!! note "In short"
-    The site moves from MkDocs with Material to Zensical, by the same team, before the maintenance of Material ends on 2027-05-05. A trial on the whole site gave the same pages: same headings, same look, same files for an AI. It needs the `classic` theme, one line of CSS, and our build hook turned into plain steps, because Zensical runs no hooks. Status: Proposed (2026-12-25).
+    The site moves from MkDocs with Material to Zensical, by the same team, before the maintenance of Material ends on 2027-05-05. A trial on the whole site gave the same pages: same headings, same look, same files for an AI. It needs the `classic` theme, one line of CSS, and our build hook turned into plain steps, because Zensical runs no hooks. Status: Accepted (2026-12-25, by the owner).
 
-**Status:** Proposed (2026-12-25)
+**Status:** Accepted (2026-12-25, by the owner)
 
 ## Context
 
@@ -30,7 +30,7 @@ One thing is missing: **Zensical has no `hooks`** ([its migration page](https://
 
 ## Decision
 
-**The site moves to Zensical, pinned to one version, with `theme.variant: classic`.** The move is one pull request, merged before May 2027:
+**The site moves to Zensical, pinned to one version, with `theme.variant: classic`.** The move is one pull request (#4181), made on the day of the decision:
 
 1. **The hook becomes steps.** One script prepares the sources (the table of `reference/checks`), builds, then runs `scripts/docs/ai` and `scripts/docs/nds` over the site. `make docs-build` and `scripts/docs/publish` call that script, so the two cannot differ. `scripts/docs/mkdocs_hook.py` goes.
 2. **The output folder comes from the settings.** Zensical has no `--site-dir`, so the script writes a copy of `mkdocs.yml` with its own `site_dir`; the publish builds in a temporary folder as it does today.
@@ -54,8 +54,7 @@ One thing is missing: **Zensical has no `hooks`** ([its migration page](https://
 
 ## Open questions
 
-- **When:** the recommendation is January to March 2027. That leaves two months before the maintenance ends, and gives the 0.1 line time to settle.
-- **Hooks:** if Zensical supports them before the move, step 1 may keep the hook. Plain steps are still the simpler choice, because they depend on no engine.
+None. When to move was open until 2026-12-25: the recommendation was January to March 2027, to give the 0.1 line time to settle, and the owner chose to move at once.
 
 ## Origin
 

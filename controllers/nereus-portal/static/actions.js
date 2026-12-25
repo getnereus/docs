@@ -253,6 +253,13 @@ export function deletion(url, accessToken) {
 export const deleteBy = (api, path) => api.delete(path);
 export const questionBy = (api, url, question) => api.post(url, question);
 
+// The requests that change the object at url (#3723), as deletion's: its whole spec, or only the fields given.
+const changing = (method, url, body, accessToken) => ({
+  url, init: { method, headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) }, cache: "no-store", body: JSON.stringify(body) },
+});
+export const replacement = (url, body, accessToken) => changing("PUT", url, body, accessToken);
+export const amendment = (url, body, accessToken) => changing("PATCH", url, body, accessToken);
+
 // ---------- The item's dialogs (#3153, PR 2): the confirmation, the side sheet, the snackbar and the terminal ----------
 // The mockup's .dialog, .sheet, .snack and .term, as kit.css's .nk-dialog, .nk-sheet, .nk-snack and .nk-term. Like menu,
 // each is drawn in its anchor's root (a Reef's shadow root or the page), so the kit linked there styles it.
@@ -532,7 +539,7 @@ export const COMMAND_WORDS = {
 
 // The CLI's verbs: the first of them among a command's words, before its first flag, is its verb; a word after it is a
 // value (a member named get, a file named list) and never decides.
-const VERBS = new Set(["get", "list", "create", "delete", "apply", "update", "leave", "kubeconfig", "add", "remove", "set", "edit", "patch", "approve", "reject", "login", "logout"]);
+const VERBS = new Set(["get", "list", "create", "delete", "apply", "update", "leave", "kubeconfig", "add", "remove", "set", "edit", "patch", "approve", "reject", "login", "logout", "rename"]);
 
 // Whether the modal says the portal shows (a get or a list) or runs (any other verb) the same as the command: of several
 // (Edit team's get, then apply), one that writes is enough to run.
@@ -1111,13 +1118,19 @@ export function field(doc, { name, label, value = "", required = false, readonly
   return box;
 }
 
-function mark(box, message) {
+export function mark(box, message) {
   const input = box.querySelector(".nk-field-input");
   const error = box.querySelector(".nk-field-error");
+  const help = box.querySelector(".nk-field-help");
   box.toggleAttribute("data-invalid", Boolean(message));
   input.setAttribute("aria-invalid", String(Boolean(message)));
   error.textContent = message;
   error.hidden = !message;
+  // The error in place of the help, one sentence at a time, to the eye and to a screen reader (#3723).
+  if (help) {
+    help.hidden = Boolean(message);
+    input.setAttribute("aria-describedby", [message ? "" : help.id, error.id].filter(Boolean).join(" "));
+  }
 }
 
 // The one "* required" legend of a sheet or a step.
@@ -1144,6 +1157,10 @@ export function checked(root) {
   return empty.length === 0;
 }
 
+// The sheet's own words, in the document's language, as the snackbar's (#3723).
+const SHEET_WORDS = { en: { cancel: "Cancel", close: "Close" }, pt: { cancel: "Cancelar", close: "Fechar" } };
+const sheetWords = (doc) => SHEET_WORDS[String((doc.documentElement && doc.documentElement.lang) || "").slice(0, 2)] || SHEET_WORDS.en;
+
 // A side sheet (.nk-sheet) for a change to the item: its title and a close, the screen's body (its fields), the command
 // it runs and, when given, the YAML it applies, each behind its Show button (codeButtons, #3409; a function is read when
 // the button is pressed; words: COMMAND_WORDS's, in the screen's language), and Cancel beside the verb. save(), when
@@ -1153,6 +1170,7 @@ export function checked(root) {
 export function sheet(anchor, { title, body, verb = "Save", command, yaml, words, save } = {}) {
   const doc = anchor.ownerDocument;
   const name = text(title, NAME_MOST);
+  const said = sheetWords(doc);
   return modal(anchor, (box, close) => {
     box.className = "nk-sheet";
     box.setAttribute("role", "dialog");
@@ -1166,7 +1184,7 @@ export function sheet(anchor, { title, body, verb = "Save", command, yaml, words
     shut.type = "button";
     shut.className = "nk-icon-action";
     shut.dataset.act = "close";
-    shut.setAttribute("aria-label", "Close");
+    shut.setAttribute("aria-label", said.close);
     shut.append(icon(doc, "close"));
     head.append(heading, shut);
     const content = doc.createElement("div");
@@ -1180,7 +1198,7 @@ export function sheet(anchor, { title, body, verb = "Save", command, yaml, words
     }
     const actions = doc.createElement("footer");
     actions.className = "nk-sheet-actions";
-    const cancel = actionButton(doc, "Cancel", "cancel", "text");
+    const cancel = actionButton(doc, said.cancel, "cancel", "text");
     const ok = actionButton(doc, text(verb, LABEL_MOST) || "Save", "ok", "filled");
     actions.append(cancel, ok);
     box.append(head, content, actions);
@@ -1220,6 +1238,9 @@ export function sheet(anchor, { title, body, verb = "Save", command, yaml, words
       ok.removeAttribute("aria-busy");
       if (kept !== false && box.isConnected) {
         close(true);
+      } else if (box.isConnected && !box.contains(box.getRootNode().activeElement)) {
+        // Disabled while it ran, the button lost the focus: refused, it has it again, unless save() gave it to a field.
+        ok.focus();
       }
     });
     return content.querySelector("input:not([readonly]), select, textarea") || shut;

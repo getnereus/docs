@@ -21,14 +21,16 @@
 // CLI sends. The screen is never the guard: it offers each only on can-i's allowed (create tenancy/organizations at the
 // instance, ADR 0040; create tenancy/projects at the Organization) and hides it on any other answer, an error or a timeout
 // (fail closed). A refusal shows the API's own message and changes nothing on screen; every write is followed by a read
-// of the lists again.
+// of the lists again. An Organization's Edit (node-edit.js) and Delete (project-delete.js), #3750, are on its item and its
+// row, for who may.
 //
 // The pure part runs in node (test_organizations.mjs); organizationsScreen draws the section. Every text through
 // textContent.
 
 import { ACT_FOR, CHECK_FOR, CAN_I, ORGANIZATIONS, asked, messageOf } from "./onboard.js";
 import { commandOf as itemCommandOf, envMatches, envRowOf, envStatus, itemsOf, textOf as itemTextOf } from "./projects.js";
-import { projectDeleter } from "./project-delete.js";
+import { projectDeleter, textOf as deleteTextOf } from "./project-delete.js";
+import { nodeEditor, textOf as editTextOf } from "./node-edit.js";
 import { nameSheet, textOf as formTextOf } from "./project-form.js";
 import { leadOf, membersOf, nodePathOf, pickOf, scopeOf, shellWord, teamRequest } from "./teams.js";
 import { SORT_DEFAULT as LIST_SORT, nextSort, sortMenu, sortOf as keptSort } from "./listview.js";
@@ -76,7 +78,7 @@ const TEXTS = {
     open: "Open",
     openTitle: (name) => `Open ${name}: its Projects, Teams, Environments and Admin access`,
     openLine: (name) => `Open ${name} to see its Projects, its Teams, its Environments and its Admin access, each in a tab.`,
-    cli: { show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close" },
+    cli: { show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command", showYaml: "Show YAML", asCode: "{name} as code", view: "What to show", yamlView: "YAML", cliView: "CLI", file: "The file: what Save applies, as the CLI takes it.", yaml: "The YAML", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close" },
     filter: { organizations: "Filter organizations", projects: "Filter Projects", teams: "Filter teams", environments: "Filter environments", admins: "Filter administrators" },
     none: {
       organizations: () => "No Organization yet.",
@@ -170,7 +172,7 @@ const TEXTS = {
     open: "Abrir",
     openTitle: (name) => `Abrir ${name}: os Projetos, os Times, os Environments e o Acesso de administrador dela`,
     openLine: (name) => `Abra ${name} para ver os Projetos, os Times, os Environments e o Acesso de administrador dela, cada um numa aba.`,
-    cli: { show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar" },
+    cli: { show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando", showYaml: "Mostrar o YAML", asCode: "{name} como código", view: "O que mostrar", yamlView: "YAML", cliView: "CLI", file: "O arquivo: o que Salvar aplica, como a CLI o recebe.", yaml: "O YAML", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar" },
     filter: { organizations: "Filtrar organizações", projects: "Filtrar Projetos", teams: "Filtrar times", environments: "Filtrar environments", admins: "Filtrar administradores" },
     none: {
       organizations: () => "Nenhuma Organização ainda.",
@@ -516,6 +518,17 @@ export function commandPathOf(tree, id, org) {
   return known(org) && names.length ? [org.name, ...names].join("/") : id;
 }
 
+// What a Project is under, as its Edit says it (#3723, node-edit.js): its kind, its id, its own name, its path on the screen
+// (which stops short of the Organization) and in a command.
+export function parentOf(tree, id, org) {
+  const { parent } = tree.find((node) => node.id === id) || {};
+  if (!parent) {
+    return { kind: "Organization", id: org.id, name: org.name, shown: org.name, path: org.name };
+  }
+  const names = pathOf(tree, parent);
+  return { kind: "Project", id: parent, name: names[names.length - 1], shown: names.join(" › "), path: commandPathOf(tree, parent, org) };
+}
+
 // The list's width beside the detail (#3259): 340 px by default, from 280 px to half the Split.
 export const LIST_WIDTH = { base: 340, min: 280, step: 16 };
 
@@ -551,6 +564,7 @@ export function commandOf(action, { name = "", org = "", project = "" } = {}) {
     project: () => `nereus proj create ${typed} --parent ${project ? `project/${project}` : `organization/${org}`}`,
     organization: () => `nereus org create ${typed}`,
     get: () => `nereus organization get ${shellWord(name)}`,
+    delete: () => `nereus organization delete ${shellWord(name)}`,
     admins: () => `nereus authorization binding list --role administrator --organization ${shellWord(name)} --by-user`,
   };
   return Object.hasOwn(commands, action) ? commands[action]() : "";
@@ -735,6 +749,9 @@ export function organizationsScreen(deps) {
     // a Project's or a team's Open pressed here ({ hash, role, id }), whose button takes the focus when its back arrow
     // returns to that hash (#3327); focusItem: that button, to focus on the next draw.
     closed: new Set(), focusOpen: null, focusBack: false, opening: null, focusItem: null,
+    // What GET /v1/me does not say yet (#3750): the Organizations deleted here, whose ids never come back, and the names just
+    // changed, held until it is read again.
+    gone: new Set(), names: new Map(),
     // The view: the filter of each view, the folded Projects, the order, the list's width (null: the default), the detail
     // folded away and the dot of a row chosen meanwhile.
     ui: { query: new Map(), folded: new Set(), sort: sortOf(kept.get(KEPT.sort)), width: Number.isFinite(keptWidth) ? keptWidth : null, off: kept.get(KEPT.details) === "off", dot: false },
@@ -897,7 +914,7 @@ export function organizationsScreen(deps) {
       }
     }, () => {});
   };
-  const all = () => organizationsOf(deps.me());
+  const all = () => organizationsOf(deps.me()).filter((each) => !state.gone.has(each.id)).map((each) => ({ ...each, name: state.names.get(each.id) || each.name }));
   const organization = () => all().find((each) => each.id === state.org) || null;
   const orgName = () => (organization() || { name: state.org || "" }).name;
   const current = () => (deps.current ? deps.current() : null);
@@ -1130,6 +1147,9 @@ export function organizationsScreen(deps) {
     state.held = pick ? { view: viewKey(), id: pick.id } : null;
     state.data = data;
     state.loaded = true;
+    if (meFound.ok) {
+      state.names.clear();
+    }
     data.at = Date.now();
     redraw();
     split.loading(frameNode, false);
@@ -1184,7 +1204,7 @@ export function organizationsScreen(deps) {
     if (!section.hidden && goneOf({ org: state.org }, all())) {
       go(hashOf({}));
     } else {
-      draw();
+      redraw();
     }
   }
 
@@ -1246,7 +1266,7 @@ export function organizationsScreen(deps) {
   // ---- Drawing: the rows and items of an opened Organization are the Projects screen's (projects.js itemsOf).
   const items = itemsOf(deps, { tile, itemName, itemTags, line, act: header.act, facts, main }, () => ({
     tree: projects(), org: state.org, orgName: orgName(), counts: counts(), active: active(), envsServed: state.data.envsServed, activate: Boolean(deps.activate),
-    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf, mayDelete: (id) => deleter.may(id),
+    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf, mayEdit: (id) => editor.may(id), mayDelete: (id) => deleter.may(id),
   }));
   const { rowButton, envRow, letters, activeTag, fact, filled, projectMeta, projectSwipes } = items;
   const currentTag = (words) => h("span", "projects-active", words.current);
@@ -1320,8 +1340,12 @@ export function organizationsScreen(deps) {
         const numbers = factsFor(each.id);
         const meta = [words.youAre(roleWords(each.id, words)), words.projectCount(numbers.projects), words.teamCount(numbers.teams), ...(numbers.environments === null ? [] : [words.envCount(numbers.environments)])].join(" · ");
         const row = rowButton(each.id, "organization", deps.icon("apartment"), each.org.name, meta, each.id === chosen, each.id === current() ? currentTag(words) : null);
-        // Its row swipes to Open, the one action its item draws (#3430).
-        return swipeRow(doc, row, [{ id: "open-org", label: words.open, icon: "chevron-right" }], () => openOrganization(each.id));
+        // Its row swipes to what its item offers (#3430): Edit and Delete for who may (#3750), Open for everyone.
+        return swipeRow(doc, row, [
+          ...(orgEditor.may(each.id) ? [{ id: "edit", label: editTextOf(deps.lang()).edit, icon: "edit" }] : []),
+          { id: "open-org", label: words.open, icon: "chevron-right" },
+          ...(orgDeleter.may(each.id) ? [{ id: "delete", label: deleteTextOf(deps.lang()).remove, icon: "delete", danger: true }] : []),
+        ], (picked, from, back) => orgAct(picked, each.id, back));
       });
     } else if (tab === "projects") {
       nodes = drawTree(found, words);
@@ -1366,7 +1390,8 @@ export function organizationsScreen(deps) {
     edge.setAttribute("aria-valuenow", String(width));
   }
 
-  // An Organization's item: its counts, Open (filled, first), its command and one line; no link cards.
+  // An Organization's item: its counts, Open (filled, first), Edit and Delete for who may, its command and one line; no link
+  // cards.
   function organizationItem(org, words) {
     const numbers = factsFor(org.id);
     tile.replaceChildren(deps.icon("apartment"));
@@ -1377,7 +1402,25 @@ export function organizationsScreen(deps) {
     open.dataset.id = org.id;
     open.dataset.icon = "arrow-forward";
     open.title = words.openTitle(org.name);
-    header.act({ item: org.name, primary: [open], command: kit.commandButton(doc, commandOf("get", { name: org.name }), { compact: true, words: words.cli }) });
+    const own = (role, text, title) => {
+      const button = items.outlined(text, role, role);
+      button.dataset.id = org.id;
+      button.setAttribute("aria-label", title);
+      button.title = title;
+      return button;
+    };
+    const parts = [];
+    if (orgEditor.may(org.id)) {
+      const texts = editTextOf(deps.lang());
+      parts.push(own("edit", texts.edit, texts.editOf(org.name)));
+    }
+    if (orgDeleter.may(org.id)) {
+      const texts = deleteTextOf(deps.lang());
+      const remove = own("delete", texts.remove, texts.removeOf(org.name));
+      remove.dataset.tone = "error";
+      parts.push(remove);
+    }
+    header.act({ item: org.id, primary: [open], secondary: parts, command: kit.commandButton(doc, commandOf("get", { name: org.name }), { compact: true, words: words.cli }) });
     facts.replaceChildren(
       fact(words.facts.projects, String(numbers.projects)),
       fact(words.facts.teams, String(numbers.teams)),
@@ -1518,10 +1561,11 @@ export function organizationsScreen(deps) {
       }
     }
     deleter.refocus();
+    orgDeleter.refocus();
   }
 
-  // ---- A Project's Delete on the Projects tab (#3722), the Projects screen's own.
-  const deleter = projectDeleter(deps, {
+  // ---- A Project's Edit (#3723) and Delete (#3722) on the Projects tab, the Projects screen's own.
+  const projectScreen = {
     send: ask, canI: (question) => ask(canIRequest(question, token()), CHECK_FOR), gen: () => state.gen, org: () => state.org, active,
     node: byId, tree: projects, orgName, rowsNode: rows, one, filter, anchor, draw, load,
     path: (id) => {
@@ -1532,7 +1576,7 @@ export function organizationsScreen(deps) {
       }
       return path;
     },
-    command: (id) => itemCommandOf("delete", { path: commandPathOf(projects(), id, { id: state.org, name: orgName() }) }),
+    command: (id) => itemCommandOf("delete", { path: commandPath(id) }),
     cli: () => t().cli,
     rows: () => rowsNow().filter((each) => !each.hidden).map((each) => each.id),
     chosen: () => (pick && pick.project ? pick.id : null),
@@ -1552,6 +1596,60 @@ export function organizationsScreen(deps) {
       deps.openProject(id, here(), tab);
     },
     reloadMe,
+  };
+  const commandPath = (id) => commandPathOf(projects(), id, { id: state.org, name: orgName() });
+  const deleter = projectDeleter(deps, projectScreen);
+  // A read already on its way holds what was true before a write: a new one takes its place.
+  const readAnew = () => {
+    if (state.live.reading) {
+      load();
+    }
+  };
+  const editor = nodeEditor(deps, {
+    ...projectScreen,
+    command: commandPath,
+    item: (id) => state.data.items.find((item) => idOf(item) === id),
+    parent: (id) => parentOf(projects(), id, { id: state.org, name: orgName() }),
+    read: (id, wait) => ask(readRequest(`${PROJECTS}/${encodeURIComponent(id)}`, token()), wait),
+    changed: (id, item) => {
+      state.data.items = state.data.items.map((each) => (idOf(each) === id ? item : each));
+      if (!section.hidden) {
+        redraw();
+      }
+      readAnew();
+    },
+  });
+
+  // ---- An Organization's own, on the list (#3750).
+  const orgScreen = {
+    ...projectScreen,
+    kind: "organization",
+    // The list is the instance's, never one Organization's, and none of it is under another or the active one.
+    org: () => "", active: () => null, path: () => [], tree: all, orgName: () => "",
+    node: (id) => all().find((each) => each.id === id) || null,
+    command: (id) => commandOf("delete", { name: orgScreen.node(id).name }),
+    rows: () => (state.route.org ? [] : projectScreen.rows()),
+    chosen: () => (pick && pick.org ? pick.id : null),
+    drop: (id) => {
+      state.gone.add(id);
+    },
+    open: (id, tab) => openOrganization(id, tab),
+  };
+  const orgDeleter = projectDeleter(deps, orgScreen);
+  const orgEditor = nodeEditor(deps, {
+    ...orgScreen,
+    command: (id, name) => shellWord(name),
+    // GET /v1/me says no more of it than this.
+    item: (id) => orgScreen.node(id) && { metadata: { name: id }, spec: { name: orgScreen.node(id).name } },
+    parent: () => null,
+    read: (id, wait) => ask(readRequest(`${ORGANIZATIONS}/${encodeURIComponent(id)}`, token()), wait),
+    changed: (id, item) => {
+      state.names.set(id, item.spec.name);
+      if (!section.hidden) {
+        redraw();
+      }
+      readAnew();
+    },
   });
 
   // ---- Events.
@@ -1672,10 +1770,20 @@ export function organizationsScreen(deps) {
     }
   };
   // Open: an Organization opens over the list; a Project and a team open on their own screens, back returning here.
-  const openOrganization = (id) => {
+  const openOrganization = (id, tab = null) => {
     state.listNotice = null;
     state.focusBack = true;
-    deps.trail.open(hashOf({ org: id }), here());
+    deps.trail.open(hashOf({ org: id, tab }), here());
+  };
+  // An Organization's own actions, from its item and from its row.
+  const orgAct = (role, id, from) => {
+    if (role === "open-org") {
+      openOrganization(id);
+    } else if (role === "edit") {
+      orgEditor.edit(id, from);
+    } else if (role === "delete") {
+      orgDeleter.remove(id, from);
+    }
   };
   // A Project's own actions, from its item and from its row.
   const projectAct = (role, project, from) => {
@@ -1683,6 +1791,8 @@ export function organizationsScreen(deps) {
       deps.activate(project);
     } else if (role === "new-env") {
       newEnvironment(project, from);
+    } else if (role === "edit") {
+      editor.edit(project, from);
     } else if (role === "delete") {
       deleter.remove(project, from);
     }
@@ -1693,15 +1803,15 @@ export function organizationsScreen(deps) {
       return;
     }
     const role = target.dataset.role;
-    if (role === "open-org") {
-      openOrganization(target.dataset.id);
+    if (role === "open-org" || (target.dataset.id && (role === "edit" || role === "delete"))) {
+      orgAct(role, target.dataset.id, target);
     } else if (role === "open") {
       state.opening = { hash: here(), role, id: target.dataset.project };
       deps.openProject(target.dataset.project, here());
     } else if (role === "open-team") {
       state.opening = { hash: here(), role, id: target.dataset.team };
       deps.openTeam(target.dataset.team, here());
-    } else if (role === "activate" || role === "new-env" || role === "delete") {
+    } else if (role === "activate" || role === "new-env" || role === "edit" || role === "delete") {
       projectAct(role, target.dataset.project, target);
     } else if (role === "env-screen") {
       state.opening = { hash: here(), role, id: target.dataset.env };

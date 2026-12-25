@@ -106,7 +106,7 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
           assert page.locator("#tabs").is_visible() and page.locator("#app-bar").is_visible()
           boxes = measured(page, width)
           prev, nxt = (next(box for box in boxes if box["role"] == role) for role in ("prev", "next"))
-          assert prev["height"] == nxt["height"] == 72 and nxt["width"] > prev["width"], (prev, nxt)
+          assert prev["height"] == nxt["height"] == 72 and abs(nxt["width"] - prev["width"]) < 0.6, (prev, nxt)
           # A step from the detail: the slide moves, the post reaches the API, and the row's chip turns Live.
           page.locator("[data-role=next]").click()
           page.locator("[data-role=progress]").filter(has_text="2").wait_for(timeout=2000)
@@ -133,9 +133,12 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
           for _ in range(2):
             page.locator("[data-role=next]").click()
           page.locator("[data-role=end]").wait_for(timeout=2000)
-          measured(page, width)
+          # End takes Next's place, at its size (#4012).
+          end = next(box for box in measured(page, width) if box["role"] == "end")
+          assert end["height"] == 72 and abs(end["left"] - nxt["left"]) < 0.6 and abs(end["width"] - nxt["width"]) < 0.6, (end, nxt)
           page.locator("[data-role=end]").click()
-          page.locator("[data-role=status]").filter(has_text="Ended" if lang == "en" else "Encerrada").wait_for(timeout=2000)
+          # Beside the list the item's header says the state, not a chip over the cards (#4012).
+          page.locator(".nk-item-head .nk-item-state").filter(has_text="Ended" if lang == "en" else "Encerrada").wait_for(timeout=2000)
           assert stand.posts == [1, 2, 3] and stand.ended
           assert page.evaluate("() => window.__csp") == [] and errors == [] and outside == []
           page.context.close()

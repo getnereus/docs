@@ -1,0 +1,48 @@
+# The NDS's button (#4012): the kit's .nk-button, its variants and its sizes; the size large and the variant tonal came with an
+# open Session's Previous and Next, approved by the owner (2026-12-25).
+name: button
+title: Button
+kind: component
+maturity: Beta
+version: 0.1.0
+approved:
+  by: owner
+  date: 2026-12-25
+modules:
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  The kit's button (kit.css's .nk-button), one shape in four variants: outlined with no attribute, filled, tonal and text
+  (data-variant). A tone (data-tone) says what it does: error ends something, ok finishes it. The size large (data-size) is
+  for the one or two actions a person presses again and again without looking at the screen: 96 px high, 72 px in a window of
+  840 px or more. An open Session's Previous, Next and End use it first.
+usage:
+  when:
+    - An action of a form, a dialog, a card or an empty state, at the usual size.
+    - "Two actions that go together: the first filled, the second tonal."
+    - "The size large: one or two actions pressed again and again without looking, as Previous and Next while speaking."
+  not-when:
+    - Creating; it starts from the FAB (fab).
+    - An action of the chosen item; it lives in the item's command bar (item-header).
+    - Showing a CLI command (command-button) or leaving the portal (outside-link).
+    - "The size large in a form, a dialog or an item's command bar."
+  states:
+    - "outlined: a border and the primary color, with no variant."
+    - "filled: the first action, one per group."
+    - "tonal: the fill of a chosen row, no border, beside a filled one."
+    - "text: no border and no fill, the quiet way out, as Cancel."
+    - "finish: tonal in the tone ok, green, the action that finishes, as End."
+    - "large: 96 px high, 72 px from a window of 840 px, its type 20/28 and its icon 24 px."
+    - "disabled: faded, when there is nothing to do, as Previous on the first slide."
+  content:
+    - A verb, or a direction (Previous, Next), in the person's language, on one line.
+    - An optional icon of 18 px, 24 px in the size large, on the side the action goes to.
+  do:
+    - Give two large buttons the same width, two equal columns of the row they stand in.
+    - Put the action that finishes in the place of the one it replaces, at its size.
+    - Mark one whose write runs aria-busy (action-feedback).
+  dont:
+    - Set a height, a radius or a type in a screen; ask the NDS for the size.
+    - Put two filled buttons side by side.
+    - Make an action that finishes look like the next thing to press; keep it tonal, never filled.
+used-by:
+  - controllers/leagore/ui/drive.js

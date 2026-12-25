@@ -1,6 +1,6 @@
 // The behaviour of the kit's Split frame (#2945, kit.css's .nk-split): a list at the left and the chosen item at the
-// right. The frame's own width, never the window's, says whether the two sit side by side (kit.css reads data-panes);
-// under that width the frame shows one pane, the item's when one is chosen. Side by side, a button in
+// right. The frame's own width says whether the two sit side by side (kit.css reads data-panes), and never in a window under
+// 840 px (#4012); else the frame shows one pane, the item's when one is chosen. Side by side, a button in
 // the item's header folds the list away so the item takes the whole width; the same button or Escape brings the list
 // back with the item still chosen, and the close button brings it back with nothing chosen. The whole width is not kept
 // between visits. The screen says what is chosen (set) and hears the close button (onClose) and a change of the panes
@@ -16,8 +16,12 @@ import { filterFold } from "./list-head.js";
 // The frame's width from which the list and the item sit side by side: a window of 840 px less the shell's 92 px rail.
 export const SIDE_BY_SIDE = 748;
 
-export function sideBySide(width) {
-  return width >= SIDE_BY_SIDE;
+// And the window's: on an upright tablet the shell hides its menu, or draws none, and leaves a frame the whole window, over
+// SIDE_BY_SIDE, while the screens are drawn there for one pane (#4012).
+export const SIDE_BY_SIDE_WINDOW = 840;
+
+export function sideBySide(width, window = Infinity) {
+  return width >= SIDE_BY_SIDE && window >= SIDE_BY_SIDE_WINDOW;
 }
 
 // The widths kit.css asks of a frame (#3046): rules read data-width, never a container query, which the WebKit of iPadOS 15
@@ -48,9 +52,9 @@ export function measure(element, steps = WIDTHS, onChange = () => {}) {
   new ResizeObserver(draw).observe(element);
 }
 
-// What a frame of this width shows, with or without an item chosen, the whole width asked for or not.
-export function layout({ width, chosen, wide }) {
-  const two = sideBySide(width);
+// What a frame of this width shows in a window of that one, with or without an item chosen, the whole width asked for or not.
+export function layout({ width, window, chosen, wide }) {
+  const two = sideBySide(width, window);
   return { panes: two ? "two" : "one", pane: chosen ? "item" : "list", wide: two && Boolean(chosen) && Boolean(wide) };
 }
 
@@ -73,7 +77,7 @@ export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
   const closes = frame.querySelectorAll("[data-split-close]");
   const state = { chosen: false, wide: false };
   let panes = null;
-  const found = () => layout({ width: frame.clientWidth, chosen: state.chosen, wide: state.wide });
+  const found = () => layout({ width: frame.clientWidth, window: frame.ownerDocument.defaultView.innerWidth, chosen: state.chosen, wide: state.wide });
   const draw = () => {
     const now = found();
     frame.dataset.panes = now.panes;

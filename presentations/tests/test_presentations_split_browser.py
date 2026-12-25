@@ -311,6 +311,99 @@ def test_a_phone_shows_one_pane_and_a_session_keeps_its_full_screen_controls(scr
   expect(page.locator(f"{drive} .nk-pane-list")).to_be_visible()
 
 
+# An open Session's cards and buttons, as drawn: each one's box and the look the NDS gives it (#4012).
+PIECES = """() => {
+  const root = document.querySelector("nereus-presentations-drive").shadowRoot;
+  const found = {};
+  for (const role of ["slide", "time", "prev", "next", "end", "talk-progress", "step-progress", "elapsed"]) {
+    const node = root.querySelector(`[data-role=${role}]`);
+    const box = node.getBoundingClientRect(), look = getComputedStyle(node);
+    found[role] = { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height,
+      look: [look.backgroundColor, look.borderTopWidth, look.borderTopStyle, look.borderTopColor, look.borderTopLeftRadius].join(" "),
+      background: look.backgroundColor, font: look.fontSize };
+  }
+  return found;
+}"""
+
+
+def near(one, other):
+  return abs(one - other) < 0.6
+
+
+@pytest.mark.parametrize("locale", ["en-US", "pt-BR"])
+@pytest.mark.parametrize("size", [(1440, 900), (768, 900), (390, 844)])
+def test_an_open_session_draws_two_aligned_cards_and_two_buttons_of_one_size(screen, size, locale):
+  """#4012: the slide's card and the clock's are one card (surface, border, radius) and share their top and bottom edges side
+  by side, their left and right ones stacked; Previous and Next have the same size, on the cards' own columns side by side."""
+  opened, expect = screen
+  _, page = opened(0, width=size[0], height=size[1], locale=locale)
+  drive = "nereus-presentations-drive"
+  if size[0] < 840:
+    page.locator(f"{drive} [data-role=session]").first.click()
+  expect(page.locator(f"{drive} [data-role=next]")).to_be_visible()
+  page.wait_for_timeout(300)
+  found = page.evaluate(PIECES)
+  slide, time, prev, nxt = (found[role] for role in ("slide", "time", "prev", "next"))
+  assert slide["look"] == time["look"] and " 1px solid " in slide["look"], (slide["look"], time["look"])
+  if size[0] > 390:
+    assert near(slide["top"], time["top"]) and near(slide["bottom"], time["bottom"]), (slide, time)
+    assert near(slide["width"], time["width"]) and slide["right"] < time["left"], (slide, time)
+    assert near(prev["left"], slide["left"]) and near(prev["right"], slide["right"]), (prev, slide)
+    assert near(nxt["left"], time["left"]) and near(nxt["right"], time["right"]), (nxt, time)
+    # The clock's foot sits on the slide's: meter beside meter.
+    assert near(found["talk-progress"]["top"], found["step-progress"]["top"]), found
+  else:
+    assert near(slide["left"], time["left"]) and near(slide["right"], time["right"]), (slide, time)
+  assert near(prev["width"], nxt["width"]) and near(prev["top"], nxt["top"]), (prev, nxt)
+  assert prev["height"] == nxt["height"] == (72 if size[0] >= 840 else 96), (prev, nxt)
+  assert prev["background"] != nxt["background"]
+  assert found["elapsed"]["font"] == ("36px" if size[0] == 390 else "56px")
+  assert nxt["bottom"] <= size[1]
+  # The chip of the state and the code: said by the item's header beside the list, by the chip on one pane.
+  chip = page.locator(f"{drive} [data-role=status]")
+  expect(chip).to_be_hidden() if size[0] >= 840 else expect(chip).to_be_visible()
+  page.wait_for_function("(width) => document.documentElement.scrollWidth <= width", arg=size[0], timeout=2000)
+
+
+@pytest.mark.parametrize("width", [768, 839])
+def test_a_session_open_on_an_upright_tablet_is_alone_with_one_header_and_no_plus_over_next(screen, width):
+  """#4012: hiding the portal's menu gives the frame the whole window; it stays on one pane, as the screen is drawn for."""
+  opened, expect = screen
+  _, page = opened(0, width=width, height=900)
+  drive = "nereus-presentations-drive"
+  expect(page.locator(f"{drive} .nk-split")).to_have_attribute("data-panes", "one")
+  page.locator(f"{drive} [data-role=session]").first.click()
+  expect(page.locator(f"{drive} [data-role=next]")).to_be_visible()
+  page.wait_for_timeout(300)
+  expect(page.locator(f"{drive} .nk-split")).to_have_attribute("data-panes", "one")
+  expect(page.locator(f"{drive} .nk-pane-list")).to_be_hidden()
+  expect(page.locator(f"{drive} .nk-item-head")).to_be_hidden()
+  expect(page.locator(f"{drive} [data-role=back]")).to_be_visible()
+  expect(page.locator("#shell-fab")).to_be_hidden()
+
+
+@pytest.mark.parametrize("size", [(840, 900), (840, 640), (1024, 768), (1440, 900)])
+def test_the_plus_never_covers_next_beside_the_list(screen, size):
+  """#4012: with cards taller than the pane, Previous and Next stay at its foot, over the FAB's room."""
+  opened, expect = screen
+  _, page = opened(0, width=size[0], height=size[1])
+  expect(page.locator("nereus-presentations-drive [data-role=next]")).to_be_visible()
+  expect(page.locator("#shell-fab")).to_be_visible()
+  page.wait_for_timeout(300)
+  fab, nxt = page.locator("#shell-fab").bounding_box(), page.evaluate(PIECES)["next"]
+  assert nxt["bottom"] <= fab["y"] and nxt["top"] >= 0, (nxt, fab)
+
+
+def test_a_rehearsal_s_header_says_so_beside_the_list(screen):
+  """#4012: with no chip over the cards, the item's header is where an open rehearsal says it has no audience."""
+  opened, expect = screen
+  _, page = opened(0)
+  drive = "nereus-presentations-drive"
+  page.locator(f"{drive} [data-role=session]").filter(has_text="storytelling-rehearsal").click()
+  expect(page.locator(f"{drive} .nk-item-head .nk-item-title")).to_contain_text("storytelling-rehearsal")
+  expect(page.locator(f"{drive} .nk-item-head .nk-item-line")).to_contain_text("Rehearsal")
+
+
 def test_decks_opens_with_nothing_chosen_and_a_deck_shows_its_sessions_with_present_in_the_head(screen):
   opened, expect = screen
   _, page = opened(1)
