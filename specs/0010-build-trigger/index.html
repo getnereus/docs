@@ -8586,8 +8586,8 @@
 <span class="go">triton   triton    nereus  a1b2c3d  triton-a1b2c3d  Ready</span>
 
 <span class="gp">$ </span>nereus<span class="w"> </span>build<span class="w"> </span>list
-<span class="go">BUILD           WORKLOAD  COMMIT   STATUS     DIGEST</span>
-<span class="go">triton-a1b2c3d  triton    a1b2c3d  Succeeded  sha256:4f2a…</span>
+<span class="go">BUILD           WORKLOAD  BRANCH  COMMIT   STATUS     DIGEST        AGE</span>
+<span class="go">triton-a1b2c3d  triton    main    a1b2c3d  Succeeded  sha256:4f2a…  2m</span>
 </code></pre></div>
 <h2 id="decided-owner-2026-11-11">Decided (owner, 2026-11-11)<a class="headerlink" href="#decided-owner-2026-11-11" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8612,7 +8612,7 @@
 <li>Finds the Mirror whose <code>spec.from</code> is that repository (same host, owner and name, any case, with or without <code>.git</code>). None: <code>NoMirror</code>. More than one: the oldest, as the forgejo Nereid does.</li>
 <li>The Mirror is not <code>Ready</code>: <code>MirrorNotReady</code>. The Workload names a branch other than the Mirror's <code>status.branch</code>: <code>OtherBranch</code> (a Mirror follows its default branch only).</li>
 <li>The Build it made last is <code>Pending</code> or <code>Running</code>: nothing new (<code>Building</code>); intermediate commits are skipped, so a burst of pushes builds the last one.</li>
-<li>Otherwise, when no Build of the Mirror's commit exists for this Trigger, it creates <code>&lt;trigger&gt;-&lt;first 7 digits of the commit&gt;</code> (the Trigger's name cut to 55 characters), with the Workload, the full commit, the Trigger's owner and Mandate, and the label <code>build.getnereus.dev/trigger: &lt;trigger&gt;</code>. A Build of that name that is not this Trigger's: <code>NameTaken</code>. Then <code>Ready</code>, with <code>commit</code> and <code>lastBuild</code>.</li>
+<li>Otherwise, when no Build of the Mirror's commit exists for this Trigger, it creates <code>&lt;trigger&gt;-&lt;first 7 digits of the commit&gt;</code> (the Trigger's name cut to 55 characters), with the Workload, the full commit, the branch the Mirror follows (#3790), the Trigger's owner and Mandate, and the label <code>build.getnereus.dev/trigger: &lt;trigger&gt;</code>. A Build of that name that is not this Trigger's: <code>NameTaken</code>. Then <code>Ready</code>, with <code>commit</code> and <code>lastBuild</code>.</li>
 </ol>
 <p>The details of those steps:</p>
 <ul>

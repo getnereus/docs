@@ -47,6 +47,7 @@ ok: promote CHECK=1 finds every package with the same digest
 - **Every image by digest** (#1351): `make promote ONLY=images LOCK=<file>` writes `images.lock` into the chart `nereus`, one line per image, `<name>=<repository>:<tag>@sha256:<digest>`, the digest the target answered after the copy; the release packages it with the chart and removes it at the end (git ignores it). The chart runs the API and thetis as `<repository>@<digest>`, with no tag, and writes each Nereid's image into the Profile the same way, so a tag moved on ghcr.io changes nothing that runs, and an unchanged image keeps its Pod spec (#1574). A chart from git has no lock: it needs `image` and `thetis.image` given, and images built by hand (`nereids.registry=localhost:5111`, or `nereids.tag` given) keep their tag. `make test-e2e-helm-ghcr` fails on any Deployment that runs a `ghcr.io/getnereus/nereus` image with no digest.
 - **Only what changed is built** (#1574): one platform version for people, and each image tagged by its inputs too, `:src-<hash>` (`make image-inputs`, `scripts/registry/image-inputs`): a sha256 of `git ls-tree` of its folder (and `lib/nereid/` when built with nereid-sdk) and its build arguments, at the committed tree. An image whose `:src-<hash>` the target already holds is reused: promote tags its digest with the new version too and the lock names that digest, so its Pod spec does not change and its Pod is not restarted. The API and thetis install the CLI at the release's version, so they are built every time. A reused image keeps the version label it was built at: the version in which it last changed. `make release REBUILD=1` builds every one, for a base image's update (#1604).
 - **The dry run names the packages not public yet** (#3913), images and charts, so the clicks above are known before the tag is out: it asks ghcr.io with no credential and only warns, since a new package cannot be made public before its first push. When ghcr.io does not answer, it says `visibility not checked` and for how many packages.
+- **The dry run ends with each component's own next version** (#4029), for `nereid-sdk` and `flux` first, and nothing is tagged with it yet: the commits since the tag `<component>-v<x.y.z>` that touch its inputs, `feat` raising the MINOR and any other type the PATCH, a change of `lib/nereid/` alone only a Nereid's PATCH, and no commit the MAJOR. A component with no tag starts from the version its `cz.yaml` holds, as `nereid-sdk` does, else from `0.1.0` (owner, 2026-12-24). It runs alone too: `scripts/registry/component-versions nereid-sdk flux`.
 - **It refuses** another publish holding the lock (a `flock` in the clone's git dir), a working tree with changes, a branch other than `main`, a HEAD that is not the remote's `main`, a version already tagged, a CLI that does not read the new tag, and nothing to publish since the last tag (no change under `api/`, `controllers/`, `lib/`, `cli/src/` or the `Makefile`).
 - **The check again, later:** `make promote CHECK=1` on the tagged commit, with the `IMAGES=` and `REUSE=` the release printed (the reused images are not in the local registry), finds the images and the charts published at the tag by the digests the release pushed to the local registry (the charts say `0.0.0-dev` in git, so their files cannot be compared there): a chart changed at the right version answers another digest and fails.
 - **Plain git only:** the remote is `NEREUS_RELEASE_REMOTE` (default `origin`) and the destination `NEREUS_PROMOTE_TARGET`; nothing in it calls `gh`.
@@ -80,14 +81,14 @@ $ make cli-publish PUBLISH=1
 ```console
 $ make sdk-publish
 read git@github.com:getnereus/pypi.git: 1 published wheel(s) on main
-built getnereus_nereid_sdk-0.17.0-py3-none-any.whl at 9d0e886: 18 files, every file of lib/nereid/src/ inside, and the LICENSE
+built getnereus_nereid_sdk-0.16.0-py3-none-any.whl at 9d0e886: 18 files, every file of lib/nereid/src/ inside, and the LICENSE
 wrote the public repository's content into /tmp/nereus-sdk-publish.Ab12Cd:
   ...
 dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.git, one commit); the check, after a publish:
-  scripts/registry/sdk-check --package getnereus-nereid-sdk --version 0.17.0 --sha256 627c...
+  scripts/registry/sdk-check --package getnereus-nereid-sdk --version 0.16.0 --sha256 627c...
 ```
 
-- **The name** is `getnereus-nereid-sdk` (owner, 2026-12-24), the only one a publish takes; the module stays `nereid`. Until `lib/nereid/pyproject.toml` says it, a dry run works under the old name and says that a publish is refused.
+- **The name** is `getnereus-nereid-sdk` (owner, 2026-12-24), the only one a publish takes; the module stays `nereid`. Up to 0.15.0 it was `nereid-sdk`, never tagged nor published; a tag with that prefix is never picked (#4030).
 - **The commit** must be on `main` of this checkout's `origin`, which a publish fetches first.
 - **`PUBLISH=1`** is the only value that publishes; any other, `PUBLISH=0` too, is an error.
 - **A published version is never replaced:** the same bytes change nothing, other bytes are refused: bump the version instead.
@@ -101,7 +102,7 @@ dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.
 Once, for the first publish, by the owner and in this order:
 
 1. See the content before anything exists: `scripts/registry/sdk-publish --ref HEAD --first`.
-2. Merge the rename to `getnereus-nereid-sdk`, bump the SDK in a pull request (`lib/nereid/README.md`, "A new version"), then tag the merged commit and push the tag: `git tag nereid-sdk-v<version> <commit>`, `git push origin nereid-sdk-v<version>`.
+2. Tag the merged commit whose `lib/nereid/pyproject.toml` has the version to publish, and push the tag: `git tag getnereus-nereid-sdk-v<version> <commit>`, `git push origin getnereus-nereid-sdk-v<version>`.
 3. Create the repository with no file in it: `gh repo create getnereus/pypi --public`.
 4. `make sdk-publish`, read the folder it names, then `make sdk-publish PUBLISH=1`.
 5. In the repository's Settings, Pages: deploy from the branch `main`, folder `/ (root)`; the custom domain is `pypi.getnereus.dev`, which the pushed `CNAME` already says. GitHub asks for this before the DNS record, so nobody else can claim the name. Then check that the settings added no commit: `make sdk-publish` again says "nothing changes", and a `note:` line names any commit that is not the project's (GitHub may commit `CNAME` itself, as your account, with its name and e-mail in public).

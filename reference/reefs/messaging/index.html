@@ -3775,6 +3775,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#topic-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        topic-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#topic-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3801,6 +3812,17 @@
     <span class="md-ellipsis">
       
         queue-get
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#queue-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        queue-delete
       
     </span>
   </a>
@@ -8614,6 +8636,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#topic-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        topic-delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#topic-apply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8640,6 +8673,17 @@
     <span class="md-ellipsis">
       
         queue-get
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#queue-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        queue-delete
       
     </span>
   </a>
@@ -8773,12 +8817,16 @@
   A topic carries each message to everyone who listens</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#topic-get"><code>nereus messaging topic get orders</code></a><br>
   One topic shows where to reach it, and delete removes it</li>
+<li><a href="../../../specs/cli/reefs/messaging.html#topic-delete"><code>nereus messaging topic delete orders</code></a><br>
+  A topic that a reader still names is not deleted, and every one that uses it is named</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#topic-apply"><code>nereus messaging topic create events</code></a><br>
   A topic from a file: the dry run writes it, apply takes it</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#queue-create"><code>nereus messaging queue create builds</code></a><br>
   A queue keeps each message until one worker takes it</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#queue-get"><code>nereus messaging queue get builds</code></a><br>
   A queue names its stream, and delete keeps its messages</li>
+<li><a href="../../../specs/cli/reefs/messaging.html#queue-delete"><code>nereus messaging queue delete builds</code></a><br>
+  A queue that a writer still names is not deleted, and every one that uses it is named</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#queue-apply"><code>nereus messaging queue create scratch</code></a><br>
   A queue from a file, whose delete drops its messages</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#reader-create"><code>nereus messaging reader create audit-feed</code></a><br>
@@ -8849,6 +8897,16 @@ Access:           shared
 Ready:            True
 Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
 </code></pre></div>
+<h3 id="topic-delete">topic-delete<a class="headerlink" href="#topic-delete" title="Permanent link">&para;</a></h3>
+<p>Delete a topic that two readers name.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>delete<span class="w"> </span>orders
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ topic/orders is used by 2 objects:
+  messaging/reader/billing/orders-in
+  messaging/reader/shop/orders-in
+  Delete them first: nereus messaging reader delete &lt;reader&gt; --namespace &lt;namespace&gt;
+  Nothing was changed.
+</code></pre></div>
 <h3 id="topic-apply">topic-apply<a class="headerlink" href="#topic-apply" title="Permanent link">&para;</a></h3>
 <p>The YAML of a topic, written by a dry run.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>create<span class="w"> </span>events<span class="w"> </span><span class="se">\</span>
@@ -8892,6 +8950,16 @@ Nereid:           nats
 Deletion policy:  retain
 Ready:            True
 Connection:       secret nereus-system/builds-queue (host, port, uri, subject, stream)
+</code></pre></div>
+<h3 id="queue-delete">queue-delete<a class="headerlink" href="#queue-delete" title="Permanent link">&para;</a></h3>
+<p>Delete a queue that two writers name.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>queue<span class="w"> </span>delete<span class="w"> </span>builds
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ queue/builds is used by 2 objects:
+  messaging/writer/billing/builds-out
+  messaging/writer/shop/builds-out
+  Delete them first: nereus messaging writer delete &lt;writer&gt; --namespace &lt;namespace&gt;
+  Nothing was changed.
 </code></pre></div>
 <h3 id="queue-apply">queue-apply<a class="headerlink" href="#queue-apply" title="Permanent link">&para;</a></h3>
 <p>The YAML of a queue, written by a dry run.</p>

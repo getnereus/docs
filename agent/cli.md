@@ -165,7 +165,7 @@ nereus config set check_interval 24h
 | --- | --- |
 | `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
 | `-A` | `--access-expires`, `--approve-access`, `--arg` |
-| `-b` | `--back`, `--background`, `--build`, `--by-user`, `--requested-by` |
+| `-b` | `--back`, `--background`, `--branch`, `--build`, `--by-user`, `--requested-by` |
 | `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--context`, `--create-cluster`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--decided`, `--default`, `--description`, `--domain` |

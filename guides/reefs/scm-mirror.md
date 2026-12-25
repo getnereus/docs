@@ -119,6 +119,8 @@ feat/greeting  3c4d5e6  1h
 fix/health     a1b2c3d  6h
 ```
 
+A Workload of that repository can be built from any of these branches: `nereus build create --workload <workload> --branch feat/greeting` builds the commit in the list ([the build Reef](../../reference/reefs/build.md)).
+
 Any other status names what to fix:
 
 | Status | Meaning |

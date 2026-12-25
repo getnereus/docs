@@ -8,9 +8,11 @@ Every command of the messaging Reef: topics, queues, readers and writers, the en
 - [`nereus nereid apply nats`](../../specs/cli/reefs/messaging.html#apply-nats) [planned #1597] The nats Nereid looks after topics and queues
 - [`nereus messaging topic create orders`](../../specs/cli/reefs/messaging.html#topic-create) A topic carries each message to everyone who listens
 - [`nereus messaging topic get orders`](../../specs/cli/reefs/messaging.html#topic-get) One topic shows where to reach it, and delete removes it
+- [`nereus messaging topic delete orders`](../../specs/cli/reefs/messaging.html#topic-delete) A topic that a reader still names is not deleted, and every one that uses it is named
 - [`nereus messaging topic create events`](../../specs/cli/reefs/messaging.html#topic-apply) A topic from a file: the dry run writes it, apply takes it
 - [`nereus messaging queue create builds`](../../specs/cli/reefs/messaging.html#queue-create) A queue keeps each message until one worker takes it
 - [`nereus messaging queue get builds`](../../specs/cli/reefs/messaging.html#queue-get) A queue names its stream, and delete keeps its messages
+- [`nereus messaging queue delete builds`](../../specs/cli/reefs/messaging.html#queue-delete) A queue that a writer still names is not deleted, and every one that uses it is named
 - [`nereus messaging queue create scratch`](../../specs/cli/reefs/messaging.html#queue-apply) A queue from a file, whose delete drops its messages
 - [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-create) A reader reads one topic from its own namespace, and never publishes
 - [`nereus messaging reader get audit-feed`](../../specs/cli/reefs/messaging.html#reader-get) One reader shows where its credential is, and delete takes it back
@@ -98,6 +100,22 @@ Ready:            True
 Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
 ```
 
+### topic-delete
+
+Delete a topic that two readers name.
+
+```bash
+nereus messaging topic delete orders
+```
+
+``` { .text .output title="output" }
+✗ topic/orders is used by 2 objects:
+  messaging/reader/billing/orders-in
+  messaging/reader/shop/orders-in
+  Delete them first: nereus messaging reader delete <reader> --namespace <namespace>
+  Nothing was changed.
+```
+
 ### topic-apply
 
 The YAML of a topic, written by a dry run.
@@ -158,6 +176,22 @@ Nereid:           nats
 Deletion policy:  retain
 Ready:            True
 Connection:       secret nereus-system/builds-queue (host, port, uri, subject, stream)
+```
+
+### queue-delete
+
+Delete a queue that two writers name.
+
+```bash
+nereus messaging queue delete builds
+```
+
+``` { .text .output title="output" }
+✗ queue/builds is used by 2 objects:
+  messaging/writer/billing/builds-out
+  messaging/writer/shop/builds-out
+  Delete them first: nereus messaging writer delete <writer> --namespace <namespace>
+  Nothing was changed.
 ```
 
 ### queue-apply

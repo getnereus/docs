@@ -44,17 +44,17 @@ slides:
       - "**Its name is the tag:** the image goes to the Repository named after the Workload"
       - "**One writer per field:** the person writes `spec`, the Nereid writes `status`"
     notes: |-
-      **`workload` and `commit` never change:** another commit is another Build; `apply --from-file` (#1545, the Reefs' default apply) changes only a Build's `owner` and `mandate`, and refuses the rest. With no `commit`, the Nereid takes the Workload's `status.source.commit` once and keeps it in `status.commit`. **The digest is the registry's answer, never what the Job wrote** (spec 0009).
+      **`workload`, `branch` and `commit` never change:** another commit is another Build; `apply --from-file` (#1545, the Reefs' default apply) changes only a Build's `owner` and `mandate`, and refuses the rest. With no `commit`, the Nereid takes the Workload's `status.source.commit` once and keeps it in `status.commit`. **The digest is the registry's answer, never what the Job wrote** (spec 0009).
     pt:
       topic: "o kind"
       message: "Um Build é uma imagem, de um commit, nunca alterado"
       accent: "nunca alterado"
       screen:
-        - "**`Build`:** o `spec` tem `workload`, `commit`, `owner` e `mandate`; o `status` tem `nereid`, `phase`, `commit`, `image`, `digest` e `job`"
+        - "**`Build`:** o `spec` tem `workload`, `branch`, `commit`, `owner` e `mandate`; o `status` tem `nereid`, `phase`, `commit`, `image`, `digest` e `job`"
         - "**O nome é a tag:** a imagem vai para o Repository com o nome do Workload"
         - "**Um escritor por campo:** a pessoa escreve o `spec`, o Nereid escreve o `status`"
       notes: |-
-        **`workload` e `commit` nunca mudam:** outro commit é outro Build; o `apply --from-file` (#1545, o apply padrão dos Reefs) muda só o `owner` e o `mandate` de um Build, e recusa o resto. Sem `commit`, o Nereid pega o `status.source.commit` do Workload uma vez e o guarda em `status.commit`. **O digest é a resposta do registry, nunca o que o Job escreveu** (spec 0009).
+        **`workload`, `branch` e `commit` nunca mudam:** outro commit é outro Build; o `apply --from-file` (#1545, o apply padrão dos Reefs) muda só o `owner` e o `mandate` de um Build, e recusa o resto. Sem `commit`, o Nereid pega o `status.source.commit` do Workload uma vez e o guarda em `status.commit`. **O digest é a resposta do registry, nunca o que o Job escreveu** (spec 0009).
 
   - name: build-create
     act: build
@@ -117,6 +117,40 @@ slides:
       notes: |-
         **O `POST /v1/build/builds` recebe o `spec` e nenhum nome, então o portal e a CLI dão o mesmo nome a um Build** (#3789). O nome de um Workload longo é cortado para o total caber em 57 caracteres, o que o Job de fetch deixa. Dois creates ao mesmo tempo nunca ficam com o mesmo nome: o cluster recusa o segundo, que pega o próximo número. Um Trigger com o nome do Workload guarda `<nome>-<commit>` para o seu próprio Build, e o seu começa em `-2`. O commit fica escrito no `spec`. Um Workload ainda sem commit é recusado: informe um com `--commit`.
 
+  - name: build-create-branch
+    act: build
+    topic: "build create, from a branch"
+    status: built
+    issue: 3790
+    message: "With --branch, the API builds the commit at the head of that branch"
+    accent: "the head of that branch"
+    terminal:
+      steps:
+        - comment: "The commit comes from the Mirror of the Workload's repository; the Build keeps the branch and the commit"
+          run: "nereus build create"
+          options: ["--workload hello", "--branch feat/greeting"]
+          output: |-
+            build/builds/hello-3c4d5e6 created (mandate: buildkit, nereid: buildkit)
+
+            Next steps:
+
+              nereus build get hello-3c4d5e6
+        - comment: "--dry-run says the commit it would take"
+          run: "nereus build create"
+          options: ["--workload hello", "--branch feat/greeting", "--dry-run"]
+          output: |-
+            build/builds/hello-3c4d5e6-2 would be created (mandate: buildkit, nereid: buildkit, commit: 3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f).
+            Nothing changed (--dry-run).
+    dependsOn: [build-create-unnamed]
+    notes: |-
+      **The branch is as of the Mirror's last pull** (`status.branches`, #3788): one just pushed is there after the next. A branch that does not exist is refused with the ones that do; a list the Mirror cut, or could not read again, is said as such, and a Mirror that is not `Ready`, is being deleted or has not copied its new source yet gives no commit (`MirrorNotReady`). A repository with no Mirror is refused with the `nereus scm mirror create` that makes one, and `--commit` still works. `--branch` and `--commit` exclude each other. `spec.branch` and `spec.commit` never change, wherever the branch goes. `apply --from-file` takes `branch` too, and a file with both is refused when the branch is not at that commit.
+    pt:
+      topic: "build create, de um branch"
+      message: "Com --branch, a API constrói o commit na ponta desse branch"
+      accent: "na ponta desse branch"
+      notes: |-
+        **O branch é o do último pull do Mirror** (`status.branches`, #3788): um que acabou de ser enviado aparece depois do próximo. Um branch que não existe é recusado com os que existem; uma lista que o Mirror cortou, ou não conseguiu ler de novo, é dita como tal, e um Mirror que não está `Ready`, está sendo apagado ou ainda não copiou a sua nova origem não dá commit nenhum (`MirrorNotReady`). Um repositório sem Mirror é recusado com o `nereus scm mirror create` que cria um, e o `--commit` continua valendo. `--branch` e `--commit` se excluem. O `spec.branch` e o `spec.commit` nunca mudam, para onde quer que o branch vá. O `apply --from-file` também aceita `branch`, e um arquivo com os dois é recusado quando o branch não está nesse commit.
+
   - name: build-get
     act: build
     topic: "build get"
@@ -159,12 +193,13 @@ slides:
     accent: "a line each"
     terminal:
       steps:
-        - comment: "The Workload, the commit, the phase and the digest"
+        - comment: "The Workload, the branch when it was made from one, the commit, the phase and the digest"
           run: "nereus build list"
           output: |-
-            BUILD    WORKLOAD  COMMIT   STATUS     DIGEST
-            hello-1  hello     a1b2c3d  Succeeded  sha256:3517762d3517
-            hello-2  hello     -        Pending    -
+            BUILD          WORKLOAD  BRANCH         COMMIT   STATUS     DIGEST               AGE
+            hello-1        hello     -              a1b2c3d  Succeeded  sha256:3517762d3517  1h
+            hello-2        hello     -              -        Pending    -                    5m
+            hello-3c4d5e6  hello     feat/greeting  3c4d5e6  Running    -                    5s
     dependsOn: [build-create]
     notes: |-
       **A Build with no commit yet shows `-`:** it waits for the Workload's Nereid to read one. `--sort-by .metadata.creationTimestamp` lists from the oldest.
@@ -248,13 +283,13 @@ slides:
               nereus build trigger get triton
     dependsOn: [build-create]
     notes: |-
-      **A `Trigger` of the build Reef names a Workload; its Nereid follows the scm Reef's Mirror of that Workload's repository** (spec 0010) and, whenever the Mirror's `status.commit` changes, creates the Build `<trigger>-<first 7 digits of the commit>`, labelled `build.getnereus.dev/trigger`. **One Build at a time:** while the last one is `Pending` or `Running`, a new commit waits (`Building`), so a burst of pushes builds the last one. Each Nereid writes only its own Reef's objects: the forgejo Nereid keeps the Mirror's commit, the buildkit Nereid creates the Builds. `--owner` gives every Build that owner, checked as for `nereus build create`, so the gates of spec 0009 hold; `--mandate` names a build Mandate.
+      **A `Trigger` of the build Reef names a Workload; its Nereid follows the scm Reef's Mirror of that Workload's repository** (spec 0010) and, whenever the Mirror's `status.commit` changes, creates the Build `<trigger>-<first 7 digits of the commit>` with the branch the Mirror follows, labelled `build.getnereus.dev/trigger`. **One Build at a time:** while the last one is `Pending` or `Running`, a new commit waits (`Building`), so a burst of pushes builds the last one. Each Nereid writes only its own Reef's objects: the forgejo Nereid keeps the Mirror's commit, the buildkit Nereid creates the Builds. `--owner` gives every Build that owner, checked as for `nereus build create`, so the gates of spec 0009 hold; `--mandate` names a build Mandate.
     pt:
       topic: "build trigger create"
       message: "O trigger create constrói um Workload a cada commit novo do seu Mirror"
       accent: "cada commit novo"
       notes: |-
-        **Um `Trigger` do Reef build nomeia um Workload; o seu Nereid segue o Mirror do Reef scm do repositório desse Workload** (spec 0010) e, sempre que o `status.commit` do Mirror muda, cria o Build `<trigger>-<7 primeiros dígitos do commit>`, com o label `build.getnereus.dev/trigger`. **Um Build por vez:** enquanto o último está `Pending` ou `Running`, um commit novo espera (`Building`), então uma rajada de pushes constrói o último. Cada Nereid escreve só os objetos do seu Reef: o Nereid forgejo mantém o commit do Mirror, o Nereid buildkit cria os Builds. O `--owner` dá esse dono a todo Build, verificado como no `nereus build create`, então os portões da spec 0009 valem; o `--mandate` nomeia um Mandate do build.
+        **Um `Trigger` do Reef build nomeia um Workload; o seu Nereid segue o Mirror do Reef scm do repositório desse Workload** (spec 0010) e, sempre que o `status.commit` do Mirror muda, cria o Build `<trigger>-<7 primeiros dígitos do commit>` com o branch que o Mirror segue, com o label `build.getnereus.dev/trigger`. **Um Build por vez:** enquanto o último está `Pending` ou `Running`, um commit novo espera (`Building`), então uma rajada de pushes constrói o último. Cada Nereid escreve só os objetos do seu Reef: o Nereid forgejo mantém o commit do Mirror, o Nereid buildkit cria os Builds. O `--owner` dá esse dono a todo Build, verificado como no `nereus build create`, então os portões da spec 0009 valem; o `--mandate` nomeia um Mandate do build.
 
   - name: trigger-list
     act: trigger

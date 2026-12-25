@@ -3814,6 +3814,8 @@ feat/greeting  3c4d5e6  1h
 fix/health     a1b2c3d  6h
 ```
 
+A Workload of that repository can be built from any of these branches: `nereus build create --workload <workload> --branch feat/greeting` builds the commit in the list ([the build Reef](https://docs.getnereus.dev/reference/reefs/build/)).
+
 Any other status names what to fix:
 
 | Status | Meaning |
@@ -4608,7 +4610,7 @@ scripts/nereid/new --reef edge --tool caddy
 ✓ controllers/caddy/ created from templates/nereid (copier 9.19.1)
   server.py            the reconcile loop on nereid-sdk, Ready, status.kinds, GET /metrics, the commands' HTTP server
   kube.py              the Kubernetes API, standard library
-  requirements.txt     nereid-sdk==0.15.0 (#754), pinned
+  requirements.txt     getnereus-nereid-sdk==0.16.0 (#754), pinned
   Dockerfile           edge-caddy-controller, nereid-sdk from the build context (#741)
   README.md            what the Nereid does, and what every Nereid must do
   test_server.py       the loop's tests, a failing pass counted with its reason
@@ -4654,7 +4656,7 @@ uv run --project cli --with lib/nereid pytest -q controllers/caddy
 14 passed in 0.18s
 ```
 
-`make nereid-check`, part of `make test`, fails when a Nereid does not pin `nereid-sdk` at the version of `lib/nereid/pyproject.toml`, in `requirements.txt` and in its `Dockerfile`, or does not import `nereid.held`, or rewrites a `Ready` condition's `lastTransitionTime` (below).
+`make nereid-check`, part of `make test`, fails when a Nereid does not pin `getnereus-nereid-sdk` (the package of nereid-sdk, imported as `nereid`) at the version of `lib/nereid/pyproject.toml`, in `requirements.txt` and in its `Dockerfile`, or installs its old name, `nereid-sdk`, or builds its wheel without the `LICENSE`, or does not import `nereid.held`, or rewrites a `Ready` condition's `lastTransitionTime` (below).
 
 A Nereid lists its objects through `held.actionable(items)`, so it never acts on a held object (ADR 0031: no status, no finalizer while the Nereus API's hold is on, #2214). The skeleton does already; `scripts/nereid/held-allowlist` names the Nereids not adopted yet, a list that only shrinks.
 
@@ -6585,6 +6587,7 @@ Every command that builds an image from a Workload's source inside the cluster.
 
 - [`nereus build create hello-1`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-create) create builds a Workload at the commit its Nereid read
 - [`nereus build create`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-create-unnamed) With no name, the API makes one from the Workload and the commit
+- [`nereus build create`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-create-branch) With --branch, the API builds the commit at the head of that branch
 - [`nereus build get hello-1`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-get) get shows the digest the registry answered
 - [`nereus build list`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-list) list shows every build, a line each
 - [`nereus build get app-1`](https://docs.getnereus.dev/specs/cli/reefs/build.html#build-private) A private repository is fetched with a token for that build alone
@@ -6630,6 +6633,24 @@ Next steps:
   nereus build get hello-9f8e7d6
 ```
 
+### build-create-branch
+
+The commit comes from the Mirror of the Workload's repository; the Build keeps the branch and the commit.
+
+```bash
+nereus build create \
+  --workload hello \
+  --branch feat/greeting
+```
+
+``` { .text .output title="output" }
+build/builds/hello-3c4d5e6 created (mandate: buildkit, nereid: buildkit)
+
+Next steps:
+
+  nereus build get hello-3c4d5e6
+```
+
 ### build-get
 
 Its phase, image and digest.
@@ -6654,16 +6675,17 @@ Job:           hello-1
 
 ### build-list
 
-The Workload, the commit, the phase and the digest.
+The Workload, the branch when it was made from one, the commit, the phase and the digest.
 
 ```bash
 nereus build list
 ```
 
 ``` { .text .output title="output" }
-BUILD    WORKLOAD  COMMIT   STATUS     DIGEST
-hello-1  hello     a1b2c3d  Succeeded  sha256:3517762d3517
-hello-2  hello     -        Pending    -
+BUILD          WORKLOAD  BRANCH         COMMIT   STATUS     DIGEST               AGE
+hello-1        hello     -              a1b2c3d  Succeeded  sha256:3517762d3517  1h
+hello-2        hello     -              -        Pending    -                    5m
+hello-3c4d5e6  hello     feat/greeting  3c4d5e6  Running    -                    5s
 ```
 
 ### build-private
@@ -8334,9 +8356,11 @@ Every command of the messaging Reef: topics, queues, readers and writers, the en
 - [`nereus nereid apply nats`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#apply-nats) [planned #1597] The nats Nereid looks after topics and queues
 - [`nereus messaging topic create orders`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#topic-create) A topic carries each message to everyone who listens
 - [`nereus messaging topic get orders`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#topic-get) One topic shows where to reach it, and delete removes it
+- [`nereus messaging topic delete orders`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#topic-delete) A topic that a reader still names is not deleted, and every one that uses it is named
 - [`nereus messaging topic create events`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#topic-apply) A topic from a file: the dry run writes it, apply takes it
 - [`nereus messaging queue create builds`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#queue-create) A queue keeps each message until one worker takes it
 - [`nereus messaging queue get builds`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#queue-get) A queue names its stream, and delete keeps its messages
+- [`nereus messaging queue delete builds`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#queue-delete) A queue that a writer still names is not deleted, and every one that uses it is named
 - [`nereus messaging queue create scratch`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#queue-apply) A queue from a file, whose delete drops its messages
 - [`nereus messaging reader create audit-feed`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#reader-create) A reader reads one topic from its own namespace, and never publishes
 - [`nereus messaging reader get audit-feed`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#reader-get) One reader shows where its credential is, and delete takes it back
@@ -8424,6 +8448,22 @@ Ready:            True
 Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
 ```
 
+### topic-delete
+
+Delete a topic that two readers name.
+
+```bash
+nereus messaging topic delete orders
+```
+
+``` { .text .output title="output" }
+✗ topic/orders is used by 2 objects:
+  messaging/reader/billing/orders-in
+  messaging/reader/shop/orders-in
+  Delete them first: nereus messaging reader delete <reader> --namespace <namespace>
+  Nothing was changed.
+```
+
 ### topic-apply
 
 The YAML of a topic, written by a dry run.
@@ -8484,6 +8524,22 @@ Nereid:           nats
 Deletion policy:  retain
 Ready:            True
 Connection:       secret nereus-system/builds-queue (host, port, uri, subject, stream)
+```
+
+### queue-delete
+
+Delete a queue that two writers name.
+
+```bash
+nereus messaging queue delete builds
+```
+
+``` { .text .output title="output" }
+✗ queue/builds is used by 2 objects:
+  messaging/writer/billing/builds-out
+  messaging/writer/shop/builds-out
+  Delete them first: nereus messaging writer delete <writer> --namespace <namespace>
+  Nothing was changed.
 ```
 
 ### queue-apply
@@ -14032,7 +14088,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 
 | Feature | What it gives | Status |
 |---|---|---|
-| `nereid-sdk` | The Nereids' shared library, used by five Nereids. [#754](https://github.com/getnereus/nereus/issues/754) | [built] |
+| `nereid-sdk` | The Nereids' shared library, the package `getnereus-nereid-sdk`, used by five Nereids. [#754](https://github.com/getnereus/nereus/issues/754) | [built] |
 | Nereid template | `scripts/nereid/new --reef <reef> --tool <tool>`. [#752](https://github.com/getnereus/nereus/issues/752) | [built] |
 | Reference Nereids | `reference-build`, `reference-delivery`, `reference-registry`. [#1502](https://github.com/getnereus/nereus/issues/1502) | [built] |
 | Checks on every pull request | Tests, deck tests, strict docs build, `shellcheck`. [#49](https://github.com/getnereus/nereus/issues/49) | [built] |

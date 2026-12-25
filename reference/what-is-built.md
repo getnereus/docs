@@ -75,7 +75,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 
 | Feature | What it gives | Status |
 |---|---|---|
-| `nereid-sdk` | The Nereids' shared library, used by five Nereids. [#754](https://github.com/getnereus/nereus/issues/754) | [built] |
+| `nereid-sdk` | The Nereids' shared library, the package `getnereus-nereid-sdk`, used by five Nereids. [#754](https://github.com/getnereus/nereus/issues/754) | [built] |
 | Nereid template | `scripts/nereid/new --reef <reef> --tool <tool>`. [#752](https://github.com/getnereus/nereus/issues/752) | [built] |
 | Reference Nereids | `reference-build`, `reference-delivery`, `reference-registry`. [#1502](https://github.com/getnereus/nereus/issues/1502) | [built] |
 | Checks on every pull request | Tests, deck tests, strict docs build, `shellcheck`. [#49](https://github.com/getnereus/nereus/issues/49) | [built] |

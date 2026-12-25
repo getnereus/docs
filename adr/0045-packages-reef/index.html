@@ -8724,7 +8724,7 @@
 <span class="nn">---</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">packages.getnereus.dev/v1alpha1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Package</span>
-<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">nereid-sdk</span><span class="p p-Indicator">}</span>
+<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">getnereus-nereid-sdk</span><span class="p p-Indicator">}</span>
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">owner</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">Project</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">core</span><span class="p p-Indicator">}</span>
 <span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pypi</span><span class="w">                           </span><span class="c1"># its Server's type; immutable</span>
@@ -8734,10 +8734,10 @@
 <span class="w">  </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="nv">https</span><span class="p p-Indicator">:</span><span class="nv">//github.com/getnereus/nereus</span><span class="p p-Indicator">,</span><span class="nt"> ref</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">branch</span><span class="p">:</span><span class="w"> </span><span class="nv">main</span><span class="p p-Indicator">},</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">lib/nereid</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>packages<span class="w"> </span>list
-<span class="go">NAME         OWNER          TYPE   SERVER   LATEST   AGE</span>
-<span class="go">nereid-sdk   Project/core   pypi   pypi     0.16.0   3d</span>
+<span class="go">NAME                   OWNER          TYPE   SERVER   LATEST   AGE</span>
+<span class="go">getnereus-nereid-sdk   Project/core   pypi   pypi     0.16.0   3d</span>
 
-<span class="gp">$ </span>nereus<span class="w"> </span>packages<span class="w"> </span>release<span class="w"> </span>create<span class="w"> </span>nereid-sdk-0-16-0<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.16.0<span class="w"> </span>--package<span class="w"> </span>nereid-sdk
+<span class="gp">$ </span>nereus<span class="w"> </span>packages<span class="w"> </span>release<span class="w"> </span>create<span class="w"> </span>nereid-sdk-0-16-0<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.16.0<span class="w"> </span>--package<span class="w"> </span>getnereus-nereid-sdk
 <span class="go">release nereid-sdk-0-16-0 created (candidate)</span>
 
 <span class="gp">$ </span>nereus<span class="w"> </span>packages<span class="w"> </span>release<span class="w"> </span>publish<span class="w"> </span>nereid-sdk-0-16-0

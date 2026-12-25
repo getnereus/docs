@@ -21,7 +21,7 @@ scripts/nereid/new --reef edge --tool caddy
 ✓ controllers/caddy/ created from templates/nereid (copier 9.19.1)
   server.py            the reconcile loop on nereid-sdk, Ready, status.kinds, GET /metrics, the commands' HTTP server
   kube.py              the Kubernetes API, standard library
-  requirements.txt     nereid-sdk==0.15.0 (#754), pinned
+  requirements.txt     getnereus-nereid-sdk==0.16.0 (#754), pinned
   Dockerfile           edge-caddy-controller, nereid-sdk from the build context (#741)
   README.md            what the Nereid does, and what every Nereid must do
   test_server.py       the loop's tests, a failing pass counted with its reason
@@ -67,7 +67,7 @@ uv run --project cli --with lib/nereid pytest -q controllers/caddy
 14 passed in 0.18s
 ```
 
-`make nereid-check`, part of `make test`, fails when a Nereid does not pin `nereid-sdk` at the version of `lib/nereid/pyproject.toml`, in `requirements.txt` and in its `Dockerfile`, or does not import `nereid.held`, or rewrites a `Ready` condition's `lastTransitionTime` (below).
+`make nereid-check`, part of `make test`, fails when a Nereid does not pin `getnereus-nereid-sdk` (the package of nereid-sdk, imported as `nereid`) at the version of `lib/nereid/pyproject.toml`, in `requirements.txt` and in its `Dockerfile`, or installs its old name, `nereid-sdk`, or builds its wheel without the `LICENSE`, or does not import `nereid.held`, or rewrites a `Ready` condition's `lastTransitionTime` (below).
 
 A Nereid lists its objects through `held.actionable(items)`, so it never acts on a held object (ADR 0031: no status, no finalizer while the Nereus API's hold is on, #2214). The skeleton does already; `scripts/nereid/held-allowlist` names the Nereids not adopted yet, a list that only shrinks.
 

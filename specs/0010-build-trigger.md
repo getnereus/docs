@@ -26,8 +26,8 @@ TRIGGER  WORKLOAD  MIRROR  COMMIT   LAST BUILD      STATUS
 triton   triton    nereus  a1b2c3d  triton-a1b2c3d  Ready
 
 $ nereus build list
-BUILD           WORKLOAD  COMMIT   STATUS     DIGEST
-triton-a1b2c3d  triton    a1b2c3d  Succeeded  sha256:4f2a…
+BUILD           WORKLOAD  BRANCH  COMMIT   STATUS     DIGEST        AGE
+triton-a1b2c3d  triton    main    a1b2c3d  Succeeded  sha256:4f2a…  2m
 ```
 
 ## Decided (owner, 2026-11-11)
@@ -54,7 +54,7 @@ Cluster-scoped, as a Build, a Workload and a Mirror are (`reefs/build/triggers.y
 2. Finds the Mirror whose `spec.from` is that repository (same host, owner and name, any case, with or without `.git`). None: `NoMirror`. More than one: the oldest, as the forgejo Nereid does.
 3. The Mirror is not `Ready`: `MirrorNotReady`. The Workload names a branch other than the Mirror's `status.branch`: `OtherBranch` (a Mirror follows its default branch only).
 4. The Build it made last is `Pending` or `Running`: nothing new (`Building`); intermediate commits are skipped, so a burst of pushes builds the last one.
-5. Otherwise, when no Build of the Mirror's commit exists for this Trigger, it creates `<trigger>-<first 7 digits of the commit>` (the Trigger's name cut to 55 characters), with the Workload, the full commit, the Trigger's owner and Mandate, and the label `build.getnereus.dev/trigger: <trigger>`. A Build of that name that is not this Trigger's: `NameTaken`. Then `Ready`, with `commit` and `lastBuild`.
+5. Otherwise, when no Build of the Mirror's commit exists for this Trigger, it creates `<trigger>-<first 7 digits of the commit>` (the Trigger's name cut to 55 characters), with the Workload, the full commit, the branch the Mirror follows (#3790), the Trigger's owner and Mandate, and the label `build.getnereus.dev/trigger: <trigger>`. A Build of that name that is not this Trigger's: `NameTaken`. Then `Ready`, with `commit` and `lastBuild`.
 
 The details of those steps:
 

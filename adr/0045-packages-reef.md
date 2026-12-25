@@ -41,7 +41,7 @@ spec:
 ---
 apiVersion: packages.getnereus.dev/v1alpha1
 kind: Package
-metadata: {name: nereid-sdk}
+metadata: {name: getnereus-nereid-sdk}
 spec:
   owner: {kind: Project, id: core}
   type: pypi                           # its Server's type; immutable
@@ -53,10 +53,10 @@ spec:
 
 ```console
 $ nereus packages list
-NAME         OWNER          TYPE   SERVER   LATEST   AGE
-nereid-sdk   Project/core   pypi   pypi     0.16.0   3d
+NAME                   OWNER          TYPE   SERVER   LATEST   AGE
+getnereus-nereid-sdk   Project/core   pypi   pypi     0.16.0   3d
 
-$ nereus packages release create nereid-sdk-0-16-0 --version 0.16.0 --package nereid-sdk
+$ nereus packages release create nereid-sdk-0-16-0 --version 0.16.0 --package getnereus-nereid-sdk
 release nereid-sdk-0-16-0 created (candidate)
 
 $ nereus packages release publish nereid-sdk-0-16-0

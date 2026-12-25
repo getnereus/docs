@@ -6,6 +6,7 @@ Every command that builds an image from a Workload's source inside the cluster.
 
 - [`nereus build create hello-1`](../../specs/cli/reefs/build.html#build-create) create builds a Workload at the commit its Nereid read
 - [`nereus build create`](../../specs/cli/reefs/build.html#build-create-unnamed) With no name, the API makes one from the Workload and the commit
+- [`nereus build create`](../../specs/cli/reefs/build.html#build-create-branch) With --branch, the API builds the commit at the head of that branch
 - [`nereus build get hello-1`](../../specs/cli/reefs/build.html#build-get) get shows the digest the registry answered
 - [`nereus build list`](../../specs/cli/reefs/build.html#build-list) list shows every build, a line each
 - [`nereus build get app-1`](../../specs/cli/reefs/build.html#build-private) A private repository is fetched with a token for that build alone
@@ -51,6 +52,24 @@ Next steps:
   nereus build get hello-9f8e7d6
 ```
 
+### build-create-branch
+
+The commit comes from the Mirror of the Workload's repository; the Build keeps the branch and the commit.
+
+```bash
+nereus build create \
+  --workload hello \
+  --branch feat/greeting
+```
+
+``` { .text .output title="output" }
+build/builds/hello-3c4d5e6 created (mandate: buildkit, nereid: buildkit)
+
+Next steps:
+
+  nereus build get hello-3c4d5e6
+```
+
 ### build-get
 
 Its phase, image and digest.
@@ -75,16 +94,17 @@ Job:           hello-1
 
 ### build-list
 
-The Workload, the commit, the phase and the digest.
+The Workload, the branch when it was made from one, the commit, the phase and the digest.
 
 ```bash
 nereus build list
 ```
 
 ``` { .text .output title="output" }
-BUILD    WORKLOAD  COMMIT   STATUS     DIGEST
-hello-1  hello     a1b2c3d  Succeeded  sha256:3517762d3517
-hello-2  hello     -        Pending    -
+BUILD          WORKLOAD  BRANCH         COMMIT   STATUS     DIGEST               AGE
+hello-1        hello     -              a1b2c3d  Succeeded  sha256:3517762d3517  1h
+hello-2        hello     -              -        Pending    -                    5m
+hello-3c4d5e6  hello     feat/greeting  3c4d5e6  Running    -                    5s
 ```
 
 ### build-private

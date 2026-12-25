@@ -232,6 +232,37 @@ slides:
       notes: |-
         **A conexão é um Secret no formato do Service Binding:** o `get` nomeia as suas chaves, nunca os valores. O de um tópico shared não tem credencial; com `access: owner` ele acrescenta `username`, `password` e `inboxPrefix` (#2071). `retain`, o padrão, guarda as mensagens de um stream no delete.
 
+  - name: topic-delete
+    act: topic
+    topic: "delete"
+    status: built
+    issue: 4061
+    message: "A topic that a reader still names is not deleted, and every one that uses it is named"
+    accent: "every one that uses it"
+    terminal:
+      steps:
+        - comment: "Delete a topic that two readers name"
+          run: "nereus messaging topic delete orders"
+          output: |-
+            ✗ topic/orders is used by 2 objects:
+              messaging/reader/billing/orders-in
+              messaging/reader/shop/orders-in
+              Delete them first: nereus messaging reader delete <reader> --namespace <namespace>
+              Nothing was changed.
+    dependsOn: [topic-create]
+    notes: |-
+      **A Reader uses the Topic it names**, wherever the Reader is and even while it is being deleted. One made for an older Topic of the same name uses nothing: its Nereid never serves it. `--dry-run` is refused the same way.
+
+      **The API answers the whole list as data**, in `usedBy`, and the CLI prints all of it. It names only the Readers the person may list, and counts the others in `usedByHidden`. When the Readers cannot be read, the delete is refused too.
+    pt:
+      topic: "delete"
+      message: "Um tópico que um leitor ainda nomeia não é apagado, e todos os que o usam são nomeados"
+      accent: "todos os que o usam"
+      notes: |-
+        **Um Reader usa o Topic que ele nomeia**, onde quer que o Reader esteja e mesmo enquanto é apagado. Um feito para um Topic anterior de mesmo nome não usa nada: a sua Nereid nunca o atende. O `--dry-run` é recusado do mesmo jeito.
+
+        **A API responde a lista inteira como dado**, em `usedBy`, e a CLI imprime tudo. Ela nomeia só os Readers que a pessoa pode listar, e conta os outros em `usedByHidden`. Quando os Readers não podem ser lidos, o delete também é recusado.
+
   - name: topic-apply
     act: topic
     topic: "apply"
@@ -341,6 +372,41 @@ slides:
       accent: "guarda as mensagens"
       notes: |-
         **`retain`, o padrão, guarda o stream** quando a fila sai: criá-la de novo retoma as mensagens que ainda esperam.
+
+  - name: queue-delete
+    act: queue
+    topic: "delete"
+    status: built
+    issue: 4061
+    message: "A queue that a writer still names is not deleted, and every one that uses it is named"
+    accent: "every one that uses it"
+    terminal:
+      steps:
+        - comment: "Delete a queue that two writers name"
+          run: "nereus messaging queue delete builds"
+          output: |-
+            ✗ queue/builds is used by 2 objects:
+              messaging/writer/billing/builds-out
+              messaging/writer/shop/builds-out
+              Delete them first: nereus messaging writer delete <writer> --namespace <namespace>
+              Nothing was changed.
+    dependsOn: [queue-create]
+    notes: |-
+      **A Writer uses the Queue it names**, wherever the Writer is and even while it is being deleted. One made for an older Queue of the same name uses nothing: its Nereid never serves it. `--dry-run` is refused the same way.
+
+      **The API answers the whole list as data**, in `usedBy`, and the CLI prints all of it. It names only the Writers the person may list, and counts the others in `usedByHidden`. When the Writers cannot be read, the delete is refused too.
+
+      **The queue `audit` has its own refusal** while the audit of the installation is on for good (`AuditHeld`), said before this one. With the audit off, the platform's own Writers hold it, and only an operator can remove them, on the cluster's kubeconfig: the API never deletes one.
+    pt:
+      topic: "delete"
+      message: "Uma fila que um escritor ainda nomeia não é apagada, e todos os que a usam são nomeados"
+      accent: "todos os que a usam"
+      notes: |-
+        **Um Writer usa a Queue que ele nomeia**, onde quer que o Writer esteja e mesmo enquanto é apagado. Um feito para uma Queue anterior de mesmo nome não usa nada: a sua Nereid nunca o atende. O `--dry-run` é recusado do mesmo jeito.
+
+        **A API responde a lista inteira como dado**, em `usedBy`, e a CLI imprime tudo. Ela nomeia só os Writers que a pessoa pode listar, e conta os outros em `usedByHidden`. Quando os Writers não podem ser lidos, o delete também é recusado.
+
+        **A fila `audit` tem a sua própria recusa** enquanto a auditoria da instalação está ligada para sempre (`AuditHeld`), dita antes desta. Com a auditoria desligada, os Writers da própria plataforma a seguram, e só um operador pode removê-los, pelo kubeconfig do cluster: a API nunca apaga um deles.
 
   - name: queue-apply
     act: queue
