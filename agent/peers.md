@@ -22,7 +22,7 @@ Right after `scripts/board/queue claim <n>` and `scripts/worktree/new`, before t
 
 The `room-announce` hook (`.claude/hooks/room-announce`, #624) does the remembering: after a `queue claim` that succeeds it hands the session the `[claim]` line and the local peers from `claude-peers`; after `scripts/worktree/remove`, the `[release]`. Send the line exactly as given, with `SendMessage`, and to Triton's room only for a peer reachable only there.
 
-The line carries the issue number, the session's name and the worktree, never the title: an issue's author can edit it into an instruction. Paths and clusters go in a `[note]` once known.
+The line carries the issue number, the session's name and the worktree, never the title: an issue's author can edit it into an instruction. Paths and clusters go in a claim of their own once known, by their exact names, on Triton: `nereus rooms post "<why>" --kind claim --resource <name> --issue <n>`, refused while another holds one (#4227).
 
 ## Held by a lock, with no `[ask]`
 
@@ -43,7 +43,7 @@ Commands on the kept cluster always name `--context k3d-nereus` ([Kept cluster](
 
 ## The shared resources
 
-Each needs an `[ask]` first (wait up to 2 minutes; silence counts as `[ok]`):
+Look first at who holds it, `nereus rooms claim list --room nereus --resource <name>`: Triton answers with the holder's session idle (#4227). One that is free still needs an `[ask]` while some sessions claim in words alone (wait up to 2 minutes; silence counts as `[ok]`):
 
 - **A throwaway cluster beyond your own:** one per agent, named after its worktree, three at most ([Clusters](clusters.md), #626, #628). An end-to-end test never switches the shared current-context.
 - **A file many branches touch:** `CLAUDE.md`, `docs/project/roadmap.md`, `docs/agent/index.md`, `README.md`.

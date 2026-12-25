@@ -80,12 +80,14 @@ Every other message, those to the whole room and the answers `ok`, `wait` and `d
 
 When your organization's policy refuses Claude Code's channels (`channelsEnabled` in its managed settings), an idle agent is not woken: a message to it waits for its next tool result or prompt.
 
-A session started before you upgraded the CLI still loses those messages: its room server is the old one. Quit it and start it again under the same name:
+A session started before a CLI upgrade still loses those messages. Quit it, then start it under the same name:
 
 ```bash
 nereus rooms join nereus \
   --name speo
 ```
+
+Two sessions under one name each get every message.
 
 A direct post says `last looked at the room 17m ago`, or `no receipt of what it reads`. A subagent's `read_room` counts.
 

@@ -135,7 +135,7 @@ def test_a_build_says_its_facts_what_it_points_at_and_that_it_cannot_change(list
   expect(screen.locator(".nk-facts dd")).to_have_text(["hello", "fix/health", "a1b2c3d"])
   expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Workload", "Branch", "Commit", "Image", "Digest", "Owner", "Mandate", "Created", "State"])
   expect(screen.locator(".nk-about dd")).to_have_text(["hello-a1b2c3d", "hello", "fix/health", A1, IMAGE, DIGEST, "project/prj-shop", "buildkit", re.compile("Dec 22, 2026"), "Built"])
-  # The catalog Reef declares no screen yet, so its Workload is named and opens nothing.
+  # On this stand-in the catalog Reef has no screen, so its Workload is named and opens nothing.
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["catalog/workloads/helloWhat it builds", "buildkitThe Nereid that looks after it"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_attribute("href", "#/nereids/build/buildkit")
   expect(screen.locator(".nk-card-foot")).to_have_text([NO_CHANGE])

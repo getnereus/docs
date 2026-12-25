@@ -170,11 +170,11 @@ nereus config set check_interval 24h
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--decided`, `--default`, `--description`, `--discard`, `--domain` |
 | `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
-| `-f` | `--file`, `--follow`, `--from`, `--from-file` |
+| `-f` | `--file`, `--follow`, `--for`, `--from`, `--from-file` |
 | `-F` | `--force`, `--from-env` |
 | `-g` | `--generate-file`, `--registry` |
 | `-H` | `--hostname`, `--thermometer` |
-| `-I` | `--invitation-expires` |
+| `-I` | `--invitation-expires`, `--issue` |
 | `-i` | `--image`, `--installation`, `--interval`, `--whoami` |
 | `-j` | `--project` |
 | `-k` | `--key`, `--key-file`, `--key-type`, `--kind`, `--kinds`, `--read-key`, `--vkey` |
@@ -182,7 +182,7 @@ nereus config set check_interval 24h
 | `-L` | `--audit-log`, `--object-lock` |
 | `-m` | `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |
 | `-M` | `--mandate` |
-| `-n` | `--name`, `--nameservers`, `--namespace`, `--naming-override`, `--nereid` |
+| `-n` | `--name`, `--nameservers`, `--namespace`, `--naming-override`, `--nereid`, `--resource` |
 | `-N` | `--display-name`, `--installation-name`, `--nameservers-from`, `--no-wake` |
 | `-O` | `--off`, `--once`, `--only-changes`, `--orange`, `--org`, `--organization`, `--outside-reach` |
 | `-p` | `--as-person`, `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--product`, `--profile`, `--purge-unused` |

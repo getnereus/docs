@@ -1463,7 +1463,7 @@ slides:
         - comment: "Register the CLI in Claude Code once, with the room's hooks"
           run: "nereus mcp local add"
           output: |-
-            ✓ nereus-local added to claude-code (user scope): MCP server `mcp local serve`, hooks PostToolUse, UserPromptSubmit
+            ✓ nereus-local added to claude-code (user scope): MCP server `mcp local serve`, hooks PostToolUse, UserPromptSubmit, Stop
 
             Next steps:
 

@@ -175,6 +175,8 @@ slides:
           output: |-
             BUCKET          OWNER                   ENGINE  NEREID     STATUS  BINDING
             nereus-backups  project/nereus/nereids  s3      seaweedfs  Ready   nereus-backups-bucket
+    reference: |-
+      The portal lists the Buckets under **Storage**. An opened one says its owner, its object lock, the Secrets of its keys by name and why it is not Ready, with **Delete** for who may. The endpoint stays with the CLI.
     notes: |-
       **`nereus-backups-bucket` follows the Service Binding layout** (type `servicebinding.io/s3`). The spec defines no s3 type: these key names are Nereus's convention. No output shows a value. **`packages-pypi-bucket-read` holds the key that only reads** (#4120), in the same layout, for a consumer that faces readers and never writes.
     pt:

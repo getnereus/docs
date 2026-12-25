@@ -391,9 +391,10 @@ function readyOf(object) {
 }
 
 // { key, word, reason, message }: key names the tone (state.js), word is what the chip says. Being deleted first; then the
-// contract's word for the Ready condition's reason, then for the phase; then the phase; then the condition, where a True
-// for an older generation is not done yet: what it says is of the spec before, so it is left out. The generation is the
-// condition's own or, as most Nereids write it, the status's.
+// contract's word for the Ready condition's reason, then for the phase; then the phase; then the condition. Ready by
+// any of them for an older generation is not done yet: what it says is of the spec before, so it is left out. The generation is the
+// condition's own or, as most Nereids write it, the status's. A phase of the contract's own that it calls Ready (a Build's Succeeded)
+// is final: its Nereid does not look at it again, so it stays done.
 export function stateOf(object, kind, { lang }) {
   const words = wordsOf(lang).states;
   const { status, reason, message, generation } = readyOf(object);
@@ -403,18 +404,12 @@ export function stateOf(object, kind, { lang }) {
     return of("deleting");
   }
   const declared = [reason, phase].map((each) => each && kind.states.find((state) => state.when === each)).find(Boolean);
-  if (declared) {
-    return of(declared.is, declared.word);
-  }
-  if (PHASES.includes(phase)) {
-    return of(phase.toLowerCase());
-  }
+  const byCondition = status === "True" ? "ready" : status === "False" ? "failed" : "pending";
+  const found = declared ? of(declared.is, declared.word) : of(PHASES.includes(phase) ? phase.toLowerCase() : byCondition);
   const made = valueAt(object, ".metadata.generation");
   const old = Number.isFinite(generation) && Number.isFinite(made) && generation < made;
-  if (status === "True" && old) {
-    return { ...of("pending"), reason: "", message: "" };
-  }
-  return of(status === "True" ? "ready" : status === "False" ? "failed" : "pending");
+  const final = declared && declared.when === phase && !PHASES.includes(phase);
+  return found.key === "ready" && old && !final ? { ...of("pending"), reason: "", message: "" } : found;
 }
 
 // ---- What an object points at and what uses it, from the lists the person may read. around: { reefs, items }, the Reefs that

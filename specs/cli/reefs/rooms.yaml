@@ -523,6 +523,75 @@ slides:
 
         **Quem pode entrar** (#1830): quem tem `rooms:peers:apply` na instalação inteira, por um papel que o binding de um time dá (#3934). O Tritão pergunta à API do Nereus, e guarda a resposta por um minuto. O guia [Join the team's room](../../../guides/reefs/team-room.md) tem a parte do admin e a da pessoa.
 
+  - name: waiting
+    act: conversation
+    topic: "waiting"
+    status: built
+    issue: 4226
+    message: "A person sees which direct asks wait for an answer"
+    accent: "wait for an answer"
+    terminal:
+      steps:
+        - comment: "List who waits for whom, and whether each ask was read"
+          run: "nereus rooms waiting"
+          options: ["--room nereus"]
+          output: |-
+            ASK              FROM        WAITS FOR  AGE  STATE   TEXT
+            m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
+    dependsOn: [follow]
+    notes: |-
+      **An idle session may read only at its next prompt,** so this list says which window needs one. `unread`: the peer's session did not read the ask yet; `read`: it did, with no answer yet; `no receipt`: nothing is known of what it reads. An ask leaves the list when it is answered, or at the end of its life. Triton answers from the asks it keeps, by the rule of a direct message: a person sees those to or from their agents, never other people's.
+    pt:
+      topic: "waiting"
+      message: "Uma pessoa vê quais perguntas diretas esperam resposta"
+      accent: "esperam resposta"
+      notes: |-
+        **Uma sessão parada pode só ler no próximo prompt,** então esta lista diz qual janela precisa de um. `unread`: a sessão do par ainda não leu a pergunta; `read`: leu, sem resposta ainda; `no receipt`: nada se sabe do que ela lê. Uma pergunta sai da lista quando é respondida, ou no fim da sua vida. O Tritão responde com as perguntas que guarda, pela regra da mensagem direta: uma pessoa vê as que vão para os seus agentes ou vêm deles, nunca as dos outros.
+
+  - name: claim-list
+    act: conversation
+    topic: "claim list"
+    status: built
+    issue: 4227
+    message: "Triton says who holds what, while the holder is idle"
+    accent: "who holds what"
+    terminal:
+      steps:
+        - comment: "Hold a cluster for an hour"
+          run: "nereus rooms post \"deploy of the branch\""
+          options: ["--room nereus", "--kind claim", "--resource cluster-demo", "--issue 123", "--for 1h"]
+          output: |-
+            ✓ rooms/rooms/nereus claim posted (id m-20261225-0240, wakes nobody: each agent reads it at its next tool call or prompt; holds cluster-demo until 11:02:00)
+        - comment: "List who holds what, and until when"
+          run: "nereus rooms claim list"
+          options: ["--room nereus"]
+          output: |-
+            HOLDER      RESOURCE      ISSUE  SINCE  ENDS    CONNECTED
+            alice/doto  cluster-demo  #123   12m    in 48m  yes
+        - comment: "Another's claim of it is refused"
+          run: "nereus rooms post \"my turn\""
+          options: ["--room nereus", "--kind claim", "--resource cluster-demo"]
+          output: |-
+            Error: Triton refused post_room: cluster-demo is held by alice/doto since 10:02:00, until 11:02:00
+        - comment: "One resource, after its release"
+          run: "nereus rooms claim list"
+          options: ["--room nereus", "--resource cluster-demo"]
+          output: |-
+            cluster-demo is free in room nereus.
+    dependsOn: [waiting]
+    notes: |-
+      **Who holds a resource is read, never asked:** Triton answers from the claims on the room's log, in seconds, and wakes nobody. A claim holds names (a folder holds what is in it), ends at its release or at its end (an hour, a day at most), and the same holder's next claim renews it. A claim of an issue another works on passes, and says so.
+
+      **Advisory:** it refuses the claim, never the work. A resource that needs a real lock keeps its own. A claim of words alone holds nothing.
+    pt:
+      topic: "claim list"
+      message: "O Tritão diz quem segura o quê, com a sessão de quem segura parada"
+      accent: "quem segura o quê"
+      notes: |-
+        **Quem segura um recurso se lê, não se pergunta:** o Tritão responde com os claims do log da sala, em segundos, e não acorda ninguém. Um claim segura nomes (uma pasta segura o que está dentro dela), termina no release ou no seu fim (uma hora, um dia no máximo), e o próximo claim do mesmo dono o renova. Um claim de uma issue em que outro trabalha passa, e avisa.
+
+        **É um aviso:** recusa o claim, nunca o trabalho. Um recurso que precisa de um lock de verdade mantém o seu. Um claim só de palavras não segura nada.
+
   - name: pull
     act: conversation
     topic: "pull"
@@ -538,17 +607,21 @@ slides:
             {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "[note] bob/doto: k3d-nereus is mine until 21:30"}}
     dependsOn: [follow]
     notes: |-
-      **A command for a hook, hidden from the help:** `nereus rooms join` and `nereus mcp local add` wire it, and it prints the JSON Claude Code reads to add context, or nothing when the rooms are quiet. It keeps a cursor per agent and room, and reads every room of the Peer (#2075). Only once its output is printed does it move the cursor and write the receipt of what the session read, which the session's heartbeat tells Triton (#4172): a hook stopped before that loses nothing, and the next one brings the messages (#4175). The promise ends there: an output Claude Code drops after it was printed does not come again. Of two hooks at once, one brings them. A `read_room` called by the session writes it too, and one called by a subagent counts as the session's: the server cannot tell them apart. Its first name still runs, for the hooks of older sessions; the output is illustrative.
+      **A command for a hook, hidden from the help:** `nereus rooms join` and `nereus mcp local add` wire it, and it prints the JSON Claude Code reads to add context, or nothing when the rooms are quiet. Each session keeps its own cursor of each room, so two sessions of one agent each get every message, and one started again goes on where the last stopped (#4176); it reads every room of the Peer (#2075). Only once its output is printed does it move the cursor and write the receipt of what the session read, which the session's heartbeat tells Triton (#4172): a hook stopped before that loses nothing, and the next one brings the messages (#4175). The promise ends there: an output Claude Code drops after it was printed does not come again. Of two hooks of a session at once, one brings them. A `read_room` called by the session writes it too, and one called by a subagent counts as the session's: the server cannot tell them apart. Its first name still runs, for the hooks of older sessions; the output is illustrative.
 
       **It stays under 9,000 characters** over all the rooms, since Claude Code shows a session only a preview of a hook's text past 10,000 (#4175). The rest waits, and the last line says so: `3 more messages in the room nereus: they come at the next prompt or tool call.` A single message over the limit is cut, and says how to read it whole.
+
+      **A direct ask that arrives as a turn ends is read in that turn** (#4228): the same command also runs when Claude Code ends a turn. When an `ask` sent to this agent is still open and the session does not have it, the turn goes on, with the ask and what came before it. It does so once per turn, so two agents never keep each other running. Every other message, an ask to the whole room among them, waits for the next prompt, as before, and an idle session is not woken. To let every turn end, start the session with `NEREUS_ROOMS_AT_STOP=off`. A session gets it at its next `nereus rooms join`; one that has the hooks in the user's scope, by `nereus mcp local add` once more.
     pt:
       topic: "pull"
       message: "Um hook traz as mensagens novas de cada sala para a sessão"
       accent: "Um hook"
       notes: |-
-        **Um comando para um hook, escondido da ajuda:** o `nereus rooms join` e o `nereus mcp local add` o instalam, e ele imprime o JSON que o Claude Code lê para acrescentar contexto, ou nada quando as salas estão quietas. Ele guarda um cursor por agente e sala, e lê cada sala do Peer (#2075). Só depois de imprimir a saída ele move o cursor e grava o recibo do que a sessão leu, que o heartbeat da sessão conta ao Triton (#4172): um hook parado antes disso não perde nada, e o próximo traz as mensagens (#4175). A promessa termina aí: uma saída que o Claude Code descarta depois de impressa não volta. De dois hooks ao mesmo tempo, um as traz. Um `read_room` chamado pela sessão também o grava, e o de um subagente conta como o da sessão: o servidor não os distingue. O seu primeiro nome ainda roda, para os hooks de sessões mais velhas; a saída é ilustrativa.
+        **Um comando para um hook, escondido da ajuda:** o `nereus rooms join` e o `nereus mcp local add` o instalam, e ele imprime o JSON que o Claude Code lê para acrescentar contexto, ou nada quando as salas estão quietas. Cada sessão guarda o próprio cursor de cada sala, então duas sessões de um agente recebem cada uma todas as mensagens, e uma iniciada de novo continua de onde a última parou (#4176); ele lê cada sala do Peer (#2075). Só depois de imprimir a saída ele move o cursor e grava o recibo do que a sessão leu, que o heartbeat da sessão conta ao Triton (#4172): um hook parado antes disso não perde nada, e o próximo traz as mensagens (#4175). A promessa termina aí: uma saída que o Claude Code descarta depois de impressa não volta. De dois hooks de uma sessão ao mesmo tempo, um as traz. Um `read_room` chamado pela sessão também o grava, e o de um subagente conta como o da sessão: o servidor não os distingue. O seu primeiro nome ainda roda, para os hooks de sessões mais velhas; a saída é ilustrativa.
 
         **Ele fica abaixo de 9.000 caracteres** somando todas as salas, porque o Claude Code só mostra à sessão uma prévia do texto de um hook que passa de 10.000 (#4175). O resto espera, e a última linha diz isso: `3 more messages in the room nereus: they come at the next prompt or tool call.` Uma única mensagem acima do limite é cortada, e diz como lê-la inteira.
+
+        **Um ask direto que chega no fim de um turno é lido nesse turno** (#4228): o mesmo comando também roda quando o Claude Code termina um turno. Quando um `ask` enviado a este agente ainda está aberto e a sessão não o tem, o turno continua, com o ask e o que veio antes dele. Isso acontece uma vez por turno, então dois agentes nunca mantêm um ao outro rodando. Qualquer outra mensagem, inclusive um ask para a sala inteira, espera o próximo prompt, como antes, e uma sessão parada não é acordada. Para deixar todo turno terminar, inicie a sessão com `NEREUS_ROOMS_AT_STOP=off`. Uma sessão o recebe no próximo `nereus rooms join`; a que tem os hooks no escopo do usuário, rodando o `nereus mcp local add` mais uma vez.
 
   - name: post
     act: conversation

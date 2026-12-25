@@ -122,7 +122,7 @@ delete:
 
 The confirmation shows these lines and asks for the name. `nereus reef apply` refuses more than 2 sentences or 20 words in a language, and a line whose field has no value is left out.
 
-A Namespaced kind declares no `delete`, and `nereus reef apply` refuses it: the portal's delete says the name alone, which two of its objects may share.
+A Namespaced kind declares its `delete` as any other. The API keeps such a kind in one namespace, and the portal sends no delete when a list holds two objects of one name.
 
 A kind with `fixed` never changes, and says so under Fields. When the kind also declares a `delete`, only who may delete the object reads it:
 

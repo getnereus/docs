@@ -1648,14 +1648,14 @@ body:has(#shell-fab-zone:not([hidden])) {
   display: none;
 }
 
-/* Four tabs of an opened Organization (#3327) pass a phone's width: the row scrolls sideways, as the kit's scrollable
-   tabs, its height its tabs'. Only on the Organizations screen: the Teams screen's four tabs keep their row. */
-body:has(#organizations:not([hidden])) .reef-tabs:has(> [data-own] ~ [data-own] ~ [data-own] ~ [data-own]) {
+/* Four tabs of an opened Organization (#3327) or of a Reef's screen (#3733) pass a phone's width: the row scrolls sideways,
+   as the kit's scrollable tabs, its height its tabs'. Only there: the Teams screen's four tabs keep their row. */
+body:has(#organizations:not([hidden]), #screen:not([hidden]) > [data-panel]:not([hidden]) > nereus-reef-screen) .reef-tabs:has(> [data-own] ~ [data-own] ~ [data-own] ~ [data-own]) {
   height: auto;
   min-height: 42px;
 }
 
-body:has(#organizations:not([hidden])) .reef-tabs:has(> [data-own] ~ [data-own] ~ [data-own] ~ [data-own]) button {
+body:has(#organizations:not([hidden]), #screen:not([hidden]) > [data-panel]:not([hidden]) > nereus-reef-screen) .reef-tabs:has(> [data-own] ~ [data-own] ~ [data-own] ~ [data-own]) button {
   height: auto;
   min-height: 42px;
 }

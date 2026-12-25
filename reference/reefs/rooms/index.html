@@ -4177,6 +4177,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#waiting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        waiting
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#claim-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        claim-list
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pull" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8697,6 +8719,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#waiting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        waiting
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#claim-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        claim-list
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pull" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8788,6 +8832,10 @@
   One room session says who came and went, and when</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#follow"><code>nereus rooms follow</code></a><br>
   A person follows the room where the agents talk</li>
+<li><a href="../../../specs/cli/reefs/rooms.html#waiting"><code>nereus rooms waiting</code></a><br>
+  A person sees which direct asks wait for an answer</li>
+<li><a href="../../../specs/cli/reefs/rooms.html#claim-list"><code>nereus rooms post "deploy of the branch"</code></a><br>
+  Triton says who holds what, while the holder is idle</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#pull"><code>nereus rooms pull doto</code></a><br>
   A hook pulls each room's new messages into the session</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#post"><code>nereus rooms post "k3d-nereus is mine until 21:30"</code></a><br>
@@ -8944,6 +8992,25 @@ messages: 37 (sequences 1204..1240)
 21:02:11  alice/speo  claim    #1406 in ../nereus-1406-size, paths controllers/vcluster/
 21:02:40  bob/doto    note     k3d-nereus is mine until 21:30
 21:30:02  bob/doto    release  k3d-nereus
+</code></pre></div>
+<h3 id="waiting">waiting<a class="headerlink" href="#waiting" title="Permanent link">&para;</a></h3>
+<p>List who waits for whom, and whether each ask was read.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>waiting<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--room<span class="w"> </span>nereus
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ASK              FROM        WAITS FOR  AGE  STATE   TEXT
+m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
+</code></pre></div>
+<h3 id="claim-list">claim-list<a class="headerlink" href="#claim-list" title="Permanent link">&para;</a></h3>
+<p>Hold a cluster for an hour.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>post<span class="w"> </span><span class="s2">"deploy of the branch"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--room<span class="w"> </span>nereus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--kind<span class="w"> </span>claim<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--resource<span class="w"> </span>cluster-demo<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--issue<span class="w"> </span><span class="m">123</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--for<span class="w"> </span>1h
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ rooms/rooms/nereus claim posted (id m-20261225-0240, wakes nobody: each agent reads it at its next tool call or prompt; holds cluster-demo until 11:02:00)
 </code></pre></div>
 <h3 id="pull">pull<a class="headerlink" href="#pull" title="Permanent link">&para;</a></h3>
 <p>What a session's hook runs: the new messages for agent doto.</p>

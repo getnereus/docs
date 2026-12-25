@@ -146,7 +146,7 @@ def test_a_delivery_says_where_it_answers_its_facts_and_what_it_points_at(lists_
   expect(screen.locator(".nk-facts dd")).to_have_text([URL, "hello", "dev"])
   expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Address", "Workload", "Environment", "Image", "Digest resolved", "Digest before", "Created", "State"])
   expect(screen.locator(".nk-about dd")).to_have_text(["hello-dev", URL, "hello", "dev", f"{PULL}/hello:hello-a1b2c3d", HELLO, HELLO_WAS, re.compile("Dec 5, 2026"), "Delivered"])
-  # The catalog and the environment Reefs declare no screen, so both are named and open nothing; the Release is not named yet.
+  # On this stand-in no other Reef has a screen, so both are named and open nothing; the Release is not named yet.
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["catalog/workloads/helloWhat it runs", "environment/environments/devWhere it runs"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_count(0)
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()

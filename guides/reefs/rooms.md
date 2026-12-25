@@ -54,6 +54,8 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 
 [`nereus rooms get`](../../specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and whether its Topic is ready; [`nereus rooms follow --room ops`](../../specs/cli/reefs/rooms.html#follow) shows its messages.
 
+[`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct asks nobody answered yet: one `unread` for minutes waits for an idle session, which reads it at its next prompt. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when.
+
 ```bash
 nereus rooms get ops
 ```

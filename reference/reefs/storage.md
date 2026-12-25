@@ -155,6 +155,8 @@ nereus storage bucket get packages-pypi | grep 'read key'
 read key: secret packages-pypi-bucket-read (the same keys; it reads and lists, nothing else)
 ```
 
+The portal lists the Buckets under **Storage**. An opened one says its owner, its object lock, the Secrets of its keys by name and why it is not Ready, with **Delete** for who may. The endpoint stays with the CLI.
+
 ### apply
 
 ```bash

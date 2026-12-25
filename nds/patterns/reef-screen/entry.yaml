@@ -2,7 +2,7 @@
 # for every Reef and with any Nereid (ADR 0022). The owner approved its mockup on 2026-12-22 (reef-screen.html, and the menu
 # in reef-menu.html), and this entry on the published /nds/ page the same day.
 # Alpha: the portal draws it with one module, reef-screen.js (#3786), for the scm Reef's Connections and Mirrors, the
-# build Reef's Builds and Triggers (#3727), the registry Reef's Registries and Repositories (#3728) and the delivery Reef's Deliveries (#3730), with Delete, a Registry's Purge and no form yet. The page draws the states of a person who only reads through that module, and by hand the others (create,
+# build Reef's Builds and Triggers (#3727), the registry Reef's Registries and Repositories (#3728), the delivery Reef's Deliveries (#3730), the storage Reef's Buckets (#3736) and the catalog Reef's Workloads, Packages and their types (#3733), with Delete, a Registry's Purge and no form yet. The page draws the states of a person who only reads through that module, and by hand the others (create,
 # edit, delete), until the forms' slice comes. The menu's panels are the portal's own (#3787, menu.js).
 name: reef-screen
 title: Reef screen
