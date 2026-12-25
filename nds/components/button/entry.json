@@ -3,7 +3,7 @@
  "title": "Button",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-25"
@@ -30,17 +30,19 @@
    "tonal: the fill of a chosen row, no border, beside a filled one.",
    "text: no border and no fill, the quiet way out, as Cancel.",
    "finish: tonal in the tone ok, green, the action that finishes, as End.",
+   "confirm: a large one that asks for a second press before it acts (data-confirm), in the error container's colors, with no icon, its words on two lines at most, the size and the place unchanged.",
    "large: 96 px high, 72 px from a window of 840 px, its type 20/28 and its icon 24 px.",
    "disabled: faded, when there is nothing to do, as Previous on the first slide."
   ],
   "content": [
-   "A verb, or a direction (Previous, Next), in the person's language, on one line.",
+   "A verb, or a direction (Previous, Next), in the person's language, on one line; one that asks again says what the next press does.",
    "An optional icon of 18 px, 24 px in the size large, on the side the action goes to."
   ],
   "do": [
    "Give two large buttons the same width, two equal columns of the row they stand in.",
    "Put the action that finishes in the place of the one it replaces, at its size.",
-   "Mark one whose write runs aria-busy (action-feedback)."
+   "Mark one whose write runs aria-busy (action-feedback).",
+   "Ask for a second press where a press too many costs a lot and a dialog would stop the person: do not count one sooner than 0.8 s, and take the question back after 5 s."
   ],
   "dont": [
    "Set a height, a radius or a type in a screen; ask the NDS for the size.",

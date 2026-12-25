@@ -396,6 +396,8 @@ slides:
               nereus environment get <environment> --output yaml
               nereus environment apply --from-file environment.yaml
     dependsOn: [workload-deploy]
+    reference: |-
+      The portal shows the same under **Delivery**: the list, the chosen Delivery with where it answers, why it is not Ready and what it points at, and **Delete** for who may. It does not deploy or read logs yet.
     notes: |-
       **`nereus delivery list` is the one path** (owner, 2026-11-03): `Delivery` is the Reef's default kind, so it is `nereus delivery delivery list`, and `nereus workload` adds no second path to the same table.
 

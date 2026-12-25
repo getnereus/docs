@@ -276,6 +276,17 @@ def test_the_buttons_screen_walks_to_the_last_step_where_end_takes_next_s_place(
               page.wait_for_timeout(400)
               page.screenshot(path=str(shots() / f"drive-buttons-last-390x844-{scheme}.png"))
             page.emulate_media(color_scheme="dark")
+          # End takes two presses (#4178): quick ones only ask, in the same place and at the same size, and one after a while ends.
+          asked = "Press again to end" if lang == "en" else "Toque de novo para encerrar"
+          for _ in range(3):
+            page.locator("[data-role=end]").click()
+          page.locator("[data-role=end]").filter(has_text=asked).wait_for(timeout=2000)
+          asking = next(box for box in fits(page) if box["role"] == "end")
+          assert [asking[side] for side in ("left", "width", "height")] == [end[side] for side in ("left", "width", "height")], (asking, end)
+          assert not stand.ended
+          if shots():
+            page.screenshot(path=str(shots() / f"drive-end-asks-{lang}-{width}.png"))
+          page.wait_for_timeout(900)
           page.locator("[data-role=end]").click()
           page.locator("[data-role=status]").filter(has_text="Ended" if lang == "en" else "Encerrada").wait_for(timeout=2000)
           assert stand.posts == [1, 2, 3] and stand.ended

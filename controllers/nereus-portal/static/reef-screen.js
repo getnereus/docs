@@ -387,12 +387,13 @@ const PHASES = ["Pending", "Ready", "Failed", "Rejected", "Expired"];
 function readyOf(object) {
   const found = listOf(valueAt(object, ".status.conditions")).find((each) => own(each, "type") === "Ready");
   const text = (key) => (typeof own(found, key) === "string" ? found[key].slice(0, VALUE_MOST) : "");
-  return { status: text("status"), reason: text("reason"), message: text("message"), generation: own(found, "observedGeneration") };
+  return { status: text("status"), reason: text("reason"), message: text("message"), generation: own(found, "observedGeneration") ?? valueAt(object, ".status.observedGeneration") };
 }
 
 // { key, word, reason, message }: key names the tone (state.js), word is what the chip says. Being deleted first; then the
 // contract's word for the Ready condition's reason, then for the phase; then the phase; then the condition, where a True
-// for an older generation is not done yet.
+// for an older generation is not done yet: what it says is of the spec before, so it is left out. The generation is the
+// condition's own or, as most Nereids write it, the status's.
 export function stateOf(object, kind, { lang }) {
   const words = wordsOf(lang).states;
   const { status, reason, message, generation } = readyOf(object);
@@ -410,7 +411,10 @@ export function stateOf(object, kind, { lang }) {
   }
   const made = valueAt(object, ".metadata.generation");
   const old = Number.isFinite(generation) && Number.isFinite(made) && generation < made;
-  return of(status === "True" && !old ? "ready" : status === "False" ? "failed" : "pending");
+  if (status === "True" && old) {
+    return { ...of("pending"), reason: "", message: "" };
+  }
+  return of(status === "True" ? "ready" : status === "False" ? "failed" : "pending");
 }
 
 // ---- What an object points at and what uses it, from the lists the person may read. around: { reefs, items }, the Reefs that

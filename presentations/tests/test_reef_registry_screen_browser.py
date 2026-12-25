@@ -287,12 +287,15 @@ def test_purge_asks_for_the_name_and_the_card_follows_until_it_is_done(lists_pag
   # The button stays, with the focus, or its More's.
   expect(page.locator(f'{SCREEN_AT} [data-act="purge"]')).to_have_count(1)
   page.wait_for_function("() => Boolean(document.activeElement.closest('.nk-item-bar'))")
-  expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-state-chip")).to_have_text("Ready")
+  # The ask is a new spec: Pending until its Nereid looks, and the button stays by its own rule.
+  chip = page.locator(f"{SCREEN_AT} .nk-item-head .nk-state-chip")
+  expect(chip).to_have_text("Pending")
   assert stand.purged == [("POST", "main")] and stand.sent == []
   deletes.shot(page, "purge-asked", size)
   # Nobody refreshes: the screen reads again by itself.
   stand.done()
   expect(card(page).locator(".nk-card-part")).to_have_text(["Kept · 2", "Deleted last · 1"], timeout=10000)
+  expect(chip).to_have_text("Ready")
   expect(card(page).locator(".nk-row-title").last).to_have_text("hello:hello-0718293")
   expect(card(page).locator(".nk-card-foot").nth(1)).to_have_text(re.compile("^Last checked on"))
 

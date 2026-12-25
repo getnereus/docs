@@ -202,6 +202,8 @@ Next steps:
   nereus environment apply --from-file environment.yaml
 ```
 
+The portal shows the same under **Delivery**: the list, the chosen Delivery with where it answers, why it is not Ready and what it points at, and **Delete** for who may. It does not deploy or read logs yet.
+
 ### delivery-get
 
 The digest running, the namespace, and the previous digest.

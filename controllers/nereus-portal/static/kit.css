@@ -644,6 +644,15 @@ button.nk-row {
   }
 }
 
+/* It asks for a second press before it acts (#4178): the words take two lines, and the size stays, so nothing moves. */
+.nk-button[data-size="large"][data-confirm="true"] {
+  background: var(--nk-error-container);
+  color: var(--nk-on-error-container);
+  font: 500 18px/24px system-ui, sans-serif;
+  white-space: normal;
+  text-align: center;
+}
+
 /* Busy (#3516, NDS AF1): the write it sent runs, a spinner before its words; and one that waits for another's write. An
    item's command bar keeps its own (.nk-bar-button): its buttons hold still. */
 .nk-button[aria-busy="true"] {

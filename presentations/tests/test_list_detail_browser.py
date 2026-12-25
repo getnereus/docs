@@ -138,6 +138,10 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
           # End takes Next's place, at its size (#4012).
           end = next(box for box in measured(page, width) if box["role"] == "end")
           assert end["height"] == 72 and abs(end["left"] - nxt["left"]) < 0.6 and abs(end["width"] - nxt["width"]) < 0.6, (end, nxt)
+          # End takes two presses, 0.8 s or more apart (#4178).
+          page.locator("[data-role=end]").click()
+          page.locator("[data-role=end]").filter(has_text="Press again to end" if lang == "en" else "Toque de novo para encerrar").wait_for(timeout=2000)
+          page.wait_for_timeout(900)
           page.locator("[data-role=end]").click()
           # Beside the list the item's header says the state, not a chip over the cards (#4012).
           page.locator(".nk-item-head .nk-item-state").filter(has_text="Ended" if lang == "en" else "Encerrada").wait_for(timeout=2000)
