@@ -313,6 +313,9 @@ def through_the_menu(page, tab, kind=None):
   else:
     row = page.locator(f'#tabs [data-reef="{tab}"][data-kind="{kind}"]' if kind else f'#tabs [data-tab="{tab}"]')
   row.wait_for(state="attached")
+  # The rows are attached before the menu is laid out, and unseen until then (app.js, menuReady): read earlier, a row of a
+  # phone's bar, which has no panel, looks like one in a closed panel (#4296).
+  page.locator("#tabs[data-ready]").wait_for(state="attached")
   open_menu(page)
   if not row.is_visible():
     panel = row.evaluate("(node) => node.closest('.menu-panel').dataset.panelOf")
@@ -343,6 +346,18 @@ def choose_language(page, wanted):
 
 def labels(page):
   return page.locator("#tabs [data-tab] .label").all_text_contents()
+
+
+def test_a_destination_opens_when_its_row_comes_before_the_menu_is_laid_out(portal_page):
+  """#4296: the Environments' row joins the menu at their answer, and the menu stays unseen until the screens' one, late
+  here. The page loads again because opened() itself waits for the menu in sight."""
+  opened, expect = portal_page
+  page = opened(PRESENTATIONS, api=ENVIRONMENTS, slow=1.5)
+  page.reload(wait_until="commit")
+  page.locator('#tabs [data-tab="environments"]').wait_for(state="attached")
+  expect(page.locator("#tabs")).not_to_have_attribute("data-ready", "")
+  through_the_menu(page, "environments")
+  expect(page.locator('#tabs [data-tab="environments"]')).to_have_attribute("aria-current", "page")
 
 
 @pytest.mark.parametrize("scheme", ["dark", "light"])

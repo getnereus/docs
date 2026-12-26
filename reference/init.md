@@ -79,6 +79,20 @@ The API says it by marking the `Installation` with `spec.audited: true`, once it
 
 The step `public key` prints the fingerprint of the secrets Reef's key.
 
+## The personal administrator
+
+The initial admin is the instance's root, kept for recovery ([ADR 0027](../adr/0027-teams-roles-and-users.md)).
+
+So `init` ends with the commands that make your own administrator ([#2896](https://github.com/getnereus/nereus/issues/2896)): create an Organization, then [invite yourself](../specs/cli/reefs/authentication.html#invitation-create) into its `administrators` team. `init` runs neither: it writes no invitation and shows no link.
+
+| When | What `init` prints |
+|---|---|
+| No Organization has an `administrators` team | Both commands |
+| The oldest such team has nobody but the root in it, or its members could not be read | The invitation alone, naming its Organization |
+| Somebody other than the root is in it | Neither |
+| The profile lacks the login, the teams, the authorization or the portal | Neither |
+| No invited e-mail may sign in with Google (no client, or `googleSignup=closed`) | The commands, and that [Google](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#google) comes first, or `--access-expires 30d` in place of `--email` with Microsoft |
+
 ## The time
 
 Each step prints its time, and the total ends the run, even on failure (`✗`, then the error). On a terminal the lines are drawn live; elsewhere (CI, a script, a redirect, `NO_COLOR`) they print as each step ends ([#379](https://github.com/getnereus/nereus/issues/379)).

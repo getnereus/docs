@@ -20,7 +20,7 @@
         <link rel="prev" href="../private-data/">
       
       
-        <link rel="next" href="../clusters/">
+        <link rel="next" href="../kinds/">
       
       
         
@@ -7416,6 +7416,8 @@
       
         
       
+        
+      
     
     
     
@@ -7765,6 +7767,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kinds
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -8423,9 +8452,7 @@
 <li><strong>A route that writes with <code>PUT</code> declares its <code>stored</code> object</strong> (<code>authorization.Asks</code>, #3696): with it the server asks a <code>PUT</code> of a name that does not exist as <code>create</code>, never as <code>apply</code>, so a Gate and a Role that splits the two hold. A <code>PUT</code> that names its object by NAME, under the parent or the owner in its body (the tenancy tree, teams, Topics), gives a reader that takes the body too (<code>authorization.stored_named</code>, <code>by_body=True</code>); such a create is never held by a Gate, only refused. A route whose <code>PUT</code> never makes an object sets <code>makes=False</code> with its reason beside it. <code>api/test_put_stored.py</code> walks every <code>PUT</code> route and fails on one that does neither; its <code>LEFT</code> list holds the ones still to do and only shrinks (#3754). The write is held to the verb of the check (<code>server.written_as</code>): a create, the one <code>mustNotExist</code> or <code>?create=true</code> asks for too, answers 409 when the object was made in between (one a Gate holds is refused by its hold), so a service that means to replace on a create is a mistake. A refused <code>PUT</code> says what it would say of a name nobody has, unless the person may <code>get</code> the object (<code>server.as_a_new_name</code>).</li>
 </ul>
 <h2 id="a-kinds-fields">A kind's fields<a class="headerlink" href="#a-kinds-fields" title="Permanent link">&para;</a></h2>
-<ul>
-<li><strong>A kind keeps a field while stored objects use it</strong> (owner, 2026-11-05, #1045): a chart upgrade replaces a kind's schema (Flux's <code>crds: CreateReplace</code>), and a field the new version drops no longer shows on a stored object, with no error. Add the new field, move the objects to it, then drop the old one. #1058 checks it in <code>make test</code>, #1059 in the cluster.</li>
-</ul>
+<p>Adding, replacing or dropping one, and what a rollback asks of it: <a href="../kinds/">Kinds</a>.</p>
 
 
 
@@ -8480,13 +8507,13 @@
         
         
           
-          <a href="../clusters/" class="md-footer__link md-footer__link--next" aria-label="Next: Clusters">
+          <a href="../kinds/" class="md-footer__link md-footer__link--next" aria-label="Next: Kinds">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Clusters
+                Kinds
               </div>
             </div>
             <div class="md-footer__button md-icon">

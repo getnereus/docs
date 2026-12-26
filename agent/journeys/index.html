@@ -7416,6 +7416,8 @@
       
         
       
+        
+      
     
     
     
@@ -7698,6 +7700,33 @@
     
   
   The API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kinds
 
     
   </span>
@@ -8550,7 +8579,7 @@
 <li><strong>Before the run, what the design hides:</strong> when the journey follows a mockup, the coordinator lists each piece of the shell or of a screen the mockup does not draw in some window (desktop, tablet, phone) and sends the list to the owner as 🔴 before the night authority starts. In #2942 the phone's drawer had no foot, no Settings and no profile, because the mockup hid it (#3040).</li>
 <li><strong>The devices:</strong> the run's review covers the browsers the portal supports (the floor in <a href="../portal-ui/">Portal UI</a>, set by #3046), the owner's own devices among them, not only Chromium. In #2942 every gate ran Chromium, and the Split never showed an item on the owner's iPad mini 4 (Safari 15, #3046).</li>
 <li><strong>An inventory from the code:</strong> when a journey promises "every X" ("every screen today"), its first step generates the list of X from the code (for screens, <code>customElements.define</code> in <code>controllers/*/ui</code> and the portal's own sections) and checks that each has a step or a written exclusion. Tide (<code>controllers/doris/ui/tide.js</code>) was in no step of #2942 and was found at its last one (#3035).</li>
-<li><strong>The reviews, sized by risk:</strong> when a step's brief settles a security or API-shape decision (an endpoint, its authentication, the data it exposes, its refusals), a Fable subagent reviews the brief's design points before the implementer starts, and the coordinator compares what comes back with them; the diff review (correctness and security, one Fable subagent) runs on every branch; a small step gets only the diff review (owner, 2026-12-12, journey #2879). In #3102 a design point (control-plane Reefs accepted) was found only in the diff review, and fixing it after the code cost more than the implementation.</li>
+<li><strong>The reviews, sized by risk:</strong> when a step's brief settles a security or API-shape decision (an endpoint, its authentication, the data it exposes, its refusals), a Fable subagent reviews the brief's design points before the implementer starts, and the coordinator compares what comes back with them; the diff review (correctness and security, one subagent on the model <a href="../checks/">Checks</a> names) runs on every branch; a small step gets only the diff review (owner, 2026-12-12, journey #2879). In #3102 a design point (control-plane Reefs accepted) was found only in the diff review, and fixing it after the code cost more than the implementation.</li>
 <li><strong>The gate:</strong> the merge queue's, which runs what <code>scripts/checks/which</code> prints once for a batch (#3839); the branch is folded into one commit per topic before the label, since a push after it takes the pull request out of the queue.</li>
 <li><strong>The log:</strong> the run's log takes lines only through <code>scripts/journey/log</code> (#3044), which stamps the clock's time; never a time written by hand. In #2942 the coordinator wrote a wrong time twice (#3044).</li>
 <li><strong>After the coordinator's <code>/clear</code>:</strong> subagents survive it and keep writing. Before spawning one again, check whether the old one still writes (its files' modification times, its completion notices).</li>

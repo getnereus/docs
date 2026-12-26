@@ -7531,6 +7531,8 @@
       
         
       
+        
+      
     
     
     
@@ -7813,6 +7815,33 @@
     
   
   The API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agent/kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kinds
 
     
   </span>
@@ -8594,7 +8623,7 @@
 <ul>
 <li><code>name</code>: <code>&lt;reef&gt;_&lt;verb&gt;</code>, by the Reef, never by the Nereid, so two Reefs never collide and swapping the Nereid keeps the names; lowercase letters, digits and <code>_</code>, at most 64 characters.</li>
 <li><code>description</code>: at most 300 characters, printable text with no markup. It reaches a model's context, so it is untrusted input (ADR 0004 already treats the contract as such; here it can steer a model, which MCP calls tool poisoning): the API drops an entry that breaks the rule and shows the Reef next to each tool.</li>
-<li><code>inputSchema</code>: a JSON Schema object, as MCP's <code>tools/list</code> carries it, and as untrusted as the description, since it reaches the same context: only <code>type</code>, <code>properties</code>, <code>required</code>, <code>items</code>, <code>enum</code> of scalars, <code>format</code> (date, date-time, email, uri, uuid), <code>description</code>, <code>title</code>, <code>default</code>, <code>additionalProperties</code> as a boolean and the length and range bounds; every <code>description</code> and <code>title</code> under the description's rule, at most 5 levels and 4096 characters as JSON; anything else drops the tool.</li>
+<li><code>inputSchema</code>: a JSON Schema object, as MCP's <code>tools/list</code> carries it, and as untrusted as the description, since it reaches the same context: only <code>type</code>, <code>properties</code>, <code>required</code>, <code>items</code>, <code>enum</code> of scalars, <code>format</code> (date, date-time, email, uri, uuid), <code>description</code>, <code>title</code>, <code>default</code>, <code>additionalProperties</code> as a boolean and the length and range bounds; every <code>description</code> and <code>title</code> under the description's rule, at most 5 levels and 4096 characters as JSON; anything else drops the tool. A call takes only the top-level arguments the Nereid declares here at that time: any other is refused by name before the route, whatever <code>additionalProperties</code> says, and a field inside a declared object is the route's to check (#4292).</li>
 <li><code>route</code>: the <code>/v1</code> route that runs the tool, <code>GET</code> or <code>POST</code> (v2), also <code>PUT</code> or <code>DELETE</code> (v3), under the Reef's own <code>/v1/&lt;reef&gt;/</code>, so a Reef never routes a tool to another Reef's API; a <code>{name}</code> of the path takes the argument of that name, the others go as the query of a <code>GET</code> or a <code>DELETE</code> or the body of a <code>POST</code> or a <code>PUT</code>. No Reef code runs in the API: the API carries data, as with screens.</li>
 <li><code>covers</code> (v3, optional): the CLI commands whose work the tool does, each as <code>"&lt;reef&gt; &lt;kind&gt; &lt;verb&gt;"</code> in the Reef's and kind's names (<code>authorization approval approve</code>), not the command's spelling: a shortcut (<code>nereus workload deploy</code>, <code>nereus notify</code>) maps to its Reef's kind and verb. At most 16 entries, each of lowercase words; the kind under the tool's own Reef, as for the route. It is what the write half of the check below reads; the API serves it in <code>GET /v1/tools</code> and never sends it to a model.</li>
 <li><strong>No ceiling on the count</strong> (owner, 2026-11-18): every tool listed fills a model's context, but which tools are on is the instance's and the person's choice (below), not the Reef's; how many are on and what they cost in tokens is measured later.</li>

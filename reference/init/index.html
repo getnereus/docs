@@ -4532,6 +4532,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-personal-administrator" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The personal administrator
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-time" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7580,6 +7591,8 @@
       
         
       
+        
+      
     
     
     
@@ -7862,6 +7875,33 @@
     
   
   The API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agent/kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kinds
 
     
   </span>
@@ -8564,6 +8604,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-personal-administrator" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The personal administrator
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-time" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8668,6 +8719,39 @@ ingress:
 <p>The step <code>audit</code>, on a profile whose audit Reef has its Queue, waits until the Nereus API records every write in the audit trail (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>).</p>
 <p>The API says it by marking the <code>Installation</code> with <code>spec.audited: true</code>, once it holds its credential; the mark is never taken back (<a href="https://github.com/getnereus/nereus/issues/3900">#3900</a>). <code>init</code> also makes the ConfigMap <code>nereus-features</code>, empty, for the <a href="../feature-toggles/">feature toggles</a>.</p>
 <p>The step <code>public key</code> prints the fingerprint of the secrets Reef's key.</p>
+<h2 id="the-personal-administrator">The personal administrator<a class="headerlink" href="#the-personal-administrator" title="Permanent link">&para;</a></h2>
+<p>The initial admin is the instance's root, kept for recovery (<a href="../../adr/0027-teams-roles-and-users/">ADR 0027</a>).</p>
+<p>So <code>init</code> ends with the commands that make your own administrator (<a href="https://github.com/getnereus/nereus/issues/2896">#2896</a>): create an Organization, then <a href="../../specs/cli/reefs/authentication.html#invitation-create">invite yourself</a> into its <code>administrators</code> team. <code>init</code> runs neither: it writes no invitation and shows no link.</p>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>What <code>init</code> prints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No Organization has an <code>administrators</code> team</td>
+<td>Both commands</td>
+</tr>
+<tr>
+<td>The oldest such team has nobody but the root in it, or its members could not be read</td>
+<td>The invitation alone, naming its Organization</td>
+</tr>
+<tr>
+<td>Somebody other than the root is in it</td>
+<td>Neither</td>
+</tr>
+<tr>
+<td>The profile lacks the login, the teams, the authorization or the portal</td>
+<td>Neither</td>
+</tr>
+<tr>
+<td>No invited e-mail may sign in with Google (no client, or <code>googleSignup=closed</code>)</td>
+<td>The commands, and that <a href="https://github.com/getnereus/nereus/tree/main/controllers/keycloak#google">Google</a> comes first, or <code>--access-expires 30d</code> in place of <code>--email</code> with Microsoft</td>
+</tr>
+</tbody>
+</table>
 <h2 id="the-time">The time<a class="headerlink" href="#the-time" title="Permanent link">&para;</a></h2>
 <p>Each step prints its time, and the total ends the run, even on failure (<code>✗</code>, then the error). On a terminal the lines are drawn live; elsewhere (CI, a script, a redirect, <code>NO_COLOR</code>) they print as each step ends (<a href="https://github.com/getnereus/nereus/issues/379">#379</a>).</p>
 <p>The total is measured against the target's SLO (<a href="../../specs/0004-init-time-slo/">spec 0004</a>): green under 50%, yellow from 50%, orange from 75%, red past 100%. Missing it never stops <code>init</code>; <code>--check-slo</code> fails above it plus 10% (<a href="../../guides/operate/slo/">Meet the time SLO</a>).</p>

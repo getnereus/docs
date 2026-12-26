@@ -7601,6 +7601,8 @@
       
         
       
+        
+      
     
     
     
@@ -7883,6 +7885,33 @@
     
   
   The API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../agent/kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kinds
 
     
   </span>
@@ -8703,7 +8732,7 @@ publish: off (would run: make release)
 </code></pre></div>
 <p>A failed test marks the line red, keeps its log in <code>~/.local/state/nereus/line/&lt;commit&gt;.log</code> and exits non-zero. <code>run --publish</code> runs <code>make release</code> only after green tests; a file <code>.deploy-paused</code> in the main clone's root suspends every run.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
-<p>The smoke test only reads, then records an unverified version that passed: every Deployment of <code>nereus-system</code> rolled out, the annotation <code>deploy.getnereus.dev/commit</code> equals the commit, the API answers <code>/healthz</code>, and <a href="../../../specs/cli/core.html#doctor"><code>nereus doctor</code></a> passes. Run it alone any time: it expects the commit of the version <code>live</code> runs, or of <code>--ref</code>.</p>
+<p>The smoke test only reads, then records an unverified version that passed: every Deployment of <code>nereus-system</code> rolled out, the annotation <code>deploy.getnereus.dev/commit</code> equals the commit, the API answers <code>/healthz</code>, and <a href="../../../specs/cli/core.html#doctor"><code>nereus doctor</code></a> passes. Run it alone: it expects the commit of the version <code>live</code> runs, or of <code>--ref</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--smoke-only
 </code></pre></div>
 <p><code>scripts/deploy/line status</code> shows the last verified commit and whether the line is paused.</p>
@@ -8718,7 +8747,8 @@ paused   no   (&lt;main clone&gt;/.deploy-paused)
 </ul>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>scripts/deploy/live --help</code>: every option and environment variable; the repository holds no address or token.</li>
+<li><code>scripts/deploy/live --help</code>: every option and variable; the repository holds no address or token.</li>
+<li>Rehearse both ways, optionally: <code>make test-e2e-rollback VERSION=0.1.2</code>.</li>
 <li>The line is a stand-in: on the platform, k3d-nereus mirrors <code>main</code> and builds it (#159, #1613).</li>
 </ul>
 

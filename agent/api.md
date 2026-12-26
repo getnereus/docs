@@ -10,4 +10,4 @@ Read this before adding a route, a command that reaches the cluster, a step of a
 
 ## A kind's fields
 
-- **A kind keeps a field while stored objects use it** (owner, 2026-11-05, #1045): a chart upgrade replaces a kind's schema (Flux's `crds: CreateReplace`), and a field the new version drops no longer shows on a stored object, with no error. Add the new field, move the objects to it, then drop the old one. #1058 checks it in `make test`, #1059 in the cluster.
+Adding, replacing or dropping one, and what a rollback asks of it: [Kinds](kinds.md).

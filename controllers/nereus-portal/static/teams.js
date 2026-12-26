@@ -167,6 +167,7 @@ const TEXTS = {
     inviteNote: "An invitation lasts 30 days at most; Resend gives it 7 days again.",
     links: "New link",
     linksLead: "The link is shown once: share or copy it now.",
+    noAccess: (team) => `Joining ${team} gives no access yet: it shows no Project and no team until a binding gives the team a role.`,
     copyLink: "Copy",
     copied: "Copied",
     share: "Share",
@@ -336,6 +337,7 @@ const TEXTS = {
     inviteNote: "Um convite dura no máximo 30 dias; Reenviar dá 7 dias de novo.",
     links: "Link novo",
     linksLead: "O link aparece uma vez só: compartilhe ou copie agora.",
+    noAccess: (team) => `Entrar em ${team} ainda não dá nenhum acesso: não mostra nenhum Projeto nem time até um binding dar um papel ao time.`,
     copyLink: "Copiar",
     copied: "Copiado",
     share: "Compartilhar",
@@ -820,6 +822,20 @@ export function inviteRequest(team, fields, accessToken) {
   }
   return request("POST", INVITATIONS, { spec }, accessToken);
 }
+// The same invitation asked as a dry run (#3385), with only what decides its access: nothing is made, and the answer says
+// whether the team gives a role to who joins in that position.
+export function accessRequest(team, position, accessToken) {
+  const sent = inviteRequest(team, { position }, accessToken);
+  return { ...sent, url: `${sent.url}?dryRun=true` };
+}
+// The command under an invitation's warning that its team gives no access; null when the answer warns of nothing.
+export function noAccessOf(answer) {
+  if (!answer || answer.access !== false) {
+    return null;
+  }
+  const [, command = ""] = String((Array.isArray(answer.warnings) && answer.warnings[0]) || "").split("\n");
+  return { command: command.trim() };
+}
 // A new link for an invitation nobody accepted (`nereus invitation apply <name>`): the old link stops at once.
 export const resendRequest = (name, accessToken) => request("PUT", at(INVITATIONS, name), { spec: {} }, accessToken);
 export const revokeRequest = (name, accessToken) => request("DELETE", at(INVITATIONS, name), undefined, accessToken);
@@ -935,7 +951,7 @@ export function teamsScreen(deps) {
   };
   const t = () => textOf(deps.lang());
   // canTeam: whether New team is offered at the scope (#3417); edits: whether a team may be edited, by its owner.
-  const fresh = () => ({ tree: null, teams: null, invitations: [], invitationsRefusal: null, bindings: [], bindingsRefusal: null, refusals: {}, reads: new Map(), manage: new Map(), administers: new Map(), canTeam: false, scope: null, edits: new Map(), hadEdits: new Map(), missed: [] });
+  const fresh = () => ({ tree: null, projects: 0, teams: null, invitations: [], invitationsRefusal: null, bindings: [], bindingsRefusal: null, refusals: {}, reads: new Map(), manage: new Map(), administers: new Map(), canTeam: false, scope: null, edits: new Map(), hadEdits: new Map(), missed: [] });
   const keptGroup = kept.get(KEPT.group);
   const state = {
     route: { tab: "teams", item: null, team: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0, busy: new Set(), notice: null,
@@ -1044,6 +1060,14 @@ export function teamsScreen(deps) {
   const chosenTeam = () => (!state.route.team && state.route.tab === "teams" && pick && pick.team ? pick.team : null);
   const shownTeams = () => (state.route.team ? (opened() ? [opened()] : []) : scoped());
   const pathOfTeam = (team) => nodePathOf(team.owner, tree(), orgName());
+  // Whether the person reads any Project or team, of any Organization (#3385): true, false, or null while a read of the two
+  // failed or was refused, when nobody can tell.
+  const readsAny = () => (!state.data.teams || state.data.refusals.projects || state.data.refusals.teams ? null : state.data.projects > 0 || state.data.teams.length > 0);
+  // The team joined that gives no access, where its Organization is empty for its new member; null anywhere else.
+  const joinedHere = () => {
+    const joined = readsAny() === false && deps.joined ? deps.joined() : null;
+    return joined && joined.org === state.org ? joined : null;
+  };
   const scopeWords = () => (state.project ? nodePathOf({ kind: "Project", id: state.project }, tree(), orgName()) : orgName());
   const membersRead = (team) => state.data.reads.get(team.id);
   const membersOfTeam = (team) => {
@@ -1227,6 +1251,7 @@ export function teamsScreen(deps) {
     const words = t();
     const stays = (found) => Boolean(old.teams) && lost(found);
     data.tree = projectsFound.ok ? treeOf(projectsFound.body.items, org) : stays(projectsFound) ? old.tree : [];
+    data.projects = projectsFound.ok ? (projectsFound.body.items || []).length : stays(projectsFound) ? old.projects : 0;
     data.teams = teamsFound.ok && Array.isArray(teamsFound.body.items) ? teamsFound.body.items : stays(teamsFound) ? old.teams : [];
     // Why a list is empty stays with it: a lost read after a refusal, or after another lost one, is no "none".
     const refusalOf = (found, before) => (found.ok ? null : stays(found) ? before : messageOf(found, words));
@@ -1261,6 +1286,10 @@ export function teamsScreen(deps) {
     if (!settled() && !readOpened()) {
       redraw();
     }
+    // Something is readable by now (#3385): what the acceptance kept is told, and a team missing later is a team gone.
+    if (readsAny() && !section.hidden && deps.dropJoined) {
+      deps.dropJoined();
+    }
   }
 
   // A team opened that the lists do not hold (deleted, or a link from elsewhere): the Teams tab, said in a snack, the
@@ -1272,6 +1301,7 @@ export function teamsScreen(deps) {
     const gone = state.route.team;
     state.route = { tab: "teams", item: null, team: null };
     state.focusOpen = null;
+    const joined = deps.joined ? deps.joined() : null;
     // A screen left while it read (#3471): hidden, it keeps the address of the screen shown, says nothing over it and
     // gives up the focus it had pending.
     if (section.hidden) {
@@ -1281,7 +1311,13 @@ export function teamsScreen(deps) {
     }
     doc.defaultView.history.replaceState(doc.defaultView.history.state, "", hashOf({}));
     draw();
-    kit.snack(anchor(null), t().teamGone(gone));
+    // A team joined that gives no access is there, only not for this person (#3385): the empty list says it, else the
+    // snack; nothing when a read failed, which the list says.
+    if (!joined || joined.team !== gone) {
+      kit.snack(anchor(null), t().teamGone(gone));
+    } else if (readsAny() !== null && !joinedHere()) {
+      kit.snack(anchor(null), joined.line);
+    }
     return true;
   }
 
@@ -1378,7 +1414,7 @@ export function teamsScreen(deps) {
     if (!link || !name) {
       return "";
     }
-    state.links.set(name, { link, qr: null, qrAsked: false });
+    state.links.set(name, { link, qr: null, qrAsked: false, noAccess: noAccessOf(answer) });
     // The card is brought into view once drawn (#3383), whoever made the link.
     state.reveal = name;
     return name;
@@ -1547,7 +1583,7 @@ export function teamsScreen(deps) {
   function add(from, { team = null, user = "" } = {}) {
     const words = t();
     const choices = team ? [team] : addable();
-    const f = { team: team || (choices.length === 1 ? choices[0] : null), pick: user, handle: "", query: "", inviting: false, users: null, search: true, busy: false, refusal: "" };
+    const f = { team: team || (choices.length === 1 ? choices[0] : null), pick: user, handle: "", query: "", inviting: false, users: null, search: true, busy: false, refusal: "", noAccess: null };
     const fixedUser = Boolean(user);
     return kit.modal(anchor(from), (box, done) => {
       box.className = "nk-sheet teams-add";
@@ -1636,7 +1672,9 @@ export function teamsScreen(deps) {
       const cliToggle = kit.commandButton(doc, () => command(), { words: words.cli });
       const cliBox = h("div", "teams-cli");
       cliBox.append(cliToggle);
-      content.append(refusal, teamBox, searchField, results, miss, noSearch, handleField, inviteLink, picked, emailField, positionField, expiryBox, cliBox);
+      const accessBox = h("div", "teams-access");
+      accessBox.setAttribute("aria-live", "polite");
+      content.append(refusal, accessBox, teamBox, searchField, results, miss, noSearch, handleField, inviteLink, picked, emailField, positionField, expiryBox, cliBox);
       const foot = h("footer", "nk-sheet-actions");
       const backButton = h("button", "nk-button", words.back);
       backButton.type = "button";
@@ -1667,6 +1705,12 @@ export function teamsScreen(deps) {
         heading.textContent = f.inviting ? words.inviteTitle(into) : words.addTitle(into);
         refusal.textContent = f.refusal;
         refusal.hidden = !f.refusal;
+        const warned = f.inviting && f.team && f.noAccess ? `${f.team.name}\n${f.noAccess.command}` : "";
+        if (accessBox.dataset.said !== warned) {
+          accessBox.dataset.said = warned;
+          accessBox.replaceChildren(...(warned ? [noAccessNotice(f.team.name, f.noAccess, words)] : []));
+        }
+        accessBox.hidden = !warned;
         teamBox.hidden = Boolean(team) || choices.length < 2;
         teamChips.replaceChildren(...(choices.length ? choices.map((each) => {
           const chip = h("button", "nk-chip", each.name);
@@ -1733,6 +1777,26 @@ export function teamsScreen(deps) {
         ok.title = !act && !f.inviting && f.search && !f.pick ? words.pickHelp : "";
       };
 
+      // Whether joining this team in this position gives any access, asked of the API while inviting (#3385): a warning
+      // only, so an answer that is late, refused or about what is no longer chosen says nothing.
+      let accessAsked = 0;
+      const forgetAccess = () => {
+        accessAsked += 1;
+        f.noAccess = null;
+      };
+      const readAccess = async () => {
+        forgetAccess();
+        if (!f.inviting || !f.team) {
+          return;
+        }
+        const asked = accessAsked;
+        const answer = await ask(accessRequest(f.team.id, position.value, token()));
+        if (asked === accessAsked && box.isConnected) {
+          f.noAccess = answer.ok ? noAccessOf(answer.body) : null;
+          sync();
+        }
+      };
+
       // Sends the add or the invitation; the dialog stays open on a refusal with the API's message.
       const send = async (act) => {
         if (f.busy) {
@@ -1785,6 +1849,7 @@ export function teamsScreen(deps) {
           if (emailOk(f.query)) {
             email.value = f.query.trim();
           }
+          readAccess();
           sync();
           email.focus();
         } else if (act) {
@@ -1793,6 +1858,7 @@ export function teamsScreen(deps) {
       });
       inviteLink.addEventListener("click", () => {
         f.inviting = true;
+        readAccess();
         sync();
         email.focus();
       });
@@ -1805,6 +1871,7 @@ export function teamsScreen(deps) {
         const chip = event.target.closest("[data-team]");
         if (chip) {
           f.team = choices.find((each) => each.id === chip.dataset.team) || null;
+          readAccess();
           sync();
         }
       });
@@ -1822,6 +1889,9 @@ export function teamsScreen(deps) {
         f.query = search.value;
         sync();
       });
+      // Before the field's own sync below: a position being typed takes the old warning away, and one typed asks again.
+      position.addEventListener("input", forgetAccess);
+      position.addEventListener("change", readAccess);
       for (const input of [handle, email, position]) {
         input.addEventListener("input", sync);
       }
@@ -1963,7 +2033,8 @@ export function teamsScreen(deps) {
       }
     }
     if (!nodes.length) {
-      nodes.push(h("p", "nk-pane-none", typed ? words.noMatch(typed) : noneOf(tab, { team: state.route.team && opened() ? opened().name : null, scope: scopeWords() }, words)));
+      const joined = tab === "teams" ? joinedHere() : null;
+      nodes.push(h("p", "nk-pane-none", typed ? words.noMatch(typed) : joined ? joined.line : noneOf(tab, { team: state.route.team && opened() ? opened().name : null, scope: scopeWords() }, words)));
     }
     rows.replaceChildren(...nodes);
     swipeList(rows).hint(viewKey());
@@ -2070,6 +2141,17 @@ export function teamsScreen(deps) {
     }
     return button;
   };
+  // The invitation's team gives no access yet (#3385): why, and the command that gives it a role.
+  const noAccessNotice = (team, { command }, words) => {
+    const node = noticeOf("", "warning");
+    node.dataset.role = "no-access";
+    const text = h("span", "teams-no-access", words.noAccess(team));
+    if (command) {
+      text.append(h("code", "teams-link-text", command));
+    }
+    node.append(text);
+    return node;
+  };
   const noticeOf = (text, tone = "error") => {
     const node = h("p", "nk-notice teams-notice", text);
     node.dataset.tone = tone;
@@ -2166,6 +2248,9 @@ export function teamsScreen(deps) {
     node.dataset.role = "link-card";
     node.dataset.invitation = invitation.name;
     node.append(h("h3", "nk-card-title", words.links), noticeOf(words.linksLead, "warning"));
+    if (made.noAccess) {
+      node.append(noAccessNotice((teamById(invitation.team) || { name: invitation.team }).name, made.noAccess, words));
+    }
     const isWide = deps.wide();
     const row = h("div", "teams-link-row");
     const button = outlined(state.copied ? words.copied : shareable() ? words.share : words.copyLink, shareable() ? "share" : "copy");

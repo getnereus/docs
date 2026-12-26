@@ -41,10 +41,11 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `size-ratchet` | `make test` stays a unit layer: no test sleeps (`time.sleep`, `asyncio.sleep` over 0.1 s), opens a socket or starts a binary other than a file of this repository, against an allowlist that only shrinks (#3454) | `size-ratchet.json` |
 | `css-floor` | no CSS feature newer than the portal's browser floor (Safari 15.4) in the portal's and the Reefs' stylesheets, against an allowlist that only shrinks (#3046) | `css-floor.json` |
 | `project-field` | no free-text Project field in a portal form: a form takes its Projects from the context panel's pick (`context.js`'s `chooseMany`, the Serves card), with no allowlist (#3295) | `project-field.json` |
-| `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
+| `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294), and every MCP tool declaring its arguments (#4292) | `mcp-coverage.json` |
 | `denylist` | no name from the denylist each person keeps outside the repository (`--denylist` or `NEREUS_DENYLIST`) in the tracked files; skipped with a warning when there is none (#3068) | `denylist.json` |
 | `retired-words` | no word the project retired (#3465: the old name of the end-to-end tests) in a file or a path, but in history (`docs/research`, the numbered specs, the accepted ADRs) and in `scripts/checks/retired-words-allowlist`, whose counts only go down (#3465) | `retired-words.json` |
 | `ratchets` | no line, and no higher count, that the branch adds to a `scripts/checks/*-allowlist` since its merge-base with `origin/main` (#3435) | `ratchets.json` |
+| `rule-tests` | the unit tests that hold a rule of the repository pass: they read the tree, start nothing and end in seconds, listed by file in the Makefile's `rule-test-packages` (#4165) | `rule-tests.json` |
 
 ## Before a pull request
 

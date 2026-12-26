@@ -554,6 +554,24 @@ slides:
 
               nereus invitation get inv-8wd4ne
               nereus invitation list --project acme/payments
+        - comment: "Into a team no binding gives a role to: the invitation is made, and a note says its members would see nothing (#3385)"
+          run: "nereus invitation create"
+          options: ["--team delta", "--project nereus"]
+          output: |-
+            note: joining team delta gives no access yet: it shows no Project and no team until a binding gives the team a role
+                  nereus authorization binding create delta-developer --team delta --role developer --project acme/nereus
+            ✓ authentication/invitations/inv-6tn3vb created: accepted with Google or Microsoft by whoever holds the link
+            team:     delta (on project/acme/nereus)
+            link:     https://portal.example.com/v1/authentication/invitations/accept#Hc4jR...
+            expires:  in 7d (2026-12-22 10:12)
+            access:   lasting
+
+            Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
+
+            Next steps:
+
+              nereus invitation get inv-6tn3vb
+              nereus invitation list --project acme/nereus
         - comment: "With no public URL for the portal, the link keeps this CLI's API address, and a line says so"
           run: "nereus invitation create"
           options: ["--project payments"]

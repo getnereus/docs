@@ -5765,6 +5765,22 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
   font: 500 13px/18px ui-monospace, monospace;
 }
 
+/* The invitation's warning (#3385): the words, then the command on lines of its own. */
+.teams-no-access {
+  min-width: 0;
+}
+
+.teams-access .teams-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+
+.teams-no-access .teams-link-text {
+  display: block;
+  margin-top: 6px;
+}
+
 .teams-qr {
   display: block;
   border-radius: var(--md-sys-shape-corner-small, 8px);

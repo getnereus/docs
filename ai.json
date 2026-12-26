@@ -310,6 +310,11 @@
       "md": "agent/journeys/autonomous-brief.md",
       "title": "Autonomous brief"
     },
+    "agent/kinds/": {
+      "goal": "Read this before changing the fields of a kind (a CRD).",
+      "md": "agent/kinds.md",
+      "title": "Kinds"
+    },
     "agent/layout/": {
       "goal": "",
       "md": "agent/layout.md",

@@ -239,14 +239,27 @@ slides:
               total                    8m40s  slo 11m, 78% orange
             ✓ cluster ready in context k3d-nereus-local · config in ~/.config/nereus/config.yaml · values in ~/.config/nereus/values.yaml
 
+              Log in as the initial admin, user nereus:
+                nereus login --initial-admin
+
+              The initial admin is kept for recovery: logged in as it, invite yourself as an administrator of your Organization,
+              with the e-mail of your Google account, then open the link the command prints.
+              This instance lets no invited e-mail sign in with Google yet. Turn that on first:
+                https://github.com/getnereus/nereus/tree/main/controllers/keycloak#google
+              or, where it offers Microsoft, give --access-expires 30d in place of --email.
+
             Next steps:
 
               nereus status
+              nereus org create <name>
+              nereus invitation create --organization <name> --email <e-mail>
     dependsOn: [init]
     notes: |-
       **`init` runs no step of the profile itself** (ADR 0014, profiles): the value `installation.profile.name` makes the chart `nereus` run thetis, the installer Nereid, which installs the profile's Reefs, Nereids and Mandates in order. The step `ready` waits until each Nereid is Ready; `public key` prints the fingerprint of the secrets Reef's key.
 
       **`--profile reference` installs each Reef's reference Nereid** in place of the tools (#1421); no `--profile`, or `core`, installs core alone. An unknown profile is refused before anything changes. With sign-in on, log in right after: `nereus status`, `reef` and `nereid` read through the Nereus API ([nereus login](reefs/authentication.html#login)).
+
+      **It ends with the root inviting its personal administrator** (#2896, ADR 0027 (teams, roles and Users)): `init` only reads the cluster and prints the commands, so it writes no Invitation and shows no link ([nereus invitation create](reefs/authentication.html#invitation-create)). Run again, it names the first Organization that has an `administrators` team, and says nothing once somebody other than the root is in that team, or on a profile where nobody can accept an invitation.
     pt:
       topic: "init --profile"
       message: "Um profile depois do core, instalado no cluster pelo thetis"
@@ -255,6 +268,8 @@ slides:
         **O `init` não roda nenhum passo do profile** (ADR 0014, profiles): o value `installation.profile.name` faz o chart `nereus` rodar o thetis, a Nereid instaladora, que instala os Reefs, as Nereids e os Mandates do profile em ordem. O passo `ready` espera cada Nereid ficar Ready; o `public key` imprime o fingerprint da chave do Reef secrets.
 
         **O `--profile reference` instala a Nereid de referência de cada Reef** no lugar das ferramentas (#1421); sem `--profile`, ou com `core`, instala só o core. Um profile desconhecido é recusado antes de qualquer mudança. Com login ligado, entre logo depois: `nereus status`, `reef` e `nereid` leem pela API do Nereus ([nereus login](reefs/authentication.html#login)).
+
+        **Ele termina com o root convidando o seu administrador pessoal** (#2896, ADR 0027 (times, roles e Users)): o `init` só lê o cluster e imprime os comandos, então não grava nenhum Invitation e não mostra nenhum link ([nereus invitation create](reefs/authentication.html#invitation-create)). Rodado de novo, ele nomeia a primeira Organization que tem um time `administrators`, e não diz nada quando alguém além do root já está nesse time, nem num profile em que ninguém pode aceitar um convite.
 
   - name: init-values
     act: init

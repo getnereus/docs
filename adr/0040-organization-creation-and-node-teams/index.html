@@ -7559,6 +7559,8 @@
       
         
       
+        
+      
     
     
     
@@ -7841,6 +7843,33 @@
     
   
   The API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agent/kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kinds
 
     
   </span>
@@ -8636,7 +8665,7 @@
 <p><strong>The binding names follow the node, with no person's name in them</strong>, so every Organization and Project spells them the same way. The implementation (#2887) picks the exact spelling within ADR 0039's grammar.</p>
 <h3 id="the-built-in-roles-administrator-developer-and-team-lead">The built-in roles: administrator, developer and team-lead<a class="headerlink" href="#the-built-in-roles-administrator-developer-and-team-lead" title="Permanent link">&para;</a></h3>
 <p><strong><code>developer</code> and <code>team-lead</code> become built in, beside <code>administrator</code></strong> (owner, 2026-12-07): present on every instance that has the <code>authorization</code> Reef, and recreated when missing. Recreating means "create if missing", never an apply over an existing role, so a person's edits survive.</p>
-<p><strong>The <code>authorization</code> Reef ships all three, and <code>nereus init</code> (#2896) recreates a missing one</strong> (owner, 2026-12-10). Core checks nothing until that Reef is installed, so the roles arrive with the Reef that reads them, as ADR 0027 already has <code>administrator</code> do; <code>nereus init</code>, which the owner named on 2026-12-07, restores one a person deleted.</p>
+<p><strong>The <code>authorization</code> Reef ships all three, and <code>nereus init</code> (#4295) recreates a missing one</strong> (owner, 2026-12-10). Core checks nothing until that Reef is installed, so the roles arrive with the Reef that reads them, as ADR 0027 already has <code>administrator</code> do; <code>nereus init</code>, which the owner named on 2026-12-07, restores one a person deleted.</p>
 <p><strong><code>administrator</code> stays locked; <code>developer</code> and <code>team-lead</code> are editable</strong> (owner, 2026-12-07). An instance may widen or narrow them. It cannot lock itself out by doing so, because <code>administrator</code> is never changed. <code>nereus authorization role list</code> shows all three as built in and marks which one is locked. The annotation that carries the difference is the implementation's choice. Today's <code>built-in</code> annotation and its admission policy keep meaning "locked", and stay <code>administrator</code>'s alone.</p>
 <p><strong>What each role grants.</strong> The owner's words (2026-12-07, spec 0017) are: <code>developer</code> gets "create, apply, list, get, delete on every kind of the Project's Reefs, nothing on authorization"; <code>team-lead</code> gets "developer, plus <code>authentication:invitations:*</code> and <code>teams:members:*</code>". The table below reads those words, narrowed so <code>developer</code> reads only the Reefs it names; the owner accepted it, narrow reads included (owner, 2026-12-10).</p>
 <table>
@@ -8687,7 +8716,7 @@
 <li><strong>A workload Reef's developer kinds in its manifest</strong> are #3102: each CRD of the Reef declares its verbs in the annotation <code>&lt;API_GROUP&gt;/developer-verbs</code>, the Reef object carries them in <code>spec.developerKinds</code>, the Reef's install merges them into <code>developer</code> and <code>team-lead</code> (a person's own rules stay), and its delete takes away only the rules it added, recorded on each role.</li>
 <li><strong>#2887</strong> (org create and proj create make their teams) builds on this ADR: the <code>administrators</code> team, the Project's team, the creator's <code>Member</code> and the bindings, written by the API as itself after one check, with a NAME that exists refused unless the caller administers it.</li>
 <li><strong>The <code>authorization</code> Reef</strong> gains <code>developer</code> and <code>team-lead</code> as built-in, editable roles, replacing the samples of the same names, and a sample <code>organization-creator</code>. Its admission policy keeps <code>built-in</code> for the locked <code>administrator</code>. Editable built-in roles get their own marker, and <code>role list</code> shows them. Today <code>role list</code> shows only <code>administrator</code> as built in (#2880's finding 11).</li>
-<li><strong><code>nereus init</code></strong> (#2896) recreates a missing built-in role without overwriting an edited one.</li>
+<li><strong><code>nereus init</code></strong> (#4295) recreates a missing built-in role without overwriting an edited one.</li>
 <li><strong>The last-member guard does not protect the team itself.</strong> An administrator of an Organization may still delete its <code>administrators</code> team, or the binding that gives it <code>administrator</code>. Either leaves the Organization with no administrator below the instance's own. Guarding those deletes is not decided here.</li>
 <li><strong>#3081</strong> (<code>nereus can-i --project</code> sends the NAME, never resolved to the node's id a binding stores since #2803): until it is fixed, <code>can-i</code> answers no for every node team's binding on an Organization or Project created after #2803, and <code>--user</code> reports the node as missing. Every new node gets bindings under this ADR, so the bug shows on every one of them. This ADR does not decide the fix.</li>
 <li><strong>#3083</strong> (the reference authorization Nereid grants nothing through a team): the profile <code>reference</code> cannot prove access derived from a node team. A member of a Project's team is refused there, while the <code>openfga</code> Nereid allows it. Which scene proves team-derived access is #3083's to decide, not this ADR's.</li>

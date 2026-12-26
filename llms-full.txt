@@ -1063,7 +1063,7 @@ A failed test marks the line red, keeps its log in `~/.local/state/nereus/line/<
 
 ## Check it worked
 
-The smoke test only reads, then records an unverified version that passed: every Deployment of `nereus-system` rolled out, the annotation `deploy.getnereus.dev/commit` equals the commit, the API answers `/healthz`, and [`nereus doctor`](https://docs.getnereus.dev/specs/cli/core.html#doctor) passes. Run it alone any time: it expects the commit of the version `live` runs, or of `--ref`.
+The smoke test only reads, then records an unverified version that passed: every Deployment of `nereus-system` rolled out, the annotation `deploy.getnereus.dev/commit` equals the commit, the API answers `/healthz`, and [`nereus doctor`](https://docs.getnereus.dev/specs/cli/core.html#doctor) passes. Run it alone: it expects the commit of the version `live` runs, or of `--ref`.
 
 ```bash
 scripts/deploy/live --allow-kept-cluster --smoke-only
@@ -1086,7 +1086,8 @@ paused   no   (<main clone>/.deploy-paused)
 
 ## Learn more
 
-- `scripts/deploy/live --help`: every option and environment variable; the repository holds no address or token.
+- `scripts/deploy/live --help`: every option and variable; the repository holds no address or token.
+- Rehearse both ways, optionally: `make test-e2e-rollback VERSION=0.1.2`.
 - The line is a stand-in: on the platform, k3d-nereus mirrors `main` and builds it (#159, #1613).
 
 # Rebuild the kept cluster
@@ -13445,6 +13446,20 @@ The API says it by marking the `Installation` with `spec.audited: true`, once it
 
 The step `public key` prints the fingerprint of the secrets Reef's key.
 
+## The personal administrator
+
+The initial admin is the instance's root, kept for recovery ([ADR 0027](https://docs.getnereus.dev/adr/0027-teams-roles-and-users/)).
+
+So `init` ends with the commands that make your own administrator ([#2896](https://github.com/getnereus/nereus/issues/2896)): create an Organization, then [invite yourself](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#invitation-create) into its `administrators` team. `init` runs neither: it writes no invitation and shows no link.
+
+| When | What `init` prints |
+|---|---|
+| No Organization has an `administrators` team | Both commands |
+| The oldest such team has nobody but the root in it, or its members could not be read | The invitation alone, naming its Organization |
+| Somebody other than the root is in it | Neither |
+| The profile lacks the login, the teams, the authorization or the portal | Neither |
+| No invited e-mail may sign in with Google (no client, or `googleSignup=closed`) | The commands, and that [Google](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#google) comes first, or `--access-expires 30d` in place of `--email` with Microsoft |
+
 ## The time
 
 Each step prints its time, and the total ends the run, even on failure (`✗`, then the error). On a terminal the lines are drawn live; elsewhere (CI, a script, a redirect, `NO_COLOR`) they print as each step ends ([#379](https://github.com/getnereus/nereus/issues/379)).
@@ -14983,10 +14998,11 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `size-ratchet` | `make test` stays a unit layer: no test sleeps (`time.sleep`, `asyncio.sleep` over 0.1 s), opens a socket or starts a binary other than a file of this repository, against an allowlist that only shrinks (#3454) | `size-ratchet.json` |
 | `css-floor` | no CSS feature newer than the portal's browser floor (Safari 15.4) in the portal's and the Reefs' stylesheets, against an allowlist that only shrinks (#3046) | `css-floor.json` |
 | `project-field` | no free-text Project field in a portal form: a form takes its Projects from the context panel's pick (`context.js`'s `chooseMany`, the Serves card), with no allowlist (#3295) | `project-field.json` |
-| `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294) | `mcp-coverage.json` |
+| `mcp-coverage` | every Reef kind readable through the MCP server's generic tools (a list route on the Nereus API), against an allowlist that only shrinks (#2294), and every MCP tool declaring its arguments (#4292) | `mcp-coverage.json` |
 | `denylist` | no name from the denylist each person keeps outside the repository (`--denylist` or `NEREUS_DENYLIST`) in the tracked files; skipped with a warning when there is none (#3068) | `denylist.json` |
 | `retired-words` | no word the project retired (#3465: the old name of the end-to-end tests) in a file or a path, but in history (`docs/research`, the numbered specs, the accepted ADRs) and in `scripts/checks/retired-words-allowlist`, whose counts only go down (#3465) | `retired-words.json` |
 | `ratchets` | no line, and no higher count, that the branch adds to a `scripts/checks/*-allowlist` since its merge-base with `origin/main` (#3435) | `ratchets.json` |
+| `rule-tests` | the unit tests that hold a rule of the repository pass: they read the tree, start nothing and end in seconds, listed by file in the Makefile's `rule-test-packages` (#4165) | `rule-tests.json` |
 
 ## Before a pull request
 

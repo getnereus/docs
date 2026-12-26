@@ -61,6 +61,7 @@ The bold text that opens each rule. Every title is in `CLAUDE.md` or a page of `
 - Whatever the CLI reaches, MCP reaches
 - A person's attention is one of the most important resources
 - Production may break; when it does, stop the line
+- Whoever deploys decides
 - One throwaway k3d cluster per agent, three at most
 - Pillars
 - Walking skeleton first

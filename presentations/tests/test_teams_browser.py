@@ -1016,11 +1016,14 @@ def test_copy_a_new_link_from_a_phone_s_row_shows_the_card_and_a_second_tap_send
   stand = Stand()
   path = "/v1/authentication/invitations/inv-1ab2cd"
   release = stand.hold("PUT", path)
-  page = opened_on(opened, stand, PHONE)
+  # Opened on the invitation, never on the Teams tab: that tab asks can-i for each team's Edit, and every late answer draws
+  # the rows again, whichever tab shows by then, under the finger below.
+  page = opened_on(opened, stand, PHONE, route="#/teams/invitations/inv-1ab2cd")
   page.evaluate(org.STAND_INS, True)
-  # The rows drawn again with the Web Share API in place, so their action reads Share.
+  # The rows drawn again with the Web Share API in place: their action reads Share, and no other draw is on its way.
   page.evaluate("location.hash = '#/teams/invitations'")
   row = '#teams-rows .nk-swipe[data-key="inv-1ab2cd"]'
+  expect(page.locator(f"{row} .nk-swipe-acts button", has_text="Share a new link")).to_be_attached()
   expect(page.locator(row)).to_be_visible()
   box = page.locator(row).bounding_box()
   y = box["y"] + box["height"] / 2

@@ -85,7 +85,7 @@ A failed test marks the line red, keeps its log in `~/.local/state/nereus/line/<
 
 ## Check it worked
 
-The smoke test only reads, then records an unverified version that passed: every Deployment of `nereus-system` rolled out, the annotation `deploy.getnereus.dev/commit` equals the commit, the API answers `/healthz`, and [`nereus doctor`](../../specs/cli/core.html#doctor) passes. Run it alone any time: it expects the commit of the version `live` runs, or of `--ref`.
+The smoke test only reads, then records an unverified version that passed: every Deployment of `nereus-system` rolled out, the annotation `deploy.getnereus.dev/commit` equals the commit, the API answers `/healthz`, and [`nereus doctor`](../../specs/cli/core.html#doctor) passes. Run it alone: it expects the commit of the version `live` runs, or of `--ref`.
 
 ```bash
 scripts/deploy/live --allow-kept-cluster --smoke-only
@@ -108,5 +108,6 @@ paused   no   (<main clone>/.deploy-paused)
 
 ## Learn more
 
-- `scripts/deploy/live --help`: every option and environment variable; the repository holds no address or token.
+- `scripts/deploy/live --help`: every option and variable; the repository holds no address or token.
+- Rehearse both ways, optionally: `make test-e2e-rollback VERSION=0.1.2`.
 - The line is a stand-in: on the platform, k3d-nereus mirrors `main` and builds it (#159, #1613).
