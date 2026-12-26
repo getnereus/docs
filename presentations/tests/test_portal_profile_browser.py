@@ -1,9 +1,11 @@
-"""Your profile (#2952, the journey #2942) in the real portal (index.html, app.js, profile.js, split.js, kit.css) with the webpush
-Reef's real Devices tab (controllers/webpush/ui/device-list.js) on a stand-in API: the More card opens Devices, a tab of the profile
-placed there by the Reef's contract, never a destination; every device a row of the kit's Split, this one first; the chosen one
-is the item, this one with its switches and Sign out, another with Send a test and Remove. Skips when there is no browser."""
+"""Your profile (#2952), a hub since #4373 (the mockup docs/specs/portal-pattern/your-profile.html), in the real portal (index.html, app.js,
+profile.js, split.js, kit.css) with the webpush Reef's real screens on a stand-in API: a row per section, each saying where things
+stand, never a zero that was not read; the section beside the hub, or in its place on one pane; the browsers and the machines in
+Devices and keys, each switch in one place. NEREUS_SHOTS=<folder> keeps pictures. Skips when there is no browser."""
 import pathlib
 import re
+
+import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -47,21 +49,50 @@ API = {
 APPROVALS = {"reef": "authorization", "tab": "Approvals", "element": "nereus-approvals", "module": "approvals.js", "icon": "shield"}
 
 
-def devices_tab(monkeypatch):
-  """The webpush Reef's real Devices tab: its module as the stand's source, the files it imports served beside it."""
+WAYS = "/v1/me/sign-ins"
+MACHINES = "/v1/core/machines"
+GOOGLE = {"provider": "google", "name": "Google", "linked": True, "account": "ana@example.com", "inUse": True}
+MICROSOFT = {"provider": "microsoft", "name": "Microsoft", "linked": False, "inUse": False, "link": {"parameters": {"kc_action": "x"}, "answer": {"parameter": "s", "done": "d", "left": "l"}}}
+MACHINE = {"metadata": {"name": "ana-laptop"}, "spec": {"publicKey": {"kty": "OKP", "crv": "Ed25519", "kid": "0123456789abcdef"}}, "status": {}}
+PREFERENCES = "/v1/notifications/preferences"
+ALL = {**API, WAYS: (200, {"items": [GOOGLE, MICROSOFT]}), MACHINES: (200, {"items": [MACHINE]}), PREFERENCES: (200, {"items": [{"spec": {"waiting": True, "decided": True, "ready": False}}]})}
+ORGANIZATION = {"kind": "Organization", "id": "o1", "name": "tailwind"}
+PERSON = {**navigation.ANA, "username": "ana", "user": "ana", "administrator": True, "organizations": [
+  {"id": "o1", "name": "tailwind", "teams": [{"name": "platform", "owner": ORGANIZATION}, {"name": "payments", "owner": {"kind": "Project", "id": "p1", "name": "shop"}}]}]}
+
+
+def served(monkeypatch):
+  """The files the webpush Reef's modules import, served beside them."""
   files = navigation.portal.files()
   monkeypatch.setattr(navigation.portal, "files", lambda: {**files, **{f"/reefs/webpush/ui/{path.name}": path for path in WEBPUSH.iterdir() if path.suffix in (".js", ".css")}})
+
+
+def devices_tab(monkeypatch):
+  """The webpush Reef's real Devices: its module as the stand's source."""
+  served(monkeypatch)
   return {"reef": "webpush", "tab": "Devices", "element": "nereus-device-list", "module": "device-list.js", "icon": "devices", "place": "profile",
           "source": (WEBPUSH / "device-list.js").read_text()}
 
 
-def profile(opened, monkeypatch, width=1440, height=900, locale="en-US", hash="#/profile/devices", api=None):
-  page = opened([devices_tab(monkeypatch), APPROVALS], width=width, height=height, locale=locale, api=API if api is None else api)
+def notifications_tab(monkeypatch):
+  """The webpush Reef's real Notifications."""
+  served(monkeypatch)
+  return {"reef": "webpush", "tab": "Notifications", "element": "nereus-devices", "module": "devices.js", "icon": "notifications", "place": "settings",
+          "source": (WEBPUSH / "devices.js").read_text()}
+
+
+def framed(item):
+  """The Reef's screen as a destination of its own: this portal gives it the Split then, as an older one did inside the profile."""
+  return {key: value for key, value in item.items() if key != "place"}
+
+
+def profile(opened, monkeypatch, width=1440, height=900, locale="en-US", hash="#/profile/devices", api=None, person=None, **more):
+  page = opened([notifications_tab(monkeypatch), devices_tab(monkeypatch), APPROVALS], width=width, height=height, locale=locale, api=ALL if api is None else api, person=person or PERSON, **more)
   page.evaluate(f"location.hash = {hash!r}")
   if hash.startswith("#/profile/devices"):
-    page.locator("#profile nereus-device-list .nk-pane-row").first.wait_for()
+    screen(page).locator(".nk-settings .nk-setting-label:not(.nk-skeleton)").first.wait_for()
   else:
-    page.locator("#profile-you").wait_for()
+    page.locator("#profile-split").wait_for()
   return page
 
 
@@ -69,114 +100,302 @@ def screen(page):
   return page.locator("#profile nereus-device-list")
 
 
-def test_the_more_card_opens_the_devices_tab_on_the_split_with_this_device_first(portal_page, monkeypatch):
+def hub(page, section=None):
+  return page.locator(f'#profile-rows [data-section="{section}"]' if section else "#profile-rows .nk-pane-row")
+
+
+def says(page, section):
+  return hub(page, section).locator(".nk-pane-row-meta")
+
+
+def device(page, name):
+  return screen(page).locator(".nk-setting").filter(has_text=name)
+
+
+ROWS = {
+  "en-US": ["You", "Sign-in and security", "Access", "Devices and keys", "Notifications", "Preferences"],
+  "pt-BR": ["Você", "Entrada e segurança", "Acesso", "Dispositivos e chaves", "Notificações", "Preferências"],
+}
+SAYS = {
+  "en-US": {"you": "Ana Example · ana@example.com", "sign-in": "1 of 2 ways to sign in linked", "access": "Administrator · 1 Organization · 2 teams", "devices": "2 browsers · 1 machine", "notifications": "Not available on this device · 2 of 3 kinds", "preferences": "Auto theme · English"},
+  "pt-BR": {"you": "Ana Example · ana@example.com", "sign-in": "1 de 2 formas de entrar vinculadas", "access": "Administrador · 1 Organização · 2 times", "devices": "2 navegadores · 1 máquina", "notifications": "Indisponíveis neste dispositivo · 2 de 3 tipos", "preferences": "Tema automático · Português"},
+}
+
+
+@pytest.mark.parametrize("width, height", [(390, 844), (1440, 900)])
+@pytest.mark.parametrize("locale", list(ROWS))
+def test_the_hub_has_six_rows_each_saying_where_things_stand(portal_page, monkeypatch, width, height, locale):
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=width, height=height, locale=locale, hash="#/profile")
+  expect(hub(page).locator(".nk-pane-row-name")).to_have_text(ROWS[locale])
+  for section, text in SAYS[locale].items():
+    expect(says(page, section)).to_have_text(text)
+  expect(page.locator("#profile-who")).to_contain_text("Ana Example")
+  expect(page.locator("#profile-split")).to_have_attribute("data-panes", "two" if width >= 840 else "one")
+  expect(page.locator("#reef-tabs [data-own]")).to_have_count(0)
+  if width >= 840:
+    # Beside the hub, You is open, and it is the row marked.
+    expect(page.locator("#profile-title")).to_have_text(ROWS[locale][0])
+    expect(page.locator('#profile-rows [aria-current="true"]')).to_have_attribute("data-section", "you")
+  else:
+    expect(page.locator("#profile-one")).to_be_hidden()
+    expect(page.locator('#profile-rows [aria-current="true"]')).to_have_count(0)
+  navigation.shot(page, f"hub-{locale}-{width}")
+
+
+def test_a_row_says_what_was_not_read_and_no_zero_for_it(portal_page, monkeypatch):
+  """Reading, a failed read and none are three things."""
+  opened, expect = portal_page
+  down = (503, {"error": {"code": "Unavailable", "message": "down"}})
+  slow = {**ALL, WAYS: down, MACHINES: down}
+  page = profile(opened, monkeypatch, width=390, height=844, hash="#/profile", api=slow, person={**navigation.ANA, "user": "ana", "administrator": True})
+  expect(says(page, "sign-in")).to_have_text("Could not be read")
+  expect(says(page, "devices")).to_have_text("2 browsers · Machines not read")
+  expect(says(page, "access")).to_have_text("Administrator · Organizations not read")
+  page.stand.delays[WAYS] = 2
+  page.stand.api.update({WAYS: (200, {"items": [GOOGLE]}), MACHINES: (200, {"items": []})})
+  page.evaluate("location.hash = '#/status'")
+  navigation.through_the_menu(page, "status")
+  navigation.open_profile(page)
+  expect(says(page, "devices")).to_have_text("2 browsers · No machine")
+  expect(says(page, "sign-in")).to_have_text("1 of 1 ways to sign in linked")
+
+
+def test_a_row_reads_while_its_answer_is_on_the_way(portal_page, monkeypatch):
+  opened, expect = portal_page
+  page = opened([devices_tab(monkeypatch), APPROVALS], width=390, height=844, api=ALL, person=PERSON)
+  page.stand.delays.update({WAYS: 2, PATH: 2})
+  page.evaluate("location.hash = '#/profile'")
+  expect(says(page, "sign-in")).to_have_text("Reading…")
+  expect(says(page, "devices")).to_have_text("Reading…")
+  expect(says(page, "sign-in")).to_have_text(SAYS["en-US"]["sign-in"])
+  expect(says(page, "devices")).to_have_text(SAYS["en-US"]["devices"])
+
+
+def test_each_row_opens_its_section_beside_the_hub(portal_page, monkeypatch):
   opened, expect = portal_page
   page = profile(opened, monkeypatch, hash="#/profile")
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Profile", "Devices", "Machines"])
-  expect(page.locator("#profile-devices .nk-setting-label")).to_have_text("Devices")
-  page.locator('#profile-devices [data-open="devices"]').click()
-  screen(page).locator(".nk-pane-row").first.wait_for()
+  cards = {"you": ["You", "This instance"], "sign-in": ["Ways to sign in", "This session", "Sign out"], "access": ["Your role", "Organizations and teams", "Groups of the login"], "devices": ["Your machines"]}
+  for section, titles in cards.items():
+    hub(page, section).click()
+    expect(page.locator("#profile-title")).to_have_text(ROWS["en-US"][list(cards).index(section)])
+    expect(page.locator("#profile-cards .nk-card-title")).to_have_text(titles)
+    expect(hub(page, section)).to_have_attribute("aria-current", "true")
+    assert navigation.at_hash(page) == f"#/profile/{section}"
+    expect(page.locator("#app-title")).to_have_text(ROWS["en-US"][list(cards).index(section)])
+    expect(page.locator("#app-subtitle")).to_have_text("Your profile")
+    expect(page.locator("#app-back")).to_be_hidden()
+    navigation.shot(page, f"section-{section}-1440")
+  hub(page, "access").click()
+  expect(page.locator("#profile-places .nk-setting-label")).to_have_text(["tailwind", "platform", "payments"])
+  expect(page.locator("#profile-places .nk-setting-line")).to_have_text(["Organization", "Team of tailwind", "Team of shop"])
+  expect(page.locator("#profile-chips .nk-chip")).to_have_text(["nereus-admins", "nereus-users"])
+
+
+# What has the focus, by its id or the section its row opens; None when it is on nothing, or on what is not drawn.
+FOCUSED = """() => {
+  const at = document.activeElement;
+  return at === document.body || !at.getClientRects().length ? null : at.id || at.dataset.section || at.tagName;
+}"""
+
+
+def focused(page, wanted):
+  page.wait_for_function(f"(wanted) => ({FOCUSED})() === wanted", arg=wanted)
+
+
+def test_on_a_phone_a_section_has_one_way_back_and_one_title(portal_page, monkeypatch):
+  """The bar's arrow and its title are the only ones: the section's own header is a wide window's."""
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=390, height=844, hash="#/profile")
+  for section, title in zip(["you", "sign-in", "access", "devices", "notifications", "preferences"], ROWS["en-US"]):
+    hub(page, section).click()
+    expect(page.locator("#profile-hub")).to_be_hidden()
+    # For a screen reader too: one heading names the section, one button goes back, and it says where.
+    expect(page.get_by_role("heading", name=title, exact=True).and_(page.locator("h1, h2"))).to_have_count(1)
+    expect(page.locator("#app-title")).to_have_text(title)
+    # The avatar, named the same, opens the profile from every screen: no way back of the section's.
+    expect(page.get_by_role("button", name="Your profile").and_(page.locator("#profile button, #app-back"))).to_have_count(1)
+    expect(page.locator("#app-back")).to_have_attribute("aria-label", "Your profile")
+    expect(page.locator("#profile-head")).to_be_hidden()
+    focused(page, "app-back")
+    navigation.shot(page, f"section-{section}-390")
+    page.locator("#app-back").click()
+    expect(page.locator("#profile-hub")).to_be_visible()
+    assert navigation.at_hash(page) == "#/profile"
+    # Back on the row that opened it.
+    focused(page, section)
+
+
+def test_the_focus_is_never_on_what_is_hidden_as_the_window_grows_and_turns(portal_page, monkeypatch):
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=390, height=844, hash="#/profile")
+  hub(page, "access").click()
+  focused(page, "app-back")
+  page.set_viewport_size({"width": 1440, "height": 900})
+  # Beside the hub there is no arrow: the section's own row has the focus, and the section its title.
+  expect(page.locator("#app-back")).to_be_hidden()
+  expect(page.locator("#profile-title")).to_be_visible()
+  focused(page, "access")
+  page.set_viewport_size({"width": 390, "height": 844})
+  expect(page.locator("#profile-hub")).to_be_hidden()
+  focused(page, "app-back")
+  # What is still drawn keeps the focus: a control of the section, across the same turn.
+  page.evaluate("location.hash = '#/profile/preferences/clock'")
+  page.locator('#profile-cards [data-item="clock"] [aria-pressed="true"]').wait_for()
+  page.set_viewport_size({"width": 1440, "height": 900})
+  expect(page.locator("#profile-title")).to_be_visible()
+  expect(page.locator('#profile-cards [data-item="clock"] [aria-pressed="true"]')).to_be_focused()
+
+
+def test_back_from_notifications_opened_in_devices_returns_to_devices_then_to_the_hub(portal_page, monkeypatch):
+  """NDS NV2: the bar's arrow and the browser's own back walk the same way."""
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=390, height=844, hash="#/profile")
+  hub(page, "devices").click()
+  device(page, "This device").locator("a").click()
+  expect(page.locator("#app-title")).to_have_text("Notifications")
+  assert navigation.at_hash(page) == "#/profile/notifications"
+  arrow = page.locator("#app-back")
+  expect(arrow).to_have_attribute("aria-label", "Devices and keys")
+  focused(page, "app-back")
+  arrow.click()
+  expect(page.locator("#app-title")).to_have_text("Devices and keys")
   assert navigation.at_hash(page) == "#/profile/devices"
-  expect(page.locator('#reef-tabs [data-own="devices"]')).to_have_attribute("aria-selected", "true")
-  expect(page.locator("#profile-cards")).to_be_hidden()
-  devices = screen(page)
-  expect(devices).to_have_attribute("data-frame", "split")
+  expect(arrow).to_have_attribute("aria-label", "Your profile")
+  focused(page, "app-back")
+  arrow.click()
+  expect(page.locator("#profile-hub")).to_be_visible()
+  assert navigation.at_hash(page) == "#/profile"
+  page.go_forward()
+  page.go_forward()
+  expect(page.locator("#app-title")).to_have_text("Notifications")
+  page.go_back()
+  expect(page.locator("#app-title")).to_have_text("Devices and keys")
+  # From the hub's row, or opened cold, Notifications returns to the hub.
+  page.go_back()
+  hub(page, "notifications").click()
+  expect(arrow).to_have_attribute("aria-label", "Your profile")
+  arrow.click()
+  expect(page.locator("#profile-hub")).to_be_visible()
+  page.evaluate("location.hash = '#/profile/notifications'")
+  page.reload()
+  expect(page.locator("#app-title")).to_have_text("Notifications")
+  arrow.click()
+  expect(page.locator("#profile-hub")).to_be_visible()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_each_row_of_the_hub_ends_in_a_chevron_no_reader_hears(portal_page, monkeypatch, scheme):
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=390, height=844, hash="#/profile", scheme=scheme)
+  marks = page.locator("#profile-rows .nk-pane-row-next")
+  expect(marks).to_have_count(6)
+  # Drawn in the line's own color, seen in both themes.
+  # Read in one step: a redraw between two reads leaves the first icon out of the page, with no style.
+  page.wait_for_function("""() => {
+    const row = document.querySelector("#profile-rows .nk-pane-row");
+    const fill = getComputedStyle(row.querySelector(".nk-pane-row-next svg")).fill;
+    return fill !== "" && fill === getComputedStyle(row.querySelector(".nk-pane-row-meta")).color;
+  }""", timeout=5000)
+  for at in range(6):
+    expect(marks.nth(at)).to_have_attribute("aria-hidden", "true")
+    row, mark = page.locator("#profile-rows .nk-pane-row").nth(at).bounding_box(), marks.nth(at).bounding_box()
+    # At the row's right end, in the middle of its height.
+    assert 0 <= row["x"] + row["width"] - (mark["x"] + mark["width"]) <= 12
+    assert abs(row["y"] + row["height"] / 2 - (mark["y"] + mark["height"] / 2)) <= 1
+
+
+def test_a_former_address_opens_the_section_that_holds_what_it_showed(portal_page, monkeypatch):
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, width=390, height=844, hash="#/profile/profile")
+  expect(page.locator("#profile-hub")).to_be_visible()
+  page.evaluate("location.hash = '#/profile/machines'")
+  expect(page.locator("#app-title")).to_have_text("Devices and keys")
+  expect(page.locator("#profile-machines")).to_be_in_viewport()
+  assert navigation.at_hash(page) == "#/profile/devices/machines"
+  # A section nobody has leaves the hub.
+  page.evaluate("location.hash = '#/profile/nothing'")
+  expect(page.locator("#profile-hub")).to_be_visible()
+
+
+def test_an_address_never_puts_the_focus_on_what_destroys(portal_page, monkeypatch):
+  """One Enter after a link: the card has the focus, never its Sign out, Unlink or Delete."""
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, hash="#/profile/sign-in/signout")
+  expect(page.locator("#profile-signout")).to_be_focused()
+  page.evaluate("location.hash = '#/profile/sign-in/sign-ins'")
+  expect(page.locator("#profile-sign-ins")).to_be_focused()
+  page.evaluate("location.hash = '#/profile/machines'")
+  page.locator('#profile-machines [data-machine="ana-laptop"]').wait_for()
+  expect(page.locator("#profile-machines")).to_be_focused()
+
+
+def test_access_says_who_is_no_administrator_and_nothing_of_other_roles(portal_page, monkeypatch):
+  """GET /v1/me says only whether the person is an administrator: another role on the instance is not denied."""
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch, hash="#/profile/access", person={**PERSON, "administrator": False})
+  expect(page.locator("#profile-role")).to_have_text("Not an administrator")
+  expect(page.locator("#profile-access")).not_to_contain_text("No role")
+
+
+def test_the_browsers_this_one_first_with_no_switch_of_their_own(portal_page, monkeypatch):
+  opened, expect = portal_page
+  page = profile(opened, monkeypatch)
   # The portal answers this device (no push key on the stand: it holds no Subscription), then the others by their last push.
-  expect(devices.locator(".nk-pane-row-name")).to_have_text(["This device", "Firefox on Linux", "Chrome on Android", "Safari on iOS"])
-  expect(devices.locator(".nk-group-title")).to_have_text(["This device · 1", "Other devices · 3"])
-  expect(devices.locator(".nk-pane-row .nk-item-state")).to_have_text(["Push off", "Push on", "Push on", "Stopped"])
-  expect(devices.locator("#summary-title")).to_have_text("4 devices")
-  expect(devices.locator("#summary-line")).to_have_text("2 receive push")
-  expect(devices.locator("#chips .nk-chip")).to_have_text([re.compile("^All\\s*4$"), re.compile("^Push on\\s*2$"), re.compile("^Stopped\\s*1$")])
-  # Side by side the first is chosen: this device, with its switches and Sign out; the path names it.
-  expect(devices.locator('.nk-pane-row[aria-current="true"] .nk-pane-row-name')).to_have_text("This device")
-  expect(page.locator("#app-title")).to_have_text("This device")
-  expect(page.locator("#app-subtitle")).to_have_text("Your profile")
-  expect(devices.locator('.nk-item-own [data-action="sign-out"]')).to_have_text("Sign out")
-  expect(devices.locator('#body .nk-switch[data-action="toggle"]')).to_be_disabled()
-  expect(devices.locator('#body .nk-switch[data-action="count"]')).to_be_visible()
-  expect(page.locator("#shell-live")).to_be_visible()
-  # Never a destination of the menu, never a tab of Settings.
+  expect(screen(page).locator(".nk-setting-label")).to_have_text(["This device", "Firefox on Linux", "Chrome on Android", "Safari on iOS"])
+  expect(screen(page).get_by_role("switch")).to_have_count(0)
+  expect(screen(page).locator('[data-action="sign-out"]')).to_have_count(0)
+  expect(device(page, "This device").locator("a")).to_have_attribute("href", "#/profile/notifications")
+  expect(page.locator("#profile-machines .nk-setting-label")).to_have_text("ana-laptop")
+  # Never a destination of the menu.
   expect(page.locator('#tabs [data-tab="webpush"]')).to_have_count(0)
-  devices.locator("#find").fill("android")
-  expect(devices.locator(".nk-pane-row-name")).to_have_text(["Chrome on Android"])
 
 
-def test_another_device_takes_a_test_and_is_removed_after_a_second_tap(portal_page, monkeypatch):
+def test_another_browser_takes_a_test_and_is_removed_after_a_second_tap(portal_page, monkeypatch):
   opened, expect = portal_page
-  page = profile(opened, monkeypatch)
-  devices = screen(page)
-  devices.locator('[data-pick="s-3f9a1c"]').click()
-  expect(devices.locator("#name")).to_have_text("Chrome on Android")
-  expect(devices.locator("#facts dd").first).to_have_text("Phone")
-  expect(devices.locator('.nk-item-own [data-action="sign-out"]')).to_have_count(0)
-  devices.locator('.nk-item-own [data-action="test"]').click()
-  expect(devices.locator("#body .nk-notice")).to_have_text("Sent. Look at your lock screen.", timeout=10000)
-  devices.locator('.nk-item-own [data-action="remove"]').click()
-  expect(devices.locator('.nk-item-own [data-action="remove"]')).to_have_text("Remove it")
-  devices.locator('.nk-item-own [data-action="remove"]').click()
-  expect(devices.locator('[data-pick="s-3f9a1c"]')).to_have_count(0)
+  page = profile(opened, monkeypatch, width=390, height=844)
+  chrome = device(page, "Chrome on Android")
+  chrome.locator('[data-action="test"]').click()
+  expect(chrome).to_contain_text("Sent. Look at your lock screen.", timeout=10000)
+  chrome.locator('[data-action="remove"]').click()
+  expect(chrome.locator('[data-action="remove"]')).to_have_text("Remove it")
+  expect(chrome.locator('[data-action="remove"]')).to_be_focused()
+  page.stand.api[PATH] = (200, {"items": SUBSCRIPTIONS[1:]})
+  chrome.locator('[data-action="remove"]').click()
+  expect(chrome).to_have_count(0)
   assert f"POST {PATH}/s-3f9a1c/test" in page.stand.asked and f"DELETE {PATH}/s-3f9a1c" in page.stand.asked
-  # A stopped device takes no test; Remove stays.
-  devices.locator('[data-pick="s-aa0001"]').click()
-  expect(devices.locator('.nk-item-own [data-action="test"]')).to_have_count(0)
-  expect(devices.locator('.nk-item-own [data-action="remove"]')).to_be_visible()
+  # A stopped browser takes no test; Remove stays.
+  expect(device(page, "Safari on iOS").locator('[data-action="test"]')).to_have_count(0)
+  expect(device(page, "Safari on iOS").locator('[data-action="remove"]')).to_be_visible()
+  page.locator("#app-back").click()
+  expect(says(page, "devices")).to_have_text("1 browser · 1 machine")
 
 
-def test_a_device_is_removed_from_more_too_when_the_bar_has_no_room(portal_page, monkeypatch):
+def test_browsers_that_cannot_be_read_say_so_and_are_read_again(portal_page, monkeypatch):
   opened, expect = portal_page
-  page = profile(opened, monkeypatch)
-  devices = screen(page)
-  devices.locator('[data-pick="s-3f9a1c"]').click()
-  expect(devices.locator("#name")).to_have_text("Chrome on Android")
-  devices.locator(".nk-item-bar").evaluate("(bar) => { bar.style.maxWidth = '210px'; }")
-  remove = devices.locator('.nk-item-own [data-action="remove"]')
-  expect(remove).to_have_attribute("data-away", "")
-  more, picked = devices.locator(".nk-item-more"), devices.locator('.nk-menu-item[data-id="remove"]')
-  more.click()
-  expect(picked).to_have_text("Remove")
-  picked.click()
-  expect(remove).to_have_text("Remove it")
-  more.click()
-  expect(picked).to_have_text("Remove it")
-  picked.click()
-  expect(devices.locator('[data-pick="s-3f9a1c"]')).to_have_count(0)
-  assert f"DELETE {PATH}/s-3f9a1c" in page.stand.asked
+  api = {**ALL, PATH: (503, {"error": {"code": "Unavailable", "message": "The devices are away."}})}
+  page = opened([devices_tab(monkeypatch), APPROVALS], width=1440, height=900, api=api, person=PERSON)
+  page.evaluate("location.hash = '#/profile/devices'")
+  expect(screen(page).get_by_role("alert").first).to_be_visible()
+  expect(says(page, "devices")).to_have_text("Devices not read · 1 machine")
+  page.stand.api[PATH] = ALL[PATH]
+  screen(page).locator('[data-action="retry"]').click()
+  expect(device(page, "Firefox on Linux")).to_be_visible()
+  expect(says(page, "devices")).to_have_text("2 browsers · 1 machine")
 
 
-def test_sign_out_on_this_device_s_item_signs_the_person_out(portal_page, monkeypatch):
+def test_sign_out_is_in_sign_in_and_security_and_signs_the_person_out(portal_page, monkeypatch):
   opened, expect = portal_page
-  page = profile(opened, monkeypatch)
+  page = profile(opened, monkeypatch, hash="#/profile/sign-in")
   # The stand's sign-in library has no sign-out: give it one that says it ran.
   page.evaluate("window.oidc.UserManager.prototype.signoutRedirect = function () { document.body.dataset.signedOut = 'yes'; return Promise.resolve(); }")
   # The step Back keeps in the tab (#3513) leaves with the person.
   page.evaluate("window.sessionStorage.setItem('nereus.back', '{}')")
-  screen(page).locator('.nk-item-own [data-action="sign-out"]').click()
+  # One row alone: signing out of every device waits for its route (#4376), and is not drawn.
+  expect(page.locator("#profile-leave .nk-setting-label")).to_have_text(["This device"])
+  page.locator('#profile-signout [data-action="signout"]').click()
   expect(page.locator("body")).to_have_attribute("data-signed-out", "yes")
   page.wait_for_function("() => window.sessionStorage.getItem('nereus.back') === null")
-
-
-def test_a_phone_shows_one_pane_a_tap_opens_the_device_and_the_back_arrow_returns(portal_page, monkeypatch):
-  opened, expect = portal_page
-  page = profile(opened, monkeypatch, width=390, height=844)
-  devices = screen(page)
-  expect(devices.locator("#frame")).to_have_attribute("data-panes", "one")
-  expect(devices.locator('.nk-pane-row[aria-current="true"]')).to_have_count(0)
-  devices.locator('[data-pick="s-07b2de"]').click()
-  expect(devices.locator("#name")).to_have_text("Firefox on Linux")
-  expect(page.locator("#app-back")).to_be_visible()
-  page.locator("#app-back").click()
-  expect(devices.locator("#list")).to_be_visible()
-  expect(devices.locator('.nk-pane-row[aria-current="true"]')).to_have_count(0)
-
-
-def test_the_devices_tab_speaks_portuguese(portal_page, monkeypatch):
-  opened, expect = portal_page
-  page = profile(opened, monkeypatch, locale="pt-BR")
-  devices = screen(page)
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Perfil", "Dispositivos", "Máquinas"])
-  expect(devices.locator(".nk-group-title")).to_have_text(["Este dispositivo · 1", "Outros dispositivos · 3"])
-  expect(devices.locator('.nk-item-own [data-action="sign-out"]')).to_have_text("Sair")
 
 
 # The browser's install prompt (#2894), stood in for: a beforeinstallprompt whose prompt() counts its calls and whose userChoice
@@ -192,14 +411,14 @@ INSTALL_PROMPT = """() => {
 
 
 def test_install_the_portal_shows_only_with_a_kept_prompt_prompts_on_click_and_hides_after_the_choice(portal_page, monkeypatch):
-  """#2894: no Install the portal until the browser offers it; its event kept (no banner, no prompt of its own), the profile's
-  This session offers it; a click calls the browser's prompt once, and the line goes once the person has chosen."""
+  """#2894: no Install the portal until the browser offers it; its event kept (no banner, no prompt of its own), You offers it; a
+  click calls the browser's prompt once, and the line goes once the person has chosen."""
   opened, expect = portal_page
   page = profile(opened, monkeypatch, width=1280, height=800, hash="#/profile")
-  expect(page.locator("#profile-session")).to_be_visible()
+  expect(page.locator("#profile-place")).to_be_visible()
   expect(page.locator("#profile-install")).to_have_count(0)
   assert page.evaluate(INSTALL_PROMPT) is True
-  row = page.locator("#profile-session #profile-install")
+  row = page.locator("#profile-place #profile-install")
   expect(row.locator(".nk-setting-label")).to_have_text("Install the portal")
   assert page.evaluate("window.__prompted") == 0
   row.locator('[data-install]').click()
@@ -209,23 +428,19 @@ def test_install_the_portal_shows_only_with_a_kept_prompt_prompts_on_click_and_h
   assert page.evaluate("window.__prompted") == 1
   page.evaluate("window.__choose('dismissed')")
   expect(page.locator("#profile-install")).to_have_count(0)
-  # The Install button that had the keyboard's focus is gone: the focus goes to Sign out, not to the body.
-  expect(page.locator("#profile-signout button")).to_be_focused()
+  # The Install button that had the keyboard's focus is gone: the focus stays on its card, not on the body.
+  expect(page.locator("#profile-place")).to_be_focused()
 
 
-def test_a_late_install_offer_keeps_the_focus_where_it_was(portal_page, monkeypatch):
-  """#2894: the browser's offer may come while the person is on Sign out or Copy: the card redraws with the Install row, and the
-  focus stays on the same control."""
+def test_a_redraw_keeps_the_focus_where_it_was(portal_page, monkeypatch):
+  """#2894: the browser's offer may come while the person is on a control: the section is drawn again, and the focus stays."""
   opened, expect = portal_page
-  page = profile(opened, monkeypatch, width=1280, height=800, hash="#/profile")
-  expect(page.locator("#profile-session")).to_be_visible()
+  page = profile(opened, monkeypatch, width=1280, height=800, hash="#/profile/sign-in")
   page.locator("#profile-signout button").focus()
   assert page.evaluate(INSTALL_PROMPT) is True
-  expect(page.locator("#profile-install")).to_have_count(1)
   expect(page.locator("#profile-signout button")).to_be_focused()
   page.locator("#profile-copy").focus()
   page.evaluate("window.dispatchEvent(new Event('appinstalled'))")
-  expect(page.locator("#profile-install")).to_have_count(0)
   expect(page.locator("#profile-copy")).to_be_focused()
 
 

@@ -88,13 +88,13 @@ Approve all 2? [y/N]: y
 
 In the portal installed as an app, turn on **Receive notifications**. A request then reaches the approver's phone as **Approval needed**, with **Approve** and **Reject** buttons that open it in **Approvals**, the screen that lists what waits for you.
 
-An invitation under a Gate is asked for the same way. Its link is shown once, when it is created, and lets no one in until the approval: keep it. Once approved, the same link works until it expires.
+An invitation under a Gate is asked for the same way. Keep its link, shown once: it lets no one in until the approval, then works until it expires.
 
 ```bash
 nereus invitation create --project triton
 ```
 
-It prints `created, waiting for approval` above the link, and `nereus invitation get <name>` names the Approval while it waits.
+Until then, `nereus invitation list` and the portal's **Teams** → **Invitations** show it as waiting for approval, and it takes no new link. `nereus invitation get <name>` names the Approval, which the portal links to.
 
 ### 6. List what is held before an upgrade
 

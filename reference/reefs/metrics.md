@@ -115,6 +115,9 @@ remote_write:
       signature_algorithm: RS256
       audience: core
       claims:
+        aud:
+          - core
+          - https://api.example.com
         role: metrics-sender
       token_url: https://api.example.com/v1/machines/shop-prometheus/token
     write_relabel_configs:

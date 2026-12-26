@@ -45,7 +45,7 @@ usage:
     - The kinds of a Reef, listed, opened and changed by a person.
   not-when:
     - "A screen that is not a list of kinds (Tide): a Web Component its Nereid serves (ADR 0022)."
-    - "A Reef's settings: they are a tab of Settings."
+    - "A Reef's settings: they are a section of Your profile."
   states:
     - "ready: the list beside its item, or one of them at a time on a phone."
     - "loading: the kit's skeleton on the first read, the line saying Updating."

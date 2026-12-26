@@ -175,7 +175,5 @@ def test_a_phone_s_drawer_and_settings_rows_hold_without_container_queries(porta
   assert all(box["y"] + box["height"] <= drawer["y"] + drawer["height"] + 0.5 for box in foot)
   navigation.shot(page, "safari15-drawer-390")
   page.locator("#menu-settings").click()
-  for setting in ("theme", "language", "menu", "density"):
-    page.evaluate(f"location.hash = '#/settings/general/{setting}'")
-    expect(page.locator("#set-one")).to_be_visible()
-    settings.rows_fit(page, "#set-control")
+  page.locator("#profile-cards [data-item]").first.wait_for()
+  settings.rows_fit(page, "#profile-cards")

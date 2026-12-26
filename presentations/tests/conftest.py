@@ -23,11 +23,14 @@ distribution's fonts alone, so a screenshot baseline is the same on a machine wi
 test_host_fonts.py holds it.
 
 A whole run that passes fails when baselines/ holds a picture no test compared (#4014): compared.py, whose hooks pytest reads
-from here."""
+from here.
+
+A test on still_page that fails says what its page was at (#4411): page_state.py, whose hook pytest reads from here."""
 import os
 import pathlib
 
 from compared import pytest_sessionfinish, pytest_terminal_summary, pytest_testnodedown  # noqa: F401
+from page_state import pytest_runtest_makereport  # noqa: F401
 
 # Refused at once (ECONNREFUSED), with no daemon to wait for.
 NO_BUS = "unix:path=/dev/null"

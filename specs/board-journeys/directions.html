@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Journeys, three directions</title>
+<style>
+/* The portal's roles, copied from static/themes/light.css and dark.css; the tones are those of checks-live.html. */
+:root {
+  color-scheme: light;
+  --md-sys-color-primary: #006a6a; --md-sys-color-secondary-container: #cce8e7; --md-sys-color-on-secondary-container: #051f1f;
+  --md-sys-color-surface: #f4fafa; --md-sys-color-on-surface: #161d1d; --md-sys-color-on-surface-variant: #3f4948;
+  --md-sys-color-surface-container-lowest: #fff; --md-sys-color-surface-container: #e8efee; --md-sys-color-surface-container-highest: #dde4e3;
+  --md-sys-color-outline: #6f7978; --md-sys-color-outline-variant: #bec9c8;
+  --md-sys-color-error: #ba1a1a;
+  --panel: var(--md-sys-color-surface-container-lowest);
+  --warn: #8f560b; --ok: #1d7337; --info: #00639b;
+  --ctl: #2e2a5e; --on-ctl: #fff; --ctl-line: #a9a2f5; --ctl-pick: #fff; --on-ctl-pick: #1d1a44;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ctl-h: calc(60px + env(safe-area-inset-bottom, 0px));
+  --bar-h: calc(56px + env(safe-area-inset-top, 0px));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --md-sys-color-primary: #4cdada; --md-sys-color-secondary-container: #324b4b; --md-sys-color-on-secondary-container: #cce8e7;
+    --md-sys-color-surface: #0e1514; --md-sys-color-on-surface: #dde4e3; --md-sys-color-on-surface-variant: #bec9c8;
+    --md-sys-color-surface-container-lowest: #090f0f; --md-sys-color-surface-container: #1a2121; --md-sys-color-surface-container-highest: #2f3636;
+    --md-sys-color-outline: #889392; --md-sys-color-outline-variant: #3f4948;
+    --md-sys-color-error: #ffb4ab;
+    --panel: var(--md-sys-color-surface-container);
+    --warn: #e9ae5c; --ok: #5cc27e; --info: #7fcbff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --md-sys-color-primary: #4cdada; --md-sys-color-secondary-container: #324b4b; --md-sys-color-on-secondary-container: #cce8e7;
+  --md-sys-color-surface: #0e1514; --md-sys-color-on-surface: #dde4e3; --md-sys-color-on-surface-variant: #bec9c8;
+  --md-sys-color-surface-container-lowest: #090f0f; --md-sys-color-surface-container: #1a2121; --md-sys-color-surface-container-highest: #2f3636;
+  --md-sys-color-outline: #889392; --md-sys-color-outline-variant: #3f4948;
+  --md-sys-color-error: #ffb4ab;
+  --panel: var(--md-sys-color-surface-container);
+  --warn: #e9ae5c; --ok: #5cc27e; --info: #7fcbff;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font: 16px/1.4 var(--font); padding-bottom: var(--ctl-h); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+svg { display: block; flex: none; }
+svg.ic { width: 20px; height: 20px; fill: currentColor; }
+.muted { color: var(--md-sys-color-on-surface-variant); }
+.num { font-variant-numeric: tabular-nums; }
+.t-moving, .t-open, .t-report, .t-start, .t-pr { --tone: var(--info); }
+.t-waiting, .t-ask { --tone: var(--warn); }
+.t-red { --tone: var(--md-sys-color-error); }
+.t-closed, .t-queue { --tone: var(--ok); }
+.t-quiet, .t-todo, .t-none { --tone: var(--md-sys-color-on-surface-variant); }
+.tone { color: var(--tone); }
+@keyframes pulse { 50% { opacity: .4; } }
+@keyframes arrive { from { background: color-mix(in srgb, var(--info) 26%, var(--panel)); } }
+
+/* The mockup's own bar: not a part of the screen. */
+#ctl { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; height: var(--ctl-h); padding: 7px 8px env(safe-area-inset-bottom, 0px); display: flex; align-items: flex-start; justify-content: center; gap: 6px;
+  background: var(--ctl); color: var(--on-ctl); border-top: 2px dashed var(--ctl-line); }
+#ctl .seg { display: flex; min-width: 0; border: 1px solid var(--ctl-line); border-radius: 10px; overflow: hidden; }
+#ctl button { min-width: 44px; height: 44px; text-align: center; font-size: 13px; line-height: 15px; }
+#ctl .seg button + button { border-left: 1px solid var(--ctl-line); }
+#ctl .seg button[aria-pressed="true"] { background: var(--ctl-pick); color: var(--on-ctl-pick); font-weight: 600; }
+#ctl #dirs { flex: none; } #ctl #dirs button { font-size: 16px; }
+#ctl #views { flex: 0 1 230px; } #ctl #views button { flex: 1 1 50%; min-width: 0; padding: 0 4px; }
+#ctl #theme { flex: none; display: grid; place-items: center; border: 1px solid var(--ctl-line); border-radius: 10px; }
+#ctl button:focus-visible { outline-color: var(--on-ctl); outline-offset: -4px; }
+#ctl .seg button[aria-pressed="true"]:focus-visible { outline-color: var(--on-ctl-pick); }
+
+/* A phone: the chosen direction is the page. */
+.dir > h2 { display: none; }
+.dir { display: none; }
+body[data-dir="a"] .dir[data-dir="a"], body[data-dir="b"] .dir[data-dir="b"], body[data-dir="c"] .dir[data-dir="c"] { display: block; }
+.screen { min-height: calc(100vh - var(--ctl-h)); min-height: calc(100dvh - var(--ctl-h)); display: flex; flex-direction: column; background: var(--md-sys-color-surface); }
+.notes { padding: 20px 16px 24px; border-top: 2px dashed var(--ctl-line); font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.notes b { font-weight: 600; }
+.notes h3 { font-size: 15px; font-weight: 600; }
+
+/* A computer: the three side by side. */
+@media (min-width: 840px) {
+  body { background: var(--md-sys-color-surface-container-highest); }
+  #dirs { display: none !important; }
+  #stage { display: flex; gap: 32px; padding: 20px 24px 28px; overflow-x: auto; }
+  #stage::before, #stage::after { content: ""; margin: auto; }
+  .dir, body[data-dir] .dir[data-dir] { flex: none; display: block; width: 392px; }
+  .dir > h2 { display: block; margin: 0 4px 10px; font-size: 17px; font-weight: 600; }
+  .screen { height: 780px; min-height: 0; overflow-y: auto; border: 1px solid var(--md-sys-color-outline); border-radius: 28px; scrollbar-width: thin; }
+  .notes { border: 0; padding: 14px 4px 0; } .notes h3 { display: none; }
+  :root { --bar-h: 56px; }
+}
+
+/* The portal's shell, drawn lightly. */
+.bar { position: sticky; z-index: 4; top: 0; flex: none; height: var(--bar-h); padding: env(safe-area-inset-top, 0px) 16px 0; display: flex; align-items: center; gap: 12px; background: var(--md-sys-color-surface); border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.bar svg { color: var(--md-sys-color-on-surface-variant); }
+.path { font-size: 15px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; } .path b { font-weight: 600; color: var(--md-sys-color-on-surface); }
+.status { position: sticky; z-index: 4; bottom: var(--ctl-h); flex: none; margin-top: auto; height: 28px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); border-top: 1px solid var(--md-sys-color-outline-variant); }
+@media (min-width: 840px) { .status { bottom: 0; } }
+.body { padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.back { align-self: flex-start; height: 44px; margin: -8px 0 -10px; padding-right: 12px; font-size: 15px; font-weight: 500; color: var(--md-sys-color-primary); }
+
+/* Pieces the three share. */
+.live { font-size: 13px; color: var(--md-sys-color-on-surface-variant); }
+.live .nk-dot { margin-right: 7px; }
+.nk-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+.card { background: var(--panel); border-radius: 16px; border: 1px solid var(--md-sys-color-outline-variant); overflow: hidden; }
+.h { font-size: 15px; font-weight: 600; }
+.sec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.nk-state-chip { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, var(--panel)); }
+.unknown { border-bottom: 2px dashed var(--md-sys-color-outline); }
+
+/* The shared journey line: this screen and the decisions inbox. */
+.jline { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 12px 14px; }
+.jline > span { display: block; }
+.j-t { font-size: 16px; line-height: 21px; font-weight: 500; overflow-wrap: anywhere; }
+.j-t .num { font-weight: 400; color: var(--md-sys-color-on-surface-variant); }
+.jline > .j-b, .j-b { display: flex; align-items: center; gap: 10px; }
+.j-b .num { font-size: 14px; font-weight: 600; }
+.nk-meter { flex: 1; display: flex; gap: 2px; height: 8px; }
+.nk-meter i { flex: 1; border-radius: 2px; background: var(--md-sys-color-surface-container-highest); }
+.nk-meter i.on { background: var(--md-sys-color-primary); }
+.nk-meter i.cur { background: repeating-linear-gradient(135deg, var(--md-sys-color-primary) 0 2px, var(--md-sys-color-surface-container-highest) 2px 5px); }
+.j-n { font-size: 14px; line-height: 19px; color: var(--md-sys-color-on-surface-variant); }
+.row { width: 100%; }
+.row + .row { border-top: 1px solid var(--md-sys-color-outline-variant); }
+button.jline:hover, button.row:hover, button.tile:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 6%, transparent); }
+
+.now { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.now .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.now .top b { font-weight: 500; min-width: 0; }
+.now p { font-size: 14px; line-height: 20px; }
+.step { min-height: 44px; padding: 8px 14px; display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; }
+.step svg { color: var(--tone); }
+.step .w { flex: 1; min-width: 0; }
+.step .e { flex: none; font-size: 13px; color: var(--tone); }
+.step.t-closed .w { color: var(--md-sys-color-on-surface-variant); }
+.ev { width: 100%; min-height: 44px; padding: 8px 14px 8px 12px; display: grid; grid-template-columns: 50px 20px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ev .when { font-size: 13px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
+.ev svg { color: var(--tone); }
+.ev .w { display: block; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; } .ev .w b { font-weight: 600; }
+.ev.t-red, .ev.t-ask { background: color-mix(in srgb, var(--tone) 9%, transparent); }
+.ev.t-red .w, .ev.t-ask .w { color: var(--tone); }
+.ev.fresh { animation: arrive 2.5s ease-out; }
+.title { font-size: 22px; line-height: 28px; font-weight: 500; overflow-wrap: anywhere; }
+.title .num { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+.empty { padding: 14px; font-size: 15px; color: var(--md-sys-color-on-surface-variant); }
+
+/* A: the verdict first */
+.verdict { padding: 18px 16px; font-size: 23px; line-height: 30px; font-weight: 600; }
+.verdict.toned { background: color-mix(in srgb, var(--tone) 12%, var(--panel)); border-color: color-mix(in srgb, var(--tone) 40%, var(--panel)); }
+.counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.count { min-height: 52px; padding: 6px 12px; display: flex; align-items: center; gap: 9px; font-size: 15px; line-height: 18px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline-variant); background: var(--panel); }
+.count b { font-size: 25px; line-height: 30px; font-weight: 600; color: var(--tone); }
+.count[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: var(--md-sys-color-primary); font-weight: 600; }
+.why { display: block; padding: 0 14px 12px; margin-top: -4px; font-size: 14px; line-height: 20px; }
+.why.t-red, .why.t-waiting { color: var(--tone); font-weight: 500; }
+.fold { width: 100%; min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
+.fold svg { transition: transform .15s; } .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+.fold[aria-expanded="true"] { border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--md-sys-color-outline-variant); }
+.figs > div { background: var(--panel); padding: 10px 12px; font-size: 13px; line-height: 17px; color: var(--md-sys-color-on-surface-variant); }
+.figs b { display: block; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--md-sys-color-on-surface); }
+.figs b.words { font-size: 15px; } .figs b.words span { border-bottom: 2px dashed var(--md-sys-color-outline); }
+.figs b.bad { color: var(--md-sys-color-error); }
+.fc { padding: 14px; } .fc b { display: block; font-size: 19px; line-height: 25px; font-weight: 600; } .fc p { font-size: 13px; line-height: 18px; margin-top: 3px; }
+
+/* B: the stream */
+.strip { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 16px; }
+.strip::-webkit-scrollbar { display: none; }
+.strip .card { flex: none; width: 236px; display: flex; scroll-snap-align: start; border-top: 3px solid var(--tone); }
+.strip .jline { padding: 8px 10px 9px; gap: 4px; }
+.strip .j-t { font-size: 14px; line-height: 18px; flex: 1; } .strip .j-n { font-size: 12px; line-height: 16px; } .strip .j-b .num { font-size: 12px; } .strip .nk-meter { height: 6px; }
+.nk-chips { display: flex; gap: 8px; }
+.strip.nk-chips { padding: 0 16px; margin-top: -6px; margin-bottom: -8px; }
+.nk-chip { flex: none; height: 44px; display: flex; align-items: center; }
+.nk-chip span { height: 32px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; font-size: 14px; }
+.nk-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.nk-chip[aria-pressed="true"] span { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: var(--md-sys-color-secondary-container); font-weight: 600; }
+.stream { margin: 0 -16px; background: var(--panel); border-top: 1px solid var(--md-sys-color-outline-variant); border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.stream .part { padding: 7px 16px; font-size: 13px; font-weight: 600; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); }
+.stream .ev { padding-left: 16px; padding-right: 16px; }
+.sum { position: sticky; z-index: 3; top: var(--bar-h); margin: 0 -16px; padding: 10px 16px 0; background: var(--md-sys-color-surface); border-bottom: 1px solid var(--md-sys-color-outline-variant); display: flex; flex-direction: column; gap: 5px; }
+.sum p { font-size: 14px; line-height: 19px; } .sum p b { font-weight: 600; }
+.nk-tabs { display: flex; gap: 20px; }
+.nk-tab { height: 44px; padding: 0 2px; font-size: 15px; color: var(--md-sys-color-on-surface-variant); border-bottom: 3px solid transparent; }
+.nk-tab[aria-selected="true"] { color: var(--md-sys-color-on-surface); font-weight: 600; border-color: var(--md-sys-color-primary); }
+
+/* C: a small screen each */
+.tile { width: 100%; display: block; background: var(--panel); border-radius: 20px; border: 1px solid var(--md-sys-color-outline-variant); overflow: hidden; }
+.tile .jline { padding: 14px 16px 10px; }
+.tile .j-t { font-size: 18px; line-height: 24px; }
+.nowline { display: flex; gap: 8px; padding: 9px 16px; font-size: 14px; line-height: 20px; color: var(--tone); background: color-mix(in srgb, var(--tone) 10%, var(--panel)); }
+.nowline .w { min-width: 0; }
+.t-moving.nowline .w { color: var(--md-sys-color-on-surface); }
+.four { display: grid; grid-template-columns: 1fr 1fr; }
+.four > span { display: block; padding: 10px 12px 10px 16px; min-width: 0; }
+.four > span:nth-child(even) { border-left: 1px solid var(--md-sys-color-outline-variant); }
+.four > span:nth-child(n+3) { border-top: 1px solid var(--md-sys-color-outline-variant); }
+.nk-tile-label { display: block; font-size: 12px; line-height: 16px; color: var(--md-sys-color-on-surface-variant); }
+.nk-tile-label.two { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+.nk-tile-value { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-height: 28px; font-size: 21px; line-height: 28px; font-weight: 600; }
+.nk-tile-value.words { font-size: 14px; line-height: 19px; display: block; }
+.nk-spark { height: 24px; width: 62px; margin-bottom: 3px; } .nk-spark rect { fill: var(--md-sys-color-primary); } .nk-spark rect.z { fill: var(--md-sys-color-outline-variant); }
+.dash { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dash .card { padding: 12px 14px; min-width: 0; } .dash .wide { grid-column: 1 / -1; }
+.dash .big { font-size: 32px; line-height: 38px; font-weight: 600; } .dash .big.words { font-size: 19px; line-height: 38px; }
+.dash .big.bad { color: var(--md-sys-color-error); }
+.dash p { font-size: 13px; line-height: 18px; color: var(--md-sys-color-on-surface-variant); }
+.hero { display: flex; flex-direction: column; gap: 10px; }
+.hero .nk-meter { height: 16px; gap: 3px; } .hero .j-b .num { font-size: 22px; }
+.pace { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.pace svg { width: 150px; height: 62px; }
+.pace rect { fill: var(--md-sys-color-primary); } .pace rect.z { fill: var(--md-sys-color-outline-variant); }
+svg text { font: 12px var(--font); fill: var(--md-sys-color-on-surface-variant); }
+.dist { width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+.dist rect.d1 { fill: var(--md-sys-color-primary); } .dist rect.d2 { fill: color-mix(in srgb, var(--md-sys-color-primary) 55%, var(--panel)); } .dist rect.d3 { fill: var(--md-sys-color-outline-variant); }
+.dist line { stroke: var(--md-sys-color-on-surface); stroke-width: 1.5; } .dist line.base { stroke: var(--md-sys-color-outline-variant); }
+.dist .mk { font-size: 13px; font-weight: 600; fill: var(--md-sys-color-on-surface); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-dir="a">
+<main id="stage">
+  <section class="dir" data-dir="a" aria-label="Direction A">
+    <h2>A · The verdict first</h2><div class="screen"></div>
+    <div class="notes"><h3>A · The verdict first</h3><p><b>Bets on</b> one sentence being enough: open, read, close, and go deeper only when it says so.</p><p><b>Bets on</b> attention over activity: what waits for you stays on top however old it is.</p><p><b>Costs</b> the feeling of work moving: you see the state, not what just happened.</p></div>
+  </section>
+  <section class="dir" data-dir="b" aria-label="Direction B">
+    <h2>B · The stream</h2><div class="screen"></div>
+    <div class="notes"><h3>B · The stream</h3><p><b>Bets on</b> watching the agents work, across every journey, as it happens.</p><p><b>Costs</b> the verdict: you put it together yourself from the lines.</p><p><b>Costs</b> old news that matters: a question asked 2 h ago sinks, and only its card at the top keeps it in sight.</p></div>
+  </section>
+  <section class="dir" data-dir="c" aria-label="Direction C">
+    <h2>C · A small screen each</h2><div class="screen"></div>
+    <div class="notes"><h3>C · A small screen each</h3><p><b>Bets on</b> comparing: the same four figures at the same place for every journey.</p><p><b>Costs</b> length: about two journeys fit on a phone at a time.</p><p><b>Costs</b> attention: ordered by activity, the journey that waits for you comes last of the open tiles.</p></div>
+  </section>
+</main>
+<div id="ctl" role="group" aria-label="Mockup controls, not part of the screen">
+  <div class="seg" id="dirs"><button data-dir="a" aria-label="Direction A">A</button><button data-dir="b" aria-label="Direction B">B</button><button data-dir="c" aria-label="Direction C">C</button></div>
+  <div class="seg" id="views"><button data-view="list">Journeys</button><button data-view="one">One journey</button></div>
+  <button id="theme" aria-label="Change the theme"></button>
+</div>
+<script>
+'use strict';
+// Invented data only; nothing here reads the network. The page's clock starts on a Friday, 9 October, at 14:20.
+const MIN = 60, H = 3600, DAY = 86400, TODAY = 14 * H + 20 * MIN;
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// A date ahead or behind, in days from today: a weekday inside a week, a date after it.
+const day = n => { const d = new Date(2026, 9, 9 + n); return Math.abs(n) < 7 ? WD[d.getDay()] : `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}`; };
+
+// first: the number of the first step. spark: steps closed in each of the last 7 days, today last. fc: days until 50% and 85% of the runs are done.
+const JOURNEYS = [
+  { id: 9101, title: 'Backups restore themselves in a rehearsal every night', state: 'moving', done: 4, by: 'halia', next: 9107, agents: 2, prs: 2, hour: 0.4, day: 3, reds: 1, redWhen: 'on Wed', spark: [0, 0, 0, 0, 1, 1, 2], fc: [4, 6],
+    say: 'Moving: 2 agents at work, 5 steps left',
+    steps: ['Take a backup on a schedule', 'Keep backups in another place', 'Name what a rehearsal must prove', 'Start an empty copy each night', 'Restore the last backup into the copy', 'Compare the restored rows', 'Show the last rehearsal in the portal', 'Warn when a rehearsal fails', 'Remove the copy when it ends'],
+    now: [{ step: 9106, by: 'halia', said: '1,840 of 2,000 rows restored', t: 12, pr: 'queue', n: 9202 }, { step: 9108, by: 'doto', said: 'the screen shows the last rehearsal', t: 95, pr: 'open', n: 9203 }] },
+  { id: 9111, title: 'Every API answers in under 200 ms from the second call', state: 'moving', done: 6, by: 'nesaea', next: 9119, agents: 1, prs: 1, hour: 0.4, day: 3, reds: 0, spark: [1, 0, 0, 1, 1, 2, 1], fc: [3, 4],
+    say: 'Moving: 1 agent at work, 2 steps left',
+    steps: ['Measure each call at the gateway', 'Set the budget for each API', 'Keep the schema in memory', 'Reuse the connection to the store', 'Read the policy once a minute', 'Answer lists in pages', 'Warm the cache after a restart', 'Fail the check over the budget'],
+    now: [{ step: 9118, by: 'nesaea', said: 'the first call after a restart takes 310 ms', t: 41, pr: 'open', n: 9204 }] },
+  { id: 9121, title: 'A new Reef installs with one command and no restart', state: 'moving', fresh: true, done: 1, by: 'galene', next: 9124, agents: 1, prs: 0, hour: 0.1, day: 1, reds: 0, spark: [0, 0, 0, 0, 0, 0, 1], fc: null,
+    say: 'Just started: 1 agent at work, 7 steps left',
+    steps: ['Describe a Reef in one file', 'Read the file at run time', 'Check it before it is installed', 'Add its APIs to the gateway', 'Add its screens to the portal', 'Start its Nereid', 'Take it out again, cleanly', 'Write the guide'],
+    now: [{ step: 9123, by: 'galene', said: 'reads two of the three sample files', t: 190, pr: 'none' }] },
+  { id: 9131, title: 'Rate limits hold across every replica', state: 'waiting', done: 5, by: 'doto', next: 9138, agents: 0, prs: 1, hour: 0, day: 2, reds: 0, spark: [1, 0, 1, 1, 1, 1, 0], fc: [3, 5],
+    say: 'Waiting for you: one question stops the last 2 steps', why: 'doto asks: should a call over the limit wait or fail at once?', whyT: 2 * H,
+    steps: ['Count calls in one place', 'Share the count between replicas', 'Set a limit for each project', 'Keep the count through a restart', 'Show the calls left in each answer', 'Answer a call over the limit', 'Write the limits in the guide'],
+    now: [{ step: 9137, by: 'doto', said: 'asks: should a call over the limit wait or fail at once?', t: 2 * H, pr: 'open', n: 9206 }] },
+  { id: 9141, title: 'Secrets rotate with no caller noticing', state: 'red', done: 3, by: 'ianira', next: 9146, agents: null, silent: 48 * MIN, prs: 1, hour: 0.1, day: 1, reds: 2, redWhen: '25 min ago', spark: [0, 1, 0, 1, 0, 0, 1], fc: [5, 7],
+    say: 'Red: the merge queue refused #9205, and no agent has reported since', why: 'The merge queue went red on #9145', whyT: 25 * MIN,
+    steps: ['List who reads each secret', 'Keep two versions valid', 'Rotate on a schedule', 'Tell each caller to read again', 'Drop the old version when unused', 'Show the next rotation in the portal'],
+    now: [{ step: 9145, by: 'ianira', said: 'sent #9205 to the merge queue', t: 48 * MIN, pr: 'red', n: 9205 }] },
+  { id: 9171, title: 'Webhooks arrive once, even after a retry', state: 'quiet', done: 4, by: 'halia', next: 9176, agents: 0, prs: 0, hour: 0, day: 0.6, reds: 0, spark: [0, 1, 1, 0, 1, 1, 0], fc: [3, 6],
+    say: 'Quiet since Thu: 1 step left', steps: ['Give each event a number', 'Retry with the same number', 'Drop an event already seen', 'Show each delivery', 'Send a delivery again by hand'], now: [] },
+  { id: 9161, title: 'The audit answers who read what, and when', state: 'quiet', done: 7, by: 'galene', next: 9169, agents: 0, prs: 1, hour: 0, day: 0.7, reds: 1, redWhen: 'on Tue', spark: [1, 0, 1, 1, 1, 0, 0], fc: [5, 8],
+    say: 'Quiet since Wed: 3 steps left', steps: ['Record each write', 'Record each read of data', 'Name the person behind an agent', 'Keep a year of records', 'Search by person', 'Search by item', 'Search by day', 'Export a search', 'Show a record on its item', 'Write the guide'], now: [] },
+  { id: 9151, title: 'The portal opens on a train with a poor signal', state: 'quiet', done: 2, by: 'nesaea', next: 9154, agents: 0, prs: 0, hour: 0, day: 0.3, reds: 0, spark: [0, 0, 1, 1, 0, 0, 0], fc: null,
+    say: 'Quiet since Tue: 4 steps left', steps: ['Measure a first open on a slow line', 'Send the shell first', 'Keep the last screen read', 'Say how old the data is', 'Read again when the line is back', 'Check it at each release'], now: [] },
+  { id: 9181, title: 'Every error says what to do next', state: 'quiet', done: 3, by: 'ianira', next: 9185, agents: 0, prs: 0, hour: 0, day: 0.4, reds: 0, spark: [1, 1, 1, 0, 0, 0, 0], fc: [14, 26],
+    say: 'Quiet since Mon: 9 steps left', steps: ['List the errors people see', 'Agree on the shape of an answer', 'Rewrite the sign-in errors', 'Rewrite the storage errors', 'Rewrite the database errors', 'Rewrite the messaging errors', 'Rewrite the network errors', 'Rewrite the build errors', 'Show the next step in the CLI', 'Show the next step in the portal', 'Refuse an error with no next step', 'Write the guide'], now: [] },
+];
+const J = Object.fromEntries(JOURNEYS.map(j => [j.id, j]));
+const EVENTS = [
+  [12, 'halia', 9101, 'report', 'reports on #9106: 1,840 of 2,000 rows restored'],
+  [41, 'nesaea', 9111, 'report', 'reports on #9118: the first call after a restart takes 310 ms'],
+  [95, 'doto', 9101, 'pr', 'opened pull request #9203 for #9108'],
+  [190, 'galene', 9121, 'report', 'reports on #9123: reads two of the three sample files'],
+  [6 * MIN, 'halia', 9101, 'queue', 'sent #9202 for #9106 to the merge queue'],
+  [14 * MIN, 'nesaea', 9111, 'pr', 'opened pull request #9204 for #9118'],
+  [25 * MIN, 'merge queue', 9141, 'red', 'went red on #9205 for #9145'],
+  [33 * MIN, 'galene', 9121, 'start', 'started step 2 of 8, #9123'],
+  [48 * MIN, 'ianira', 9141, 'queue', 'sent #9205 for #9145 to the merge queue'],
+  [54 * MIN, 'nesaea', 9111, 'closed', 'closed step 6 of 8, #9117'],
+  [70 * MIN, 'halia', 9101, 'closed', 'closed step 4 of 9, #9105'],
+  [85 * MIN, 'doto', 9101, 'start', 'started #9108, beside halia'],
+  [2 * H, 'doto', 9131, 'ask', 'asks the owner: should a call over the limit wait or fail at once?'],
+  [2.4 * H, 'doto', 9131, 'pr', 'opened pull request #9206 for #9137'],
+  [3 * H, 'galene', 9121, 'closed', 'closed step 1 of 8, #9122'],
+  [4 * H, 'ianira', 9141, 'closed', 'closed step 3 of 6, #9144'],
+  [4.6 * H, 'merge queue', 9141, 'red', 'went red on #9201 for #9144'],
+  [5 * H, 'halia', 9101, 'closed', 'closed step 3 of 9, #9104'],
+  [22 * H, 'doto', 9131, 'closed', 'closed step 5 of 7, #9136'],
+  [23 * H, 'halia', 9171, 'closed', 'closed step 4 of 5, #9175'],
+  [26 * H, 'halia', 9171, 'pr', 'opened a pull request for #9175'],
+  [47 * H, 'galene', 9161, 'closed', 'closed step 7 of 10, #9168'],
+  [50 * H, 'galene', 9161, 'pr', 'opened a pull request for #9169'],
+  [71 * H, 'nesaea', 9151, 'closed', 'closed step 2 of 6, #9153'],
+  [95 * H, 'ianira', 9181, 'closed', 'closed step 3 of 12, #9184'],
+].map(([t, who, j, kind, text]) => ({ t, who, j, kind, text }));
+// What arrives while the page is open, one every 20 seconds.
+const COMING = [
+  ['nesaea', 9111, 'report', 'the first call after a restart takes 240 ms', 9118],
+  ['halia', 9101, 'report', 'all 2,000 rows restored', 9106],
+  ['galene', 9121, 'report', 'reads the three sample files', 9123],
+  ['doto', 9101, 'report', 'the screen passes its checks in both themes', 9108],
+];
+
+const ICON = {
+  closed: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+  red: 'M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z',
+  ask: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z',
+  start: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z',
+  todo: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z',
+  report: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z',
+  pr: 'M7 3a3 3 0 0 0-1 5.83v6.34a3 3 0 1 0 2 0V8.83A3 3 0 0 0 7 3zm10 12.17V9c0-2.2-1.8-4-4-4h-1V2L8 6l4 4V7h1c1.1 0 2 .9 2 2v6.17a3 3 0 1 0 2 0z',
+  queue: 'M4 5h11v2H4V5zm0 6h11v2H4v-2zm0 6h7v2H4v-2zm13-3v-9h2v9h3l-4 5-4-5h3z',
+  menu: 'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+  down: 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z',
+  sun: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM1 11h3v2H1v-2zm19 0h3v2h-3v-2zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm12.1 12.1l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zM18.4 4.2l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1zM6.3 16.3l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1z',
+  moon: 'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A5.4 5.4 0 0 1 12 7.8 5.4 5.4 0 0 1 13.36 3.1C12.92 3.04 12.46 3 12 3z',
+};
+const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+
+const S = { dir: 'a', open: null, last: 9101, filter: null, quiet: false, chip: null, tab: 'stream' };
+let gone = 0; // seconds since the page opened
+
+/* Words */
+const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+function span(t) {
+  if (t < MIN) return `${Math.max(1, Math.round(t))} s`;
+  if (t < H) return `${Math.floor(t / MIN)} min`;
+  if (t < TODAY) return `${Math.floor(t / H)} h`;
+  return day(-Math.ceil((t - TODAY) / DAY));
+}
+const past = t => { const s = span(t); return t < TODAY ? `${s} ago` : s; };
+const ago = (t, short) => `<time data-t="${t}"${short ? ' data-short="1"' : ''}>${short ? span(t + gone) : past(t + gone)}</time>`;
+const gh = () => past((4 * MIN + gone) % (5 * MIN));
+const liveLine = () => `<p class="live"><span class="nk-dot"></span>Live · last event ${ago(EVENTS[0].t)} · GitHub read <time data-gh="1">${gh()}</time></p>`;
+const fcWords = j => j.fc ? `50% by ${day(j.fc[0])} · 85% by ${day(j.fc[1])}` : 'too early to forecast';
+const agentsWords = j => j.agents === null ? '<span class="unknown">agents not known</span>' : j.agents ? n1(j.agents, 'agent') + ' now' : 'no agent now';
+const PR = { open: 'open', queue: 'in the merge queue', red: 'red', none: 'no pull request yet' };
+const prChip = w => `<span class="nk-state-chip t-${w.pr}">${w.n ? `#${w.n} ` : ''}${PR[w.pr]}</span>`;
+
+/* Pieces */
+const stepState = (j, i) => i < j.done ? 'closed' : j.now.some(w => w.step === j.id + 1 + i) ? 'now' : 'todo';
+const meter = j => `<span class="j-b"><span class="nk-meter" role="img" aria-label="${j.done} of ${j.steps.length} steps closed">${j.steps.map((_, i) => `<i class="${{ closed: 'on', now: 'cur', todo: '' }[stepState(j, i)]}"></i>`).join('')}</span><span class="num">${j.done}/${j.steps.length}</span></span>`;
+const stepName = (j, n) => j.steps[n - j.id - 1];
+const lineIn = j => `<span class="j-t"><span class="num">#${j.id}</span> ${j.title}</span>${meter(j)}<span class="j-n">${j.by} · next: #${j.next} ${stepName(j, j.next)}</span>`;
+const jline = j => `<button class="jline" data-open="${j.id}">${lineIn(j)}</button>`;
+const nowRows = j => j.now.length ? j.now.map(w => `<div class="row now"><div class="top"><b><span class="muted">#${w.step}</span> ${stepName(j, w.step)}</b></div><p><b>${w.by}</b> ${w.said} <span class="muted">· ${ago(w.t)}</span></p><div>${prChip(w)}</div></div>`).join('') : `<p class="empty">No step is in progress. The next one is #${j.next}, ${stepName(j, j.next)}.</p>`;
+const steps = j => j.steps.map((s, i) => {
+  const st = stepState(j, i), n = j.id + 1 + i, w = j.now.find(x => x.step === n);
+  const tone = st === 'closed' ? 'closed' : st === 'todo' ? 'todo' : w.pr === 'red' ? 'red' : j.state === 'waiting' ? 'waiting' : 'moving';
+  return `<li class="row step t-${tone}">${ic({ closed: 'closed', todo: 'todo', red: 'red', waiting: 'ask', moving: 'start' }[tone])}<span class="w"><span class="muted">#${n}</span> ${s}</span><span class="e">${{ closed: 'closed', todo: 'to do', red: 'red', waiting: 'waits for you', moving: w && w.by }[tone]}</span></li>`;
+}).join('');
+const event = (e, withJ) => {
+  const inner = `<span class="when">${ago(e.t, true)}</span>${ic(e.kind)}<span class="w"><b>${e.who}</b>${withJ ? ` <span class="muted">#${e.j}</span>` : ''} ${e.text}</span>`;
+  const c = `row ev t-${e.kind}${e.at !== undefined && gone - e.at < 2 ? ' fresh' : ''}`;
+  return withJ ? `<button class="${c}" data-open="${e.j}">${inner}</button>` : `<div class="${c}">${inner}</div>`;
+};
+const eventsOf = j => EVENTS.filter(e => e.j === j.id);
+const title = j => `<h1 class="title"><span class="num">#${j.id}</span> ${j.title}</h1>`;
+const back = '<button class="back" data-back="1">‹ All journeys</button>';
+const facts = j => `${agentsWords(j)} · ${n1(j.prs, 'open pull request')} · ${j.day} merged a day${j.reds ? ` · ${n1(j.reds, 'red round')}` : ''} · ${fcWords(j)}`;
+
+/* A: the verdict first */
+const KINDS = [['moving', 'moving'], ['waiting', 'waiting for you'], ['red', 'red'], ['quiet', 'quiet']];
+const of = k => JOURNEYS.filter(j => j.state === k);
+const rowA = j => `<div class="row">${jline(j)}${j.why ? `<span class="why t-${j.state}">${j.why} · ${ago(j.whyT)}</span>` : ''}<span class="why muted">${facts(j)}</span></div>`;
+function listA() {
+  const active = ['waiting', 'red', 'moving'].filter(k => !S.filter || S.filter === k);
+  const names = { waiting: 'Waiting for you', red: 'Red in the last hour', moving: 'Moving' };
+  const quiet = of('quiet'), openQ = S.quiet || S.filter === 'quiet';
+  return `${liveLine()}
+  <h1 class="card verdict"><span class="t-moving"><span class="tone">3&nbsp;journeys are moving</span></span>, <span class="t-waiting"><span class="tone">1&nbsp;waits for you</span></span>, <span class="t-red"><span class="tone">1&nbsp;went red</span></span> in the last hour</h1>
+  <div class="counts">${KINDS.map(([k, w]) => `<button class="count t-${k}" data-filter="${k}" aria-pressed="${S.filter === k}"><b>${of(k).length}</b>${w}</button>`).join('')}</div>
+  ${active.length ? `<h2 class="h">In progress</h2>${active.map(k => `<section class="sec"><h3 class="h t-${k}"><span class="tone">${names[k]}</span></h3><div class="card">${of(k).map(rowA).join('')}</div></section>`).join('')}` : ''}
+  ${!S.filter || S.filter === 'quiet' ? `<div class="card"><button class="fold" data-quiet="1" aria-expanded="${openQ}"><span>${quiet.length} quiet <span class="muted">· no agent today</span></span>${ic('down')}</button>${openQ ? quiet.map(j => `<div class="row">${jline(j)}<span class="why muted">${facts(j)}</span></div>`).join('') : ''}</div>` : ''}`;
+}
+const figAgents = j => j.agents === null ? `<b class="words"><span>not known</span></b>agents now, silent for ${span(j.silent + gone)}` : `<b>${j.agents}</b>${j.agents === 1 ? 'agent' : 'agents'} now`;
+const oneA = j => `${back}${title(j)}${liveLine()}
+  <p class="card verdict toned t-${j.state}">${j.say.replace(/(\d) /g, '$1\u00a0')}</p>
+  ${j.why ? `<p class="t-${j.state}"><span class="tone">${j.why} · ${ago(j.whyT)}</span></p>` : ''}
+  <div class="card figs"><div>${figAgents(j)}</div><div><b>${j.prs}</b>open pull ${j.prs === 1 ? 'request' : 'requests'}</div><div><b>${j.steps.length - j.done}</b>${j.steps.length - j.done === 1 ? 'step' : 'steps'} left</div><div><b>${j.hour}</b>merged an hour</div><div><b>${j.day}</b>merged a day</div><div><b class="${j.reds ? 'bad' : ''}">${j.reds}</b>red ${j.reds === 1 ? 'round' : 'rounds'}</div></div>
+  <section class="sec"><h2 class="h">Forecast</h2><div class="card fc"><b>${j.fc ? fcWords(j) : 'Too early to forecast'}</b><p class="muted">${j.fc ? 'Simulated from the steps closed each day so far' : `It needs 3 closed steps; ${n1(j.done, 'is', 'are')} closed`}</p></div></section>
+  <section class="sec"><h2 class="h">Now</h2><div class="card">${nowRows(j)}</div></section>
+  <section class="sec"><h2 class="h">Steps · ${j.done} of ${j.steps.length} closed</h2><div class="card"><div class="empty">${meter(j)}</div><ol>${steps(j)}</ol></div></section>
+  <section class="sec"><h2 class="h">Last events</h2><div class="card">${eventsOf(j).slice(0, 4).map(e => event(e)).join('')}</div></section>`;
+
+/* B: the stream */
+const parts = (rows, withJ) => {
+  const cut = [['Last hour', e => e.t + gone < H], ['Earlier today', e => e.t + gone >= H && e.t + gone < TODAY], ['Before today', e => e.t + gone >= TODAY]];
+  return cut.map(([name, test]) => { const r = rows.filter(test); return r.length ? `<h2 class="part">${name}</h2>${r.map(e => event(e, withJ)).join('')}` : ''; }).join('');
+};
+function listB() {
+  const order = ['waiting', 'red', 'moving', 'quiet'].flatMap(of);
+  return `${liveLine()}
+  <div class="strip" data-keep="cards">${order.map(j => `<div class="card t-${j.state}">${jline(j)}</div>`).join('')}</div>
+  <div class="strip nk-chips" data-keep="chips" role="group" aria-label="Show the events of"><button class="nk-chip" data-chip="" aria-pressed="${!S.chip}"><span>All</span></button>${order.map(j => `<button class="nk-chip t-${j.state}" data-chip="${j.id}" aria-pressed="${S.chip === j.id}"><span><i></i>#${j.id}</span></button>`).join('')}</div>
+  <div class="stream">${parts(EVENTS.filter(e => !S.chip || e.j === S.chip), true)}</div>`;
+}
+const whoNow = j => j.agents === null ? `<span class="unknown">Agents not known</span>, silent for ${span(j.silent + gone)}` : j.agents ? `<b>${[...new Set(j.now.map(w => w.by))].join(' and ')}</b> at work` : `No agent now, ${j.by} owns it`;
+const oneB = j => `${back}${title(j)}
+  <p class="t-${j.state}"><span class="tone">${j.say}</span></p>
+  <div class="sum">${meter(j)}<p>${whoNow(j)}</p><p><b>${fcWords(j).replace(/^t/, 'T')}</b></p>
+  <div class="nk-tabs" role="tablist">${[['stream', 'Stream'], ['steps', `Now and steps · ${j.steps.length - j.done} left`]].map(([k, w]) => `<button class="nk-tab" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${w}</button>`).join('')}</div></div>
+  ${S.tab === 'steps' ? `<section class="sec"><h2 class="h">Now</h2><div class="card">${nowRows(j)}</div></section><section class="sec"><h2 class="h">Steps</h2><ol class="card">${steps(j)}</ol></section>` : `${liveLine()}
+  <p class="muted live">${n1(j.prs, 'open pull request')} · ${j.hour} merged an hour, ${j.day} a day · ${n1(j.reds, 'red round')}</p>
+  <div class="stream">${parts(eventsOf(j))}</div>`}`;
+
+/* C: a small screen each */
+const spark = j => `<svg class="nk-spark" viewBox="0 0 62 24" role="img" aria-label="Steps closed in the last 7 days: ${j.spark.join(', ')}">${j.spark.map((n, i) => `<rect class="${n ? '' : 'z'}" x="${i * 9}" y="${n ? 24 - n * 11 : 22}" width="7" height="${n ? n * 11 : 2}" rx="1.5"/>`).join('')}</svg>`;
+function tile(j) {
+  const w = j.now[0], bad = j.state !== 'moving';
+  const line = bad ? `${j.why} · ${ago(j.whyT)}` : `<b>${w.by}</b> ${w.said} · ${ago(w.t)}`;
+  return `<button class="tile" data-open="${j.id}"><span class="jline">${lineIn(j)}</span>
+  <span class="nowline t-${j.state}">${ic({ moving: 'start', waiting: 'ask', red: 'red' }[j.state])}<span class="w">${line}</span></span>
+  <span class="four"><span><span class="nk-tile-label">Agents now</span><span class="nk-tile-value ${j.agents === null ? 'words' : ''}">${j.agents === null ? '<span class="unknown">not known</span>' : j.agents}</span></span>
+  <span><span class="nk-tile-label">Open pull requests</span><span class="nk-tile-value">${j.prs}</span></span>
+  <span><span class="nk-tile-label two"><span>PRs a day</span><span>steps, week</span></span><span class="nk-tile-value">${j.day}${spark(j)}</span></span>
+  <span><span class="nk-tile-label">Forecast</span><span class="nk-tile-value words">${j.fc ? `50% by ${day(j.fc[0])}<br>85% by ${day(j.fc[1])}` : 'too early to forecast'}</span></span></span></button>`;
+}
+const newest = j => Math.min(...eventsOf(j).map(e => e.t));
+function listC() {
+  const by = [...JOURNEYS].sort((a, b) => newest(a) - newest(b));
+  return `${liveLine()}${by.filter(j => j.state !== 'quiet').map(tile).join('')}
+  <section class="sec"><h2 class="h">Quiet today</h2><div class="card">${by.filter(j => j.state === 'quiet').map(j => `<div class="row">${jline(j)}</div>`).join('')}</div></section>`;
+}
+// The normal curve's area, to draw a likely shape through the two marks.
+const phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), p = .3989423 * Math.exp(-z * z / 2) * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+function dist(j) {
+  const [a, b] = j.fc, s = Math.log(b / a) / 1.03, cdf = d => d <= 0 ? 0 : phi(Math.log(d / a) / s + .05);
+  let end = b + 1; while (cdf(end) < .97 && end < b * 2) end++;
+  const W = 320, w = W / end, p = Array.from({ length: end }, (_, i) => cdf(i + 1) - cdf(i)), top = Math.max(...p), base = 104;
+  const mark = (d, y, text) => { const x = d * w; return `<line x1="${x}" x2="${x}" y1="${y - 10}" y2="${base}"/><text class="mk" x="${x + (d === a ? -6 : 6)}" y="${y}" text-anchor="${d === a ? 'end' : 'start'}">${text}</text>`; };
+  return `<svg class="dist" viewBox="0 0 ${W} 124" role="img" aria-label="${fcWords(j)}">${p.map((v, i) => `<rect class="${i < a ? 'd1' : i < b ? 'd2' : 'd3'}" x="${(i * w + 1).toFixed(1)}" y="${(base - v / top * 64).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${(v / top * 64).toFixed(1)}" rx="2"/>`).join('')}<line class="base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${mark(a, 14, `50% by ${day(a)}`)}${mark(b, 32, `85% by ${day(b)}`)}<text x="0" y="120">${day(1)}</text><text x="${W}" y="120" text-anchor="end">${day(end)}</text></svg>`;
+}
+const week = j => `<svg viewBox="0 0 150 62" role="img" aria-label="Steps closed in the last 7 days: ${j.spark.join(', ')}">${j.spark.map((n, i) => `<rect class="${n ? '' : 'z'}" x="${i * 22}" y="${n ? 44 - n * 20 : 42}" width="17" height="${n ? n * 20 : 2}" rx="2"/><text x="${i * 22 + 8.5}" y="59" text-anchor="middle">${day(i - 6)[0]}</text>`).join('')}</svg>`;
+const oneC = j => `${back}<div class="hero">${title(j)}${meter(j)}<p class="t-${j.state}"><span class="tone">${j.say}</span></p></div>${liveLine()}
+  <div class="dash">
+  <div class="card wide"><h2 class="nk-tile-label">Forecast</h2>${j.fc ? `<p>When the journey ends, in the simulated runs</p>${dist(j)}` : `<div class="big words">Too early to forecast</div><p>It needs 3 closed steps; ${n1(j.done, 'is', 'are')} closed</p>`}</div>
+  <div class="card"><h2 class="nk-tile-label">Agents now</h2>${j.agents === null ? `<div class="big words"><span class="unknown">not known</span></div><p>silent for ${span(j.silent + gone)}</p>` : `<div class="big">${j.agents}</div><p>${j.agents ? [...new Set(j.now.map(w => w.by))].join(', ') : `${j.by} owns it`}</p>`}</div>
+  <div class="card"><h2 class="nk-tile-label">Open pull requests</h2><div class="big">${j.prs}</div><p>${j.now.filter(w => w.n).map(w => PR[w.pr]).join(', ') || (j.prs ? 'open' : 'none yet for this step')}</p></div>
+  <div class="card wide"><div class="pace"><div><h2 class="nk-tile-label">Pull requests merged</h2><div class="big">${j.day}</div><p>a day, ${j.hour} an hour</p></div><div><h2 class="nk-tile-label">Steps closed, 7 days</h2>${week(j)}</div></div></div>
+  <div class="card"><h2 class="nk-tile-label">Red rounds</h2><div class="big ${j.reds ? 'bad' : ''}">${j.reds}</div><p>${j.reds ? `the last ${j.redWhen}` : 'of the merge queue'}</p></div>
+  <div class="card"><h2 class="nk-tile-label">Steps left</h2><div class="big">${j.steps.length - j.done}</div><p>next: #${j.next}</p></div></div>
+  <section class="sec"><h2 class="h">Now</h2><div class="card">${nowRows(j)}</div></section>
+  <section class="sec"><h2 class="h">Steps</h2><ol class="card">${steps(j)}</ol></section>
+  <section class="sec"><h2 class="h">Last events</h2><div class="card">${eventsOf(j).slice(0, 3).map(e => event(e)).join('')}</div></section>`;
+
+/* The page */
+const VIEW = { a: [listA, oneA], b: [listB, oneB], c: [listC, oneC] };
+const $$ = (q, el = document) => [...el.querySelectorAll(q)];
+const same = b => JSON.stringify(b.dataset);
+function render() {
+  document.body.dataset.dir = S.dir;
+  const j = J[S.open];
+  for (const dir of $$('.dir')) {
+    const el = dir.querySelector('.screen'), kept = Object.fromEntries($$('[data-keep]', el).map(x => [x.dataset.keep, x.scrollLeft]));
+    const held = el.contains(document.activeElement) ? same(document.activeElement) : null;
+    const [list, one] = VIEW[dir.dataset.dir];
+    el.innerHTML = `<header class="bar">${ic('menu')}<span class="path">Board › ${j ? `Journeys › <b>#${j.id}</b>` : '<b>Journeys</b>'}</span></header><div class="body">${j ? one(j) : list()}</div><footer class="status"><span>Live</span><span>nereus-local · English</span></footer>`;
+    for (const x of $$('[data-keep]', el)) x.scrollLeft = kept[x.dataset.keep] || 0;
+    if (held) { const b = $$('button', el).find(x => same(x) === held); if (b) b.focus({ preventScroll: true }); }
+  }
+  for (const b of $$('#dirs button')) b.setAttribute('aria-pressed', b.dataset.dir === S.dir);
+  for (const b of $$('#views button')) b.setAttribute('aria-pressed', (b.dataset.view === 'one') === Boolean(j));
+}
+// The address holds the direction and the journey, so the phone's own back gesture works: #b, #b-9101.
+const go = (dir, open) => { location.hash = open ? `${dir}-${open}` : dir; };
+function read() {
+  const m = /^#([abc])(?:-(\d+))?$/.exec(location.hash), was = `${S.dir}${S.open}`;
+  if (m) { S.dir = m[1]; S.open = J[m[2]] ? Number(m[2]) : null; if (S.open) S.last = S.open; } else { S.dir = 'a'; S.open = null; }
+  render();
+  if (was !== `${S.dir}${S.open}`) { window.scrollTo(0, 0); for (const s of $$('.screen')) s.scrollTop = 0; }
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'theme') return flip();
+  if (d.dir) return go(d.dir, S.open);
+  if (d.view) return go(S.dir, d.view === 'one' ? S.last : null);
+  if (d.open) { S.tab = 'stream'; return go(S.dir, d.open); }
+  if (d.back) return go(S.dir, null);
+  if (d.filter) S.filter = S.filter === d.filter ? null : d.filter;
+  else if (d.quiet) { if (S.filter === 'quiet') { S.filter = null; S.quiet = false; } else S.quiet = !S.quiet; }
+  else if (d.chip !== undefined) S.chip = d.chip ? Number(d.chip) : null;
+  else if (d.tab) S.tab = d.tab;
+  else return;
+  render();
+});
+window.addEventListener('hashchange', read);
+
+const root = document.documentElement, dark = matchMedia('(prefers-color-scheme: dark)');
+const theme = () => root.dataset.theme || (dark.matches ? 'dark' : 'light');
+const paint = () => { document.getElementById('theme').innerHTML = ic(theme() === 'dark' ? 'sun' : 'moon'); };
+function flip() { root.dataset.theme = theme() === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('journeys-theme', root.dataset.theme); } catch { /* the choice lasts for this page */ } paint(); }
+try { const t = localStorage.getItem('journeys-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch { /* the system's theme */ }
+dark.addEventListener('change', paint);
+
+setInterval(() => {
+  gone++;
+  if (gone % 20 === 0 && COMING.length) {
+    const [who, j, kind, said, step] = COMING.shift();
+    EVENTS.unshift({ t: -gone, at: gone, who, j, kind, text: `reports on #${step}: ${said}` });
+    Object.assign(J[j].now.find(w => w.step === step), { said, t: -gone });
+    return render();
+  }
+  for (const t of $$('time[data-t]')) { const s = Number(t.dataset.t) + gone, w = t.dataset.short ? span(s) : past(s); if (t.textContent !== w) t.textContent = w; }
+  for (const t of $$('time[data-gh]')) t.textContent = gh();
+}, 1000);
+paint(); read();
+</script>
+</body>
+</html>

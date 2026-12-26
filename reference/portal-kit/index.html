@@ -4558,21 +4558,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#settings-a-tab-never-a-destination" class="md-nav__link">
+  <a href="#your-profile-a-hub-of-sections" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Settings: a tab, never a destination
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#your-profile-a-page-in-place-of-the-account-sheet" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Your profile: a page in place of the account sheet
+        Your profile: a hub of sections
       </span>
     </span>
   </a>
@@ -8761,21 +8750,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#settings-a-tab-never-a-destination" class="md-nav__link">
+  <a href="#your-profile-a-hub-of-sections" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Settings: a tab, never a destination
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#your-profile-a-page-in-place-of-the-account-sheet" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Your profile: a page in place of the account sheet
+        Your profile: a hub of sections
       </span>
     </span>
   </a>
@@ -8852,6 +8830,10 @@
 <tr>
 <td>Settings row</td>
 <td><code>.nk-setting</code>: a label and a line, with a control at the end, or under the label when the row is too narrow for both</td>
+</tr>
+<tr>
+<td>Segmented choice</td>
+<td><code>.nk-segmented</code> with <code>role="group"</code> and a name: a <code>&lt;button aria-pressed&gt;</code> per option, two to five short words, applied at once</td>
 </tr>
 <tr>
 <td>Switch</td>
@@ -9128,10 +9110,6 @@
 <tr>
 <td>Usage's Week and Days</td>
 <td>a board only Usage uses, beside its Days off on the Split (#2950)</td>
-</tr>
-<tr>
-<td>Your profile's cards (the Profile tab)</td>
-<td>cards only the profile uses, beside its Devices tab on the Split (#2952), and its Machines tab, one card (#3748)</td>
 </tr>
 <tr>
 <td>Tide</td>
@@ -9554,19 +9532,23 @@
 </table>
 <p>It answers a list or a promise of one. The shell keeps five items at most and drops an item with no title or with another Reef's route.</p>
 <p>A name that starts with the text comes before one that only holds it.</p>
-<h2 id="settings-a-tab-never-a-destination">Settings: a tab, never a destination<a class="headerlink" href="#settings-a-tab-never-a-destination" title="Permanent link">&para;</a></h2>
-<p>Settings (#2951) is the core's screen on the Split, at <code>#/settings/&lt;tab&gt;/&lt;setting&gt;</code>. Its tabs are General and About, and one per Reef's screen placed there. A Reef that needs settings adds a tab, never a new destination.</p>
-<p>A Reef places a screen in Settings with <code>place</code> in its contract's screen, next to <code>tab</code>; <code>GET /v1/screens</code> passes it on. With no <code>place</code>, the screen is a destination of the menu, as before:</p>
+<h2 id="your-profile-a-hub-of-sections">Your profile: a hub of sections<a class="headerlink" href="#your-profile-a-hub-of-sections" title="Permanent link">&para;</a></h2>
+<p>Your profile (#4373), at <code>#/profile/&lt;section&gt;</code>, opens from the account at the menu's foot or the avatar on a phone.</p>
+<p>Its hub is a list of rows on the Split, each with one line of where things stand, and the section opens beside it from 840 px.</p>
+<p>The core draws You, Sign-in and security, Access, Devices and keys, and Preferences. The menu's Settings opens Preferences: the look, the language and time, the lists and the menu, and About.</p>
+<p>No screen named Settings is left, and <code>#/settings/&lt;tab&gt;/&lt;setting&gt;</code> still opens what it named.</p>
+<p>A Reef adds to the profile with <code>place</code> in its contract's screen; <code>GET /v1/screens</code> passes it on. With no <code>place</code>, the screen is a destination of the menu:</p>
 <div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"tab"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Notifications"</span><span class="p">,</span><span class="w"> </span><span class="nt">"element"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nereus-devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"module"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devices.js"</span><span class="p">,</span><span class="w"> </span><span class="nt">"icon"</span><span class="p">:</span><span class="w"> </span><span class="s2">"notifications"</span><span class="p">,</span><span class="w"> </span><span class="nt">"place"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings"</span><span class="p">}</span>
 </code></pre></div>
-<p>The screen keeps the element contract: it gets <code>kit</code>, <code>split</code> and <code>appBar</code>, sets <code>data-frame="split"</code>, and declares its title and live state. Settings declares the tabs row; the webpush Reef's Notifications (<code>controllers/webpush/ui/notifications.js</code>) is the example.</p>
-<h2 id="your-profile-a-page-in-place-of-the-account-sheet">Your profile: a page in place of the account sheet<a class="headerlink" href="#your-profile-a-page-in-place-of-the-account-sheet" title="Permanent link">&para;</a></h2>
-<p>Your profile (#2952), at <code>#/profile/&lt;tab&gt;</code>, opens from the account at the menu's foot or the avatar on a phone. Profile is cards in as many columns as fit, its own layout; its More card opens Settings on a phone.</p>
-<p>Its Machines tab (<code>static/machines.js</code>, #3748) lists the person's own machines, read only, from <code>GET /v1/core/machines?mine=true</code>, for an administrator too.</p>
-<p>A Reef adds a tab to the profile with <code>"place": "profile"</code>, mounted as a Settings tab is. The webpush Reef's Devices (<code>controllers/webpush/ui/device-list.js</code>) lists every device on the Split:</p>
-<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"tab"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"element"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nereus-device-list"</span><span class="p">,</span><span class="w"> </span><span class="nt">"module"</span><span class="p">:</span><span class="w"> </span><span class="s2">"device-list.js"</span><span class="p">,</span><span class="w"> </span><span class="nt">"icon"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"place"</span><span class="p">:</span><span class="w"> </span><span class="s2">"profile"</span><span class="p">}</span>
+<p>On one pane the shell's bar names the section and its arrow is the only way back, to where the person came from. A plain link to <code>#/profile/&lt;section&gt;</code> inside a section keeps that step.</p>
+<p>Both <code>settings</code> and <code>profile</code> make the screen a section named by its <code>tab</code>, at <code>#/profile/&lt;tab&gt;</code>; one placed in <code>profile</code> and named Devices joins Devices and keys.</p>
+<p>A name the portal or another Reef already uses becomes <code>&lt;reef&gt;-&lt;tab&gt;</code>. A Reef that needs settings adds a section, never a new destination.</p>
+<p>The portal sets <code>section = true</code> on the element and gives it no <code>split</code> and no <code>itemHeader</code>: the section's header is the profile's, and the element draws its cards with the kit's <code>nk-settings</code>.</p>
+<p>The webpush Reef's two screens (<code>controllers/webpush/ui/section.js</code>) are the example.</p>
+<p>A row says only what was read. The element declares its line with <code>summary</code> in <code>nereus-heading</code>, <code>{ text }</code> once it has an answer, or <code>{ state: "reading" }</code> or <code>{ state: "failed" }</code>:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="k">this</span><span class="p">.</span><span class="nx">dispatchEvent</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">CustomEvent</span><span class="p">(</span><span class="s2">"nereus-heading"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">detail</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="s2">"2 browsers"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">bubbles</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">composed</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}));</span>
 </code></pre></div>
-<p>The tab signs the person out of this device with <code>nereus-device</code>, action <code>sign-out</code>, as it asks for this device's state.</p>
+<p>A section tells the person of a failed read on its own card, and does not dispatch <code>nereus-error</code>.</p>
 <p>General's Density and Open the first item reach every Split through <code>split.js</code>: <code>prefs.js</code> keeps them on <code>&lt;html&gt;</code>, and a frame <code>splitFrame</code> wires gets <code>data-density</code>, and <code>frame.first()</code> says whether to open the first item.</p>
 <div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">frame</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">splitFrame</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">words</span><span class="p">,</span><span class="w"> </span><span class="nx">onClose</span><span class="p">,</span><span class="w"> </span><span class="nx">onLayout</span><span class="w"> </span><span class="p">});</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">chosen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">route</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="nx">frame</span><span class="p">.</span><span class="nx">first</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">);</span>

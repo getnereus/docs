@@ -130,6 +130,9 @@ def test_a_team_is_deleted_with_its_name_typed_and_the_list_comes_back_without_i
   opened, expect = still_page
   stand = Stand()
   page = opened_on(opened, stand, size, TEAM if where == "item" else None)
+  if where == "row":
+    # Each owner is asked apart: the first row that offers Delete says nothing of this team's.
+    page.locator(f'#teams-rows .nk-swipe[data-key="{TEAM}"] .nk-swipe-act[data-id="delete"]').wait_for(state="attached")
   assert {"verb": "delete", "reef": "teams", "kinds": "teams", "owner": {"kind": "project", "id": org.PAY}} in stand.sent("POST", "/v1/authorization/can-i")
   if where == "item":
     item_act(page)

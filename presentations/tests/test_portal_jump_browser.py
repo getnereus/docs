@@ -154,14 +154,16 @@ def test_a_prefix_comes_before_a_substring_the_arrows_move_and_escape_closes(por
   starts = [name.lower().startswith("s") for name in found]
   assert starts == sorted(starts, reverse=True), found
   assert "staging" in found and "shop-dev" in found
-  # "dev": no name starts with it; the Environments that hold it at a word's start.
+  # "dev": the profile's Devices and keys (#4373) starts with it, then the Environments that hold it at a word's start.
   field.fill("dev")
-  assert names(page) == ["billing-dev", "shop-dev"]
+  assert names(page) == ["Devices and keys", "billing-dev", "shop-dev"]
+  assert chosen(page) == "Devices and keys"
+  page.keyboard.press("ArrowDown")
   assert chosen(page) == "billing-dev"
   page.keyboard.press("ArrowDown")
   assert chosen(page) == "shop-dev"
   page.keyboard.press("ArrowDown")
-  assert chosen(page) == "billing-dev"
+  assert chosen(page) == "Devices and keys"
   page.keyboard.press("ArrowUp")
   assert chosen(page) == "shop-dev"
   expect(field).to_be_focused()
@@ -280,8 +282,8 @@ def test_ctrl_k_leaves_a_text_field_alone_even_inside_a_screen(portal_page):
   expect(field).to_be_focused()
 
 
-@pytest.mark.parametrize("locale,typed,name,line,tab", [("en-US", "them", "Theme", "Setting in General", "General"), ("pt-BR", "tema", "Tema", "Configuração em Geral", "Geral")])
-def test_a_setting_s_name_opens_it_in_settings(portal_page, locale, typed, name, line, tab):
+@pytest.mark.parametrize("locale,typed,name,line,section", [("en-US", "them", "Theme", "Setting in Preferences", "Preferences"), ("pt-BR", "tema", "Tema", "Configuração em Preferências", "Preferências")])
+def test_a_setting_s_name_opens_it_in_preferences(portal_page, locale, typed, name, line, section):
   opened, expect = portal_page
   page = portal(opened, locale=locale)
   page.keyboard.press("Control+k")
@@ -289,15 +291,14 @@ def test_a_setting_s_name_opens_it_in_settings(portal_page, locale, typed, name,
   assert names(page) == [name]
   expect(options(page).first.locator(".jump-option-line")).to_have_text(line)
   page.keyboard.press("Enter")
-  # Settings (#2951) opens on that setting: its route, its tab, its name in the path.
-  assert navigation.at_hash(page) == "#/settings/general/theme"
-  expect(page.locator("#settings")).to_be_visible()
-  expect(page.locator("#app-title")).to_have_text(name)
-  expect(page.locator('#reef-tabs [aria-selected="true"]')).to_have_text(tab)
+  # The profile's Preferences (#4373) opens on that setting.
+  assert navigation.at_hash(page) == "#/profile/preferences/theme"
+  expect(page.locator("#app-title")).to_have_text(section)
+  expect(page.locator('#profile-cards [data-item="theme"] [aria-pressed="true"]')).to_be_focused()
   expect(page.locator("#jump-results")).to_be_hidden()
 
 
-def test_settings_your_profile_and_their_tabs_are_found_from_what_they_declare(portal_page):
+def test_settings_your_profile_and_its_sections_are_found_from_what_they_declare(portal_page):
   opened, expect = portal_page
   page = portal(opened)
   field = page.locator("#jump-text")
@@ -306,22 +307,22 @@ def test_settings_your_profile_and_their_tabs_are_found_from_what_they_declare(p
   page.keyboard.type("setti")
   assert names(page) == ["Settings"]
   expect(options(page).first.locator(".jump-option-line")).to_have_text("Screen")
-  # A tab of Settings.
+  # About, a card of Preferences.
   field.fill("abou")
   assert names(page) == ["About"]
-  expect(options(page).first.locator(".jump-option-line")).to_have_text("Tab in Settings")
+  expect(options(page).first.locator(".jump-option-line")).to_have_text("Setting in Preferences")
   page.keyboard.press("Enter")
-  assert navigation.at_hash(page) == "#/settings/about"
-  expect(page.locator('#reef-tabs [aria-selected="true"]')).to_have_text("About")
+  assert navigation.at_hash(page) == "#/profile/preferences/about"
+  expect(page.locator("#profile-about")).to_be_in_viewport()
   # About's facts are no settings: a version has nothing to change, and a Reef is found once, as its screen.
   page.keyboard.press("Control+k")
   page.keyboard.type("portal ver")
   expect(page.locator("#jump-none")).to_be_visible()
   field.fill("tide")
   assert names(page) == ["Tide"]
-  # Your profile, and its tab: the name that starts with the text first.
-  field.fill("prof")
-  assert names(page) == ["Profile", "Your profile"]
+  # A section of Your profile.
+  field.fill("security")
+  assert names(page) == ["Sign-in and security"]
   expect(options(page).first.locator(".jump-option-line")).to_have_text("Tab in Your profile")
   field.fill("your")
   assert names(page) == ["Your profile"]

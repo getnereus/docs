@@ -9072,7 +9072,7 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 Next steps:
 
   nereus whoami
-  https://portal.example.com/#/profile   (link another way to sign in, optional)
+  https://portal.example.com/#/profile/sign-in   (link another way to sign in, optional)
 </code></pre></div>
 <h3 id="login-device">login-device<a class="headerlink" href="#login-device" title="Permanent link">&para;</a></h3>
 <p>The device grant: open the page elsewhere and type the code.</p>
@@ -9085,7 +9085,7 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 Next steps:
 
   nereus whoami
-  https://portal.example.com/#/profile   (link another way to sign in, optional)
+  https://portal.example.com/#/profile/sign-in   (link another way to sign in, optional)
 </code></pre></div>
 <h3 id="login-initial-admin">login-initial-admin<a class="headerlink" href="#login-initial-admin" title="Permanent link">&para;</a></h3>
 <p>The password goes to the clipboard, never to the terminal.</p>
@@ -9259,9 +9259,10 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>list<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--project<span class="w"> </span>payments
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
-inv-3hx9pa  payments-oncall            pending   in 5m
-inv-7qk2m4  payments         backend   accepted           carla
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME        TEAM             POSITION  STATE                 EXPIRES  ACCEPTED BY
+inv-3hx9pa  payments-oncall            pending               in 5m
+inv-7qk2m4  payments         backend   accepted                       carla
+inv-9cx2ka  payments                   waiting for approval  in 7d
 
 Next steps:
 

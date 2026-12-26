@@ -187,7 +187,7 @@ It asks `POST /v1/machines/<name>/token`, with the form of [RFC 7523](https://ww
 | Token answer | `error` | When |
 |---|---|---|
 | 200 | none | `access_token`, `token_type` and `expires_in` |
-| 400 | `invalid_grant` | The assertion does not verify, was used, or has no claim `role` |
+| 400 | `invalid_grant` | The assertion does not verify, was used, names an address that is not the instance's, or has no claim `role` |
 | 400 | `unauthorized_client` | No binding gives the machine the role, or its User lost a right of it |
 | 400, 413 | `invalid_request`, `unsupported_grant_type` | The form is out of shape, past 64 KiB, or its assertion past 8192 characters |
 | 503 | `temporarily_unavailable` | It may pass by itself, as in the 30 seconds after the exchange starts |

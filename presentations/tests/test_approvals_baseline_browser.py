@@ -12,6 +12,7 @@ import threading
 import time
 
 import compared
+import page_state
 import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -165,13 +166,14 @@ def approvals_page():
 
 
 @pytest.fixture
-def still_page():
+def still_page(request):
   """For a baseline of any screen (#2954): opened(stand, size, scheme, now, start) opens the portal served by a stand (its
   url, its close) at a size and a scheme, in English and UTC, the clock frozen at now and motion reduced; any request to
-  another origin is aborted. At the end: no page error, no CSP violation, nothing outside."""
+  another origin is aborted. At the end: no page error, no CSP violation, nothing outside; and when the test failed, what each
+  page was at (page_state.py)."""
   pytest.importorskip("playwright")
   from playwright import sync_api
-  stands, checks = [], []
+  stands, checks, watches = [], [], []
   with sync_api.sync_playwright() as playwright:
     browser = navigation.chromium(playwright)
 
@@ -187,6 +189,7 @@ def still_page():
 
       context.route(lambda url: not url.startswith((stand.url, "blob:", "data:")), route)
       page = context.new_page()
+      watches.append(page_state.Watch(page))
       page.clock.set_fixed_time(now)
       errors = []
       page.add_init_script(navigation.LISTENER)
@@ -196,6 +199,9 @@ def still_page():
       return page
 
     yield opened, sync_api.expect
+    if page_state.failed(request.node):
+      for watch in watches:
+        print(watch.said())
     for page, errors, outside in checks:
       assert page.evaluate("window.__csp") == []
       assert errors == [] and outside == []

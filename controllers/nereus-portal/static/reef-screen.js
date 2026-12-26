@@ -1292,16 +1292,23 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   }
 
   // ---- What the person may do.
+  // A piece may say where its kind's Delete is asked (a Delivery's, at its Workload's owner), in the place of the object's own owner.
   #mayDelete(kind, object) {
-    return this.#may(deletionQuestion(this.reef, kind, object)) && !beforeIds(object, kind);
+    const question = deletionQuestion(this.reef, kind, object);
+    const piece = kind.pieces.find((each) => each.deletion);
+    return this.#mayAll(question && (piece ? piece.deletion(object, this.#around()) : [question])) && !beforeIds(object, kind);
+  }
+
+  // Whether can-i allows every one of the questions, each asked at once; of one that is a list, any will do. No for none to ask.
+  #mayAll(questions) {
+    return Boolean(questions) && questions.map((one) => [one].flat().map((each) => this.#may(each)).some(Boolean)).every(Boolean);
   }
 
   // The pieces whose button an item gets: every right it asks for is there. One that makes objects needs a Nereid, as the + does.
   #offered(kind, object) {
     return kind.pieces.filter((each) => {
       const question = each.offered(object) && (kind.served || !each.makes) ? questionOf(each.verb, this.reef, kind, object) : null;
-      const questions = question && (each.questions ? each.questions(object, this.#around()) : [question]);
-      return Boolean(questions) && questions.map((one) => this.#may(one)).every(Boolean);
+      return this.#mayAll(question && (each.questions ? each.questions(object, this.#around()) : [question]));
     });
   }
 

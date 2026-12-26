@@ -16,6 +16,7 @@
    - .nk-button (outlined), .nk-button[data-variant="text"], filled or tonal, data-size="large" (nds/components/button,
      #4012), .nk-fab: the actions. A .nk-button[aria-busy="true"] turns
      while its write runs, and a disabled one is dimmed (#3516, NDS AF1).
+   - .nk-settings (#4373), beside .nk-card: a card of settings rows, a line between two; a row may start with a .nk-setting-lead.
    - .nk-setting: a settings row, a label and a line, with a control at the end, or under the label when the row is too
      narrow for both (#3040).
    - .nk-summary[data-form="card"]: the summary as a card of the Nereids' monochrome roles (#2874), a grid of the state icon
@@ -50,7 +51,8 @@
      tone, a bold title, .nk-pane-summary-line and a refresh .nk-icon-action;
      .nk-find, the filter field; .nk-chips; .nk-filter-toggle, which folds the two in a .nk-filter-fold, static/list-head.js, #4013, #4400), then
      .nk-pane-rows of .nk-group-title groups of .nk-pane-row (a button or a link, aria-current when chosen:
-     .nk-pane-row-tile, .nk-pane-row-name, a .nk-item-state and .nk-pane-row-meta, one line), .nk-pane-none when nothing
+     .nk-pane-row-tile, .nk-pane-row-name, a .nk-item-state or a .nk-pane-row-next, the chevron of a row that opens a place,
+     and .nk-pane-row-meta, one line), .nk-pane-none when nothing
      matches, and an optional .nk-pane-foot.
    - .nk-item-state (data-tone ok, warn, error or neutral): a state, a dot and a word.
    - .nk-pane-item: the item's pane, with its own scroll. .nk-item-head: .nk-item-top (the .nk-item-tile, .nk-item-titles
@@ -1761,6 +1763,54 @@ textarea.nk-field-input {
   font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
 }
 
+/* A card of settings rows (#4373): the rows keep to the card, a line between two. */
+.nk-settings .nk-setting {
+  padding: 10px 0;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-settings > .nk-card-title + .nk-setting,
+.nk-settings > .nk-setting-line + .nk-setting,
+.nk-settings > .nk-notice + .nk-setting {
+  border-top: 0;
+}
+
+.nk-settings > .nk-card-title + .nk-setting {
+  padding-top: 0;
+}
+
+.nk-settings .nk-setting-label {
+  font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
+}
+
+.nk-settings .nk-setting-line {
+  margin: 0;
+  font: var(--nereus-body-small, 12px/16px system-ui, sans-serif);
+  overflow-wrap: anywhere;
+}
+
+.nk-settings .nk-setting .nk-button {
+  flex: none;
+  width: auto;
+  min-height: 40px;
+  font-weight: 500;
+}
+
+/* The mark at a row's start: a provider's own, or a glyph of the kit. */
+.nk-setting-lead {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+}
+
+.nk-setting-lead svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
 .nk-divider {
   height: 1px;
   margin: 8px 0;
@@ -2965,6 +3015,19 @@ a.nk-card-row-head:hover {
   opacity: .85;
 }
 
+.nk-pane-row-next {
+  display: inline-flex;
+  grid-row: span 2;
+  color: var(--nk-mono-muted);
+}
+.nk-pane-row-next svg {
+  fill: currentColor;
+  width: 20px;
+  height: 20px;
+}
+.nk-pane-row-next ~ .nk-pane-row-meta {
+  grid-column: 2;
+}
 .nk-pane-row-meta {
   grid-column: 2 / 4;
   overflow: hidden;
@@ -4230,6 +4293,30 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 /* A settings row on a narrow container (#3040): the text keeps room for a few words, and a control too wide to sit beside
    it (a segmented choice on a phone) goes under the label instead of squeezing it to a word per line. */
+/* The segmented choice (nds/components/segmented): two to five short options in one rounded frame, the chosen one filled. */
+.nk-segmented {
+  display: inline-flex;
+  flex: none;
+  max-width: 100%;
+  padding: 2px;
+  border: 1px solid var(--nereus-outline);
+  border-radius: 999px;
+}
+.nk-segmented button {
+  width: auto;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--nereus-on-surface-variant);
+  font: var(--nereus-label-large);
+}
+.nk-segmented button[aria-pressed="true"] {
+  background: var(--nereus-secondary-container);
+  color: var(--nereus-on-secondary-container);
+}
 .nk-setting {
   flex-wrap: wrap;
   row-gap: 12px;

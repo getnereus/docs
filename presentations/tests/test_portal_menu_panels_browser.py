@@ -346,7 +346,7 @@ def test_every_page_of_today_is_reached_at_every_width(portal_page, size):
     expect(page.locator(f'#tabs [data-reef="{tab}"][data-kind="{kind}"]')).to_have_attribute("aria-current", "page")
   navigation.open_menu(page)
   page.locator("#menu-settings").click()
-  expect(page).to_have_url(re.compile("#/settings"))
+  expect(page).to_have_url(re.compile("#/profile/preferences$"))
   expect(page.locator('#tabs [data-area][aria-current], #tabs [data-tab][aria-current="page"], #tabs [data-kind][aria-current]')).to_have_count(0)
 
 

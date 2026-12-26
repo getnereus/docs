@@ -43,7 +43,7 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 Next steps:
 
   nereus whoami
-  https://portal.example.com/#/profile   (link another way to sign in, optional)
+  https://portal.example.com/#/profile/sign-in   (link another way to sign in, optional)
 ```
 
 ### login-device
@@ -62,7 +62,7 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 Next steps:
 
   nereus whoami
-  https://portal.example.com/#/profile   (link another way to sign in, optional)
+  https://portal.example.com/#/profile/sign-in   (link another way to sign in, optional)
 ```
 
 ### login-initial-admin
@@ -331,9 +331,10 @@ nereus invitation list \
 ```
 
 ``` { .text .output title="output" }
-NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
-inv-3hx9pa  payments-oncall            pending   in 5m
-inv-7qk2m4  payments         backend   accepted           carla
+NAME        TEAM             POSITION  STATE                 EXPIRES  ACCEPTED BY
+inv-3hx9pa  payments-oncall            pending               in 5m
+inv-7qk2m4  payments         backend   accepted                       carla
+inv-9cx2ka  payments                   waiting for approval  in 7d
 
 Next steps:
 

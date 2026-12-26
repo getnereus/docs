@@ -1,8 +1,8 @@
-"""Settings (#2951, the journey #2942) in the real portal (index.html, app.js, settings.js, prefs.js, split.js, kit.css) on a
-stand-in API: the gear at the menu's foot opens it on the Split, one setting a row with its value now, found by name in
-the filter, with chips for where it applies; the item shows its control. Its tabs are General and About from the core, and
-a tab per Reef's screen placed in Settings, which is never a destination. Each setting changes what it says and survives
-a reload. Skips when there is no browser."""
+"""Preferences (#4373), the section of Your profile that Settings (#2951) became, in the real portal (index.html, app.js,
+profile.js, settings.js, prefs.js, kit.css) on a stand-in API: the gear at the menu's foot opens it, each setting is a row
+with its control, About is the last card, and a Reef's screen placed in Settings is a section of its own. Each setting
+changes what it says and survives a reload; each address of Settings opens the section that has it. Skips when there is no
+browser."""
 import pathlib
 import re
 
@@ -23,11 +23,10 @@ def load(name, path):
 navigation = load("portal_navigation", HERE / "test_portal_navigation_browser.py")
 portal_page = navigation.portal_page
 
-# A Reef's screen placed in Settings: its element says its name and asks for the whole area, as a frame does.
+# A Reef's screen placed in Settings: its element says its name and nothing of its row in the hub.
 NOTIFICATIONS = {"reef": "webpush", "tab": "Notifications", "element": "nereus-notes", "module": "notes.js", "icon": "notifications", "place": "settings",
                  "source": """customElements.define("nereus-notes", class extends HTMLElement {
   connectedCallback() {
-    this.setAttribute("data-frame", "split");
     const name = document.createElement("p");
     name.className = "notes";
     name.textContent = "What is pushed";
@@ -38,7 +37,10 @@ NOTIFICATIONS = {"reef": "webpush", "tab": "Notifications", "element": "nereus-n
 APPROVALS = {"reef": "authorization", "tab": "Approvals", "element": "nereus-approvals", "module": "approvals.js", "icon": "shield"}
 
 
-def settings(opened, width=1440, height=900, locale="en-US", items=(NOTIFICATIONS, APPROVALS), hash="#/settings", api=None, ready="#set-rows .nk-pane-row"):
+CARDS = "#profile-cards"
+
+
+def settings(opened, width=1440, height=900, locale="en-US", items=(NOTIFICATIONS, APPROVALS), hash="#/profile/preferences", api=None, ready=f"{CARDS} [data-item]"):
   page = opened(list(items), width=width, height=height, locale=locale, api=api)
   page.evaluate(f"location.hash = {hash!r}")
   page.locator(ready).first.wait_for()
@@ -46,62 +48,34 @@ def settings(opened, width=1440, height=900, locale="en-US", items=(NOTIFICATION
 
 
 def row(page, setting):
-  return page.locator(f'#set-rows [data-setting="{setting}"]')
+  return page.locator(f'{CARDS} [data-item="{setting}"]')
 
 
-def pick(page, setting):
-  """Chooses a setting by its route: a click on the row already chosen would leave nothing chosen."""
-  page.evaluate(f"location.hash = '#/settings/general/{setting}'")
-  page.locator(f'#set-rows [data-setting="{setting}"][aria-current="true"]').wait_for()
-
-
-def tabs(page):
-  return page.locator("#reef-tabs [data-own]")
-
-
-def test_the_gear_opens_settings_on_the_split_with_its_first_setting_chosen(portal_page):
+def test_the_gear_opens_preferences_in_the_profile(portal_page):
   opened, expect = portal_page
   page = opened([NOTIFICATIONS, APPROVALS], width=1440, height=900)
   page.locator("#menu-settings").click()
-  page.locator("#set-rows .nk-pane-row").first.wait_for()
-  assert navigation.at_hash(page) == "#/settings/general"
+  row(page, "theme").wait_for()
+  assert navigation.at_hash(page) == "#/profile/preferences"
+  # Settings is the row marked in the menu while Preferences shows, the account in every other section.
   expect(page.locator("#menu-settings")).to_have_attribute("aria-current", "page")
-  expect(page.locator("#settings")).to_be_visible()
-  expect(page.locator("#set-split")).to_have_attribute("data-panes", "two")
-  # The tabs: General and About from the core, the Reef's Notifications between them.
-  expect(tabs(page)).to_have_text(["General", "Notifications", "About"])
-  expect(page.locator('#reef-tabs [data-own="general"]')).to_have_attribute("aria-selected", "true")
-  # Seven settings in three groups, each with its value now and what it does.
-  expect(page.locator("#set-rows .nk-group-title")).to_have_text(["Appearance · 3", "Lists · 2", "Time · 2"])
-  expect(page.locator("#set-rows .nk-pane-row-name")).to_have_text(["Theme", "Language", "Menu", "Density", "Open the first item", "Clock", "Live updates"])
-  expect(row(page, "density").locator(".nk-item-state")).to_have_text("Comfortable")
-  expect(row(page, "density").locator(".nk-pane-row-meta")).to_have_text("How tall each row is")
-  expect(page.locator("#set-summary b")).to_have_text("7 settings")
-  expect(page.locator("#set-summary .nk-pane-summary-line")).to_have_text("all at their defaults")
-  # Side by side, the first setting is chosen; the path names it.
-  expect(row(page, "theme")).to_have_attribute("aria-current", "true")
-  expect(page.locator("#set-name")).to_have_text("Theme")
-  expect(page.locator("#app-title")).to_have_text("Theme")
-  expect(page.locator("#app-subtitle")).to_have_text("Settings")
-  expect(page.locator("#set-facts dt")).to_have_text(["Now", "Applies to"])
-  expect(page.locator("#set-facts dd")).to_have_text(["Auto", "This device"])
-  expect(page.locator("#set-control [data-value]")).to_have_text(["Auto", "Light", "Dark"])
-  # Devices and notifications is no destination any more, and the menu has no You group.
+  expect(page.locator("#menu-account")).not_to_have_attribute("aria-current", "page")
+  expect(page.locator("#profile-title")).to_have_text("Preferences")
+  expect(page.locator("#app-title")).to_have_text("Preferences")
+  expect(page.locator("#app-subtitle")).to_have_text("Your profile")
+  # Seven settings in three cards, each this device's, then About.
+  expect(page.locator(f"{CARDS} .nk-card-title")).to_have_text(["LookThis device", "Language and timeThis device", "Lists and menuThis device", "About"])
+  expect(page.locator(f"{CARDS} [data-item]:visible .nk-setting-label")).to_have_text(
+    ["Theme", "Density", "Language", "Clock", "Open the first item", "Live updates", "Menu", "Portal 0.1.0"])
+  expect(row(page, "density").locator(".nk-setting-line")).to_have_text("How tall each row is")
+  expect(row(page, "theme").locator("[data-value]")).to_have_text(["Auto", "Light", "Dark"])
+  expect(row(page, "theme").locator('[aria-pressed="true"]')).to_have_text("Auto")
+  # No screen named Settings is left, and no tab of it.
+  expect(page.locator("#settings, #reef-tabs [data-own]")).to_have_count(0)
   expect(page.locator('#tabs [data-tab="webpush"]')).to_have_count(0)
-  expect(page.locator('#tabs [data-text="drawerYou"]')).to_have_count(0)
-
-
-def test_the_filter_finds_a_setting_by_name_and_the_chips_say_where_it_applies(portal_page):
-  opened, expect = portal_page
-  page = settings(opened)
-  expect(page.locator("#set-chips .nk-chip")).to_have_text([re.compile("^All\\s*7$"), re.compile("^This device\\s*7$"), re.compile("^Your account\\s*0$")])
-  page.locator("#set-find").fill("CLO")
-  expect(page.locator("#set-rows .nk-pane-row-name")).to_have_text(["Clock"])
-  page.locator("#set-find").press("Escape")
-  expect(page.locator("#set-rows .nk-pane-row")).to_have_count(7)
-  page.locator('#set-chips [data-filter="account"]').click()
-  expect(page.locator("#set-rows .nk-pane-row")).to_have_count(0)
-  expect(page.locator("#set-rows .nk-pane-none")).to_have_text("No setting has that name.")
+  page.locator('#profile-rows [data-section="you"]').click()
+  expect(page.locator("#menu-account")).to_have_attribute("aria-current", "page")
+  expect(page.locator("#menu-settings")).not_to_have_attribute("aria-current", "page")
 
 
 def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
@@ -110,28 +84,31 @@ def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
   root = page.locator("html")
   choices = [("theme", "dark", "data-theme", "dark"), ("menu", "away", "data-menu", "away"), ("density", "compact", "data-density", "compact"), ("clock", "24", "data-clock", "24")]
   for setting, value, attribute, shown in choices:
-    pick(page, setting)
-    page.locator(f'#set-control [data-value="{value}"]').click()
+    chosen = row(page, setting).locator(f'[data-value="{value}"]')
+    chosen.click()
+    expect(chosen).to_have_attribute("aria-pressed", "true")
+    # The control that changed keeps the focus.
+    expect(chosen).to_be_focused()
     expect(root).to_have_attribute(attribute, shown)
   for setting, attribute in [("first", "data-first-item"), ("live", "data-live")]:
-    pick(page, setting)
-    page.locator("#set-control .nk-switch").click()
-    expect(page.locator("#set-control .nk-switch")).to_have_attribute("aria-checked", "false")
+    row(page, setting).locator(".nk-switch").click()
+    expect(row(page, setting).locator(".nk-switch")).to_have_attribute("aria-checked", "false")
     expect(root).to_have_attribute(attribute, "off")
-  # Density reaches the Split itself, the one attribute its rows follow.
-  expect(page.locator("#set-split")).to_have_attribute("data-density", "compact")
-  expect(page.locator("#set-summary .nk-pane-summary-line")).to_have_text("6 changed")
+  # Density reaches the hub's own rows, and its row says the theme chosen.
+  expect(page.locator("#profile-split")).to_have_attribute("data-density", "compact")
+  says = page.locator('#profile-rows [data-section="preferences"] .nk-pane-row-meta')
+  expect(says).to_have_text("Dark theme · English")
   # The language: the portal's words follow at once.
-  pick(page, "language")
-  page.locator('#set-control [data-value="pt-BR"]').click()
-  expect(tabs(page)).to_have_text(["Geral", "Notificações", "Sobre"])
-  expect(page.locator("#set-name")).to_have_text("Idioma")
+  row(page, "language").locator('[data-value="pt-BR"]').click()
+  expect(page.locator("#profile-title")).to_have_text("Preferências")
+  expect(says).to_have_text("Tema escuro · Português")
+  expect(page.locator(f"{CARDS} .nk-card-title").first).to_have_text("AparênciaEste dispositivo")
   page.reload()
-  page.locator("#set-rows .nk-pane-row").first.wait_for()
+  row(page, "theme").wait_for()
   for attribute, shown in [("data-theme", "dark"), ("data-menu", "away"), ("data-density", "compact"), ("data-clock", "24"), ("data-first-item", "off"), ("data-live", "off")]:
     expect(root).to_have_attribute(attribute, shown)
   expect(page.locator("html")).to_have_attribute("lang", "pt-BR")
-  expect(row(page, "density").locator(".nk-item-state")).to_have_text("Compacta")
+  expect(row(page, "density").locator('[aria-pressed="true"]')).to_have_text("Compacta")
   # Open the first item off: the Environments open with nothing chosen, in compact rows; live updates off says Manual.
   navigation.through_the_menu(page, "environments")
   page.locator("#env-rows:not([hidden])").wait_for()
@@ -142,60 +119,77 @@ def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
   expect(page.locator("#env-list > .nk-refresh .nk-refresh-text")).to_have_text(re.compile(r"^Atualizado às \d\d:\d\d$"))
 
 
-def test_a_reef_s_screen_placed_in_settings_is_its_tab_and_about_names_the_instance(portal_page):
+def test_about_names_the_instance_and_folds_each_reef_s_version(portal_page):
   opened, expect = portal_page
   page = settings(opened)
-  page.locator('#reef-tabs [data-own="notifications"]').click()
-  assert navigation.at_hash(page) == "#/settings/notifications"
-  expect(page.locator("#settings nereus-notes .notes")).to_have_text("What is pushed")
-  expect(page.locator("#set-split")).to_be_hidden()
-  expect(page.locator('#reef-tabs [data-own="notifications"]')).to_have_attribute("aria-selected", "true")
-  page.locator('#reef-tabs [data-own="about"]').click()
-  page.locator('#set-rows [data-setting="instance"]').wait_for()
-  expect(page.locator("#settings nereus-notes")).to_be_hidden()
-  expect(page.locator("#set-rows .nk-pane-row-name")).to_have_text(["Instance", "Portal version", "Notifications", "Approvals"])
-  expect(page.locator("#set-summary b")).to_have_text("This instance")
-  expect(page.locator("#set-summary .nk-pane-summary-line")).to_have_text("nereus-local")
-  expect(page.locator("#set-chips .nk-chip")).to_have_text([re.compile("^All\\s*4$"), re.compile("^Portal\\s*2$"), re.compile("^Reefs\\s*2$")])
-  expect(page.locator("#set-name")).to_have_text("Instance")
-  expect(page.locator("#set-value")).to_have_text("nereus-local")
-  expect(row(page, "version").locator(".nk-item-state")).to_have_text("0.1.0")
+  expect(row(page, "version").locator(".nk-setting-label")).to_have_text("Portal 0.1.0")
+  expect(row(page, "version").locator(".nk-setting-line")).to_contain_text("nereus-local")
+  details = page.locator("#profile-versions")
+  expect(details).to_have_attribute("aria-expanded", "false")
+  expect(page.locator("#profile-reef-versions")).to_be_hidden()
+  details.click()
+  expect(details).to_have_attribute("aria-expanded", "true")
+  expect(page.locator("#profile-reef-versions .nk-setting-label")).to_have_text(["Notifications", "Approvals"])
+  expect(page.locator("#profile-reef-versions .nk-setting-line").first).to_contain_text("webpush Reef · ")
+
+
+def test_a_reef_s_screen_placed_in_settings_is_a_section_of_its_own(portal_page):
+  opened, expect = portal_page
+  page = settings(opened)
+  page.locator('#profile-rows [data-section="notifications"]').click()
+  assert navigation.at_hash(page) == "#/profile/notifications"
+  expect(page.locator("#profile nereus-notes .notes")).to_have_text("What is pushed")
+  expect(page.locator("#profile-title")).to_have_text("Notifications")
+  expect(page.locator(CARDS)).to_be_hidden()
+  # The Reef says nothing of its row, and the row says nothing for it.
+  expect(page.locator('#profile-rows [data-section="notifications"] .nk-pane-row-meta')).to_have_text("")
+  page.locator('#profile-rows [data-section="preferences"]').click()
+  expect(page.locator("#profile nereus-notes")).to_be_hidden()
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+@pytest.mark.parametrize("old,address,title", [
+  ("#/settings", "#/profile/preferences", "Preferences"),
+  ("#/settings/general", "#/profile/preferences", "Preferences"),
+  ("#/settings/general/clock", "#/profile/preferences/clock", "Preferences"),
+  ("#/settings/about", "#/profile/preferences/about", "Preferences"),
+  ("#/settings/about/reef-webpush", "#/profile/preferences/reef-webpush", "Preferences"),
+  ("#/settings/notifications", "#/profile/notifications", "Notifications"),
+])
+def test_an_address_of_settings_opens_the_section_that_has_it(portal_page, width, old, address, title):
+  opened, expect = portal_page
+  page = opened([NOTIFICATIONS, APPROVALS], width=width, height=844)
+  page.evaluate("location.hash = '#/authorization/approvals'")
+  page.locator("#screen:not([hidden]) nereus-approvals").wait_for(state="attached")
+  page.evaluate(f"location.hash = {old!r}")
+  expect(page.locator("#profile-title")).to_have_text(title)
+  assert navigation.at_hash(page) == address
+  if address.count("/") == 3:
+    named = page.locator("#profile-about") if old.endswith("about") else row(page, old.rsplit("/", 1)[1])
+    expect(named).to_be_in_viewport()
+  # The old address is no step of the history: the browser's Back leaves the profile.
+  page.go_back()
+  expect(page.locator("#profile")).to_be_hidden()
+  assert navigation.at_hash(page) == "#/authorization/approvals"
 
 
 def test_the_status_bar_s_language_and_theme_open_their_setting(portal_page):
   opened, expect = portal_page
   page = opened([NOTIFICATIONS, APPROVALS], width=1440, height=900)
-  page.locator("#shell-theme").click()
-  page.locator("#set-name").wait_for()
-  assert navigation.at_hash(page) == "#/settings/general/theme"
-  expect(page.locator("#set-name")).to_have_text("Theme")
-  page.locator("#shell-language").click()
-  expect(page.locator("#set-name")).to_have_text("Language")
-  expect(page.locator("#profile")).to_be_hidden()
+  for setting in ("theme", "language"):
+    page.locator(f"#shell-{setting}").click()
+    assert navigation.at_hash(page) == f"#/profile/preferences/{setting}"
+    expect(row(page, setting).locator('[aria-pressed="true"]')).to_be_focused()
 
 
-def test_the_profile_keeps_no_theme_and_no_language(portal_page):
-  opened, expect = portal_page
-  page = opened([NOTIFICATIONS, APPROVALS], width=1440, height=900)
-  navigation.open_profile(page)
-  expect(page.locator("#profile [data-theme-choice]")).to_have_count(0)
-  expect(page.locator("#profile [data-language]")).to_have_count(0)
-
-
-def test_a_phone_shows_one_pane_a_tap_opens_the_setting_and_the_back_arrow_returns(portal_page):
+def test_a_phone_opens_preferences_in_the_hub_s_place_and_the_back_arrow_returns(portal_page):
   opened, expect = portal_page
   page = settings(opened, width=390, height=844)
-  expect(page.locator("#set-split")).to_have_attribute("data-panes", "one")
-  expect(page.locator("#set-list")).to_be_visible()
-  expect(page.locator("#set-one")).to_be_hidden()
-  expect(page.locator("#set-rows [aria-current]")).to_have_count(0)
-  row(page, "clock").click()
-  expect(page.locator("#set-one")).to_be_visible()
-  expect(page.locator("#set-name")).to_have_text("Clock")
+  expect(page.locator("#profile-hub")).to_be_hidden()
   expect(page.locator("#app-back")).to_be_visible()
   page.locator("#app-back").click()
-  expect(page.locator("#set-list")).to_be_visible()
-  assert navigation.at_hash(page) == "#/settings/general"
+  expect(page.locator("#profile-hub")).to_be_visible()
+  assert navigation.at_hash(page) == "#/profile"
 
 
 WEBPUSH = HERE.parents[2] / "controllers" / "webpush" / "ui"
@@ -212,30 +206,20 @@ def real_notifications(monkeypatch):
   return {**NOTIFICATIONS, "element": "nereus-devices", "module": "devices.js", "source": (WEBPUSH / "devices.js").read_text()}
 
 
-def test_the_notifications_tab_is_the_webpush_screen_on_the_split(portal_page, monkeypatch):
+def test_notifications_is_the_webpush_screen_in_cards(portal_page, monkeypatch):
   opened, expect = portal_page
-  page = settings(opened, items=(real_notifications(monkeypatch), APPROVALS), hash="#/settings/notifications", api=NOTIFICATIONS_API,
-                  ready="#settings nereus-devices .nk-pane-row")
-  screen = page.locator("#settings nereus-devices")
-  rows = screen.locator(".nk-pane-row-name")
+  page = settings(opened, items=(real_notifications(monkeypatch), APPROVALS), hash="#/profile/notifications", api=NOTIFICATIONS_API,
+                  ready="#profile nereus-devices .nk-setting-label:not(.nk-skeleton)")
+  screen = page.locator("#profile nereus-devices")
   # The portal answers this device; with no push key on the stand it cannot be switched, and still has its row.
-  expect(rows).to_have_text(["Receive notifications", "Count on the app's icon", "A request waits for my decision", "My request is decided", "What I asked for is ready"])
-  expect(screen).to_have_attribute("data-frame", "split")
-  expect(screen.locator(".nk-group-title")).to_have_text(["This device · 2", "What is pushed · 3"])
-  expect(screen.locator(".nk-pane-row .nk-item-state")).to_have_text(["Off", "On", "On", "Off", "Off"])
-  expect(screen.locator("#chips .nk-chip")).to_have_text([re.compile("^All\\s*5$"), re.compile("^This device\\s*2$"), re.compile("^Your account\\s*3$")])
-  # Side by side the first is chosen; the shell's path names it, and its tabs stay Settings'.
-  expect(screen.locator('.nk-pane-row[aria-current="true"] .nk-pane-row-name')).to_have_text("Receive notifications")
-  expect(page.locator("#app-title")).to_have_text("Receive notifications")
-  expect(tabs(page)).to_have_text(["General", "Notifications", "About"])
-  expect(page.locator('#reef-tabs [data-own="notifications"]')).to_have_attribute("aria-selected", "true")
-  screen.locator('[data-pick="ready"]').click()
-  expect(screen.locator("#name")).to_have_text("What I asked for is ready")
-  expect(screen.locator('#body .nk-switch[data-kind="ready"]')).to_have_attribute("aria-checked", "false")
-  expect(screen.locator("#facts dd")).to_have_text(["Off", "Your account"])
-  screen.locator("#find").fill("decided")
-  expect(rows).to_have_text(["My request is decided"])
-  expect(page.locator('#tabs [data-tab="webpush"]')).to_have_count(0)
+  expect(screen.locator(".nk-setting-label")).to_have_text(["Receive notifications", "Count on the app's icon", "A request waits for my decision", "My request is decided", "What I asked for is ready"])
+  expect(screen.locator(".nk-card-title")).to_have_text([re.compile("^On this device"), re.compile("^What is sent")])
+  expect(screen).not_to_have_attribute("data-frame", "split")
+  expect(screen.locator(".nk-pane-row")).to_have_count(0)
+  expect(screen.get_by_role("switch", name="What I asked for is ready")).to_have_attribute("aria-checked", "false")
+  expect(screen.get_by_role("switch", name="A request waits for my decision")).to_have_attribute("aria-checked", "true")
+  expect(page.locator('#profile-rows [data-section="notifications"] .nk-pane-row-meta')).to_have_text("Not available on this device · 1 of 3 kinds")
+  expect(page.locator("#app-title")).to_have_text("Notifications")
 
 
 # Each visible settings row under a root: its text's box, its label's height and line height, and the boxes of the controls
@@ -276,15 +260,15 @@ def rows_fit(page, root):
 def test_on_a_phone_a_setting_s_choice_goes_under_its_label(portal_page, width, locale, scheme):
   opened, expect = portal_page
   page = opened([NOTIFICATIONS, APPROVALS], width=width, height=844, locale=locale, scheme=scheme)
-  for setting in ("theme", "language", "menu", "density", "first", "clock", "live"):
-    page.evaluate(f"location.hash = '#/settings/general/{setting}'")
-    expect(page.locator("#set-one")).to_be_visible()
-    expect(page.locator("#set-control .nk-setting-label")).to_have_text(re.compile("."))
-    rows = rows_fit(page, "#set-control")
-    if setting == "theme":
-      choice = rows[0]["controls"][0]
-      assert choice["y"] >= rows[0]["text"]["y"] + rows[0]["text"]["h"] - 0.5
-      navigation.shot(page, f"settings-theme-{width}-{locale}-{scheme}")
+  page.evaluate("location.hash = '#/profile/preferences'")
+  row(page, "theme").wait_for()
+  rows = rows_fit(page, CARDS)
+  assert len(rows) == 8
+  if width == 390:
+    # The theme's three words leave its label no room there.
+    choice = rows[0]["controls"][0]
+    assert choice["y"] >= rows[0]["text"]["y"] + rows[0]["text"]["h"] - 0.5
+  navigation.shot(page, f"preferences-{width}-{locale}-{scheme}")
 
 
 @pytest.mark.parametrize("width", [390, 412])
@@ -292,14 +276,10 @@ def test_on_a_phone_a_setting_s_choice_goes_under_its_label(portal_page, width, 
 def test_on_a_phone_notifications_rows_keep_their_labels_whole(portal_page, monkeypatch, width, locale, scheme):
   opened, expect = portal_page
   page = opened([real_notifications(monkeypatch), APPROVALS], width=width, height=844, locale=locale, scheme=scheme, api=NOTIFICATIONS_API)
-  page.evaluate("location.hash = '#/settings/notifications'")
-  screen = page.locator("#settings nereus-devices")
-  screen.locator(".nk-pane-row").first.wait_for()
-  for pick in [element.get_attribute("data-pick") for element in screen.locator(".nk-pane-row[data-pick]").all()]:
-    screen.locator(f'.nk-pane-row[data-pick="{pick}"]').click()
-    expect(screen.locator("#name")).to_be_visible()
-    rows = page.evaluate(ROWS, "#settings nereus-devices")
-    if rows:
-      rows_fit(page, "#settings nereus-devices")
-    page.locator("#app-back").click()
-    expect(screen.locator(".nk-pane-row").first).to_be_visible()
+  page.evaluate("location.hash = '#/profile/notifications'")
+  page.locator("#profile nereus-devices .nk-setting-label:not(.nk-skeleton)").first.wait_for()
+  # The screen's rows are in its shadow root: the page's own query does not reach them, Playwright's does.
+  labels = page.locator("#profile nereus-devices .nk-setting-label").evaluate_all(
+    "(all) => all.map((each) => [each.getBoundingClientRect().height, parseFloat(getComputedStyle(each).lineHeight)])")
+  assert len(labels) == 5 and all(height <= line * 1.5 for height, line in labels)
+  navigation.shot(page, f"notifications-{width}-{locale}-{scheme}")

@@ -6171,6 +6171,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-audience-names-the-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The audience names the installation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prior-art" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8656,6 +8667,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-audience-names-the-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The audience names the installation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prior-art" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8792,7 +8814,7 @@
 </ul>
 <p><strong><code>nereus machine create owner-laptop</code></strong> (a person's login, ADR 0013's verbs) makes the key on the machine, at <code>~/.config/nereus/machines/&lt;name&gt;.key</code>, mode <code>0600</code>, never sent anywhere, and registers only the public key. <code>nereus machine rotate &lt;name&gt;</code> makes a new key and replaces the public one; <code>nereus machine delete &lt;name&gt;</code> revokes it; <code>list</code> and <code>get</code> show the machine, its User, its key id, its bindings and when it last signed in. <code>--key-type rsa</code> makes an RSA key (see Evolution).</p>
 <p><strong>The trust is a <code>Binding</code></strong>, with a new subject type: <code>nereus authorization binding create --role usage-reporter --machine owner-laptop</code> (on the instance, on a node of the tree, or at one Environment, <code>--owner environment/staging</code>). Only the machine's User may bind a role to it, and only a role whose every rule that User holds at that node: a person never gives a machine more than they have.</p>
-<p><strong>The exchange.</strong> The CLI signs a JWT with the machine's key: <code>iss</code> and <code>sub</code> <code>machine:&lt;name&gt;</code>, <code>aud</code> the Nereus API, <code>jti</code> used once, <code>iat</code>, and <code>exp</code> at most 60 seconds after <code>iat</code>, 600 for an RSA key. It sends it with the role: <code>POST /v1/machines/&lt;name&gt;/token {assertion, role}</code>. The API, in order:</p>
+<p><strong>The exchange.</strong> The CLI signs a JWT with the machine's key: <code>iss</code> and <code>sub</code> <code>machine:&lt;name&gt;</code>, <code>aud</code> the Nereus API and the installation's address, <code>jti</code> used once, <code>iat</code>, and <code>exp</code> at most 60 seconds after <code>iat</code>, 600 for an RSA key. It sends it with the role: <code>POST /v1/machines/&lt;name&gt;/token {assertion, role}</code>. The API, in order:</p>
 <ol>
 <li>Verifies the signature against the <code>Machine</code>'s public key, the <code>aud</code>, the times (30 seconds of clock skew) and that the <code>jti</code> was not seen while its assertion could still be accepted.</li>
 <li>Finds a <code>Binding</code> of that role to <code>machine:&lt;name&gt;</code>; none is 403 with ADR 0012's cause and fix (the <code>binding create</code> to run). One at an Environment counts only for the Environment it was written for, by its uid (<a href="../0027-teams-roles-and-users/">ADR 0027</a>): when that one was deleted, or made again under the name, the 403 says to apply the binding again (#3867). Only a caller whose assertion verified in step 1 reads it.</li>
@@ -8875,12 +8897,22 @@ The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, 
 <li><strong>In the form, the role comes from the signed claim only.</strong> A form field <code>role</code> is never read, since nothing signs it. An assertion with no <code>role</code> claim is refused.</li>
 <li><strong>In the JSON, an assertion with a <code>role</code> claim gets no other role:</strong> a body that asks for another one is refused, 403. The CLI signs no such claim, so nothing changes for it.</li>
 <li><strong>The answer to the form always has <code>access_token</code> and <code>expires_in</code>:</strong> without either, Prometheus loses samples with no error.</li>
-<li><strong>The audience stays <code>core</code>,</strong> and every other rule of the exchange holds the same: the <code>Binding</code>, the User's own rights, the token of ten minutes, the audit line.</li>
+<li><strong>The audience is the same in both bodies</strong> ("The audience names the installation", below), and every other rule of the exchange holds the same: the <code>Binding</code>, the User's own rights, the token of ten minutes, the audit line.</li>
 <li><strong>A token that cannot be checked is 503, never 401.</strong> That holds when the Mandates or the JWKS cannot be read. Prometheus drops a batch on a 401 and retries on a 503. While the JWKS cannot be read, the last set still checks the keys it has for an hour (ADR 0006, #3857).</li>
 </ul>
 <p>What a person puts in <code>prometheus.yml</code> is printed by <code>nereus metrics source get shop --output prometheus --machine shop-prometheus --role metrics-sender</code> (<a href="../0025-metrics-intake/">ADR 0025</a> shows the block). It needs Prometheus 3.8 or later.</p>
 <p><strong>The proof of concept</strong> (2026-12-22, Prometheus v3.17.0 against a test token endpoint and receiver, not the Nereus API): 12 renewals with no sample lost; the token endpoint down, or answering 401 or 500, only delayed the samples; a 401 from the receiver dropped 11,505 samples until the token's own renewal; a replaced key file was used with no restart, under the same key id.</p>
 <p>The slices are the last two of step 9 in ADR 0025's order of the work: the RSA key, in <code>pronoe</code> first and then in the API; then the form body, proved by a real Prometheus that signs in with <code>oauth2</code>.</p>
+<h2 id="the-audience-names-the-installation">The audience names the installation<a class="headerlink" href="#the-audience-names-the-installation" title="Permanent link">&para;</a></h2>
+<p>An assertion is for one installation, and says so (owner, 2026-12-26). Its <code>aud</code> is a list: <code>core</code>, the Nereus API, and the address the machine calls, as <code>["core", "https://api.example.com"]</code>.</p>
+<ul>
+<li><strong>The CLI writes the address it is about to call,</strong> from <code>NEREUS_API_URL</code> or its config, never from an answer. A refusal never makes it sign again in another form.</li>
+<li><strong>The API compares it with the addresses the installation is published at:</strong> the Installation's <code>url</code> and <code>publicUrl</code>, the chart's <code>ingress.address</code> and the portal's <code>publicUrl</code>. The request's <code>Host</code> is not one of them. Any other address is 401, code <code>OtherAddress</code>, after the signature is checked and before the exchange's Nereid is asked, so no <code>jti</code> is spent.</li>
+<li><strong>Several addresses of one installation are all its own.</strong> The names of the loopback on one port are one address.</li>
+<li><strong><code>pronoe</code> looks for <code>core</code> alone,</strong> as before: it knows no address, and only the Nereus API calls it.</li>
+<li><strong>Prometheus signs the same list:</strong> its <code>audience</code> takes one text, so the printed block names the list in <code>claims.aud</code>, which Prometheus writes over it.</li>
+</ul>
+<p><strong>The transition:</strong> an assertion whose <code>aud</code> is <code>core</code> alone still signs in, so no machine stops when the API is updated first. So does one whose address cannot be compared, because the installation knows no address of its own or the machine calls its own loopback (a port-forward). An API of before takes the list too, since it holds <code>core</code>. The exchange's log line names the form of each sign-in, and <code>nereus_machine_exchanges_total{audience="address|former|unchecked"}</code> counts them; when the last two stay at zero, <code>FORMER_ACCEPTED</code> in <code>api/machine_address.py</code> ends the transition.</p>
 <h2 id="prior-art">Prior art<a class="headerlink" href="#prior-art" title="Permanent link">&para;</a></h2>
 <ul>
 <li>AWS IAM roles and <code>sts:AssumeRole</code>: a trust policy names who may assume a role, the permission policy what it grants, and the credentials last minutes.</li>

@@ -2578,13 +2578,13 @@ Approve all 2? [y/N]: y
 
 In the portal installed as an app, turn on **Receive notifications**. A request then reaches the approver's phone as **Approval needed**, with **Approve** and **Reject** buttons that open it in **Approvals**, the screen that lists what waits for you.
 
-An invitation under a Gate is asked for the same way. Its link is shown once, when it is created, and lets no one in until the approval: keep it. Once approved, the same link works until it expires.
+An invitation under a Gate is asked for the same way. Keep its link, shown once: it lets no one in until the approval, then works until it expires.
 
 ```bash
 nereus invitation create --project triton
 ```
 
-It prints `created, waiting for approval` above the link, and `nereus invitation get <name>` names the Approval while it waits.
+Until then, `nereus invitation list` and the portal's **Teams** → **Invitations** show it as waiting for approval, and it takes no new link. `nereus invitation get <name>` names the Approval, which the portal links to.
 
 ### 6. List what is held before an upgrade
 
@@ -6080,7 +6080,7 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 Next steps:
 
   nereus whoami
-  https://portal.example.com/#/profile   (link another way to sign in, optional)
+  https://portal.example.com/#/profile/sign-in   (link another way to sign in, optional)
 ```
 
 ### login-device
@@ -6099,7 +6099,7 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 Next steps:
 
   nereus whoami
-  https://portal.example.com/#/profile   (link another way to sign in, optional)
+  https://portal.example.com/#/profile/sign-in   (link another way to sign in, optional)
 ```
 
 ### login-initial-admin
@@ -6368,9 +6368,10 @@ nereus invitation list \
 ```
 
 ``` { .text .output title="output" }
-NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
-inv-3hx9pa  payments-oncall            pending   in 5m
-inv-7qk2m4  payments         backend   accepted           carla
+NAME        TEAM             POSITION  STATE                 EXPIRES  ACCEPTED BY
+inv-3hx9pa  payments-oncall            pending               in 5m
+inv-7qk2m4  payments         backend   accepted                       carla
+inv-9cx2ka  payments                   waiting for approval  in 7d
 
 Next steps:
 
@@ -9529,6 +9530,9 @@ remote_write:
       signature_algorithm: RS256
       audience: core
       claims:
+        aud:
+          - core
+          - https://api.example.com
         role: metrics-sender
       token_url: https://api.example.com/v1/machines/shop-prometheus/token
     write_relabel_configs:
@@ -13096,6 +13100,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
 | Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-button[data-variant="tonal"]` (the second of two actions, `data-tone="ok"` for the one that finishes), `data-size="large"` for one or two actions pressed without looking (`data-confirm="true"` while it asks for a second press, #4178; 96 px high, 72 px from a window of 840 px; #4012, `nds/components/button`), `.nk-fab`; a `.nk-button[aria-busy="true"]` turns a ring before its words while its write runs, and a disabled one is dimmed (#3516, NDS AF1) |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
+| Segmented choice | `.nk-segmented` with `role="group"` and a name: a `<button aria-pressed>` per option, two to five short words, applied at once |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
 | FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`; a screen draws none |
@@ -13337,7 +13342,6 @@ A screen passes when its code, or a module it imports from its folder, writes th
 | The wall (`#env-wall`, inside Environments) | a board for a shared screen, spec 0018 |
 | The presenter's, the follow and the shared deck pages | a whole window for a slide, outside the shell |
 | Usage's Week and Days | a board only Usage uses, beside its Days off on the Split (#2950) |
-| Your profile's cards (the Profile tab) | cards only the profile uses, beside its Devices tab on the Split (#2952), and its Machines tab, one card (#3748) |
 | Tide | until its own step of the redesign |
 
 Every screen on the Split also has a screenshot baseline at 1440 x 900 and 390 x 844, in light and in dark, compared in `make deck-test`.
@@ -13683,31 +13687,39 @@ It answers a list or a promise of one. The shell keeps five items at most and dr
 
 A name that starts with the text comes before one that only holds it.
 
-## Settings: a tab, never a destination
+## Your profile: a hub of sections
 
-Settings (#2951) is the core's screen on the Split, at `#/settings/<tab>/<setting>`. Its tabs are General and About, and one per Reef's screen placed there. A Reef that needs settings adds a tab, never a new destination.
+Your profile (#4373), at `#/profile/<section>`, opens from the account at the menu's foot or the avatar on a phone.
 
-A Reef places a screen in Settings with `place` in its contract's screen, next to `tab`; `GET /v1/screens` passes it on. With no `place`, the screen is a destination of the menu, as before:
+Its hub is a list of rows on the Split, each with one line of where things stand, and the section opens beside it from 840 px.
+
+The core draws You, Sign-in and security, Access, Devices and keys, and Preferences. The menu's Settings opens Preferences: the look, the language and time, the lists and the menu, and About.
+
+No screen named Settings is left, and `#/settings/<tab>/<setting>` still opens what it named.
+
+A Reef adds to the profile with `place` in its contract's screen; `GET /v1/screens` passes it on. With no `place`, the screen is a destination of the menu:
 
 ```json
 {"tab": "Notifications", "element": "nereus-devices", "module": "devices.js", "icon": "notifications", "place": "settings"}
 ```
 
-The screen keeps the element contract: it gets `kit`, `split` and `appBar`, sets `data-frame="split"`, and declares its title and live state. Settings declares the tabs row; the webpush Reef's Notifications (`controllers/webpush/ui/notifications.js`) is the example.
+On one pane the shell's bar names the section and its arrow is the only way back, to where the person came from. A plain link to `#/profile/<section>` inside a section keeps that step.
 
-## Your profile: a page in place of the account sheet
+Both `settings` and `profile` make the screen a section named by its `tab`, at `#/profile/<tab>`; one placed in `profile` and named Devices joins Devices and keys.
 
-Your profile (#2952), at `#/profile/<tab>`, opens from the account at the menu's foot or the avatar on a phone. Profile is cards in as many columns as fit, its own layout; its More card opens Settings on a phone.
+A name the portal or another Reef already uses becomes `<reef>-<tab>`. A Reef that needs settings adds a section, never a new destination.
 
-Its Machines tab (`static/machines.js`, #3748) lists the person's own machines, read only, from `GET /v1/core/machines?mine=true`, for an administrator too.
+The portal sets `section = true` on the element and gives it no `split` and no `itemHeader`: the section's header is the profile's, and the element draws its cards with the kit's `nk-settings`.
 
-A Reef adds a tab to the profile with `"place": "profile"`, mounted as a Settings tab is. The webpush Reef's Devices (`controllers/webpush/ui/device-list.js`) lists every device on the Split:
+The webpush Reef's two screens (`controllers/webpush/ui/section.js`) are the example.
 
-```json
-{"tab": "Devices", "element": "nereus-device-list", "module": "device-list.js", "icon": "devices", "place": "profile"}
+A row says only what was read. The element declares its line with `summary` in `nereus-heading`, `{ text }` once it has an answer, or `{ state: "reading" }` or `{ state: "failed" }`:
+
+```js
+this.dispatchEvent(new CustomEvent("nereus-heading", { detail: { title, summary: { text: "2 browsers" } }, bubbles: true, composed: true }));
 ```
 
-The tab signs the person out of this device with `nereus-device`, action `sign-out`, as it asks for this device's state.
+A section tells the person of a failed read on its own card, and does not dispatch `nereus-error`.
 
 General's Density and Open the first item reach every Split through `split.js`: `prefs.js` keeps them on `<html>`, and a frame `splitFrame` wires gets `data-density`, and `frame.first()` says whether to open the first item.
 
@@ -15118,7 +15130,7 @@ It asks `POST /v1/machines/<name>/token`, with the form of [RFC 7523](https://ww
 | Token answer | `error` | When |
 |---|---|---|
 | 200 | none | `access_token`, `token_type` and `expires_in` |
-| 400 | `invalid_grant` | The assertion does not verify, was used, or has no claim `role` |
+| 400 | `invalid_grant` | The assertion does not verify, was used, names an address that is not the instance's, or has no claim `role` |
 | 400 | `unauthorized_client` | No binding gives the machine the role, or its User lost a right of it |
 | 400, 413 | `invalid_request`, `unsupported_grant_type` | The form is out of shape, past 64 KiB, or its assertion past 8192 characters |
 | 503 | `temporarily_unavailable` | It may pass by itself, as in the 30 seconds after the exchange starts |

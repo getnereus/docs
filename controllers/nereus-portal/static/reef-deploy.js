@@ -68,6 +68,35 @@ export const imageShown = (image) => (image.length > IMAGE_MOST ? `${image.slice
 // A Delivery as a deploy left it: another one's changes it, since each writes when it was asked.
 const stampOf = (object) => (object ? JSON.stringify([textAt(object, ".metadata.uid"), object.spec]) : "");
 
+// The can-i question of verb on Deliveries at the owner of a Delivery's Workload, since it has none of its own, or at the instance
+// for a Workload that is not there or may not be seen. null for an owner that makes no sense.
+function atItsWorkload(verb, object, items) {
+  const found = listOf(items("catalog", "workloads")).find((each) => nameOf(each) === textAt(object, ".spec.workload"));
+  const owner = valueAt(found, ".spec.owner");
+  const key = ["id", "name"].find((each) => typeof own(owner, each) === "string");
+  if (owner !== undefined && !(key && typeof own(owner, "kind") === "string")) {
+    return null;
+  }
+  return { verb, reef: "delivery", kinds: "deliveries", ...(owner ? { owner: { kind: owner.kind, [key]: owner[key] } } : {}) };
+}
+
+// The one of a deploy into its Environment, on the Environment itself.
+const onItsEnvironment = (object) => ({ verb: "deploy", reef: "environment", kinds: "environments", name: textAt(object, ".spec.environment") });
+
+// What can-i is asked before a Delivery's Logs or Delete, as the API asks (ran_asks): verb at its Workload's owner, and deploy on its
+// Environment. An Environment that is gone is asked on the instance, and no list here says which are, so either answer will do: who may
+// on the instance may on each. A catalog the portal does not have, or that could not be read, is asked on the instance. null while the
+// Workloads are still being read.
+export function ranQuestions(verb, object, { reefs, items, state }) {
+  if (listOf(reefs).some((each) => own(each, "name") === "catalog") && ["waiting", "slow"].includes(state("catalog", "workloads"))) {
+    return null;
+  }
+  const at = atItsWorkload(verb, object, items);
+  const there = onItsEnvironment(object);
+  const { name, ...anywhere } = there;
+  return at && [at, name ? [there, anywhere] : anywhere];
+}
+
 export const deploy = {
   id: "deploy",
   icon: "rocket-launch",
@@ -80,24 +109,15 @@ export const deploy = {
   // No card.
   read: () => null,
 
-  // What can-i is asked before the button of an opened one, both of what the API asks (deploy_asks): the right at the Workload's
-  // owner, or at the instance for a Workload that is not there or may not be seen, and the one on the Environment itself. null while the Workloads are not read.
+  // What can-i is asked before the button of an opened one, both of what the API asks (deploy_asks). null while the Workloads are not read.
   questions(object, { items, state }) {
     const read = state("catalog", "workloads");
-    if (read !== "read" && read !== "refused") {
-      return null;
-    }
-    const found = listOf(items("catalog", "workloads")).find((each) => nameOf(each) === textAt(object, ".spec.workload"));
-    const owner = valueAt(found, ".spec.owner");
-    const key = ["id", "name"].find((each) => typeof own(owner, each) === "string");
-    if (owner !== undefined && !(key && typeof own(owner, "kind") === "string")) {
-      return null;
-    }
-    return [
-      { verb: "deploy", reef: "delivery", kinds: "deliveries", ...(owner ? { owner: { kind: owner.kind, [key]: owner[key] } } : {}) },
-      { verb: "deploy", reef: "environment", kinds: "environments", name: textAt(object, ".spec.environment") },
-    ];
+    const at = read === "read" || read === "refused" ? atItsWorkload("deploy", object, items) : null;
+    return at && [at, onItsEnvironment(object)];
   },
+
+  // What it is asked before its Delete, which stops what a deploy started.
+  deletion: (object, around) => ranQuestions("delete", object, around),
 
   // Whether its Nereid still works on the last deploy: read again until it does not.
   waits(object) {

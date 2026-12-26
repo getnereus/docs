@@ -53,6 +53,8 @@ const TEXTS = {
     inviteLead: (team) => `Each link lets one person join team ${team}, once, until it expires.`,
     inviteFirst: "Create the Organization first.",
     invite: "Create an invitation link",
+    inviteHeld: "Waiting for approval: the link lets no one in until its request is approved. Keep it, it is shown only now.",
+    inviteStuck: "The invitation waits for an approval, and its request was not written, so nobody can approve it: revoke it in Teams and invite again.",
     inviting: "Creating…",
     qr: "QR code of the invitation link",
     ready: (organization, project) => `${organization} and its Project ${project} are ready.`,
@@ -91,6 +93,8 @@ const TEXTS = {
     inviteLead: (team) => `Cada link deixa uma pessoa entrar no time ${team}, uma vez, até expirar.`,
     inviteFirst: "Crie a Organização primeiro.",
     invite: "Criar um link de convite",
+    inviteHeld: "Esperando aprovação: o link não deixa ninguém entrar até o pedido ser aprovado. Guarde-o, ele aparece só agora.",
+    inviteStuck: "O convite espera uma aprovação, e o pedido não foi gravado, então ninguém pode aprová-lo: revogue-o em Times e convide de novo.",
     inviting: "Criando…",
     qr: "QR code do link de convite",
     ready: (organization, project) => `${organization} e o seu Projeto ${project} estão prontos.`,
@@ -370,6 +374,15 @@ export function onboardScreen({ doc, section, lang, fetcher, me, next: first, re
       });
       actions.append(button);
       row.append(text, actions);
+      // One a Gate holds (#4405): the person reads why its link lets no one in yet.
+      if (item.held) {
+        const waits = doc.createElement("p");
+        waits.className = "nk-notice";
+        waits.dataset.tone = "warning";
+        waits.dataset.role = "held";
+        waits.textContent = texts.inviteHeld;
+        row.prepend(waits);
+      }
       if (isWide && !item.qr && !item.qrAsked && qr) {
         makeQr(item);
       }
@@ -502,13 +515,15 @@ export function onboardScreen({ doc, section, lang, fetcher, me, next: first, re
     paint();
     const done = await asked(fetcher, inviteRequest(state.created.team.id, token()), ACT_FOR);
     state.inviting = false;
-    const link = done.ok ? linkOf(base, done.body.token) : null;
+    const hold = done.ok ? done.body.held : null;
+    const stuck = Boolean(hold) && hold.written === false;
+    const link = done.ok && !stuck ? linkOf(base, done.body.token) : null;
     if (!link) {
-      state.inviteRefusal = () => messageOf(done, texts);
+      state.inviteRefusal = () => (stuck ? texts.inviteStuck : messageOf(done, texts));
       paint();
       return;
     }
-    state.invitations.push({ link, qr: null, qrAsked: false });
+    state.invitations.push({ link, held: Boolean(hold), qr: null, qrAsked: false });
     paint();
   };
 

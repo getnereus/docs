@@ -803,7 +803,7 @@ def focused(page):
 
 LEAVE = {
   "tab": lambda page: page.evaluate("document.querySelectorAll('#tabs [data-tab]')[0].click()"),
-  "address": lambda page: page.evaluate("location.hash = '#/settings'"),
+  "address": lambda page: page.evaluate("location.hash = '#/profile/preferences'"),
   "back": lambda page: page.go_back(),
   "removed": lambda page: page.evaluate("document.querySelector('nereus-usage').remove()"),
 }
@@ -816,8 +816,8 @@ def test_leaving_the_screen_closes_its_sheet_and_the_portal_still_answers(usage_
   page = opened(412, 915, more=RELEASE)
   tabs = page.locator("#tabs [data-tab]")
   screen = page.locator("nereus-usage")
-  # Settings, then Usage, each an entry of the history: the browser's Back from Usage leads to Settings.
-  page.evaluate("location.hash = '#/settings'")
+  # Preferences, then Usage, each an entry of the history: the browser's Back from Usage leads to Preferences.
+  page.evaluate("location.hash = '#/profile/preferences'")
   expect(screen).to_be_hidden()
   page.evaluate("location.hash = '#/usage/usage'")
   screen.locator(".week thead button[data-date='2026-11-24']").click()

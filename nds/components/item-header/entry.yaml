@@ -65,7 +65,7 @@ used-by:
   - controllers/nereus-portal/static/organizations.js
   - controllers/nereus-portal/static/projects.js
   - controllers/nereus-portal/static/teams.js
-  - controllers/nereus-portal/static/settings.js
+  - controllers/nereus-portal/static/profile.js
   - controllers/leagore/ui/frame.js
   - controllers/openfga/ui/approvals.js
   - controllers/reference/ui/usage.js

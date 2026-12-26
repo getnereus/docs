@@ -162,7 +162,6 @@ HEADERS = {
   "opened-project-sub-project": (CHOSEN["opened-project-sub-project"][0], "projects", "payments-api", "All Sub-projects"),
   "admin-team": (CHOSEN["admin-team"][0], "teams", "administrators", "All Teams"),
   "opened-team-invitation": (CHOSEN["opened-team-invitation"][0], "teams", "eli@example.com", "All Invitations"),
-  "setting": ("#/settings/general/theme", "set", None, "All Settings"),
 }
 
 # The kinds of the command bar's shown controls (#3800), in their order on screen: the list's fold, the item's own actions,
@@ -266,7 +265,6 @@ PT = {
   "organization": "‹ Todas as Organizações",
   "project": "‹ Todos os Projetos",
   "admin-team": "‹ Todos os Times",
-  "setting": "‹ Todas as Configurações",
 }
 
 
@@ -360,7 +358,7 @@ NESTED = {
 
 # An item the top bar names, on each screen that draws a header: its route, the screen's prefix, the name and its stand.
 NAMED = {
-  **{key: (*HEADERS[key][:2], HEADERS[key][2] or "Theme", stand) for key in ("project", "organization", "admin-team", "setting")},
+  **{key: (*HEADERS[key][:3], stand) for key in ("project", "organization", "admin-team")},
   "user": ("#/users/dora-lima", "users", "dora-lima", users.users_stand),
   "environment": ("#/environments/shared-qa", "env", "shared-qa", stand),
 }

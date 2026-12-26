@@ -438,3 +438,33 @@ def test_the_right_on_the_deliveries_alone_draws_the_plus_and_no_deploy_on_an_it
   asked_on_the_environment(page, stand)
   expect(page.locator("#shell-fab")).to_be_visible()
   expect(page.locator(f'{SCREEN_AT} .nk-item-bar [data-act="deploy"]')).to_have_count(0)
+
+
+@pytest.mark.parametrize("where, drawn", [
+  # On the Environment itself; on the instance alone, as for one that is gone; and nowhere.
+  ("dev", 1), (None, 1), ("other", 0),
+])
+def test_logs_and_delete_are_asked_at_the_workload_s_owner_and_on_the_environment(lists_page, where, drawn):
+  opened, expect = lists_page
+
+  def may(question):
+    if question["reef"] == "environment":
+      return question.get("name") == where
+    return question["verb"] in ("logs", "delete") and question.get("owner") == SHOP
+
+  page, stand = opened_at(opened, DESKTOP, "hello-dev", may=may)
+  asked_on_the_environment(page, stand)
+  bar = page.locator(f"{SCREEN_AT} .nk-item-bar")
+  page.locator(f'{SCREEN_AT}[data-can-delete="known"]').wait_for()
+  for act in ("logs", "delete"):
+    expect(bar.locator(f'[data-act="{act}"]')).to_have_count(drawn)
+    assert {"verb": act, "reef": "delivery", "kinds": "deliveries", "owner": SHOP} in stand.asked
+    assert {"verb": act, "reef": "delivery", "kinds": "deliveries"} not in stand.asked
+
+
+def test_the_right_at_another_project_draws_no_logs_and_no_delete(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP, "hello-dev", may=lambda question: question["reef"] == "environment" or question.get("owner") == BILLING)
+  asked_on_the_environment(page, stand)
+  page.locator(f'{SCREEN_AT}[data-can-delete="known"]').wait_for()
+  expect(page.locator(f'{SCREEN_AT} .nk-item-bar [data-act="logs"], {SCREEN_AT} .nk-item-bar [data-act="delete"]')).to_have_count(0)

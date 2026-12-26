@@ -2063,30 +2063,6 @@ html:has(#status:not([hidden])) .card {
   }
 }
 
-.segmented {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--nereus-outline);
-  border-radius: 999px;
-}
-
-.segmented button {
-  width: auto;
-  min-width: 48px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--nereus-on-surface-variant);
-  font: var(--nereus-label-large);
-}
-
-.segmented button[aria-pressed="true"] {
-  background: var(--nereus-secondary-container);
-  color: var(--nereus-on-secondary-container);
-}
-
 /* A Nereid's numbers (#2176, spec 0013's Detail), the item of Status on the kit's Split (#2947): the kit's header (the
    Nereid, its state, its reefs, the facts and the range at their right), then the six charts as cards, three in a row, two
    under a 1300 px window and one on a phone, a card each for the pods and the Reefs' kinds, and Details in the side column.
@@ -2118,7 +2094,7 @@ html:has(#status:not([hidden])) .card {
   display: inline-flex;
 }
 
-.detail-ranges button {
+.nk-segmented.detail-ranges button {
   min-width: 0;
   min-height: 34px;
   padding: 0 14px;
@@ -4193,61 +4169,9 @@ body:has(#status:not([hidden])):has(#tabs [data-tab="environments"]) .app-action
   }
 }
 
-/* Settings (#2951): the core's Split, or a Reef's settings tab in its panel, fills the content area as the Environments'
-   frame does; each pane scrolls on its own. A Reef's screen that is no frame scrolls in its panel. */
-body:has(#app-bar:not([hidden])) .card:has(> #settings:not([hidden])) {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  overflow: hidden;
-}
-
-#settings:not([hidden]) {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-}
-
-#set-split {
-  flex: 1;
-}
-
-#set-split[hidden],
-#set-reefs:not(:has(> [data-panel]:not([hidden]))) {
-  display: none !important;
-}
-
-#set-reefs,
-#set-reefs > [data-panel]:not([hidden]) {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-}
-
-#set-reefs > [data-panel] {
-  overflow: auto;
-}
-
-#set-reefs > [data-panel] > * {
-  flex: 1;
-  min-width: 0;
-}
-
-#set-reefs > [data-panel]:has(> [data-frame]) {
-  overflow: hidden;
-}
-
-#set-control .segmented {
-  flex: none;
-}
-
-/* Your profile (#2952): the page in place of the account sheet fills the content area as Settings does. Profile is cards in as
-   many columns as fit, 340 px at least (the mockup's form), scrolling on their own; a Reef's tab (Devices, a frame of the kit's
-   Split) fills the area. The terminal keeps the fixed palette of every terminal on a rendered surface, in both themes
-   (docs/agent/decks.md, "Commands on screen"). */
+/* Your profile (#2952), a hub since #4373: the kit's Split fills the content area as every list's does. Over its rows, the person;
+   in the section, the Reefs' screens placed there and then the core's cards. The terminal keeps the fixed palette of every terminal on a
+   rendered surface, in both themes (docs/agent/decks.md, "Commands on screen"). */
 body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
   display: flex;
   flex-direction: column;
@@ -4262,87 +4186,48 @@ body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
   min-height: 0;
 }
 
-.profile-cards {
+#profile-split {
+  flex: 1;
+}
+
+/* The section's header has no command bar under it, so it keeps its own room. */
+#profile-head {
+  padding-bottom: 14px;
+}
+
+.profile-reefs {
   display: grid;
-  flex: 1;
-  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
-  align-content: start;
-  align-items: start;
   gap: 20px;
-  box-sizing: border-box;
-  max-width: 1240px;
-  padding: 20px 24px 32px;
-  overflow: auto;
+  min-width: 0;
 }
 
-.profile-cards[hidden],
 .profile-reefs:not(:has(> [data-panel]:not([hidden]))) {
-  display: none !important;
+  display: none;
 }
 
-.profile-reefs,
-.profile-reefs > [data-panel]:not([hidden]) {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
+/* A page of settings reads as one column, as wide as a line of text allows. */
+#profile-one .nk-item-body {
+  max-width: 760px;
 }
 
-.profile-reefs > [data-panel] {
-  overflow: auto;
-}
-
-.profile-reefs > [data-panel] > * {
-  flex: 1;
-  min-width: 0;
-}
-
-.profile-reefs > [data-panel]:has(> [data-frame]) {
-  overflow: hidden;
-}
-
-.profile-card .nk-setting {
-  padding: 10px 0;
-  border-top: 1px solid var(--md-sys-color-outline-variant, #3f4948);
-}
-
-.profile-card .nk-card-title + .nk-setting {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.profile-card .nk-notice + .nk-setting {
-  border-top: 0;
-}
-
-.profile-card .nk-setting-label {
-  font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
-}
-
-.profile-card .nk-setting-line {
-  font: var(--nereus-body-small, 12px/16px system-ui, sans-serif);
-}
-
-.profile-card .nk-setting .nk-button {
-  flex: none;
-  width: auto;
-  min-height: 40px;
-  font-weight: 500;
+.profile-nested {
+  margin-left: 24px;
 }
 
 .profile-who {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 12px;
+  gap: 14px;
+  padding: 16px 16px 8px;
 }
 
 .profile-face.avatar-large {
-  width: 64px;
-  height: 64px;
+  flex: none;
+  width: 52px;
+  height: 52px;
   background: var(--md-sys-color-surface-container-highest, #2f3636);
   color: var(--md-sys-color-on-surface, #dde4e3);
-  font: 600 22px/28px system-ui, sans-serif;
+  font: 600 19px/28px system-ui, sans-serif;
 }
 
 .profile-names {
@@ -4352,31 +4237,27 @@ body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
 }
 
 .profile-name {
-  font: 600 20px/28px system-ui, sans-serif;
+  font: 600 18px/24px system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 
 .profile-email,
 .profile-none {
   color: var(--md-sys-color-on-surface-variant, #bec9c8);
+  font: var(--nereus-body-small, 12px/16px system-ui, sans-serif);
   overflow-wrap: anywhere;
 }
 
-/* The role and the groups wrap, as the mockup's tags: none hides behind a scroll. */
+/* The groups wrap, as the mockup's tags: none hides behind a scroll. */
 .nk-chips.profile-chips {
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0;
+  padding: 10px 0 0;
   overflow: visible;
 }
 
 .profile-chips .nk-chip {
   cursor: default;
-}
-
-.profile-chips .profile-role {
-  border-color: var(--md-sys-color-primary, #4cdada);
-  color: var(--md-sys-color-primary, #4cdada);
 }
 
 .profile-term {
@@ -4456,24 +4337,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #profile:not([hidden])) {
 
 .profile-term .term-a {
   color: #e5c07b;
-}
-
-/* From 600 px the gear at the menu's foot opens Settings: the More card's Settings line is a phone's way there. */
-@media (min-width: 600px) {
-  #profile-settings {
-    display: none;
-  }
-
-  #profile-more:not(:has(#profile-devices)) {
-    display: none;
-  }
-}
-
-@media (max-width: 599px) {
-  .profile-cards {
-    gap: 12px;
-    padding: 12px;
-  }
 }
 
 /* Search or jump to (#2953, the redesign #2942; option G, #3323): an icon at the end of the title's row at every width; a

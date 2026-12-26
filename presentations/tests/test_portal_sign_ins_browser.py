@@ -34,12 +34,12 @@ def card(portal_page, monkeypatch):
       page.route(re.compile(r"/callback"), lambda route: route.fulfill(response=route.fetch(url=route.request.url.split("/callback")[0] + "/")))
     page = opened([APPROVALS], width=width, height=height, locale=locale, api=api, before=before)
     if back:
-      state = {"route": "#/profile", "signIn": {"provider": "microsoft", "name": "Microsoft", "answer": LINK["answer"], **({"joined": True} if joined else {})}}
+      state = {"route": "#/profile/sign-in", "signIn": {"provider": "microsoft", "name": "Microsoft", "answer": LINK["answer"], **({"joined": True} if joined else {})}}
       page.evaluate("state => sessionStorage.setItem('state', state)", json.dumps(state))
       page.goto(f"{page.stand.url}/callback?code=1&state=2&kc_action_status={back}")
     else:
-      page.evaluate("location.hash = '#/profile'")
-    page.locator("#profile-you").wait_for()
+      page.evaluate("location.hash = '#/profile/sign-in'")
+    page.locator("#profile-session").wait_for()
     return page, page.locator("#profile-sign-ins"), expect
   return run
 
@@ -48,11 +48,14 @@ def row(box, name):
   return box.locator(".nk-setting").filter(has=box.page.locator(".nk-setting-label", has_text=name))
 
 
-def test_the_card_comes_after_you_and_the_only_way_in_cannot_be_unlinked(card):
+def test_the_card_opens_sign_in_and_security_and_the_only_way_in_cannot_be_unlinked(card):
   page, box, expect = card(ways(GOOGLE, NOT_LINKED))
   expect(row(box, "Google")).to_contain_text("Your only way in")
-  expect(page.locator("#profile-cards > section").nth(0)).to_have_id("profile-you")
-  expect(page.locator("#profile-cards > section").nth(1)).to_have_id("profile-sign-ins")
+  expect(page.locator("#profile-cards > section").nth(0)).to_have_id("profile-sign-ins")
+  expect(page.locator("#profile-cards > section").nth(1)).to_have_id("profile-session")
+  # Each way has its provider's own mark (#4373).
+  expect(box.locator(".nk-setting-lead svg[viewBox='0 0 48 48']")).to_have_count(1)
+  expect(box.locator(".nk-setting-lead svg[viewBox='0 0 21 21']")).to_have_count(1)
   expect(row(box, "Google").locator(".nk-state-chip")).to_have_text("In use")
   expect(row(box, "Google").locator("button")).to_have_count(0)
   expect(box.get_by_role("button", name="Link Microsoft", exact=True)).to_have_text("Link")
@@ -64,7 +67,7 @@ def test_link_goes_to_the_sign_in_with_the_parameters_the_api_gave(card):
   box.get_by_role("button", name="Link Microsoft").click()
   expect(box.get_by_role("button", name="Link Microsoft")).to_be_disabled()
   asked = json.loads(page.wait_for_function("sessionStorage.getItem('asked')").json_value())
-  assert asked["ui_locales"] == "en" and asked["extraQueryParams"] == LINK["parameters"] and asked["state"]["route"] == "#/profile"
+  assert asked["ui_locales"] == "en" and asked["extraQueryParams"] == LINK["parameters"] and asked["state"]["route"] == "#/profile/sign-in"
 
 
 def test_unlink_asks_first_and_cancel_changes_nothing(card):
@@ -160,7 +163,7 @@ def test_an_unlink_that_failed_says_nothing_changed(card):
 def test_the_way_back_is_the_same_screen_with_its_message(card, back, items, seen, text):
   page, box, expect = card(ways(*items), width=390, height=844, locale="pt-BR", back=back)
   expect(page.locator(seen)).to_contain_text(text)
-  expect(page).to_have_url(re.compile(r"^http://[^/]+/#/profile$"))
+  expect(page).to_have_url(re.compile(r"^http://[^/]+/#/profile/sign-in$"))
   navigation.shot(page, f"sign-ins-back-{back}")
 
 
@@ -172,7 +175,7 @@ def test_a_link_started_after_an_acceptance_ends_here_and_says_the_person_is_in_
   """#3893: the accept screen's Add is this card's Link, so its way back is this card's too."""
   page, box, expect = card(ways(*items), back=back, joined=True)
   expect(page.locator(seen)).to_contain_text(text)
-  expect(page).to_have_url(re.compile(r"^http://[^/]+/#/profile$"))
+  expect(page).to_have_url(re.compile(r"^http://[^/]+/#/profile/sign-in$"))
   expect(box.locator("[data-sign-in='microsoft']")).to_have_text("Unlink" if back == "success" else "Link")
 
 

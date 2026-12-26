@@ -30,7 +30,7 @@ def machines(opened, answer, width=390, height=844, locale="en-US"):
 
 @pytest.mark.parametrize("width, height", [(390, 844), (1440, 900)])
 @pytest.mark.parametrize("locale", ["en-US", "pt-BR"])
-def test_the_tab_lists_the_person_s_machines_and_changes_none(portal_page, width, height, locale):
+def test_the_section_lists_the_person_s_machines_each_with_its_delete(portal_page, width, height, locale):
   opened, expect = portal_page
   page, box = machines(opened, (200, {"items": MACHINES}), width, height, locale)
   english = locale == "en-US"
@@ -38,14 +38,15 @@ def test_the_tab_lists_the_person_s_machines_and_changes_none(portal_page, width
   expect(box.locator(".nk-setting-line")).to_have_text([
     re.compile("^Ed25519 · signed in on Nov 24, " if english else "^Ed25519 · entrou em 24 de nov"), ("Key ID" if english else "ID da chave") + " 0123456789abcdef",
     "RSA · never signed in" if english else "RSA · nunca entrou", ("Key ID" if english else "ID da chave") + " fedcba9876543210"])
-  expect(page.locator('#reef-tabs [data-own="machines"]')).to_have_attribute("aria-selected", "true")
-  expect(page.locator("#profile-you")).to_have_count(0)
-  expect(box.locator("button")).to_have_count(0)
+  expect(page.locator("#app-title")).to_have_text("Devices and keys" if english else "Dispositivos e chaves")
+  for each in MACHINES:
+    # The word, and for a reader the machine it deletes.
+    expect(box.get_by_role("button", name=f"{'Delete' if english else 'Excluir'} {each['metadata']['name']}", exact=True)).to_have_text("Delete" if english else "Excluir")
   expect(page.locator("#profile")).not_to_contain_text(MODULUS)
   page.wait_for_function("""() => { const box = document.querySelector("#profile-machines"); return box.scrollWidth <= box.clientWidth + 1 && box.getBoundingClientRect().right <= innerWidth; }""")
   navigation.shot(page, f"machines-{locale}-{width}")
-  # Back on Profile its cards are there again, and the list is gone.
-  page.evaluate("location.hash = '#/profile'")
+  # Another section shows its own cards, and the list is gone.
+  page.evaluate("location.hash = '#/profile/you'")
   expect(page.locator("#profile-you")).to_be_visible()
   expect(box).to_have_count(0)
 
@@ -79,3 +80,66 @@ def test_a_failed_read_is_asked_again(portal_page):
   expect(box.locator(".nk-setting-label")).to_have_count(2)
   expect(box.get_by_role("alert")).to_have_count(0)
   expect(box).to_be_focused()
+
+
+LAPTOP = "ana-laptop"
+
+
+def asking(page, box, name=LAPTOP):
+  """The confirmation of a machine's Delete, open."""
+  box.get_by_role("button", name=f"Delete {name}", exact=True).click()
+  dialog = page.locator(".nk-dialog")
+  dialog.wait_for()
+  return dialog
+
+
+def confirmed(dialog, name=LAPTOP):
+  dialog.get_by_role("textbox").fill(name)
+  dialog.get_by_role("button", name="Delete", exact=True).click()
+
+
+@pytest.mark.parametrize("width, height", [(390, 844), (1440, 900)])
+def test_a_machine_is_deleted_once_its_name_is_typed(portal_page, width, height):
+  opened, expect = portal_page
+  page, box = machines(opened, (200, {"items": MACHINES}), width, height)
+  dialog = asking(page, box)
+  expect(dialog).to_contain_text("Delete ana-laptop?")
+  expect(dialog).to_contain_text("Its key signs in no more, and its roles go with it.")
+  expect(dialog.get_by_role("button", name="Delete", exact=True)).to_be_disabled()
+  navigation.shot(page, f"machine-delete-{width}")
+  # Cancel changes nothing, and gives the focus back.
+  dialog.get_by_role("button", name="Cancel").click()
+  expect(box.get_by_role("button", name=f"Delete {LAPTOP}", exact=True)).to_be_focused()
+  assert not [each for each in page.stand.asked if each.startswith("DELETE")]
+  page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = (200, {"result": "deleted", "existed": True})
+  dialog = asking(page, box)
+  page.stand.api[PATH] = (200, {"items": MACHINES[1:]})
+  confirmed(dialog)
+  expect(box.locator(".nk-setting-label")).to_have_text([MACHINES[1]["metadata"]["name"]])
+  expect(page.locator(".nk-snack")).to_contain_text("Machine ana-laptop deleted")
+  assert [each for each in page.stand.asked if each.startswith("DELETE")] == [f"DELETE {PATH}/{LAPTOP}"]
+  # The button went with its machine: the focus is on the card.
+  expect(box).to_be_focused()
+
+
+@pytest.mark.parametrize("answer, why, step", [
+  ((403, {"error": {"code": "Forbidden", "message": "machine ana-laptop is another User's. Nothing changed."}}), "machine ana-laptop is another User's.", "Ask an administrator"),
+  ((503, {"error": {"code": "Unavailable", "message": "down"}}), "The instance did not answer.", "Try again"),
+  ((401, {}), "Your sign-in ended.", "Sign in again."),
+])
+def test_a_delete_refused_or_not_answered_says_so_and_the_machine_stays(portal_page, answer, why, step):
+  opened, expect = portal_page
+  page, box = machines(opened, (200, {"items": MACHINES}))
+  page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = answer
+  confirmed(asking(page, box))
+  said = page.locator(".nk-snack")
+  expect(said).to_contain_text("ana-laptop was not deleted")
+  expect(said).to_contain_text(why)
+  expect(said).to_contain_text(step)
+  expect(box.locator(".nk-setting-label")).to_have_count(2)
+  expect(said.get_by_role("button", name="Try again")).to_have_count(1 if step == "Try again" else 0)
+  if step == "Try again":
+    page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = (200, {"result": "deleted", "existed": True})
+    page.stand.api[PATH] = (200, {"items": MACHINES[1:]})
+    said.get_by_role("button", name="Try again").click()
+    expect(box.locator(".nk-setting-label")).to_have_count(1)

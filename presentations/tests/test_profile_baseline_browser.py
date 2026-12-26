@@ -1,9 +1,7 @@
-"""Screenshot baselines of the profile's Devices tab (#2954, the checks of the redesign #2942; the screen is #2952): the
-webpush Reef's real device-list.js on the kit's Split inside the real portal's profile page, on a stand-in API with fixed
-data, at 1440 x 900 and 390 x 844, in light and in dark, with the clock frozen, motion reduced and the caret hidden. Side by
-side this device is chosen; a phone shows the list. The Profile tab is cards, a layout of its own
-(scripts/checks/frame-allowlist). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md, Screenshot baselines).
-Skips when there is no browser."""
+"""Screenshot baselines of your profile (#2954, the hub of #4373): the hub, and its sections as they stand on a stand-in API with fixed
+data (the webpush Reef's real screens among them), inside the real portal at 1440 x 900 and 390 x 844, in light and in dark, with
+the clock frozen, motion reduced and the caret hidden. NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md,
+Screenshot baselines). Skips when there is no browser."""
 import pathlib
 
 import pytest
@@ -32,34 +30,31 @@ NOW = "2026-12-02T10:30:00Z"
 SIZES = [(1440, 900), (390, 844)]
 
 
+# Each baseline: the address it opens, and what is there once it is drawn.
+SECTIONS = {
+  "profile-hub": ("#/profile", "#profile-rows .nk-pane-row"),
+  "profile-sign-in": ("#/profile/sign-in", "#profile-sign-ins [data-sign-in]"),
+  "profile-access": ("#/profile/access", "#profile-places .nk-setting"),
+  "profile-devices": ("#/profile/devices", "#profile nereus-device-list [data-action=remove]"),
+  "profile-notifications": ("#/profile/notifications", "#profile nereus-devices [data-kind=ready]"),
+  "profile-preferences": ("#/profile/preferences", "#profile-cards [data-item=menu]"),
+}
+
+
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", SIZES)
-def test_devices_matches_its_baseline(still_page, monkeypatch, size, scheme):
+@pytest.mark.parametrize("name", SECTIONS)
+def test_the_profile_matches_its_baseline(still_page, monkeypatch, name, size, scheme):
+  """matches() also refuses, on a phone, a piece that passes the window or its card (#3037)."""
   opened, expect = still_page
-  item = profile.devices_tab(monkeypatch)
-  page = opened(profile.navigation.Stand([item, profile.APPROVALS], api=profile.API), size, scheme, NOW)
+  items = [profile.notifications_tab(monkeypatch), profile.devices_tab(monkeypatch), profile.APPROVALS]
+  page = opened(profile.navigation.Stand(items, api=profile.ALL, person=profile.PERSON), size, scheme, NOW)
   page.locator("#tabs:not([hidden])").wait_for()
-  page.evaluate("location.hash = '#/profile/devices'")
-  screen = profile.screen(page)
-  expect(screen.locator(".nk-pane-row")).to_have_count(4)
-  expect(page.locator('#reef-tabs [data-own="devices"]')).to_have_attribute("aria-selected", "true")
-  frame = screen.locator(".nk-split")
-  expect(frame).not_to_have_attribute("data-loading", "")
-  expect(frame).to_have_attribute("data-panes", "two" if size[0] >= 840 else "one")
-  if size[0] >= 840:
-    expect(screen.locator(".nk-item-head .nk-item-title")).to_be_visible()
-  baseline.matches(page, baseline.split_name("profile-devices", size, scheme))
-
-
-def test_a_phone_s_device_passes_neither_the_window_nor_its_cards(still_page, monkeypatch):
-  """#3037: on a phone one device, opened from the profile's Devices, fits the window and its cards."""
-  opened, expect = still_page
-  item = profile.devices_tab(monkeypatch)
-  page = opened(profile.navigation.Stand([item, profile.APPROVALS], api=profile.API), (390, 844), "light", NOW)
-  page.locator("#tabs:not([hidden])").wait_for()
-  page.evaluate("location.hash = '#/profile/devices'")
-  screen = profile.screen(page)
-  screen.locator(".nk-pane-row").first.click()
-  expect(screen.locator(".nk-item-head .nk-item-title")).to_be_visible()
-  expect(screen.locator(".nk-pane-list")).to_be_hidden()
-  baseline.assert_no_overflow(page)
+  address, drawn = SECTIONS[name]
+  page.evaluate(f"location.hash = '{address}'")
+  if size[0] >= 840 or name == "profile-hub":
+    expect(profile.says(page, "devices")).to_have_text("2 browsers · 1 machine")
+    expect(profile.says(page, "sign-in")).to_have_text("1 of 2 ways to sign in linked")
+  page.locator(drawn).first.wait_for()
+  expect(page.locator("#profile-split")).to_have_attribute("data-panes", "two" if size[0] >= 840 else "one")
+  baseline.matches(page, baseline.split_name(name, size, scheme))

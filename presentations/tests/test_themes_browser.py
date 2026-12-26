@@ -47,19 +47,18 @@ def with_sepia(page):
 def test_a_third_theme_is_a_choice_in_settings_and_a_step_of_the_header_cycle(portal_page):
   opened, expect = portal_page
   page = settings_tests.settings(lambda items, **kwargs: opened(items, before=with_sepia, scheme="dark", **kwargs))
-  settings_tests.pick(page, "theme")
-  options = page.locator("#set-control [data-value]")
+  options = settings_tests.row(page, "theme").locator("[data-value]")
   expect(options).to_have_text(["Auto", "Light", "Dark", "Sepia"])
   for at, value in enumerate(["auto", "light", "dark", "sepia"]):
     expect(options.nth(at)).to_have_attribute("data-value", value)
-  page.locator('#set-control [data-value="sepia"]').click()
+  settings_tests.row(page, "theme").locator('[data-value="sepia"]').click()
   expect(page.locator("html")).to_have_attribute("data-theme-shown", "sepia")
   expect(page.locator("html")).to_have_attribute("data-theme", "sepia")
   expect(page.locator("body")).to_have_css("background-color", "rgb(244, 236, 216)")
   # The setting says it, and it is kept for the next visit.
-  expect(settings_tests.row(page, "theme").locator(".nk-item-state")).to_have_text("Sepia")
+  expect(settings_tests.row(page, "theme").locator('[aria-pressed="true"]')).to_have_text("Sepia")
   page.reload()
-  page.locator("#set-rows .nk-pane-row").first.wait_for()
+  settings_tests.row(page, "theme").wait_for()
   expect(page.locator("html")).to_have_attribute("data-theme-shown", "sepia")
   # The header's button cycles the list, and a theme with no glyph of its own wears its base's (light's).
   cycle = page.locator("[data-theme-cycle]")

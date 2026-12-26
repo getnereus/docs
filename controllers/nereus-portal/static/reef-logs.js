@@ -2,9 +2,11 @@
 // (ADR 0022: a contract names a piece of the portal's kit and never brings one): the button in the item's bar, which opens
 // the NDS's sheet of logs (logs.js, #3791). reef-screen.js draws it for a kind that asks for it.
 //
-// The API decides who reads them and what they hold: GET /v1/delivery/deliveries/{name}/logs asks for `logs` on the Delivery
-// (api/delivery_routes.py), and refuses in its own words. What a workload prints is untrusted, and logs.js shows it as text.
+// The API decides who reads them and what they hold: GET /v1/delivery/deliveries/{name}/logs asks for `logs` at its
+// Workload's owner and `deploy` on its Environment (ran_asks, api/delivery_routes.py), and refuses in its own words. What a
+// workload prints is untrusted, and logs.js shows it as text.
 import { logsSheet } from "./logs.js";
+import { ranQuestions } from "./reef-deploy.js";
 import { own } from "./reef-read.js";
 import { shellWord } from "./teams.js";
 
@@ -24,6 +26,9 @@ export const logs = {
 
   // Whether something of it ever ran: its image was found. Whether it runs now is the API's to say.
   offered: (object) => textAt(object, "status", "digest") !== "",
+
+  // What can-i is asked before the button.
+  questions: (object, around) => ranQuestions("logs", object, around),
 
   // No card.
   read: () => null,

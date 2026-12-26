@@ -34,14 +34,14 @@ def at_projects(opened, monkeypatch, size):
 
 def at_devices(opened, monkeypatch, size):
   profile = devices.profile
-  page = opened(profile.navigation.Stand([profile.devices_tab(monkeypatch), profile.APPROVALS], api=profile.API), size, "light", devices.NOW)
+  page = opened(profile.navigation.Stand([profile.framed(profile.devices_tab(monkeypatch)), profile.APPROVALS], api=profile.API), size, "light", devices.NOW)
   return page, drawn_devices(page)
 
 
 def drawn_devices(page):
   page.locator("#tabs:not([hidden])").wait_for()
-  page.evaluate("location.hash = '#/profile/devices'")
-  screen = devices.profile.screen(page)
+  page.evaluate("location.hash = '#/webpush/devices'")
+  screen = page.locator("#screen nereus-device-list")
   screen.locator(".nk-split:not([data-loading])").wait_for()
   return screen
 

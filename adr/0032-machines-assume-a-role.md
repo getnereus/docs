@@ -35,7 +35,7 @@ The owner chose (2026-11-28): the machine acts in the person's name, as AWS's as
 
 **The trust is a `Binding`**, with a new subject type: `nereus authorization binding create --role usage-reporter --machine owner-laptop` (on the instance, on a node of the tree, or at one Environment, `--owner environment/staging`). Only the machine's User may bind a role to it, and only a role whose every rule that User holds at that node: a person never gives a machine more than they have.
 
-**The exchange.** The CLI signs a JWT with the machine's key: `iss` and `sub` `machine:<name>`, `aud` the Nereus API, `jti` used once, `iat`, and `exp` at most 60 seconds after `iat`, 600 for an RSA key. It sends it with the role: `POST /v1/machines/<name>/token {assertion, role}`. The API, in order:
+**The exchange.** The CLI signs a JWT with the machine's key: `iss` and `sub` `machine:<name>`, `aud` the Nereus API and the installation's address, `jti` used once, `iat`, and `exp` at most 60 seconds after `iat`, 600 for an RSA key. It sends it with the role: `POST /v1/machines/<name>/token {assertion, role}`. The API, in order:
 
 1. Verifies the signature against the `Machine`'s public key, the `aud`, the times (30 seconds of clock skew) and that the `jti` was not seen while its assertion could still be accepted.
 2. Finds a `Binding` of that role to `machine:<name>`; none is 403 with ADR 0012's cause and fix (the `binding create` to run). One at an Environment counts only for the Environment it was written for, by its uid ([ADR 0027](0027-teams-roles-and-users.md)): when that one was deleted, or made again under the name, the 403 says to apply the binding again (#3867). Only a caller whose assertion verified in step 1 reads it.
@@ -102,7 +102,7 @@ The private key is at ~/.config/nereus/machines/shop-prometheus.key, mode 0600, 
 - **In the form, the role comes from the signed claim only.** A form field `role` is never read, since nothing signs it. An assertion with no `role` claim is refused.
 - **In the JSON, an assertion with a `role` claim gets no other role:** a body that asks for another one is refused, 403. The CLI signs no such claim, so nothing changes for it.
 - **The answer to the form always has `access_token` and `expires_in`:** without either, Prometheus loses samples with no error.
-- **The audience stays `core`,** and every other rule of the exchange holds the same: the `Binding`, the User's own rights, the token of ten minutes, the audit line.
+- **The audience is the same in both bodies** ("The audience names the installation", below), and every other rule of the exchange holds the same: the `Binding`, the User's own rights, the token of ten minutes, the audit line.
 - **A token that cannot be checked is 503, never 401.** That holds when the Mandates or the JWKS cannot be read. Prometheus drops a batch on a 401 and retries on a 503. While the JWKS cannot be read, the last set still checks the keys it has for an hour (ADR 0006, #3857).
 
 What a person puts in `prometheus.yml` is printed by `nereus metrics source get shop --output prometheus --machine shop-prometheus --role metrics-sender` ([ADR 0025](0025-metrics-intake.md) shows the block). It needs Prometheus 3.8 or later.
@@ -110,6 +110,18 @@ What a person puts in `prometheus.yml` is printed by `nereus metrics source get 
 **The proof of concept** (2026-12-22, Prometheus v3.17.0 against a test token endpoint and receiver, not the Nereus API): 12 renewals with no sample lost; the token endpoint down, or answering 401 or 500, only delayed the samples; a 401 from the receiver dropped 11,505 samples until the token's own renewal; a replaced key file was used with no restart, under the same key id.
 
 The slices are the last two of step 9 in ADR 0025's order of the work: the RSA key, in `pronoe` first and then in the API; then the form body, proved by a real Prometheus that signs in with `oauth2`.
+
+## The audience names the installation
+
+An assertion is for one installation, and says so (owner, 2026-12-26). Its `aud` is a list: `core`, the Nereus API, and the address the machine calls, as `["core", "https://api.example.com"]`.
+
+- **The CLI writes the address it is about to call,** from `NEREUS_API_URL` or its config, never from an answer. A refusal never makes it sign again in another form.
+- **The API compares it with the addresses the installation is published at:** the Installation's `url` and `publicUrl`, the chart's `ingress.address` and the portal's `publicUrl`. The request's `Host` is not one of them. Any other address is 401, code `OtherAddress`, after the signature is checked and before the exchange's Nereid is asked, so no `jti` is spent.
+- **Several addresses of one installation are all its own.** The names of the loopback on one port are one address.
+- **`pronoe` looks for `core` alone,** as before: it knows no address, and only the Nereus API calls it.
+- **Prometheus signs the same list:** its `audience` takes one text, so the printed block names the list in `claims.aud`, which Prometheus writes over it.
+
+**The transition:** an assertion whose `aud` is `core` alone still signs in, so no machine stops when the API is updated first. So does one whose address cannot be compared, because the installation knows no address of its own or the machine calls its own loopback (a port-forward). An API of before takes the list too, since it holds `core`. The exchange's log line names the form of each sign-in, and `nereus_machine_exchanges_total{audience="address|former|unchecked"}` counts them; when the last two stay at zero, `FORMER_ACCEPTED` in `api/machine_address.py` ends the transition.
 
 ## Prior art
 

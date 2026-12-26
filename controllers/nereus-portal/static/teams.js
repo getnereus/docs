@@ -9,7 +9,8 @@
 // - Members: one row per person across the teams, each person's teams with Make lead / Remove as lead and Remove from
 //   team (Leave on one's own); in a team's list the lead first, then the others by name.
 // - Invitations: the pending and expired invitations of the teams, each by the e-mail as the API answers it (#3401),
-//   Resend and Revoke; one lasts 30 days at most.
+//   Resend and Revoke; one lasts 30 days at most. One a Gate holds says it waits for an approval, links to its Approval
+//   when the person may read it, and has no Resend (#4405).
 // - Access: the teams' bindings (GET /v1/authorization/bindings): the role, the node where it holds and the position.
 // Open on a team makes its Members, Invitations and Access the screen's tabs, each with its count; the title is the
 // team's name with the shell's back arrow and "Team of <node>"; back returns to the tab, the item and the filter it came
@@ -52,6 +53,7 @@ export const TECH_LEAD = "tech-lead";
 export const ADMINISTRATOR = "administrator";
 // The annotation a Member waiting for an Approval carries (api/holds.py): it counts for nothing until decided.
 export const HELD = "authorization.getnereus.dev/approval";
+const APPROVALS = "/v1/authorization/approvals";
 const ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const ITEM_MOST = 253;
 
@@ -144,6 +146,15 @@ const TEXTS = {
     revoked: "Invitation revoked",
     resent: "New link made: the old one no longer works",
     invited: (team) => `Invitation to ${team} made`,
+    // One a Gate holds (#4405): the word the Users screen gives a User that waits.
+    waiting: "Waiting for approval",
+    invitedHeld: (team) => `Invitation to ${team} made: it waits for an approval`,
+    heldNote: "Its link lets no one in, and no new one is made, until its request is approved. If the request was rejected or expired, revoke the invitation and make another.",
+    heldExpiredNote: "It expired while it waited: its link lets no one in, and once its request is approved it also needs a new link. If the request was rejected or expired, revoke the invitation and make another.",
+    openRequest: "Open the request",
+    notAskable: (team) => `Nobody can approve the invitation to ${team}`,
+    notAskableWhy: "It waits for an approval, and its request was not written.",
+    notAskableNext: "Revoke it and invite again.",
     expired: "Expired",
     expires: (date) => `expires ${date}`,
     teamWord: "Team",
@@ -329,6 +340,14 @@ const TEXTS = {
     revoked: "Convite revogado",
     resent: "Link novo criado: o antigo não funciona mais",
     invited: (team) => `Convite para ${team} criado`,
+    waiting: "Esperando aprovação",
+    invitedHeld: (team) => `Convite para ${team} criado: ele espera uma aprovação`,
+    heldNote: "O link dele não deixa ninguém entrar, e nenhum novo é criado, até o pedido ser aprovado. Se o pedido foi rejeitado ou expirou, revogue o convite e crie outro.",
+    heldExpiredNote: "Ele expirou enquanto esperava: o link dele não deixa ninguém entrar e, depois de o pedido ser aprovado, ele também precisa de um link novo. Se o pedido foi rejeitado ou expirou, revogue o convite e crie outro.",
+    openRequest: "Abrir o pedido",
+    notAskable: (team) => `Ninguém pode aprovar o convite para ${team}`,
+    notAskableWhy: "Ele espera uma aprovação, e o pedido não foi gravado.",
+    notAskableNext: "Revogue-o e convide de novo.",
     expired: "Expirado",
     expires: (date) => `expira em ${date}`,
     teamWord: "Time",
@@ -590,12 +609,22 @@ const passed = (when, now) => {
 };
 
 // An invitation's state, computed as `nereus invitation list` computes it: accepted when status.acceptedAt is set,
-// expired when spec.expiresAt has passed, else pending.
+// expired when spec.expiresAt has passed, waiting while a Gate holds it (#4405), else pending.
 export function invitationState(item, now = Date.now()) {
   if (item && item.status && item.status.acceptedAt) {
     return "accepted";
   }
-  return passed(item && item.spec && item.spec.expiresAt, now) ? "expired" : "pending";
+  return passed(item && item.spec && item.spec.expiresAt, now) ? "expired" : approvalOf(item) ? "waiting" : "pending";
+}
+
+// The name of the Approval an object a Gate holds waits for; "" with no hold.
+function approvalOf(item) {
+  return String(((item && item.metadata && item.metadata.annotations) || {})[HELD] || "");
+}
+
+// The chip of an invitation's state, in its row and its head; none for a pending one (#3515).
+function inviteChips(doc, { state }, words) {
+  return state === "expired" || state === "waiting" ? [stateChip(doc, state, words[state])] : [];
 }
 
 // When an invitation expires, for its row and its head (#3515, the approved mockup, owner 2026-12-20): an expired one has
@@ -630,7 +659,7 @@ export function invitationsOf(items, teams, now = Date.now()) {
   const wanted = new Set(Array.isArray(teams) ? teams : [teams]);
   return (Array.isArray(items) ? items : [])
     .filter((item) => item && item.spec && wanted.has(item.spec.team) && idOf(item))
-    .map((item) => ({ name: idOf(item), team: item.spec.team, email: String(item.spec.email || ""), state: invitationState(item, now), expiresAt: String(item.spec.expiresAt || ""), position: String(item.spec.position || ""), createdBy: String(item.spec.createdBy || ""), createdAt: String((item.metadata && item.metadata.creationTimestamp) || "") }))
+    .map((item) => ({ name: idOf(item), team: item.spec.team, email: String(item.spec.email || ""), state: invitationState(item, now), approval: approvalOf(item), expiresAt: String(item.spec.expiresAt || ""), position: String(item.spec.position || ""), createdBy: String(item.spec.createdBy || ""), createdAt: String((item.metadata && item.metadata.creationTimestamp) || "") }))
     .filter((item) => item.state !== "accepted")
     .sort((a, b) => byText(a.name, b.name));
 }
@@ -853,6 +882,8 @@ export function inviteRequest(team, fields, accessToken) {
   }
   return request("POST", INVITATIONS, { spec }, accessToken);
 }
+// The Approval a held invitation waits for (#4405): its answer says whether the person may read it.
+export const approvalRequest = (name, accessToken) => readRequest(at(APPROVALS, name), accessToken);
 // The same invitation asked as a dry run (#3385), with only what decides its access: nothing is made, and the answer says
 // whether the team gives a role to who joins in that position.
 export function accessRequest(team, position, accessToken) {
@@ -1032,6 +1063,8 @@ export function teamsScreen(deps) {
     route: { tab: "teams", item: null, team: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0, busy: new Set(), notice: null,
     // live: what the shell's refresh line says (#3510, refresh.js); held: the item chosen when a read ended, { view, id }.
     live: { on: false, updated: null, reading: false, failed: false }, held: null,
+    // approvals: by an Approval's name, whether the person may read it (null while asked), for the link to it (#4405).
+    approvals: new Map(),
     links: new Map(), reveal: null, hold: null, copied: false, closed: new Set(), focusOpen: null, focusBack: false, reading: null,
     ui: { query: new Map(), sort: teamSortOf(kept.get(KEPT.sort)), group: TEAM_GROUPS.includes(keptGroup) ? keptGroup : "none" },
   };
@@ -1356,6 +1389,8 @@ export function teamsScreen(deps) {
     }
     state.held = pick ? { view: viewKey(), id: pick.id } : null;
     state.data = data;
+    // An Approval that could not be read is asked again; one that could keeps its link meanwhile.
+    state.approvals = new Map([...state.approvals].filter(([, may]) => may));
     state.loaded = true;
     const failed = data.missed.some((found) => found.status === 401) ? "ended" : data.missed.length > 0;
     state.live = { ...state.live, reading: false, failed, updated: failed ? state.live.updated : now() };
@@ -1904,8 +1939,15 @@ export function teamsScreen(deps) {
         }
         done(true);
         if (act === "invite") {
-          const name = keepLink(answer.body);
-          kit.snack(anchor(from), t().invited(target.name));
+          const hold = answer.body.held;
+          // Held with no Approval written, nobody can approve it: its link never works, so it is not shown (#4405).
+          const stuck = Boolean(hold) && hold.written === false;
+          const name = stuck ? String(((answer.body.object || {}).metadata || {}).name || "") : keepLink(answer.body);
+          if (stuck) {
+            kit.refused(anchor(from), { what: t().notAskable(target.name), why: t().notAskableWhy, next: t().notAskableNext });
+          } else {
+            kit.snack(anchor(from), hold ? t().invitedHeld(target.name) : t().invited(target.name));
+          }
           await load();
           go(hashOf({ team: state.route.team, tab: "invitations", item: name || null }));
         } else {
@@ -2089,14 +2131,17 @@ export function teamsScreen(deps) {
         } else if (row.invitation) {
           const each = row.invitation;
           const team = teamById(each.team);
-          const expired = each.state === "expired";
           const shown = invitationRowOf(each, team ? team.name : each.team, inviteWhen(each, words), words);
           const made = rowButton(row.id, "invitation", glyph("history"), shown.title, shown.line, row.id === chosen);
           made.dataset.state = each.state;
-          if (expired) {
-            made.querySelector(".nk-pane-row-meta").before(stateChip(doc, "expired", words.expired));
-          }
-          const acts = team && manages(team) ? [{ id: "details", label: words.details, icon: "list" }, { id: "copylink", label: inviteLink(words, state.links.has(each.name)), icon: shareable() ? "share" : "copy" }, { id: "resend", label: words.resend, icon: "refresh" }, { id: "revoke", label: words.revoke, icon: "delete", danger: true }] : [];
+          made.querySelector(".nk-pane-row-meta").before(...inviteChips(doc, each, words));
+          // A held one takes no new link (#4405): only the one this screen still holds may be copied.
+          const acts = team && manages(team) ? [
+            { id: "details", label: words.details, icon: "list" },
+            ...(!each.approval || state.links.has(each.name) ? [{ id: "copylink", label: inviteLink(words, state.links.has(each.name)), icon: shareable() ? "share" : "copy" }] : []),
+            ...(each.approval ? [] : [{ id: "resend", label: words.resend, icon: "refresh" }]),
+            { id: "revoke", label: words.revoke, icon: "delete", danger: true },
+          ] : [];
           nodes.push(swipeRow(doc, made, acts, (id, from) => {
             if (id === "details") {
               go(hashOf({ team: state.route.team, tab: "invitations", item: each.name }));
@@ -2371,19 +2416,49 @@ export function teamsScreen(deps) {
     return node;
   };
 
+  // Why a held invitation's link lets no one in (#4405), with a link to its Approval once the API says the person may
+  // read it: asked when the invitation is chosen, and no link on any other answer.
+  const heldNotice = (invitation, words) => {
+    const name = invitation.approval;
+    if (!state.approvals.has(name)) {
+      state.approvals.set(name, null);
+      ask(approvalRequest(name, token())).then((found) => {
+        state.approvals.set(name, found.ok);
+        if (found.ok && !section.hidden) {
+          redraw();
+        }
+      });
+    }
+    const node = noticeOf("", "warning");
+    node.dataset.role = "held";
+    const text = h("span", "", invitation.state === "expired" ? words.heldExpiredNote : words.heldNote);
+    if (state.approvals.get(name)) {
+      const link = h("a", "teams-link", words.openRequest);
+      link.href = `#/authorization/approvals/${encodeURIComponent(name)}`;
+      deps.trail.link(link, here);
+      text.append(" ", link);
+    }
+    node.append(text);
+    return node;
+  };
+
   function invitationItem(invitation, words) {
     const team = teamById(invitation.team) || { id: invitation.team, name: invitation.team };
-    const expired = invitation.state === "expired";
     tile.replaceChildren(glyph("history"));
     itemName.textContent = invitation.email || invitation.name;
-    // Only an expired invitation has a chip (the approved mockup, #3515); a pending one says when it expires.
-    itemTags.replaceChildren(...(expired ? [stateChip(doc, "expired", words.expired)] : []));
+    // A pending invitation has no chip (the approved mockup, #3515): its line says when it expires.
+    itemTags.replaceChildren(...inviteChips(doc, invitation, words));
     // Its line as the mockup's chosen invitation: the row's (#3515).
     line.textContent = invitationRowOf(invitation, team.name, inviteWhen(invitation, words), words).line;
     const can = manages(team);
     const busy = state.busy.has(`invitation:${invitation.name}`);
     const held = state.links.has(invitation.name);
-    const buttons = can ? [outlined(words.resend, "resend", "send"), outlined(inviteLink(words, held), "copylink", "link"), outlined(words.revoke, "revoke", "block")] : [];
+    const waits = Boolean(invitation.approval);
+    const buttons = can ? [
+      ...(waits ? [] : [outlined(words.resend, "resend", "send")]),
+      ...(!waits || held ? [outlined(inviteLink(words, held), "copylink", "link")] : []),
+      outlined(words.revoke, "revoke", "block"),
+    ] : [];
     for (const button of buttons) {
       // Revoking cannot be undone: the bar draws it in the error colour (#3800).
       button.toggleAttribute("data-danger", button.dataset.role === "revoke");
@@ -2400,7 +2475,13 @@ export function teamsScreen(deps) {
       fact(words.createdAtWord, invitation.createdAt ? day(invitation.createdAt) : "—"),
     );
     const linkCard = drawLink(invitation, words);
-    main.replaceChildren(...(linkCard ? [linkCard] : []), ...(can && !linkCard ? [noticeOf(shareable() ? words.shareNewNote : words.copyNewNote, "warning")] : []), noticeOf(words.inviteNote, "neutral"));
+    const newLink = can && !linkCard && !waits;
+    main.replaceChildren(
+      ...(waits ? [heldNotice(invitation, words)] : []),
+      ...(linkCard ? [linkCard] : []),
+      ...(newLink ? [noticeOf(shareable() ? words.shareNewNote : words.copyNewNote, "warning")] : []),
+      noticeOf(waits ? words.inviteMost : words.inviteNote, "neutral"),
+    );
   }
 
   function bindingItem(binding, words) {

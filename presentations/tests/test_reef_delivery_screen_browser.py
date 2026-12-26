@@ -88,7 +88,10 @@ class Api(deletes.Api):
     page.route(re.compile(r"/v1/delivery/deliveries/[^/?]+/logs"), self.logs)
 
   def can_i(self, route):
-    """may: yes or no to a delete, or the verbs the person has, one or a set."""
+    """may: yes or no to a delete, or the verbs the person has, one or a set. The Environment always says yes: what it refuses is
+    held by test_reef_delivery_deploy_browser.py."""
+    if route.request.post_data_json["reef"] == "environment":
+      return route.fulfill(status=200, json={"allowed": True})
     if not isinstance(self.may, (str, set)):
       return super().can_i(route)
     self.asked.append(route.request.post_data_json)

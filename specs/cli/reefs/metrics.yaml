@@ -169,6 +169,9 @@ slides:
                   signature_algorithm: RS256
                   audience: core
                   claims:
+                    aud:
+                      - core
+                      - https://api.example.com
                     role: metrics-sender
                   token_url: https://api.example.com/v1/machines/shop-prometheus/token
                 write_relabel_configs:
@@ -191,13 +194,13 @@ slides:
               nereus machine create <name> --key-type rsa
               Nothing was written.
     notes: |-
-      **Prometheus gets and renews its token with its own `oauth2`** (#3811, ADR 0025): it signs an assertion with the machine's RSA key (RFC 7523), and no other process runs beside it. The role is a signed claim. The block goes to stdout and the ✓ line to stderr, so `> remote-write.yml` keeps the block alone. `--key-file` changes the key's path; a machine or a role that does not exist is refused, and a binding not found, a second one elsewhere or an address of this computer alone is a warning. It needs Prometheus 3.8 or later.
+      **Prometheus gets and renews its token with its own `oauth2`** (#3811, ADR 0025): it signs an assertion with the machine's RSA key (RFC 7523), and no other process runs beside it. The role is a signed claim, and `claims.aud` names the instance the machine signs in to, so a block works at that address alone (ADR 0032). The block goes to stdout and the ✓ line to stderr, so `> remote-write.yml` keeps the block alone. `--key-file` changes the key's path; a machine or a role that does not exist is refused, and a binding not found, a second one elsewhere or an address of this computer alone is a warning. It needs Prometheus 3.8 or later.
     pt:
       topic: "source get --output prometheus"
       message: "Um Prometheus entra sozinho, com um bloco já preenchido"
       accent: "entra sozinho"
       notes: |-
-        **O Prometheus obtém e renova o token com o próprio `oauth2`** (#3811, ADR 0025): ele assina uma asserção com a chave RSA da máquina (RFC 7523), e nenhum outro processo roda ao lado. O papel é um claim assinado. O bloco vai para o stdout e a linha ✓ para o stderr, então `> remote-write.yml` guarda só o bloco. O `--key-file` muda o caminho da chave; uma máquina ou um papel que não existe é recusado, e um binding não encontrado, um segundo em outro lugar ou um endereço só deste computador é um aviso. Precisa do Prometheus 3.8 ou mais novo.
+        **O Prometheus obtém e renova o token com o próprio `oauth2`** (#3811, ADR 0025): ele assina uma asserção com a chave RSA da máquina (RFC 7523), e nenhum outro processo roda ao lado. O papel é um claim assinado, e `claims.aud` diz em qual instância a máquina entra, então um bloco vale só naquele endereço (ADR 0032). O bloco vai para o stdout e a linha ✓ para o stderr, então `> remote-write.yml` guarda só o bloco. O `--key-file` muda o caminho da chave; uma máquina ou um papel que não existe é recusado, e um binding não encontrado, um segundo em outro lugar ou um endereço só deste computador é um aviso. Precisa do Prometheus 3.8 ou mais novo.
 
   - name: send-file
     act: send

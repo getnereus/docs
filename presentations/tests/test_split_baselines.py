@@ -20,7 +20,7 @@ PORTAL = "controllers/nereus-portal/static/index.html"
 SCREENS = {
   f"{PORTAL}#status": ["nereids-home"],  # test_portal_lists_baseline_browser.py
   f"{PORTAL}#environments": ["environments-list"],  # test_portal_lists_baseline_browser.py
-  f"{PORTAL}#settings": ["settings-general"],  # test_settings_baseline_browser.py
+  f"{PORTAL}#profile": ["profile-hub", "profile-sign-in", "profile-access", "profile-devices", "profile-notifications", "profile-preferences"],  # test_profile_baseline_browser.py
   f"{PORTAL}#organizations": ["organizations-list"],  # test_organizations_browser.py
   f"{PORTAL}#projects": ["projects-list"],  # test_projects_browser.py
   f"{PORTAL}#teams": ["teams-list"],  # test_teams_browser.py
@@ -32,7 +32,7 @@ SCREENS = {
   "controllers/leagore/ui/staff.js": ["presentations-staff"],  # test_presentations_baseline_browser.py
   "controllers/reference/ui/checks.js": ["checks-live"],  # test_checks_live_browser.py
   "controllers/reference/ui/usage.js": ["usage-dayoffs"],  # test_usage_shell_browser.py
-  "controllers/webpush/ui/device-list.js": ["profile-devices"],  # test_profile_baseline_browser.py
+  "controllers/webpush/ui/device-list.js": "the frame an older portal gives it: this one draws its Browsers card in Your profile (#4373), profile-devices",
   "controllers/webpush/ui/devices.js": "Settings' Notifications tab: the deck tests have no stand-in for its preferences routes yet",
 }
 PHONE = (390, 844)
@@ -74,7 +74,7 @@ def test_a_screen_s_baseline_has_both_sizes_in_both_schemes(name):
 ITEMS_ON_A_PHONE = {
   f"{PORTAL}#status": "test_portal_lists_baseline_browser.py::test_a_nereid_s_screen_matches_its_baseline",
   f"{PORTAL}#environments": "test_portal_lists_baseline_browser.py::test_a_phone_s_environment_passes_neither_the_window_nor_its_cards",
-  f"{PORTAL}#settings": "test_settings_baseline_browser.py::test_a_phone_s_setting_passes_neither_the_window_nor_its_cards",
+  f"{PORTAL}#profile": "test_profile_baseline_browser.py::test_the_profile_matches_its_baseline",
   f"{PORTAL}#organizations": "test_organizations_browser.py::test_a_project_and_a_team_open_on_their_screens_and_back_returns_to_the_tab_and_item",
   f"{PORTAL}#projects": "test_projects_browser.py::test_open_makes_the_project_s_tabs_a_sub_project_opens_over_it_and_back_returns",
   f"{PORTAL}#teams": "test_teams_browser.py::test_open_makes_the_team_s_tabs_and_back_returns_to_the_tab_the_item_and_the_filter",
@@ -86,7 +86,7 @@ ITEMS_ON_A_PHONE = {
   "controllers/leagore/ui/staff.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",
   "controllers/reference/ui/checks.js": "test_checks_live_browser.py::test_a_phone_s_run_passes_neither_the_window_nor_its_cards",
   "controllers/reference/ui/usage.js": "test_usage_shell_browser.py::test_a_phone_s_day_off_passes_neither_the_window_nor_its_cards",
-  "controllers/webpush/ui/device-list.js": "test_profile_baseline_browser.py::test_a_phone_s_device_passes_neither_the_window_nor_its_cards",
+  "controllers/webpush/ui/device-list.js": "the frame an older portal gives it: this one draws its Browsers card in Your profile (#4373)",
   "controllers/webpush/ui/devices.js": "Settings' Notifications tab: the deck tests have no stand-in for its preferences routes yet",
 }
 CHECKS = {"assert_no_overflow", "matches"}

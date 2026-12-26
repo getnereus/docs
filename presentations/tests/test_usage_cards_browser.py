@@ -308,7 +308,7 @@ def test_leaving_the_screen_ends_the_arrange_mode(usage_shell, back):
     # The menu keeps no history of its own: the screen's address and another's do.
     page.evaluate("location.hash = '#/usage/usage'")
     arrange(page)
-    page.evaluate("location.hash = '#/settings'")
+    page.evaluate("location.hash = '#/profile/preferences'")
   else:
     arrange(page)
     shell.navigation.through_the_menu(page, 0)

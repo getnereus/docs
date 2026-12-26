@@ -52,14 +52,18 @@ def open_usage(request, size, locale):
 
 def open_notifications(request, size, locale):
   opener, expect = request.getfixturevalue("portal_page")
-  tab = settings.real_notifications(request.getfixturevalue("monkeypatch"))
-  return settings.settings(opener, width=size[0], height=size[1], locale=locale, items=(tab, settings.APPROVALS), hash="#/settings/notifications",
-                           api=settings.NOTIFICATIONS_API, ready="#settings nereus-devices .nk-pane-row"), expect
+  tab = profile.framed(settings.real_notifications(request.getfixturevalue("monkeypatch")))
+  return settings.settings(opener, width=size[0], height=size[1], locale=locale, items=(tab, settings.APPROVALS), hash="#/webpush/notifications",
+                           api=settings.NOTIFICATIONS_API, ready="nereus-devices .nk-pane-row"), expect
 
 
 def open_devices(request, size, locale):
   opener, expect = request.getfixturevalue("portal_page")
-  return profile.profile(opener, request.getfixturevalue("monkeypatch"), width=size[0], height=size[1], locale=locale), expect
+  item = profile.framed(profile.devices_tab(request.getfixturevalue("monkeypatch")))
+  page = opener([item, profile.APPROVALS], width=size[0], height=size[1], locale=locale, api=profile.API)
+  page.evaluate("location.hash = '#/webpush/devices'")
+  page.locator("nereus-device-list .nk-pane-row").first.wait_for()
+  return page, expect
 
 
 def open_presentations(tab):

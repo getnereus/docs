@@ -66,7 +66,7 @@ slides:
             Next steps:
 
               nereus whoami
-              https://portal.example.com/#/profile   (link another way to sign in, optional)
+              https://portal.example.com/#/profile/sign-in   (link another way to sign in, optional)
     notes: |-
       **Authorization code with PKCE (S256):** the CLI listens on a random port of `127.0.0.1`, opens the browser at the identity provider and prints the URL too, for a browser that does not open. The code comes back to the listener, which checks the `state` and refuses another `Host` (DNS rebinding); the CLI trades it for the tokens with the verifier.
 
@@ -106,7 +106,7 @@ slides:
             Next steps:
 
               nereus whoami
-              https://portal.example.com/#/profile   (link another way to sign in, optional)
+              https://portal.example.com/#/profile/sign-in   (link another way to sign in, optional)
     notes: |-
       **The device grant (RFC 8628)**, for SSH sessions and containers: the person opens the page on any device and types the code the terminal shows, which is the check that the browser confirms this terminal. The CLI polls the identity provider, waits five seconds more at each `slow_down`, and stops when the code expires.
     pt:
@@ -729,9 +729,10 @@ slides:
           run: "nereus invitation list"
           options: ["--project payments"]
           output: |-
-            NAME        TEAM             POSITION  STATE     EXPIRES  ACCEPTED BY
-            inv-3hx9pa  payments-oncall            pending   in 5m
-            inv-7qk2m4  payments         backend   accepted           carla
+            NAME        TEAM             POSITION  STATE                 EXPIRES  ACCEPTED BY
+            inv-3hx9pa  payments-oncall            pending               in 5m
+            inv-7qk2m4  payments         backend   accepted                       carla
+            inv-9cx2ka  payments                   waiting for approval  in 7d
 
             Next steps:
 
@@ -754,7 +755,7 @@ slides:
         - comment: "One a Gate holds names its Approval, which says whether it waits, was rejected or expired"
           run: "nereus invitation get inv-9cx2ka"
           output: |-
-            inv-9cx2ka: pending
+            inv-9cx2ka: waiting for approval
             team:     payments (on project/acme/payments)
             expires:  in 7d (2026-12-22 10:12)
             access:   lasting
@@ -767,13 +768,13 @@ slides:
               nereus teams get payments
     dependsOn: [invitation-accept]
     notes: |-
-      **The state is computed, never written** (ADR 0005): `accepted` once someone accepted it, `expired` past its expiry, `pending` before. `get` and `list` never show the link nor its hash: a link is printed once, on `create`. Revoking one, a new link for an expired one and the rest of an invitation's life are #2888.
+      **The state is computed, never written** (ADR 0005): `accepted` once someone accepted it, `expired` past its expiry, `waiting for approval` while a Gate holds it (#4405), `pending` before, so `pending` is always one the guest can accept unless its link stopped. `--output json` is the API's object, with no computed state. `get` and `list` never show the link nor its hash: a link is printed once, on `create`. Revoking one, a new link for an expired one and the rest of an invitation's life are #2888.
     pt:
       topic: "invitation list"
       message: "O list e o get mostram quem aceitou, nunca o link"
       accent: "nunca o link"
       notes: |-
-        **O estado é calculado, nunca escrito** (ADR 0005): `accepted` quando alguém o aceitou, `expired` depois da expiração, `pending` antes. O `get` e o `list` nunca mostram o link nem o seu hash: um link é impresso uma vez, no `create`. Revogar um, um link novo para um expirado e o resto da vida de um convite são a #2888.
+        **O estado é calculado, nunca escrito** (ADR 0005): `accepted` quando alguém o aceitou, `expired` depois da expiração, `waiting for approval` enquanto um Gate o segura (#4405), `pending` antes, então `pending` é sempre um que o convidado pode aceitar, a menos que o link dele tenha parado. O `--output json` é o objeto da API, sem estado calculado. O `get` e o `list` nunca mostram o link nem o seu hash: um link é impresso uma vez, no `create`. Revogar um, um link novo para um expirado e o resto da vida de um convite são a #2888.
 
   - name: invitation-ambiguous
     act: invitation
@@ -909,13 +910,13 @@ slides:
               nereus invitation delete inv-5rw8ne   # revoke it
     dependsOn: [invitation-list]
     notes: |-
-      **The rows are built** (#2884): the state is computed, `expired` past its expiry. **The next steps are built** (#2888, the invitation's life: a new link, revoke): with an expired invitation the list offers `apply` for a new link and, with a pending one, its revoke, their comments lined up; with none expired it ends with `nereus invitation get <first>` and `nereus invitation create --project <project>`.
+      **The rows are built** (#2884): the state is computed, `expired` past its expiry. **The next steps are built** (#2888, the invitation's life: a new link, revoke): with an expired invitation the list offers `apply` for a new link and, with a pending one, its revoke, their comments lined up; one a Gate holds takes no new link, so the list offers none for it (#4405); with none expired it ends with `nereus invitation get <first>` and `nereus invitation create --project <project>`.
     pt:
       topic: "invitation list"
       message: "A lista oferece um link novo ou a revogação"
       accent: "um link novo ou a revogação"
       notes: |-
-        **As linhas estão prontas** (#2884): o estado é calculado, `expired` depois da expiração. **Os próximos passos estão prontos** (#2888, a vida do convite: link novo, revogar): com um convite expirado a lista oferece o `apply` para um link novo e, com um pendente, a sua revogação, com os comentários alinhados; sem nenhum expirado ela termina com `nereus invitation get <primeiro>` e `nereus invitation create --project <project>`.
+        **As linhas estão prontas** (#2884): o estado é calculado, `expired` depois da expiração. **Os próximos passos estão prontos** (#2888, a vida do convite: link novo, revogar): com um convite expirado a lista oferece o `apply` para um link novo e, com um pendente, a sua revogação, com os comentários alinhados; um que um Gate segura não recebe link novo, então a lista não oferece um para ele (#4405); sem nenhum expirado ela termina com `nereus invitation get <primeiro>` e `nereus invitation create --project <project>`.
 
   - name: invitation-apply
     act: invitation

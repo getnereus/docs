@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Journeys, main shot</title>
+<style>
+/* The portal's roles, copied from static/themes/light.css and dark.css; the tones are those of checks-live.html. */
+:root {
+  color-scheme: light;
+  --md-sys-color-primary: #006a6a; --md-sys-color-secondary-container: #cce8e7; --md-sys-color-on-secondary-container: #051f1f;
+  --md-sys-color-surface: #f4fafa; --md-sys-color-on-surface: #161d1d; --md-sys-color-on-surface-variant: #3f4948;
+  --md-sys-color-surface-container-lowest: #fff; --md-sys-color-surface-container: #e8efee; --md-sys-color-surface-container-highest: #dde4e3;
+  --md-sys-color-outline: #6f7978; --md-sys-color-outline-variant: #bec9c8;
+  --md-sys-color-error: #ba1a1a;
+  --panel: var(--md-sys-color-surface-container-lowest);
+  --warn: #8f560b; --ok: #1d7337; --info: #00639b;
+  --ctl: #2e2a5e; --on-ctl: #fff; --ctl-line: #a9a2f5; --ctl-pick: #fff; --on-ctl-pick: #1d1a44;
+  --scrim: rgb(0 0 0 / 32%);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --md-sys-color-primary: #4cdada; --md-sys-color-secondary-container: #324b4b; --md-sys-color-on-secondary-container: #cce8e7;
+    --md-sys-color-surface: #0e1514; --md-sys-color-on-surface: #dde4e3; --md-sys-color-on-surface-variant: #bec9c8;
+    --md-sys-color-surface-container-lowest: #090f0f; --md-sys-color-surface-container: #1a2121; --md-sys-color-surface-container-highest: #2f3636;
+    --md-sys-color-outline: #889392; --md-sys-color-outline-variant: #3f4948;
+    --md-sys-color-error: #ffb4ab;
+    --panel: var(--md-sys-color-surface-container);
+    --warn: #e9ae5c; --ok: #5cc27e; --info: #7fcbff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --md-sys-color-primary: #4cdada; --md-sys-color-secondary-container: #324b4b; --md-sys-color-on-secondary-container: #cce8e7;
+  --md-sys-color-surface: #0e1514; --md-sys-color-on-surface: #dde4e3; --md-sys-color-on-surface-variant: #bec9c8;
+  --md-sys-color-surface-container-lowest: #090f0f; --md-sys-color-surface-container: #1a2121; --md-sys-color-surface-container-highest: #2f3636;
+  --md-sys-color-outline: #889392; --md-sys-color-outline-variant: #3f4948;
+  --md-sys-color-error: #ffb4ab;
+  --panel: var(--md-sys-color-surface-container);
+  --warn: #e9ae5c; --ok: #5cc27e; --info: #7fcbff;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+/* The mockup's bar is a row of its own, never over the screen: nothing can sit behind it. */
+html, body { height: 100%; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font: 16px/1.4 var(--font); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, ol { margin: 0; padding: 0; } ol { list-style: none; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+svg { display: block; flex: none; } svg.ic { width: 20px; height: 20px; fill: currentColor; }
+.muted { color: var(--md-sys-color-on-surface-variant); }
+.num { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.t-moving, .t-open, .t-report, .t-start, .t-pr, .t-prio { --tone: var(--info); }
+.t-waiting, .t-ask { --tone: var(--warn); }
+.t-red { --tone: var(--md-sys-color-error); }
+.t-closed, .t-queue { --tone: var(--ok); }
+.t-quiet, .t-todo, .t-none { --tone: var(--md-sys-color-on-surface-variant); }
+.tone { color: var(--tone); }
+@keyframes pulse { 50% { opacity: .4; } }
+@keyframes cut { from { opacity: .15; } }
+@keyframes arrive { from { background: color-mix(in srgb, var(--info) 26%, var(--panel)); } }
+
+/* The mockup's own bar: not a part of the screen. */
+#ctl { flex: none; padding: 5px 12px calc(5px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; background: var(--ctl); color: var(--on-ctl); border-top: 2px dashed var(--ctl-line); font-size: 13px; }
+#ctl > span { margin-right: auto; } #ctl .long { display: none; }
+#ctl button { min-width: 44px; height: 44px; text-align: center; }
+#views { flex: none; display: none; border: 1px solid var(--ctl-line); border-radius: 10px; overflow: hidden; }
+#views button { padding: 0 18px; } #views button + button { border-left: 1px solid var(--ctl-line); }
+#views button[aria-pressed="true"] { background: var(--ctl-pick); color: var(--on-ctl-pick); font-weight: 600; }
+#theme { display: grid; place-items: center; border: 1px solid var(--ctl-line); border-radius: 10px; }
+#ctl button:focus-visible { outline-color: var(--ctl-line); }
+#stage { flex: 1; min-height: 0; display: flex; justify-content: center; }
+.frame { position: relative; container-type: inline-size; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--md-sys-color-surface); }
+@media (min-width: 840px) {
+  body { background: var(--md-sys-color-surface-container-highest); }
+  #views { display: flex; } #ctl .long { display: inline; } .desk .notes, .phone .notes { display: none; }
+  .frame.phone { width: 392px; height: calc(100% - 24px); max-height: 846px; margin: auto; border: 1px solid var(--md-sys-color-outline); border-radius: 28px; }
+  .frame.desk { max-width: 1440px; }
+}
+
+/* The portal's shell, drawn lightly. */
+.bar { flex: none; height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 16px 0; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.bar svg { color: var(--md-sys-color-on-surface-variant); }
+.path { font-size: 15px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; } .path b { font-weight: 600; color: var(--md-sys-color-on-surface); }
+.status { flex: none; height: 28px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); border-top: 1px solid var(--md-sys-color-outline-variant); }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.body { padding: 10px 16px 24px; display: flex; flex-direction: column; gap: 10px; }
+.back { flex: none; height: 44px; padding-right: 12px; font-size: 15px; font-weight: 500; color: var(--md-sys-color-primary); }
+.nk-snack { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: 36px; max-width: 460px; padding: 11px 14px; border-radius: 10px; font-size: 14px; line-height: 19px; background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); pointer-events: none; }
+.desk .nk-snack { left: auto; right: 24px; bottom: 44px; }
+
+/* Pieces. */
+.live { display: flex; align-items: center; white-space: nowrap; }
+.nk-dot { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+.card { background: var(--panel); border-radius: 16px; border: 1px solid var(--md-sys-color-outline-variant); overflow: hidden; }
+.h { font-size: 15px; font-weight: 600; }
+.nk-state-chip { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, var(--panel)); }
+.unknown { border-bottom: 2px dashed var(--md-sys-color-outline); }
+/* The list's heading: what it is, the counts as plain words, and the one write of the screen. */
+.lhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 2px; } .lhead > div { min-width: 0; }
+.lhead .caption span { white-space: nowrap; } .caption .tone { font-weight: 600; }
+.textb { flex: none; min-width: 44px; height: 44px; padding: 0 2px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--md-sys-color-primary); }
+
+/* The shared journey line. */
+.jline { display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%; padding: 11px 14px; }
+.j-t { display: block; font-size: 15px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.j-t .num { font-weight: 400; color: var(--md-sys-color-on-surface-variant); }
+.j-b { display: flex; align-items: center; gap: 10px; } .j-b .num { font-size: 13px; font-weight: 600; }
+.nk-meter { flex: 1; display: flex; gap: 2px; height: 7px; }
+.nk-meter i { flex: 1; border-radius: 2px; background: var(--md-sys-color-surface-container-highest); }
+.nk-meter i.on { background: var(--md-sys-color-primary); }
+.nk-meter i.cur { background: repeating-linear-gradient(135deg, var(--md-sys-color-primary) 0 2px, var(--md-sys-color-surface-container-highest) 2px 5px); }
+.j-n { display: block; font-size: 13px; line-height: 18px; color: var(--md-sys-color-on-surface-variant); }
+.prio { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; font-size: 13px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.lead { flex: none; display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 10px 0 0 12px; } .lead svg { color: var(--tone); }
+.notes { margin-top: 8px; padding-top: 12px; border-top: 2px dashed var(--ctl-line); font-size: 13px; line-height: 18px; display: flex; flex-direction: column; gap: 6px; }
+.grip { flex: none; align-self: center; width: 22px; padding-left: 6px; color: var(--md-sys-color-on-surface-variant); } .phone .grip { display: none; }
+.desk [draggable="true"] { cursor: grab; } .above { box-shadow: inset 0 3px var(--md-sys-color-primary); } .below { box-shadow: inset 0 -3px var(--md-sys-color-primary); } .held { opacity: .5; }
+.row { width: 100%; background: var(--panel); } .row + .row { border-top: 1px solid var(--md-sys-color-outline-variant); }
+.line { display: flex; align-items: flex-start; } 
+.line > .pickup { flex: 1; min-width: 0; display: flex; align-items: flex-start; } .line .pickup .jline { flex: 1; width: auto; padding-left: 10px; }
+.updown { flex: none; display: flex; align-self: center; padding-right: 4px; }
+.updown button, .pinb { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; color: var(--md-sys-color-primary); }
+.updown button + button { margin-left: 0; }
+[aria-disabled="true"] { opacity: .35; cursor: default; }
+button.pickup:hover, .titleb:hover, .side:hover, .pickup[aria-current="true"], .side[aria-current="true"] { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
+.fold { width: 100%; min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 500; font-size: 15px; }
+.fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+.empty { padding: 14px; font-size: 14px; color: var(--md-sys-color-on-surface-variant); }
+.caption { font-size: 13px; line-height: 18px; color: var(--md-sys-color-on-surface-variant); }
+
+/* The main shot. */
+.shot { border-top: 5px solid var(--tone); border-radius: 18px; }
+.shot.cut { animation: cut .6s ease-out; } .shot.from-next { --from: 28px; animation: slide .22s ease-out; } .shot.from-prev { --from: -28px; animation: slide .22s ease-out; }
+@keyframes slide { from { transform: translateX(var(--from)); opacity: .3; } }
+[data-swipe] { touch-action: pan-y; }
+.titleb { width: 100%; min-height: 44px; padding: 10px 10px 4px 14px; display: flex; align-items: flex-start; gap: 6px; } .titleb h1 { flex: 1; min-width: 0; } .titleb svg { margin-top: 3px; transform: rotate(-90deg); color: var(--md-sys-color-on-surface-variant); }
+.title { font-size: 20px; line-height: 25px; font-weight: 500; overflow-wrap: anywhere; } .title .num { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+.under { padding: 2px 14px 10px; display: flex; flex-direction: column; gap: 6px; } .under .nk-state-chip { align-self: flex-start; font-weight: 600; } .under .nk-meter { height: 11px; } .under .j-b .num { font-size: 16px; } .under .j-n { font-size: 14px; }
+.nowline { display: flex; gap: 8px; padding: 6px 14px; font-size: 14px; line-height: 20px; background: color-mix(in srgb, var(--tone) 10%, var(--panel)); } .nowline svg { color: var(--tone); }
+.nowline p { min-width: 0; } .nowline.t-red p, .nowline.t-waiting p { color: var(--tone); }
+.four { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.four > div { padding: 7px 14px; min-width: 0; } .four > div:nth-child(even) { border-left: 1px solid var(--md-sys-color-outline-variant); } .four > div:nth-child(n+3) { border-top: 1px solid var(--md-sys-color-outline-variant); }
+.nk-tile-label { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--md-sys-color-on-surface-variant); } .nk-tile-label.two { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+.nk-tile-value { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; font-size: 21px; line-height: 27px; font-weight: 600; } .nk-tile-value.words { font-size: 15px; } .nk-tile-value.bad { color: var(--md-sys-color-error); }
+.nk-spark { height: 24px; width: 62px; margin-bottom: 2px; } .nk-spark rect { fill: var(--md-sys-color-primary); } .nk-spark rect.z { fill: var(--md-sys-color-outline-variant); }
+.fc { padding: 8px 14px 10px; } .fc b { display: block; font-size: 16px; line-height: 24px; font-weight: 600; }
+/* The strip: the top edge of the main shot and the compact header are the same controls. A glyph is small; its touch area is 44 px. */
+.strip { display: flex; flex-wrap: wrap; align-items: center; min-height: 44px; }
+.shot .strip { border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.strip .nav, .strip .acts { flex: none; display: flex; align-items: center; } .strip .acts, .strip .back + .nav { margin-left: auto; }
+.sb { min-width: 44px; height: 44px; display: grid; place-items: center; }
+.sb > span { min-width: 32px; height: 32px; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 16px; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; color: var(--md-sys-color-on-surface-variant); }
+.sb:hover > span { background: color-mix(in srgb, var(--md-sys-color-primary) 9%, transparent); }
+.sb em { display: none; font-style: normal; } .sb .left { transform: rotate(90deg); } .sb .right { transform: rotate(-90deg); }
+.nav .sb > span { color: var(--md-sys-color-on-surface); } .nav .sb svg { width: 24px; height: 24px; }
+.sb[aria-pressed="true"] > span { padding: 0 11px 0 8px; background: var(--md-sys-color-primary); color: var(--md-sys-color-surface); } .sb[aria-pressed="true"] em { display: inline; }
+/* The place in the order opens the picker: an outlined pill with a caret says so. */
+.nav .pos > span { gap: 1px; padding: 0 4px 0 10px; border: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; font-weight: 400; color: var(--md-sys-color-on-surface-variant); } .nav .pos svg { width: 16px; height: 16px; }
+.pos b, .posn b { font-weight: 700; color: var(--md-sys-color-on-surface); } .pos[aria-expanded="true"] > span { border-color: var(--md-sys-color-primary); background: var(--md-sys-color-secondary-container); }
+.posn { min-width: 46px; text-align: center; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--md-sys-color-on-surface-variant); }
+/* The picker: every journey by priority. A sheet on a phone, a menu under the place on a computer. */
+.nk-scrim { position: absolute; z-index: 6; inset: 0; background: var(--scrim); cursor: default; } .desk .nk-scrim { background: none; }
+.nk-sheet { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; max-height: 70%; display: flex; flex-direction: column; padding-bottom: 8px; border-radius: 28px 28px 0 0; background: var(--md-sys-color-surface-container); } .nk-sheet.rise { animation: rise .25s cubic-bezier(.2, 0, 0, 1); }
+@keyframes rise { from { transform: translateY(40%); opacity: 0; } }
+.nk-sheet .top { flex: none; display: flex; flex-direction: column; touch-action: none; } .nk-sheet .grab { align-self: center; width: 32px; height: 4px; margin: 10px 0 2px; border-radius: 2px; background: var(--md-sys-color-outline); } .nk-sheet .h { padding: 8px 20px 10px; font-size: 16px; line-height: 22px; }
+.nk-menu { position: absolute; z-index: 7; width: 440px; max-height: 80%; display: flex; flex-direction: column; padding: 4px; border-radius: 16px; background: var(--md-sys-color-surface-container); box-shadow: 0 2px 6px rgb(0 0 0 / 14%), 0 1px 2px rgb(0 0 0 / 12%); }
+.plist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; } .nk-menu .plist { padding: 0; }
+.prow { flex: none; width: 100%; min-height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 12px; font-size: 15px; line-height: 20px; } .prow svg { color: var(--tone); } .prow .num { flex: none; color: var(--md-sys-color-on-surface-variant); } .prow .of { font-size: 13px; font-weight: 600; color: inherit; }
+.prow:hover, .prow:focus-visible { background: color-mix(in srgb, var(--md-sys-color-primary) 9%, transparent); } .prow[aria-current="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); } .prow[aria-current="true"] .prio { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface); }
+.body > .strip { margin: -6px -10px -6px 0; }
+/* Prioritise: the two answers stay in reach at the top while the list scrolls. */
+.savebar { position: sticky; z-index: 2; top: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 0; background: var(--md-sys-color-surface); }
+.savebar button { min-width: 0; height: 48px; padding: 0 2px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline-variant); background: var(--panel); font-size: 14px; line-height: 18px; font-weight: 500; text-align: center; white-space: nowrap; }
+.savebar [data-save] { background: var(--md-sys-color-primary); color: var(--md-sys-color-surface); border-color: var(--md-sys-color-primary); } .savebar [aria-busy="true"] { opacity: .75; cursor: progress; }
+
+/* The same strip once the title has scrolled away, with the journey's name and progress under it. The holder takes no height; folded, it is the main shot itself and stays in the flow. */
+.stick { position: sticky; z-index: 3; top: 0; height: 0; } .stick.flow { height: auto; }
+.compact { position: absolute; top: 0; left: 0; right: 0; background: var(--panel); border-left: 5px solid var(--tone); border-bottom: 1px solid var(--md-sys-color-outline-variant); box-shadow: 0 3px 8px rgb(0 0 0 / 14%); } .flow .compact { position: static; } .compact.drop { animation: drop .16s ease-out; }
+@keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
+.compact .back { padding-left: 11px; }
+.here { order: 9; flex: 0 0 100%; min-width: 0; margin-top: -5px; padding: 0 14px 0 11px; display: flex; align-items: center; gap: 7px; font-size: 14px; line-height: 20px; } .here .num { flex: none; color: var(--md-sys-color-on-surface-variant); } .here .of { font-weight: 600; color: inherit; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.compact .nk-meter { height: 4px; margin: 5px 14px 7px 11px; }
+
+/* One journey: steps and events. */
+.now { padding: 11px 14px; display: flex; flex-direction: column; gap: 4px; } .now b { font-weight: 500; } .now p { font-size: 14px; line-height: 20px; } .now p b { font-weight: 600; }
+.step { min-height: 44px; padding: 8px 14px; display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; } .step svg { color: var(--tone); } .step .w { flex: 1; min-width: 0; } .step .e { flex: none; font-size: 13px; color: var(--tone); } .step.t-closed .w { color: var(--md-sys-color-on-surface-variant); }
+.ev { min-height: 44px; padding: 8px 14px 8px 12px; display: grid; grid-template-columns: 50px 20px minmax(0, 1fr); gap: 8px; align-items: start; } .ev .when { font-size: 13px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; } .ev svg { color: var(--tone); }
+.ev .w { font-size: 15px; line-height: 20px; overflow-wrap: anywhere; } .ev .w b { font-weight: 600; } .ev.t-red, .ev.t-ask { background: color-mix(in srgb, var(--tone) 9%, var(--panel)); } .ev.t-red .w, .ev.t-ask .w { color: var(--tone); } .ev.fresh { animation: arrive 2.5s ease-out; }
+.hero { display: flex; flex-direction: column; gap: 8px; } .hero .nk-meter { height: 12px; } .hero .j-b .num { font-size: 17px; line-height: 22px; }
+/* The parts of a journey are the kit's cards (nds/components/card): the header is one button that folds the body away, and Arrange reorders them. Here the header keeps a second line, the card's summary, so a folded screen is the journey at a glance. */
+.tools { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -6px -10px -6px 0; } .tools > p, .tools > b { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; } .tools > b { font-weight: 600; } .tools .textb { padding: 0 8px; }
+.sb.done > span { padding: 0 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-surface); }
+.board { display: flex; flex-direction: column; gap: 6px; }
+.nk-card-head { display: flex; align-items: center; min-height: 48px; } .nk-card-title { flex: 1; min-width: 0; font: inherit; }
+.nk-card-toggle { width: 100%; min-height: 48px; padding: 5px 12px 5px 14px; display: flex; align-items: center; gap: 8px; } .nk-card-toggle:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 7%, transparent); }
+.nk-card-toggle > svg { color: var(--md-sys-color-on-surface-variant); } .nk-card-toggle[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.nk-card-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.nk-card-name { display: flex; align-items: center; gap: 7px; font-size: 15px; line-height: 20px; font-weight: 600; } .arranging .nk-card-name { padding-left: 14px; }
+.nk-card-figure { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--md-sys-color-on-surface-variant); } .nk-card-figure.tone { color: var(--tone); font-weight: 600; }
+.nk-card-new { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--info); }
+.nk-card-body { border-top: 1px solid var(--md-sys-color-outline-variant); } .nk-card-body .fc { padding-top: 10px; }
+.nk-card .updown { padding-right: 4px; } .desk .arranging .nk-card-name { padding-left: 4px; }
+svg text { font: 12px var(--font); fill: var(--md-sys-color-on-surface-variant); }
+.dist { width: 100%; height: auto; margin-top: 2px; overflow: visible; }
+.dist rect.d1 { fill: var(--md-sys-color-primary); } .dist rect.d2 { fill: color-mix(in srgb, var(--md-sys-color-primary) 55%, var(--panel)); } .dist rect.d3 { fill: var(--md-sys-color-outline-variant); }
+.dist line { stroke: var(--md-sys-color-on-surface); stroke-width: 1.5; } .dist line.base { stroke: var(--md-sys-color-outline-variant); } .dist .mk { font-size: 13px; font-weight: 600; fill: var(--md-sys-color-on-surface); paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }
+
+/* A computer: the menu pinned beside the screen, then two panes. */
+.app { flex: 1; min-height: 0; display: flex; }
+.menu { flex: none; width: 244px; padding: 8px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; }
+.menu .head { height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 12px; } .menu .head b { font-size: 16px; }
+.menu .nav { height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 20px; } .menu .nav svg { color: var(--md-sys-color-on-surface-variant); } .menu .nav svg:last-child { margin-left: auto; transform: rotate(-90deg); } .menu .nav.up svg:last-child { transform: none; }
+.menu .sub { margin: 2px 0 6px; padding: 4px; border-radius: 16px; background: var(--md-sys-color-surface-container); } .menu .sub .nav { height: 36px; font-size: 13px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 600; } .menu .sub svg:last-child { margin: 0; transform: none; color: inherit; }
+.menu .foot { margin-top: auto; height: 52px; padding: 0 8px; display: flex; align-items: center; gap: 10px; } .face { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.scr { flex: 1; min-width: 0; display: flex; flex-direction: column; } .bar .burger { display: none; }
+@media (max-width: 999px) { .menu { display: none; } .bar .burger { display: block; } }
+.panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 30%, 350px); }
+.pane { overflow-y: auto; min-width: 0; scrollbar-width: thin; } .in { padding: 14px 20px 24px; display: flex; flex-direction: column; gap: 10px; } .pane + .pane .in { padding-left: 0; padding-right: 16px; }
+.desk .sb em { display: inline; } .desk .acts { gap: 6px; padding-right: 12px; } .desk .acts .sb > span { padding: 0 12px 0 9px; border: 1px solid var(--md-sys-color-outline-variant); } .desk .acts .sb[aria-pressed="true"] > span { border-color: var(--md-sys-color-primary); }
+.desk .shot .strip { padding: 2px 0 2px 8px; } .desk .compact .strip { flex-wrap: nowrap; padding-left: 3px; } .desk .here { order: 0; flex: 1 1 0; margin: 0; padding: 0 12px; font-size: 15px; } .desk .compact .nk-meter { margin: 0 12px 7px 14px; }
+.desk .titleb { padding: 14px 20px 4px; } .desk .title { font-size: 26px; line-height: 33px; } .desk .under { padding: 2px 20px 14px; } .desk .nowline { padding: 8px 20px; font-size: 15px; }
+.desk .tools { margin: 0 0 0 4px; } .desk .board { display: block; } .desk .nk-card { margin-bottom: 12px; break-inside: avoid; } .desk .nk-card .step, .desk .nk-card .ev .w { font-size: 14px; }
+@container (min-width: 1240px) { .desk .board { columns: 2; column-gap: 16px; } }
+.tilebox { position: relative; border-left: 4px solid var(--tone); border-radius: 14px; }
+.side { width: 100%; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; } .side .j-t { padding-right: 38px; } .side .prio { display: inline-grid; margin-right: 4px; vertical-align: 1px; } .side .n { font-size: 13px; line-height: 18px; } .side .n.t-red, .side .n.t-waiting { color: var(--tone); } .side .f { font-size: 13px; line-height: 18px; font-weight: 600; }
+.tilebox .pinb { position: absolute; top: 0; right: 0; } .tilebox .pinb svg { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="ctl" role="group" aria-label="Mockup controls, not part of the screen"><span>Mockup only<span class="long">. Saving the priority is the one write of this screen; everything else only reads. Someone who may not change the priority sees the numbers and no Prioritise control.</span></span><div id="views"><button data-view="phone">Phone</button><button data-view="desk">Desktop</button></div><button id="theme" aria-label="Change the theme"></button></div>
+<div class="sr" id="said" role="status"></div>
+<script>
+'use strict';
+// Invented data only; nothing here reads the network. The page's clock starts on a Friday, at 14:20.
+const MIN = 60, H = 3600, DAY = 86400, TODAY = 14 * H + 20 * MIN;
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// The weekday n days from today. Past a week a forecast speaks in weeks, in words that need no calendar.
+const day = n => WD[(((5 + n) % 7) + 7) % 7];
+const by = n => { const wk = Math.floor((4 + n) / 7); return n < 7 ? `by ${day(n)}` : wk === 1 ? `by ${day(n)} next week` : `in ${wk} weeks`; };
+
+// first: the number of the first step. spark: steps closed in each of the last 7 days, today last. fc: days until 50% and 85% of the runs are done.
+const JOURNEYS = [
+  { id: 9101, title: 'Backups restore themselves in a rehearsal every night', state: 'moving', done: 4, by: 'halia', next: 9107, agents: 2, prs: 2, hour: 0.4, day: 3, reds: 1, redWhen: 'on Wed', spark: [0, 0, 0, 0, 1, 1, 2], fc: [4, 6],
+    say: 'Moving: 2 agents at work, 5 steps left',
+    steps: ['Take a backup on a schedule', 'Keep backups in another place', 'Name what a rehearsal must prove', 'Start an empty copy each night', 'Restore the last backup into the copy', 'Compare the restored rows', 'Show the last rehearsal in the portal', 'Warn when a rehearsal fails', 'Remove the copy when it ends'],
+    now: [{ step: 9106, by: 'halia', said: '1,840 of 2,000 rows restored', t: 12, pr: 'queue', n: 9202 }, { step: 9108, by: 'doto', said: 'the screen shows the last rehearsal', t: 95, pr: 'open', n: 9203 }] },
+  { id: 9111, title: 'Every API answers in under 200 ms from the second call', state: 'moving', done: 6, by: 'nesaea', next: 9119, agents: 1, prs: 1, hour: 0.4, day: 3, reds: 0, spark: [1, 0, 0, 1, 1, 2, 1], fc: [3, 4],
+    say: 'Moving: 1 agent at work, 2 steps left',
+    steps: ['Measure each call at the gateway', 'Set the budget for each API', 'Keep the schema in memory', 'Reuse the connection to the store', 'Read the policy once a minute', 'Answer lists in pages', 'Warm the cache after a restart', 'Fail the check over the budget'],
+    now: [{ step: 9118, by: 'nesaea', said: 'the first call after a restart takes 310 ms', t: 41, pr: 'open', n: 9204 }] },
+  { id: 9121, title: 'A new Reef installs with one command and no restart', state: 'moving', fresh: true, done: 1, by: 'galene', next: 9124, agents: 1, prs: 0, hour: 0.1, day: 1, reds: 0, spark: [0, 0, 0, 0, 0, 0, 1], fc: null,
+    say: 'Just started: 1 agent at work, 7 steps left',
+    steps: ['Describe a Reef in one file', 'Read the file at run time', 'Check it before it is installed', 'Add its APIs to the gateway', 'Add its screens to the portal', 'Start its Nereid', 'Take it out again, cleanly', 'Write the guide'],
+    now: [{ step: 9123, by: 'galene', said: 'reads two of the three sample files', t: 190, pr: 'none' }] },
+  { id: 9131, title: 'Rate limits hold across every replica', state: 'waiting', done: 5, by: 'doto', next: 9138, agents: 0, prs: 1, hour: 0, day: 2, reds: 0, spark: [1, 0, 1, 1, 1, 1, 0], fc: [3, 5],
+    say: 'Waiting for you: one question stops the last 2 steps', why: 'doto asks: should a call over the limit wait or fail at once?', whyT: 2 * H,
+    steps: ['Count calls in one place', 'Share the count between replicas', 'Set a limit for each project', 'Keep the count through a restart', 'Show the calls left in each answer', 'Answer a call over the limit', 'Write the limits in the guide'],
+    now: [{ step: 9137, by: 'doto', said: 'asks: should a call over the limit wait or fail at once?', t: 2 * H, pr: 'open', n: 9206 }] },
+  { id: 9141, title: 'Secrets rotate with no caller noticing', state: 'red', done: 3, by: 'ianira', next: 9146, agents: null, silent: 48 * MIN, prs: 1, hour: 0.1, day: 1, reds: 2, redWhen: '25 min ago', spark: [0, 1, 0, 1, 0, 0, 1], fc: [5, 7],
+    say: 'Red: the merge queue refused #9205, and no agent has reported since', why: 'The merge queue went red on #9145', whyT: 25 * MIN,
+    steps: ['List who reads each secret', 'Keep two versions valid', 'Rotate on a schedule', 'Tell each caller to read again', 'Drop the old version when unused', 'Show the next rotation in the portal'],
+    now: [{ step: 9145, by: 'ianira', said: 'sent #9205 to the merge queue', t: 48 * MIN, pr: 'red', n: 9205 }] },
+  { id: 9171, title: 'Webhooks arrive once, even after a retry', state: 'quiet', done: 4, by: 'halia', next: 9176, agents: 0, prs: 0, hour: 0, day: 0.6, reds: 0, spark: [0, 1, 1, 0, 1, 1, 0], fc: [3, 6],
+    say: 'Quiet since Thu: 1 step left', steps: ['Give each event a number', 'Retry with the same number', 'Drop an event already seen', 'Show each delivery', 'Send a delivery again by hand'], now: [] },
+  { id: 9161, title: 'The audit answers who read what, and when', state: 'quiet', done: 7, by: 'galene', next: 9169, agents: 0, prs: 1, hour: 0, day: 0.7, reds: 1, redWhen: 'on Tue', spark: [1, 0, 1, 1, 1, 0, 0], fc: [5, 8],
+    say: 'Quiet since Wed: 3 steps left', steps: ['Record each write', 'Record each read of data', 'Name the person behind an agent', 'Keep a year of records', 'Search by person', 'Search by item', 'Search by day', 'Export a search', 'Show a record on its item', 'Write the guide'], now: [] },
+  { id: 9151, title: 'The portal opens on a train with a poor signal', state: 'quiet', done: 2, by: 'nesaea', next: 9154, agents: 0, prs: 0, hour: 0, day: 0.3, reds: 0, spark: [0, 0, 1, 1, 0, 0, 0], fc: null,
+    say: 'Quiet since Tue: 4 steps left', steps: ['Measure a first open on a slow line', 'Send the shell first', 'Keep the last screen read', 'Say how old the data is', 'Read again when the line is back', 'Check it at each release'], now: [] },
+  { id: 9181, title: 'Every error says what to do next', state: 'quiet', done: 3, by: 'ianira', next: 9185, agents: 0, prs: 0, hour: 0, day: 0.4, reds: 0, spark: [1, 1, 1, 0, 0, 0, 0], fc: [14, 26],
+    say: 'Quiet since Mon: 9 steps left', steps: ['List the errors people see', 'Agree on the shape of an answer', 'Rewrite the sign-in errors', 'Rewrite the storage errors', 'Rewrite the database errors', 'Rewrite the messaging errors', 'Rewrite the network errors', 'Rewrite the build errors', 'Show the next step in the CLI', 'Show the next step in the portal', 'Refuse an error with no next step', 'Write the guide'], now: [] },
+];
+const J = Object.fromEntries(JOURNEYS.map(j => [j.id, j]));
+const EVENTS = [
+  [12, 'halia', 9101, 'report', 'reports on #9106: 1,840 of 2,000 rows restored'],
+  [41, 'nesaea', 9111, 'report', 'reports on #9118: the first call after a restart takes 310 ms'],
+  [95, 'doto', 9101, 'pr', 'opened pull request #9203 for #9108'],
+  [190, 'galene', 9121, 'report', 'reports on #9123: reads two of the three sample files'],
+  [6 * MIN, 'halia', 9101, 'queue', 'sent #9202 for #9106 to the merge queue'],
+  [14 * MIN, 'nesaea', 9111, 'pr', 'opened pull request #9204 for #9118'],
+  [25 * MIN, 'merge queue', 9141, 'red', 'went red on #9205 for #9145'],
+  [33 * MIN, 'galene', 9121, 'start', 'started step 2 of 8, #9123'],
+  [48 * MIN, 'ianira', 9141, 'queue', 'sent #9205 for #9145 to the merge queue'],
+  [54 * MIN, 'nesaea', 9111, 'closed', 'closed step 6 of 8, #9117'],
+  [70 * MIN, 'halia', 9101, 'closed', 'closed step 4 of 9, #9105'],
+  [85 * MIN, 'doto', 9101, 'start', 'started #9108, beside halia'],
+  [2 * H, 'doto', 9131, 'ask', 'asks the owner: should a call over the limit wait or fail at once?'],
+  [2.4 * H, 'doto', 9131, 'pr', 'opened pull request #9206 for #9137'],
+  [3 * H, 'galene', 9121, 'closed', 'closed step 1 of 8, #9122'],
+  [4 * H, 'ianira', 9141, 'closed', 'closed step 3 of 6, #9144'],
+  [4.6 * H, 'merge queue', 9141, 'red', 'went red on #9201 for #9144'],
+  [5 * H, 'halia', 9101, 'closed', 'closed step 3 of 9, #9104'],
+  [22 * H, 'doto', 9131, 'closed', 'closed step 5 of 7, #9136'],
+  [23 * H, 'halia', 9171, 'closed', 'closed step 4 of 5, #9175'],
+  [26 * H, 'halia', 9171, 'pr', 'opened a pull request for #9175'],
+  [47 * H, 'galene', 9161, 'closed', 'closed step 7 of 10, #9168'],
+  [50 * H, 'galene', 9161, 'pr', 'opened a pull request for #9169'],
+  [71 * H, 'nesaea', 9151, 'closed', 'closed step 2 of 6, #9153'],
+  [95 * H, 'ianira', 9181, 'closed', 'closed step 3 of 12, #9184'],
+].map(([t, who, j, kind, text]) => ({ t, who, j, kind, text }));
+// What happens while the page is open, by the second it happens. The red one is news: it takes the main shot unless it is pinned.
+const COMING = [
+  [20, 'halia', 9101, 'report', 'all 2,000 rows restored', 9106],
+  [40, 'merge queue', 9111, 'red', 'went red on #9204 for #9118', 9118],
+  [75, 'galene', 9121, 'report', 'reads the three sample files', 9123],
+  [95, 'doto', 9101, 'report', 'the screen passes its checks in both themes', 9108],
+];
+// Each Journey's priority, a field kept in the platform: 1 is first.
+let priority = [9101, 9131, 9141, 9111, 9121, 9171, 9161, 9151, 9181];
+const COORDINATOR = 'ianira';
+const HOLD = 20; // seconds a cut stays before the ladder is read again
+
+const ICON = {
+  closed: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+  red: 'M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z',
+  ask: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z',
+  start: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z',
+  todo: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z',
+  report: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z',
+  pr: 'M7 3a3 3 0 0 0-1 5.83v6.34a3 3 0 1 0 2 0V8.83A3 3 0 0 0 7 3zm10 12.17V9c0-2.2-1.8-4-4-4h-1V2L8 6l4 4V7h1c1.1 0 2 .9 2 2v6.17a3 3 0 1 0 2 0z',
+  queue: 'M4 5h11v2H4V5zm0 6h11v2H4v-2zm0 6h7v2H4v-2zm13-3v-9h2v9h3l-4 5-4-5h3z',
+  menu: 'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+  down: 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z',
+  sun: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM1 11h3v2H1v-2zm19 0h3v2h-3v-2zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm12.1 12.1l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zM18.4 4.2l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1zM6.3 16.3l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1z',
+  moon: 'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A5.4 5.4 0 0 1 12 7.8 5.4 5.4 0 0 1 13.36 3.1C12.92 3.04 12.46 3 12 3z',
+};
+const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+Object.assign(ICON, {
+  less: 'M7.41 18.59L8.83 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.17 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z',
+  more: 'M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z',
+  grip: 'M9 4h2v3H9V4zm4 0h2v3h-2V4zM9 10h2v3H9v-3zm4 0h2v3h-2v-3zM9 16h2v3H9v-3zm4 0h2v3h-2v-3z',
+  prio: 'M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z',
+  up: 'M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z',
+  pin: 'M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z',
+  arrange: 'M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z',
+  home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z', person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  box: 'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z',
+  folder: 'M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z', chart: 'M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z',
+  devices: 'M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm19 2h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z',
+  shield: 'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z', board: 'M4 4h4v16H4V4zm6 0h4v10h-4V4zm6 0h4v13h-4V4z',
+});
+const MARK = { moving: ['start', 'moving'], waiting: ['ask', 'waiting for you'], red: ['red', 'red'], quiet: ['todo', 'quiet'] };
+const keep = { get(k) { try { return localStorage.getItem('journeys-' + k); } catch { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem('journeys-' + k); else localStorage.setItem('journeys-' + k, v); } catch { /* lasts for this page */ } } };
+let gone = 0; // seconds since the page opened
+
+/* Words */
+const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+function span(t) {
+  if (t < 1) return 'now';
+  if (t < MIN) return `${Math.max(1, Math.round(t))} s`;
+  if (t < H) return `${Math.floor(t / MIN)} min`;
+  if (t < TODAY) return `${Math.floor(t / H)} h`;
+  const d = Math.ceil((t - TODAY) / DAY); return d < 7 ? day(-d) : `${Math.floor(d / 7)} wk`;
+}
+const past = t => { const s = span(t); return t >= 1 && (t < TODAY || t >= TODAY + 6 * DAY) ? `${s} ago` : s; };
+const ago = (t, short) => `<time data-t="${t}"${short ? ' data-short="1"' : ''}>${short ? span(t + gone) : past(t + gone)}</time>`;
+const gh = () => past((4 * MIN + gone) % (5 * MIN));
+const liveSaid = () => `Last event ${past(EVENTS[0].t + gone)}. GitHub read ${gh()}.`;
+const fcWords = j => j.fc ? `50% ${by(j.fc[0])} · 85% ${by(j.fc[1])}` : 'too early to forecast';
+const PR = { open: 'open', queue: 'in the merge queue', red: 'red', none: 'no pull request yet' };
+const prChip = w => `<span class="nk-state-chip t-${w.pr}">${w.n ? `#${w.n} ` : ''}${PR[w.pr]}</span>`;
+/* Pieces */
+const stepState = (j, i) => i < j.done ? 'closed' : j.now.some(w => w.step === j.id + 1 + i) ? 'now' : 'todo';
+const ticks = j => j.steps.map((_, i) => `<i class="${{ closed: 'on', now: 'cur', todo: '' }[stepState(j, i)]}"></i>`).join('');
+const meter = j => `<span class="j-b"><span class="nk-meter" role="img" aria-label="${j.done} of ${j.steps.length} steps closed">${ticks(j)}</span><span class="num">${j.done}/${j.steps.length}</span></span>`;
+const stepName = (j, n) => j.steps[n - j.id - 1];
+const lineIn = j => `<span class="j-t"><span class="num">#${j.id}</span> ${j.title}</span>${meter(j)}<span class="j-n">${j.by} · next: #${j.next} ${stepName(j, j.next)}</span>`;
+const nowRows = j => j.now.length ? j.now.map(w => `<div class="row now"><div class="top"><b><span class="muted">#${w.step}</span> ${stepName(j, w.step)}</b></div><p><b>${w.by}</b> ${w.said} <span class="muted">· ${ago(w.t)}</span></p><div>${prChip(w)}</div></div>`).join('') : `<p class="empty">No step is in progress. The next one is #${j.next}, ${stepName(j, j.next)}.</p>`;
+const steps = j => j.steps.map((s, i) => {
+  const st = stepState(j, i), n = j.id + 1 + i, w = j.now.find(x => x.step === n);
+  const tone = st === 'closed' ? 'closed' : st === 'todo' ? 'todo' : w.pr === 'red' ? 'red' : j.state === 'waiting' ? 'waiting' : 'moving';
+  return `<li class="row step t-${tone}">${ic({ closed: 'closed', todo: 'todo', red: 'red', waiting: 'ask', moving: 'start' }[tone])}<span class="w"><span class="muted">#${n}</span> ${s}</span><span class="e">${{ closed: 'closed', todo: 'to do', red: 'red', waiting: 'waits for you', moving: w && w.by }[tone]}</span></li>`;
+}).join('');
+const event = (e, withJ) => {
+  const inner = `<span class="when">${ago(e.t, true)}</span>${ic(e.kind)}<span class="w"><b>${e.who}</b>${withJ ? ` <span class="muted">#${e.j}</span>` : ''} ${e.text}</span>`;
+  const c = `row ev t-${e.kind}${e.at !== undefined && gone - e.at < 2 ? ' fresh' : ''}`;
+  return withJ ? `<button class="${c}" data-open="${e.j}">${inner}</button>` : `<div class="${c}">${inner}</div>`;
+};
+const eventsOf = j => EVENTS.filter(e => e.all || e.j === j.id);
+const spark = j => `<svg class="nk-spark" viewBox="0 0 62 24" role="img" aria-label="Steps closed in the last 7 days: ${j.spark.join(', ')}">${j.spark.map((n, i) => `<rect class="${n ? '' : 'z'}" x="${i * 9}" y="${n ? 24 - n * 11 : 22}" width="7" height="${n ? n * 11 : 2}" rx="1.5"/>`).join('')}</svg>`;
+// The normal curve's area, to draw a likely shape through the two marks.
+const phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), p = .3989423 * Math.exp(-z * z / 2) * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+function dist(j, W) {
+  const [a, b] = j.fc, s = Math.log(b / a) / 1.03, cdf = d => d <= 0 ? 0 : phi(Math.log(d / a) / s + .05);
+  let end = b < 7 ? 7 : b + 2; while (b >= 7 && cdf(end) < .97 && end < b * 1.5) end++;
+  const w = W / end, p = Array.from({ length: end }, (_, i) => cdf(i + 1) - cdf(i)), top = Math.max(...p), base = 104;
+  const mark = (d, y, text) => { const x = d * w, before = d === a || x + text.length * 7.6 + 8 > W; return `<line x1="${x}" x2="${x}" y1="${y - 10}" y2="${base}"/><text class="mk" x="${x + (before ? -6 : 6)}" y="${y}" text-anchor="${before ? 'end' : 'start'}">${text}</text>`; };
+  return `<svg class="dist" viewBox="0 0 ${W} 124" role="img" aria-label="${fcWords(j)}">${p.map((v, i) => `<rect class="${i < a ? 'd1' : i < b ? 'd2' : 'd3'}" x="${(i * w + 1).toFixed(1)}" y="${(base - v / top * 64).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${(v / top * 64).toFixed(1)}" rx="2"/>`).join('')}<line class="base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${mark(a, 14, `50% ${by(a)}`)}${mark(b, 32, `85% ${by(b)}`)}${p.map((_, i) => { const name = day(i + 1); return end <= 12 || name === 'Mon' ? `<text x="${((i + .5) * w).toFixed(1)}" y="120" text-anchor="middle">${name}</text>` : ''; }).join('')}</svg>`;
+}
+const mark = j => `<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="${MARK[j.state][1]}"><path d="${ICON[MARK[j.state][0]]}"/></svg>`;
+const agentsVal = j => j.agents === null ? '<span class="unknown">not known</span>' : j.agents;
+
+/* The order and the ladder */
+// how: 'auto' or 'pinned', the two modes. folded: the main shot is down to its strip and the screen is the list. pick: the picker is open ('new' until it is drawn). cards: a journey's cards are being arranged.
+const S = { main: null, how: 'auto', folded: false, pick: false, from: null, then: null, refocus: false, cards: false, focusOn: null, open: false, arr: false, quiet: false, draft: null, saving: false, drag: null, past: false, hold: 0, pending: null, view: keep.get('view') || 'desk', cut: false, move: false };
+const newest = j => Math.min(...eventsOf(j).filter(e => e.kind !== 'prio').map(e => e.t));
+const RANK = { waiting: 0, red: 1, moving: 2, quiet: 3 };
+// Highest first: waiting for you, red in the last hour, moving (the most recent event), quiet.
+const ladder = () => [...JOURNEYS].sort((a, b) => RANK[a.state] - RANK[b.state] || newest(a) - newest(b)).map(j => j.id);
+const order = () => S.draft || priority;
+const prio = id => { const n = order().indexOf(id) + 1; return `<span class="prio" role="img" aria-label="Priority ${n}">${n}</span>`; };
+const firstShot = () => ladder()[0];
+const TAG = { waiting: () => 'Waits for you', red: j => `Went red ${ago(j.whyT)}`, moving: () => 'Moving', quiet: () => 'Quiet' };
+const tag = j => `<span class="nk-state-chip t-${j.state}"><span>${TAG[j.state](j)}</span></span>`;
+const wide = matchMedia('(min-width: 840px)');
+const desk = () => wide.matches && S.view === 'desk';
+const busy = () => S.arr || Boolean(S.pick) || (S.open && !desk());
+const address = id => { try { history.replaceState(null, '', id ? `#${id}${S.open ? '/open' : ''}` : '#'); } catch { /* the address is a convenience */ } };
+
+/* What a person does */
+// A journey a person goes to stays until one starts waiting for them or goes red; pinned, it stays against that too.
+const tell = words => { document.getElementById('said').textContent = words; };
+const beside = step => { const o = order(), i = o.indexOf(S.main); return o[(i + step + o.length) % o.length]; };
+function choose(id, from = true) { S.cut = S.main !== id && from; S.main = id; S.hold = 0; if (S.pending === id) S.pending = null; address(id); }
+function go(step) { const id = beside(step); choose(id, step > 0 ? 'from-next' : 'from-prev'); tell(`#${id} ${J[id].title}, ${order().indexOf(id) + 1} of ${order().length}`); }
+function pin() {
+  S.how = S.how === 'pinned' ? 'auto' : 'pinned'; S.hold = 0;
+  if (S.how === 'pinned') return tell(`Pinned on #${S.main}: nothing cuts in`);
+  tell('Automatic again'); settle();
+}
+function place(id, k) {
+  const o = S.draft.filter(x => x !== id); o.splice(Math.max(0, Math.min(k, o.length)), 0, id); S.draft = o; S.move = true;
+  tell(`#${id} is now ${o.indexOf(id) + 1} of ${o.length}`);
+}
+const changed = () => S.draft && S.draft.some((id, i) => id !== priority[i]);
+// The one write of the screen. The coordinating agent hears of it as an event, and says so when it has read it.
+function save() {
+  S.saving = true;
+  setTimeout(() => {
+    const by = id => priority.indexOf(id) - S.draft.indexOf(id), moved = [...S.draft].sort((a, b) => Math.abs(by(b)) - Math.abs(by(a)) || by(b) - by(a))[0];
+    priority = S.draft; Object.assign(S, { draft: null, saving: false, arr: false, move: true });
+    const n = priority.indexOf(moved) + 1;
+    EVENTS.unshift({ t: -gone, at: gone, who: 'the owner', j: moved, all: true, kind: 'prio', text: `moved #${moved} to priority ${n}` });
+    ACK.push(gone + 5);
+    settle(); announce(`Priority saved: #${moved} is now ${n === 1 ? 'first' : `priority ${n}`}`); render(); toTop();
+  }, 1200);
+}
+const ACK = [];
+
+/* What the events do */
+let snackOff = 0;
+const snack = document.createElement('div'); snack.className = 'nk-snack'; snack.hidden = true; snack.setAttribute('aria-hidden', 'true');
+function announce(words) { snack.textContent = words; snack.hidden = false; snackOff = gone + 7; document.getElementById('said').textContent = words; }
+function cutTo(id, words) { S.main = id; S.cut = true; address(null); announce(words); }
+function wentRed(id) {
+  if (id === S.main) return announce(`#${id} went red`);
+  if (S.how === 'pinned') { S.pending = id; return announce(`#${id} went red. Pinned: the main shot stays on #${S.main}`); }
+  if (busy()) { S.pending = id; return announce(`#${id} went red`); }
+  cutTo(id, `Main shot: #${id}, it went red`); S.hold = gone + HOLD;
+}
+// A cut that was held (pinned, or a person busy elsewhere) happens when the hold ends.
+function settle() { const id = S.pending; S.pending = null; if (id && S.how !== 'pinned' && id !== S.main) { cutTo(id, `Main shot: #${id}, it went red`); S.hold = gone + HOLD; } }
+
+/* Drawing */
+const mainNow = j => {
+  const tone = j.state;
+  if (j.why) return `<div class="nowline t-${tone}">${ic(MARK[j.state][0])}<p>${j.why} · ${ago(j.whyT)}</p></div>${j.state === 'red' && j.agents ? nowLines(j) : ''}`;
+  return j.now.length ? nowLines(j) : `<div class="nowline t-quiet">${ic('todo')}<p>No agent today. The last event: ${ago(newest(j))}</p></div>`;
+};
+const nowLines = j => j.now.map(w => `<div class="nowline t-moving">${ic('start')}<p><b>${w.by}</b> ${w.said} · ${ago(w.t)}</p></div>`).join('');
+const figures = j => `<div class="four"><div><h2 class="nk-tile-label">Agents now</h2><div class="nk-tile-value ${j.agents === null ? 'words' : ''}">${agentsVal(j)}</div></div><div><h2 class="nk-tile-label">Open pull requests</h2><div class="nk-tile-value">${j.prs}</div></div><div><h2 class="nk-tile-label two"><span>PRs a day</span><span>steps, 7 d</span></h2><div class="nk-tile-value">${j.day}${spark(j)}</div></div><div><h2 class="nk-tile-label">Red rounds</h2><div class="nk-tile-value ${j.reds ? 'bad' : ''}">${j.reds}</div></div></div>`;
+const forecast = (j, w, inCard) => `<div class="fc">${j.fc ? `<h2 class="nk-tile-label">${inCard ? 'In the simulated runs' : 'Forecast, in the simulated runs'}</h2>${dist(j, w)}` : `${inCard ? '' : '<h2 class="nk-tile-label">Forecast</h2>'}<b>Too early to forecast</b><p class="caption">It needs 3 closed steps; ${n1(j.done, 'is', 'are')} closed</p>`}</div>`;
+const under = j => `<div class="under">${tag(j)}${meter(j)}<p class="j-n">${j.by} · next: #${j.next} ${stepName(j, j.next)}</p></div>`;
+// The strip. The list is in priority order, so the place in it is the priority.
+function strip(j, o = {}) {
+  const all = order(), n = all.indexOf(j.id) + 1, pinned = S.how === 'pinned';
+  const sb = (data, icon, label, title = label, word = '') => `<button class="sb" ${data} aria-label="${label}" title="${title}"><span>${icon}${word && `<em>${word}</em>`}</span></button>`, arrow = c => ic('down').replace('"ic"', `"ic ${c}"`);
+  const place = `<b>${n}</b> of ${all.length}`;
+  const here = `<span class="here"><span class="num">#${j.id}</span><span class="name">${j.title}</span><span class="num of">${j.done}/${j.steps.length}</span></span>`;
+  const acts = `<span class="acts">${sb(`data-pin="1" aria-pressed="${pinned}"`, ic('pin'), 'Pin: nothing cuts in', pinned ? 'Pinned: nothing cuts in. Press for automatic' : 'Pin: nothing cuts in', pinned ? 'Pinned' : 'Pin')}${sb(`data-fold="1" aria-expanded="${!S.folded}"`, ic(S.folded ? 'more' : 'less'), 'The main shot', S.folded ? 'Open the main shot' : 'Fold the main shot down to this strip', S.folded ? 'Open' : 'Fold')}</span>`;
+  return `<div class="strip" role="group" aria-label="${o.full ? 'This journey' : 'Main shot'}">${o.full ? '<button class="back" data-back="1">‹ All journeys</button>' : ''}<span class="nav">${sb('data-go="prev"', arrow('left'), 'Previous journey')}${S.arr ? `<span class="posn num"><span class="sr">Priority </span>${place}</span>` : `<button class="sb pos" data-pick="1" aria-haspopup="${desk() ? 'menu' : 'dialog'}" aria-expanded="${Boolean(S.pick)}" aria-label="Journey ${n} of ${all.length}. Choose a journey" title="Choose a journey"><span><span class="num">${place}</span>${ic('down')}</span></button>`}${sb('data-go="next"', arrow('right'), 'Next journey')}</span>${o.name ? here : ''}${o.full ? '' : acts}</div>`;
+}
+function shot(j) {
+  const t = `<h1 class="title"><span class="num">#${j.id}</span> ${j.title}</h1>`;
+  return `<article class="card shot t-${j.state} ${S.cut === true ? 'cut' : S.cut || ''}" data-swipe="1" aria-label="Main shot">${strip(j)}${desk() ? `<div class="titleb">${t}</div>` : `<button class="titleb" data-full="${j.id}">${t}${ic('down')}</button>`}${under(j)}${desk() ? (j.why ? mainNow(j) : '') : `${mainNow(j)}${figures(j)}${forecast(j, 320)}`}</article>`;
+}
+function compact(j, inFull) {
+  const flow = S.folded && !inFull;
+  return `<div class="stick${flow ? ' flow' : ''}"><div class="compact t-${j.state}" data-swipe="1"${flow || S.past ? '' : ' hidden'}>${strip(j, { full: inFull, name: true })}<span class="nk-meter" aria-hidden="true">${ticks(j)}</span></div></div>`;
+}
+// Every journey by priority, to go straight to one: a sheet on a phone, a menu on a computer. Picking does not pin.
+function picker() {
+  if (!S.pick) return '';
+  const menu = desk(), scrim = '<button class="nk-scrim" data-unpick="1" tabindex="-1" aria-label="Close the list"></button>';
+  const rows = `<div class="plist" data-keep="pick"${menu ? ' role="menu" aria-label="Journeys by priority"' : ''}>${order().map(id => { const j = J[id]; return `<button class="prow t-${j.state}" data-pickrow="${id}"${menu ? ' role="menuitem"' : ''}${id === S.main ? ' aria-current="true"' : ''}>${prio(id)}${mark(j)}<span class="num">#${id}</span><span class="name">${j.title}</span><span class="num of">${j.done}/${j.steps.length}</span></button>`; }).join('')}</div>`;
+  return menu ? `${scrim}<div class="nk-menu">${rows}</div>` : `${scrim}<div class="nk-sheet${S.pick === 'new' ? ' rise' : ''}" role="dialog" aria-modal="true" aria-labelledby="pick-h"><div class="top"><span class="grab" aria-hidden="true"></span><h2 class="h" id="pick-h">Journeys by priority</h2></div>${rows}</div>`;
+}
+// The phone's back closes the picker: it is one step of history at the same address, taken back when it closes any other way.
+let pushed = false, closing = false;
+function pickOpen(b) { S.pick = 'new'; S.from = b.closest('.compact') ? 'compact' : 'card'; try { history.pushState({ pick: true }, ''); pushed = true; } catch { pushed = false; } }
+function pickDone(id = null) {
+  S.then = id;
+  if (!pushed) return pickEnd();
+  pushed = false; closing = true; history.back(); setTimeout(() => { if (closing) pickEnd(); }, 400); // in case no popstate comes
+}
+function pickEnd() {
+  const id = S.then; closing = false; Object.assign(S, { then: null, pick: false, refocus: true });
+  if (id) { S.pending = null; if (id !== S.main) { choose(id); tell(`#${id} ${J[id].title}, ${order().indexOf(id) + 1} of ${order().length}`); } } else if (!busy()) settle();
+  render();
+}
+const opener = stage => { const all = $$('[data-pick]', stage).filter(x => x.offsetParent); return all.find(x => Boolean(x.closest('.compact')) === (S.from === 'compact')) || all[0]; };
+const COUNTS = [['moving', 'moving'], ['waiting', 'waits for you'], ['red', 'red'], ['quiet', 'quiet']];
+const counts = () => COUNTS.map(([k, w]) => { const n = JOURNEYS.filter(j => j.state === k).length; return `<span class="${n && RANK[k] < 2 ? `tone t-${k}` : ''}">${n} ${w}</span>`; }).join(' · ');
+const listHead = () => `<div class="lhead"><div><h2 class="h">By priority</h2><p class="caption">${counts()}</p></div><button class="textb" data-arrange="1">Prioritise</button></div>`;
+const cur = j => S.folded && j.id === S.main ? ' aria-current="true"' : '';
+const line = j => `<div class="row line t-${j.state}" data-row="${j.id}"><button class="pickup" data-main="${j.id}"${cur(j)}><span class="lead">${prio(j.id)}${mark(j)}</span><span class="jline">${lineIn(j)}</span></button></div>`;
+const side = j => { const w = j.now[0]; return `<div class="card tilebox t-${j.state}" data-row="${j.id}"><button class="side" data-main="${j.id}"${cur(j)}><span class="j-t">${prio(j.id)}<span class="num">#${j.id}</span> ${j.title}</span>${meter(j)}<span class="n t-${j.state}">${j.why ? `${j.why} · ${ago(j.whyT)}` : w ? `<b>${w.by}</b> ${w.said} · ${ago(w.t)}` : `No agent today. The last event: ${ago(newest(j))}`}</span><span class="f">${fcWords(j).replace(/^t/, 'T')}</span></button><button class="pinb" data-pinit="${j.id}" aria-label="Put #${j.id} on the main shot and pin it" title="Pin on the main shot">${ic('pin')}</button></div>`; };
+const arranged = () => `<div class="savebar" role="group" aria-label="Prioritise"><button data-cancel="1" aria-disabled="${S.saving}">Cancel</button><button data-save="1" aria-busy="${S.saving}" aria-disabled="${S.saving || !changed()}">${S.saving ? 'Saving…' : 'Save priority'}</button></div><p class="caption">The coordinating agents follow this order. They are told when it changes.</p><div class="card">${order().map((id, i, o) => { const j = J[id]; return `<div class="row line t-${j.state}" data-row="${id}" draggable="${desk() && !S.saving}"><svg class="ic grip" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.grip}"/></svg><div class="pickup"><span class="lead">${prio(id)}${mark(j)}</span><span class="jline"><span class="j-t"><span class="num">#${id}</span> ${j.title}</span>${meter(j)}${id === S.main ? '<span class="j-n">on the main shot</span>' : ''}</span></div><div class="updown"><button data-up="${id}" aria-label="Move #${id} up" aria-disabled="${S.saving || i === 0}">${ic('up')}</button><button data-down="${id}" aria-label="Move #${id} down" aria-disabled="${S.saving || i === o.length - 1}">${ic('down')}</button></div></div>`; }).join('')}</div>`;
+function others() {
+  const rows = order().filter(id => S.folded || id !== S.main).map(id => J[id]), box = r => desk() ? r.map(side).join('') : r.length ? `<div class="card">${r.map(line).join('')}</div>` : '';
+  // Folded, the screen is the plain list: every journey, by priority.
+  if (S.folded) return box(rows);
+  // The quiet ones at the end of the order fold; one the person put higher stays in its place.
+  let cut = rows.length; while (cut && rows[cut - 1].state === 'quiet') cut--;
+  const q = rows.slice(cut);
+  return `${box(rows.slice(0, cut))}${q.length ? `<div class="card"><button class="fold" data-quiet="1" aria-expanded="${S.quiet}"><span>${q.length} quiet <span class="muted">· no agent today</span></span>${ic('down')}</button>${S.quiet ? q.map(line).join('') : ''}</div>` : ''}`;
+}
+/* A journey's cards: Now, Steps, Forecast, Pace, Events. The order and the folded ones are the person's, the same on every journey, kept in this browser as the kit keeps them (nereus.cards.<screen>), one layout for the phone and one for the computer. */
+const CARDS = ['now', 'steps', 'forecast', 'pace', 'events'], CARD_NAME = { now: 'Now', steps: 'Steps', forecast: 'Forecast', pace: 'Pace', events: 'Events' };
+const form = () => desk() ? 'desk' : 'phone', cardsKey = f => `nereus.cards.journey.${f}`;
+// The screen's own layout: on a phone only Now is open, so the folded screen is the journey at a glance; a computer has the room for all.
+const ownLayout = f => ({ order: [...CARDS], collapsed: f === 'desk' ? [] : CARDS.filter(c => c !== 'now') });
+const LAY = {}, NEWS = {};
+function layout() {
+  const f = form(); if (LAY[f]) return LAY[f];
+  LAY[f] = ownLayout(f);
+  try { const v = JSON.parse(localStorage.getItem(cardsKey(f))); if (v && v.order.length === CARDS.length && CARDS.every(c => v.order.includes(c))) LAY[f] = { order: v.order, collapsed: CARDS.filter(c => v.collapsed.includes(c)) }; } catch { /* the screen's own layout */ }
+  return LAY[f];
+}
+function layoutKeep(reset) { const f = form(); if (reset) LAY[f] = ownLayout(f); try { if (reset) localStorage.removeItem(cardsKey(f)); else localStorage.setItem(cardsKey(f), JSON.stringify(LAY[f])); } catch { /* lasts for this page */ } }
+function moveCard(c, to) { const l = layout(), o = l.order.filter(x => x !== c); o.splice(Math.max(0, Math.min(to, o.length)), 0, c); l.order = o; layoutKeep(); S.move = true; tell(`${CARD_NAME[c]} is now ${o.indexOf(c) + 1} of ${o.length}`); }
+// News for a card that is folded: its summary changes, and a dot stays until the card is opened.
+function news(id, cards) { const folded = layout().collapsed; for (const c of cards) if (folded.includes(c)) (NEWS[id] = NEWS[id] || new Set()).add(c); }
+const SUM = {
+  now: j => { const last = [...j.now].sort((a, b) => a.t - b.t)[0]; return j.state === 'waiting' ? `Waits for you · ${ago(j.whyT)}` : j.state === 'red' ? `Went red ${ago(j.whyT)}` : last ? `${n1(j.now.length, 'step')} in progress · ${last.by} ${ago(last.t)}` : `No step in progress · next: #${j.next}`; },
+  steps: j => `${j.done} of ${j.steps.length} closed · next: #${j.next}`,
+  forecast: j => fcWords(j).replace(/^t/, 'T'),
+  pace: j => `${j.agents === null ? 'agents unknown' : n1(j.agents, 'agent')} · ${n1(j.prs, 'open PR')} · ${j.reds} red · ${j.day} a day`,
+  events: j => `last event ${ago(eventsOf(j)[0].t)}`,
+};
+const BODY = {
+  now: j => nowRows(j),
+  steps: j => `<ol>${steps(j)}</ol>`,
+  forecast: j => forecast(j, desk() ? 360 : 320, true),
+  pace: j => `${figures(j)}<p class="empty">${j.hour} pull requests merged an hour, ${j.day} a day${j.reds ? ` · the last red round ${j.whyT !== undefined ? ago(j.whyT) : j.redWhen}` : ''}</p>`,
+  events: j => eventsOf(j).slice(0, 6).map(e => event(e)).join(''),
+};
+function card(j, c, i, l) {
+  const folded = S.cards || l.collapsed.includes(c), name = CARD_NAME[c], fresh = !S.cards && folded && NEWS[j.id] && NEWS[j.id].has(c), alarm = c === 'now' && RANK[j.state] < 2;
+  const label = `<span class="nk-card-name">${name}${fresh ? '<i class="nk-card-new"></i><span class="sr">, new since you folded it</span>' : ''}</span>`;
+  // The summary stays on an open card only where the body does not say the same in its first line.
+  const figure = folded || c === 'steps' ? `<span class="nk-card-figure${alarm ? ` tone t-${j.state}` : ''}">${SUM[c](j)}</span>` : '';
+  const head = S.cards
+    ? `<svg class="ic grip" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.grip}"/></svg><h2 class="nk-card-title">${label}</h2><div class="updown"><button data-cup="${c}" aria-label="Move ${name} up" title="Move up" aria-disabled="${i === 0}">${ic('up')}</button><button data-cdown="${c}" aria-label="Move ${name} down" title="Move down" aria-disabled="${i === l.order.length - 1}">${ic('down')}</button></div>`
+    : `<h2 class="nk-card-title"><button class="nk-card-toggle" data-cfold="${c}" aria-expanded="${!folded}"${folded ? '' : ` aria-controls="card-${c}"`}><span class="nk-card-words">${label}${figure}</span>${ic('down')}</button></h2>`;
+  return `<section class="card nk-card" data-card="${c}" data-row="card-${c}"${folded ? ' data-collapsed="1"' : ''}${S.cards && desk() ? ' draggable="true"' : ''}><div class="nk-card-head">${head}</div>${folded ? '' : `<div class="nk-card-body" id="card-${c}">${BODY[c](j)}</div>`}</section>`;
+}
+const board = j => { const l = layout(); return `<div class="board${S.cards ? ' arranging' : ''}">${l.order.map((c, i) => card(j, c, i, l)).join('')}</div>`; };
+// The kit puts Arrange at the end of the tabs' line. This screen has no tabs: it ends the line of the journey's verdict, and in the mode Reset layout and Done take the line.
+const tools = j => S.cards
+  ? `<div class="tools" role="group" aria-label="Arrange cards"><b>Arrange cards</b><button class="textb" data-cards="reset">Reset layout</button><button class="sb done" data-cards="done"><span>Done</span></button></div><p class="caption">Your layout, the same on every journey.</p>`
+  : `<div class="tools"><p class="t-${j.state}"><span class="tone">${j.say}</span></p><button class="sb" data-cards="start" aria-label="Arrange cards" title="Arrange cards"><span>${ic('arrange')}<em>Arrange</em></span></button></div>`;
+const full = j => `${strip(j, { full: true })}<div class="hero" data-swipe="1"><h1 class="title"><span class="num">#${j.id}</span> ${j.title}</h1>${meter(j)}</div>${tools(j)}${board(j)}`;
+const bar = p => `<header class="bar"><span class="burger">${ic('menu')}</span><span class="path">Board › ${p}</span></header>`;
+// Whether the screen is live is the shell's to say: its status bar carries it, the screen draws no line of its own.
+const foot = () => `<footer class="status"><span class="live" role="note" title="${liveSaid()}" aria-label="${liveSaid()}"><span class="nk-dot"></span><span>Live · event ${ago(EVENTS[0].t)}</span></span><span>nereus-local · English</span></footer>`;
+const notes = '<div class="notes" role="note"><p>Mockup only. Saving the priority is the one write of this screen; everything else only reads.</p><p>Someone who may not change the priority sees the numbers and no Prioritise control.</p></div>';
+function phone() {
+  const j = J[S.main];
+  if (S.open) return `<div class="frame phone">${bar(`Journeys › <b>#${j.id}</b>`)}<div class="scroll" data-keep="full">${compact(j, true)}<div class="body">${full(j)}</div></div>${foot()}</div>`;
+  return `<div class="frame phone">${bar('<b>Journeys</b>')}<div class="scroll" data-keep="list">${S.arr ? '' : compact(j)}<div class="body">${S.arr ? arranged() : `${S.folded ? '' : shot(j)}${listHead()}${others()}${notes}`}</div></div>${foot()}</div>`;
+}
+const AREAS = [['Platform', 'home'], ['Work', 'person'], ['Board', 'board'], ['Ship', 'box'], ['Source', 'folder'], ['Data', 'chart'], ['Network', 'devices'], ['Security', 'shield']];
+const menu = () => `<nav class="menu" aria-label="Menu"><div class="head">${ic('menu')}<b>Nereus</b></div>${AREAS.map(([n, i]) => `<div class="nav ${n === 'Board' ? 'up' : ''}">${ic(i)}${n}${ic('down')}</div>${n === 'Board' ? `<div class="sub"><div class="nav" aria-current="page">${ic('arrange')}Journeys</div></div>` : ''}`).join('')}<div class="foot"><span class="face">${ic('person')}</span>Your account</div></nav>`;
+function desktop() {
+  const j = J[S.main];
+  return `<div class="frame desk"><div class="app">${menu()}<div class="scr">${bar('<b>Journeys</b>')}<div class="panes"><section class="pane" data-keep="main" aria-label="Main shot">${compact(j)}<div class="in">${S.folded ? '' : shot(j)}${tools(j)}${board(j)}</div></section><aside class="pane" data-keep="side" aria-label="Journeys by priority"><div class="in">${S.arr ? arranged() : listHead() + others()}</div></aside></div></div></div>${foot()}</div>`;
+}
+
+/* The page */
+const $$ = (q, el = document) => [...el.querySelectorAll(q)];
+const same = b => JSON.stringify(b.dataset), still = matchMedia('(prefers-reduced-motion: reduce)');
+function render() {
+  const stage = document.getElementById('stage'), kept = Object.fromEntries($$('[data-keep]', stage).map(x => [x.dataset.keep, x.scrollTop]));
+  const held = stage.contains(document.activeElement) ? same(document.activeElement) : null;
+  const was = new Map($$('[data-row]', stage).map(x => [x.dataset.row, x.getBoundingClientRect().top]));
+  stage.innerHTML = desk() ? desktop() : phone();
+  stage.firstElementChild.insertAdjacentHTML('beforeend', picker());
+  stage.firstElementChild.append(snack);
+  for (const x of $$('[data-keep]', stage)) x.scrollTop = kept[x.dataset.keep] || 0;
+  if (held) { const b = $$('button', stage).find(x => same(x) === held); if (b) b.focus({ preventScroll: true }); }
+  // The lines slide to their new places.
+  if ((S.cut || S.move) && !still.matches) for (const x of $$('[data-row]', stage)) { const from = was.get(x.dataset.row), d = from === undefined ? 0 : from - x.getBoundingClientRect().top; if (d) x.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, 0, 0, 1)' }); }
+  S.cut = S.move = false;
+  watch(stage);
+  // The menu hangs under the place it was opened from; the sheet needs no placing.
+  const menu = stage.querySelector('.nk-menu'), from = opener(stage);
+  if (menu && from) { const f = stage.firstElementChild.getBoundingClientRect(), r = from.getBoundingClientRect(); menu.style.left = `${r.left - f.left + 6}px`; menu.style.top = `${Math.min(r.bottom - f.top - 2, f.height - menu.offsetHeight - 8)}px`; }
+  if (S.pick === 'new') { S.pick = true; const now = stage.querySelector('.prow[aria-current]'); if (now) now.focus(); }
+  if (S.focusOn) { const b = stage.querySelector(S.focusOn); S.focusOn = null; if (b) b.focus({ preventScroll: true }); }
+  if (S.refocus) { S.refocus = false; if (from) from.focus({ preventScroll: true }); }
+  for (const b of $$('#views button')) b.setAttribute('aria-pressed', b.dataset.view === (desk() ? 'desk' : 'phone'));
+}
+// The compact header shows while the title is above the part in view.
+let eye = null;
+function watch(stage) {
+  if (eye) eye.disconnect();
+  const head = stage.querySelector('.compact'), name = stage.querySelector('h1.title');
+  if (!head || !name) { S.past = false; return; }
+  eye = new IntersectionObserver(seen => { const e = seen[seen.length - 1]; S.past = !e.isIntersecting && e.boundingClientRect.top < e.rootBounds.top; head.classList.toggle('drop', S.past && head.hidden); head.hidden = !S.past; }, { root: name.closest('[data-keep]') });
+  eye.observe(name);
+}
+const toTop = () => { for (const x of $$('[data-keep="list"], [data-keep="full"], [data-keep="main"]')) x.scrollTop = 0; };
+// #9101 puts that journey on the main shot; #9101/open opens its full screen on the phone.
+function read() {
+  const m = /^#(\d+)(\/open)?$/.exec(location.hash), id = m && J[m[1]] ? Number(m[1]) : null, was = S.open;
+  S.open = Boolean(id && m[2]);
+  if (id && id !== S.main) { S.main = id; S.hold = 0; S.cut = true; }
+  if (was && !S.open) settle();
+  render(); if (S.open) toTop();
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || b.getAttribute('aria-disabled') === 'true') return;
+  const d = b.dataset; let up = false;
+  if (b.id === 'theme') return flip();
+  if (S.pick && b.closest('#stage')) return pickDone(d.pickrow ? Number(d.pickrow) : null);
+  if (d.pick) pickOpen(b);
+  else if (d.view) { S.view = d.view; keep.set('view', d.view); }
+  else if (d.full) { location.hash = `${d.full}/open`; return; }
+  else if (d.back) { S.cards = false; location.hash = String(S.main); return; }
+  else if (d.cfold) { const l = layout(), k = l.collapsed.indexOf(d.cfold); if (k < 0) l.collapsed.push(d.cfold); else { l.collapsed.splice(k, 1); if (NEWS[S.main]) NEWS[S.main].delete(d.cfold); } layoutKeep(); }
+  else if (d.cards === 'start') { S.cards = true; S.focusOn = '[data-cards="done"]'; tell('Arranging cards'); }
+  else if (d.cards === 'done') { S.cards = false; S.focusOn = '[data-cards="start"]'; tell('Done arranging'); }
+  else if (d.cards === 'reset') { layoutKeep(true); S.move = true; tell("Layout reset: the screen's own order"); }
+  else if (d.cup || d.cdown) { const c = d.cup || d.cdown; moveCard(c, layout().order.indexOf(c) + (d.cup ? -1 : 1)); }
+  else if (d.main || d.pinit) { choose(Number(d.main || d.pinit)); if (d.pinit) S.how = 'pinned'; S.folded = false; up = true; }
+  else if (d.go) go(d.go === 'next' ? 1 : -1);
+  else if (d.fold) { S.folded = !S.folded; S.cut = !S.folded; up = true; tell(S.folded ? 'Folded: every journey, by priority' : `Main shot: #${S.main}`); }
+  else if (d.pin) pin();
+  else if (d.arrange) { S.arr = true; S.draft = [...priority]; up = true; }
+  else if (d.cancel) { S.arr = false; S.draft = null; S.move = true; settle(); up = true; }
+  else if (d.save) save();
+  else if (d.up || d.down) { const id = Number(d.up || d.down); place(id, S.draft.indexOf(id) + (d.up ? -1 : 1)); }
+  else if (d.quiet) S.quiet = !S.quiet;
+  else return;
+  render(); if (up) toTop();
+});
+// A swipe across the main shot goes to the next or the previous journey. The page keeps the vertical scroll: a touch that turns into one is cancelled by the browser.
+// A swipe down on the picker's sheet closes it, from its head always and from its list when the list is at its top.
+const SWIPE = 56; let touch = null;
+document.addEventListener('touchstart', ev => {
+  const at = k => ev.target.closest && ev.target.closest(k), sheet = at('.nk-sheet');
+  const on = ev.touches.length === 1 && !S.arr && (sheet ? !at('.plist') || at('.plist').scrollTop <= 0 : at('[data-swipe]'));
+  touch = on ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY, sheet: Boolean(sheet) } : null;
+}, { passive: true });
+document.addEventListener('touchend', ev => {
+  if (!touch) return;
+  const t = ev.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y, sheet = touch.sheet; touch = null;
+  if (sheet) { if (S.pick && dy >= SWIPE && dy > 2 * Math.abs(dx)) pickDone(); return; }
+  if (Math.abs(dx) < SWIPE || Math.abs(dx) < 2 * Math.abs(dy)) return;
+  go(dx < 0 ? 1 : -1); render();
+}, { passive: true });
+document.addEventListener('touchcancel', () => { touch = null; }, { passive: true });
+// On a computer a line is dragged to its place too.
+const unmark = () => { for (const x of $$('.above, .below')) x.classList.remove('above', 'below'); };
+// On a computer a card is dragged too, across the two columns: they are one order.
+const over = ev => { const row = S.drag && ev.target.closest ? ev.target.closest('[data-row]') : null; return row && Boolean(row.dataset.card) === (typeof S.drag === 'string') ? row : null; };
+const lower = (row, ev) => { const b = row.getBoundingClientRect(); return ev.clientY > b.top + b.height / 2; };
+document.addEventListener('dragstart', ev => { const row = ev.target.closest('[draggable="true"]'); if (!row) return; S.drag = row.dataset.card || Number(row.dataset.row); row.classList.add('held'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', row.dataset.row); });
+document.addEventListener('dragover', ev => { const row = over(ev); if (!row) return; ev.preventDefault(); unmark(); row.classList.add(lower(row, ev) ? 'below' : 'above'); });
+document.addEventListener('drop', ev => {
+  const row = over(ev); if (!row) return;
+  ev.preventDefault(); const c = row.dataset.card, id = c || Number(row.dataset.row), at = list => list.filter(x => x !== S.drag).indexOf(id) + (lower(row, ev) ? 1 : 0);
+  if (c) { if (S.cards && c !== S.drag) moveCard(S.drag, at(layout().order)); } else if (S.draft && !S.saving && id !== S.drag) place(S.drag, at(S.draft));
+  S.drag = null; render();
+});
+document.addEventListener('dragend', () => { S.drag = null; unmark(); for (const x of $$('.held')) x.classList.remove('held'); });
+window.addEventListener('popstate', () => { if (S.pick) { pushed = false; pickEnd(); } });
+document.addEventListener('keydown', ev => {
+  if (!S.pick) return;
+  if (ev.key === 'Escape') { ev.preventDefault(); return pickDone(); }
+  const rows = $$('.prow'), i = rows.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: Math.max(i, 0) - 1, Home: 0, End: rows.length - 1, Tab: i + (ev.shiftKey ? -1 : 1) }[ev.key];
+  if (to === undefined) return;
+  ev.preventDefault(); rows[(to + rows.length) % rows.length].focus();
+});
+window.addEventListener('hashchange', read); wide.addEventListener('change', render);
+
+const root = document.documentElement, dark = matchMedia('(prefers-color-scheme: dark)');
+const theme = () => root.dataset.theme || (dark.matches ? 'dark' : 'light');
+const paint = () => { document.getElementById('theme').innerHTML = ic(theme() === 'dark' ? 'sun' : 'moon'); };
+function flip() { root.dataset.theme = theme() === 'dark' ? 'light' : 'dark'; keep.set('theme', root.dataset.theme); paint(); }
+if (['dark', 'light'].includes(keep.get('theme'))) root.dataset.theme = keep.get('theme');
+dark.addEventListener('change', paint);
+
+function happen([, who, j, kind, said, step]) {
+  const g = J[j], w = g.now.find(x => x.step === step);
+  EVENTS.unshift({ t: -gone, at: gone, who, j, kind, text: kind === 'red' ? said : `reports on #${step}: ${said}` });
+  news(j, kind === 'red' ? ['now', 'pace', 'events'] : ['now', 'events']);
+  if (kind !== 'red') { Object.assign(w, { said, t: -gone }); return; }
+  Object.assign(g, { state: 'red', reds: g.reds + 1, why: `The merge queue went red on #${step}`, whyT: -gone, say: `Red: the merge queue refused #${w.n}` }); w.pr = 'red';
+  wentRed(j);
+}
+setInterval(() => {
+  gone++;
+  let draw = false;
+  while (COMING.length && COMING[0][0] <= gone) { happen(COMING.shift()); draw = true; }
+  if (S.hold && gone >= S.hold) {
+    S.hold = 0; const t = firstShot();
+    if (S.how === 'auto' && !busy() && t !== S.main) { cutTo(t, `Main shot: back to #${t}, ${J[t].state === 'waiting' ? 'it waits for you' : 'the first on the ladder'}`); draw = true; }
+  }
+  if (!snack.hidden && gone >= snackOff) snack.hidden = true;
+  if (ACK.length && gone >= ACK[0]) {
+    ACK.shift(); draw = true;
+    EVENTS.unshift({ t: -gone, at: gone, who: COORDINATOR, all: true, kind: 'prio', text: 'read the new priority' }); announce(`${COORDINATOR} read the new priority`);
+  }
+  if (draw) return render();
+  for (const t of $$('time[data-t]')) { const s = Number(t.dataset.t) + gone, w = t.dataset.short ? span(s) : past(s); if (t.textContent !== w) t.textContent = w; }
+  for (const t of $$('time[data-gh]')) t.textContent = gh();
+  for (const x of $$('.live')) { x.title = liveSaid(); x.setAttribute('aria-label', x.title); }
+}, 1000);
+S.main = firstShot(); paint(); read();
+</script>
+</body>
+</html>

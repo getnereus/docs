@@ -1,0 +1,46 @@
+{
+ "name": "segmented",
+ "title": "Segmented choice",
+ "kind": "component",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "proposed": {
+  "by": "aruru",
+  "date": "2026-12-26"
+ },
+ "mockup": "docs/specs/portal-pattern/your-profile.html",
+ "modules": [
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "Two to five short options in one rounded frame (kit.css's .nk-segmented), the chosen one filled. A pick applies at once, with no Save, and the choice is one group with a name for a screen reader.",
+ "usage": {
+  "when": [
+   "One of two to five options, each a word or two, that the person sees all at once."
+  ],
+  "not-when": [
+   "On or off: a switch.",
+   "Many options, or long ones: a menu.",
+   "Going to another part of the screen: tabs."
+  ],
+  "states": [
+   "chosen: one option pressed, the others at rest.",
+   "narrow: under its label when the row has no room for both."
+  ],
+  "content": [
+   "A group with a name (role=\"group\", aria-label), a button per option, aria-pressed on each."
+  ],
+  "do": [
+   "Apply the pick at once, and keep the focus on the option picked.",
+   "Put it at the end of a settings row (.nk-setting), which moves it under the label on a phone."
+  ],
+  "dont": [
+   "Leave no option pressed.",
+   "Tell the chosen one by its color alone, with no aria-pressed."
+  ]
+ },
+ "used-by": [
+  "controllers/nereus-portal/static/settings.js",
+  "controllers/nereus-portal/static/index.html",
+  "controllers/nereus-portal/static/app.js"
+ ]
+}

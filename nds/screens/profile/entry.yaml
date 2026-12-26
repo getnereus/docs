@@ -1,0 +1,45 @@
+# Your profile (#4373), a hub of sections as the owner chose it (layout C of the mockup). Proposed for the owner's approval on the
+# published /nds/ page: it is Alpha until then, and the approval makes it Stable, which nds-check asks of a screen.
+name: profile
+title: Your profile
+kind: screen
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: aruru
+  date: 2026-12-26
+mockup: docs/specs/portal-pattern/your-profile.html
+modules:
+  - controllers/nereus-portal/static/profile.js
+  - controllers/nereus-portal/static/settings.js
+  - controllers/nereus-portal/static/sign-ins.js
+  - controllers/nereus-portal/static/machines.js
+  - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/item-header.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  What is the person's own, in one place: a row per section with one line of where things stand, and the section beside it, or
+  in its place on a phone. The menu's Settings opens its Preferences, and a Reef adds a section of its own.
+usage:
+  when:
+    - What a person sees or changes about themselves, their sign-in, their devices and how the portal looks.
+    - "A Reef's settings: a screen placed there is a section."
+  not-when:
+    - "Another person's data: the Users screen has it, for who administers the platform."
+    - "What a team, a Project or an Organization owns: its own screen has it."
+  states:
+    - "ready: every row says where its section stands."
+    - "reading: a row whose answer is on the way says so."
+    - "unread: a row whose read failed says so, never a zero."
+  content:
+    - "The row: the section's name and one line, a count or what is chosen."
+    - "The section: cards of rows, each with its control at the end."
+  do:
+    - Say on each row only what was read.
+    - Keep one way back on a phone, the bar's arrow, to where the person came from.
+    - Say on a card what it reaches, this device or the account.
+  dont:
+    - Repeat a control in two sections; link to the one that has it.
+    - Draw what does not work yet.
+follows: [navigation, messages, action-feedback]
+components: [list-row, item-header, state-chip, button, segmented]

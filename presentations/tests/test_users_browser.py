@@ -246,14 +246,15 @@ def test_who_may_not_list_the_users_has_their_own_profile_and_never_learns_of_an
   stand = users_stand(me={**org.BOTH, "administrator": False})
   stand.reads[USERS] = NO_RIGHT[answer]()
   page = opened(stand, size, "light", org.NOW, route)
-  page.locator("#profile:not([hidden]) #profile-you").wait_for()
+  page.locator("#profile:not([hidden]) #profile-who").wait_for()
   expect(page).to_have_url(f"{stand.url}/#/profile")
-  expect(page.locator("#profile-you")).to_contain_text("dora@example.com")
+  expect(page.locator("#profile-who")).to_contain_text("dora@example.com")
   page.locator("#tabs[data-ready]").wait_for(state="attached")
   expect(page.locator('#tabs [data-tab="users"]')).to_have_count(0)
   expect(page.locator("body")).not_to_contain_text("bruno")
-  # Only the list was asked, never the User named nor what the others are in.
-  assert [at for method, at, _ in stand.requests if at.startswith("/v1/core/") or at.startswith(MEMBERS)] == [USERS]
+  # Only the list and the person's own machines (#4373) were asked, never the User named nor what the others are in.
+  asked = [at for method, at, _ in stand.requests if at.startswith("/v1/core/") or at.startswith(MEMBERS)]
+  assert [at for at in asked if at != "/v1/core/machines?mine=true"] == [USERS]
 
 
 def test_with_no_word_on_who_administers_the_menu_offers_no_users(still_page):
@@ -278,7 +279,7 @@ def test_the_right_lost_meanwhile_takes_the_users_off_the_screen(still_page, ans
   expect(page.locator("#users")).not_to_contain_text("bruno")
   expect(page.locator("#users")).not_to_contain_text("@example.com")
   # The profile they are led to no longer says that they administer the platform.
-  expect(page.locator("#profile .profile-role")).to_have_count(0)
+  expect(page.locator("#profile-who")).not_to_contain_text("Administrator")
 
 
 def test_the_menu_is_laid_out_again_once_the_users_leave_it(still_page):

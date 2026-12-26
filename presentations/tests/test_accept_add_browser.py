@@ -193,7 +193,7 @@ def test_add_starts_the_link_the_api_gave_with_nothing_of_the_invitation_in_the_
   # The profile's own link: no prompt or age of the portal's, so the login alone decides whether the sign-in is too old.
   assert ways.asked(page) == [["signin", {
     "ui_locales": "en", "extraQueryParams": LINK_GOOGLE["parameters"],
-    "state": {"route": "#/profile", "signIn": {"provider": "google", "name": "Google", "answer": ANSWER, "joined": True}},
+    "state": {"route": "#/profile/sign-in", "signIn": {"provider": "google", "name": "Google", "answer": ANSWER, "joined": True}},
   }]]
   # One way out at a time: the others wait too.
   for name in ("Add Google", "Skip", "Open the team"):
@@ -211,11 +211,11 @@ def test_browser_back_from_the_provider_opens_the_profile_and_never_the_spent_li
   page = accepted(opened, expect, stand)
   button(page, "Add Google").click()
   ways.asked(page)
-  expect(page).to_have_url(f"{stand.url}/#/profile")
+  expect(page).to_have_url(f"{stand.url}/#/profile/sign-in")
   page.goto(f"{stand.issuer}/the-provider")
   page.go_back()
   page.wait_for_function("() => JSON.parse(sessionStorage.getItem('asked')).length === 2")
-  assert ways.asked(page)[1] == ["signin", {"prompt": "none", "ui_locales": "en", "state": {"route": "#/profile"}}]
+  assert ways.asked(page)[1] == ["signin", {"prompt": "none", "ui_locales": "en", "state": {"route": "#/profile/sign-in"}}]
 
 
 def test_a_link_that_cannot_start_says_so_beside_the_team_and_can_be_tried_again(still_page):
