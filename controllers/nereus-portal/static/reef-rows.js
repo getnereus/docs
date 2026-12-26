@@ -3,11 +3,11 @@
 //
 // The API decides who reads them, on every page: GET /v1/data/products/{product}/rows asks for a granted Access of the person's own
 // (nereus.data_rows_service), and the card says its refusal and leads to asking for one. Every read is a press of the person's: the first
-// Table of a list opens by itself, and the API notes who read what. So nothing here asks whether the Access still stands: one revoked is
-// found at the next page.
+// Table of a list opens by itself, and the API notes who read what. While rows are shown, whether the Access still stands is asked each
+// minute with a page of no row, which is no read and is noted as none.
 //
 // The rows are personal data, kept nowhere but in the sheet: they go when the person leaves the Table, when a read is refused and when
-// the Access ends, which the page says (`until`). Every value is untrusted and reaches the page through textContent.
+// the Access ends, at the time the page says (`until`) or before it, whoever ended it. Every value is untrusted and reaches the page through textContent.
 import { commandButton } from "./actions.js";
 import { CHECK_FOR, asked, whyOf } from "./onboard.js";
 import { isObject, listOf, matches, own, sentenceOf, valueAt } from "./reef-read.js";
@@ -18,19 +18,20 @@ export const PAGE = 20;
 const NAME = /^[a-z][a-z0-9-]{0,62}$/;
 // A timer takes no more than 24 days; an end that is past by this clock alone, on a page just given, leaves the rows this long.
 const [LONGEST_MS, SOONEST_MS] = [3_600_000, 30_000];
+const LOOK_MS = 60_000;
 const NUMBERS = ["integer", "number"];
 
 const TEXT = {
   en: {
     title: "Rows", own: "They open with a granted access of your own.", read: "Read the rows", reading: "Reading the rows…", none: "This table has no rows.",
     count: (n, last) => (last ? `${n} ${n === 1 ? "row" : "rows"}, down to the last.` : `The first ${n} rows.`), cut: (names) => `Long values come cut: ${names}.`,
-    more: "Show more", again: "Read again", retry: "Try again", ask: "Ask for access", old: "This page is too old: read again from the first.",
+    more: "Show more", again: "Read again", retry: "Try again", ask: "Ask for access", old: "This page is too old: read again from the first.", tableless: "This table is gone, or is not ready now.",
     ended: "The access that opened them has ended.", late: "The rows did not come: a new access takes a few seconds.", sheet: "The rows, which scroll sideways",
   },
   "pt-BR": {
     title: "Linhas", own: "Elas abrem com um acesso seu, já concedido.", read: "Ler as linhas", reading: "Lendo as linhas…", none: "Esta tabela não tem linhas.",
     count: (n, last) => (last ? `${n} ${n === 1 ? "linha" : "linhas"}, até a última.` : `As primeiras ${n} linhas.`), cut: (names) => `Valores longos vêm cortados: ${names}.`,
-    more: "Mostrar mais", again: "Ler de novo", retry: "Tentar de novo", ask: "Pedir acesso", old: "Esta página é antiga demais: leia de novo desde a primeira.",
+    more: "Mostrar mais", again: "Ler de novo", retry: "Tentar de novo", ask: "Pedir acesso", old: "Esta página é antiga demais: leia de novo desde a primeira.", tableless: "Esta tabela não existe mais, ou não está pronta agora.",
     ended: "O acesso que abria as linhas terminou.", late: "As linhas não vieram: um acesso novo leva alguns segundos.", sheet: "As linhas, que rolam para o lado",
   },
 };
@@ -81,6 +82,59 @@ export function whyNot(found, lang) {
 }
 
 const refuses = (found) => !found.ok && (found.status === 401 || found.status === 403);
+// The Table is gone, was made again or is not Ready: the rows on screen are no longer its own.
+const tableless = (found) => !found.ok && (found.code === "NotReady" || found.code === "TableNotFound");
+
+// Whether the Access stands, looked at each minute from start() to stop(), one look at a time. ask() resolves the API's answer; stood(found)
+// is told of one that says it stands, ended(found) of a refusal or of a Table that gives no rows, which stops it: a look that fails says nothing. A hidden tab asks nothing: seen(), called as the
+// tab shows or hides, looks at once when a minute went by meanwhile.
+export function watch({ ask, stood, ended, hidden, set, clear }) {
+  let timer = null;
+  let turn = 0;
+  let due = false;
+  const wait = () => {
+    timer = set(look, LOOK_MS);
+  };
+  const stop = () => {
+    turn += 1;
+    due = false;
+    clear(timer);
+    timer = null;
+  };
+  async function look() {
+    timer = null;
+    due = hidden();
+    if (due) {
+      return;
+    }
+    const mine = turn;
+    const found = await ask();
+    if (mine !== turn) {
+      return;
+    }
+    if (refuses(found) || tableless(found)) {
+      stop();
+      ended(found);
+      return;
+    }
+    wait();
+    if (found.ok) {
+      stood(found);
+    }
+  }
+  return {
+    stop,
+    start() {
+      stop();
+      wait();
+    },
+    seen() {
+      if (due && !hidden()) {
+        look();
+      }
+    },
+  };
+}
 
 // The card of an item: { element, redraw(), end() }. deps: { h, doc, api, lang, cli, time, ask }: h makes an element, cli is the
 // command's words, and ask() gives what leads to asking for an Access, null for who may not.
@@ -143,9 +197,26 @@ function cardOf(object, { h, doc, api, lang, cli, time, ask }) {
     }
   }
 
+  const access = watch({
+    ask: () => read({ limit: 0 }), hidden: () => doc.hidden, set: (run, wait) => view.setTimeout(run, wait), clear: (id) => view.clearTimeout(id),
+    // Its end may be another by now: an Access given longer, or a second one.
+    stood: (found) => {
+      const page = pageOf(found.body);
+      if (page) {
+        ending(page.until);
+      }
+    },
+    ended: (found) => {
+      const gone = found.code === "AccessRequired";
+      wipe({ ...fresh(), is: "refused", line: gone ? words.ended : tableless(found) ? words.tableless : whyNot(found, lang), asks: gone });
+      draw();
+    },
+  });
+
   // No row, and none on its way, is left in the page.
   function wipe(next = fresh()) {
     turn += 1;
+    access.stop();
     busy = false;
     columns = [];
     view.clearTimeout(timer);
@@ -214,6 +285,9 @@ function cardOf(object, { h, doc, api, lang, cli, time, ask }) {
       const count = state.count + page.rows.length;
       state = { ...fresh(), is: count ? "rows" : "empty", count, next: page.next, cut: new Set([...state.cut, ...page.cut]) };
       ending(page.until);
+      if (count) {
+        access.start();
+      }
     } else {
       failed(found.ok ? { ok: false, status: 502, message: null } : found, cursor);
     }
@@ -240,12 +314,14 @@ function cardOf(object, { h, doc, api, lang, cli, time, ask }) {
   sight.observe(element);
   // The browser keeps a page left as it was, for its back button.
   view.addEventListener("pagehide", drop);
+  doc.addEventListener("visibilitychange", access.seen);
   draw();
   return {
     element, redraw: draw,
     end: () => {
       sight.disconnect();
       view.removeEventListener("pagehide", drop);
+      doc.removeEventListener("visibilitychange", access.seen);
       wipe();
     },
   };

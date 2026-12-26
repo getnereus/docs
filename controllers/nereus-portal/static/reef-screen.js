@@ -18,6 +18,7 @@ import { ACT_FOR, CAN_I, CHECK_FOR, asked } from "./onboard.js";
 import { deleteDialog, nextRow, reasonOf, textOf as deleteTextOf } from "./project-delete.js";
 import { purge } from "./purge.js";
 import { deploy } from "./reef-deploy.js";
+import { documentSheet } from "./reef-document.js";
 import { commandWith, formOf, formSheet, formWords, listedIn } from "./reef-form.js";
 import { logs } from "./reef-logs.js";
 import { rows as tableRows } from "./reef-rows.js";
@@ -1422,7 +1423,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
           return;
         }
       }
-      saved = await formSheet(from.isConnected ? from : this.#barButton("edit") || this.#parts.pane, { doc, kit: { confirm, field, legend, sheet }, lang }, {
+      saved = kind.form.document ? await this.#document(kind, object, from) : await formSheet(from.isConnected ? from : this.#barButton("edit") || this.#parts.pane, { doc, kit: { confirm, field, legend, sheet }, lang }, {
         reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "", place, start,
         shown: (entry, of) => named(of, kind, entry.id, { ...context, whole: true }),
         choices: (entry) => this.#choices(entry, object ? null : kind),
@@ -1473,6 +1474,33 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     if (saved.changed) {
       await this.refresh();
     }
+  }
+
+  // The form of a kind the API makes from a document. An Edit starts from the text the API gives of it, read before the sheet opens.
+  async #document(kind, object, from) {
+    const [lang, path, { id }] = [this.lang, addressOf(this.reef, kind), kind.form.document];
+    const at = object ? `${path}/${metaName(object)}/${id}` : "";
+    const read = () => asked(() => this.api.get(at), { url: at }, CHECK_FOR);
+    const text = object ? await read() : null;
+    if (object && !this.#stays(object)) {
+      return null;
+    }
+    if (text && typeof own(text.body, "text") !== "string") {
+      const words = formWords(lang);
+      refused(from.isConnected ? from : this.#parts.pane, { what: words.unopened(metaName(object)), why: text.status === 403 ? words.forbidden : text.status === 404 ? words.gone(metaName(object)) : words.unreadText, next: words.later });
+      return null;
+    }
+    return documentSheet(from.isConnected ? from : this.#barButton("edit") || this.#parts.pane, { doc: this.ownerDocument, kit: { confirm, field, legend, sheet }, lang }, {
+      reef: this.reef, kind, object, cli: wordsOf(lang).command, read, ...(text ? { text: text.body.text } : {}),
+      send: async (name, body, dryRun = false) => {
+        const done = await asked(() => (name ? putBy(this.api, `${path}/${name}${dryRun ? "?dryRun=true" : ""}`, body) : askBy(this.api, path, body)), {}, ACT_FOR);
+        if (done.status === 403) {
+          this.#askAgain(() => true);
+        }
+        return done;
+      },
+      unsure: () => this.refresh(),
+    });
   }
 
   // Puts what a write gave in the list. One just made opens, whatever filter hid it, when the person is still here; read first when the

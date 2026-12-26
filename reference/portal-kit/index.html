@@ -9068,6 +9068,24 @@
 <li>One made before ids has no Edit and no Delete: the item names <code>nereus &lt;command&gt; apply</code>.</li>
 <li>No field of its form writes <code>.spec.name</code>: the Name box does.</li>
 </ul>
+<p>A kind the API makes from a whole document, as a data Product from its contract, has a form of one entry, a box of several lines:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">form</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">contract</span>
+<span class="w">    </span><span class="nt">document</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">Contract</span><span class="p p-Indicator">,</span><span class="nt"> pt-BR</span><span class="p">:</span><span class="w"> </span><span class="nv">Contrato</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">help</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"Paste</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">product's</span><span class="nv"> </span><span class="s">ODCS</span><span class="nv"> </span><span class="s">v3.2.0</span><span class="nv"> </span><span class="s">file:</span><span class="nv"> </span><span class="s">its</span><span class="nv"> </span><span class="s">id</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">product's</span><span class="nv"> </span><span class="s">name."</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">confirm</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"A</span><span class="nv"> </span><span class="s">new</span><span class="nv"> </span><span class="s">Team</span><span class="nv"> </span><span class="s">revokes</span><span class="nv"> </span><span class="s">every</span><span class="nv"> </span><span class="s">access."</span><span class="p p-Indicator">}</span>
+<span class="nt">createWith</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">file</span>
+<span class="nt">applyWith</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kind</span>
+</code></pre></div>
+<ul>
+<li><code>document</code> is the box's label, and <code>field</code> the name the API takes the text by. The API reads it, YAML or JSON, and takes the name and the spec from it: the page parses nothing.</li>
+<li>Create sends <code>POST /v1/&lt;reef&gt;/&lt;plural&gt;</code> with <code>{&lt;field&gt;: &lt;text&gt;}</code>. A taken name is refused.</li>
+<li>Edit starts from <code>GET /v1/&lt;reef&gt;/&lt;plural&gt;/&lt;name&gt;/&lt;field&gt;</code> and sends <code>PUT</code> with the same body, unless the stored text changed meanwhile. Its help says that comments and what Nereus does not keep are not there.</li>
+<li>Edit asks for a dry run first. When its answer has <code>takesAway</code>, the form asks for the name with the <code>confirm</code> sentence, and then reads the stored text again before the write.</li>
+<li>It is the whole form: no name, no owner, no Mandate, and no <code>once</code>, <code>from</code> or <code>example</code>.</li>
+<li><code>nereus reef apply</code> refuses it for a kind whose route takes no document, or under another name.</li>
+<li><code>GET /v1/screens</code> says with <code>createOf</code> whose list tells where the person may make one, as <code>GET /v1/teams/teams?creates=data/products</code>.</li>
+</ul>
 <p>A <code>help</code> and a <code>confirm</code> say one sentence each.</p>
 <p>A form that names <code>owner</code> says a person gives it, by the place chosen in the bar: the active Project, or the Organization with "All Projects".</p>
 <ul>

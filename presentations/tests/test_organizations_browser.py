@@ -995,6 +995,41 @@ def test_the_context_panel_drills_into_a_project_and_keeps_the_one_picked(still_
   expect(panel).to_have_count(0)
 
 
+# Keeps in window.__seen every distinct state the Environments screen held once its skeleton was gone: the bar's current
+# part, the names the list shows and whether it says there is none. An observer's turn comes before the next paint, so
+# nothing a person could see is missed.
+SEEN = """
+window.__seen = [];
+new MutationObserver(() => {
+  const screen = document.getElementById("environments"), split = document.getElementById("env-split");
+  if (!screen || !split || screen.hidden || split.hasAttribute("data-loading")) {
+    return;
+  }
+  const crumb = document.querySelector('#context-crumb:not([hidden]) [aria-current="true"] .context-part-name');
+  const rows = document.getElementById("env-rows");
+  const now = JSON.stringify({
+    crumb: crumb ? crumb.textContent : null,
+    names: rows.hidden ? [] : [...rows.querySelectorAll(".nk-pane-row-name")].map((each) => each.textContent.trim()),
+    none: !document.getElementById("env-empty").hidden,
+  });
+  if (window.__seen.at(-1) !== now) {
+    window.__seen.push(now);
+  }
+}).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+"""
+TREE_AT, ENVIRONMENTS_AT, WORKLOADS_AT = "/v1/tenancy/projects", "/v1/environment/environments", "/v1/environment/workloads"
+
+
+def listed(page):
+  """Waits for the Environments' first answer on the screen: the skeleton (four rows of its own) is gone."""
+  page.locator("#environments:not([hidden]) #env-split:not([data-loading])").wait_for()
+
+
+def crumb_says(page, name):
+  """Waits for the bar's current part to read name, for as long as a page takes to load."""
+  page.locator('#context-crumb [aria-current="true"] .context-part-name', has_text=name).wait_for()
+
+
 def test_the_active_project_holds_across_reloads_and_the_environments_list_only_its_own(still_page):
   """#3292: the Environments whose spec.owner is exactly the active Project (ADR 0041, never a sub-project's); All
   Projects lists them all; the choice holds across a reload, and a kept id the tree no longer lists reads as All Projects."""
@@ -1002,11 +1037,14 @@ def test_the_active_project_holds_across_reloads_and_the_environments_list_only_
   stand = tree_stand()
   page = opened(stand, DESK, "light", NOW, "#/environments")
   names = page.locator("#environments .nk-pane-row-name")
+  listed(page)
   expect(names).to_have_count(3)
   panel = open_panel(page)
   panel.locator(f'.nk-pick-choose[data-id="{PAY}"]').click()
   expect(names).to_have_text(["pay-dev"])
   page.reload()
+  crumb_says(page, "payments")
+  listed(page)
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("payments")
   expect(names).to_have_text(["pay-dev"])
   # A parent in the breadcrumb makes it the active Project.
@@ -1024,8 +1062,57 @@ def test_the_active_project_holds_across_reloads_and_the_environments_list_only_
   # A kept id the tree no longer lists reads as All Projects.
   page.evaluate(f"window.localStorage.setItem('nereus.project', JSON.stringify({{'{ORG}': 'prj-gone000000'}}))")
   page.reload()
+  crumb_says(page, "All Projects")
+  listed(page)
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("All Projects")
   expect(names).to_have_count(3)
+
+
+@pytest.mark.parametrize("held", [TREE_AT, ENVIRONMENTS_AT, WORKLOADS_AT])
+@pytest.mark.parametrize("kept", [PAY, "prj-gone000000"])
+def test_a_reload_never_lists_another_projects_environments_whichever_answer_comes_last(still_page, kept, held):
+  """#4351: after a reload, with each answer of the load held in turn until the others are drawn, the list never holds
+  an Environment outside the Project the bar names."""
+  opened, expect = still_page
+  stand = tree_stand()
+  page = opened(stand, DESK, "light", NOW, "#/environments")
+  listed(page)
+  page.evaluate(f"window.localStorage.setItem('nereus.project', JSON.stringify({{'{ORG}': '{kept}'}}))")
+  page.add_init_script(SEEN)
+  # The first page reads the tree a second time once its rows are drawn: held by mistake, that one would let the reload's go.
+  for _ in range(600):
+    if len(stand.got(TREE_AT)) >= 2:
+      break
+    page.wait_for_timeout(50)
+  assert len(stand.got(TREE_AT)) >= 2
+  asked = len(stand.got(held))
+  gate = stand.hold_once("GET", held)
+  page.reload()
+  name = "payments" if kept == PAY else "All Projects"
+  # The held read was asked, and what the others brought is on the screen.
+  for _ in range(600):
+    if len(stand.got(held)) > asked:
+      break
+    page.wait_for_timeout(50)
+  assert len(stand.got(held)) > asked
+  if held == TREE_AT:
+    listed(page)
+  else:
+    crumb_says(page, name)
+    # What a slow answer leaves on the screen meanwhile is the skeleton, four rows of its own (the 4 of #4351).
+    expect(page.locator("#env-split[data-loading] .nk-pane-row-name")).to_have_count(4)
+  gate.set()
+  crumb_says(page, name)
+  listed(page)
+  seen = [json.loads(each) for each in page.evaluate("window.__seen")]
+  every = ["api-dev", "checkout-dev", "pay-dev"]
+  # Before the tree answers the bar says "…" for the kept Project and the list holds its Environments alone: none for an
+  # id no Project has.
+  allowed = {name: ["pay-dev"] if kept == PAY else every, "…": ["pay-dev"] if kept == PAY else []}
+  assert seen and all(each["crumb"] in allowed and sorted(each["names"]) == allowed[each["crumb"]] for each in seen), seen
+  assert seen[-1]["crumb"] == name, seen
+  if held == TREE_AT:
+    assert seen[0]["crumb"] == "…", seen
 
 
 def test_an_environment_outside_the_active_project_still_opens_and_the_search_reaches_it(still_page):
@@ -1035,6 +1122,7 @@ def test_an_environment_outside_the_active_project_still_opens_and_the_search_re
   stand = tree_stand()
   page = opened(stand, DESK, "light", NOW, "#/environments")
   names = page.locator("#environments .nk-pane-row-name")
+  listed(page)
   expect(names).to_have_count(3)
   panel = open_panel(page)
   panel.locator(f'.nk-pick-choose[data-id="{PAY}"]').click()
@@ -1059,6 +1147,8 @@ def test_a_failed_read_of_the_tree_reads_as_all_projects_and_keeps_the_choice(st
   page.evaluate(f"window.localStorage.setItem('nereus.project', JSON.stringify({{'{ORG}': '{PAY}'}}))")
   page.reload()
   page.evaluate("() => { window.location.hash = '#/environments'; }")
+  crumb_says(page, "All Projects")
+  listed(page)
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("All Projects")
   expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
   stored(page, "nereus.project", {ORG: PAY})

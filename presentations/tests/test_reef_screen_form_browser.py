@@ -237,19 +237,23 @@ def test_an_edit_sends_the_spec_with_what_the_form_does_not_show(lists_page, siz
   expect(page.locator("nereus-reef-screen .nk-about dd").nth(2)).to_have_text("1h")
 
 
-@pytest.mark.parametrize("start, opener", [("#/scm/mirrors", create), ("#/scm/mirrors/billing", edit), ("#/gate/gates", create), ("#/gate/gates/front", edit)])
-def test_a_form_holds_together_on_a_phone_and_keeps_its_actions_over_the_keyboard(lists_page, start, opener):
+def holds_together(page):
   """The phone-sheets guideline (#3517), measured as every other sheet of the portal (test_phone_sheets_browser.py)."""
-  opened, expect = lists_page
-  page, _ = opened_at(opened, PHONE, start)
-  sheet = opener(page)
-  expect(sheet).to_be_visible()
   sheets.settled(page, sheets.baseline.sheet_offenders)
   sheets.settled(page, sheets.in_view)
   sheets.keyboard(page)
   sheets.settled(page, sheets.in_view)
   sheets.settled(page, sheets.baseline.sheet_offenders)
   sheets.settled(page, lambda each: each.evaluate(sheets.ROOM))
+
+
+@pytest.mark.parametrize("start, opener", [("#/scm/mirrors", create), ("#/scm/mirrors/billing", edit), ("#/gate/gates", create), ("#/gate/gates/front", edit)])
+def test_a_form_holds_together_on_a_phone_and_keeps_its_actions_over_the_keyboard(lists_page, start, opener):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, PHONE, start)
+  sheet = opener(page)
+  expect(sheet).to_be_visible()
+  holds_together(page)
 
 
 def test_an_emptied_box_leaves_its_field_out_and_an_unchanged_form_sends_nothing(lists_page):

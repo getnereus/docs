@@ -114,6 +114,10 @@ The **+** starts a Build of a Workload, from a branch, a commit or the last comm
 
 Who may create one at a Workload's owner and get that Workload needs no right on the whole installation: with no owner named, the API takes the Workload's before it asks for the right. The **+** offers those Workloads alone.
 
+An `apply` that names no owner on a Build or a Trigger that exists keeps the owner it has, and takes the right to `apply` there, so the same file can be applied twice.
+
+One stored with no owner stays with none until the file names it.
+
 ### build-private
 
 An allow line for builds on the App's Mandate, then the Build.

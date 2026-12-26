@@ -207,6 +207,13 @@ def opened():
     stand.close()
 
 
+def answered(page, role):
+  """Presses Check or Create and waits for the POST's answer, not for the screen alone: the deck is packed and checked
+  before it answers, which on a loaded machine takes longer than the 5 s of expect (#4351)."""
+  with page.expect_response(lambda response: response.request.method == "POST"):
+    page.locator(f"[data-role={role}]").click()
+
+
 def test_a_computer_imports_the_storytelling_folder_a_broken_copy_refused_then_the_right_one_created(opened, tmp_path):
   stand, page_on, expect = opened
   page = page_on()
@@ -216,7 +223,7 @@ def test_a_computer_imports_the_storytelling_folder_a_broken_copy_refused_then_t
   page.locator("[data-role=folder]").set_input_files(wrong)
   page.locator("[data-role=choose]").select_option(f"talks/{DECK}")
   expect(page.locator("[data-role=note]")).to_contain_text("file(s) of the folder go with the deck")
-  page.locator("[data-role=check]").click()
+  answered(page, "check")
   expect(page.locator("[data-role=reason]")).to_have_text(["thanks: refs unknown reference 'nowhere'"])
   expect(page.locator("[data-role=create]")).to_be_disabled()
   sent = stand.posts[-1][1]["folder"]["files"]
@@ -227,9 +234,9 @@ def test_a_computer_imports_the_storytelling_folder_a_broken_copy_refused_then_t
   page.locator("[data-role=folder]").set_input_files(right)
   page.locator("[data-role=choose]").select_option(f"talks/{DECK}")
   expect(page.locator("[data-role=name]")).to_have_value("storytelling")
-  page.locator("[data-role=check]").click()
+  answered(page, "check")
   expect(page.locator("[data-role=result]")).to_contain_text(f"The deck renders: {STEPS} steps.")
-  page.locator("[data-role=create]").click()
+  answered(page, "create")
   expect(page.locator("[data-role=created]")).to_contain_text("storytelling created, revision sha256:")
   expect(page.locator("[data-role=deck-name]")).to_have_text(["storytelling"])
   assert stand.created["storytelling"]["revision"] == leagore_deck.digest(deck_package.from_folder(
@@ -243,7 +250,7 @@ def test_a_phone_imports_the_storytelling_package_a_broken_one_refused_then_the_
   wrong = folder_of(tmp_path / "wrong", broken(text))
   (tmp_path / "storytelling.tar").write_bytes(deck_package.build(wrong / DECK).tar)
   page.locator("[data-role=file]").set_input_files(tmp_path / "storytelling.tar")
-  page.locator("[data-role=check]").click()
+  answered(page, "check")
   expect(page.locator("[data-role=reason]")).to_have_text(["thanks: refs unknown reference 'nowhere'"])
   expect(page.locator("[data-role=create]")).to_be_disabled()
 
@@ -251,9 +258,9 @@ def test_a_phone_imports_the_storytelling_package_a_broken_one_refused_then_the_
   (tmp_path / "right").mkdir()
   (tmp_path / "right" / "storytelling.tar").write_bytes(package.tar)
   page.locator("[data-role=file]").set_input_files(tmp_path / "right" / "storytelling.tar")
-  page.locator("[data-role=check]").click()
+  answered(page, "check")
   expect(page.locator("[data-role=result]")).to_contain_text(f"The deck renders: {STEPS} steps.")
-  page.locator("[data-role=create]").click()
+  answered(page, "create")
   expect(page.locator("[data-role=created]")).to_contain_text(f"storytelling created, revision {package.revision[:15]}")
   expect(page.locator("[data-role=sheet]")).not_to_be_visible()
   assert stand.created["storytelling"]["revision"] == package.revision

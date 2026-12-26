@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your profile mockups</title>
+<!-- A mockup for choosing, not portal code: Your profile as a hub (the layout the owner chose, 2026-12-26), today's menu with its areas opening in place, the
+     theme as a row above Settings, and three kinds of touch feedback in the menu. Made-up people and example.com only.
+     The colours are the portal's tokens (themes/light.css, themes/dark.css); the pieces follow kit.css. -->
+<style>
+:root {
+  --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252;
+  --container: #f3f3f3; --container-high: #eee; --outline: #6F7978;
+  --primary: #006A6A; --on-primary: #fff; --primary-container: #6FF7F6; --on-primary-container: #002020;
+  --secondary-container: #CCE8E7; --on-secondary-container: #051F1F;
+  --filled-bg: #000; --filled-text: #fff; --menu-on: #d4d4d4;
+  --error: #b3261e; --warning: #8f560b; --warning-bg: #fbefd9; --success: #1d7337;
+  --scrim: rgb(0 0 0 / 40%); --shadow: 0 8px 28px rgb(0 0 0 / 18%);
+  --emph: cubic-bezier(.2, 0, 0, 1); --decel: cubic-bezier(.05, .7, .1, 1);
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --bar-h: 64px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3;
+    --container: #181818; --container-high: #1f1f1f; --outline: #889392;
+    --primary: #4CDADA; --on-primary: #003737; --primary-container: #004F4F; --on-primary-container: #6FF7F6;
+    --secondary-container: #324B4B; --on-secondary-container: #CCE8E7;
+    --filled-bg: #fff; --filled-text: #000; --menu-on: #474747;
+    --error: #f2b8b5; --warning: #e09a3a; --warning-bg: #2e2110; --success: #5cc27e;
+    --scrim: rgb(0 0 0 / 60%); --shadow: 0 8px 28px rgb(0 0 0 / 60%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3;
+  --container: #181818; --container-high: #1f1f1f; --outline: #889392;
+  --primary: #4CDADA; --on-primary: #003737; --primary-container: #004F4F; --on-primary-container: #6FF7F6;
+  --secondary-container: #324B4B; --on-secondary-container: #CCE8E7;
+  --filled-bg: #fff; --filled-text: #000; --menu-on: #474747;
+  --error: #f2b8b5; --warning: #e09a3a; --warning-bg: #2e2110; --success: #5cc27e;
+  --scrim: rgb(0 0 0 / 60%); --shadow: 0 8px 28px rgb(0 0 0 / 60%);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--text); font: 400 16px/1.5 var(--sans); overflow-x: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; }
+[hidden] { display: none !important; }
+
+/* The shell: a phone's top bar, the title, the tabs row, the screen. */
+.shell { max-width: 430px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(var(--bar-h) + 24px); }
+.shell[data-wide="true"] { max-width: 1040px; }
+.top { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px; }
+.icon-button { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--muted); }
+.icon-button:active { background: var(--container-high); }
+.path { color: var(--muted); font-size: 15px; }
+.path b { color: var(--text); font-weight: 600; }
+.title-row { display: flex; align-items: center; padding: 4px 8px 10px 16px; border-bottom: 1px solid var(--line); }
+.title-row h1:focus { outline: none; }
+.title-row h1 { flex: 1; margin: 0; font: 600 24px/32px var(--sans); }
+.screen { padding: 12px; display: grid; gap: 12px; }
+
+/* The kit's pieces, as kit.css draws them. */
+.nk-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); padding: 0 8px; scrollbar-width: none; }
+.nk-tabs::-webkit-scrollbar { display: none; }
+.nk-tab { flex: none; min-height: 48px; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--sans); position: relative; }
+.nk-tab[aria-selected="true"] { color: var(--primary); font-weight: 600; }
+.nk-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 20%; right: 20%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
+.nk-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.nk-card-title { margin: 0 0 4px; font: 600 15px/20px var(--sans); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nk-card-line { margin: 0 0 4px; color: var(--muted); font: 400 12px/16px var(--sans); }
+.nk-setting { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.nk-card-title + .nk-setting, .nk-card-line + .nk-setting { margin-top: 8px; }
+.nk-setting-text { flex: 1 1 150px; min-width: 0; }
+.nk-setting-label { font: 400 14px/20px var(--sans); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nk-setting-line { color: var(--muted); font: 400 12px/16px var(--sans); overflow-wrap: anywhere; }
+.nk-setting.nested { padding-left: 20px; }
+.lead { width: 28px; height: 28px; display: grid; place-items: center; flex: none; color: var(--muted); }
+.lead svg.brand { width: 22px; height: 22px; }
+.nk-button { min-height: 44px; padding: 0 20px; border: 1px solid var(--outline); border-radius: 999px; color: var(--primary); font: 500 14px/20px var(--sans); flex: none; }
+.nk-button:active { background: var(--container-high); }
+.nk-button[data-variant="tonal"] { border-color: transparent; background: var(--secondary-container); color: var(--on-secondary-container); }
+.nk-button[data-variant="text"] { border-color: transparent; padding: 0 12px; }
+.nk-button[data-tone="error"] { color: var(--error); border-color: var(--error); }
+.nk-button[data-variant="text"][data-tone="error"] { border-color: transparent; }
+.nk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nk-chip { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 8px; color: var(--muted); font: 500 14px/20px var(--sans); }
+button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+.nk-state-chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--container-high); color: var(--muted); font: 500 12px/16px var(--sans); }
+.nk-state-chip::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: currentColor; }
+.nk-state-chip[data-tone="on"] { color: var(--success); }
+.nk-switch { width: 44px; height: 26px; border: 2px solid var(--outline); border-radius: 13px; position: relative; flex: none; transition: background .2s ease, border-color .2s ease; }
+.nk-switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 7px; background: var(--outline); transition: transform .2s ease, background .2s ease; }
+.nk-switch[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
+.nk-switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--on-primary); }
+.touch { min-height: 44px; display: grid; place-items: center; flex: none; }
+
+/* The segmented choice: the theme switch, and every setting of two or three values. */
+.seg { display: flex; border: 1px solid var(--outline); border-radius: 999px; overflow: hidden; flex: none; max-width: 100%; }
+.seg button { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font: 500 13px/16px var(--sans); white-space: nowrap; transition: background .2s var(--emph), color .2s var(--emph); }
+.seg button + button { border-left: 1px solid var(--outline); }
+.seg button[aria-checked="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+.seg svg.i { width: 18px; height: 18px; }
+
+/* The person, at the head of the profile. */
+.who { display: flex; align-items: center; gap: 14px; padding: 8px 4px; min-width: 0; }
+.face { width: 56px; height: 56px; border-radius: 28px; background: var(--secondary-container); color: var(--on-secondary-container); display: grid; place-items: center; font: 600 20px/1 var(--sans); flex: none; }
+.who-names { min-width: 0; }
+.who-name { font: 600 20px/26px var(--sans); }
+.who-line { color: var(--muted); font: 400 14px/20px var(--sans); overflow-wrap: anywhere; }
+
+/* The hub's rows (layout C) and the overview's (layout B). */
+.hub { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.hub-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 12px 10px 16px; text-align: left; position: relative; }
+.hub-row + .hub-row { border-top: 1px solid var(--line); }
+.hub-row:active { background: var(--container); }
+.hub-row[aria-current="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+.hub-row .lead { color: var(--primary); }
+.hub-text { flex: 1; min-width: 0; }
+.hub-title { font: 500 15px/20px var(--sans); }
+.hub-sum { color: var(--muted); font: 400 13px/18px var(--sans); }
+.hub-row > svg.i:last-child { color: var(--muted); }
+.back-row { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px 0 4px; color: var(--primary); font: 500 14px/20px var(--sans); justify-self: start; }
+.section-title { margin: 4px 4px 0; font: 600 18px/24px var(--sans); scroll-margin-top: 60px; }
+.jump { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px; margin: -12px -12px 0; background: var(--page); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.jump::-webkit-scrollbar { display: none; }
+.jump .nk-chip { flex: none; height: 36px; }
+.panes { display: grid; gap: 12px; }
+.pane { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.shell[data-wide="true"] .panes { grid-template-columns: 340px 1fr; gap: 20px; }
+.empty { color: var(--muted); font: 400 14px/20px var(--sans); padding: 12px 0 4px; }
+
+/* What is new against today's API, shown only while Notes is on. */
+.note { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 5px; font: 600 10.5px/1 var(--sans); letter-spacing: .02em; white-space: nowrap; }
+.note[data-kind="api"] { color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.note[data-kind="need"] { color: var(--warning); background: var(--warning-bg); }
+.note[data-kind="issue"] { color: var(--muted); background: var(--container-high); }
+:root[data-notes="off"] .note, :root[data-notes="off"] .legend { display: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; color: var(--muted); font: 400 12px/16px var(--sans); padding: 0 4px; }
+
+/* The CLI's command: always a dark terminal. */
+.term { margin: 6px 0 10px; border-radius: 10px; overflow: hidden; background: #070b14; flex: 1 1 100%; }
+.term-bar { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 6px 0 12px; background: #111827; color: #9fb3c8; font: 400 12px/1 var(--mono); }
+.term-bar i { width: 9px; height: 9px; border-radius: 5px; background: #374151; }
+.term-bar span { flex: 1; padding-left: 6px; }
+.term-bar button { width: 44px; height: 44px; display: grid; place-items: center; color: #9fb3c8; }
+.term-bar svg.i { width: 18px; height: 18px; }
+.term pre { margin: 0; padding: 12px 14px; font: 400 13px/1.6 var(--mono); color: #9fb3c8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.term .c { color: #6b7a8c; } .term .p { color: #4a9ef4; font-weight: 700; } .term .v { color: #fff; font-weight: 700; } .term .a { color: #e5c07b; }
+
+/* The menu: a phone's drawer with today's two levels, the areas and an area's panel. */
+.scrim { position: fixed; inset: 0 0 var(--bar-h) 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 250ms var(--emph); z-index: 10; }
+.drawer { position: fixed; top: 0; left: 0; bottom: var(--bar-h); width: min(320px, 85vw); background: var(--card); border-radius: 0 16px 16px 0; box-shadow: var(--shadow); transform: translateX(-105%); visibility: hidden; transition: transform 300ms var(--decel), visibility 0s 300ms; z-index: 11; display: flex; flex-direction: column; padding: 12px; overflow: hidden; }
+:root[data-menu="open"] .scrim { opacity: 1; pointer-events: auto; }
+:root[data-menu="open"] .drawer { transform: none; visibility: visible; transition: transform 300ms var(--decel), visibility 0s; }
+.drawer-head { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; flex: none; }
+.drawer-head .logo { width: 28px; height: 28px; color: var(--text); }
+.drawer-head b { display: block; font: 600 20px/24px var(--sans); }
+.drawer-head small { display: block; color: var(--muted); font: 400 13px/16px var(--sans); }
+.levels { flex: 1; min-height: 0; margin: 8px 0; overflow-y: auto; }
+.nav-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; width: 100%; height: 56px; padding: 0 20px; border-radius: 28px; text-align: left; color: var(--muted); font: 500 15px/20px var(--sans); overflow: hidden; transition: color 200ms var(--emph); }
+.nav-row::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity 150ms linear; pointer-events: none; }
+.nav-row.pressed::after { opacity: .12; }
+.nav-row > svg.i:first-child { transition: transform 300ms var(--emph); }
+.nav-row[aria-current] { color: var(--text); font-weight: 700; }
+.nav-row[aria-current] > svg.i:first-child { transform: scale(1.08); }
+.nav-row .end { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.nav-row .end svg.i { width: 20px; height: 20px; }
+.nav-row .count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--primary); color: var(--on-primary); font: 600 12px/22px var(--sans); text-align: center; }
+.nav-row .was { white-space: nowrap; color: var(--muted); font: 400 12px/16px var(--sans); display: none; }
+/* An area opens downwards, in place: its arrow turns, and its entries sit on a ground of their own. */
+.nav-area .end svg.i { transition: transform 300ms var(--emph); }
+.nav-area[aria-expanded="true"] { color: var(--text); font-weight: 700; }
+.nav-area[aria-expanded="true"] .end svg.i { transform: rotate(90deg); }
+.sub { overflow: hidden; max-height: 0; transition: max-height 320ms var(--emph); }
+.sub-in { position: relative; margin: 2px 0 10px; padding: 6px; background: var(--container); border-radius: 22px; opacity: 0; transform: translateY(-8px); transition: opacity 200ms linear, transform 320ms var(--emph); }
+.sub[data-open="true"] .sub-in { opacity: 1; transform: none; }
+.sub .nav-row { height: 48px; padding: 0 14px; border-radius: 24px; font-size: 14px; }
+.sub .nav-row > svg.i:first-child { width: 20px; height: 20px; }
+/* A subdivision of an area: a small caption and a rule, so each group reads as a block. */
+.nav-group { display: flex; align-items: center; gap: 10px; padding: 14px 14px 4px; color: var(--muted); font: 600 11px/16px var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.nav-group::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.sub-in > .ind + .nav-group { padding-top: 6px; }
+.ind { position: absolute; left: 6px; right: 6px; top: 0; height: 48px; border-radius: 24px; background: var(--menu-on); opacity: 0; transition: transform 320ms var(--emph), opacity 150ms linear; pointer-events: none; }
+.ind[data-on="true"] { opacity: 1; }
+.nav-area[aria-current] { background: var(--menu-on); }
+/* Touch 2: no slide; a ripple from the finger, the mark pops in with a bar at its edge. */
+:root[data-touch="2"] .ind { transition: opacity 150ms linear; }
+:root[data-touch="2"] .ind::before { content: ""; position: absolute; left: 6px; top: 16px; bottom: 16px; width: 4px; border-radius: 2px; background: var(--primary); }
+:root[data-touch="2"] .ind.pop { animation: pop 300ms var(--emph); }
+@keyframes pop { from { transform: var(--at) scaleX(.6); opacity: 0; } to { transform: var(--at) scaleX(1); opacity: 1; } }
+.ripple { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: currentColor; opacity: .18; transform: scale(0); animation: ripple 450ms var(--emph) forwards; pointer-events: none; }
+@keyframes ripple { to { transform: scale(34); opacity: 0; } }
+/* Touch 3: the slide, and the entry the person came from keeps a quiet mark. */
+:root[data-touch="3"] .nav-row.prev { box-shadow: inset 0 0 0 1px var(--outline); color: var(--text); }
+:root[data-touch="3"] .nav-row.prev .was { display: block; }
+.drawer-foot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.drawer-foot hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+/* The theme: a row like any other; a tap opens its three choices in the row itself. */
+.theme-row { padding: 0; overflow: hidden; }
+.theme-row::after { display: none; }
+.theme-toggle { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; height: 56px; padding: 0 20px; text-align: left; border-radius: 28px; }
+.theme-toggle .value { margin-left: auto; color: var(--muted); font: 400 13px/16px var(--sans); transition: opacity 150ms linear; }
+.theme-opts { display: flex; gap: 2px; flex: none; overflow: hidden; max-width: 0; opacity: 0; padding-right: 0; transition: max-width 300ms var(--emph), opacity 200ms linear, padding 300ms var(--emph); }
+.theme-opts button { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--muted); flex: none; transition: background 200ms var(--emph), color 200ms var(--emph), transform 300ms var(--emph); transform: scale(.6); }
+.theme-opts button svg.i { width: 20px; height: 20px; }
+.theme-opts button[aria-checked="true"] { background: var(--menu-on); color: var(--text); }
+.theme-row[data-open="true"] .theme-opts { max-width: 150px; opacity: 1; padding-right: 8px; }
+.theme-row[data-open="true"] .theme-opts button { transform: none; }
+.theme-row[data-open="true"] .theme-toggle .value { opacity: 0; width: 0; overflow: hidden; }
+/* Foot B: one bar. The account at the left, the theme and Settings as icons; the theme opens its choices in the bar. */
+.foot-bar { min-width: 0; display: flex; align-items: center; gap: 2px; height: 60px; padding: 0 4px 0 8px; border-top: 1px solid var(--line); margin-top: 4px; }
+.foot-account { display: flex; align-items: center; gap: 12px; flex: 1 1 0; min-width: 0; height: 52px; padding: 0 8px; border-radius: 26px; text-align: left; overflow: hidden; transition: opacity 150ms linear; }
+.foot-account:active { background: var(--container); }
+.foot-account .face { width: 36px; height: 36px; font-size: 13px; background: var(--menu-on); color: var(--text); }
+.foot-account[aria-current] .face { box-shadow: 0 0 0 2px var(--primary); }
+.foot-names { min-width: 0; transition: opacity 150ms linear; }
+.foot-names b, .foot-names small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foot-names b { font: 600 14px/18px var(--sans); } .foot-names small { color: var(--muted); font: 400 12px/16px var(--sans); }
+.foot-bar[data-open="true"] .foot-account { flex: 1 1 0; padding: 0; opacity: 0; pointer-events: none; }
+.foot-bar[data-open="true"] .theme-opts { max-width: 150px; opacity: 1; }
+.foot-bar[data-open="true"] .theme-opts button { transform: none; }
+.foot-bar .icon-button[aria-current] { background: var(--menu-on); color: var(--text); }
+/* Foot C: the account alone; a tap opens a small menu over it with the rest. */
+.foot-sheet { position: relative; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+.foot-sheet .account .end svg.i { transform: rotate(-90deg); transition: transform 300ms var(--emph); }
+.foot-sheet[data-open="true"] .account .end svg.i { transform: rotate(90deg); }
+.foot-menu { max-height: calc(100vh - var(--bar-h) - 96px); overflow-y: auto; position: absolute; left: 0; right: 0; bottom: 72px; padding: 6px; border-radius: 18px; background: var(--container-high); box-shadow: var(--shadow); opacity: 0; visibility: hidden; transform: translateY(12px) scale(.96); transform-origin: 20% 100%; transition: opacity 150ms linear, transform 250ms var(--emph), visibility 0s 250ms; z-index: 3; }
+.foot-sheet[data-open="true"] .foot-menu { opacity: 1; visibility: visible; transform: none; transition: opacity 150ms linear, transform 250ms var(--emph), visibility 0s; }
+.foot-menu .nav-row { height: 48px; padding: 0 14px; border-radius: 24px; font-size: 14px; }
+.foot-menu .nav-row[data-tone="error"] { color: var(--error); }
+.foot-menu .theme-line { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 6px 0 14px; color: var(--muted); font: 500 14px/20px var(--sans); }
+.foot-menu .theme-line .theme-opts { max-width: none; opacity: 1; margin-left: auto; }
+.foot-menu .theme-line .theme-opts button { transform: none; }
+.lang-opts button { font: 600 13px/1 var(--sans); }
+.account { height: 64px; }
+.account .face { width: 40px; height: 40px; font-size: 14px; background: var(--menu-on); color: var(--text); }
+.account[aria-current] .face { box-shadow: 0 0 0 2px var(--primary); }
+.account small { display: block; color: var(--muted); font: 400 12px/16px var(--sans); }
+.account b { font: 600 14px/18px var(--sans); color: var(--text); display: block; }
+
+/* Another screen of the menu: only a stand-in, so the mark has somewhere to go. */
+.standin { border: 1px dashed var(--outline); border-radius: 12px; padding: 24px 16px; color: var(--muted); font: 400 14px/20px var(--sans); text-align: center; }
+
+/* The mockup's own bar: not part of the portal. */
+.mockbar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--bar-h); z-index: 20; background: var(--container); border-top: 1px solid var(--line); padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; align-content: start; }
+.mockbar-row { display: flex; align-items: center; gap: 8px; max-width: 520px; width: 100%; margin: 0 auto; }
+.mockbar-row > b { flex: none; width: 42px; color: var(--muted); font: 600 11px/1.1 var(--sans); text-transform: uppercase; letter-spacing: .04em; }
+.mockbar .seg { flex: 1 1 auto; min-width: 0; }
+.mockbar .seg button { min-height: 44px; padding: 0 6px; font-size: 12.5px; flex: 1 1 0; }
+.mockbar .notes { flex: 0 1 auto; min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--outline); border-radius: 999px; color: var(--muted); font: 500 12.5px/16px var(--sans); }
+.mockbar .notes[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+.snack { position: fixed; left: 12px; right: 12px; bottom: calc(var(--bar-h) + 12px); z-index: 30; max-width: 400px; margin: 0 auto; padding: 12px 16px; border-radius: 8px; background: var(--text); color: var(--page); font: 400 14px/20px var(--sans); box-shadow: var(--shadow); opacity: 0; transform: translateY(8px); transition: opacity 200ms linear, transform 200ms var(--emph); pointer-events: none; }
+.snack[data-on="true"] { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  .ripple { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <header class="top">
+    <button class="icon-button" id="menu-open" type="button" aria-label="Open the menu" aria-controls="drawer" aria-expanded="false"></button>
+    <span class="path">tailwind / <b>nereus</b></span>
+  </header>
+  <div class="title-row"><h1 id="title" tabindex="-1">Your profile</h1><button class="icon-button" id="search" type="button" aria-label="Search"></button></div>
+    <main class="screen" id="screen"></main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="Menu">
+  <div class="drawer-head"><span id="logo"></span><span><b>Nereus</b><small>nereus</small></span></div>
+  <div class="levels" id="levels"><div id="areas"></div></div>
+  <div class="drawer-foot" id="drawer-foot"></div>
+</nav>
+
+<div class="mockbar" role="group" aria-label="Mockup controls">
+  <div class="mockbar-row"><b>Menu touch</b><div class="seg" id="pick-touch" role="radiogroup" aria-label="Touch feedback of the menu"></div><button class="notes" id="pick-notes" type="button" aria-pressed="true">Notes</button></div>
+</div>
+<div class="snack" id="snack" role="status"></div>
+
+<script>
+(() => {
+  "use strict";
+  const doc = document, root = doc.documentElement;
+  const $ = (id) => doc.getElementById(id);
+  const SVG = "http://www.w3.org/2000/svg";
+  const S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  const ICONS = {
+    menu: '<path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>',
+    search: '<path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>',
+    next: '<path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>',
+    back: '<path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>',
+    person: '<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.790-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>',
+    lock: '<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>',
+    bell: '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
+    group: '<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
+    key: '<path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>',
+    copy: '<path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>',
+    gear: '<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',
+    devices: `<g ${S}><rect x="2" y="5" width="13" height="10" rx="1.5"/><path d="M5 19h7M8.5 15v4"/><rect x="16" y="9" width="6" height="11" rx="1.5"/></g>`,
+    tune: `<g ${S}><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g>`,
+    shield: `<g ${S}><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.500-7-5.500-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></g>`,
+    sun: `<g ${S}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></g>`,
+    moon: `<g ${S}><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></g>`,
+    auto: `<g ${S}><circle cx="12" cy="12" r="8"/></g><path d="M12 4a8 8 0 0 1 0 16z"/>`,
+    home: `<g ${S}><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></g>`,
+    box: `<g ${S}><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/></g>`,
+    check: `<g ${S}><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></g>`,
+    folder: `<g ${S}><path d="M3 6h6l2 2h10v11H3z"/></g>`,
+    chart: `<g ${S}><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></g>`,
+    arrow: '<path d="M20 11H7.830l5.590-5.590L12 4l-8 8 8 8 1.410-1.410L7.830 13H20v-2z"/>',
+    hive: '<path d="M7 4l2.600 1.500v3L7 10 4.400 8.500v-3zM13 4l2.600 1.500v3L13 10l-2.600-1.500v-3zM10 9.300l2.600 1.500v3L10 15.300l-2.600-1.500v-3zM7 14.600l2.600 1.500v3L7 20.600l-2.600-1.500v-3zM13 14.600l2.600 1.500v3L13 20.600l-2.600-1.500v-3zM4 9.300l2.600 1.500v3L4 15.300l-2.600-1.500v-3z"/><circle cx="21" cy="12.300" r="1.700"/>',
+    logout: '<path d="M17 7l-1.410 1.410L18.170 11H8v2h10.170l-2.580 2.580L17 17l5-5zM4 5h8V3H4c-1.100 0-2 .900-2 2v14c0 1.100.900 2 2 2h8v-2H4V5z"/>',
+    globe: `<g ${S}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.800 3 2.800 15 0 18M12 3c-2.800 3-2.800 15 0 18"/></g>`,
+    term: `<g ${S}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></g>`,
+  };
+  function icon(name) {
+    const svg = doc.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "i");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = ICONS[name] || "";
+    return svg;
+  }
+  // The providers' own marks: Google's G and Microsoft's four squares, as their sign-in buttons draw them.
+  const BRANDS = {
+    google: ['0 0 48 48', '<path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.150-3.090-.380-4.550H24v9.020h12.940c-.580 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.480-1.450-.760-2.990-.760-4.590s.270-3.140.760-4.590l-7.980-6.190C.920 16.460 0 20.120 0 24c0 3.880.920 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/>'],
+    microsoft: ['0 0 21 21', '<path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/><path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/>'],
+  };
+  function brand(name) {
+    const svg = doc.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", BRANDS[name][0]);
+    svg.setAttribute("class", "brand");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = BRANDS[name][1];
+    return svg;
+  }
+  function el(tag, props, ...kids) {
+    const node = doc.createElement(tag);
+    for (const [key, value] of Object.entries(typeof props === "string" ? { class: props } : props || {})) {
+      if (key === "class") { node.className = value; }
+      else if (key === "text") { node.textContent = value; }
+      else if (key === "click") { node.addEventListener("click", value); }
+      else if (value !== false && value !== null && value !== undefined) { node.setAttribute(key, value === true ? "" : value); }
+    }
+    node.append(...kids.flat().filter((kid) => kid !== null && kid !== undefined && kid !== false));
+    if (tag === "button") { node.type = "button"; }
+    return node;
+  }
+
+  // The mockup's state; storage is a convenience.
+  const keep = {
+    get(key, fallback) { try { return localStorage.getItem(`profile-mockup.${key}`) || fallback; } catch (e) { return fallback; } },
+    set(key, value) { try { localStorage.setItem(`profile-mockup.${key}`, value); } catch (e) { /* no storage */ } },
+  };
+  const state = {
+    layout: "C", foot: keep.get("foot", "sheet") === "bar" ? "bar" : "sheet", touch: keep.get("touch", "1"), notes: keep.get("notes", "on"), theme: keep.get("theme", "auto"),
+    route: "profile", section: null, from: [], prev: null, area: null, themeOpen: false, lang: "en", switches: {},
+    linked: { google: true, microsoft: false },
+  };
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wide = () => state.layout === "C" && innerWidth >= 840;
+
+  let snackTimer = 0;
+  function snack(text) {
+    const box = $("snack");
+    box.textContent = text;
+    box.dataset.on = "true";
+    clearTimeout(snackTimer);
+    snackTimer = setTimeout(() => { box.dataset.on = "false"; }, 2600);
+  }
+  const stub = (text) => () => snack(`Mockup: ${text}`);
+  // The focus follows the person: to the way back of a section, else to the screen's title.
+  const land = () => ($("screen").querySelector(".back-row") || $("title")).focus({ preventScroll: true });
+
+  // The small pieces.
+  const NOTES = { api: "API ready, no button today", need: "Needs new API" };
+  const note = (kind, text) => el("span", { class: "note", "data-kind": kind, text: text || NOTES[kind] });
+  const button = (label, click, extra) => el("button", { class: "nk-button", text: label, click, ...extra });
+  const chip = (text, tone) => el("span", { class: "nk-state-chip", "data-tone": tone, text });
+  function row(label, line, control, opts = {}) {
+    const title = el("div", "nk-setting-label", label, ...(opts.marks || []));
+    return el("div", { class: `nk-setting${opts.nested ? " nested" : ""}` },
+      opts.lead ? el("span", "lead", opts.lead) : null,
+      el("div", "nk-setting-text", title, line ? el("div", "nk-setting-line", line) : null), control);
+  }
+  function card(title, marks, line, ...rows) {
+    return el("section", "nk-card", el("h3", "nk-card-title", title, ...(marks || [])), line ? el("p", "nk-card-line", line) : null, ...rows);
+  }
+  function toggle(label, on) {
+    if (!(label in state.switches)) { state.switches[label] = on; }
+    const knob = el("span", { class: "nk-switch", role: "switch", "aria-checked": String(state.switches[label]), "aria-label": label, tabindex: "0" });
+    const flip = () => { state.switches[label] = !state.switches[label]; knob.setAttribute("aria-checked", String(state.switches[label])); };
+    const box = el("span", { class: "touch", click: flip }, knob);
+    knob.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); flip(); } });
+    return box;
+  }
+  function seg(label, options, value, choose, into) {
+    const box = into || el("div", { class: "seg", role: "radiogroup", "aria-label": label });
+    box.replaceChildren();
+    for (const [id, text, glyph] of options) {
+      box.append(el("button", { role: "radio", "aria-checked": String(id === value), "aria-label": text, click: (event) => {
+        for (const each of box.children) { each.setAttribute("aria-checked", String(each === event.currentTarget)); }
+        if (choose) { choose(id); }
+      } }, glyph ? icon(glyph) : null, el("span", { text })));
+    }
+    return box;
+  }
+  const THEMES = [["auto", "Auto", "auto"], ["light", "Light", "sun"], ["dark", "Dark", "moon"]];
+  function setTheme(theme) {
+    state.theme = theme;
+    keep.set("theme", theme);
+    if (theme === "auto") { root.removeAttribute("data-theme"); } else { root.setAttribute("data-theme", theme); }
+    for (const box of doc.querySelectorAll('[aria-label="Theme"][role="radiogroup"]')) {
+      [...box.children].forEach((each, index) => each.setAttribute("aria-checked", String(THEMES[index][0] === theme)));
+    }
+    const hubSum = doc.querySelector('[data-sum="preferences"]');
+    if (hubSum) { hubSum.textContent = sectionOf("preferences").sum(); }
+  }
+  const LANGUAGES = [["en", "English"], ["pt", "Português"]];
+  function setLanguage(id) {
+    state.lang = id;
+    for (const box of doc.querySelectorAll('[aria-label="Language"][role="radiogroup"]')) {
+      [...box.children].forEach((each, index) => each.setAttribute("aria-checked", String(LANGUAGES[index][0] === id)));
+    }
+    const hubSum = doc.querySelector('[data-sum="preferences"]');
+    if (hubSum) { hubSum.textContent = sectionOf("preferences").sum(); }
+  }
+  const themeSwitch = () => seg("Theme", THEMES, state.theme, setTheme);
+
+  function terminal() {
+    const text = "# sign the CLI in to this instance\n$ nereus login https://api.example.com";
+    const pre = el("pre", null, el("span", { class: "c", text: "# sign the CLI in to this instance" }), "\n",
+      el("span", { class: "p", text: "$ " }), "nereus ", el("span", { class: "v", text: "login" }), " ", el("span", { class: "a", text: "https://api.example.com" }));
+    const copy = el("button", { "aria-label": "Copy the login command", click: () => {
+      const none = () => snack("Mockup: this browser gave no clipboard here");
+      if (!navigator.clipboard) { none(); return; }
+      navigator.clipboard.writeText(text).then(() => snack("Copied"), none);
+    } }, icon("copy"));
+    return el("div", "term", el("div", "term-bar", el("i"), el("i"), el("i"), el("span", { text: "~" }), copy), pre);
+  }
+
+  // The person at the head.
+  const who = () => el("div", "who", el("span", { class: "face", "aria-hidden": "true", text: "MS" }),
+    el("div", "who-names", el("div", { class: "who-name", text: "Maria Souza" }), el("div", { class: "who-line", text: "maria@example.com" }),
+      el("div", { class: "who-line", text: "Administrator · tailwind" })));
+
+  // The sections: each one thing has one home.
+  const linkedCount = () => Object.values(state.linked).filter(Boolean).length;
+  function signInRow(id, name, inUse) {
+    const linked = state.linked[id];
+    const only = linked && linkedCount() < 2;
+    const control = !linked
+      ? button("Link", () => { state.linked[id] = true; draw(); snack(`${name} linked`); }, { "data-variant": "tonal" })
+      : only ? null : button("Unlink", () => {
+        if (inUse) { snack("Mockup: asks first, since it ends this session"); return; }
+        state.linked[id] = false; draw(); snack(`${name} unlinked`);
+      });
+    const line = !linked ? "Not linked: link it to sign in with it too" : only ? "maria@example.com · your only way in" : "maria@example.com";
+    return row(name, line, control, { lead: brand(id), marks: linked && inUse ? [chip("In use", "on")] : [] });
+  }
+  const SECTIONS = [
+    { id: "you", icon: "person", title: "You", sum: () => "Maria Souza · maria@example.com", draw: () => [
+      card("You", null, null,
+        row("Name", "Maria Souza", null), row("E-mail", "maria@example.com", null), row("Username", "maria", null)),
+      card("This instance", null, null,
+        row("nereus", "api.example.com", null),
+        row("Install the portal", "Opens in a window of its own", button("Install", stub("the browser's install prompt")))),
+    ] },
+    { id: "sign-in", icon: "lock", title: "Sign-in and security", sum: () => `${linkedCount()} of 2 ways to sign in linked`, draw: () => [
+      card("Ways to sign in", null, "Link another one to have a second way in. Unlinking one ends every other session, the CLI's too.",
+        signInRow("google", "Google", true), signInRow("microsoft", "Microsoft", false),
+        row("Passkey", "Not offered yet", null, { lead: icon("key"), marks: [note("issue", "#2301")] })),
+      card("This session", null, null,
+        row("Signed in with Google", "auth.example.com", null), terminal()),
+      card("Sign out", null, null,
+        row("This device", "Other devices stay signed in", button("Sign out", stub("signs this device out"))),
+        row("Every device", "Every browser and the CLI ask you to sign in again", button("Sign out all", stub("ends every session")), { marks: [note("need")] })),
+    ] },
+    { id: "access", icon: "shield", title: "Access", sum: () => "Administrator · 1 Organization · 2 teams", draw: () => [
+      card("Your role", null, null,
+        row("Administrator", "Of this instance: every Organization and every Reef", null, { lead: icon("shield") })),
+      card("Organizations and teams", null, "Where you belong, and as what.",
+        row("tailwind", "Organization · you administer it", null, { lead: icon("box") }),
+        row("platform", "Team of tailwind", button("Leave", stub("asks first, then leaves the team"), { "data-variant": "text" }), { nested: true, lead: icon("group"), marks: [chip("Owner"), note("need", "Position needs API")] }),
+        row("payments", "Team of tailwind", button("Leave", stub("asks first, then leaves the team"), { "data-variant": "text" }), { nested: true, lead: icon("group"), marks: [chip("Member")] })),
+      card("What you can do", [note("issue", "#3028")], "One line per grant: the role, where, and where it comes from.",
+        row("Administrator", "Organization tailwind · from the team platform", null),
+        row("Deployer", "Project nereus · given to you", null),
+        row("Approves requests for", "Gate production", null)),
+      card("Groups of the login", null, "Read from the instance's login each time you sign in. They are changed there, not here.",
+        el("div", "nk-setting", el("div", "nk-chips", el("span", { class: "nk-chip", text: "platform-admins" }), el("span", { class: "nk-chip", text: "platform-users" })))),
+    ] },
+    { id: "devices", icon: "devices", title: "Devices and keys", sum: () => "2 browsers · 2 Machines · no token", draw: () => [
+      card("Browsers", null, "Each browser that gets your notifications.",
+        row("Chrome on Android", "Notifications on · last one 5 min ago", button("Notifications", () => openSection("notifications", true), { "data-variant": "text" }), { lead: icon("devices"), marks: [chip("This device", "on")] }),
+        row("Firefox on Linux", "Active · last one 2 h ago", el("span", "nk-chips", button("Test", stub("sends a test notification"), { "data-variant": "text" }), button("Remove", stub("asks first, then removes it"), { "data-variant": "text", "data-tone": "error" })), { lead: icon("devices") }),
+        row("Remove also signs that browser out", "Today it only stops the notifications", null, { marks: [note("need")] })),
+      card("Machines", [note("issue", "#3748")], "A computer whose CLI signs in with its own key.",
+        row("laptop", "ed25519 · signed in today · Key ID 3f9a", button("Delete", stub("asks for the Machine's name first"), { "data-variant": "text", "data-tone": "error" }), { lead: icon("term"), marks: [note("api")] }),
+        row("build-runner", "ed25519 · never signed in · Key ID 81c2", button("Delete", stub("asks for the Machine's name first"), { "data-variant": "text", "data-tone": "error" }), { lead: icon("term"), marks: [note("api")] })),
+      card("Access tokens", [note("issue", "#4064")], null,
+        el("div", { class: "empty", text: "No token yet. A token lets a script act as you until it expires." }),
+        el("div", "nk-setting", button("Create a token", stub("the form of #4064")))),
+    ] },
+    { id: "notifications", icon: "bell", title: "Notifications", sum: () => "On for this device · 2 of 3 kinds", draw: () => [
+      card("On this device", [chip("This device")], null,
+        row("Receive notifications", "Chrome on Android", toggle("Receive notifications", true)),
+        row("Count on the app's icon", "How many wait for you", toggle("Count on the app's icon", true))),
+      card("What is sent", [chip("Your account")], "The same on every device.",
+        row("Waiting for you", "A request needs your decision", toggle("Waiting for you", true)),
+        row("Decided", "Someone answered your request", toggle("Decided", true)),
+        row("Ready", "What you asked for is ready", toggle("Ready", false))),
+    ] },
+    { id: "preferences", icon: "tune", title: "Preferences", sum: () => `${THEMES.find((each) => each[0] === state.theme)[1]} theme · ${LANGUAGES.find((each) => each[0] === state.lang)[1]}`, draw: () => [
+      card("Look", [chip("This device"), note("issue", "#3632 follows you")], null,
+        row("Theme", "Also in the menu, right above Settings", themeSwitch()),
+        row("Text size", null, seg("Text size", [["s", "A−"], ["m", "A"], ["l", "A+"]], "m"), { marks: [note("issue", "#3318")] }),
+        row("Density", null, seg("Density", [["c", "Comfortable"], ["k", "Compact"]], "c"))),
+      card("Language and time", [chip("This device")], null,
+        row("Language", null, seg("Language", LANGUAGES, state.lang, setLanguage)),
+        row("Clock", null, seg("Clock", [["a", "Auto"], ["12", "12 h"], ["24", "24 h"]], "a"))),
+      card("Lists and menu", [chip("This device")], null,
+        row("Open the first item", "A list opens with its first item chosen", toggle("Open the first item", true)),
+        row("Live updates", "Lists refresh on their own", toggle("Live updates", true)),
+        row("Menu", "From a tablet's width up", seg("Menu", [["p", "Pinned"], ["a", "Away"]], "p")),
+        row("Your account in the menu", "Menu: a tap opens theme, language, Settings and Sign out. Bar: the theme and Settings as icons beside your name.", seg("Your account in the menu", [["sheet", "Menu"], ["bar", "Bar"]], state.foot, (id) => { state.foot = id; keep.set("foot", id); snack("Open the menu to see it"); }), { marks: [note("issue", "new")] })),
+      card("About", null, null, row("Portal 0.42.0", "nereus · api.example.com", button("Details", stub("the versions of each Reef"), { "data-variant": "text" }))),
+    ] },
+  ];
+  const sectionOf = (id) => SECTIONS.find((each) => each.id === id);
+  const legend = () => el("div", "legend", "Notes:", note("api"), note("need"), note("issue", "#issue that brings it"));
+
+  function hub(current) {
+    const box = el("div", "hub");
+    for (const each of SECTIONS) {
+      box.append(el("button", { class: "hub-row", "aria-current": String(each.id === current), click: () => openSection(each.id) },
+        el("span", "lead", icon(each.icon)), el("span", "hub-text", el("span", { class: "hub-title", text: each.title }), el("br"), el("span", { class: "hub-sum", "data-sum": each.id, text: each.sum() })), icon("next")));
+    }
+    return box;
+  }
+  // A section opened from another one keeps where the person came from: back returns there, never straight to the hub.
+  function openSection(id, fromHere) {
+    if (fromHere && state.section && !wide()) { state.from.push(state.section); } else { state.from = []; }
+    state.section = id;
+    draw();
+    scrollTo(0, 0);
+    land();
+  }
+  function back() {
+    state.section = state.from.pop() || null;
+    draw();
+    scrollTo(0, 0);
+    land();
+  }
+  // The hub: its rows say where things stand; a row opens its section (beside the hub on a wide window).
+  function layoutC() {
+    if (wide()) {
+      const id = state.section || "you";
+      return [el("div", "panes", el("div", "pane", who(), hub(id), legend()), el("div", "pane", el("h2", { class: "section-title", text: sectionOf(id).title }), ...sectionOf(id).draw()))];
+    }
+    if (!state.section) { return [who(), hub(null), legend()]; }
+    const from = state.from[state.from.length - 1];
+    return [el("button", { class: "back-row", click: back }, icon("back"), from ? sectionOf(from).title : "Your profile"),
+      el("h2", { class: "section-title", text: sectionOf(state.section).title }), legend(), ...sectionOf(state.section).draw()];
+  }
+
+  // The menu's two levels, as today's: the areas, and an area's panel with its groups.
+  const AREAS = [
+    { id: "platform", label: "Platform", icon: "home", items: [["status", "Status", "home"], ["environments", "Environments", "box"], ["users", "Users", "person"], ["usage", "Usage", "chart"], "Installation", ["profiles", "Profiles", "folder"], ["installations", "Installations", "folder"], "Rooms", ["rooms", "Rooms", "group"], ["peers", "Peers", "group"]] },
+    { id: "work", label: "Work", icon: "person", items: [["approvals", "Approvals", "check", 2], ["teams", "Teams", "group"], ["projects", "Projects", "folder"]] },
+    { id: "ship", label: "Ship", icon: "box", items: ["Build", ["builds", "Builds", "tune"], ["triggers", "Triggers", "tune"], "Delivery", ["deliveries", "Deliveries", "box"], "Registry", ["registries", "Registries", "folder"], ["repositories", "Repositories", "folder"], "Release", ["releases", "Releases", "check"], ["sources", "Sources", "check"]] },
+    { id: "source", label: "Source", icon: "folder", items: [["code", "Code", "folder"]] },
+    { id: "data", label: "Data", icon: "chart", items: [["queries", "Queries", "chart"]] },
+    { id: "network", label: "Network", icon: "devices", items: [["domains", "Domains", "devices"]] },
+    { id: "security", label: "Security", icon: "shield", items: [["vaults", "Vaults", "lock"]] },
+  ];
+  const areaOf = (route) => AREAS.find((area) => area.items.some((item) => item[0] === route)) || null;
+  const entryOf = (route) => AREAS.flatMap((area) => area.items).find((item) => item[0] === route) || null;
+  function draw() {
+    $("shell").dataset.wide = String(wide());
+    const entry = entryOf(state.route);
+    $("title").textContent = entry ? entry[1] : "Your profile";
+    const parts = entry
+      ? [el("div", { class: "standin", text: `${entry[1]}: a stand-in screen. Open the menu to see where the mark went; Your profile is at the menu's foot.` })]
+      : layoutC();
+    $("screen").replaceChildren(...parts);
+  }
+
+  function navRow(label, glyph, extra, click) {
+    const item = el("button", { class: "nav-row", ...extra }, glyph ? icon(glyph) : null, el("span", { text: label }));
+    item.addEventListener("pointerdown", (event) => press(item, event));
+    item.addEventListener("click", click);
+    return item;
+  }
+  function fill(list, rows) {
+    for (const old of [...list.children]) { if (!old.classList.contains("ind")) { old.remove(); } }
+    list.append(...rows);
+  }
+  function drawNav() {
+    $("areas").replaceChildren(...AREAS.flatMap((area) => {
+      const head = navRow(area.label, area.icon, { class: "nav-row nav-area", "data-area": area.id, "aria-controls": `sub-${area.id}` }, () => showArea(state.area === area.id ? null : area.id));
+      head.append(el("span", "end", icon("next")));
+      const inside = el("div", "sub-in", el("div", "ind"), ...area.items.map((entry) => {
+        if (typeof entry === "string") { return el("div", { class: "nav-group", text: entry }); }
+        const [id, label, glyph, count] = entry;
+        const item = navRow(label, glyph, { "aria-current": state.route === id ? "page" : null, "data-entry": id }, () => go(id));
+        if (state.prev === id) { item.classList.add("prev"); }
+        item.append(el("span", "end", el("span", { class: "was", text: "from here" }), count ? el("span", { class: "count", text: String(count), "aria-label": `${count} waiting` }) : null));
+        return item;
+      }));
+      return [head, el("div", { class: "sub", id: `sub-${area.id}`, "data-sub": area.id }, inside)];
+    }));
+    openAreas();
+    marks(false);
+  }
+  // One area open at a time. A closed area that holds the open screen keeps the mark on its own row.
+  function openAreas() {
+    const here = areaOf(state.route);
+    for (const head of $("areas").querySelectorAll(".nav-area")) {
+      const open = head.dataset.area === state.area;
+      const sub = doc.getElementById(`sub-${head.dataset.area}`);
+      head.setAttribute("aria-expanded", String(open));
+      if (here && here.id === head.dataset.area && !open) { head.setAttribute("aria-current", "true"); } else { head.removeAttribute("aria-current"); }
+      sub.dataset.open = String(open);
+      sub.inert = !open;
+      sub.style.maxHeight = open ? `${sub.firstChild.offsetHeight + 12}px` : "0px";
+    }
+  }
+  function marks(moving) {
+    for (const inside of $("areas").querySelectorAll(".sub-in")) { placeMark(inside, moving); }
+  }
+  function showArea(id) {
+    state.area = id;
+    openAreas();
+    const head = id && $("areas").querySelector(`[data-area="${id}"]`);
+    if (head) { setTimeout(() => head.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" }), still() ? 0 : 330); }
+  }
+  // The theme's three choices as round icons; chosen(id, label, glyph) runs after the theme changes.
+  function themeOptions(chosen) {
+    const opts = el("div", { class: "theme-opts", role: "radiogroup", "aria-label": "Theme" });
+    for (const [id, label, name] of THEMES) {
+      opts.append(el("button", { role: "radio", "aria-label": label, "aria-checked": String(id === state.theme), click: () => { setTheme(id); chosen(id, label, name); } }, icon(name)));
+    }
+    return opts;
+  }
+  // The language beside the theme: the two the portal speaks, by their short names.
+  function languageOptions() {
+    const opts = el("div", { class: "theme-opts lang-opts", role: "radiogroup", "aria-label": "Language" });
+    for (const [id, short, label] of [["en", "EN", "English"], ["pt", "PT", "Português"]]) {
+      opts.append(el("button", { role: "radio", "aria-label": label, "aria-checked": String(id === state.lang), text: short, click: () => {
+        setLanguage(id);
+        snack(`Mockup: the portal would now speak ${label}`);
+      } }));
+    }
+    return opts;
+  }
+  const shut = (opts, on) => { for (const each of opts.children) { each.tabIndex = on ? 0 : -1; } };
+  const faceOf = () => el("span", { class: "face", "aria-hidden": "true", text: "MS" });
+  const namesOf = (name) => el("span", name, el("b", { text: "Maria Souza" }), el("small", { text: "maria@example.com" }));
+  function drawFoot() {
+    const shown = THEMES.find((each) => each[0] === state.theme);
+    const onPrefs = state.route === "profile" && state.section === "preferences";
+    const onProfile = state.route === "profile" && !onPrefs;
+    const foot = $("drawer-foot");
+    if (state.foot === "bar") {
+      // B: one bar.
+      const bar = el("div", { class: "foot-bar" });
+      const themeButton = el("button", { class: "icon-button", click: () => open(!state.themeOpen) }, icon(shown[2]));
+      const opts = themeOptions((id, label, name) => {
+        themeButton.replaceChildren(icon(name));
+        themeButton.setAttribute("aria-label", `Theme: ${label}`);
+        setTimeout(() => open(false), still() ? 0 : 450);
+      });
+      const open = (on) => {
+        state.themeOpen = on;
+        bar.dataset.open = String(on);
+        themeButton.setAttribute("aria-expanded", String(on));
+        shut(opts, on);
+      };
+      themeButton.setAttribute("aria-label", `Theme: ${shown[1]}`);
+      const account = el("button", { class: "foot-account", "aria-current": onProfile ? "page" : null, "aria-label": "Your profile, Maria Souza", click: () => go("profile") }, faceOf(), namesOf("foot-names"));
+      const gear = el("button", { class: "icon-button", "aria-label": "Settings", "aria-current": onPrefs ? "page" : null, click: () => go("profile", "preferences") }, icon("gear"));
+      bar.append(account, opts, themeButton, gear);
+      open(state.themeOpen);
+      foot.replaceChildren(bar);
+      return;
+    }
+    if (state.foot === "sheet") {
+      // C: the account alone, and a small menu over it.
+      const box = el("div", { class: "foot-sheet" });
+      const list = el("div", { class: "foot-menu", role: "menu" });
+      const open = (on) => { state.themeOpen = on; box.dataset.open = String(on); account.setAttribute("aria-expanded", String(on)); list.inert = !on; };
+      const account = navRow("", null, { class: "nav-row account", "aria-current": state.route === "profile" ? "page" : null, "aria-haspopup": "menu" }, () => open(!state.themeOpen));
+      account.replaceChildren(faceOf(), namesOf(null), el("span", "end", icon("next")));
+      const glyph = el("span", { class: "touch" }, icon(shown[2]));
+      list.append(
+        navRow("Your profile", "person", { role: "menuitem" }, () => go("profile")),
+        el("div", "theme-line", glyph, el("span", { text: "Theme" }), themeOptions((id, label, name) => glyph.replaceChildren(icon(name)))),
+        el("div", "theme-line", el("span", { class: "touch" }, icon("globe")), el("span", { text: "Language" }), languageOptions()),
+        navRow("Settings", "gear", { role: "menuitem" }, () => go("profile", "preferences")),
+        navRow("Sign out", "logout", { role: "menuitem", "data-tone": "error" }, stub("signs this device out")));
+      box.append(list, account);
+      open(state.themeOpen);
+      foot.replaceChildren(box);
+      return;
+    }
+    // A: three rows, the theme opening in its own row.
+    const value = el("span", { class: "value", text: shown[1] });
+    const glyph = el("span", { class: "touch" }, icon(shown[2]));
+    const theme = el("div", { class: "nav-row theme-row" });
+    const opts = themeOptions((id, label, name) => {
+      value.textContent = label;
+      glyph.replaceChildren(icon(name));
+      setTimeout(() => open(false), still() ? 0 : 450);
+    });
+    const open = (on) => { state.themeOpen = on; theme.dataset.open = String(on); toggle.setAttribute("aria-expanded", String(on)); shut(opts, on); };
+    const toggle = el("button", { class: "theme-toggle", click: () => open(!state.themeOpen) }, glyph, el("span", { text: "Theme" }), value);
+    theme.append(toggle, opts);
+    open(state.themeOpen);
+    const settings = navRow("Settings", "gear", { "aria-current": onPrefs ? "page" : null }, () => go("profile", "preferences"));
+    const account = navRow("", null, { class: "nav-row account", "aria-current": onProfile ? "page" : null }, () => go("profile"));
+    account.replaceChildren(faceOf(), namesOf(null));
+    foot.replaceChildren(theme, settings, el("hr"), account);
+  }
+  function press(item, event) {
+    item.classList.add("pressed");
+    setTimeout(() => item.classList.remove("pressed"), 220);
+    if (state.touch === "2" && !still()) {
+      const box = item.getBoundingClientRect();
+      const drop = el("span", "ripple");
+      drop.style.left = `${event.clientX - box.left}px`;
+      drop.style.top = `${event.clientY - box.top}px`;
+      item.append(drop);
+      setTimeout(() => drop.remove(), 500);
+    }
+  }
+  // The mark under a level's current row: it slides there (touch 1 and 3) or pops in (touch 2).
+  function placeMark(list, moving) {
+    const mark = list.querySelector(".ind");
+    const current = list.querySelector("[aria-current]");
+    mark.dataset.on = String(Boolean(current));
+    if (!current) { return; }
+    const at = `translateY(${current.offsetTop}px)`;
+    mark.style.setProperty("--at", at);
+    mark.style.transform = at;
+    mark.classList.remove("pop");
+    if (moving && state.touch === "2") {
+      void mark.offsetWidth;
+      mark.classList.add("pop");
+    }
+  }
+  function go(route, section) {
+    if (route !== state.route) { state.prev = state.route; }
+    state.route = route;
+    if (route === "profile") { state.section = section || null; state.from = []; }
+    for (const item of $("areas").querySelectorAll("[data-entry]")) {
+      if (item.dataset.entry === route) { item.setAttribute("aria-current", "page"); } else { item.removeAttribute("aria-current"); }
+      item.classList.toggle("prev", item.dataset.entry === state.prev);
+    }
+    marks(true);
+    drawFoot();
+    // The menu stays long enough for the person to see the mark land, then goes away.
+    setTimeout(() => {
+      menu(false);
+      draw();
+      scrollTo(0, 0);
+      land();
+    }, still() ? 0 : 320);
+  }
+  function menu(open) {
+    const was = root.dataset.menu === "open";
+    root.dataset.menu = open ? "open" : "closed";
+    $("shell").inert = open;
+    $("menu-open").setAttribute("aria-expanded", String(open));
+    $("drawer").inert = !open;
+    if (open) {
+      // It opens with the area of the open screen already expanded, so the mark is the first thing seen.
+      const here = areaOf(state.route);
+      state.area = here ? here.id : null;
+      state.themeOpen = false;
+      drawNav();
+      drawFoot();
+      ($("areas").querySelector('[aria-current="page"]') || $("areas").querySelector("button")).focus({ preventScroll: true });
+    } else if (was) {
+      $("menu-open").focus({ preventScroll: true });
+    }
+  }
+
+  // The mockup's own controls.
+  function pickers() {
+    seg("Touch", [["1", "1 · Slide"], ["2", "2 · Ripple"], ["3", "3 · Trail"]], state.touch, (id) => {
+      state.touch = id; keep.set("touch", id); root.dataset.touch = id;
+      if (root.dataset.menu !== "open") { menu(true); } else { drawNav(); }
+    }, $("pick-touch"));
+    const notes = $("pick-notes");
+    notes.setAttribute("aria-pressed", String(state.notes === "on"));
+    notes.addEventListener("click", () => {
+      state.notes = state.notes === "on" ? "off" : "on";
+      keep.set("notes", state.notes);
+      root.dataset.notes = state.notes;
+      notes.setAttribute("aria-pressed", String(state.notes === "on"));
+    });
+  }
+
+  $("menu-open").append(icon("menu"));
+  $("search").append(icon("search"));
+  $("logo").append(icon("hive"));
+  $("logo").firstChild.classList.add("logo");
+  $("menu-open").addEventListener("click", () => menu(true));
+  $("search").addEventListener("click", stub("the portal's search, unchanged"));
+  $("scrim").addEventListener("click", () => menu(false));
+  doc.addEventListener("keydown", (event) => { if (event.key === "Escape") { menu(false); } });
+  addEventListener("resize", () => { if (String(wide()) !== $("shell").dataset.wide) { draw(); } });
+  root.dataset.touch = state.touch;
+  root.dataset.notes = state.notes;
+  if (state.theme !== "auto") { root.setAttribute("data-theme", state.theme); }
+  pickers();
+  menu(false);
+  draw();
+})();
+</script>
+</body>
+</html>

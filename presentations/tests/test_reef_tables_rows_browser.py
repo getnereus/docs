@@ -280,6 +280,63 @@ def test_an_access_that_ends_between_two_pages_takes_the_rows_with_it(lists_page
 
 
 @pytest.mark.parametrize("lang", LANGS)
+def test_the_rows_go_within_a_minute_of_an_access_ended_early_with_nothing_pressed(lists_page, lang):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, PHONE, lang)
+  press(page, SAID[lang]["read"])
+  expect(cells(page)).to_have_count(20)
+  # Looked at each minute, with no row read; a look that fails is no end.
+  for answers in ([], [(503, {"error": {"code": "Unavailable", "message": "x"}})]):
+    stand.answers = answers
+    with page.expect_response(re.compile("/rows.*limit=0")):
+      page.clock.fast_forward(61000)
+    expect(cells(page)).to_have_count(20)
+  stand.access = False
+  with page.expect_response(re.compile("/rows.*limit=0")):
+    page.clock.fast_forward(61000)
+  expect(lines(page)).to_have_text([SAID[lang]["ended"]])
+  nothing_left(page, expect)
+  expect(page.locator(CARD).get_by_role("button", name=SAID[lang]["ask"])).to_be_visible()
+  shot(page, f"rows-ended-early-{lang}", PHONE)
+  assert [each["limit"] for each in stand.pages] == ["20", "0", "0", "0"]
+  # With no row on screen nothing is looked at.
+  page.clock.fast_forward(181000)
+  assert len(stand.pages) == 4
+
+
+def test_an_access_extended_while_its_rows_are_shown_keeps_them(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, PHONE, until=LATER)
+  press(page, "Read the rows")
+  expect(cells(page)).to_have_count(20)
+  stand.until = ENDS
+  # Past the end the page said, two minutes on.
+  for _ in range(3):
+    with page.expect_response(re.compile("/rows.*limit=0")):
+      page.clock.fast_forward(61000)
+    # What was answered is taken before the clock goes on.
+    page.evaluate("() => new Promise((done) => { const channel = new MessageChannel(); channel.port1.onmessage = done; channel.port2.postMessage(0); })")
+    expect(cells(page)).to_have_count(20)
+  assert [each["limit"] for each in stand.pages] == ["20", "0", "0", "0"]
+
+
+@pytest.mark.parametrize("lang, says", [("en", "This table is gone, or is not ready now."), ("pt-BR", "Esta tabela não existe mais, ou não está pronta agora.")])
+def test_a_table_that_gives_no_rows_any_more_takes_them_from_the_page(lists_page, lang, says):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, PHONE, lang)
+  press(page, SAID[lang]["read"])
+  expect(cells(page)).to_have_count(20)
+  stand.answers = [(409, {"error": {"code": "NotReady", "message": "tables/tables/check-runs is not Ready, so it answers no query now."}})]
+  with page.expect_response(re.compile("/rows.*limit=0")):
+    page.clock.fast_forward(61000)
+  expect(lines(page)).to_have_text([says])
+  nothing_left(page, expect)
+  in_the_window(page)
+  expect(page.locator(CARD).get_by_role("button", name=SAID[lang]["ask"])).to_have_count(0)
+  expect(page.locator(CARD).get_by_role("button", name=SAID[lang]["retry"])).to_be_visible()
+
+
+@pytest.mark.parametrize("lang", LANGS)
 def test_the_rows_go_at_the_end_of_the_access_with_nothing_pressed_and_nothing_read(lists_page, lang):
   opened, expect = lists_page
   page, stand = opened_at(opened, PHONE, lang, until=SOON)

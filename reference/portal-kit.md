@@ -204,6 +204,26 @@ A kind whose CRD declares `core.getnereus.dev/id-prefix` has an id for a name, a
 - One made before ids has no Edit and no Delete: the item names `nereus <command> apply`.
 - No field of its form writes `.spec.name`: the Name box does.
 
+A kind the API makes from a whole document, as a data Product from its contract, has a form of one entry, a box of several lines:
+
+```yaml
+form:
+  - field: contract
+    document: {en: Contract, pt-BR: Contrato}
+    help: {en: "Paste the product's ODCS v3.2.0 file: its id is the product's name."}
+    confirm: {en: "A new Team revokes every access."}
+createWith: file
+applyWith: kind
+```
+
+- `document` is the box's label, and `field` the name the API takes the text by. The API reads it, YAML or JSON, and takes the name and the spec from it: the page parses nothing.
+- Create sends `POST /v1/<reef>/<plural>` with `{<field>: <text>}`. A taken name is refused.
+- Edit starts from `GET /v1/<reef>/<plural>/<name>/<field>` and sends `PUT` with the same body, unless the stored text changed meanwhile. Its help says that comments and what Nereus does not keep are not there.
+- Edit asks for a dry run first. When its answer has `takesAway`, the form asks for the name with the `confirm` sentence, and then reads the stored text again before the write.
+- It is the whole form: no name, no owner, no Mandate, and no `once`, `from` or `example`.
+- `nereus reef apply` refuses it for a kind whose route takes no document, or under another name.
+- `GET /v1/screens` says with `createOf` whose list tells where the person may make one, as `GET /v1/teams/teams?creates=data/products`.
+
 A `help` and a `confirm` say one sentence each.
 
 A form that names `owner` says a person gives it, by the place chosen in the bar: the active Project, or the Organization with "All Projects".

@@ -8885,6 +8885,8 @@ hello-3c4d5e6  hello     feat/greeting  3c4d5e6  src-7c41d09e  Running    -     
 <p>The portal shows the same under <strong>Build</strong>: the tabs <strong>Builds</strong> and <strong>Triggers</strong>, each with its list, the chosen item and <strong>Delete</strong> for who may.</p>
 <p>The <strong>+</strong> starts a Build of a Workload, from a branch, a commit or the last commit read, and makes a Trigger. With no name typed, a Build takes the one the API makes. Neither is ever edited.</p>
 <p>Who may create one at a Workload's owner and get that Workload needs no right on the whole installation: with no owner named, the API takes the Workload's before it asks for the right. The <strong>+</strong> offers those Workloads alone.</p>
+<p>An <code>apply</code> that names no owner on a Build or a Trigger that exists keeps the owner it has, and takes the right to <code>apply</code> there, so the same file can be applied twice.</p>
+<p>One stored with no owner stays with none until the file names it.</p>
 <h3 id="build-private">build-private<a class="headerlink" href="#build-private" title="Permanent link">&para;</a></h3>
 <p>An allow line for builds on the App's Mandate, then the Build.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>build<span class="w"> </span>get<span class="w"> </span>app-1

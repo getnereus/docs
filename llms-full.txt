@@ -7149,6 +7149,10 @@ The **+** starts a Build of a Workload, from a branch, a commit or the last comm
 
 Who may create one at a Workload's owner and get that Workload needs no right on the whole installation: with no owner named, the API takes the Workload's before it asks for the right. The **+** offers those Workloads alone.
 
+An `apply` that names no owner on a Build or a Trigger that exists keeps the owner it has, and takes the right to `apply` there, so the same file can be applied twice.
+
+One stored with no owner stays with none until the file names it.
+
 ### build-private
 
 An allow line for builds on the App's Mandate, then the Build.
@@ -7566,7 +7570,9 @@ table check_steps: actor (string, internal, primary key), run_id (string, intern
 sla: retention 90 d, freshness 1 d
 ```
 
-The portal lists the Products under **Data products**. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns and its delete stay with the CLI.
+The portal lists the Products under **Data products**. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns stay with the CLI.
+
+The + takes a pasted contract, for who may create one for some Team. **Edit** and **Delete** show for who may at the owner Team.
 
 ### describe
 
@@ -12069,6 +12075,8 @@ The portal lists the Tables under **Tables**. An opened one says its product, it
 
 **Read the rows** shows them 20 at a time, as `nereus data read` does, to who holds a granted Access to its product; anyone else is led to asking for one.
 
+The rows leave the page when that Access ends, or within about a minute when somebody ends it early.
+
 The **+** makes one of a Product, which gives its columns. It is drawn for who may make one of some Product, and offers those Products alone. A new column of the contract is taken with the CLI's `apply`.
 
 ### delete
@@ -13232,6 +13240,26 @@ A kind whose CRD declares `core.getnereus.dev/id-prefix` has an id for a name, a
 - The file an Edit shows has the NAME, never the id.
 - One made before ids has no Edit and no Delete: the item names `nereus <command> apply`.
 - No field of its form writes `.spec.name`: the Name box does.
+
+A kind the API makes from a whole document, as a data Product from its contract, has a form of one entry, a box of several lines:
+
+```yaml
+form:
+  - field: contract
+    document: {en: Contract, pt-BR: Contrato}
+    help: {en: "Paste the product's ODCS v3.2.0 file: its id is the product's name."}
+    confirm: {en: "A new Team revokes every access."}
+createWith: file
+applyWith: kind
+```
+
+- `document` is the box's label, and `field` the name the API takes the text by. The API reads it, YAML or JSON, and takes the name and the spec from it: the page parses nothing.
+- Create sends `POST /v1/<reef>/<plural>` with `{<field>: <text>}`. A taken name is refused.
+- Edit starts from `GET /v1/<reef>/<plural>/<name>/<field>` and sends `PUT` with the same body, unless the stored text changed meanwhile. Its help says that comments and what Nereus does not keep are not there.
+- Edit asks for a dry run first. When its answer has `takesAway`, the form asks for the name with the `confirm` sentence, and then reads the stored text again before the write.
+- It is the whole form: no name, no owner, no Mandate, and no `once`, `from` or `example`.
+- `nereus reef apply` refuses it for a kind whose route takes no document, or under another name.
+- `GET /v1/screens` says with `createOf` whose list tells where the person may make one, as `GET /v1/teams/teams?creates=data/products`.
 
 A `help` and a `confirm` say one sentence each.
 

@@ -5978,6 +5978,18 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   overflow: visible;
 }
 
+/* A whole document, read by its indentation; its long lines wrap, so nothing scrolls sideways. */
+.reef-form-document textarea {
+  min-height: 264px;
+  font-family: ui-monospace, "Roboto Mono", monospace;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.reef-form-document .nk-field-error {
+  overflow-wrap: anywhere;
+}
+
 .reef-form-status {
   display: flex;
   flex-wrap: wrap;

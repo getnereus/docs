@@ -17,13 +17,13 @@ import { yamlLines } from "./yaml.js";
 const TEXT = {
   en: {
     create: (one) => `New ${one}`, edit: (name) => `Edit ${name}`, make: "Create", save: "Save", change: "Edit", cancel: "Cancel", close: "Close",
-    name: "Name", nameHelp: "Lowercase letters, digits and '-'.", nameless: "Empty, the platform makes one.", taken: "This name is taken: choose another.", star: "required",
+    name: "Name", nameHelp: "Lowercase letters, digits and '-'.", nameless: "Empty, the platform makes one.", taken: "This name is taken: choose another.", unusable: "This name cannot be used: choose another.", star: "required",
     locked: "It cannot change.", perLine: "One per line.", pairs: "One key=value per line.", yes: "Yes", no: "No", none: "None", mandate: "Mandate", owner: "Owner", placed: "The place chosen in the bar.", unplaced: "This place is gone, or you may not see it: cancel, and choose another in the bar.",
     wrong: { name: "A name takes lowercase letters, digits and '-'.", required: (label) => `${label} is required.`, integer: "It takes a whole number.", number: "It takes a number.", pair: "Each line is key=value.", twice: "Each key goes once." },
     reading: "Reading the list…", unread: "The list could not be read.", refusedList: "You may not see this list: ask an administrator.", empty: "There is none to choose yet.",
     retry: "Try again", find: (label) => `Filter ${label}`, noMatch: "None matches.", more: (n) => `And ${n} more: filter them.`, unlisted: "Not in the list", now: "The one it has now",
     looks: (nereid, first) => `Looked after by ${nereid}${first ? ", the default" : ""}`,
-    changed: "It changed meanwhile: check it and save again.", gone: (name) => `${name} was deleted meanwhile.`, several: "More than one item has this name: ask an administrator.",
+    changed: "It changed meanwhile: check it and save again.", stale: "It changed meanwhile: copy your text, close this and edit it again.", tooLong: "The text is too long.", rebuilt: "Comments and what Nereus does not keep are not here.", unopened: (name) => `${name} was not opened.`, unreadText: "The API did not give its text.", later: "Try again in a moment.", gone: (name) => `${name} was deleted meanwhile.`, several: "More than one item has this name: ask an administrator.",
     unchecked: "The API could not check it: try again.", forbidden: "You may not do this: ask an administrator.", refused: "The API refused it.",
     kept: (labels) => `The API kept its own value of ${labels}.`, madeWith: (labels) => `The API created it with its own value of ${labels}.`,
     ask: (name) => `Change ${name}?`, typeName: (name) => `Type ${name} to confirm`,
@@ -32,13 +32,13 @@ const TEXT = {
   // A contract's words come with no gender, so no sentence here agrees with one.
   "pt-BR": {
     create: (one) => `Criar ${one}`, edit: (name) => `Editar ${name}`, make: "Criar", save: "Salvar", change: "Editar", cancel: "Cancelar", close: "Fechar",
-    name: "Nome", nameHelp: "Letras minúsculas, dígitos e '-'.", nameless: "Vazio, a plataforma cria um.", taken: "Este nome já existe: escolha outro.", star: "obrigatório",
+    name: "Nome", nameHelp: "Letras minúsculas, dígitos e '-'.", nameless: "Vazio, a plataforma cria um.", taken: "Este nome já existe: escolha outro.", unusable: "Este nome não pode ser usado: escolha outro.", star: "obrigatório",
     locked: "Este campo não muda.", perLine: "Um por linha.", pairs: "Um chave=valor por linha.", yes: "Sim", no: "Não", none: "Nada", mandate: "Mandate", owner: "Dono", placed: "O lugar escolhido na barra.", unplaced: "Este lugar não existe mais, ou você não pode vê-lo: cancele e escolha outro na barra.",
     wrong: { name: "Um nome leva letras minúsculas, dígitos e '-'.", required: (label) => `Falta preencher: ${label}.`, integer: "Este campo leva um número inteiro.", number: "Este campo leva um número.", pair: "Cada linha é chave=valor.", twice: "Cada chave aparece uma vez." },
     reading: "Lendo a lista…", unread: "Não foi possível ler a lista.", refusedList: "Você não pode ver esta lista: peça a um administrador.", empty: "Ainda não há o que escolher.",
     retry: "Tentar de novo", find: (label) => `Filtrar ${label}`, noMatch: "Nada combina com o filtro.", more: (n) => `E mais ${n}: use o filtro.`, unlisted: "Fora da lista", now: "O valor de agora",
     looks: (nereid, first) => `Nereid ${nereid}${first ? ", a padrão" : ""}`,
-    changed: "Houve uma mudança nesse meio-tempo: confira e salve de novo.", gone: (name) => `${name} não existe mais.`, several: "Há mais de um item com este nome: peça a um administrador.",
+    changed: "Houve uma mudança nesse meio-tempo: confira e salve de novo.", stale: "Houve uma mudança nesse meio-tempo: copie o seu texto, feche e edite de novo.", tooLong: "O texto é longo demais.", rebuilt: "Comentários e o que o Nereus não guarda não estão aqui.", unopened: (name) => `Não foi possível abrir: ${name}.`, unreadText: "A API não deu o texto.", later: "Tente de novo daqui a pouco.", gone: (name) => `${name} não existe mais.`, several: "Há mais de um item com este nome: peça a um administrador.",
     unchecked: "A API não conseguiu verificar: tente de novo.", forbidden: "Você não pode fazer isto: peça a um administrador.", refused: "A API recusou.",
     kept: (labels) => `A API manteve o valor dela em ${labels}.`, madeWith: (labels) => `A API criou com o valor dela em ${labels}.`,
     ask: (name) => `Alterar ${name}?`, typeName: (name) => `Digite ${name} para confirmar`,
@@ -50,6 +50,7 @@ export const formWords = (lang) => TEXT[lang] || TEXT.en;
 // ---- The declaration.
 
 const ENTRY = ["field", "help", "example", "once", "from", "confirm"];
+const DOCUMENT = ["field", "document", "help", "confirm"];
 const MADE = ["create", "apply", "file", "command"];
 const APPLIED = ["reef", "kind"];
 const BUILT_IN = ["name", "owner", "mandate"];
@@ -114,6 +115,16 @@ function entryOf(value, fields, types) {
   return control ? { id, path: field.path, label: field.label, help, example: example || "", once: once === true, confirm, from: from || null, to: field.to || null, type, control, required: given.required === true, options: optionsOf(field, type), none: control === "chips" && given.required === true ? field.none || null : null } : null;
 }
 
+// The entry of a form that is one document, which the API reads whole (reef-document.js): null when anything of it is not known,
+// something else is asked, or the API does not say it takes one.
+function documentOf(given, joined) {
+  const [value] = given;
+  const [id, label] = ["field", "document"].map((key) => own(value, key));
+  const texts = ["help", "confirm"].map((key) => (own(value, key) === undefined ? undefined : textOf(value[key])));
+  const known = given.length === 1 && Object.keys(value).every((key) => DOCUMENT.includes(key)) && matches(KEY, id) && !HIDDEN.test(id) && !SECRET.test(id) && textOf(label) && !texts.includes(null);
+  return known && own(own(own(joined, "form"), id), "type") === "document" ? { id, label: textOf(label), help: texts[0] || null, confirm: texts[1] || null, required: true } : null;
+}
+
 // Whether two entries write one place, one path the other's or under it, or an entry writes what the portal asks itself: one box
 // would win over the other without a word.
 function twiceAsked(entries, identified) {
@@ -122,7 +133,7 @@ function twiceAsked(entries, identified) {
 }
 
 // The form of a kind, from its declaration and what the API joins (GET /v1/screens): { create, edit, made, entries, flags,
-// apiVersion, mandates, owned, applied, nameless, at }. at: the entry that names the object a create is asked at (a Product), whose list says where the person may; null for a kind asked elsewhere. applied: whose `apply` takes the file, the "reef"'s or the "kind"'s own. nameless: with no name given, the API makes one. owned: a person gives the owner, the bar's place; else the API writes it. create is "form", "command" (the + is the command to copy) or "" for none; null when it has neither.
+// apiVersion, mandates, owned, applied, nameless, at }, and document for one that is a document. at: the entry that names the object a create is asked at (a Product), whose list says where the person may; null for a kind asked elsewhere. applied: whose `apply` takes the file, the "reef"'s or the "kind"'s own. nameless: with no name given, the API makes one. owned: a person gives the owner, the bar's place; else the API writes it. create is "form", "command" (the + is the command to copy) or "" for none; null when it has neither.
 export function formOf(value, { fields, joined, parts }) {
   const made = own(value, "createWith") === undefined ? "create" : value.createWith;
   const applied = own(value, "applyWith") === undefined ? "reef" : value.applyWith;
@@ -133,6 +144,11 @@ export function formOf(value, { fields, joined, parts }) {
   if (made === "command") {
     const flags = given.map((each) => ({ id: own(each, "field"), example: typeof own(each, "example") === "string" ? each.example : "" }));
     return flags.every(({ id }) => BUILT_IN.includes(id) || fields.some((each) => each.id === id)) ? { create: "command", edit: false, made, entries: [], flags: flags.filter(({ id }) => id !== "name"), apiVersion: "", mandates: [] } : null;
+  }
+  if (given.some((each) => own(each, "document") !== undefined)) {
+    const [entry, of] = [documentOf(given, joined), own(joined, "createOf")];
+    return !entry || parts.length || !matches(API_VERSION, own(joined, "apiVersion")) || (of !== undefined && !matches(LISTED, of)) ? null
+      : { create: "form", edit: own(value, "fixed") === undefined, made, entries: [], flags: [], apiVersion: joined.apiVersion, mandates: [], owned: false, applied, nameless: false, at: of ? { to: of } : null, document: entry };
   }
   const entries = given.map((each) => entryOf(each, fields, own(joined, "form")));
   const [apiVersion, mandates] = [own(joined, "apiVersion"), own(joined, "mandate") === true ? listOf(own(joined, "mandates")).filter((each) => typeof own(each, "name") === "string") : []];
@@ -382,7 +398,7 @@ export function boxes(doc, kit, words, lang) {
     let input = element.querySelector("input");
     if (lines) {
       const area = h("textarea", "nk-field-input");
-      Object.assign(area, { name: input.name, rows: 3, required: input.required, placeholder: input.placeholder });
+      Object.assign(area, { name: input.name, rows: entry.rows || 3, required: input.required, placeholder: input.placeholder });
       area.setAttribute("aria-describedby", input.getAttribute("aria-describedby"));
       input.replaceWith(area);
       input = area;
@@ -558,6 +574,10 @@ export function noticeIn(h) {
   return { element, refuse, clear: () => { element.hidden = true; } };
 }
 
+// Whether a Create was told that its own name does not exist: the API's answer for an object the person may not see (ADR 0039), and for
+// a name they may not create. Its sentence starts with the kind's own word, the last of its command: any other names another object.
+export const unusable = (answer, { command }, name) => answer.code === "NotFound" && Boolean(name) && String(answer.message || "").startsWith(`${command.split(" ").pop()} ${name} does not exist`);
+
 // Opens the form of a kind over anchor. object: the one to edit, null to create. deps: { doc, kit (actions.js), lang }.
 //   shown(entry, object): what a field that stays says; owner, its owner's words
 //   place: whose a new one is, { kind, id, path }: kept as given, whatever the bar says later
@@ -681,8 +701,8 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
       const others = found ? keptIn(found, wanted) : [];
       return others.length ? settled(found, others) : done(found, true, made);
     }
-    if (answer.code === "AlreadyExists" && named) {
-      named.say(words.taken);
+    if (named && (answer.code === "AlreadyExists" || unusable(answer, kind, name()))) {
+      named.say(answer.code === "AlreadyExists" ? words.taken : words.unusable);
       named.focus();
       return false;
     }

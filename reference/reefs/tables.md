@@ -147,6 +147,8 @@ The portal lists the Tables under **Tables**. An opened one says its product, it
 
 **Read the rows** shows them 20 at a time, as `nereus data read` does, to who holds a granted Access to its product; anyone else is led to asking for one.
 
+The rows leave the page when that Access ends, or within about a minute when somebody ends it early.
+
 The **+** makes one of a Product, which gives its columns. It is drawn for who may make one of some Product, and offers those Products alone. A new column of the contract is taken with the CLI's `apply`.
 
 ### delete

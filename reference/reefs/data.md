@@ -124,7 +124,9 @@ table check_steps: actor (string, internal, primary key), run_id (string, intern
 sla: retention 90 d, freshness 1 d
 ```
 
-The portal lists the Products under **Data products**. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns and its delete stay with the CLI.
+The portal lists the Products under **Data products**. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns stay with the CLI.
+
+The + takes a pasted contract, for who may create one for some Team. **Edit** and **Delete** show for who may at the owner Team.
 
 ### describe
 

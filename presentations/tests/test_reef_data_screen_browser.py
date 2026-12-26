@@ -180,7 +180,7 @@ def opened_at(opened, size, place, name="", may=True, scheme="light", **api):
   stand = Api(page, may, **api)
   page.evaluate("(hash) => { location.hash = hash; }", f"#/{place}/{name}" if name else f"#/{place}")
   page.locator(f"{SCREEN_AT} .nk-split:not([data-loading])").wait_for()
-  if name and place != "data/products" and "deletionTimestamp" not in stand.one(place, name)["metadata"]:
+  if name and "deletionTimestamp" not in stand.one(place, name)["metadata"]:
     page.locator(f'{SCREEN_AT}[data-can-delete="known"]').wait_for(timeout=8000)
   return page, stand
 
@@ -242,9 +242,9 @@ def test_a_product_says_its_tables_and_what_uses_it(lists_page, size):
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   no_namespace(page, expect)
   deletes.shot(page, "product", size)
-  # Its delete is asked where its Team sits, which can-i cannot be asked: nobody is offered one, nor asked about one.
-  expect(screen.locator('[data-act="delete"]')).to_have_count(0)
-  assert stand.asked == []
+  # Asked at its Team, as the list gives its owner: the API answers for where that Team sits.
+  expect(screen.locator('[data-act="delete"]')).to_have_count(1)
+  assert stand.asked == [{"verb": "delete", "reef": "data", "kinds": "products", "owner": {"kind": "Team", "id": PLATFORM}}]
   used.nth(2).click()
   expect(page).to_have_url(re.compile("#/tables/tables/check-runs$"))
 

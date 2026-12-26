@@ -38,16 +38,17 @@ JOINED = {
 WORDS = {
   "en": {"type": "Type", "audience": "Audience", "nobody": "Nobody", "missing": "Audience is required.", "source": ["Repository", "Branch", "Folder"], "registry": ["Published on", "Published as"],
          "who": {"workloads": "Who talks to it; press Nobody when no one does.", "packages": "Who uses it; press Nobody when no one does."},
-         "helps": ["Where its source is.", "Used only when it has no tag, version range, reference or commit.", "Empty is the whole repository."], "registry-helps": ["One its type takes.", "Its name in the registry."]},
+         "helps": ["Where its source is, starting with https://.", "Used only when it has no tag, version range, reference or commit.", "Empty is the whole repository."], "registry-helps": ["One its type takes.", "Its name in the registry."]},
   "pt-BR": {"type": "Tipo", "audience": "Público", "nobody": "Ninguém", "missing": "Falta preencher: Público.", "source": ["Repositório", "Branch", "Pasta"], "registry": ["Publicado em", "Publicado como"],
             "who": {"workloads": "Quem fala com ele; se não for ninguém, marque Ninguém.", "packages": "Quem usa; se não for ninguém, marque Ninguém."},
-            "helps": ["Onde está o código dele.", "Só vale quando não há tag, faixa de versões, referência ou commit.", "Vazio é o repositório inteiro."], "registry-helps": ["Um dos que o tipo dele aceita.", "O nome dele no registry."]},
+            "helps": ["Onde está o código dele, começando com https://.", "Só vale quando não há tag, faixa de versões, referência ou commit.", "Vazio é o repositório inteiro."], "registry-helps": ["Um dos que o tipo dele aceita.", "O nome dele no registry."]},
 }
 GIT = catalog.GIT
 # Beside the command of a new one, which writes over one of the same name; and beside an edit's.
 REPLACES = {"en": ("This command replaces one of the same name.", "The file the command takes: it replaces one of the same name."),
             "pt-BR": ("Este comando substitui um item de mesmo nome.", "O arquivo que o comando recebe: ele substitui um item de mesmo nome.")}
 CHANGES = {"en": ("The portal runs the same as this command.", "The file the command takes."), "pt-BR": ("O portal faz o mesmo que este comando.", "O arquivo que o comando recebe.")}
+UNPUBLISHED = {"en": "What is published may not come from the new source.", "pt-BR": "O que está publicado pode não vir do código novo."}
 MIXED = {"en": "A build under way may mix the old source and the new.", "pt-BR": "Um build em andamento pode misturar o código antigo e o novo."}
 
 
@@ -191,15 +192,16 @@ def test_an_edit_of_a_workload_keeps_what_the_form_does_not_ask(lists_page, size
   expect(page.locator(".nk-snack")).to_contain_text(said["saved"].format("notices"))
 
 
+@pytest.mark.parametrize("at, warned", [("workloads/hello", MIXED), ("packages/shop-cli", UNPUBLISHED)])
 @pytest.mark.parametrize("field, value", [("repository", "https://git.example.com/example/other"), ("branch", "next"), ("path", "web/")])
-def test_another_source_asks_for_the_name_and_a_no_writes_nothing(lists_page, field, value):
+def test_another_source_asks_for_the_name_and_a_no_writes_nothing(lists_page, field, value, at, warned):
   opened, expect = lists_page
-  page, stand = opened_at(opened, SHORT, "workloads/hello")
+  page, stand = opened_at(opened, SHORT, at)
   sheet = forms.edit(page)
   sheet.locator(f'[name="{field}"]').fill(value)
   forms.save(sheet)
   asks = page.locator(kinds.DIALOG)
-  expect(asks.locator(".nk-dialog-text")).to_have_text([MIXED["en"]])
+  expect(asks.locator(".nk-dialog-text")).to_have_text([warned["en"]])
   asks.locator('[data-act="cancel"]').click()
   expect(asks).to_have_count(0)
   expect(sheet.locator(f'[name="{field}"]')).to_have_value(value)
@@ -258,6 +260,7 @@ def test_an_edit_of_a_package_changes_what_was_asked_alone(lists_page):
 
 @pytest.mark.parametrize("answer, field, words", [
   (forms.refusal(409, "AlreadyExists", "catalog/workloads/orders already exists"), "name", "This name is taken: choose another."),
+  (forms.refusal(404, "NotFound", "workload orders does not exist: see 'nereus catalog workload list'"), "name", "This name cannot be used: choose another."),
   (forms.refusal(422, "OwnerNotFound", "owner project/prj-1 is not one node you can see"), "owner", "This place is gone, or you may not see it"),
   (forms.refusal(422, "Invalid", 'Workload "orders" is invalid: spec.source.repository: Invalid value: "http://x": should match the pattern'), "repository", "spec.source.repository: Invalid value"),
   (forms.refusal(422, "Contradiction", "catalog/workloads/orders: type service does not exist: see 'nereus catalog workload-type list'\n  Nothing was changed."), None, "type service does not exist"),

@@ -57,14 +57,15 @@ def test_no_machine_says_what_one_is_and_how_to_register_it(portal_page):
   expect(box.locator(".nk-setting-line")).to_have_text("On the machine itself, run: nereus machine create <name>")
 
 
-@pytest.mark.parametrize("locale, title", [("en-US", "No access to machines"), ("pt-BR", "Sem acesso a máquinas")])
-def test_a_refusal_is_a_plain_notice_with_nothing_to_try_again(portal_page, locale, title):
+@pytest.mark.parametrize("locale, title, why", [
+  ("en-US", "No access to machines", "This sign-in has no user, so it has no machines."), ("pt-BR", "Sem acesso a máquinas", "Este login não tem usuário, então não tem máquinas.")])
+def test_a_refusal_is_a_plain_notice_with_nothing_to_try_again(portal_page, locale, title, why):
   """A login with no User, as the first administrator's: asked again, the API says the same."""
   opened, expect = portal_page
   said = "your login is no User's: a Machine is registered by the User who answers for it"
   _, box = machines(opened, (403, {"error": {"code": "Forbidden", "message": said}}), locale=locale)
   expect(box.locator(".nk-setting-label")).to_have_text(title)
-  expect(box.locator(".nk-setting-line")).to_have_text(said)
+  expect(box.locator(".nk-setting-line")).to_have_text(why)
   expect(box.get_by_role("alert")).to_have_count(0)
   expect(box.locator("button")).to_have_count(0)
 

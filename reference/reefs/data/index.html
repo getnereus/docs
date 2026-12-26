@@ -8959,7 +8959,8 @@ table check_runs: actor (string, internal, primary key), run_id (string, interna
 table check_steps: actor (string, internal, primary key), run_id (string, internal, primary key), position (integer, internal, primary key), name (string, internal), duration_ms (integer, internal), wait_ms (integer, internal), status (string, internal)
 sla: retention 90 d, freshness 1 d
 </code></pre></div>
-<p>The portal lists the Products under <strong>Data products</strong>. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns and its delete stay with the CLI.</p>
+<p>The portal lists the Products under <strong>Data products</strong>. An opened one says its owner, its version, its tables, and the Accesses and Tables of it. Its columns stay with the CLI.</p>
+<p>The + takes a pasted contract, for who may create one for some Team. <strong>Edit</strong> and <strong>Delete</strong> show for who may at the owner Team.</p>
 <h3 id="describe">describe<a class="headerlink" href="#describe" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>product<span class="w"> </span>describe<span class="w"> </span>nereus-checks
 </code></pre></div>

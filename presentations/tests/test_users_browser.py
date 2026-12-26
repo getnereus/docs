@@ -378,6 +378,8 @@ def test_the_list_is_live_and_reads_again_every_30_seconds_while_it_shows(still_
   ids_are(page, expect, ["bruno", "carla", "dora-lima", "eli", "fabio"])
   page.evaluate("location.hash = '#/projects'")
   page.locator("#projects:not([hidden])").wait_for()
+  # The Projects' rows first: a jump of the clock past READ_FOR (20 s) cuts a read still in flight, and they never come (#4351).
+  page.locator("#projects-rows [data-kind]:not([data-kind=placeholder])").first.wait_for()
   before = len(stand.got(USERS))
   page.clock.run_for(61_000)
   page.locator("#projects-rows [data-kind]").first.wait_for()
