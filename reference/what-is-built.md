@@ -62,6 +62,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](../specs/0009-build-security.md) | [built] |
 | scm | A GitHub App Mandate, a Forgejo `Mirror` and a one-hour `Token`. [ADR 0024](../adr/0024-scm-reef.md) | [built] |
 | metrics | The `victoriametrics` Nereid. [#742](https://github.com/getnereus/nereus/issues/742) | [built] |
+| board | `nereus board journey list`, `journey get` and `item list`, through the Nereus API and MCP, over the invented journeys of the reference Nereid. No Nereid reads a board tool yet ([#4433](https://github.com/getnereus/nereus/issues/4433)), and no command writes the priority ([#4438](https://github.com/getnereus/nereus/issues/4438)). [spec 0020](../specs/0020-board.md) | [built] |
 | ideas | The `doris` Nereid and Tide, its portal tab. [#1106](https://github.com/getnereus/nereus/issues/1106) | [built] |
 | portal | A PWA that says who you are. [spec 0008](../specs/0008-portal-first-slice.md) | [built] |
 | usage | A coding agent's quota window and its forecast. [#1590](https://github.com/getnereus/nereus/issues/1590) | [built] |

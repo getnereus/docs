@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Journeys · Nereus Design System</title>
+  <!-- The Journeys screen (#4429), proposed before it is built: each state is the approved mockup itself
+       (docs/specs/board-journeys/journeys.html), in a frame brought to that state, never a copy of it. The screen's own module
+       takes the mockup's place here when it exists (#4430 to #4432). Opened with ?theme=<id> it shows each state; with no theme
+       it shows them once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 860px; }
+    .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo iframe { display: block; box-sizing: border-box; width: 100%; height: 760px; border: 1px solid var(--line); border-radius: 12px; }
+    .nds-demo .nds-narrow { max-width: 390px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, entryOf, framedTheme, gallery, themes } from "../../nds.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Journeys, what moves and what comes first"), h("p", "", "Screen · Alpha · 0.1.0 · proposed by ellie on 2026-12-26"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"),
+      h("p", "nds-unproven", "Each state is the approved mockup, on made-up journeys: the screen is not built yet. The mockup does not draw: no journey at all, the first load, a read that fails or a lost stream, the screen of who may not change the priority, and the words in pt-BR."));
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      main.append(head, demo);
+      const { base } = themes().find((each) => each.id === theme);
+      // The docs build serves docs/ at the site's root, and writes entry.json, which the repository's tree does not have.
+      const mockup = `../../../${(await entryOf(doc)) ? "" : "docs/"}specs/board-journeys/journeys.html`;
+      // A state: the journey the mockup opens on (its address), then the control pressed; narrow, a phone's width everywhere.
+      const shown = (title, address, { press = "", narrow = false } = {}) => {
+        const section = h("section"), frame = h("iframe", narrow ? "nds-narrow" : "");
+        frame.title = title;
+        frame.loading = "lazy";
+        frame.addEventListener("load", () => {
+          const inside = frame.contentWindow, root = frame.contentDocument.documentElement;
+          // The mockup knows light and dark: it takes the base of the theme this page was opened with.
+          root.setAttribute("data-theme", base);
+          frame.contentDocument.getElementById("ctl").style.display = "none";
+          if (press) {
+            // The press must not take the focus and the scroll of this page, nor add to its history.
+            const { focus } = inside.HTMLElement.prototype;
+            inside.history.pushState = () => { throw new Error("the history is this page's"); };
+            inside.HTMLElement.prototype.focus = () => {};
+            root.querySelector(`#stage ${press}`).click();
+            inside.HTMLElement.prototype.focus = focus;
+          }
+          section.dataset.ready = "";
+        });
+        frame.src = `${mockup}${address}`;
+        section.append(h("h2", "", title), frame);
+        demo.append(section);
+        return section;
+      };
+      shown("Waiting: one question stops it, so it has the main shot", "#9131").dataset.ndsState = "waiting";
+      shown("Red: the merge queue refused a pull request", "#9141").dataset.ndsState = "red";
+      shown("Moving: what each agent last reported", "#9101").dataset.ndsState = "moving";
+      shown("Quiet: no agent today", "#9171").dataset.ndsState = "quiet";
+      shown("Too early to forecast: fewer than three closed steps", "#9121").dataset.ndsState = "too-early";
+      shown("Pinned: nothing cuts in", "#9101", { press: "[data-pin]" }).dataset.ndsState = "pinned";
+      shown("Folded: every journey, by priority", "#9101", { press: "[data-fold]" }).dataset.ndsState = "folded";
+      shown("The picker: every journey, from the position", "#9101", { press: "[data-pick]" }).dataset.ndsState = "picker";
+      shown("Prioritise: the order the coordinating agents follow", "#9101", { press: "[data-arrange]" }).dataset.ndsState = "prioritise";
+      shown("One journey on a phone: five cards, only Now open", "#9101/open", { narrow: true }).dataset.ndsState = "journey";
+      shown("Arranging one journey's cards", "#9101/open", { press: '[data-cards="start"]', narrow: true }).dataset.ndsState = "arranging";
+    }
+  </script>
+</body>
+</html>

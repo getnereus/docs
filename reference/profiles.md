@@ -26,6 +26,8 @@ The storage Reef, with `reference-storage`, is in this profile only: no other pr
 
 The data Reef, with `reference-data`, is in this profile only too ([#3597](https://github.com/getnereus/nereus/issues/3597)). So is the tables Reef, with `reference-tables`, whose Mandate names the database `checks` ([#3686](https://github.com/getnereus/nereus/issues/3686)).
 
+The board Reef, with `reference-board` and its invented journeys, is in this profile only too ([#4428](https://github.com/getnereus/nereus/issues/4428)).
+
 ## audit-strict
 
 `--profile audit-strict` ([#2570](https://github.com/getnereus/nereus/issues/2570)) installs the audit Reef's strict Nereid `nemertes`, with no Mandate, then `nats` with its Mandate `messaging-nats` (`jetstream: "true"`) and `openbao`, the secrets Reef's default.

@@ -733,11 +733,11 @@ slides:
             inv-3hx9pa  payments-oncall            pending               in 5m
             inv-7qk2m4  payments         backend   accepted                       carla
             inv-9cx2ka  payments                   waiting for approval  in 7d
+            inv-x4w8tn  payments                   request rejected      in 5d
 
             Next steps:
 
-              nereus invitation get inv-3hx9pa
-              nereus invitation create --project <project>
+              nereus invitation delete inv-x4w8tn   # its request was rejected: invite again
         - comment: "One invitation"
           run: "nereus invitation get inv-7qk2m4"
           output: |-
@@ -752,7 +752,7 @@ slides:
 
               nereus invitation list
               nereus teams get payments
-        - comment: "One a Gate holds names its Approval, which says whether it waits, was rejected or expired"
+        - comment: "One a Gate holds names its Approval"
           run: "nereus invitation get inv-9cx2ka"
           output: |-
             inv-9cx2ka: waiting for approval
@@ -766,15 +766,29 @@ slides:
 
               nereus invitation list
               nereus teams get payments
+        - comment: "Its request was rejected, or expired with no decision: only a new invitation helps"
+          run: "nereus invitation get inv-x4w8tn"
+          output: |-
+            inv-x4w8tn: request rejected
+            team:     payments (on project/acme/payments)
+            expires:  in 5d (2026-12-20 10:12)
+            access:   lasting
+            created by: core/users/dave
+            held:     nereus authorization approval get inv-x4w8tn-create-7d2b: its request was rejected, so the link lets no one in: delete the invitation and create a new one
+
+            Next steps:
+
+              nereus invitation delete inv-x4w8tn
+              nereus invitation create --project acme/payments
     dependsOn: [invitation-accept]
     notes: |-
-      **The state is computed, never written** (ADR 0005): `accepted` once someone accepted it, `expired` past its expiry, `waiting for approval` while a Gate holds it (#4405), `pending` before, so `pending` is always one the guest can accept unless its link stopped. `--output json` is the API's object, with no computed state. `get` and `list` never show the link nor its hash: a link is printed once, on `create`. Revoking one, a new link for an expired one and the rest of an invitation's life are #2888.
+      **The state is computed, never written** (ADR 0005): `accepted` once someone accepted it, `expired` past its expiry, `waiting for approval` while a Gate holds it (#4405), `request rejected` or `request expired` once its request ended without a yes (#4418), `pending` before, so `pending` is always one the guest can accept unless its link stopped. `--output json` is the API's object, with no computed state: how the request ended is its `status.requestEnded` (`rejected` or `expired`), answered to who may read the invitation, never who decided nor why. `get` and `list` never show the link nor its hash: a link is printed once, on `create`. Revoking one, a new link for an expired one and the rest of an invitation's life are #2888.
     pt:
       topic: "invitation list"
       message: "O list e o get mostram quem aceitou, nunca o link"
       accent: "nunca o link"
       notes: |-
-        **O estado é calculado, nunca escrito** (ADR 0005): `accepted` quando alguém o aceitou, `expired` depois da expiração, `waiting for approval` enquanto um Gate o segura (#4405), `pending` antes, então `pending` é sempre um que o convidado pode aceitar, a menos que o link dele tenha parado. O `--output json` é o objeto da API, sem estado calculado. O `get` e o `list` nunca mostram o link nem o seu hash: um link é impresso uma vez, no `create`. Revogar um, um link novo para um expirado e o resto da vida de um convite são a #2888.
+        **O estado é calculado, nunca escrito** (ADR 0005): `accepted` quando alguém o aceitou, `expired` depois da expiração, `waiting for approval` enquanto um Gate o segura (#4405), `request rejected` ou `request expired` quando o pedido dele terminou sem um sim (#4418), `pending` antes, então `pending` é sempre um que o convidado pode aceitar, a menos que o link dele tenha parado. O `--output json` é o objeto da API, sem estado calculado: como o pedido terminou é o `status.requestEnded` (`rejected` ou `expired`), respondido a quem pode ler o convite, nunca quem decidiu nem por quê. O `get` e o `list` nunca mostram o link nem o seu hash: um link é impresso uma vez, no `create`. Revogar um, um link novo para um expirado e o resto da vida de um convite são a #2888.
 
   - name: invitation-ambiguous
     act: invitation
@@ -910,13 +924,13 @@ slides:
               nereus invitation delete inv-5rw8ne   # revoke it
     dependsOn: [invitation-list]
     notes: |-
-      **The rows are built** (#2884): the state is computed, `expired` past its expiry. **The next steps are built** (#2888, the invitation's life: a new link, revoke): with an expired invitation the list offers `apply` for a new link and, with a pending one, its revoke, their comments lined up; one a Gate holds takes no new link, so the list offers none for it (#4405); with none expired it ends with `nereus invitation get <first>` and `nereus invitation create --project <project>`.
+      **The rows are built** (#2884): the state is computed, `expired` past its expiry. **The next steps are built** (#2888, the invitation's life: a new link, revoke): with an expired invitation the list offers `apply` for a new link and, with a pending one, its revoke, their comments lined up; one a Gate holds takes no new link, so the list offers none for it (#4405); with one whose request was rejected or expired it offers its `delete` (#4418); with none expired it ends with `nereus invitation get <first>` and `nereus invitation create --project <project>`.
     pt:
       topic: "invitation list"
       message: "A lista oferece um link novo ou a revogação"
       accent: "um link novo ou a revogação"
       notes: |-
-        **As linhas estão prontas** (#2884): o estado é calculado, `expired` depois da expiração. **Os próximos passos estão prontos** (#2888, a vida do convite: link novo, revogar): com um convite expirado a lista oferece o `apply` para um link novo e, com um pendente, a sua revogação, com os comentários alinhados; um que um Gate segura não recebe link novo, então a lista não oferece um para ele (#4405); sem nenhum expirado ela termina com `nereus invitation get <primeiro>` e `nereus invitation create --project <project>`.
+        **As linhas estão prontas** (#2884): o estado é calculado, `expired` depois da expiração. **Os próximos passos estão prontos** (#2888, a vida do convite: link novo, revogar): com um convite expirado a lista oferece o `apply` para um link novo e, com um pendente, a sua revogação, com os comentários alinhados; um que um Gate segura não recebe link novo, então a lista não oferece um para ele (#4405); com um cujo pedido foi rejeitado ou expirou ela oferece o `delete` dele (#4418); sem nenhum expirado ela termina com `nereus invitation get <primeiro>` e `nereus invitation create --project <project>`.
 
   - name: invitation-apply
     act: invitation

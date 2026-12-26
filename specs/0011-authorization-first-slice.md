@@ -409,7 +409,7 @@ Each with the better solution it leads to.
 - **Bindings projected into Kubernetes RBAC:** the layer below the Nereus API of the pillar "No single control point" (ADR 0015: "the API projects them into the namespaces where a Project runs"), so `kubectl` is refused too.
 - **The `Position` kind** (#1307): skills, level and places; the position's name on a `Member` becomes a reference to it.
 - **Groups mirrored to or from an identity provider:** a Nereid writes Keycloak groups from the teams (#1306: an output, never the source).
-- **No escalation on bindings:** today whoever may create bindings at a node may grant any role there; later, only what they hold themselves, as Kubernetes RBAC's `escalate` and `bind`.
+- **No escalation on bindings:** built with #3418 (the Roles screen): whoever gives a role holds each of its rules at the node, and `POST /v1/check` takes `*` as a word to ask it ([ADR 0027](../adr/0027-teams-roles-and-users.md)).
 - **The model test in `make checks`:** `make authorization-model-test` needs Docker, which `make checks` does not use today.
 - **`nereus environment credentials`** goes through the API (#3440), behind the verb `connect` on Environments at the Environment's owner, which only the built-in administrator role names (developer and team-lead do not): serving a virtual cluster's credentials is a right granted on purpose.
 

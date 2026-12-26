@@ -10,6 +10,7 @@ Open issues only; each carries its context, dependencies and "Done when".
 
 | Step | Issue | Status |
 |---|---|---|
+| Journeys followed from the phone, live, with their priority | [#4426](https://github.com/getnereus/nereus/issues/4426) | [planned #4426] |
 | Auth0 Nereid and the swap from keycloak by a Mandate | [#91](https://github.com/getnereus/nereus/issues/91) | [planned #91] |
 | The terraform Reef and its stack Nereid (AKS Stack) | [#92](https://github.com/getnereus/nereus/issues/92) | [planned #92] |
 | `terraform-packager` with workload identity | [#93](https://github.com/getnereus/nereus/issues/93) | [planned #93] |

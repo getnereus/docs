@@ -589,6 +589,9 @@
         <loc>https://docs.getnereus.dev/reference/reefs/authorization/</loc>
       </url>
       <url>
+        <loc>https://docs.getnereus.dev/reference/reefs/board/</loc>
+      </url>
+      <url>
         <loc>https://docs.getnereus.dev/reference/reefs/build/</loc>
       </url>
       <url>
@@ -758,6 +761,9 @@
       </url>
       <url>
         <loc>https://docs.getnereus.dev/specs/0019-sign-ins/</loc>
+      </url>
+      <url>
+        <loc>https://docs.getnereus.dev/specs/0020-board/</loc>
       </url>
       <url>
         <loc>https://docs.getnereus.dev/start/clean-up/</loc>

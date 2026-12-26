@@ -448,6 +448,24 @@ this.cards = cardBoard(board);
 this.cards.draw(() => { board.innerHTML = html; }, { screen: "usage-week", own: ["week", "today", "pace"], lang: this.lang });
 ```
 
+The cards of an opened item fold and reorder the same way (#4429). In place of the figure, each may carry a `.nk-card-summary` after its name: the line that answers for it while it is folded.
+
+- `data-stays` keeps the line on the open card too.
+- `data-tone="warn"` or `"error"` marks what needs the person.
+
+The board takes four more things:
+
+```js
+const form = phone ? "phone" : "desk";
+this.cards.news("9101", ["now", "events"]);
+this.cards.draw(redraw, { screen: `journey.${form}`, own, folded: phone ? ["steps", "events"] : [], item: "9101", lang: this.lang });
+```
+
+- `screen`: one name per form factor keeps one layout for the phone and one for the computer.
+- `folded`: the cards folded in the screen's own layout, which `Reset layout` brings back.
+- `item`: the opened item; the layout is the same on every one, the news is each one's.
+- `news(item, ids)`: marks the item's folded cards with a dot, from the next `draw` until the card is drawn open on that item. News from before the first `draw` waits for it.
+
 ### The item's actions: the kit's menu
 
 Changing and deleting live on the item, never in the top bar (#3153): at most two actions in its header, the rest in its ⋮, and the same ⋮ on its row.

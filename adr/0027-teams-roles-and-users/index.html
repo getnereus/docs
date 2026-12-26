@@ -3335,6 +3335,8 @@
       
         
       
+        
+      
     
     
     
@@ -3460,6 +3462,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6632,6 +6668,8 @@
       
         
       
+        
+      
     
     
     
@@ -7074,6 +7112,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -8684,7 +8749,10 @@
 <p><strong>Where a role and a binding hold</strong> (#1306's first question). Both take an optional <code>spec.owner: {kind, name}</code>: a role with none serves the whole instance, and one with an owner serves that node and the nodes under it, as Kubernetes' <code>ClusterRole</code> and <code>Role</code>; a binding with none holds on the whole instance. A binding refuses a role whose owner is neither its own node nor an ancestor of it, and a role, team or User that does not exist.</p>
 <p><strong>A binding may sit on an Environment, an object node under its owner</strong> (owner, 2026-12-14 and 2026-12-17, #3300, <a href="../0041-environment-reach/">ADR 0041</a>). Its <code>spec.owner</code> is <code>{kind: Environment, id: &lt;name&gt;}</code> and it carries the Environment's uid in the annotation <code>environment.&lt;domain&gt;/environment-uid</code> (a cluster-scoped Binding cannot hold an ownerReference to a namespaced Environment). The <code>openfga</code> Nereid puts each Environment on a node of its own, <code>node:environment/&lt;name&gt;.&lt;uid&gt;</code>, under its owner, so the bindings of the owner and above still reach it; a binding on it grants there only while that annotation is the live Environment's uid, and only its rules on <code>environment/environments</code>, so an Environment deleted and made again under the same name never inherits the old bindings. The Nereus API writes the annotation on every binding at an Environment, a person's too (<code>--owner environment/staging</code>, #3867), from the live Environment and never from the request; the CLI on a kubeconfig runs the same code. Applying a binding again binds it to the Environment that exists now: when that is another one, only who may bind on the whole instance may do it, and the answer warns that it moved. The API asks at the uid of the Environment it reads, for a deploy and for the Binding routes. The built-in <code>environment-deployer</code> (<code>environment:environments:deploy</code>, editable, applied with the Reef) is the role such a binding gives.</p>
 <p><strong>The roles</strong> (#1306's fourth and fifth questions). <code>administrator</code> is built in: every verb on every kind of every Reef, present and future (<code>*:*:*</code>, so a Reef installed later is covered), never changed or deleted, so nobody locks the instance out by narrowing it. It is applied with the <code>authorization</code> Reef, not by <code>nereus init</code> as #1306 first said: core checks nothing until that Reef is installed, so the role arrives with the Reef that reads it. <code>developer</code> and <code>team-lead</code> are built in too, but editable and recreated when missing, as <a href="../0040-organization-creation-and-node-teams/">Organization creation and node teams</a> decides with what each grants; <code>viewer</code> (<code>*:*:list,get</code>) stays an editable example a person applies from the Reef's samples.</p>
-<p><strong>Managing members is a rule like any other</strong> (<code>teams:members:create,delete</code>), carried by a role: who may create a role, a binding or a member is itself a rule (#1306). <strong>A position that a binding names is assigned only by who may create bindings at that binding's node</strong>, so whoever manages members cannot give themselves more access than they hold. On top of the rule, the API checks every write to a team's members or invitations, and every read of its invitations, against the team itself: the caller needs the built-in <code>administrator</code> at the team's node or above, or that team's <code>tech-lead</code> position, whatever role carries <code>teams:members:create</code>, so a custom role does not bypass it (<a href="../0040-organization-creation-and-node-teams/">Organization creation and node teams</a>).</p>
+<p><strong>A person never gives more than they have</strong> (#3418, the Roles screen). Whoever writes a binding holds every rule of its role at its node, a rule with <code>*</code> as <code>*</code>. A binding changed for the same subject and node is asked only what the change adds.</p>
+<p>The API asks the Nereid the same questions for each road that gives a role: a rule added to a role in use, a member, an invitation, and the approval of one that waited, asked of the approver. No answer refuses. A role nothing uses gives nothing, so any rule may be written in it. What somebody already holds stays.</p>
+<p><strong>The last administrator stays</strong> (#3418). The API refuses what would leave the platform, or an Organization, with no administrator (a User that is not disabled): a binding deleted or changed, a member removed or given an end date, a User deleted. Disabling a User is refused for the platform's last one only; an Organization's is #3892 (disabling the last administrator gives no warning). The group <code>nereus-admins</code> does not count: it is the way back in.</p>
+<p><strong>Managing members is a rule like any other</strong> (<code>teams:members:create,delete</code>), carried by a role: who may create a role, a binding or a member is itself a rule (#1306). <strong>A position that a binding names is assigned only by who may create bindings at that binding's node</strong>, so whoever manages members cannot give themselves more access than they hold. The same holds for the whole team: whoever lets a person in holds what every binding of it gives (below). On top of the rule, the API checks every write to a team's members or invitations, and every read of its invitations, against the team itself: the caller needs the built-in <code>administrator</code> at the team's node or above, or that team's <code>tech-lead</code> position, whatever role carries <code>teams:members:create</code>, so a custom role does not bypass it (<a href="../0040-organization-creation-and-node-teams/">Organization creation and node teams</a>).</p>
 <p><strong>The objects are the source of truth; the <code>openfga</code> Nereid writes the tuples.</strong> <code>Role</code>, <code>Binding</code>, <code>Team</code>, <code>Member</code>, <code>User</code> and the tenancy nodes are objects the Nereus API keeps, as it keeps tenancy; neither Reef has a Nereid for its objects, and neither <code>Role</code> nor <code>Binding</code> names OpenFGA (the API never names a Nereid). The <code>authorization</code> Reef's Nereid, <code>openfga</code>, reads the objects, computes the tuples and writes only the difference; deleting OpenFGA's store loses nothing, since one pass writes it again.</p>
 <p><strong>One fixed OpenFGA model, versioned with the Nereid and tested with <code>fga model test</code>.</strong> A new role becomes tuples, never a new model. <strong>One OpenFGA type, <code>node</code>, serves every tenancy kind:</strong> the kinds come from each instance (ADR 0015), and a fixed model cannot name them, so a node's id is its kind in lowercase, a slash and its name (<code>node:project/payments</code>), under one <code>instance:nereus</code>. A rule becomes a grant whose condition matches the request's Reef, kind and verb, so <code>*</code> covers what does not exist yet:</p>
 <div class="language-text highlight"><pre><span></span><code>type node
@@ -8738,7 +8806,7 @@
 <ul>
 <li><strong>GitHub teams</strong> (<a href="https://docs.github.com/en/organizations/organizing-members-into-teams/about-teams">About teams</a>): "Teams are groups of organization members that reflect your company or group's structure", and "Organization owners and team maintainers can give teams admin, read, or write access to organization repositories". A team as both the org chart and the subject of a permission is the shape taken here. GitHub's "Child teams inherit the parent's access permissions" is the nesting left out: the tenancy tree already nests.</li>
 <li><strong>Backstage's <code>Group</code> and <code>User</code></strong> (<a href="https://backstage.io/docs/features/software-catalog/descriptor-format/">Descriptor format of catalog entities</a>): "A group describes an organizational entity, such as for example a team, a business unit, or a loose collection of people", and "A user describes a person, such as an employee, a contractor, or similar", whose <code>spec.memberOf</code> is "The list of groups that the user is a direct member of". <code>Team</code> and <code>Member</code> keep the person apart from the team as Backstage does, with the membership on its own object so a position can sit on it.</li>
-<li><strong>Kubernetes RBAC</strong> (<a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/">Using RBAC Authorization</a>): "A Role always sets permissions within a particular namespace" and "ClusterRole, by contrast, is a non-namespaced resource"; "Permissions are purely additive (there are no "deny" rules)"; "A role binding grants the permissions defined in a role to a user or set of users. It holds a list of <em>subjects</em> (users, groups, or service accounts), and a reference to the role being granted." The rule of Reef, kinds and verbs, the optional owner of a role and the binding are taken from it. Its "You can only create/update a role binding if you already have all the permissions contained in the referenced role ... <em>or</em> if you have been authorized to perform the <code>bind</code> verb" is the later answer to escalation through bindings; the first slice guards only positions (decision 8 of spec 0011).</li>
+<li><strong>Kubernetes RBAC</strong> (<a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/">Using RBAC Authorization</a>): "A Role always sets permissions within a particular namespace" and "ClusterRole, by contrast, is a non-namespaced resource"; "Permissions are purely additive (there are no "deny" rules)"; "A role binding grants the permissions defined in a role to a user or set of users. It holds a list of <em>subjects</em> (users, groups, or service accounts), and a reference to the role being granted." The rule of Reef, kinds and verbs, the optional owner of a role and the binding are taken from it. Its "You can only create/update a role binding if you already have all the permissions contained in the referenced role ... <em>or</em> if you have been authorized to perform the <code>bind</code> verb" is the answer to escalation through bindings: the owner decided on 2026-12-26 that a person never gives more than they have (#3418, the Roles screen). This implementation adds no <code>bind</code> verb. The first slice guarded only positions (decision 8 of spec 0011).</li>
 <li><strong>AWS's root user</strong> (<a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html">Root user best practices for your AWS account</a>): "We strongly recommend you don't access the AWS account root user unless you have a task that requires root user credentials", "Instead of accessing the root user, create an administrative user for everyday tasks", "it's crucial to add MFA for the root user", and "monitor, alert, and report the sign in and use of root user credentials". The instance's root, its personal administrator, its MFA and <code>nereus doctor</code>'s warning follow it.</li>
 <li><strong>OpenFGA's modelling of roles</strong> (<a href="https://openfga.dev/docs/modeling/roles-and-permissions">Roles and Permissions</a>, <a href="https://openfga.dev/docs/modeling/custom-roles">Custom Roles</a>, <a href="https://openfga.dev/docs/modeling/conditions">Conditions</a>): "Roles are relations that are directly assigned to users" and "Permissions are relations that users get through other relations"; custom roles fit when "It is not known beforehand (at the time of Authorization Model creation) what the application roles are", so "we represent them in a new type instead of as relations on that same type"; and "Conditions allow you to model more complex authorization modeling scenarios involving attributes". Registered roles become tuples on a <code>grant</code> type, never relations of the model, and the condition <code>rule_matches</code> carries the Reef, kind and verb.</li>
 </ul>
@@ -8757,10 +8825,10 @@
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Whether the root can be disabled</strong> once a personal administrator exists, as AWS removes the root credentials of member accounts. Recommendation for the root's issue: yes, with the recovery path written down first.</li>
-<li><strong>Escalation through bindings:</strong> today whoever may create bindings at a node may grant any role there. Recommendation: only what they hold themselves, or an explicit <code>bind</code>, as Kubernetes RBAC does.</li>
 <li><strong>Bindings projected into Kubernetes RBAC,</strong> so <code>kubectl</code> is refused too, the layer below the Nereus API (ADR 0015, "the API projects them into the namespaces where a Project runs").</li>
 <li><strong>Agents as subjects:</strong> <code>Member.spec.kind: agent</code>, a token by OAuth 2.0 Token Exchange (RFC 8693) with the <code>act</code> claim, and a permission that is the intersection of the person's and the agent's.</li>
 </ul>
+<p><em>Corrected 2026-12-26 from the owner's decisions on #3418 (the Roles screen): a person never gives more than they have, and the last administrator stays. The roads beyond a binding, and what counts as an administrator, are the implementation's reading of them.</em></p>
 <p><em>Origin: the owner's decisions of 2026-11-10 on #1306 (three concepts, teams as the one list, registered roles, the built-in <code>administrator</code>, the instance's root) and of 2026-11-15 refining #897 into spec 0011 (decisions 1 to 19, the stand-ins of the first identity); raw data in Drive <code>#pontos/raw/2026-11-10/</code> and <code>#pontos/raw/2026-11-15/</code>.</em></p>
 <p><em>Rewritten 2026-12-10 from the decisions on Organization creation and node teams (#2881, journey #2879): developer and team-lead become built in and editable; raw data in Drive <code>#pontos/raw/2026-12-07/</code> and <code>#pontos/raw/2026-12-10/</code>.</em></p>
 <p><em>Rewritten 2026-12-17 from the owner's approval of #3300's design (ADR 0041's second slice): a binding may sit on an Environment; raw data in Drive <code>#pontos/raw/2026-12-17/</code>.</em></p>

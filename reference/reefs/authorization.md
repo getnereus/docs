@@ -22,6 +22,8 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus authorization binding create payments-leads`](../../specs/cli/reefs/authorization.html#binding-position) A position narrows the binding to the tech lead
 - [`nereus authorization binding create ci-staging`](../../specs/cli/reefs/authorization.html#binding-environment) A binding at one Environment ends with it
 - [`nereus authorization binding list`](../../specs/cli/reefs/authorization.html#binding-list) Every binding of a node, and who it reaches
+- [`nereus authorization binding create bruno-releases`](../../specs/cli/reefs/authorization.html#binding-wider) Nobody gives more than they have
+- [`nereus authorization binding delete ana-administrator`](../../specs/cli/reefs/authorization.html#binding-last-administrator) The last administrator stays
 - [`nereus authorization can-i create environment/environments`](../../specs/cli/reefs/authorization.html#can-i-yes) Ana asks, and the answer names the binding
 - [`nereus authorization can-i create environment/environments`](../../specs/cli/reefs/authorization.html#can-i-no) Bruno may not, and the answer says why
 - [`nereus can-i create build/builds`](../../specs/cli/reefs/authorization.html#can-i-shortcut) The shortcut asks the same question
@@ -328,6 +330,37 @@ nereus authorization binding list \
 NAME                 SUBJECT                  ROLE       ORGANIZATION  PROJECT
 payments-developers  team/payments            developer  example       payments
 payments-leads       team/payments/tech-lead  team-lead  example       payments
+```
+
+### binding-wider
+
+Ana may bind roles on payments, and does not delete releases there.
+
+```bash
+nereus authorization binding create bruno-releases \
+  --role release-manager \
+  --user bruno \
+  --owner project/payments
+```
+
+``` { .text .output title="output" }
+✗ authorization/bindings/bruno-releases: user ana does not hold release:releases:delete at project/example/payments, so role release-manager cannot be given there: a person never gives more than they have. To see what ana may do, run:
+  nereus authorization can-i delete release/releases --owner project/example/payments
+  Nothing was changed.
+```
+
+### binding-last-administrator
+
+The only binding that gives the platform an administrator; on a kubeconfig, with no API to ask, it is deleted.
+
+```bash
+nereus authorization binding delete ana-administrator
+```
+
+``` { .text .output title="output" }
+✗ authorization/bindings/ana-administrator: no other User that is not disabled administers the platform, and it always keeps one. Give the role administrator to another User first:
+  nereus authorization binding create <name> --role administrator --user <user>
+  Nothing was changed.
 ```
 
 ### can-i-yes

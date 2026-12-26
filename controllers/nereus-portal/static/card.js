@@ -5,6 +5,8 @@
 // data-card (its id) and data-card-name (what the announcements call it), an h3 .nk-card-title of .nk-card-name (with an
 // optional .nk-card-more, shown only expanded), .nk-card-figure hidden (the key figure, shown only collapsed) and its
 // state chip, then a .nk-card-body (none: nothing to collapse), all inside one or more .nk-card-column of one grid.
+// The cards of an opened item (#4429) take a .nk-card-summary after the name in the figure's place: one line under it, shown
+// only collapsed (with data-stays, on the open card too), in a data-tone when it needs the person. A dot marks news of a collapsed card.
 // cardBoard(box) turns them into cards that fold and move. Where the grid has one column every card sits in the first,
 // in the one order; with more, each stays in its own (C4). shellTools draws the shell's part: Arrange at the end of the
 // tabs' line, and the mode's bar in the tabs' place. The rules above cardBoard are pure, so node runs them (test_card.mjs).
@@ -16,14 +18,16 @@ export const WORDS = {
     moveUp: (name) => `Move ${name} up`, moveDown: (name) => `Move ${name} down`,
     handle: (name, at, of) => `Move ${name}, position ${at} of ${of}. Drag it, or press the Up and Down arrows`,
     moved: (name, at, of) => `${name} moved to position ${at} of ${of}`, collapsed: (name) => `${name} collapsed`, expanded: (name) => `${name} expanded`,
-    wasReset: "Layout reset: the screen's own order, every card expanded", arranging: "Arranging cards", arranged: "Done arranging",
+    wasReset: "Layout reset: the screen's own order, every card expanded", wasResetFolded: "Layout reset: the screen's own order",
+    news: "new since you folded it", arranging: "Arranging cards", arranged: "Done arranging",
   },
   "pt-BR": {
     arrange: "Organizar", cards: "Organizar cartões", reset: "Restaurar", done: "Concluir", drag: "Arraste para mover", up: "Mover para cima", down: "Mover para baixo",
     moveUp: (name) => `Mover ${name} para cima`, moveDown: (name) => `Mover ${name} para baixo`,
     handle: (name, at, of) => `Mover ${name}, posição ${at} de ${of}. Arraste, ou use as setas para cima e para baixo`,
     moved: (name, at, of) => `${name}: agora na posição ${at} de ${of}`, collapsed: (name) => `${name}: recolhido`, expanded: (name) => `${name}: expandido`,
-    wasReset: "Layout restaurado: a ordem da tela, todos os cartões expandidos", arranging: "Organizando os cartões", arranged: "Cartões organizados",
+    wasReset: "Layout restaurado: a ordem da tela, todos os cartões expandidos", wasResetFolded: "Layout restaurado: a ordem da tela",
+    news: "novidade desde que você recolheu", arranging: "Organizando os cartões", arranged: "Cartões organizados",
   },
 };
 const wordsOf = (lang) => WORDS[lang] || WORDS.en;
@@ -31,23 +35,23 @@ const wordsOf = (lang) => WORDS[lang] || WORDS.en;
 export const cardsKey = (screen) => `nereus.cards.${screen}`;
 
 // A layout of the screen's own cards from what was kept, whatever it holds: an unknown card is dropped, one the kept order
-// misses goes to the end, in the screen's order.
-export function layoutOf(kept, own) {
+// misses goes to the end, in the screen's order. folded: the cards the screen's own layout starts with collapsed.
+export function layoutOf(kept, own, folded = []) {
   const known = (value) => (Array.isArray(value) ? [...new Set(value)].filter((id) => own.includes(id)) : []);
-  return { order: [...new Set([...known(kept && kept.order), ...own])], collapsed: known(kept && kept.collapsed) };
+  return { order: [...new Set([...known(kept && kept.order), ...own])], collapsed: known(kept && Array.isArray(kept.collapsed) ? kept.collapsed : folded) };
 }
 
 // Read through a function: the localStorage of a browser that blocks it throws when it is only named.
 const browserStorage = () => globalThis.localStorage;
 
-export function readLayout(screen, own, storage = browserStorage) {
+export function readLayout(screen, own, storage = browserStorage, folded = []) {
   let kept = null;
   try {
     kept = JSON.parse(storage().getItem(cardsKey(screen)));
   } catch {
     // no storage, or no layout in it: the screen's own
   }
-  return layoutOf(kept, own);
+  return layoutOf(kept, own, folded);
 }
 
 // Keeps a layout; null forgets it, so the screen's own order shows, also one a later version changes.
@@ -89,14 +93,23 @@ const CLICK_MS = 300;
 // Wires the cards a box holds. A layout is read once per screen and held while the page is open, so with two browser tabs the
 // last one to change it wins. While held() a control is pressed or a card dragged: a redraw would take the control from under
 // the finger and lose the press (listrow.js's rule), so the screen waits for onRelease to draw what a read brought. Gives back
-// draw(redraw, { screen, own, lang }), which runs the screen's redraw and lays the cards out, the focus kept on a card's
-// control; arrange("start" | "reset" | "done", { quiet }); arranging() and held().
+// draw(redraw, { screen, own, lang, folded, item }), which runs the screen's redraw and lays the cards out, the focus kept on a
+// card's control; arrange("start" | "reset" | "done", { quiet }); arranging() and held(). folded: the cards collapsed in the
+// screen's own layout, which Reset brings back; a layout for each form factor is a screen name for each ("journey.phone").
+// item: which opened item the cards show, the layout being the same on all; news(item, ids) marks those of its cards that are
+// collapsed, a dot from the next draw until the card is drawn open on that item, by whatever opens it.
 export function cardBoard(box, { storage = browserStorage, onRelease = () => {} } = {}) {
   const doc = box.ownerDocument;
   const layouts = new Map();
   let screen = "";
   let own = [];
   let lang = "en";
+  let folded = [];
+  let item = "";
+  // The cards with news, by item: item → Set of ids.
+  const fresh = new Map();
+  // The news that came before the first draw, which says what the layout is: [item, ids].
+  const early = [];
   let mode = false;
   let two = false;
   let drag = null;
@@ -118,12 +131,12 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
 
   const layout = () => {
     if (!layouts.has(screen)) {
-      layouts.set(screen, readLayout(screen, own, storage));
+      layouts.set(screen, readLayout(screen, own, storage, folded));
     }
     return layouts.get(screen);
   };
   const change = (next) => {
-    layouts.set(screen, next || layoutOf(null, own));
+    layouts.set(screen, next || layoutOf(null, own, folded));
     keepLayout(screen, next, storage);
   };
 
@@ -166,6 +179,27 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
       title.append(label);
       section.prepend(title);
     }
+    const summary = title.querySelector(".nk-card-summary");
+    // The name as the header shows it: the marked one, or with a summary what a title that marks none writes before it.
+    let shown = title.contains(label) ? label : null;
+    let words = null;
+    if (summary) {
+      if (!shown) {
+        shown = doc.createElement("span");
+        shown.className = "nk-card-name";
+        while (summary.previousSibling) {
+          shown.prepend(summary.previousSibling);
+        }
+        if (!shown.textContent.trim()) {
+          shown.textContent = name;
+        }
+        summary.before(shown);
+      }
+      words = doc.createElement("span");
+      words.className = "nk-card-words";
+      shown.before(words);
+      words.append(shown, summary);
+    }
     const head = doc.createElement("div");
     head.className = "nk-card-head";
     title.before(head);
@@ -175,7 +209,7 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
       body.id = `card-${section.dataset.card}`;
     }
     return {
-      section, head, title, body, name, label, parts: [...title.childNodes],
+      section, head, title, body, name, label, shown, summary, words, parts: [...title.childNodes],
       more: title.querySelector(".nk-card-more"), figure: title.querySelector(".nk-card-figure"),
       column: section.closest(".nk-card-column"),
     };
@@ -184,19 +218,27 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
   const drawHead = (id) => {
     const card = cards.get(id);
     const words = wordsOf(lang);
-    const folded = mode || layout().collapsed.includes(id);
+    const closed = mode || layout().collapsed.includes(id);
     const beside = among(id);
     const at = beside.indexOf(id);
     if (card.more) {
-      card.more.hidden = folded;
+      card.more.hidden = closed;
     }
     if (card.figure) {
-      card.figure.hidden = !folded;
+      card.figure.hidden = !closed;
     }
     if (card.body) {
-      card.body.hidden = folded;
+      card.body.hidden = closed;
     }
-    card.section.toggleAttribute("data-collapsed", folded || !card.body);
+    if (card.summary) {
+      card.summary.hidden = mode || !(closed || "stays" in card.summary.dataset);
+    }
+    card.head.querySelector(".nk-card-new")?.remove();
+    // Open, by the person, a Reset or a layout changed on another item: its news is seen.
+    if (!closed) {
+      fresh.get(item)?.delete(id);
+    }
+    card.section.toggleAttribute("data-collapsed", closed || !card.body);
     const handle = button("handle", "nk-icon-action nk-card-handle", "drag-indicator", words.drag);
     handle.setAttribute("aria-label", words.handle(card.name, at + 1, beside.length));
     if (mode) {
@@ -210,12 +252,25 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
       card.head.replaceChildren(handle, card.title, up, down);
       return;
     }
+    // The arrange mode shows the name alone.
+    card.words?.prepend(card.shown);
     if (card.body) {
       const toggle = button("toggle", "nk-card-toggle", "expand-more");
-      toggle.setAttribute("aria-expanded", String(!folded));
+      toggle.setAttribute("aria-expanded", String(!closed));
       toggle.setAttribute("aria-controls", card.body.id);
       toggle.prepend(...card.parts);
       card.title.replaceChildren(toggle);
+      if (closed && fresh.get(item)?.has(id)) {
+        const dot = doc.createElement("i");
+        dot.className = "nk-card-new";
+        dot.setAttribute("role", "img");
+        dot.setAttribute("aria-label", words.news);
+        if (card.shown) {
+          card.shown.append(dot);
+        } else {
+          toggle.lastElementChild.before(dot);
+        }
+      }
     } else {
       card.title.replaceChildren(...card.parts);
     }
@@ -286,11 +341,11 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
       return;
     }
     const { collapsed } = layout();
-    const folded = collapsed.includes(id);
-    change({ ...layout(), collapsed: folded ? collapsed.filter((each) => each !== id) : [...collapsed, id] });
+    const closed = collapsed.includes(id);
+    change({ ...layout(), collapsed: closed ? collapsed.filter((each) => each !== id) : [...collapsed, id] });
     drawHead(id);
     focus({ id, control });
-    speak(wordsOf(lang)[folded ? "expanded" : "collapsed"](cards.get(id).name));
+    speak(wordsOf(lang)[closed ? "expanded" : "collapsed"](cards.get(id).name));
   });
 
   // A press, from the pointer or the space bar down to its click: a redraw between the two would lose it.
@@ -386,14 +441,22 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
     }
   }).observe(box);
 
+  // Only a collapsed card has news: an open one shows it.
+  const mark = (of, ids) => {
+    const marked = fresh.get(of) || new Set();
+    ids.filter((id) => layout().collapsed.includes(id)).forEach((id) => marked.add(id));
+    fresh.set(of, marked);
+  };
+
   return {
     draw(redraw, shown) {
       const had = active();
       if (shown.screen !== screen) {
         mode = false;
       }
-      ({ screen, own } = shown);
+      ({ screen, own, folded = [], item = "" } = shown);
       lang = shown.lang || "en";
+      early.splice(0).forEach(([of, ids]) => mark(of, ids));
       redraw();
       cards = new Map([...box.querySelectorAll("[data-card]")].filter((section) => own.includes(section.dataset.card)).map((section) => [section.dataset.card, take(section)]));
       settle();
@@ -408,7 +471,14 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
       }
       settle();
       if (!quiet) {
-        speak(what === "reset" ? words.wasReset : mode ? words.arranging : words.arranged);
+        speak(what === "reset" ? (folded.length ? words.wasResetFolded : words.wasReset) : mode ? words.arranging : words.arranged);
+      }
+    },
+    news(of, ids) {
+      if (screen) {
+        mark(of, ids);
+      } else {
+        early.push([of, ids]);
       }
     },
     arranging: () => mode,

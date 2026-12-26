@@ -3340,6 +3340,8 @@
       
         
       
+        
+      
     
     
     
@@ -3465,6 +3467,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6719,6 +6755,8 @@
       
         
       
+        
+      
     
     
     
@@ -7161,6 +7199,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -8792,6 +8857,7 @@
 <p>The authorization Reef's, <code>reference-authorization</code>, is the gate Nereid of <a href="../../adr/0031-gates-and-approvals/">ADR 0031</a> there: a held object stays <code>Pending</code> until its Approval is decided (<a href="https://github.com/getnereus/nereus/issues/2213">#2213</a>).</p>
 <p>The storage Reef, with <code>reference-storage</code>, is in this profile only: no other profile installs it (<a href="https://github.com/getnereus/nereus/issues/3600">#3600</a>).</p>
 <p>The data Reef, with <code>reference-data</code>, is in this profile only too (<a href="https://github.com/getnereus/nereus/issues/3597">#3597</a>). So is the tables Reef, with <code>reference-tables</code>, whose Mandate names the database <code>checks</code> (<a href="https://github.com/getnereus/nereus/issues/3686">#3686</a>).</p>
+<p>The board Reef, with <code>reference-board</code> and its invented journeys, is in this profile only too (<a href="https://github.com/getnereus/nereus/issues/4428">#4428</a>).</p>
 <h2 id="audit-strict">audit-strict<a class="headerlink" href="#audit-strict" title="Permanent link">&para;</a></h2>
 <p><code>--profile audit-strict</code> (<a href="https://github.com/getnereus/nereus/issues/2570">#2570</a>) installs the audit Reef's strict Nereid <code>nemertes</code>, with no Mandate, then <code>nats</code> with its Mandate <code>messaging-nats</code> (<code>jetstream: "true"</code>) and <code>openbao</code>, the secrets Reef's default.</p>
 <p>The admin applies nemertes's Mandate, whose params name the write-once store (<a href="https://github.com/getnereus/nereus/tree/main/controllers/nemertes">nemertes</a>). thetis creates the audit's Queue, and <code>make test-e2e-audit</code> runs it.</p>

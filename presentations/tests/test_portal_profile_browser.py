@@ -163,8 +163,9 @@ def test_a_row_says_what_was_not_read_and_no_zero_for_it(portal_page, monkeypatc
 
 def test_a_row_reads_while_its_answer_is_on_the_way(portal_page, monkeypatch):
   opened, expect = portal_page
-  page = opened([devices_tab(monkeypatch), APPROVALS], width=390, height=844, api=ALL, person=PERSON)
-  page.stand.delays.update({WAYS: 2, PATH: 2})
+  # From before the page loads: the ways are read with it, for the menu (#4455).
+  slow = {WAYS: 3, PATH: 2}
+  page = opened([devices_tab(monkeypatch), APPROVALS], width=390, height=844, api=ALL, person=PERSON, before=lambda page: page.stand.delays.update(slow))
   page.evaluate("location.hash = '#/profile'")
   expect(says(page, "sign-in")).to_have_text("Reading…")
   expect(says(page, "devices")).to_have_text("Reading…")

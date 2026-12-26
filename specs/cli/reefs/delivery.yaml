@@ -470,6 +470,12 @@ slides:
       **The Nereus API reads inside the Environment and streams the lines** (#1517), with the Environment's own kubeconfig read by the API and its vcluster's Service by its name in the cluster: no kubeconfig of yours and no port-forward (#3440).
 
       **Reading them asks two rights, as deploying does** (ADR 0041): `logs` on deliveries at the Workload's owner, its Project or Organization, and `deploy` on environments on the Environment itself. The built-in `developer` does not hold `logs`. The command finds the Delivery in the list first, so today it also needs `list` on deliveries on the instance.
+
+      **A followed log asks again while it is open,** about once a minute. When a right is gone, the token expired or the User was disabled, it ends and says why; run the command again to go on.
+
+      It may go on for a minute after that, and longer when hundreds of logs are followed at once: tens of seconds more. When authorization does not answer, it ends after three minutes.
+
+      **A line over 64 KiB is cut there,** with a mark, and the next one goes on.
     pt:
       topic: "workload logs"
       message: "O workload logs lê uma Delivery pelo nome ou pelo par"
@@ -480,6 +486,12 @@ slides:
         **A Nereus API lê dentro do Environment e transmite as linhas** (#1517), com o kubeconfig do próprio Environment lido pela API e o Service do seu vcluster pelo nome no cluster: sem o seu kubeconfig e sem port-forward (#3440).
 
         **Ler pede dois direitos, como implantar** (ADR 0041): `logs` em deliveries no dono do Workload, seu Project ou sua Organization, e `deploy` em environments no próprio Environment. O `developer` embutido não tem `logs`. O comando antes procura a Delivery na lista, então hoje ele também precisa de `list` em deliveries na instância.
+
+        **Um log seguido pergunta de novo enquanto está aberto,** cerca de uma vez por minuto. Quando um direito acabou, o token expirou ou o User foi desabilitado, ele termina e diz por quê; rode o comando de novo para continuar.
+
+        Ele pode seguir por um minuto depois disso, e por mais tempo com centenas de logs seguidos ao mesmo tempo: dezenas de segundos a mais. Quando a autorização não responde, ele termina depois de três minutos.
+
+        **Uma linha com mais de 64 KiB é cortada ali,** com uma marca, e a próxima segue.
 
   - name: delivery-apply
     act: manage

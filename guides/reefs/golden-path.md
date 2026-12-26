@@ -99,7 +99,7 @@ curl --header "Host: hello.dev.localhost" http://localhost:8080/
 hello from the golden path
 ```
 
-[`nereus workload logs`](../../specs/cli/reefs/delivery.html#workload-logs) reads the Pods' output through the Nereus API, with no kubeconfig and no port-forward of yours; `--follow` stays until Ctrl+C.
+[`nereus workload logs`](../../specs/cli/reefs/delivery.html#workload-logs) reads the Pods' output through the Nereus API, with no kubeconfig and no port-forward of yours; `--follow` stays until Ctrl+C, or until your right to read them or the token it opened with ends: run it again to go on.
 
 ```bash
 nereus workload logs hello-dev

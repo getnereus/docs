@@ -75,8 +75,9 @@
      .nk-card-part the title of a part of the card's list.
    - .nk-card as the NDS card (#3631, nds/components/card, card.js's cardBoard): in a .nk-card-column, a section with data-card
      and data-card-name, its .nk-card-title of .nk-card-name (an optional .nk-card-more), .nk-card-figure hidden and the state
-     chip, then its .nk-card-body. The module adds .nk-card-head, .nk-card-toggle, .nk-card-handle, .nk-card-move, the live
-     region .nk-card-said, and marks data-collapsed, data-dragging, data-drop and the box's data-arranging.
+     chip, then its .nk-card-body. A .nk-card-summary (data-tone warn or error, #4429) is the line under the name, seen
+     collapsed, with data-stays on the open card too. The module adds .nk-card-head, .nk-card-toggle, .nk-card-words, .nk-card-new (the
+     dot of news), .nk-card-handle, .nk-card-move, the live region .nk-card-said, and marks data-collapsed, data-dragging, data-drop and the box's data-arranging.
    - .nk-nothing: nothing chosen, in the item's pane: .nk-nothing-icon, a title, one sentence and up to three .nk-tile.
    - data-loading (#2946): one attribute on a frame (a .nk-split, one of its panes, a card) turns the skeleton on: every
      word of the frame is hidden and the Split's text pieces, a .nk-button and any .nk-skeleton box shimmer in their place,
@@ -5175,6 +5176,53 @@ button.nk-tree-fold:active:not(:disabled) {
   color: var(--nk-mono-muted);
   font-size: 13px;
   font-weight: 400;
+}
+
+/* A card of an opened item (#4429): one line under the name says what the card holds while it is collapsed, and a dot after the
+   name marks news since the person collapsed it. */
+.nk-card-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-card-toggle:has(.nk-card-summary:not([hidden])) {
+  min-height: 56px;
+}
+
+.nk-card-summary {
+  overflow: hidden;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-card-summary[hidden] {
+  display: none;
+}
+
+.nk-card-summary[data-tone] {
+  font-weight: 600;
+}
+
+.nk-card-summary[data-tone="warn"] {
+  color: var(--nk-warn);
+}
+
+.nk-card-summary[data-tone="error"] {
+  color: var(--nk-mono-error);
+}
+
+.nk-card-new {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 7px;
+  border-radius: 50%;
+  background: var(--nereus-info, var(--nk-primary));
 }
 
 /* The handle: in the arrange mode, the header's first control; outside it, only with a pointer that hovers and from

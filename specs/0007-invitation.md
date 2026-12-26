@@ -80,7 +80,7 @@ The canonical form lives in the Reef (ADR 0013, ADR 0010): `nereus authenticatio
 |---|---|
 | `create [<name>]` | Creates the invitation and prints its link, once; the name is drawn when omitted. Fails when the name exists. |
 | `accept [<link>]` | Accepts it as the person signed in: their User, made now when they have none (`--name` chooses its name), joins the team. With no link, or `-`, it reads the link from stdin (asked for, not echoed, at a terminal), so the link stays out of the shell's history and the process list. |
-| `get <name>` | Shows one: its team, the state (`pending`, `accepted`, `expired`), when it expires, who accepted it and until when their membership lasts. Never the link. |
+| `get <name>` | Shows one: its team, the state (`pending`, `accepted`, `expired`; under a Gate `waiting for approval`, `request rejected` or `request expired`), when it expires, who accepted it and until when their membership lasts. Never the link. |
 | `list` | One row per invitation: `NAME`, `TEAM`, `POSITION`, `STATE`, `EXPIRES`, `ACCEPTED BY`; `--project` or `--organization` keeps the ones into teams on that node. |
 | `apply`, `delete` | A new link for an invitation nobody accepted (the old one stops working), and revoking one: the invitation's life, #2888. |
 
@@ -149,6 +149,8 @@ status:
 | `spec.createdBy` | the API | The User who created it. |
 | `spec.renewedBy`, `spec.renewedAt` | the API, on `apply` | The User who gave it its current link, and when (#3865); no `renewedBy` for a caller with no User. |
 | `status.acceptedAt`, `status.acceptedBy`, `status.memberExpiresAt` | the API | The acceptance, written once. |
+| `status.linkStopped` | nobody: answered, never stored | Why a pending invitation's link lets no one in (#3865): `creatorDisabled`, `creatorGone`, `renewerDisabled` or `renewerGone`. |
+| `status.requestEnded` | nobody: answered, never stored | How the request of one a Gate holds ended without a yes (#4418): `rejected` or `expired`. Never who decided nor their message, which are the Approval's. |
 
 No Nereid serves the kind: the API keeps the objects, spec and status alike, as it keeps the teams reef's (`contracts.KINDS_SOME_NEREIDS_SERVE`). The `Member` of the teams reef gets `spec.expiresAt`, written from `--access-expires` when the invitation is accepted.
 

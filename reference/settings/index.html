@@ -3340,6 +3340,8 @@
       
         
       
+        
+      
     
     
     
@@ -3465,6 +3467,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6620,6 +6656,8 @@
       
         
       
+        
+      
     
     
     
@@ -7062,6 +7100,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -8653,6 +8718,19 @@ spec:
 <p><code>cloud</code> names the Nereid of the cloud Reef whose cloud the cluster bootstraps. It is absent for a local <code>k3d</code> cluster, and it cannot be <code>k3d</code>.</p>
 <p><code>undercloud.create</code> creates the cluster, or reuses it when it exists. <code>undercloud.name</code> is the name of the cluster to create.</p>
 <p><code>undercloud.auditLog</code> turns on the API server's audit log on a cluster <code>init</code> creates: the body of every write to the platform's groups, never a Secret's (<a href="https://github.com/getnereus/nereus/issues/2614">#2614</a>). A reused cluster keeps what it was made with.</p>
+<p>A Journey or an Item of the <a href="../reefs/board/">board Reef</a> logs no body either (<a href="https://github.com/getnereus/nereus/issues/4428">#4428</a>). The API server reads its policy only when it starts, and <code>init</code> writes it only for a cluster it creates.</p>
+<p>So a cluster made before that rule logs the titles of the journeys until you do one of these, before <code>nereus reef apply board</code>:</p>
+<ul>
+<li>Create the cluster again.</li>
+<li>Add the rule to its policy, <code>~/.local/state/nereus/k3d/&lt;cluster&gt;/audit/policy.yaml</code>, before the one with <code>level: RequestResponse</code>, and restart the server node with <code>docker restart k3d-&lt;cluster&gt;-server-0</code>:</li>
+</ul>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Metadata</span>
+<span class="w">  </span><span class="nt">verbs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">create</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">update</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">patch</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">delete</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">deletecollection</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">board.getnereus.dev</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">journeys</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"journeys/*"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">items</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"items/*"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>On any other cluster, the same rule goes in the policy its API server reads.</p>
 <p>The log takes up to 5.0 GiB of the node's disk: <a href="../audit-compare/#the-nodes-disk">The node's disk</a>. A quiet cluster kept for long stays at about 3.2 GiB, 48 h of 69 MB an hour, since <code>audit-log-maxage=2</code> deletes first.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <p>The second document names the installation, after the cluster unless <code>--installation-name</code> says otherwise (<a href="../../specs/0006-installation-identity/">spec 0006</a>).</p>

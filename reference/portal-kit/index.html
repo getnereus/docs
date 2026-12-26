@@ -3340,6 +3340,8 @@
       
         
       
+        
+      
     
     
     
@@ -3465,6 +3467,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6720,6 +6756,8 @@
       
         
       
+        
+      
     
     
     
@@ -7162,6 +7200,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -9408,6 +9473,22 @@
 <span class="k">this</span><span class="p">.</span><span class="nx">cards</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cardBoard</span><span class="p">(</span><span class="nx">board</span><span class="p">);</span>
 <span class="k">this</span><span class="p">.</span><span class="nx">cards</span><span class="p">.</span><span class="nx">draw</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">board</span><span class="p">.</span><span class="nx">innerHTML</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">html</span><span class="p">;</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">screen</span><span class="o">:</span><span class="w"> </span><span class="s2">"usage-week"</span><span class="p">,</span><span class="w"> </span><span class="nx">own</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"week"</span><span class="p">,</span><span class="w"> </span><span class="s2">"today"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pace"</span><span class="p">],</span><span class="w"> </span><span class="nx">lang</span><span class="o">:</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">lang</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
+<p>The cards of an opened item fold and reorder the same way (#4429). In place of the figure, each may carry a <code>.nk-card-summary</code> after its name: the line that answers for it while it is folded.</p>
+<ul>
+<li><code>data-stays</code> keeps the line on the open card too.</li>
+<li><code>data-tone="warn"</code> or <code>"error"</code> marks what needs the person.</li>
+</ul>
+<p>The board takes four more things:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">phone</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"phone"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"desk"</span><span class="p">;</span>
+<span class="k">this</span><span class="p">.</span><span class="nx">cards</span><span class="p">.</span><span class="nx">news</span><span class="p">(</span><span class="s2">"9101"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s2">"now"</span><span class="p">,</span><span class="w"> </span><span class="s2">"events"</span><span class="p">]);</span>
+<span class="k">this</span><span class="p">.</span><span class="nx">cards</span><span class="p">.</span><span class="nx">draw</span><span class="p">(</span><span class="nx">redraw</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">screen</span><span class="o">:</span><span class="w"> </span><span class="sb">`journey.</span><span class="si">${</span><span class="nx">form</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="nx">own</span><span class="p">,</span><span class="w"> </span><span class="nx">folded</span><span class="o">:</span><span class="w"> </span><span class="nx">phone</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">[</span><span class="s2">"steps"</span><span class="p">,</span><span class="w"> </span><span class="s2">"events"</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="nx">item</span><span class="o">:</span><span class="w"> </span><span class="s2">"9101"</span><span class="p">,</span><span class="w"> </span><span class="nx">lang</span><span class="o">:</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">lang</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<ul>
+<li><code>screen</code>: one name per form factor keeps one layout for the phone and one for the computer.</li>
+<li><code>folded</code>: the cards folded in the screen's own layout, which <code>Reset layout</code> brings back.</li>
+<li><code>item</code>: the opened item; the layout is the same on every one, the news is each one's.</li>
+<li><code>news(item, ids)</code>: marks the item's folded cards with a dot, from the next <code>draw</code> until the card is drawn open on that item. News from before the first <code>draw</code> waits for it.</li>
+</ul>
 <h3 id="the-items-actions-the-kits-menu">The item's actions: the kit's menu<a class="headerlink" href="#the-items-actions-the-kits-menu" title="Permanent link">&para;</a></h3>
 <p>Changing and deleting live on the item, never in the top bar (#3153): at most two actions in its header, the rest in its ⋮, and the same ⋮ on its row.</p>
 <p><code>menu(anchor, groups)</code>, from <code>element.actionKit</code> (<code>actions.js</code>), draws <code>.nk-menu</code> and resolves with the id picked, or <code>null</code>:</p>

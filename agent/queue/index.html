@@ -3335,6 +3335,8 @@
       
         
       
+        
+      
     
     
     
@@ -3460,6 +3462,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6520,6 +6556,8 @@
       
         
       
+        
+      
     
     
     
@@ -6962,6 +7000,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -8447,6 +8512,13 @@
 <li><strong>The board is the queue:</strong> Project v2 #1 of <code>getnereus</code> (<code>https://github.com/orgs/getnereus/projects/1</code>), top first. The next task (<code>/next</code>) is one of your own <code>In Progress</code> items, else the top of <code>Todo</code> nobody holds; never an item assigned to someone else. <code>Todo</code> holds only what can start now; the rest waits in <code>Backlog</code>. Ideas (<code>Refine</code> issues) and agents' proposals wait in <code>Ideas</code>, out of the order, until the owner's triage moves one to <code>Backlog</code>; <code>/next</code> never takes from <code>Ideas</code>. There is no <code>HANDOFF.md</code>.</li>
 <li><strong><code>board-queue</code></strong> (global, smsilva/linux#203, configured by <code>.claude/next.md</code>) is what <code>/next</code> runs: <code>next [--filter Track=&lt;t&gt;] [--filter Theme=&lt;t&gt;] [--new]</code>, <code>claim</code>, <code>release</code>, <code>mine</code>, <code>team</code>, <code>list</code>, <code>status</code>, <code>move</code>, <code>doctor</code>. Its <code>claim</code> also triggers the room's <code>[claim]</code> (<code>.claude/hooks/room-announce</code>).</li>
 <li><strong><code>scripts/board/queue</code>:</strong> <code>next [--track] [--theme]</code>, <code>claim</code> (refuses an item someone else holds or with an open dependency), <code>release</code>, <code>mine</code>, <code>team</code>, <code>milestone</code>, <code>journey &lt;n&gt;</code>, <code>doctor</code>, <code>list [--status]</code>, <code>metrics [--weeks &lt;n&gt;]</code>, <code>move &lt;n&gt; --top | --after &lt;m&gt;</code>, <code>status &lt;n&gt; &lt;status&gt;</code>. Needs a <code>gh</code> token with the <code>project</code> scope.</li>
+<li><strong><code>claim</code>, <code>release</code> and <code>scripts/board/report "&lt;line&gt;"</code> can tell the platform what an agent does</strong> (#4434 (the agents' activity as events)): the events of the data product <code>nereus-board</code> (<code>reefs/data/samples/nereus-board.odcs.yaml</code>), sent by <code>scripts/board/events.py</code>.</li>
+<li><strong>It is off</strong> until a person sets <code>NEREUS_BOARD_SEND=https://nereus.example.com/v1/data/products/nereus-board</code> in their own shell. <code>NEREUS_CHECKS_SEND</code> does not turn it on, and an agent never sets it: the product may be a production instance's.</li>
+<li><strong>An instance does not take these events yet:</strong> the Nereus API has live events for <code>nereus-checks</code> only, and answers any other product with "has no live events". Turn it on once the API takes them.</li>
+<li><strong>An event holds</strong> the journey, the item, the name of the agent's session and, for a report, its line and the subagent's label (<code>--worker step-4434</code>; agents at work are counted by name and label). With no agent's name, or for an issue with no parent or whose parent is in another owner's repository, nothing is sent: a login never stands in for a name.</li>
+<li><strong>It never holds or fails its caller:</strong> a process of its own sends each event once, and <code>~/.local/state/nereus/board/send/not-sent</code> has a line for each one not taken, with why.</li>
+<li><strong><code>/next</code> sends no claim:</strong> it claims through the global <code>board-queue</code>, which is outside this repository.</li>
+<li><strong><code>report</code> takes the issue from its worktree's branch,</strong> or from <code>--item &lt;issue&gt;</code>; <code>--asks</code> says the item waits for the owner, until the same agent's next event on that item. It refuses a line over 140 characters, or one with a token, a host, a URL other than this repository's, a path of the machine, a name or login of this machine's person, or a match of the denylist (<code>scripts/board/outgoing.py</code>). It stops a mistake and is no proof against intent; it knows no other person's name, so leave those out yourself.</li>
 <li><strong>Milestones hold the golden path's order, under three rules</strong> (owner, 2026-11-03, #915):</li>
 <li>A milestone closes only when the end-to-end test in its <code>Done when</code> passes, not when its issues end.</li>
 <li>A new gap becomes an issue, and joins a milestone only on the owner's word.</li>

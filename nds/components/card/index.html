@@ -12,14 +12,16 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
   <style>
-    .nds-gallery iframe { height: 1560px; }
+    .nds-gallery iframe { height: 3900px; }
     .nds-demo { display: grid; gap: 28px; max-width: 760px; padding: 16px; }
+    .nds-demo-forms { display: grid; gap: 28px; min-width: 0; }
     .nds-demo h2 { margin: 0 0 4px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-demo figure { min-width: 0; margin: 0; }
     .nds-demo figcaption { margin: 0 0 8px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; line-height: 18px; }
     .nds-demo .nk-card-body p { margin: 0; font-size: 14px; line-height: 20px; }
     /* The tabs' line, a grid area of the shell in the portal, is a grid of its own here. */
     .nds-line { display: grid; grid-template: "tabs" 42px / minmax(0, 1fr); margin-bottom: 16px; }
+    .nds-verdict { align-self: center; overflow: hidden; font: 14px/20px system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
     .nds-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
   </style>
 </head>
@@ -42,7 +44,9 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.2.0 · approved by the owner on 2026-12-25"));
+    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.3.0 · proposed by ellie on 2026-12-26"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"),
+      h("p", "", "Until then 0.2.0, approved by the owner on 2026-12-25, holds. New in 0.3.0: the cards of an opened item may fold and reorder (summary, news, reset, per-form)."));
 
     const CARDS = [
       { id: "week", name: "Week", more: " · resets Mon 00:00", figure: "58%", state: "Ready", body: "58% used. Inside the corridor, heading for 92%." },
@@ -50,16 +54,32 @@
       { id: "pace", name: "Pace this week", figure: "heading for 92%", body: "The week's chart and its table." },
     ];
 
-    const card = ({ id, name, more, figure, state, body }) => {
+    // The cards of an opened item (#4429), a made-up journey's: a summary under the name, in a tone when it needs the person.
+    const ITEM = [
+      { id: "now", name: "Now", summary: "Went red 25 min ago", tone: "error", body: "The merge queue refused the pull request of step 4." },
+      { id: "steps", name: "Steps", summary: "3 of 6 closed · next: step 4", stays: true, body: "The six steps, in order." },
+      { id: "events", name: "Events", summary: "last event 12 s ago", body: "What happened, the newest first." },
+    ];
+
+    const card = ({ id, name, more, figure, summary, tone, stays, state, body }) => {
       const section = h("section", "nk-card");
       section.dataset.card = id;
       section.dataset.cardName = name;
       const title = h("h3", "nk-card-title");
       const label = h("span", "nk-card-name", name);
       if (more) label.append(h("span", "nk-card-more", more));
-      const key = h("span", "nk-card-figure", figure);
-      key.hidden = true;
-      title.append(label, key);
+      title.append(label);
+      if (figure) {
+        const key = h("span", "nk-card-figure", figure);
+        key.hidden = true;
+        title.append(key);
+      }
+      if (summary) {
+        const line = h("span", "nk-card-summary", summary);
+        if (tone) line.dataset.tone = tone;
+        if (stays) line.dataset.stays = "";
+        title.append(line);
+      }
       if (state) title.append(stateChip(doc, state));
       const inside = h("div", "nk-card-body");
       inside.append(h("p", "", body));
@@ -68,13 +88,16 @@
     };
 
     // One board, its layout kept in this page alone: kept is what the browser would hold for it.
-    const stage = (title, words, kept, mode = false) => {
+    // With item, the cards of an opened item: folded, the ones collapsed in the screen's own layout, and news, the ones with news.
+    const stage = (title, words, kept, mode = false, item = null) => {
       const figure = h("figure");
       const line = h("div", "nds-line");
       const row = h("div", "reef-tabs");
-      const tab = h("button", "", "Week");
-      tab.type = "button";
-      tab.setAttribute("aria-selected", "true");
+      const tab = h(item ? "span" : "button", item ? "nds-verdict" : "", item ? "Red: the merge queue refused it" : "Week");
+      if (!item) {
+        tab.type = "button";
+        tab.setAttribute("aria-selected", "true");
+      }
       row.append(tab);
       const tools = h("div", "reef-arrange");
       line.append(row, tools);
@@ -83,13 +106,20 @@
       demo.append(figure);
       const memory = { getItem: () => JSON.stringify(kept), setItem() {}, removeItem() {} };
       const board = cardBoard(box, { storage: () => memory });
-      board.draw(() => {
+      const cards = item ? ITEM : CARDS;
+      const shown = { screen: title, own: cards.map((each) => each.id), lang: "en", folded: item?.folded, item: "made-up" };
+      const redraw = () => board.draw(() => {
         const grid = h("div", "nds-grid");
         const column = h("div", "nk-card-column");
-        column.append(...CARDS.map(card));
+        column.append(...cards.map(card));
         grid.append(column);
         box.replaceChildren(grid);
-      }, { screen: title, own: CARDS.map((each) => each.id), lang: "en" });
+      }, shown);
+      redraw();
+      if (item?.news) {
+        board.news(shown.item, item.news);
+        redraw();
+      }
       const act = (what) => {
         board.arrange(what);
         draw();
@@ -117,7 +147,23 @@
       dragged.querySelector('[data-card="pace"]').toggleAttribute("data-dragging", true);
       dragged.querySelector('[data-card="pace"]').style.transform = "translateY(-50px)";
       dragged.querySelector('[data-card="today"]').dataset.drop = "before";
-      // An opened item's cards (#4012): plain, two of them in a pair.
+      // An opened item's cards on a board (#4429).
+      const summed = stage("An opened item: a summary under the name", "Folded, the screen is the item at a glance. Steps keeps its line when open too: its body does not say it first.", { order: [], collapsed: ["now", "events"] }, false, {});
+      summed.querySelector('[data-card="now"]').dataset.ndsState = "summary";
+      const newer = stage("News while it is folded", "The dot stays until the person opens the card; nothing opens or moves by itself.", { order: [], collapsed: ["steps", "events"] }, false, { news: ["now", "events"] });
+      newer.querySelector('[data-card="events"]').dataset.ndsState = "news";
+      const own = stage("Reset layout: the screen's own", "Only Now is open in this screen's own layout. Fold or move a card, then Arrange and Reset layout.", null, false, { folded: ["steps", "events"] });
+      own.dataset.ndsState = "reset";
+      const forms = h("div", "nds-demo-forms");
+      forms.dataset.ndsState = "per-form";
+      demo.append(forms);
+      for (const [title, words, kept, folded] of [
+        ["The phone's layout", "Kept as journey.phone: Events first, the rest folded.", { order: ["events", "now", "steps"], collapsed: ["now", "steps"] }, ["steps", "events"]],
+        ["The computer's layout", "Kept as journey.desk, the same person's: all open, in the screen's own order.", null, []],
+      ]) {
+        forms.append(stage(title, words, kept, false, { folded }).parentElement);
+      }
+      // An opened item's plain cards (#4012), two of them in a pair.
       const plain = (name, ...lines) => {
         const section = h("section", "nk-card");
         section.append(h("h3", "nk-card-title", name));

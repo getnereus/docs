@@ -2382,6 +2382,8 @@ Next steps:
   nereus authorization binding list --owner project/payments
 ```
 
+You give only what you have: a role with a rule you do not hold at that node is [refused](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-wider), and so is a new member of a team that has more than you. The [last administrator](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-last-administrator) of the platform or of an Organization stays.
+
 ### 4. Give one position a role
 
 With [`--position`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-position), only the team's tech lead gets `team-lead`, which may create Environments.
@@ -2576,15 +2578,17 @@ Approve all 2? [y/N]: y
 
 ### 5. Decide on the phone
 
-In the portal installed as an app, turn on **Receive notifications**. A request then reaches the approver's phone as **Approval needed**, with **Approve** and **Reject** buttons that open it in **Approvals**, the screen that lists what waits for you.
+In the portal installed as an app, turn on **Receive notifications**. A request then reaches the approver's phone as **Approval needed**, with **Approve** and **Reject** buttons that open it in **Approvals**.
 
-An invitation under a Gate is asked for the same way. Keep its link, shown once: it lets no one in until the approval, then works until it expires.
+An invitation under a Gate is asked for the same way. Keep its link, shown once: it works only after the approval, until it expires.
 
 ```bash
 nereus invitation create --project triton
 ```
 
-Until then, `nereus invitation list` and the portal's **Teams** → **Invitations** show it as waiting for approval, and it takes no new link. `nereus invitation get <name>` names the Approval, which the portal links to.
+Until then, `nereus invitation list` and the portal's **Teams** → **Invitations** show it waiting, with no new link. `nereus invitation get <name>` names the Approval, which the portal links to.
+
+Both also say when the request is rejected or expires: then run `nereus invitation delete <name>` and create another.
 
 ### 6. List what is held before an upgrade
 
@@ -3598,7 +3602,7 @@ curl --header "Host: hello.dev.localhost" http://localhost:8080/
 hello from the golden path
 ```
 
-[`nereus workload logs`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#workload-logs) reads the Pods' output through the Nereus API, with no kubeconfig and no port-forward of yours; `--follow` stays until Ctrl+C.
+[`nereus workload logs`](https://docs.getnereus.dev/specs/cli/reefs/delivery.html#workload-logs) reads the Pods' output through the Nereus API, with no kubeconfig and no port-forward of yours; `--follow` stays until Ctrl+C, or until your right to read them or the token it opened with ends: run it again to go on.
 
 ```bash
 nereus workload logs hello-dev
@@ -6372,11 +6376,11 @@ NAME        TEAM             POSITION  STATE                 EXPIRES  ACCEPTED B
 inv-3hx9pa  payments-oncall            pending               in 5m
 inv-7qk2m4  payments         backend   accepted                       carla
 inv-9cx2ka  payments                   waiting for approval  in 7d
+inv-x4w8tn  payments                   request rejected      in 5d
 
 Next steps:
 
-  nereus invitation get inv-3hx9pa
-  nereus invitation create --project <project>
+  nereus invitation delete inv-x4w8tn   # its request was rejected: invite again
 ```
 
 ### invitation-ambiguous
@@ -6512,6 +6516,8 @@ Every command of the first slice: Users, teams, roles and bindings, and who may 
 - [`nereus authorization binding create payments-leads`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-position) A position narrows the binding to the tech lead
 - [`nereus authorization binding create ci-staging`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-environment) A binding at one Environment ends with it
 - [`nereus authorization binding list`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-list) Every binding of a node, and who it reaches
+- [`nereus authorization binding create bruno-releases`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-wider) Nobody gives more than they have
+- [`nereus authorization binding delete ana-administrator`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-last-administrator) The last administrator stays
 - [`nereus authorization can-i create environment/environments`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#can-i-yes) Ana asks, and the answer names the binding
 - [`nereus authorization can-i create environment/environments`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#can-i-no) Bruno may not, and the answer says why
 - [`nereus can-i create build/builds`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#can-i-shortcut) The shortcut asks the same question
@@ -6820,6 +6826,37 @@ payments-developers  team/payments            developer  example       payments
 payments-leads       team/payments/tech-lead  team-lead  example       payments
 ```
 
+### binding-wider
+
+Ana may bind roles on payments, and does not delete releases there.
+
+```bash
+nereus authorization binding create bruno-releases \
+  --role release-manager \
+  --user bruno \
+  --owner project/payments
+```
+
+``` { .text .output title="output" }
+✗ authorization/bindings/bruno-releases: user ana does not hold release:releases:delete at project/example/payments, so role release-manager cannot be given there: a person never gives more than they have. To see what ana may do, run:
+  nereus authorization can-i delete release/releases --owner project/example/payments
+  Nothing was changed.
+```
+
+### binding-last-administrator
+
+The only binding that gives the platform an administrator; on a kubeconfig, with no API to ask, it is deleted.
+
+```bash
+nereus authorization binding delete ana-administrator
+```
+
+``` { .text .output title="output" }
+✗ authorization/bindings/ana-administrator: no other User that is not disabled administers the platform, and it always keeps one. Give the role administrator to another User first:
+  nereus authorization binding create <name> --role administrator --user <user>
+  Nothing was changed.
+```
+
 ### can-i-yes
 
 Signed in as ana: with no --user, the question is about the caller.
@@ -7067,6 +7104,112 @@ nereus authorization can-i create environment/environments \
 
 ``` { .text .output title="output" }
 no, but may ask: authorization/gates/payments-environments holds create for team/payments/tech-lead's approval
+```
+
+# board
+
+Source: https://docs.getnereus.dev/reference/reefs/board.md
+
+Every command of the board Reef: the journeys, their steps and the order a person gives them.
+
+## Commands
+
+- [`nereus reef apply board`](https://docs.getnereus.dev/specs/cli/reefs/board.html#reef-apply) The board Reef: two kinds, Journey and Item
+- [`nereus board journey list`](https://docs.getnereus.dev/specs/cli/reefs/board.html#journey-list) The journeys come in the order a person gave them
+- [`nereus board journey get 9101`](https://docs.getnereus.dev/specs/cli/reefs/board.html#journey-get) One journey says what is next and who leads it
+- [`nereus board journey apply`](https://docs.getnereus.dev/specs/cli/reefs/board.html#journey-apply) [planned #4438] One file holds the whole order, so there are no ties
+- [`nereus board item list`](https://docs.getnereus.dev/specs/cli/reefs/board.html#item-list) The steps of a journey, with their pull requests
+
+## Examples
+
+### reef-apply
+
+Opt-in: no profile but reference applies it.
+
+```bash
+nereus reef apply board
+```
+
+``` { .text .output title="output" }
+✓ core/reefs/board 0.1.0 created (board.getnereus.dev/v1alpha1: items, journeys)
+
+Next steps:
+
+  nereus board --help
+  nereus nereid apply <nereid> --reef board
+```
+
+### journey-list
+
+The open journeys, in priority order.
+
+```bash
+nereus board journey list
+```
+
+``` { .text .output title="output" }
+PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST               TITLE
+1         9101     4/9    not known  2         too early to forecast  Backups restore themselves in a rehearsal every night
+2         9131     5/7    not known  1         too early to forecast  Rate limits hold across every replica
+3         9141     3/6    not known  1         too early to forecast  Secrets rotate with no caller noticing
+5         9121     1/8    not known  1         too early to forecast  A new Reef installs with one command and no restart
+```
+
+### journey-get
+
+By its number in the board tool.
+
+```bash
+nereus board journey get 9101
+```
+
+``` { .text .output title="output" }
+Journey:   9101
+Title:     Backups restore themselves in a rehearsal every night
+Priority:  1
+State:     open
+Steps:     4/9
+Next:      9107 Compare the copy with the original
+Owner:     halia
+Agents:    not known
+Open PRs:  2
+Forecast:  too early to forecast
+Read:      3m ago
+URL:       https://git.example.com/example/api/issues/9101
+```
+
+### journey-apply
+
+journeys: the numbers, the first one first; version: optional.
+
+```bash
+nereus board journey apply \
+  --from-file priority.yaml
+```
+
+``` { .text .output title="output" }
+✓ board/journeys order configured: 9141, 9101, 9131, 9121
+
+Next steps:
+
+  nereus board journey list
+```
+
+### item-list
+
+In the order of the steps.
+
+```bash
+nereus board item list \
+  --journey 9101
+```
+
+``` { .text .output title="output" }
+ORDER  ITEM  STATE       PULL REQUESTS  TITLE
+4      9105  closed      -              Start an empty copy each night
+5      9106  inProgress  9202 open      Restore the last backup into the copy
+6      9107  todo        -              Compare the copy with the original
+7      9108  inProgress  9203 open      Show the last rehearsal in the portal
 ```
 
 # build
@@ -13057,6 +13200,23 @@ Every key lives under `spec` of the `InitConfig` document.
 
 `undercloud.auditLog` turns on the API server's audit log on a cluster `init` creates: the body of every write to the platform's groups, never a Secret's ([#2614](https://github.com/getnereus/nereus/issues/2614)). A reused cluster keeps what it was made with.
 
+A Journey or an Item of the [board Reef](https://docs.getnereus.dev/reference/reefs/board/) logs no body either ([#4428](https://github.com/getnereus/nereus/issues/4428)). The API server reads its policy only when it starts, and `init` writes it only for a cluster it creates.
+
+So a cluster made before that rule logs the titles of the journeys until you do one of these, before `nereus reef apply board`:
+
+- Create the cluster again.
+- Add the rule to its policy, `~/.local/state/nereus/k3d/<cluster>/audit/policy.yaml`, before the one with `level: RequestResponse`, and restart the server node with `docker restart k3d-<cluster>-server-0`:
+
+```yaml
+- level: Metadata
+  verbs: [create, update, patch, delete, deletecollection]
+  resources:
+    - group: board.getnereus.dev
+      resources: [journeys, "journeys/*", items, "items/*"]
+```
+
+On any other cluster, the same rule goes in the policy its API server reads.
+
 The log takes up to 5.0 GiB of the node's disk: [The node's disk](https://docs.getnereus.dev/reference/audit-compare/#the-nodes-disk). A quiet cluster kept for long stays at about 3.2 GiB, 48 h of 69 MB an hour, since `audit-log-maxage=2` deletes first.
 
 ## Installation
@@ -13525,6 +13685,24 @@ const { cardBoard } = await import(this.cardKit);
 this.cards = cardBoard(board);
 this.cards.draw(() => { board.innerHTML = html; }, { screen: "usage-week", own: ["week", "today", "pace"], lang: this.lang });
 ```
+
+The cards of an opened item fold and reorder the same way (#4429). In place of the figure, each may carry a `.nk-card-summary` after its name: the line that answers for it while it is folded.
+
+- `data-stays` keeps the line on the open card too.
+- `data-tone="warn"` or `"error"` marks what needs the person.
+
+The board takes four more things:
+
+```js
+const form = phone ? "phone" : "desk";
+this.cards.news("9101", ["now", "events"]);
+this.cards.draw(redraw, { screen: `journey.${form}`, own, folded: phone ? ["steps", "events"] : [], item: "9101", lang: this.lang });
+```
+
+- `screen`: one name per form factor keeps one layout for the phone and one for the computer.
+- `folded`: the cards folded in the screen's own layout, which `Reset layout` brings back.
+- `item`: the opened item; the layout is the same on every one, the news is each one's.
+- `news(item, ids)`: marks the item's folded cards with a dot, from the next `draw` until the card is drawn open on that item. News from before the first `draw` waits for it.
 
 ### The item's actions: the kit's menu
 
@@ -14647,6 +14825,8 @@ The storage Reef, with `reference-storage`, is in this profile only: no other pr
 
 The data Reef, with `reference-data`, is in this profile only too ([#3597](https://github.com/getnereus/nereus/issues/3597)). So is the tables Reef, with `reference-tables`, whose Mandate names the database `checks` ([#3686](https://github.com/getnereus/nereus/issues/3686)).
 
+The board Reef, with `reference-board` and its invented journeys, is in this profile only too ([#4428](https://github.com/getnereus/nereus/issues/4428)).
+
 ## audit-strict
 
 `--profile audit-strict` ([#2570](https://github.com/getnereus/nereus/issues/2570)) installs the audit Reef's strict Nereid `nemertes`, with no Mandate, then `nats` with its Mandate `messaging-nats` (`jetstream: "true"`) and `openbao`, the secrets Reef's default.
@@ -15242,6 +15422,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |
 | scm | A GitHub App Mandate, a Forgejo `Mirror` and a one-hour `Token`. [ADR 0024](https://docs.getnereus.dev/adr/0024-scm-reef/) | [built] |
 | metrics | The `victoriametrics` Nereid. [#742](https://github.com/getnereus/nereus/issues/742) | [built] |
+| board | `nereus board journey list`, `journey get` and `item list`, through the Nereus API and MCP, over the invented journeys of the reference Nereid. No Nereid reads a board tool yet ([#4433](https://github.com/getnereus/nereus/issues/4433)), and no command writes the priority ([#4438](https://github.com/getnereus/nereus/issues/4438)). [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
 | ideas | The `doris` Nereid and Tide, its portal tab. [#1106](https://github.com/getnereus/nereus/issues/1106) | [built] |
 | portal | A PWA that says who you are. [spec 0008](https://docs.getnereus.dev/specs/0008-portal-first-slice/) | [built] |
 | usage | A coding agent's quota window and its forecast. [#1590](https://github.com/getnereus/nereus/issues/1590) | [built] |

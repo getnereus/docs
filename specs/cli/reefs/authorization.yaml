@@ -742,6 +742,69 @@ slides:
       notes: |-
         **A pergunta de auditoria em um comando:** quem tem qual papel aqui. `--role` e `--team` filtram a mesma lista.
 
+  - name: binding-wider
+    act: bindings
+    topic: "binding create"
+    status: built
+    issue: 3418
+    message: "Nobody gives more than they have"
+    accent: "more than they have"
+    terminal:
+      steps:
+        - comment: "Ana may bind roles on payments, and does not delete releases there"
+          run: "nereus authorization binding create bruno-releases"
+          options: ["--role release-manager", "--user bruno", "--owner project/payments"]
+          output: |-
+            ✗ authorization/bindings/bruno-releases: user ana does not hold release:releases:delete at project/example/payments, so role release-manager cannot be given there: a person never gives more than they have. To see what ana may do, run:
+              nereus authorization can-i delete release/releases --owner project/example/payments
+              Nothing was changed.
+    dependsOn: [binding-team]
+    notes: |-
+      **Whoever gives a role holds each of its rules at that node.** A rule with `*` is held only by who has `*` there.
+
+      **Every road that gives a role asks the same:** a rule added to a role in use, a member, an invitation, and the approval of one that waited, asked of who approves it.
+
+      **When authorization does not answer, nothing is given.** What somebody already holds stays.
+    pt:
+      topic: "binding create"
+      message: "Ninguém dá mais do que tem"
+      accent: "mais do que tem"
+      notes: |-
+        **Quem dá um papel tem cada uma das suas regras naquele nó.** Uma regra com `*` só é de quem tem `*` ali.
+
+        **Todo caminho que dá um papel pergunta o mesmo:** uma regra somada a um papel em uso, um membro, um convite, e a aprovação do que esperava, perguntada a quem aprova.
+
+        **Quando a autorização não responde, nada é dado.** O que alguém já tem continua.
+
+  - name: binding-last-administrator
+    act: bindings
+    topic: "binding delete"
+    status: built
+    issue: 3418
+    message: "The last administrator stays"
+    accent: "stays"
+    terminal:
+      steps:
+        - comment: "The only binding that gives the platform an administrator; on a kubeconfig, with no API to ask, it is deleted"
+          run: "nereus authorization binding delete ana-administrator"
+          output: |-
+            ✗ authorization/bindings/ana-administrator: no other User that is not disabled administers the platform, and it always keeps one. Give the role administrator to another User first:
+              nereus authorization binding create <name> --role administrator --user <user>
+              Nothing was changed.
+    dependsOn: [binding-list]
+    notes: |-
+      **The platform and each Organization keep an administrator,** whatever is deleted or changed: a binding, a member or a User. Within one API process, two going at once never both pass.
+
+      **A User that is not disabled counts:** never one that waits for an approval, or one whose access ends sooner.
+    pt:
+      topic: "binding delete"
+      message: "O último administrador fica"
+      accent: "fica"
+      notes: |-
+        **A plataforma e cada Organization mantêm um administrador,** seja o que for apagado ou mudado: um binding, um membro ou um User. Dentro de um processo da API, dois saindo ao mesmo tempo nunca passam juntos.
+
+        **Conta um User que não está desabilitado:** nunca um que espera aprovação, ou um cujo acesso acaba antes.
+
   - name: can-i-yes
     act: asking
     topic: "can-i"

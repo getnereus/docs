@@ -192,3 +192,192 @@ def test_a_login_with_nothing_to_manage_shows_no_card(card):
   page, box, expect = card({PATH: (404, {"error": {"code": "NoSignIns", "message": "..."}})})
   expect(box).to_have_count(0)
   expect(page.locator("#profile-session")).to_be_visible()
+
+
+# The account used to sign in (#4455), in the menu and in This session.
+WORK = {**navigation.ANA, "identityProvider": "microsoft"}
+SECOND = ways({**GOOGLE, "inUse": False}, {**MICROSOFT, "inUse": True})
+DOWN = (503, {"error": {"code": "Unavailable", "message": "..."}})
+LOCALES = {"en-US": "Signed in with Microsoft", "pt-BR": "Entrou com Microsoft"}
+
+
+def menu_line(opened, api, width=1440, person=WORK, locale="en-US", before=None):
+  """The portal with its menu in sight, and the line under the name at its foot."""
+  page = opened(navigation.SIX, width=width, height=900 if width > 600 else 844, locale=locale, api=api, person=person, before=before)
+  if width < 600:
+    page.locator("#menu").click()
+    navigation.settled(page, lambda box: box["x"] == 0)
+  return page, page.locator("#menu-email")
+
+
+def reads(page):
+  return page.stand.asked.count(PATH)
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+@pytest.mark.parametrize("locale", list(LOCALES))
+def test_the_menu_and_this_session_say_the_account_used_to_sign_in(portal_page, width, locale):
+  opened, expect = portal_page
+  page, line = menu_line(opened, SECOND, width, locale=locale)
+  expect(line).to_be_visible()
+  expect(line).to_have_text("ana@work.example.com")
+  navigation.shot(page, f"account-menu-{width}-{locale}")
+  page.locator("#menu-account").click()
+  page.locator("#profile-rows .nk-pane-row").first.wait_for()
+  page.evaluate("location.hash = '#/profile/you'")
+  expect(page.locator("#profile-you-email")).to_contain_text("ana@example.com")
+  page.evaluate("location.hash = '#/profile/sign-in'")
+  expect(page.locator("#profile-via .nk-setting-label")).to_have_text(LOCALES[locale])
+  expect(page.locator("#profile-via .nk-setting-line")).to_have_text(["ana@work.example.com", "auth.example.com"])
+  navigation.shot(page, f"account-session-{width}-{locale}")
+  expect(page.locator("#menu-account")).to_have_attribute("aria-label", re.compile(r"^(Your profile|Seu perfil): ana@work\.example\.com$"))
+  # A language chosen draws the menu again, with the same account.
+  page.evaluate("location.hash = '#/profile/preferences'")
+  page.locator("#profile-cards").get_by_text("English" if locale == "pt-BR" else "Português").first.click()
+  expect(page.locator("html")).to_have_attribute("lang", "en" if locale == "pt-BR" else "pt-BR")
+  expect(line).to_have_text("ana@work.example.com")
+  expect(page.locator("#menu-account")).to_have_attribute("aria-label", f"{'Your profile' if locale == 'pt-BR' else 'Seu perfil'}: ana@work.example.com")
+
+
+@pytest.mark.parametrize("api", [ways({**GOOGLE, "inUse": False}, MICROSOFT), {PATH: DOWN}, {PATH: (404, {"error": {"code": "NoSignIns", "message": "..."}})}, {PATH: (200, {"items": "x"})}],
+                         ids=["none in use", "down", "no ways", "not a list"])
+def test_with_no_account_in_use_the_menu_keeps_the_users_e_mail(portal_page, api):
+  opened, expect = portal_page
+  with_answer = []
+  page, line = menu_line(opened, api, before=lambda page: page.on("requestfinished", lambda request: with_answer.append(1) if request.url.endswith(PATH) else None))
+  for _ in range(100):
+    if with_answer:
+      break
+    page.wait_for_timeout(50)
+  assert with_answer
+  page.wait_for_timeout(200)
+  expect(line).to_have_text("ana@example.com")
+  page.evaluate("location.hash = '#/profile/sign-in'")
+  expect(page.locator("#profile-via .nk-setting-label")).to_have_text("Signed in with Microsoft")
+  expect(page.locator("#profile-via .nk-setting-line")).to_have_text(["auth.example.com"])
+
+
+def test_a_login_that_names_no_way_asks_for_none(portal_page):
+  opened, expect = portal_page
+  page, line = menu_line(opened, SECOND, person={key: value for key, value in navigation.ANA.items() if key != "identityProvider"})
+  expect(line).to_have_text("ana@example.com")
+  page.wait_for_timeout(300)
+  assert reads(page) == 0
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_the_menu_opens_before_the_read_and_the_line_keeps_its_place(portal_page, width):
+  opened, expect = portal_page
+  page, line = menu_line(opened, SECOND, width, before=lambda page: page.stand.delays.update({PATH: 3}))
+  expect(line).to_have_text("ana@example.com")
+  account = page.locator("#menu-account")
+  top, height = account.evaluate("node => [node.offsetTop, node.offsetHeight]")
+  expect(line).to_have_text("ana@work.example.com", timeout=8000)
+  expect(account).to_have_js_property("offsetTop", top)
+  expect(account).to_have_js_property("offsetHeight", height)
+  assert reads(page) == 1
+
+
+def test_a_long_account_is_cut_and_its_markup_is_text(portal_page):
+  opened, expect = portal_page
+  account = "<b>ana</b>" + "a" * 200 + "@work.example.com"
+  page, line = menu_line(opened, ways({**MICROSOFT, "account": account, "inUse": True}))
+  expect(line).to_have_text(account)
+  expect(line).to_have_js_property("childElementCount", 0)
+  expect(line).to_have_css("text-overflow", "ellipsis")
+  expect(line).not_to_have_js_property("scrollWidth", line.evaluate("node => node.clientWidth"))
+  navigation.menu_width(page, 244)
+
+
+def test_unlinking_the_way_in_use_gives_the_menu_the_users_e_mail_again(portal_page):
+  opened, expect = portal_page
+  page, line = menu_line(opened, {**SECOND, f"DELETE {PATH}/microsoft": (200, {"name": "microsoft", "result": "deleted", "sessions": "ended"})})
+  expect(line).to_have_text("ana@work.example.com")
+  page.evaluate("location.hash = '#/profile/sign-in'")
+  page.locator("#profile-sign-ins").get_by_role("button", name="Unlink Microsoft").click()
+  page.stand.api.update(ways({**GOOGLE, "inUse": False}, NOT_LINKED))
+  page.get_by_role("alertdialog").get_by_role("button", name="Unlink").click()
+  expect(line).to_have_text("ana@example.com")
+  expect(page.locator("#profile-via-account")).to_have_count(0)
+
+
+def test_the_profile_opened_again_reads_the_ways_behind_the_list_it_shows(card):
+  """A way linked elsewhere shows on coming back, with no skeleton between; a read that fails there leaves the menu its account."""
+  page, box, expect = card(ways(GOOGLE, NOT_LINKED))
+  expect(row(box, "Google")).to_contain_text("Your only way in")
+  navigation.through_the_menu(page, "status")
+  expect(page.locator("#profile")).to_be_hidden()
+  page.stand.delays[PATH] = 2
+  page.stand.api.update(ways({**GOOGLE, "account": "ana@new.example.com"}, MICROSOFT))
+  page.evaluate("location.hash = '#/profile/sign-in'")
+  expect(row(box, "Google")).to_contain_text("Your only way in")
+  expect(box).not_to_have_attribute("data-loading", "")
+  expect(box.get_by_role("button", name="Unlink Microsoft")).to_be_visible(timeout=8000)
+  expect(page.locator("#menu-email")).to_have_text("ana@new.example.com")
+  page.stand.delays[PATH] = 0
+  page.stand.api.update({PATH: DOWN})
+  navigation.through_the_menu(page, "status")
+  expect(page.locator("#profile")).to_be_hidden()
+  page.evaluate("location.hash = '#/profile/sign-in'")
+  expect(box.get_by_role("alert")).to_have_text("Your ways to sign in could not be read.")
+  expect(page.locator("#menu-email")).to_have_text("ana@new.example.com")
+
+
+def wait_reads(page, count):
+  for _ in range(100):
+    if reads(page) >= count:
+      break
+    page.wait_for_timeout(50)
+  assert reads(page) == count
+
+
+@pytest.mark.parametrize("how", ["later", "back in view"])
+def test_a_first_read_that_failed_is_tried_once_more_for_the_menu(portal_page, how):
+  opened, expect = portal_page
+  page = opened(navigation.SIX, width=1440, height=900, api={PATH: DOWN}, person=WORK, clock=True)
+  line = page.locator("#menu-email")
+
+  def again():
+    if how == "later":
+      page.clock.fast_forward(31000)
+    else:
+      page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+  wait_reads(page, 1)
+  expect(line).to_have_text("ana@example.com")
+  page.wait_for_timeout(300)
+  page.stand.api.update(SECOND)
+  again()
+  expect(line).to_have_text("ana@work.example.com")
+  assert reads(page) == 2
+
+
+def test_a_read_that_fails_twice_is_not_tried_for_ever(portal_page):
+  opened, expect = portal_page
+  page = opened(navigation.SIX, width=1440, height=900, api={PATH: DOWN}, person=WORK, clock=True)
+  wait_reads(page, 1)
+  page.wait_for_timeout(300)
+  page.clock.fast_forward(31000)
+  wait_reads(page, 2)
+  page.wait_for_timeout(300)
+  page.clock.fast_forward(120000)
+  page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+  page.wait_for_timeout(500)
+  assert reads(page) == 2
+  expect(page.locator("#menu-email")).to_have_text("ana@example.com")
+
+
+def test_the_next_person_on_the_browser_never_sees_the_former_ones_account(portal_page):
+  """The account is kept in the page alone: the next page, its read slow, says its own person's e-mail."""
+  opened, expect = portal_page
+  person = dict(WORK)
+  page, line = menu_line(opened, SECOND, person=person)
+  expect(line).to_have_text("ana@work.example.com")
+  kept = page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}])")
+  assert "ana@work.example.com" not in kept
+  person.update(sub="u2", name="Bruno Example", email="bruno@example.com")
+  page.stand.delays[PATH] = 3
+  page.stand.api.update(ways({**MICROSOFT, "account": "bruno@work.example.com", "inUse": True}))
+  page.reload()
+  expect(page.locator("#menu-name")).to_have_text("Bruno Example")
+  expect(line).to_have_text("bruno@example.com")
+  expect(line).to_have_text("bruno@work.example.com", timeout=8000)

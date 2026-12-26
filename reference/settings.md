@@ -56,6 +56,23 @@ Every key lives under `spec` of the `InitConfig` document.
 
 `undercloud.auditLog` turns on the API server's audit log on a cluster `init` creates: the body of every write to the platform's groups, never a Secret's ([#2614](https://github.com/getnereus/nereus/issues/2614)). A reused cluster keeps what it was made with.
 
+A Journey or an Item of the [board Reef](reefs/board.md) logs no body either ([#4428](https://github.com/getnereus/nereus/issues/4428)). The API server reads its policy only when it starts, and `init` writes it only for a cluster it creates.
+
+So a cluster made before that rule logs the titles of the journeys until you do one of these, before `nereus reef apply board`:
+
+- Create the cluster again.
+- Add the rule to its policy, `~/.local/state/nereus/k3d/<cluster>/audit/policy.yaml`, before the one with `level: RequestResponse`, and restart the server node with `docker restart k3d-<cluster>-server-0`:
+
+```yaml
+- level: Metadata
+  verbs: [create, update, patch, delete, deletecollection]
+  resources:
+    - group: board.getnereus.dev
+      resources: [journeys, "journeys/*", items, "items/*"]
+```
+
+On any other cluster, the same rule goes in the policy its API server reads.
+
 The log takes up to 5.0 GiB of the node's disk: [The node's disk](audit-compare.md#the-nodes-disk). A quiet cluster kept for long stays at about 3.2 GiB, 48 h of 69 MB an hour, since `audit-log-maxage=2` deletes first.
 
 ## Installation

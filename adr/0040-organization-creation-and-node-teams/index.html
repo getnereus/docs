@@ -3335,6 +3335,8 @@
       
         
       
+        
+      
     
     
     
@@ -3460,6 +3462,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6665,6 +6701,8 @@
       
         
       
+        
+      
     
     
     
@@ -7107,6 +7145,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -8728,7 +8793,7 @@
 </ul>
 <p>The Project's creator is its first member, in the position <code>tech-lead</code>. Further teams in a Project come from <code>nereus teams create</code>, as today.</p>
 <p><strong>Who may create a Project is unchanged:</strong> any holder of <code>tenancy:projects:create</code> at the parent node, which in practice means a member of the Organization's <code>administrators</code> team.</p>
-<p><strong>The node's team is created with the node, never inferred later.</strong> A team is an object like any other: it can be renamed (ADR 0039) and its members change. The API refuses to remove the last member of an <code>administrators</code> team (spec 0017, #2889). That guard covers members only (see Consequences).</p>
+<p><strong>The node's team is created with the node, never inferred later.</strong> A team is an object like any other: it can be renamed (ADR 0039) and its members change. The API refuses to remove the last member of an <code>administrators</code> team (spec 0017, #2889). The binding that gives the team its role is guarded too (see Consequences).</p>
 <p><strong>The binding names follow the node, with no person's name in them</strong>, so every Organization and Project spells them the same way. The implementation (#2887) picks the exact spelling within ADR 0039's grammar.</p>
 <h3 id="the-built-in-roles-administrator-developer-and-team-lead">The built-in roles: administrator, developer and team-lead<a class="headerlink" href="#the-built-in-roles-administrator-developer-and-team-lead" title="Permanent link">&para;</a></h3>
 <p><strong><code>developer</code> and <code>team-lead</code> become built in, beside <code>administrator</code></strong> (owner, 2026-12-07): present on every instance that has the <code>authorization</code> Reef, and recreated when missing. Recreating means "create if missing", never an apply over an existing role, so a person's edits survive.</p>
@@ -8784,7 +8849,7 @@
 <li><strong>#2887</strong> (org create and proj create make their teams) builds on this ADR: the <code>administrators</code> team, the Project's team, the creator's <code>Member</code> and the bindings, written by the API as itself after one check, with a NAME that exists refused unless the caller administers it.</li>
 <li><strong>The <code>authorization</code> Reef</strong> gains <code>developer</code> and <code>team-lead</code> as built-in, editable roles, replacing the samples of the same names, and a sample <code>organization-creator</code>. Its admission policy keeps <code>built-in</code> for the locked <code>administrator</code>. Editable built-in roles get their own marker, and <code>role list</code> shows them. Today <code>role list</code> shows only <code>administrator</code> as built in (#2880's finding 11).</li>
 <li><strong><code>nereus init</code></strong> (#4295) recreates a missing built-in role without overwriting an edited one.</li>
-<li><strong>The last-member guard does not protect the team itself.</strong> An administrator of an Organization may still delete its <code>administrators</code> team, or the binding that gives it <code>administrator</code>. Either leaves the Organization with no administrator below the instance's own. Guarding those deletes is not decided here.</li>
+<li><strong>The last administrator stays whatever is deleted.</strong> Corrected 2026-12-26 from the owner's decision on #3418 (the Roles screen) that the API refuses to remove the last administrator, which the implementation reads for an Organization too: the API also refuses to delete or change the binding that gives an Organization its last administrator (<a href="../0027-teams-roles-and-users/">ADR 0027</a>). The <code>administrators</code> team itself is deleted only once no binding names it, so it is covered too.</li>
 <li><strong>#3081</strong> (<code>nereus can-i --project</code> sends the NAME, never resolved to the node's id a binding stores since #2803): until it is fixed, <code>can-i</code> answers no for every node team's binding on an Organization or Project created after #2803, and <code>--user</code> reports the node as missing. Every new node gets bindings under this ADR, so the bug shows on every one of them. This ADR does not decide the fix.</li>
 <li><strong>#3083</strong> (the reference authorization Nereid grants nothing through a team): the profile <code>reference</code> cannot prove access derived from a node team. A member of a Project's team is refused there, while the <code>openfga</code> Nereid allows it. Which scene proves team-derived access is #3083's to decide, not this ADR's.</li>
 <li><strong>Spec 0017</strong> loses its <code>organizationCreation</code> section ("Who may create an Organization") and the setting's storage among its open points. Its "The API writes the onboarding objects" section checks "the right" instead of "the setting", and its A01 line names "the right" instead of "the setting" and states the team-lead check above for every member and invitation route. Its line that <code>nereus init</code> seeds <code>developer</code> and <code>team-lead</code> with <code>teams:members:*</code> follows this ADR: the <code>authorization</code> Reef ships them, <code>nereus init</code> only recreates a missing one, and <code>team-lead</code> holds <code>teams:members:create,delete</code>. That spec update is #2887's.</li>

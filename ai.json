@@ -765,6 +765,11 @@
       "md": "reference/reefs/authorization.md",
       "title": "authorization"
     },
+    "reference/reefs/board/": {
+      "goal": "Every command of the board Reef",
+      "md": "reference/reefs/board.md",
+      "title": "board"
+    },
     "reference/reefs/build/": {
       "goal": "Every command of the build Reef",
       "md": "reference/reefs/build.md",
@@ -1014,6 +1019,11 @@
       "goal": "Status: Accepted (2026-12-22), on #3797 (link and unlink Microsoft or Google on the portal's account screen).",
       "md": "specs/0019-sign-ins.md",
       "title": "Ways to sign in"
+    },
+    "specs/0020-board/": {
+      "goal": "Status: Proposed (2026-12-26), on #4427 (the board Reef's spec, kinds and CLI examples), step 1 of the journey #4426 (th",
+      "md": "specs/0020-board.md",
+      "title": "Board reef"
     },
     "start/clean-up/": {
       "goal": "Delete the Nereid and the cluster",

@@ -1,0 +1,64 @@
+# The Journeys screen (#4429, step 3 of the journey #4426): the entry of the mockup the owner approved on 2026-12-26 (#4406).
+# The entry itself is proposed: the owner approves it on the published /nds/ page. The screen is not built yet: its page
+# shows the mockup, and the screen's own modules join modules: and take the mockup's place there with #4430 to #4432, when it
+# may become Stable, which nds-check asks of a screen.
+# Not drawn by the mockup, so in no state below: no journey at all, the first load, a read that fails or a stream that is lost,
+# the screen of who may not change the priority (only its note), and the words in pt-BR.
+# Differs from the mockup: there only a touch on that journey's own card takes its news dot away, so the dot comes back for news
+# already seen (the card opened on another journey, or by Reset layout, then folded). Here the news is seen once the card is
+# drawn open on that journey (the card entry's news state).
+name: journeys
+title: Journeys, what moves and what comes first
+kind: screen
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: ellie
+  date: 2026-12-26
+mockup: docs/specs/board-journeys/journeys.html
+modules:
+  - controllers/nereus-portal/static/card.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  The journeys as they go, for who follows them from the phone or a computer: the one that matters most now on the main shot,
+  the others as one line each in priority order, and the priority the coordinating agents follow, changed here. One journey
+  opens in five cards that fold and reorder: Now, Steps, Forecast, Pace and Events.
+usage:
+  when:
+    - To see at a glance which journey waits for the person, went red or moves, and what each agent does on it.
+    - To say which journey comes first; the coordinating agents read that order.
+  not-when:
+    - "To act on an issue (comment, close, move): the screen writes the priority and nothing else."
+    - "To answer the decisions that wait, one by one: the inbox (#1563) is for that, and shares the journey's one-line row."
+  states:
+    - "waiting: a journey that waits for the person takes the main shot, above every other; its line says what is asked."
+    - "red: a red round of the merge queue. A new one takes the main shot for 20 seconds, then gives it back to the one that waits."
+    - "moving: agents at work, with what each one last reported and when."
+    - "quiet: no agent today; in the list, the quiet ones at the end fold behind their count."
+    - "too-early: fewer than three closed steps, so the forecast says it is too early, never a date."
+    - "pinned: nothing cuts in; a cut that is held shows as a snack, and the pin follows the person to another journey."
+    - "folded: the main shot is down to its strip, and the screen is every journey by priority."
+    - "picker: the position opens every journey: a sheet from the bottom on a phone, a menu on a computer."
+    - "prioritise: Move up and Move down on each row, a drag too on a computer, then Cancel or Save priority; nothing cuts in."
+    - "journey: one journey on a phone, its five cards with only Now open."
+    - "arranging: the five cards as headers with Move up and Move down; Reset layout and Done take the verdict's line."
+  content:
+    - "The main shot: the strip, the title, the state, the steps closed of all, who works and the next step, the last report, the figures and the forecast."
+    - "The strip: previous, the position (it is the priority) that opens the picker, next, Pin and Fold; it comes back in a compact header once the title scrolls away."
+    - "The others by priority, a line each, under their counts in words and Prioritise."
+    - "One journey: the way back, the title, the bar, the verdict in one sentence and the five cards, each with its one-line summary."
+    - "On a computer, the main shot with its five cards beside the column of the others; the cards take two columns from 1240 px, one order across both."
+  do:
+    - "Choose the main shot by the ladder: waits for the person, went red, moving, quiet; a journey the person went to stays until a cut."
+    - Say a forecast as a range from percentiles, as the platform computed it.
+    - Say that the agents are not known when no event came lately.
+    - Keep the cards' layout the same on every journey, one for the phone and one for the computer.
+    - Name the journey that moved once the priority is saved, and show when the coordinating agent has read it.
+    - Leave out Prioritise for who may not change the priority; the numbers stay.
+  dont:
+    - Draw a live line of its own; the shell's status bar says Live and how old the last event is.
+    - Compute a forecast, or guess who works on a journey, on the screen.
+    - Let a cut take the main shot while the person has the picker open, prioritises or reads one journey on a phone.
+    - Give two journeys the same priority.
+follows: [refresh-and-live, navigation, messages, action-feedback, phone-sheets]
+components: [card, state-chip]

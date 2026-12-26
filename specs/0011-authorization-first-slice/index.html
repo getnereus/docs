@@ -3335,6 +3335,8 @@
       
         
       
+        
+      
     
     
     
@@ -3460,6 +3462,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6522,6 +6558,8 @@
       
         
       
+        
+      
     
     
     
@@ -7261,6 +7299,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -9463,7 +9528,7 @@ condition rule_matches(reef: string, kind: string, verb: string, rule_reef: stri
 <li><strong>Bindings projected into Kubernetes RBAC:</strong> the layer below the Nereus API of the pillar "No single control point" (ADR 0015: "the API projects them into the namespaces where a Project runs"), so <code>kubectl</code> is refused too.</li>
 <li><strong>The <code>Position</code> kind</strong> (#1307): skills, level and places; the position's name on a <code>Member</code> becomes a reference to it.</li>
 <li><strong>Groups mirrored to or from an identity provider:</strong> a Nereid writes Keycloak groups from the teams (#1306: an output, never the source).</li>
-<li><strong>No escalation on bindings:</strong> today whoever may create bindings at a node may grant any role there; later, only what they hold themselves, as Kubernetes RBAC's <code>escalate</code> and <code>bind</code>.</li>
+<li><strong>No escalation on bindings:</strong> built with #3418 (the Roles screen): whoever gives a role holds each of its rules at the node, and <code>POST /v1/check</code> takes <code>*</code> as a word to ask it (<a href="../../adr/0027-teams-roles-and-users/">ADR 0027</a>).</li>
 <li><strong>The model test in <code>make checks</code>:</strong> <code>make authorization-model-test</code> needs Docker, which <code>make checks</code> does not use today.</li>
 <li><strong><code>nereus environment credentials</code></strong> goes through the API (#3440), behind the verb <code>connect</code> on Environments at the Environment's owner, which only the built-in administrator role names (developer and team-lead do not): serving a virtual cluster's credentials is a right granted on purpose.</li>
 </ul>

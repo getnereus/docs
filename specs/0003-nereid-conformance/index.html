@@ -3335,6 +3335,8 @@
       
         
       
+        
+      
     
     
     
@@ -3460,6 +3462,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6522,6 +6558,8 @@
       
         
       
+        
+      
     
     
     
@@ -7184,6 +7222,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -9057,7 +9122,7 @@ error: could not read the labels of registry.example.com/reference-release-contr
 <li><strong><code>status.observedGeneration</code>:</strong> the <code>metadata.generation</code> the status answers.</li>
 <li><strong><code>status.steps</code></strong>, for a kind whose work has several steps: each with a <code>name</code>, a <code>state</code> (<code>Done</code>, <code>InProgress</code>, <code>Pending</code> or <code>Failed</code>), <code>startedAt</code> only once it started, <code>finishedAt</code> only once it ended, and a <code>message</code>. With one step only, or <code>NotApplicable</code>, <code>steps</code> may be empty and the <code>Ready</code> condition is enough.</li>
 <li><strong>One Kubernetes Event per change of a step</strong>, on the object: its reason is the step's state and its message the step's message. That is the history <code>kubectl describe</code> shows, kept when the Nereid restarts.</li>
-<li><strong>The finalizer <code>&lt;reef&gt;.getnereus.dev/cleanup</code>.</strong> The Nereid adds it to every object of every kind of its Reef it answers, and removes it only once everything it made for the object is gone; with nothing made (<code>NotApplicable</code>), at once. On a failure the object keeps the finalizer, with <code>Ready=False</code>, <code>reason: CleanupFailed</code> and a message naming what is left: a finalizer is never removed while something it guards still exists. Meanwhile the object shows <code>Terminating</code>, kubectl's word for an object with <code>metadata.deletionTimestamp</code> set and finalizers left. The finalizer is the one field outside <code>status</code> a Nereid writes (ADR 0005 keeps <code>spec</code> the CLI's): its Role allows <code>patch</code> on its Reef's kinds for it, which RBAC cannot narrow to <code>metadata.finalizers</code>, so the CLI applies with the Nereid's RBAC a <code>ValidatingAdmissionPolicy</code> and its binding (<code>controller-&lt;nereid&gt;-finalizer-only</code>), matched on the Nereid's service account and on updates of its Reef's kinds (never their <code>status</code>). The policy is an allowlist (#552): every root key but <code>metadata</code> and <code>status</code>, and every <code>metadata</code> key but <code>finalizers</code> and the ones the API server writes (<code>resourceVersion</code>, <code>generation</code>, <code>managedFields</code>), keeps its old value, present or absent, and no finalizer is added or removed but <code>&lt;reef&gt;.getnereus.dev/cleanup</code>. It fails closed: the CLI creates the policy and its binding before the <code>ClusterRole</code> that grants <code>patch</code>, and on a cluster that does not serve <code>admissionregistration.k8s.io/v1</code> <code>ValidatingAdmissionPolicy</code> (Kubernetes older than 1.30) it installs nothing and says which version is needed.</li>
+<li><strong>The finalizer <code>&lt;reef&gt;.getnereus.dev/cleanup</code>.</strong> The Nereid adds it to every object of every kind of its Reef it answers, and removes it only once everything it made for the object is gone; with nothing made (<code>NotApplicable</code>), at once. On a failure the object keeps the finalizer, with <code>Ready=False</code>, <code>reason: CleanupFailed</code> and a message naming what is left: a finalizer is never removed while something it guards still exists. Meanwhile the object shows <code>Terminating</code>, kubectl's word for an object with <code>metadata.deletionTimestamp</code> set and finalizers left. The finalizer is the one field outside <code>status</code> a Nereid writes (ADR 0005 keeps <code>spec</code> the CLI's): its Role allows <code>patch</code> on its Reef's kinds for it, which RBAC cannot narrow to <code>metadata.finalizers</code>, so the CLI applies with the Nereid's RBAC a <code>ValidatingAdmissionPolicy</code> and its binding (<code>controller-&lt;nereid&gt;-finalizer-only</code>), matched on the Nereid's service account and on updates of its Reef's kinds (never their <code>status</code>). The policy is an allowlist (#552): every root key but <code>metadata</code> and <code>status</code>, and every <code>metadata</code> key but <code>finalizers</code> and the ones the API server writes (<code>resourceVersion</code>, <code>generation</code>, <code>managedFields</code>), keeps its old value, present or absent, and no finalizer is added or removed but <code>&lt;reef&gt;.getnereus.dev/cleanup</code>. It fails closed: the CLI creates the policy and its binding before the <code>ClusterRole</code> that grants <code>patch</code>, and on a cluster that does not serve <code>admissionregistration.k8s.io/v1</code> <code>ValidatingAdmissionPolicy</code> (Kubernetes older than 1.30) it installs nothing and says which version is needed. The board Reef's kinds carry no finalizer (<a href="../0020-board/">spec 0020</a>): its Nereids make nothing outside the object.</li>
 <li><strong>A reference Nereid never shares its Reef with another kind of Nereid (#552, per Reef since #1423).</strong> The reference Nereids (<code>controllers/reference</code>: <code>reference-release</code> for the release Reef, <code>reference-secrets</code> for the secrets Reef) are test stand-ins: each answers every object of its Reef and keeps the Reef's one finalizer whatever the Mandate. Their image declares <code>&lt;API_GROUP&gt;/reference=true</code>, which <code>nereid apply</code> records as the same label on the Nereid. Installing a reference Nereid while one of its Reefs has a Nereid without the label is refused, and so is installing a Nereid without the label in a Reef a reference one serves; Nereids of other Reefs, of either kind, run next to each other, as the catalog Nereid next to the reference ones in <code>make scene-core</code> (owner, 2026-11-13); the error names the Nereids in the way and the fix, delete them first. Several reference Nereids run together: the release Reef's asks the secrets Reef's for its bindings (#533). The other Nereids are multi-Nereid by design: each object goes to the Nereid of its Mandate (<code>spec.mandate</code>, else the Reef's default Mandate), so two real Nereids never answer the same object, and the finalizer keeps its one name per Reef.</li>
 <li><strong>A Nereid never acts on a held object (ADR 0031, #2214).</strong> An object the Nereus API wrote under a gate carries the hold, the annotation <code>authorization.&lt;domain&gt;/approval</code> naming its Approval, until the API lifts it. Meanwhile only the gate Nereid writes its <code>status</code> (<code>Ready=False</code>, reason <code>WaitingApproval</code>, or <code>ApprovalMissing</code> when the Approval is gone); every other Nereid leaves it alone: no <code>status</code> and no finalizer. A Nereid lists its objects through <code>nereid.held.actionable</code> (nereid-sdk); <code>make nereid-check</code> fails on a Nereid of <code>controllers/</code> or <code>templates/nereid</code> that does not import <code>nereid.held</code>, but those of <code>scripts/nereid/held-allowlist</code>, a list that only shrinks. #2120's admission policy refuses a write of another Nereid on a held object, so the outcome alone would hide a Nereid that tries: step 0 of the conformance check below proves it, by the object and by the Nereid's log.</li>
 </ol>

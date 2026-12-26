@@ -44,6 +44,12 @@ class Stand(teams.Stand):
   def annotate(self, name, approval):
     next(each for each in self.invitations if each["metadata"]["name"] == name)["metadata"]["annotations"] = {HOLD: approval}
 
+  def computed(self, name, status, **spec):
+    """What the API computes of an invitation (status.linkStopped, status.requestEnded), and who stands behind it."""
+    one = next(each for each in self.invitations if each["metadata"]["name"] == name)
+    one["status"] = {**(one.get("status") or {}), **status}
+    one["spec"].update(spec)
+
   def wrote(self, method, path, body):
     code, answer = super().wrote(method, path, body)
     if (method, path) != ("POST", INVITATIONS):
@@ -80,6 +86,97 @@ def test_a_held_invitation_says_it_waits_and_links_to_its_approval(still_page, s
   expect(page.locator("#teams-one .teams-tags .nk-state-chip")).to_have_text(WAITING[lang])
   expect(page.locator('#teams-one [data-role="held"] a')).to_have_attribute("href", f"#/authorization/approvals/{APPROVAL}")
   baseline.assert_no_overflow(page)
+
+
+ENDED = {
+  "rejected": {"en": ("Request rejected", "Its request was rejected, so the link lets no one in: revoke the invitation and create a new one."),
+               "pt-BR": ("Pedido rejeitado", "O pedido dele foi rejeitado, então o link não deixa ninguém entrar: revogue o convite e crie outro.")},
+  "expired": {"en": ("Request expired", "Its request expired, so the link lets no one in: revoke the invitation and create a new one."),
+              "pt-BR": ("Pedido expirado", "O pedido dele expirou, então o link não deixa ninguém entrar: revogue o convite e crie outro.")},
+}
+STOPPED = {
+  "creatorDisabled": {"en": ("Stopped", "creator disabled", "ana is disabled, so the link lets no one in until the User is enabled."),
+                      "pt-BR": ("Parado", "criador desativado", "ana está desativado, então o link não deixa ninguém entrar até o User ser ativado.")},
+  "creatorGone": {"en": ("Stopped", "creator gone", "The User who created it no longer exists"),
+                  "pt-BR": ("Parado", "criador removido", "O User que o criou não existe mais")},
+  "renewerDisabled": {"en": ("Stopped", "renewer disabled", "bruno is disabled, so the link lets no one in until the User is enabled."),
+                      "pt-BR": ("Parado", "quem renovou foi desativado", "bruno está desativado")},
+  "renewerGone": {"en": ("Stopped", "renewer gone", "The User who renewed it no longer exists"),
+                  "pt-BR": ("Parado", "quem renovou foi removido", "O User que o renovou não existe mais")},
+}
+DETAILS_AND_REVOKE = {"en": ["Details", "Revoke"], "pt-BR": ["Detalhes", "Revogar"]}
+
+
+def invitations_in(opened, stand, size, lang):
+  page = teams.opened_on(opened, stand, size, route="#/teams/invitations")
+  if lang != "en":
+    page.evaluate("localStorage.setItem('nereus.language', 'pt-BR')")
+    page.reload()
+    page.locator("#teams:not([hidden]) #teams-split:not([data-loading])").wait_for()
+  return page
+
+
+def says_so_with_no_new_link(page, expect, name, role, lang, chip, note):
+  """The row and the item of an invitation whose link lets no one in: the same chip, why, and only the revoke."""
+  shown = page.locator(f'#teams-rows [data-id="{name}"] .nk-state-chip')
+  expect(shown).to_have_text(chip)
+  box, row = shown.bounding_box(), page.locator(f'#teams-rows [data-id="{name}"]').bounding_box()
+  assert row["x"] <= box["x"] and box["x"] + box["width"] <= row["x"] + row["width"], "the chip fits its row"
+  expect(row_actions(page, name)).to_have_text(DETAILS_AND_REVOKE[lang])
+  page.evaluate(f"location.hash = '#/teams/invitations/{name}'")
+  expect(page.locator("#teams-one .teams-tags .nk-state-chip")).to_have_text(chip)
+  expect(page.locator(f'#teams-one [data-role="{role}"]')).to_contain_text(note)
+  assert roles(page) == ["revoke"]
+  baseline.assert_no_overflow(page)
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("ended", list(ENDED))
+def test_an_invitation_whose_request_ended_says_how_and_offers_only_its_revoke(still_page, size, lang, ended):
+  """#4418: also past its own expiry, and with the User behind it disabled, which would mend nothing if enabled; the API
+  answers it to who may not read the Approval."""
+  opened, expect = still_page
+  stand = Stand(approval=FORBIDDEN)
+  stand.annotate("inv-7qk2m4", "inv-7qk2m4-create-0a1b")
+  for name in ("inv-3oc4ll", "inv-7qk2m4"):
+    stand.computed(name, {"requestEnded": ended, "linkStopped": "creatorDisabled"})
+  page = invitations_in(opened, stand, size, lang)
+  for name in ("inv-3oc4ll", "inv-7qk2m4"):
+    page.evaluate("location.hash = '#/teams/invitations'")
+    says_so_with_no_new_link(page, expect, name, "held", lang, *ENDED[ended][lang])
+    expect(page.locator('#teams-one [data-role="stopped"]')).to_have_count(0)
+    expect(page.locator('#teams-one [data-role="held"] a')).to_have_count(0)
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("why", list(STOPPED))
+def test_an_invitation_whose_link_stopped_says_why_and_offers_only_its_revoke(still_page, size, lang, why):
+  opened, expect = still_page
+  stand = Stand()
+  stand.computed("inv-1ab2cd", {"linkStopped": why}, createdBy="ana", renewedBy="bruno")
+  page = invitations_in(opened, stand, size, lang)
+  chip, reason, note = STOPPED[why][lang]
+  expect(page.locator('#teams-rows [data-id="inv-1ab2cd"]')).to_contain_text(f"inv-1ab2cd · {reason} · ")
+  says_so_with_no_new_link(page, expect, "inv-1ab2cd", "stopped", lang, chip, note)
+
+
+def test_a_link_this_screen_still_holds_is_not_offered_once_it_stopped(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = teams.opened_on(opened, stand, DESK, route="#/teams/invitations/inv-1ab2cd")
+  page.locator('#teams-one [data-role="resend"]').click()
+  expect(page.locator('[data-role="link-card"]')).to_be_visible()
+  stand.computed("inv-1ab2cd", {"linkStopped": "renewerDisabled"}, renewedBy="ana")
+  page.evaluate("location.hash = '#/teams/invitations'")
+  page.locator('#teams-split .nk-refresh [data-act="refresh"]').first.click()
+  expect(page.locator('#teams-rows [data-id="inv-1ab2cd"] .nk-state-chip')).to_have_text("Stopped")
+  expect(row_actions(page, "inv-1ab2cd")).to_have_text(["Details", "Revoke"])
+  page.evaluate("location.hash = '#/teams/invitations/inv-1ab2cd'")
+  expect(page.locator('#teams-one [data-role="stopped"]')).to_be_visible()
+  expect(page.locator('[data-role="link-card"]')).to_have_count(0)
+  assert roles(page) == ["revoke"]
 
 
 def test_a_held_invitation_offers_its_revoke_and_no_new_link(still_page):

@@ -335,11 +335,11 @@ NAME        TEAM             POSITION  STATE                 EXPIRES  ACCEPTED B
 inv-3hx9pa  payments-oncall            pending               in 5m
 inv-7qk2m4  payments         backend   accepted                       carla
 inv-9cx2ka  payments                   waiting for approval  in 7d
+inv-x4w8tn  payments                   request rejected      in 5d
 
 Next steps:
 
-  nereus invitation get inv-3hx9pa
-  nereus invitation create --project <project>
+  nereus invitation delete inv-x4w8tn   # its request was rejected: invite again
 ```
 
 ### invitation-ambiguous

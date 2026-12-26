@@ -3527,6 +3527,8 @@
       
         
       
+        
+      
     
     
     
@@ -3652,6 +3654,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/reefs/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6707,6 +6743,8 @@
       
         
       
+        
+      
     
     
     
@@ -7149,6 +7187,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../specs/0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -8808,6 +8873,7 @@ Next steps:
 
   nereus authorization binding list --owner project/payments
 </code></pre></div>
+<p>You give only what you have: a role with a rule you do not hold at that node is <a href="../../../specs/cli/reefs/authorization.html#binding-wider">refused</a>, and so is a new member of a team that has more than you. The <a href="../../../specs/cli/reefs/authorization.html#binding-last-administrator">last administrator</a> of the platform or of an Organization stays.</p>
 <h3 id="4-give-one-position-a-role">4. Give one position a role<a class="headerlink" href="#4-give-one-position-a-role" title="Permanent link">&para;</a></h3>
 <p>With <a href="../../../specs/cli/reefs/authorization.html#binding-position"><code>--position</code></a>, only the team's tech lead gets <code>team-lead</code>, which may create Environments.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>payments-leads<span class="w"> </span><span class="se">\</span>

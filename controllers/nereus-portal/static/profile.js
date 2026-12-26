@@ -164,7 +164,7 @@ function giveFocusBack(cards, held) {
 // Draws the profile in its section and answers the shell as a screen does (ADR 0038's amendment): declared() is what it would
 // send in nereus-heading (the section shown, as an item beside its list), and back() is what the shell calls. deps: doc, section, split
 // (split.js), icon(name), lang(), person() ({ name, email, username, face, administrator, user, organizations, groups }), session()
-// ({ via, host, instance, instanceHost, login }), reefs() (the Reefs' screens placed in the profile), mount(item, panel), shown(panel,
+// ({ via, account, host, instance, instanceHost, login }), reefs() (the Reefs' screens placed in the profile), mount(item, panel), shown(panel,
 // shown), said(item) (what that screen says of its row: { text }, { state } or null), preferences
 // (settings.js's cards: draw(item) and look()), trail (back.js's stack), arrow() (the shell's way back, which takes the focus), changed() (the path follows), install (install.js's window.nereusInstall, or null: offered() and install()), signIns
 // and machines (sign-ins.js's and machines.js's cards: open(), draw() and summary()).
@@ -324,7 +324,14 @@ export function profileScreen(deps) {
     const session = deps.session();
     const signIns = deps.signIns.draw();
     const box = card("profile-session", words.thisSession);
-    box.append(line(session.via ? `${words.signedInWith} ${session.via}` : words.issuerOnly, session.host, null, "profile-via"));
+    const via = line(session.via ? `${words.signedInWith} ${session.via}` : words.issuerOnly, session.host, null, "profile-via");
+    // The account of the way in use (#4455), under the way; none is said until it is known, never the User's e-mail in its place.
+    if (session.via && session.account) {
+      const account = h("div", "nk-setting-line", session.account);
+      account.id = "profile-via-account";
+      via.querySelector(".nk-setting-label").after(account);
+    }
+    box.append(via);
     if (session.login) {
       box.append(terminal(words, session.login));
     }

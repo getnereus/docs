@@ -80,6 +80,7 @@
 - [audit](https://docs.getnereus.dev/reference/reefs/audit.md): Every command of the audit Reef
 - [authentication](https://docs.getnereus.dev/reference/reefs/authentication.md): Every command of the authentication Reef
 - [authorization](https://docs.getnereus.dev/reference/reefs/authorization.md): Every command of the authorization Reef
+- [board](https://docs.getnereus.dev/reference/reefs/board.md): Every command of the board Reef
 - [build](https://docs.getnereus.dev/reference/reefs/build.md): Every command of the build Reef
 - [catalog](https://docs.getnereus.dev/reference/reefs/catalog.md): Every command of the catalog Reef
 - [data](https://docs.getnereus.dev/reference/reefs/data.md): Every command of the data Reef
@@ -189,6 +190,7 @@
 - [Presentations first slice](https://docs.getnereus.dev/specs/0012-presentations-first-slice.md): The walking skeleton of the presentations Reef (ADR 0028, journey #1688): a phone drives a Session's step, another phone
 - [Nereids screens](https://docs.getnereus.dev/specs/0013-nereids-screens.md): Status: Proposed (2026-11-23)
 - [Ways to sign in](https://docs.getnereus.dev/specs/0019-sign-ins.md): Status: Accepted (2026-12-22), on #3797 (link and unlink Microsoft or Google on the portal's account screen).
+- [Board reef](https://docs.getnereus.dev/specs/0020-board.md): Status: Proposed (2026-12-26), on #4427 (the board Reef's spec, kinds and CLI examples), step 1 of the journey #4426 (th
 - [Research](https://docs.getnereus.dev/project/research.md): Find the research note behind a choice of tool or design
 - [Platform orchestrators](https://docs.getnereus.dev/research/platform-orchestrators.md): Historical page (2026-10-19): it uses the model's words of that time (Interface, Implementation, platform); today's are
 - [kagent for Amphitrite](https://docs.getnereus.dev/research/kagent.md): Amphitrite is the Nereid that will give the platform its AI agents: a Reef whose kind is Agent (plural agents), used by

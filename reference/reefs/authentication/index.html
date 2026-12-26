@@ -3342,6 +3342,8 @@
       
         
       
+        
+      
     
     
     
@@ -3782,6 +3784,40 @@
     
   
   authorization
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  board
 
     
   </span>
@@ -6837,6 +6873,8 @@
       
         
       
+        
+      
     
     
     
@@ -7279,6 +7317,33 @@
     
   
   Ways to sign in
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../specs/0020-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Board reef
 
     
   </span>
@@ -9263,11 +9328,11 @@ Next steps:
 inv-3hx9pa  payments-oncall            pending               in 5m
 inv-7qk2m4  payments         backend   accepted                       carla
 inv-9cx2ka  payments                   waiting for approval  in 7d
+inv-x4w8tn  payments                   request rejected      in 5d
 
 Next steps:
 
-  nereus invitation get inv-3hx9pa
-  nereus invitation create --project &lt;project&gt;
+  nereus invitation delete inv-x4w8tn   # its request was rejected: invite again
 </code></pre></div>
 <h3 id="invitation-ambiguous">invitation-ambiguous<a class="headerlink" href="#invitation-ambiguous" title="Permanent link">&para;</a></h3>
 <p>Two Projects each have a team named payments.</p>

@@ -1,0 +1,186 @@
+deck:
+  name: board
+  title: "The board Reef"
+  subtitle: "Every command of the board Reef: the journeys, their steps and the order a person gives them"
+  accent: "the order a person gives them"
+  pt:
+    title: "O Reef board"
+    subtitle: "Todos os comandos do Reef board: as jornadas, os seus passos e a ordem que uma pessoa lhes dá"
+    accent: "a ordem que uma pessoa lhes dá"
+
+acts:
+  - name: opening
+    title: "Opening"
+    pt: {title: "Abertura"}
+  - name: setup
+    title: "Setup"
+    question: "What comes before the first journey?"
+    pt: {title: "Preparação", question: "O que vem antes da primeira jornada?"}
+  - name: journey
+    title: "Journey"
+    question: "What is going on, and what comes first?"
+    pt: {title: "Jornada", question: "O que está em andamento, e o que vem primeiro?"}
+  - name: item
+    title: "Item"
+    question: "Which steps does a journey have?"
+    pt: {title: "Passo", question: "Quais passos uma jornada tem?"}
+
+slides:
+  - name: cover
+    act: opening
+    cover: true
+    message: "The board Reef"
+    notes: |-
+      **The source of truth for the commands of the board Reef** (#4427, [spec 0020](../../0020-board.md)). A `Journey` is a parent issue of a board tool, an `Item` one of its steps. A Nereid reads the tool; the priority is Nereus's own. The journeys shown here are invented.
+    pt:
+      message: "O Reef board"
+      notes: |-
+        **A fonte da verdade dos comandos do Reef board** (#4427, [spec 0020](../../0020-board.md)). Uma `Journey` é uma issue mãe de uma ferramenta de board, um `Item` um dos seus passos. Uma Nereid lê a ferramenta; a prioridade é do próprio Nereus. As jornadas mostradas aqui são inventadas.
+
+  - name: reef-apply
+    act: setup
+    topic: "reef apply"
+    status: built
+    issue: 4427
+    message: "The {reef:board} Reef: two kinds, Journey and Item"
+    accent: "two kinds"
+    terminal:
+      steps:
+        - comment: "Opt-in: no profile but reference applies it"
+          run: "nereus reef apply board"
+          output: |-
+            ✓ core/reefs/board 0.1.0 created (board.getnereus.dev/v1alpha1: items, journeys)
+
+            Next steps:
+
+              nereus board --help
+              nereus nereid apply <nereid> --reef board
+    notes: |-
+      **The Reef waits for a Nereid.** `reference-board` serves invented journeys, for the tests and for trying the commands; the one that reads GitHub comes with #4433 (the Nereid github-issues). A Nereid makes each Journey and each Item, so there is no `create`.
+    pt:
+      topic: "reef apply"
+      message: "O Reef {reef:board}: dois kinds, Journey e Item"
+      accent: "dois kinds"
+      notes: |-
+        **O Reef espera uma Nereid.** A `reference-board` serve jornadas inventadas, para os testes e para experimentar os comandos; a que lê o GitHub vem com o #4433 (a Nereid github-issues). Uma Nereid faz cada Journey e cada Item, então não há `create`.
+
+  - name: journey-list
+    act: journey
+    topic: "journey list"
+    status: built
+    issue: 4428
+    message: "The journeys come in the order a person gave them"
+    accent: "in the order a person gave them"
+    terminal:
+      steps:
+        - comment: "The open journeys, in priority order"
+          run: "nereus board journey list"
+          output: |-
+            PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST               TITLE
+            1         9101     4/9    not known  2         too early to forecast  Backups restore themselves in a rehearsal every night
+            2         9131     5/7    not known  1         too early to forecast  Rate limits hold across every replica
+            3         9141     3/6    not known  1         too early to forecast  Secrets rotate with no caller noticing
+            5         9121     1/8    not known  1         too early to forecast  A new Reef installs with one command and no restart
+    dependsOn: [reef-apply]
+    notes: |-
+      **Not in alphabetical order:** a table whose order means something keeps it (ADR 0013). With no priority, a journey comes last, by number: the reference Nereid has five more, left out here. A closed journey leaves a gap until the next change of the order.
+
+      **Never a guess:** the API computes `AGENTS` (#4434, the agents' activity as events) and `FORECAST` (#4437, pace and forecast behind the API). Until then they read `not known` and `too early to forecast`.
+    pt:
+      topic: "journey list"
+      message: "As jornadas vêm na ordem que uma pessoa deu"
+      accent: "na ordem que uma pessoa deu"
+      notes: |-
+        **Não em ordem alfabética:** uma tabela cuja ordem significa algo a mantém (ADR 0013). Sem prioridade, uma jornada vem no fim, por número: a Nereid de referência tem mais cinco, que não aparecem aqui. Uma jornada fechada deixa um vão até a próxima mudança da ordem.
+
+        **Nunca um palpite:** a API calcula `AGENTS` (#4434, a atividade dos agentes como eventos) e `FORECAST` (#4437, ritmo e previsão atrás da API). Até lá, eles dizem `not known` e `too early to forecast`.
+
+  - name: journey-get
+    act: journey
+    topic: "journey get"
+    status: built
+    issue: 4428
+    message: "One journey says what is next and who leads it"
+    accent: "what is next"
+    terminal:
+      steps:
+        - comment: "By its number in the board tool"
+          run: "nereus board journey get 9101"
+          output: |-
+            Journey:   9101
+            Title:     Backups restore themselves in a rehearsal every night
+            Priority:  1
+            State:     open
+            Steps:     4/9
+            Next:      9107 Compare the copy with the original
+            Owner:     halia
+            Agents:    not known
+            Open PRs:  2
+            Forecast:  too early to forecast
+            Read:      3m ago
+            URL:       https://git.example.com/example/api/issues/9101
+    dependsOn: [journey-list]
+    notes: |-
+      **`Owner` is a session's name,** an agent's and never a person's. `Read` is when the Nereid last read the tool. When two repositories have the number, the command is refused and lists the names to type.
+    pt:
+      topic: "journey get"
+      message: "Uma jornada diz o que vem a seguir e quem a conduz"
+      accent: "o que vem a seguir"
+      notes: |-
+        **`Owner` é o nome de uma sessão,** de um agente e nunca de uma pessoa. `Read` é quando a Nereid leu a ferramenta pela última vez. Quando dois repositórios têm o número, o comando é recusado e lista os nomes a digitar.
+
+  - name: journey-apply
+    act: journey
+    topic: "journey apply"
+    status: planned
+    issue: 4438
+    message: "One file holds the whole order, so there are no ties"
+    accent: "the whole order"
+    terminal:
+      steps:
+        - comment: "journeys: the numbers, the first one first; version: optional"
+          run: "nereus board journey apply"
+          options: ["--from-file priority.yaml"]
+          output: |-
+            ✓ board/journeys order configured: 9141, 9101, 9131, 9121
+
+            Next steps:
+
+              nereus board journey list
+    dependsOn: [journey-list]
+    notes: |-
+      **The API numbers the journeys from 1,** and refuses the whole order when it does not know one of them. The file may carry the `version` of the order it was made from: when somebody changed the order since, nothing is written and the answer shows the current one. Nothing goes back to the board tool.
+    pt:
+      topic: "journey apply"
+      message: "Um arquivo guarda a ordem inteira, então não há empates"
+      accent: "a ordem inteira"
+      notes: |-
+        **A API numera as jornadas a partir de 1,** e recusa a ordem inteira quando não conhece uma delas. O arquivo pode levar a `version` da ordem de que partiu: quando alguém mudou a ordem desde então, nada é escrito e a resposta mostra a atual. Nada volta para a ferramenta de board.
+
+  - name: item-list
+    act: item
+    topic: "item list"
+    status: built
+    issue: 4428
+    message: "The steps of a journey, with their pull requests"
+    accent: "with their pull requests"
+    terminal:
+      steps:
+        - comment: "In the order of the steps"
+          run: "nereus board item list"
+          options: ["--journey 9101"]
+          output: |-
+            ORDER  ITEM  STATE       PULL REQUESTS  TITLE
+            4      9105  closed      -              Start an empty copy each night
+            5      9106  inProgress  9202 open      Restore the last backup into the copy
+            6      9107  todo        -              Compare the copy with the original
+            7      9108  inProgress  9203 open      Show the last rehearsal in the portal
+    dependsOn: [journey-list]
+    notes: |-
+      **A step is `todo`, `inProgress` or `closed`;** a pull request `open` or `merged`, as the tool says, later also `queued` or `red`, from the merge queue's events (#4435, merge queue rounds as events). The example shows four rows of nine.
+    pt:
+      topic: "item list"
+      message: "Os passos de uma jornada, com os seus pull requests"
+      accent: "com os seus pull requests"
+      notes: |-
+        **Um passo está `todo`, `inProgress` ou `closed`;** um pull request `open` ou `merged`, como a ferramenta diz, e mais tarde também `queued` ou `red`, dos eventos da fila de merge (#4435, as rodadas da fila de merge como eventos). O exemplo mostra quatro linhas de nove.

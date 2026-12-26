@@ -87,6 +87,8 @@ Next steps:
   nereus authorization binding list --owner project/payments
 ```
 
+You give only what you have: a role with a rule you do not hold at that node is [refused](../../specs/cli/reefs/authorization.html#binding-wider), and so is a new member of a team that has more than you. The [last administrator](../../specs/cli/reefs/authorization.html#binding-last-administrator) of the platform or of an Organization stays.
+
 ### 4. Give one position a role
 
 With [`--position`](../../specs/cli/reefs/authorization.html#binding-position), only the team's tech lead gets `team-lead`, which may create Environments.
