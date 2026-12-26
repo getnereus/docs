@@ -171,6 +171,8 @@ slides:
 
       **`--context <name>=<path>` and `--arg <name>=<value>` say what the Dockerfile needs to build** (#1614): a folder of the same repository it copies from by name (`COPY --from=<name>`), and a build argument; both repeat. A path outside the repository and a proxy argument are refused; an argument is never a secret, since whoever reads the Workload reads it.
 
+      **`--dockerfile <path>` names a Dockerfile in any folder of the repository** (#4099), such as `build/payments.Dockerfile`, from the repository's root; `--path` stays the build's context. With none, it is the `Dockerfile` of `--path`. `workload get` shows it under the source.
+
       `--template` is not here: a template writes files before the catalog ([the template slide](#template-render)).
     pt:
       topic: "workload create"
@@ -182,6 +184,8 @@ slides:
         **`--ref <campo>=<valor>` espelha o campo estruturado** (`branch`, `tag`, `semver`, `name`, `commit` do Flux) e se repete (`--ref branch=main --ref commit=<sha>`); uma string solta como `main` é recusada.
 
         **`--context <nome>=<caminho>` e `--arg <nome>=<valor>` dizem o que o Dockerfile precisa para o build** (#1614): uma pasta do mesmo repositório que ele copia pelo nome (`COPY --from=<nome>`), e um argumento de build; os dois se repetem. Um caminho fora do repositório e um argumento de proxy são recusados; um argumento nunca é um segredo, porque quem lê o Workload o lê.
+
+        **`--dockerfile <caminho>` diz um Dockerfile em qualquer pasta do repositório** (#4099), como `build/payments.Dockerfile`, a partir da raiz do repositório; o `--path` continua sendo o contexto do build. Sem ele, é o `Dockerfile` do `--path`. O `workload get` o mostra abaixo do source.
 
         O `--template` não está aqui: um template escreve arquivos antes do catálogo ([o slide do template](#template-render)).
 

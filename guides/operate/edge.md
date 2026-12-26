@@ -6,6 +6,7 @@ Publish a Reef's endpoint, here Triton, at a hostname of your own domain, while 
 
 - A cluster from [Prepare the cluster](../../start/init.md) with the secrets Reef: the Nereid `cloudflare` requires it, and makes the vault `edge`.
 - A domain, a Cloudflare account on the free plan, and a named tunnel's credentials from `cloudflared tunnel create nereus`, in `~/.cloudflared/<UUID>.json`.
+- The machine's way out to UDP port 7844. With it closed the tunnel runs over HTTP/2 (TCP 7844), and does not notice by itself that a network change cut it.
 
 ## Steps
 
@@ -111,6 +112,12 @@ NAME     HOSTNAME               ENDPOINT  MANDATE     READY   URL
 auth     auth.getnereus.dev     -         cloudflare  True    https://auth.getnereus.dev
 portal   portal.getnereus.dev   -         cloudflare  True    https://portal.getnereus.dev
 triton   triton.getnereus.dev   -         cloudflare  True    https://triton.getnereus.dev
+```
+
+When the machine loses its network, the addresses answer again by themselves within a minute or two of its return. Until then `nereus status` shows the Nereid `cloudflare` NotReady, saying which tunnel is down.
+
+```bash
+nereus status
 ```
 
 ## Next

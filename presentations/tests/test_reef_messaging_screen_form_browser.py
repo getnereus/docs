@@ -1,7 +1,8 @@
 """A Queue made from the + in the real portal (#3724, #3741), at the place of the bar, by the form this repository ships
-(interfaces/messaging/screen.yaml), in both languages; it has no Edit, and says how it changes. What a form does for any Reef is held by
+(interfaces/messaging/screen.yaml), in both languages; Edit changes what a delete of it does. What a form does for any Reef is held by
 test_reef_screen_form_browser.py, and the place by test_reef_rooms_screen_browser.py. At 390 x 844, 412 x 640 and 1440 x 900.
 NEREUS_SHOTS=<folder> keeps a picture of each form. Skips when there is no browser."""
+import copy
 import importlib.machinery
 import importlib.util
 import pathlib
@@ -30,9 +31,9 @@ JOINED = {"queues": {
   "deletion-policy": {"type": "string", "enum": ["retain", "delete"], "default": "retain", "required": False}}}
 WORDS = {
   "en": {"one": "queue", "labels": ["Engine", "Access", "When deleted", "Mandate"], "owner-only": "Owner only", "deleted": "The messages it holds are deleted",
-         "helps": ["The protocol its code speaks.", "Who may use it, which never changes."], "fixed": "To change it, apply its file with the CLI."},
+         "helps": ["The protocol its code speaks.", "Who may use it, which never changes."]},
   "pt-BR": {"one": "fila", "labels": ["Engine", "Acesso", "Ao apagar", "Mandate"], "owner-only": "Só do dono", "deleted": "As mensagens guardadas são apagadas",
-            "helps": ["O protocolo que o código dela fala.", "Quem pode usar, o que nunca muda."], "fixed": "Para alterar, aplique o arquivo dele com a CLI."},
+            "helps": ["O protocolo que o código dela fala.", "Quem pode usar, o que nunca muda."]},
 }
 
 
@@ -70,7 +71,7 @@ def test_a_queue_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   assert stand.sent == [("queues/invoices", {"spec": spec, "mustNotExist": True})] and stand.marks == [True]
   expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("invoices"))
   expect(page).to_have_url(re.compile("#/messaging/queues/invoices$"))
-  expect(page.locator(f"{SCREEN_AT} .nk-facts dd")).to_have_text([f"project/{SHOP['id']}", words["owner-only"], words["deleted"]])
+  expect(page.locator(f"{SCREEN_AT} .nk-facts dd")).to_have_text(["project/acme/shop", words["owner-only"], words["deleted"]])
 
 
 def test_a_queue_left_as_it_comes_is_shared_and_keeps_its_messages(lists_page):
@@ -111,9 +112,34 @@ def test_who_may_not_create_at_the_place_sees_no_plus(lists_page):
 
 
 @pytest.mark.parametrize("lang", kinds.LANGS)
-def test_a_queue_has_no_edit_and_says_how_it_changes(lists_page, lang):
+@pytest.mark.parametrize("size", SIZES)
+def test_an_edit_changes_what_a_delete_does_and_keeps_what_the_form_does_not_ask(lists_page, size, lang):
   opened, expect = lists_page
-  page, stand = opened_at(opened, PHONE, "queues/jobs", lang=lang, may=("create", "apply", "delete"))
-  expect(page.locator(f"{SCREEN_AT} .nk-card-foot")).to_have_text([WORDS[lang]["fixed"]])
+  page, stand = opened_at(opened, size, "queues/jobs", lang=lang)
+  # As thetis writes the Queue audit.
+  stand.named("queues", "jobs")["spec"].update(duplicateWindow="1h", storage="file")
+  page.evaluate("(at) => [...document.querySelectorAll(at)].find((each) => each.getClientRects().length).refresh()", "nereus-reef-screen")
+  before = copy.deepcopy(stand.named("queues", "jobs")["spec"])
+  sheet, said, words = forms.edit(page), SAID[lang], WORDS[lang]
+  expect(sheet.locator(".nk-sheet-title")).to_have_text(said["edit"].format("jobs"))
+  for field, value in {"name": "jobs", "engine": "nats", "access": words["owner-only"]}.items():
+    expect(sheet.locator(f'input[name="{field}"]')).to_have_attribute("readonly", "")
+    expect(sheet.locator(f'input[name="{field}"]')).to_have_value(value)
+  expect(sheet).not_to_contain_text(re.compile(rf"namespace|{messaging.SYSTEM}", re.IGNORECASE), use_inner_text=True)
+  forms.fits(page, expect, sheet)
+  pick(sheet, words["deleted"])
+  forms.shot(page, f"edit-queue-{lang}-{size[0]}")
+  kinds.shows(page, expect, sheet, "nereus messaging queue apply --from-file jobs.yaml", "kind: Queue", "deletionPolicy: delete", "duplicateWindow: 1h")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert stand.sent == [("queues/jobs", {"spec": {**before, "deletionPolicy": "delete"}, "mustNotExist": False})] and stand.marks == [False]
+  expect(page.locator(".nk-snack")).to_contain_text(said["saved"].format("jobs"))
+  expect(page.locator(f"{SCREEN_AT} .nk-facts dd").last).to_have_text(words["deleted"])
+
+
+def test_who_may_not_change_a_queue_sees_no_edit(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, PHONE, "queues/jobs", may=("create", "delete"))
+  expect(page.locator(f'{SCREEN_AT} [data-act="delete"]')).to_have_count(1)
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
-  assert "apply" not in {each["verb"] for each in stand.asked}
+  assert "apply" in {each["verb"] for each in stand.asked}

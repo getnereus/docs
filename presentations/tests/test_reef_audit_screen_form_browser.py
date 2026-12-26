@@ -1,5 +1,5 @@
-"""A Hold and an Export made from the + in the real portal (#3724, #3745), by the forms this repository ships
-(reefs/audit/screen.yaml), in both languages; neither has an Edit, and each says how it changes. What a form does for any Reef is held by
+"""A Hold and an Export made from the + and changed by Edit in the real portal (#3724, #3745), by the forms this repository ships
+(reefs/audit/screen.yaml), in both languages; another day asks for the name first. What a form does for any Reef is held by
 test_reef_screen_form_browser.py. At 390 x 844, 412 x 640 and 1440 x 900. NEREUS_SHOTS=<folder> keeps a picture of each form. Skips
 when there is no browser."""
 import importlib.machinery
@@ -37,7 +37,11 @@ HELPS = {
   ("exports", "en"): ["Its first day, in UTC.", "Its last day, included.", "An audit or a request, never a person's name."],
   ("exports", "pt-BR"): ["O primeiro dia, em UTC.", "O último dia, incluído.", "Uma auditoria ou um pedido, nunca o nome de uma pessoa."],
 }
-FIXED = {"en": "To change it, apply its file with the CLI.", "pt-BR": "Para alterar, aplique o arquivo dele com a CLI."}
+CONFIRMS = {
+  ("holds", "en"): "A day left out goes back to the trail's retention.", ("holds", "pt-BR"): "Um dia que ficar de fora volta à retenção do trail.",
+  ("exports", "en"): "It is packaged again, and a digest already given no longer matches.",
+  ("exports", "pt-BR"): "Ele é empacotado de novo, e um digest já entregue não confere mais.",
+}
 
 
 def opened_at(opened, size, start, **api):
@@ -103,13 +107,55 @@ def test_a_hold_with_no_period_and_no_reason_is_not_sent(lists_page):
 
 
 @pytest.mark.parametrize("lang", kinds.LANGS)
-@pytest.mark.parametrize("start", ["holds/case-0001", "exports/q4-2026"])
-def test_neither_has_an_edit_and_each_says_how_it_changes(lists_page, start, lang):
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("plural, name", [("holds", "case-0001"), ("exports", "q4-2026")])
+def test_another_period_asks_for_the_name_and_says_what_goes(lists_page, plural, name, size, lang):
   opened, expect = lists_page
-  page, stand = opened_at(opened, PHONE, start, lang=lang, may=("create", "apply", "delete"))
-  expect(page.locator(f"{SCREEN_AT} .nk-card-foot")).to_have_text([FIXED[lang]])
+  page, stand = opened_at(opened, size, f"{plural}/{name}", lang=lang)
+  before = stand.named(plural, name)["spec"]
+  sheet, said = forms.edit(page), SAID[lang]
+  expect(sheet.locator(".nk-sheet-title")).to_have_text(said["edit"].format(name))
+  expect(sheet.locator('[name="name"]')).to_have_attribute("readonly", "")
+  for field in ("from", "to", "reason"):
+    expect(sheet.locator(f'[name="{field}"]')).to_have_value(before[field])
+  forms.fits(page, expect, sheet)
+  # Both days: the same sentence is said once.
+  fill(sheet, {"from": "2026-10-02", "to": "2026-11-30"})
+  forms.shot(page, f"edit-{plural}-{lang}-{size[0]}")
+  kinds.shows(page, expect, sheet, f"nereus audit {plural[:-1]} apply --from-file {name}.yaml", f"name: {name}", 'from: "2026-10-02"', 'to: "2026-11-30"')
+  kinds.confirmed(page, expect, sheet, lang, name, CONFIRMS[(plural, lang)], f"confirm-{plural}-{lang}-{size[0]}")
+  assert stand.sent == [(f"{plural}/{name}", {"spec": {**before, "from": "2026-10-02", "to": "2026-11-30"}, "mustNotExist": False})] and stand.marks == [False]
+  expect(page.locator(".nk-snack")).to_contain_text(said["saved"].format(name))
+  expect(page.locator(f"{SCREEN_AT} .nk-facts dd").first).to_have_text("2026-10-02")
+
+
+@pytest.mark.parametrize("plural, name", [("holds", "case-0001"), ("exports", "q4-2026")])
+def test_a_cancelled_period_sends_nothing_and_another_reason_asks_for_no_name(lists_page, plural, name):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, SHORT, f"{plural}/{name}")
+  before = stand.named(plural, name)["spec"]
+  sheet = forms.edit(page)
+  fill(sheet, {"to": "2026-12-30"})
+  forms.save(sheet)
+  asks = page.locator(kinds.DIALOG)
+  expect(asks).to_have_count(1)
+  page.keyboard.press("Escape")
+  expect(asks).to_have_count(0)
+  expect(sheet.locator('[name="to"]')).to_have_value("2026-12-30")
+  assert stand.sent == []
+  fill(sheet, {"to": before["to"], "reason": WHY})
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert stand.sent == [(f"{plural}/{name}", {"spec": {**before, "reason": WHY}, "mustNotExist": False})]
+
+
+@pytest.mark.parametrize("start", ["holds/case-0001", "exports/q4-2026"])
+def test_who_may_not_change_one_sees_no_edit(lists_page, start):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, PHONE, start, may=("create", "delete"))
+  expect(page.locator(f'{SCREEN_AT} [data-act="delete"]')).to_have_count(1)
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
-  assert "apply" not in {each["verb"] for each in stand.asked}
+  assert "apply" in {each["verb"] for each in stand.asked}
 
 
 def test_a_trail_has_no_plus(lists_page):

@@ -30,8 +30,8 @@ export function valueAt(object, path) {
 const SENTENCE = /^.*?(?:[^.].|\.[^a-z])[.!?]["')\]”’»]*(?=\s|$)/i;
 
 // A refusal that sends no list says the API's own sentence, its first, when it is one a person can read; else ours.
-export function sentenceOf(message, ours) {
+export function sentenceOf(message, ours, most = LINE_MOST) {
   const line = (message || "").split("\n")[0].trim();
   const [first] = SENTENCE.exec(line) || [line];
-  return first && first.length <= LINE_MOST && !/namespace/i.test(first) ? first : ours;
+  return first && first.length <= most && !/namespace/i.test(first) ? first : ours;
 }

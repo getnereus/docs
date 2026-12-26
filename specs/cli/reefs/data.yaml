@@ -325,6 +325,8 @@ slides:
               nereus data product list
     reference: |-
       The portal lists the Accesses beside the Products. An opened one says who asked, when it ends, why it is not granted and the Secret of its login by name, with **Delete** for who may.
+
+      The **+** asks for one: its Product, the reason and how long. It is drawn for who may create one on the whole instance; anyone else asks with the CLI.
     notes: |-
       **An Access is held by a Gate by configuration only** (ADR 0031 (gates and approvals: a hard gate refuses, a soft gate holds the object Pending until an approver decides)), as a Room's: the data Reef writes no approval flow of its own. The Nereus API writes the Access on the producer's node, where the Product's owner Team sits; there the Gate holds it, and the approvers it lists, `team/platform`, are told. `--expires` takes 30m, 4h, 3d or never; people get a temporary access by default (ADR 0043 (data Reefs: storage, tables, query and data)). A product that does not exist answers 422 only to whoever may ask on the whole instance: the request of anyone else is asked there too, since no owner Team is known, and is refused 403 (fail closed, as a Product's), in the words of every refusal of an Access, which name no node.
     pt:

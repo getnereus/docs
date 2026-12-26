@@ -1906,6 +1906,7 @@ Publish a Reef's endpoint, here Triton, at a hostname of your own domain, while 
 
 - A cluster from [Prepare the cluster](https://docs.getnereus.dev/start/init/) with the secrets Reef: the Nereid `cloudflare` requires it, and makes the vault `edge`.
 - A domain, a Cloudflare account on the free plan, and a named tunnel's credentials from `cloudflared tunnel create nereus`, in `~/.cloudflared/<UUID>.json`.
+- The machine's way out to UDP port 7844. With it closed the tunnel runs over HTTP/2 (TCP 7844), and does not notice by itself that a network change cut it.
 
 ## Steps
 
@@ -2011,6 +2012,12 @@ NAME     HOSTNAME               ENDPOINT  MANDATE     READY   URL
 auth     auth.getnereus.dev     -         cloudflare  True    https://auth.getnereus.dev
 portal   portal.getnereus.dev   -         cloudflare  True    https://portal.getnereus.dev
 triton   triton.getnereus.dev   -         cloudflare  True    https://triton.getnereus.dev
+```
+
+When the machine loses its network, the addresses answer again by themselves within a minute or two of its return. Until then `nereus status` shows the Nereid `cloudflare` NotReady, saying which tunnel is down.
+
+```bash
+nereus status
 ```
 
 ## Next
@@ -3411,6 +3418,19 @@ nereus catalog workload create hello \
   --context library=lib/library \
   --arg TITLE=hello
 ```
+
+When its Dockerfile is in another folder of the repository, or has another name, give its path from the repository's root with `--dockerfile` (`spec.source.dockerfile`). `--path` stays the build's context, so `COPY` still copies from there; a `.dockerignore` for that Dockerfile alone sits next to it, as `payments.Dockerfile.dockerignore`:
+
+```bash
+nereus catalog workload create payments \
+  --type service \
+  --audience programs \
+  --repository https://github.com/example/shop \
+  --path services/payments \
+  --dockerfile build/payments.Dockerfile
+```
+
+A Dockerfile that is a symbolic link, or is reached through a linked folder, works, but a Trigger then builds every commit, whether its inputs changed or not.
 
 ### 3. Check that it holds together
 
@@ -5663,7 +5683,7 @@ A Nereid logs JSON Lines, one per reconcile pass and its reason: `kubectl logs d
 
 ## Check it worked
 
-[`nereus doctor`](https://docs.getnereus.dev/specs/cli/core.html#doctor) runs ten checks of the installation, pass or fail, and says the next step for one that fails:
+[`nereus doctor`](https://docs.getnereus.dev/specs/cli/core.html#doctor) checks the installation and this machine, pass or fail per check, and says the next step for one that fails:
 
 ```bash
 nereus doctor
@@ -5851,7 +5871,7 @@ case-0001  2026-01-01  2026-03-31  False  NoDestination
 
 The portal lists the Holds and the Exports beside the Trail. An opened one says its period, why it was asked and why it is not Ready, with **Delete** for who may. An Export's package is downloaded with the CLI.
 
-The **+** creates one from its period and its reason. Changing one stays with the CLI.
+The **+** creates one from its period and its reason. **Edit** changes them, and asks for the name first when a day of the period changes.
 
 ### hold-get
 
@@ -7123,7 +7143,9 @@ hello-2        hello     -              -        -             Pending    -     
 hello-3c4d5e6  hello     feat/greeting  3c4d5e6  src-7c41d09e  Running    -                    5s
 ```
 
-The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may. It creates none yet, and a Build or a Trigger is never edited.
+The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may.
+
+The **+** starts a Build of a Workload, from a branch, a commit or the last commit read, and makes a Trigger. With no name typed, a Build takes the one the API makes. Neither is ever edited.
 
 ### build-private
 
@@ -7172,6 +7194,8 @@ Next steps:
 
   nereus build trigger get triton
 ```
+
+A Trigger with no owner builds as its Workload's owner, so where there is no sandbox its Builds end `SandboxRequired`.
 
 ### trigger-list
 
@@ -7671,6 +7695,8 @@ nereus data access create live-view-checks \
 ```
 
 The portal lists the Accesses beside the Products. An opened one says who asked, when it ends, why it is not granted and the Secret of its login by name, with **Delete** for who may.
+
+The **+** asks for one: its Product, the reason and how long. It is drawn for who may create one on the whole instance; anyone else asks with the CLI.
 
 ### access-approve
 
@@ -9064,7 +9090,11 @@ The portal lists the Topics and the Queues under **Messaging**. An opened one sa
 
 One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.
 
-The **+** creates a Queue of the place chosen in the bar. A new Topic, and a change of either, stay with the CLI.
+The **+** creates a Topic or a Queue at the place chosen in the bar.
+
+**Edit** changes how long and how much a Topic keeps, once its name is typed, and what a delete of a Topic or a Queue does to its messages.
+
+Two owners may each have a Topic of one name: the owner beside it tells them apart.
 
 ### topic-delete
 
@@ -12015,6 +12045,8 @@ check-runs  postgres  database/checks  nereus-checks  Ready
 
 The portal lists the Tables under **Tables**. An opened one says its product, its database, its columns and why it is not Ready, with **Delete** for who may, which takes only a table with no rows.
 
+The **+** makes one of a Product, which gives its columns. It is drawn for who may create one on the whole instance; anyone else uses the CLI. A new column of the contract is taken with the CLI's `apply`.
+
 ### delete
 
 ```bash
@@ -13120,6 +13152,7 @@ A reason is a code: a screen shows the `word` its `states` give it, never the co
 What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:
 
 - `purge`: a Registry's button, and the card of what a purge deletes.
+- `deploy`: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.
 - `logs`: a Delivery's button, which opens what it prints.
 
 ```yaml
@@ -13143,7 +13176,9 @@ form:
 - The type and whether it is required come from the CRD, in `GET /v1/screens`.
 - `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.
 - `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy.
+- `applyWith` is whose `apply --from-file` an Edit shows: `reef` (the default, `nereus registry apply`), or `kind` for a Reef with no apply of its own (`nereus audit hold apply`).
 - `fixed` keeps Create and takes Edit away.
+- `apiWrites` lists what the API writes when nobody gives it, as `[.spec.mandate]`: the form need not ask for it, one it asks may stay empty, and with `.spec.mandate` the form asks for no Mandate.
 
 An edit sends the object's whole spec with the changed fields alone, so what the form does not show stays. When the API's answer holds another value than the one asked for, the form stays open and names the field.
 
@@ -13154,10 +13189,24 @@ A name is a guess: mark a secret's field with `format: password` in the CRD, whi
 A kind with a `name` of parts has no form, nor one whose name alone is no address to write at. `nereus reef apply` says why:
 
 - an authentication Token: two namespaces may share its name.
-- a messaging Topic: its name is an id.
 - the Installation: its route never makes one.
 
 A Namespaced kind may have one. The form writes `PUT /v1/<reef>/<plural>/<name>`, where the API keeps the object, and a Create never replaces one that exists.
+
+A Build may be created with no name: the form sends `POST /v1/build/builds` with the spec alone, and opens the one the API named. `GET /v1/screens` says so with `nameless`, which no Reef declares.
+
+A field of `.spec` and one of `.status` with the same last key and the same label are one line of the item, the status's: a form asks for the first.
+
+A kind whose CRD declares `core.getnereus.dev/id-prefix` has an id for a name, as a messaging Topic: its NAME is unique only under its owner (ADR 0039).
+
+`GET /v1/screens` says `identified: true` of such a kind, and its contract declares nothing more:
+
+- The list, the title and the name a Delete asks for are its NAME. Put `{owner}` in its `row` and its `delete`, since two owners may share a NAME.
+- Its address and its `get` and `delete` commands take the id.
+- Create sends `POST /v1/<reef>/<plural>` with `{name, spec}`, and Edit writes by the id.
+- The file an Edit shows has the NAME, never the id.
+- One made before ids has no Edit and no Delete: the item names `nereus <command> apply`.
+- No field of its form writes `.spec.name`: the Name box does.
 
 A `help` and a `confirm` say one sentence each.
 
@@ -13166,6 +13215,10 @@ A form that names `owner` says a person gives it, by the place chosen in the bar
 - Create shows it locked, sends it as `spec.owner`, and gives the command `--owner project/<organization>/<project>`. A bar changed while the form is open changes nothing in it.
 - The plus is drawn once can-i answers yes to `create` at that place. A bar with no Organization, or whose Project was not read yet, has no plus. A question that failed is asked once more, then with the next read.
 - Edit shows the stored owner locked, and sends it as it is.
+
+Everywhere a screen shows an owner (`{owner}`, the search, Fields), it is the path from the tree the bar reads. An owner outside that tree shows its id. The search finds an object by its owner's id too.
+
+The tree is read again with the lists, at most once a minute, and each time a Delete or an Edit opens. When it is not read in a second, that sheet shows the id.
 
 Leave `owner` out when the API writes it: Create is asked at the instance, and nothing is sent for it.
 
@@ -14991,7 +15044,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | The CLI design commands | `reef`, `nereid`, `mandate` and the conventions. [ADR 0013](https://docs.getnereus.dev/adr/0013-command-conventions/) | [built] |
 | One writer per field | The CLI writes `spec`, a Nereid writes only `status`. [ADR 0005](https://docs.getnereus.dev/adr/0005-one-writer-per-field/) | [built] |
 | Profiles | `core` and `internal-developer-platform`; `nereus init --profile`, and `--values` for what an installation changes in it. [ADR 0014](https://docs.getnereus.dev/adr/0014-profiles/) | [built] |
-| `nereus doctor` | Whether an instance is healthy, from `GET /v1/doctor`. [#799](https://github.com/getnereus/nereus/issues/799) | [built] |
+| `nereus doctor` | Whether an instance is healthy, from `GET /v1/doctor`, and whether this machine reaches it; `--fix` repairs what is safe here. [#799](https://github.com/getnereus/nereus/issues/799), [#2354](https://github.com/getnereus/nereus/issues/2354) | [built] |
 | Swap checked in CI | Swapping a Nereid changes no command. [#124](https://github.com/getnereus/nereus/issues/124) | [built] |
 | Untrusted Nereid output | What a Nereid publishes is untrusted input, with a test. [#134](https://github.com/getnereus/nereus/issues/134) | [built] |
 | Nereid recovery | A Nereid that stops is reported and recovers by itself. [#133](https://github.com/getnereus/nereus/issues/133) | [built] |

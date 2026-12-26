@@ -9022,6 +9022,7 @@
 <p>What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:</p>
 <ul>
 <li><code>purge</code>: a Registry's button, and the card of what a purge deletes.</li>
+<li><code>deploy</code>: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.</li>
 <li><code>logs</code>: a Delivery's button, which opens what it prints.</li>
 </ul>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">pieces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">purge</span><span class="p p-Indicator">]</span>
@@ -9041,7 +9042,9 @@
 <li>The type and whether it is required come from the CRD, in <code>GET /v1/screens</code>.</li>
 <li><code>once</code> is asked at creation and shown locked on Edit. <code>confirm</code> asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.</li>
 <li><code>createWith</code> is the command Create shows: <code>create</code> (the default), <code>apply</code>, or <code>file</code>. With <code>command</code> there is no form: the plus opens the command to copy.</li>
+<li><code>applyWith</code> is whose <code>apply --from-file</code> an Edit shows: <code>reef</code> (the default, <code>nereus registry apply</code>), or <code>kind</code> for a Reef with no apply of its own (<code>nereus audit hold apply</code>).</li>
 <li><code>fixed</code> keeps Create and takes Edit away.</li>
+<li><code>apiWrites</code> lists what the API writes when nobody gives it, as <code>[.spec.mandate]</code>: the form need not ask for it, one it asks may stay empty, and with <code>.spec.mandate</code> the form asks for no Mandate.</li>
 </ul>
 <p>An edit sends the object's whole spec with the changed fields alone, so what the form does not show stays. When the API's answer holds another value than the one asked for, the form stays open and names the field.</p>
 <p><code>nereus reef apply</code> refuses a form that leaves out a field the kind requires, writes one path twice, or asks for a field named like a secret, in any part of its path (<code>clientSecret</code>, <code>tokens</code>, <code>token.value</code>).</p>
@@ -9049,10 +9052,21 @@
 <p>A kind with a <code>name</code> of parts has no form, nor one whose name alone is no address to write at. <code>nereus reef apply</code> says why:</p>
 <ul>
 <li>an authentication Token: two namespaces may share its name.</li>
-<li>a messaging Topic: its name is an id.</li>
 <li>the Installation: its route never makes one.</li>
 </ul>
 <p>A Namespaced kind may have one. The form writes <code>PUT /v1/&lt;reef&gt;/&lt;plural&gt;/&lt;name&gt;</code>, where the API keeps the object, and a Create never replaces one that exists.</p>
+<p>A Build may be created with no name: the form sends <code>POST /v1/build/builds</code> with the spec alone, and opens the one the API named. <code>GET /v1/screens</code> says so with <code>nameless</code>, which no Reef declares.</p>
+<p>A field of <code>.spec</code> and one of <code>.status</code> with the same last key and the same label are one line of the item, the status's: a form asks for the first.</p>
+<p>A kind whose CRD declares <code>core.getnereus.dev/id-prefix</code> has an id for a name, as a messaging Topic: its NAME is unique only under its owner (ADR 0039).</p>
+<p><code>GET /v1/screens</code> says <code>identified: true</code> of such a kind, and its contract declares nothing more:</p>
+<ul>
+<li>The list, the title and the name a Delete asks for are its NAME. Put <code>{owner}</code> in its <code>row</code> and its <code>delete</code>, since two owners may share a NAME.</li>
+<li>Its address and its <code>get</code> and <code>delete</code> commands take the id.</li>
+<li>Create sends <code>POST /v1/&lt;reef&gt;/&lt;plural&gt;</code> with <code>{name, spec}</code>, and Edit writes by the id.</li>
+<li>The file an Edit shows has the NAME, never the id.</li>
+<li>One made before ids has no Edit and no Delete: the item names <code>nereus &lt;command&gt; apply</code>.</li>
+<li>No field of its form writes <code>.spec.name</code>: the Name box does.</li>
+</ul>
 <p>A <code>help</code> and a <code>confirm</code> say one sentence each.</p>
 <p>A form that names <code>owner</code> says a person gives it, by the place chosen in the bar: the active Project, or the Organization with "All Projects".</p>
 <ul>
@@ -9060,6 +9074,8 @@
 <li>The plus is drawn once can-i answers yes to <code>create</code> at that place. A bar with no Organization, or whose Project was not read yet, has no plus. A question that failed is asked once more, then with the next read.</li>
 <li>Edit shows the stored owner locked, and sends it as it is.</li>
 </ul>
+<p>Everywhere a screen shows an owner (<code>{owner}</code>, the search, Fields), it is the path from the tree the bar reads. An owner outside that tree shows its id. The search finds an object by its owner's id too.</p>
+<p>The tree is read again with the lists, at most once a minute, and each time a Delete or an Edit opens. When it is not read in a second, that sheet shows the id.</p>
 <p>Leave <code>owner</code> out when the API writes it: Create is asked at the instance, and nothing is sent for it.</p>
 <p>A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.</p>
 <p>The portal's own addresses come first: a Reef named like one of them (<code>settings</code>, <code>teams</code>) gets no screen.</p>

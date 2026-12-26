@@ -20,7 +20,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | The CLI design commands | `reef`, `nereid`, `mandate` and the conventions. [ADR 0013](../adr/0013-command-conventions.md) | [built] |
 | One writer per field | The CLI writes `spec`, a Nereid writes only `status`. [ADR 0005](../adr/0005-one-writer-per-field.md) | [built] |
 | Profiles | `core` and `internal-developer-platform`; `nereus init --profile`, and `--values` for what an installation changes in it. [ADR 0014](../adr/0014-profiles.md) | [built] |
-| `nereus doctor` | Whether an instance is healthy, from `GET /v1/doctor`. [#799](https://github.com/getnereus/nereus/issues/799) | [built] |
+| `nereus doctor` | Whether an instance is healthy, from `GET /v1/doctor`, and whether this machine reaches it; `--fix` repairs what is safe here. [#799](https://github.com/getnereus/nereus/issues/799), [#2354](https://github.com/getnereus/nereus/issues/2354) | [built] |
 | Swap checked in CI | Swapping a Nereid changes no command. [#124](https://github.com/getnereus/nereus/issues/124) | [built] |
 | Untrusted Nereid output | What a Nereid publishes is untrusted input, with a test. [#134](https://github.com/getnereus/nereus/issues/134) | [built] |
 | Nereid recovery | A Nereid that stops is reported and recovers by itself. [#133](https://github.com/getnereus/nereus/issues/133) | [built] |

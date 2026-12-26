@@ -1,0 +1,259 @@
+// A Delivery's Deploy (#3724; the mockup docs/specs/portal-pattern/ship-reefs.html), the piece `deploy` a Reef's contract names
+// (ADR 0022: a contract names a piece of the portal's kit and never brings one): the shell's plus for a new Delivery and the
+// button in an opened one's bar, in the place of Create and Edit. reef-screen.js draws both and sends what this module asks.
+//
+// The API decides everything: POST /v1/delivery/deliveries (api/delivery_routes.py) names the Delivery, finds a Build's image,
+// asks for both rights and refuses in its own words. Each deploy is asked with dryRun first, and the confirmation says that
+// answer. A deploy with no answer may have been done, so the next try looks for it before it sends another. Lists and answers
+// are untrusted: every value reaches the page through textContent.
+import { whyOf } from "./onboard.js";
+import { blamed, boxes, flag, formWords, noticeIn } from "./reef-form.js";
+import { isObject, listOf, matches, own, sentenceOf, valueAt } from "./reef-read.js";
+import { shellWord } from "./teams.js";
+
+const TEXTS = {
+  en: {
+    act: "Deploy", fresh: "New delivery", title: (name) => `Deploy ${name}`, workload: "Workload", environment: "Environment", what: "What to run", image: "Image", imageHelp: "With a tag or a digest.",
+    wrong: "It takes an image with a tag or a digest.", any: "An image", anyLine: "Any image, with its tag or digest.", newest: "The newest",
+    ask: (name) => `Deploy ${name}?`, creates: (name, where) => `It creates ${name} in ${where}.`, runs: (image) => `It runs ${image} now.`, unseen: "It changes what runs there now.",
+    again: "It has this image already: its tag is read again.", will: (image) => `It will run ${image}.`, held: "Nothing runs until its Approval.", doubt: "The last try had no answer: this may deploy it twice.",
+    done: (name) => `Deploy of ${name} requested`, taken: (name) => `The deploy of ${name} was already requested`, waits: (name) => `${name} waits for its Approval`,
+    lost: "The API did not answer: it may have deployed it.", unchecked: "The API could not check it: try again.", refused: "The API refused it.", forbidden: "You may not deploy there: ask an administrator.",
+    changed: "It changed meanwhile: deploy again to see how.", going: (name) => `${name} is being deleted: wait until it is gone.`, other: (name) => `${name} already runs it there: deploy from that one.`,
+  },
+  "pt-BR": {
+    act: "Fazer deploy", fresh: "Criar delivery", title: (name) => `Fazer deploy de ${name}`, workload: "Workload", environment: "Ambiente", what: "O que rodar", image: "Imagem", imageHelp: "Com uma tag ou um digest.",
+    wrong: "Este campo leva uma imagem com uma tag ou um digest.", any: "Uma imagem", anyLine: "Qualquer imagem, com a tag ou o digest.", newest: "O mais novo",
+    ask: (name) => `Fazer deploy de ${name}?`, creates: (name, where) => `Isto cria ${name} em ${where}.`, runs: (image) => `Agora roda ${image}.`, unseen: "Isto muda o que roda lá agora.",
+    again: "A imagem já é esta: a tag é lida de novo.", will: (image) => `Vai rodar ${image}.`, held: "Nada roda até a Approval.", doubt: "A última tentativa ficou sem resposta: isto pode fazer o deploy duas vezes.",
+    done: (name) => `Deploy pedido: ${name}`, taken: (name) => `O deploy de ${name} já tinha sido pedido`, waits: (name) => `${name} aguarda a Approval`,
+    lost: "A API não respondeu: o deploy pode ter sido feito.", unchecked: "A API não conseguiu verificar: tente de novo.", refused: "A API recusou.", forbidden: "Você não pode fazer deploy ali: peça a um administrador.",
+    changed: "Houve uma mudança nesse meio-tempo: faça o deploy de novo para ver qual.", going: (name) => `${name} está sendo apagada: espere terminar.`, other: (name) => `${name} já roda isto lá: faça o deploy por ela.`,
+  },
+};
+const textsOf = (lang) => (Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en);
+
+const NAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
+const DIGEST = /^sha256:[a-f0-9]{64}$/;
+const HOLD = /^authorization\.[a-z0-9.-]+\/approval$/;
+// The choice that is no Build: a Build's own starts with "build/".
+const IMAGE = "image";
+// A refusal of a deploy names both rights, or what an Environment serves: longer than a form's.
+const REFUSAL_MOST = 400;
+
+const textAt = (object, path) => {
+  const value = valueAt(object, path);
+  return typeof value === "string" ? value : "";
+};
+const nameOf = (object) => textAt(object, ".metadata.name");
+
+// Whether a Gate holds a Delivery (ADR 0031, gates and approvals): a deploy of one is written, and nothing runs until then.
+export const isHeld = (object) => Object.entries(valueAt(object, ".metadata.annotations") || {}).some(([key, value]) => HOLD.test(key) && Boolean(value));
+
+// The Builds of a Workload a deploy takes, those that pushed an image, the newest first.
+export const buildsOf = (items, workload) => listOf(items)
+  .filter((each) => textAt(each, ".spec.workload") === workload && matches(NAME, nameOf(each)) && textAt(each, ".status.phase") === "Succeeded" && DIGEST.test(textAt(each, ".status.digest")) && !valueAt(each, ".metadata.deletionTimestamp"))
+  .sort((a, b) => textAt(b, ".metadata.creationTimestamp").localeCompare(textAt(a, ".metadata.creationTimestamp")) || nameOf(a).localeCompare(nameOf(b)));
+
+// The command that deploys the same.
+export function deployCommand({ workload = "", environment = "", build = "", image = "" }) {
+  const target = workload && environment ? shellWord(`${workload}@${environment}`) : `${workload ? shellWord(workload) : "<workload>"}@${environment ? shellWord(environment) : "<environment>"}`;
+  return `nereus workload deploy ${target} ${build ? flag("build", build) : image ? flag("image", image) : "--image <image>"}`;
+}
+
+// An image as a line of the confirmation says it: a long one is cut in the middle, so its tag and its digest are read.
+const [IMAGE_MOST, IMAGE_END] = [300, 220];
+export const imageShown = (image) => (image.length > IMAGE_MOST ? `${image.slice(0, IMAGE_MOST - IMAGE_END - 1)}…${image.slice(-IMAGE_END)}` : image);
+
+// A Delivery as a deploy left it: another one's changes it, since each writes when it was asked.
+const stampOf = (object) => (object ? JSON.stringify([textAt(object, ".metadata.uid"), object.spec]) : "");
+
+export const deploy = {
+  id: "deploy",
+  icon: "rocket-launch",
+  verb: "deploy",
+  // It makes one from the shell's plus and changes an opened one, by make() in place of an ask.
+  makes: true,
+  label: (lang) => textsOf(lang).act,
+  fresh: (lang) => textsOf(lang).fresh,
+  offered: (object) => textAt(object, ".spec.workload") !== "" && textAt(object, ".spec.environment") !== "",
+  // No card.
+  read: () => null,
+
+  // What can-i is asked before the button of an opened one, both of what the API asks (deploy_asks): the right at the Workload's
+  // owner, or at the instance for a Workload that is not there or may not be seen, and the one on the Environment itself. null while the Workloads are not read.
+  questions(object, { items, state }) {
+    const read = state("catalog", "workloads");
+    if (read !== "read" && read !== "refused") {
+      return null;
+    }
+    const found = listOf(items("catalog", "workloads")).find((each) => nameOf(each) === textAt(object, ".spec.workload"));
+    const owner = valueAt(found, ".spec.owner");
+    const key = ["id", "name"].find((each) => typeof own(owner, each) === "string");
+    if (owner !== undefined && !(key && typeof own(owner, "kind") === "string")) {
+      return null;
+    }
+    return [
+      { verb: "deploy", reef: "delivery", kinds: "deliveries", ...(owner ? { owner: { kind: owner.kind, [key]: owner[key] } } : {}) },
+      { verb: "deploy", reef: "environment", kinds: "environments", name: textAt(object, ".spec.environment") },
+    ];
+  },
+
+  // Whether its Nereid still works on the last deploy: read again until it does not.
+  waits(object) {
+    const ready = listOf(valueAt(object, ".status.conditions")).find((each) => own(each, "type") === "Ready");
+    return !isHeld(object) && (!ready || own(ready, "reason") === "Delivering" || valueAt(object, ".status.observedGeneration") !== valueAt(object, ".metadata.generation"));
+  },
+
+  // Opens the sheet over anchor. object: the Delivery to deploy again, null for a new one. The rest is the screen's:
+  //   choices(entry): the objects of the kind entry.to names, as options (reef-form.js formSheet)
+  //   list(path): { state: "read" | "failed" | "refused", items }
+  //   send(body, dryRun): the deploy, a promise of the API's answer (onboard.js asked)
+  //   unsure(): the deploy may have been done: nobody answered
+  //   time(value): a time as a person reads it
+  // Resolves { name, object, said }, said the words of what came of it; null when closed with nothing deployed.
+  async make(anchor, { doc, kit, lang }, { path, object, cli, choices, list, send, unsure, time }) {
+    const [words, own_] = [textsOf(lang), formWords(lang)];
+    const { h, typed, pick, locked } = boxes(doc, kit, own_, lang);
+    const entry = (id, more = {}) => ({ id, path: `.spec.${id}`, label: { en: words[id] }, help: null, example: "", required: true, control: "pick", options: [], type: { type: "string" }, ...more });
+    const { element: refusal, refuse, clear } = noticeIn(h);
+    const image = typed(entry("image", { control: "text", help: { en: words.imageHelp }, example: "registry.example.com/hello:1.0" }), object ? textAt(object, ".spec.image") : "");
+    const place = h("div", "");
+
+    let what = null;
+    const showImage = () => {
+      if (what.get() !== IMAGE) {
+        image.element.remove();
+      } else if (!image.element.isConnected) {
+        place.append(image.element);
+      }
+    };
+    // What to run, for one Workload: its Builds, read again for each, the newest chosen, or any image.
+    const offer = (workload) => {
+      const box = pick(entry("what"), "", async () => {
+        const { state, items } = await list("/v1/build/builds");
+        const builds = buildsOf(items, workload);
+        if (!box.get()) {
+          box.set(builds.length ? `build/${nameOf(builds[0])}` : IMAGE);
+        }
+        if (what === box) {
+          showImage();
+        }
+        const line = (each, at) => [textAt(each, ".spec.branch"), time(textAt(each, ".metadata.creationTimestamp")), at ? "" : words.newest].filter(Boolean).join(" · ");
+        return { state, options: [...builds.map((each, at) => ({ value: `build/${nameOf(each)}`, title: `build/${nameOf(each)}`, line: line(each, at) })), { value: IMAGE, title: words.any, line: words.anyLine }] };
+      }, showImage);
+      what = box;
+      place.replaceChildren(box.element);
+    };
+
+    const workload = object ? null : pick(entry("workload"), "", () => choices({ to: "catalog/workloads" }), () => offer(workload.get()));
+    const environment = object ? null : pick(entry("environment"), "", () => choices({ to: "environment/environments" }));
+    const body = h("div", "reef-form", kit.legend(doc, own_.star), refusal,
+      workload ? workload.element : locked("workload", words.workload, textAt(object, ".spec.workload")),
+      environment ? environment.element : locked("environment", words.environment, textAt(object, ".spec.environment")), place);
+    if (object) {
+      offer(textAt(object, ".spec.workload"));
+    }
+
+    const asked = () => {
+      const run = what ? what.get() : "";
+      return {
+        workload: workload ? workload.get() : textAt(object, ".spec.workload"), environment: environment ? environment.get() : textAt(object, ".spec.environment"),
+        ...(run === IMAGE ? { image: image.get().trim() } : run ? { build: run.slice("build/".length) } : {}),
+      };
+    };
+    const refused = (answer) => {
+      if (answer.status === 401) {
+        return refuse(whyOf(answer, lang));
+      }
+      const at = blamed(answer.message, [entry("image")], lang);
+      if (at && at.id === "image" && image.element.isConnected) {
+        // The API speaks English: what it says of the image's shape is said in the page's language.
+        image.say(lang !== "en" && answer.message.startsWith("--image takes ") ? words.wrong : sentenceOf(at.text, words.refused, REFUSAL_MOST));
+        image.focus();
+        return false;
+      }
+      const ours = answer.status === 403 ? words.forbidden : !answer.status || answer.status >= 500 ? words.unchecked : words.refused;
+      return refuse(sentenceOf(answer.message, ours, REFUSAL_MOST));
+    };
+    // The Delivery of a name now, null when the list has none, undefined when it was not read.
+    const latest = async (name) => {
+      const { state, items } = await list(path);
+      return state === "read" ? items.find((each) => nameOf(each) === name) || null : undefined;
+    };
+
+    let [result, lost] = [null, null];
+    const save = async () => {
+      clear();
+      const all = [["workload", workload], ["environment", environment], ["what", what], ["image", what && what.get() === IMAGE ? image : null]].filter(([, box]) => box);
+      all.forEach(([, box]) => box.say(""));
+      const empty = all.filter(([, box]) => !box.get().trim());
+      if (empty.length) {
+        empty.forEach(([id, box]) => box.say(own_.wrong.required(words[id])));
+        empty[0][1].focus();
+        return false;
+      }
+      const { workload: runs, environment: where, ...source } = asked();
+      const deployment = { target: `${runs}@${where}`, ...source };
+      const dry = await send(deployment, true);
+      if (!dry.ok) {
+        return refused(dry);
+      }
+      const [name, next] = [own(dry.body, "name"), textAt(dry.body, ".spec.image")];
+      const before = matches(NAME, name) && next ? await latest(name) : undefined;
+      if (before === undefined) {
+        return refuse(words.unchecked);
+      }
+      if (object && name !== nameOf(object)) {
+        return refuse(words.other(name));
+      }
+      if (valueAt(before, ".metadata.deletionTimestamp")) {
+        return refuse(words.going(name));
+      }
+      const doubt = lost && lost.name === name;
+      const now = textAt(before, ".spec.image");
+      if (doubt && before && stampOf(before) !== lost.stamp && lost.image === next && now === next) {
+        result = { name, object: before, said: isHeld(before) ? words.waits(name) : words.taken(name) };
+        return true;
+      }
+      const held = isObject(own(dry.body, "held")) || isHeld(before);
+      const yes = await kit.confirm(doc.activeElement && body.contains(doc.activeElement) ? doc.activeElement : body, {
+        verb: "deploy", name, title: words.ask(name), button: words.act, cancel: own_.cancel, icon: "rocket-launch", tone: "primary",
+        what: [
+          before ? (now === next ? words.again : words.runs(imageShown(now))) : own(dry.body, "exists") === true ? words.unseen : words.creates(name, where),
+          words.will(imageShown(next)), held ? words.held : "", doubt ? words.doubt : "",
+        ].filter(Boolean),
+      });
+      if (!yes) {
+        return false;
+      }
+      const after = await latest(name);
+      if (after === undefined) {
+        return refuse(words.unchecked);
+      }
+      if (stampOf(after) !== stampOf(before)) {
+        return refuse(words.changed);
+      }
+      const done = await send(deployment, false);
+      if (!done.ok && (!done.status || done.status >= 500)) {
+        lost = { name, image: next, stamp: stampOf(before) };
+        unsure();
+        return refuse(words.lost);
+      }
+      if (!done.ok) {
+        return refused(done);
+      }
+      const written = own(done.body, "object");
+      const found = nameOf(written) ? written : null;
+      const made = found ? nameOf(found) : name;
+      result = { name: made, object: found, said: isObject(own(done.body, "held")) || isHeld(found) ? words.waits(made) : words.done(made) };
+      return true;
+    };
+
+    await kit.sheet(anchor, {
+      title: object ? words.title(nameOf(object)) : words.fresh, body, verb: words.act, words: { ...cli, cancel: own_.cancel, close: own_.close },
+      command: () => deployCommand(asked()), save,
+    });
+    return result;
+  },
+};

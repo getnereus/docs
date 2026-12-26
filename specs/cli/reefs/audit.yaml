@@ -180,7 +180,7 @@ slides:
     reference: |-
       The portal lists the Holds and the Exports beside the Trail. An opened one says its period, why it was asked and why it is not Ready, with **Delete** for who may. An Export's package is downloaded with the CLI.
 
-      The **+** creates one from its period and its reason. Changing one stays with the CLI.
+      The **+** creates one from its period and its reason. **Edit** changes them, and asks for the name first when a day of the period changes.
     dependsOn: [hold-apply]
     notes: |-
       **NoDestination is nemertes saying it keeps nothing:** its Mandate's params name no destination, so no period is kept beyond anything, and the status says so instead of claiming it. The reference Nereid answers `True  Reference`. `--output json` prints the objects.

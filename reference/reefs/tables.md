@@ -145,6 +145,8 @@ check-runs  postgres  database/checks  nereus-checks  Ready
 
 The portal lists the Tables under **Tables**. An opened one says its product, its database, its columns and why it is not Ready, with **Delete** for who may, which takes only a table with no rows.
 
+The **+** makes one of a Product, which gives its columns. It is drawn for who may create one on the whole instance; anyone else uses the CLI. A new column of the contract is taken with the CLI's `apply`.
+
 ### delete
 
 ```bash

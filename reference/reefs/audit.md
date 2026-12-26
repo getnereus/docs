@@ -92,7 +92,7 @@ case-0001  2026-01-01  2026-03-31  False  NoDestination
 
 The portal lists the Holds and the Exports beside the Trail. An opened one says its period, why it was asked and why it is not Ready, with **Delete** for who may. An Export's package is downloaded with the CLI.
 
-The **+** creates one from its period and its reason. Changing one stays with the CLI.
+The **+** creates one from its period and its reason. **Edit** changes them, and asks for the name first when a day of the period changes.
 
 ### hold-get
 

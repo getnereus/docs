@@ -252,9 +252,11 @@ export function deletion(url, accessToken) {
 // the object at path, its write, and a can-i question at url, which changes nothing.
 export const deleteBy = (api, path) => api.delete(path);
 export const putBy = (api, path, body) => api.put(path, body);
+// Makes an object whose name the API gives (ADR 0039): its NAME goes in the body.
+export const createBy = (api, path, body) => api.post(path, body);
 export const questionBy = (api, url, question) => api.post(url, question);
-// What a kind's own button asks of the object at path (a Registry's purge, #3728).
-export const askBy = (api, path) => api.post(path, {});
+// What a kind's own button asks of the object at path (a Registry's purge, #3728), or a create with no name, by its body.
+export const askBy = (api, path, body = {}) => api.post(path, body);
 
 // The requests that change the object at url (#3723), as deletion's: its whole spec, or only the fields given.
 const changing = (method, url, body, accessToken) => ({

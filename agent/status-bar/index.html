@@ -8339,6 +8339,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-the-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When the <code>!</code> shows
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-it-lives" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8545,6 +8556,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-the-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When the <code>!</code> shows
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-it-lives" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8630,6 +8652,11 @@
 <td>the weekly limit: time left, usage, reset, then the pace and the forecast</td>
 <td>white numbers, the pace below</td>
 </tr>
+<tr>
+<td><code>!</code></td>
+<td>after the weekly limit: the usage readings do not reach Nereus, so the figures on other devices go stale (shown only then; run <code>nereus doctor</code>)</td>
+<td>salmon</td>
+</tr>
 </tbody>
 </table>
 <p><code>/rc</code>, on the right, is Claude Code's own: Remote Control is on.</p>
@@ -8686,6 +8713,13 @@
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>claude-usage-plan
 <span class="go">  Weekly quota: 16% used, resets Mon 09/11 01:00, target 100%</span>
 </code></pre></div>
+<h2 id="when-the-shows">When the <code>!</code> shows<a class="headerlink" href="#when-the-shows" title="Permanent link">&para;</a></h2>
+<p><code>nereus doctor</code> says the real error and the next try, and <code>--fix</code> sends again now. When the config names a cluster that is gone, it first goes back to the one that exists, only when it is the only one there and holds the installation your login belongs to; else nothing is sent, and the next step is <code>nereus login &lt;url&gt;</code>:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>doctor<span class="w"> </span>--fix
+<span class="go">✓ config: back to cluster nereus (context k3d-nereus, http://localhost:8080)</span>
+<span class="go">✓ usage: backoff cleared, weekly sent (57%, read Fri 07:58)</span>
+</code></pre></div>
+<p><code>nereus doctor --fix --dry-run</code> says each change and makes none. When nobody is logged in, the next step is <code>nereus login</code>, which ends the backoff too.</p>
 <h2 id="where-it-lives">Where it lives<a class="headerlink" href="#where-it-lives" title="Permanent link">&para;</a></h2>
 <p>When <code>usage_machine</code> is set (<code>nereus config set usage_machine &lt;name&gt;</code>), the report behind the bar sends with that machine's token (ADR 0032, <code>cli/src/nereus/machine_session.py</code>) instead of the login's. A missing key or a refused exchange fails the send like any other: the cache marks <code>sendFailing</code>, keeps the real text in <code>lastError</code> and backs off as usual. The fix is <code>nereus machine create &lt;name&gt;</code> for a missing key, <code>nereus machine get &lt;name&gt;</code> and the role's binding for a refusal.</p>
 <p>The bar is the owner's own tooling, not part of Nereus: <code>scripts/bin/claude-status-line</code>, <code>claude-usage-plan</code> and <code>claude-usage-forecast</code> in the owner's dotfiles repository, set up by its <code>statusline-setup</code> skill.</p>

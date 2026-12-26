@@ -77,12 +77,14 @@ QUEUES = [
 ]
 ITEMS = {"topics": TOPICS, "queues": QUEUES}
 NAMES = {plural: [each["metadata"]["name"] for each in items] for plural, items in ITEMS.items()}
-# The portal's own order is by the name it shows, which for a Topic is its id.
-SHOWN = {"topics": [EVENTS, ORDERS, SCRATCH, NEW, OLD], "queues": NAMES["queues"]}
-STATES = {"topics": ["Ready", "Ready", "Failed", "Pending", "Ready"], "queues": ["Ready", "Ready", "Ready", "Pending", "Failed"]}
+# The name the portal shows of each: a Topic's NAME, whose id is its address.
+CALLED = {each["metadata"]["name"]: each["spec"].get("name") or each["metadata"]["name"] for each in [*TOPICS, *QUEUES]}
+SHOWN = {plural: [CALLED[name] for name in names] for plural, names in NAMES.items()}
+STATES = {"topics": ["Ready", "Pending", "Ready", "Failed", "Ready"], "queues": ["Ready", "Ready", "Ready", "Pending", "Failed"]}
 MANDATES = [{"name": "nats", "nereid": "nats", "default": True}, {"name": "nats-plain", "nereid": "nats", "default": False}]
 ENTRY = {"name": "messaging", "icon": "hub", "screen": SCREEN, "kinds": {
   plural: {"kind": kind, "owner": True, "served": True, "mandates": MANDATES} for plural, kind in (("topics", "Topic"), ("queues", "Queue"))}}
+ENTRY["kinds"]["topics"]["identified"] = True
 
 
 class Api(deletes.Api):
@@ -147,7 +149,7 @@ def test_the_menu_has_the_topics_and_the_queues_in_the_area_network(lists_page):
 
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("plural, meta", [
-  ("topics", ["events · project/core · Shared", "orders · project/shop · Owner only", "scratch · project/billing · Shared", "invoices · project/shop · Shared", "project/core · Shared"]),
+  ("topics", ["project/core · Shared", "project/shop · Shared", "project/shop · Owner only", "project/billing · Shared", "project/core · Shared"]),
   ("queues", ["project/audit · Owner only", "project/billing · Owner only", "project/shop · Owner only", "project/shop · Shared", "project/shop · Shared"]),
 ])
 def test_each_kind_is_listed_with_its_states_and_whose_it_is(lists_page, size, plural, meta):
@@ -169,12 +171,12 @@ def test_a_topic_says_its_name_its_owner_what_it_keeps_and_what_holds_its_key(li
   opened, expect = lists_page
   page, _ = opened_at(opened, size, "topics", ORDERS)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-item-title")).to_contain_text(ORDERS)
-  expect(screen.locator(".nk-facts dt")).to_have_text(["Called", "Owner", "Access"])
-  expect(screen.locator(".nk-facts dd")).to_have_text(["orders", "project/shop", "Owner only"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Called", "Access", "Keeps messages for", "Keeps at most", "When deleted", "Secret", "Owner", "Mandate", "Created"])
+  expect(screen.locator(".nk-item-title")).to_contain_text("orders")
+  expect(screen.locator(".nk-facts dt")).to_have_text(["Owner", "Access", "Keeps messages for"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["project/shop", "Owner only", "30d"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Id", "Access", "Keeps messages for", "Keeps at most", "When deleted", "Secret", "Owner", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd")).to_have_text([
-    ORDERS, "orders", "Owner only", "30d", "16M", "Any message it holds is kept", f"{ORDERS}-topic", "project/shop", "nats", re.compile("Nov 24, 2026")])
+    "orders", ORDERS, "Owner only", "30d", "16M", "Any message it holds is kept", f"{ORDERS}-topic", "project/shop", "nats", re.compile("Nov 24, 2026")])
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["natsThe Nereid that looks after it"])
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   # Neither where it sits, nor its user.
@@ -184,13 +186,14 @@ def test_a_topic_says_its_name_its_owner_what_it_keeps_and_what_holds_its_key(li
   deletes.shot(page, "topic-end", size)
 
 
-def test_a_topic_says_only_the_limits_it_was_given_and_one_made_before_ids_has_one_name(lists_page):
+def test_a_topic_says_only_the_limits_it_was_given_and_one_made_before_ids_shows_the_name_it_has(lists_page):
   """With no spec.maxAge a Topic keeps its messages with no limit of time or keeps none, by its Mandate: the screen says neither."""
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "topics", OLD)
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dd")).to_have_text(["project/core", "Shared"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Access", "When deleted", "Secret", "Owner", "Mandate", "Created"])
+  expect(screen.locator(".nk-item-title")).to_contain_text(OLD)
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Id", "Access", "When deleted", "Secret", "Owner", "Mandate", "Created"])
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -234,7 +237,7 @@ def test_one_that_is_not_ready_says_why(lists_page, size, plural, name, words):
   expect(notice).to_be_visible()
   expect(notice).to_have_text(words)
   expect(notice).to_have_attribute("data-tone", "error")
-  expect(screen.locator(".nk-item-head .nk-state-chip")).to_have_text(STATES[plural][SHOWN[plural].index(name)])
+  expect(screen.locator(".nk-item-head .nk-state-chip")).to_have_text(STATES[plural][NAMES[plural].index(name)])
   # Nothing holds a key that was not made.
   expect(screen.locator(".nk-about div", has=page.locator("dt", has_text=re.compile("^Secret$"))).locator("dd")).to_have_text("None yet")
   deletes.shot(page, f"{plural}-{name}", size)
@@ -251,8 +254,10 @@ def test_one_nobody_looked_at_yet_is_pending_with_nothing_to_explain(lists_page,
 
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("plural, name, owner, messages", [
-  ("topics", EVENTS, CORE, "Any message it holds is kept."), ("topics", SCRATCH, BILLING, "Any message it holds is deleted."),
-  ("queues", "jobs", SHOP, "The messages it holds are kept."), ("queues", "exports", BILLING, "The messages it holds are deleted."),
+  # Whose a Topic is, since another owner may have one of that NAME.
+  ("topics", EVENTS, CORE, "It belongs to project/core: code that uses it may stop. Any message it holds is kept."),
+  ("topics", SCRATCH, BILLING, "It belongs to project/billing: code that uses it may stop. Any message it holds is deleted."),
+  ("queues", "jobs", SHOP, "Code that uses it may stop. The messages it holds are kept."), ("queues", "exports", BILLING, "Code that uses it may stop. The messages it holds are deleted."),
 ])
 def test_delete_says_whether_the_messages_stay(lists_page, size, plural, name, owner, messages):
   opened, expect = lists_page
@@ -261,14 +266,14 @@ def test_delete_says_whether_the_messages_stay(lists_page, size, plural, name, o
   assert stand.asked[-1] == {"verb": "delete", "reef": "messaging", "kinds": plural, "owner": owner}
   deletes.press(page)
   box = deletes.dialog_in(page, expect)
-  expect(box.locator("h2")).to_have_text(f"Delete {name}?")
-  expect(box.locator(".project-delete-text")).to_have_text(f"Code that uses it may stop. {messages}")
+  expect(box.locator("h2")).to_have_text(f"Delete {CALLED[name]}?")
+  expect(box.locator(".project-delete-text")).to_have_text(messages)
   deletes.fits(page, expect, box)
   deletes.shot(page, f"delete-{plural}-{name}", size)
-  deletes.confirm(page, name)
+  deletes.confirm(page, CALLED[name])
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
-  expect(deletes.rows(page)).to_have_text([each for each in SHOWN[plural] if each != name])
+  expect(page.locator(".nk-snack")).to_contain_text(f"{CALLED[name]} deleted")
+  expect(deletes.rows(page)).to_have_text([each for each in SHOWN[plural] if each != CALLED[name]])
   assert stand.sent == [f"{plural}/{name}"]
 
 
@@ -282,16 +287,16 @@ def test_one_that_is_still_used_is_not_deleted_and_names_what_uses_it(lists_page
   opened, expect = lists_page
   page, stand = opened_at(opened, size, plural, name, held=deletes.in_use(*users, hidden=1))
   deletes.press(page)
-  deletes.confirm(page, name)
+  deletes.confirm(page, CALLED[name])
   box = deletes.dialog_in(page, expect, "held")
-  expect(box.locator("h2")).to_have_text(f"{name} cannot be deleted yet")
+  expect(box.locator("h2")).to_have_text(f"{CALLED[name]} cannot be deleted yet")
   expect(box.locator(".project-delete-text")).to_have_text("These still use it: change or delete them first. 1 more is hidden from you.")
   expect(box.locator("li")).to_have_text(shown)
   expect(box).not_to_contain_text("apps")
   deletes.fits(page, expect, box)
   deletes.shot(page, f"used-{plural}", size)
   box.locator('[data-act="cancel"]').click()
-  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text(name)
+  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text(CALLED[name])
   assert len(stand.items[plural]) == len(NAMES[plural])
 
 
@@ -321,11 +326,11 @@ def test_a_delete_that_is_refused_says_why_and_the_queue_stays(lists_page, size,
 @pytest.mark.parametrize("may", [False, "apply"])
 @pytest.mark.parametrize("plural, name", [("topics", ORDERS), ("queues", "jobs")])
 def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, may, plural, name):
-  """Create and Edit come with the forms, so nobody sees them."""
+  """Nor Create or Edit: ENTRY joins no form, as an API older than the forms (test_reef_messaging_topics_form_browser.py has them)."""
   opened, expect = lists_page
   page, stand = opened_at(opened, size, plural, name, may=may)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dd").first).to_have_text("orders" if plural == "topics" else "project/shop")
+  expect(screen.locator(".nk-facts dd").first).to_have_text("project/shop")
   expect(screen.locator('[data-act="delete"]')).to_have_count(0)
   for action in ("Create", "Edit"):
     expect(screen.get_by_role("button", name=action)).to_have_count(0)
@@ -362,12 +367,12 @@ def test_a_failed_read_says_so_and_who_may_not_list_is_told(lists_page, size, pl
 
 @pytest.mark.parametrize("size", [PHONE, SHORT])
 @pytest.mark.parametrize("plural, name, facts, labels, values, meta, messages, empty", [
-  ("topics", ORDERS, ["Chamado de", "Dono", "Acesso"],
-   ["Nome", "Chamado de", "Acesso", "Guarda mensagens por", "Guarda no máximo", "Ao apagar", "Secret", "Dono", "Mandate", "Criação"],
-   ["orders", "project/shop", "Só do dono"], "orders · project/shop · Só do dono", "Se guarda mensagens, elas ficam.", "Um tópico leva cada mensagem a todos que escutam."),
+  ("topics", ORDERS, ["Dono", "Acesso", "Guarda mensagens por"],
+   ["Nome", "Id", "Acesso", "Guarda mensagens por", "Guarda no máximo", "Ao apagar", "Secret", "Dono", "Mandate", "Criação"],
+   ["project/shop", "Só do dono", "30d"], "project/shop · Só do dono", "É de project/shop: o código que o usa pode parar. Se guarda mensagens, elas ficam.", "Um tópico leva cada mensagem a todos que escutam."),
   ("queues", "audit", ["Dono", "Acesso", "Ao apagar"],
    ["Nome", "Acesso", "Quando cheia", "Guarda mensagens por", "Guarda no máximo", "Guardada em", "Ao apagar", "Engine", "Secret", "Dono", "Mandate", "Criação"],
-   ["project/audit", "Só do dono", "As mensagens guardadas ficam"], "project/audit · Só do dono", "As mensagens guardadas ficam.", "Uma fila guarda cada mensagem até um worker pegar."),
+   ["project/audit", "Só do dono", "As mensagens guardadas ficam"], "project/audit · Só do dono", "O código que usa este item pode parar. As mensagens guardadas ficam.", "Uma fila guarda cada mensagem até um worker pegar."),
 ])
 def test_the_screen_in_portuguese(lists_page, size, plural, name, facts, labels, values, meta, messages, empty):
   opened, expect = lists_page
@@ -377,7 +382,7 @@ def test_the_screen_in_portuguese(lists_page, size, plural, name, facts, labels,
   expect(screen.locator(".nk-facts dt")).to_have_text(facts)
   expect(screen.locator(".nk-facts dd")).to_have_text(values)
   expect(screen.locator(".nk-about dt")).to_have_text(labels)
-  expect(screen.locator(".nk-pane-row-meta").nth(SHOWN[plural].index(name))).to_have_text(meta)
+  expect(screen.locator(".nk-pane-row-meta").nth(NAMES[plural].index(name))).to_have_text(meta)
   if plural == "queues":
     expect(screen.locator(".nk-about dd").nth(2)).to_have_text("Recusa a mensagem nova")
     expect(screen.locator(".nk-about dd").nth(5)).to_have_text("Disco")
@@ -385,7 +390,7 @@ def test_the_screen_in_portuguese(lists_page, size, plural, name, facts, labels,
   deletes.shot(page, f"{plural}-pt", size)
   deletes.press(page)
   box = deletes.dialog_in(page, expect)
-  expect(box.locator(".project-delete-text")).to_have_text(f"O código que usa este item pode parar. {messages}")
+  expect(box.locator(".project-delete-text")).to_have_text(messages)
   deletes.fits(page, expect, box)
   deletes.shot(page, f"delete-{plural}-pt", size)
   box.locator('[data-act="cancel"]').click()

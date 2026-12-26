@@ -147,6 +147,7 @@ A reason is a code: a screen shows the `word` its `states` give it, never the co
 What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:
 
 - `purge`: a Registry's button, and the card of what a purge deletes.
+- `deploy`: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.
 - `logs`: a Delivery's button, which opens what it prints.
 
 ```yaml
@@ -170,7 +171,9 @@ form:
 - The type and whether it is required come from the CRD, in `GET /v1/screens`.
 - `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.
 - `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy.
+- `applyWith` is whose `apply --from-file` an Edit shows: `reef` (the default, `nereus registry apply`), or `kind` for a Reef with no apply of its own (`nereus audit hold apply`).
 - `fixed` keeps Create and takes Edit away.
+- `apiWrites` lists what the API writes when nobody gives it, as `[.spec.mandate]`: the form need not ask for it, one it asks may stay empty, and with `.spec.mandate` the form asks for no Mandate.
 
 An edit sends the object's whole spec with the changed fields alone, so what the form does not show stays. When the API's answer holds another value than the one asked for, the form stays open and names the field.
 
@@ -181,10 +184,24 @@ A name is a guess: mark a secret's field with `format: password` in the CRD, whi
 A kind with a `name` of parts has no form, nor one whose name alone is no address to write at. `nereus reef apply` says why:
 
 - an authentication Token: two namespaces may share its name.
-- a messaging Topic: its name is an id.
 - the Installation: its route never makes one.
 
 A Namespaced kind may have one. The form writes `PUT /v1/<reef>/<plural>/<name>`, where the API keeps the object, and a Create never replaces one that exists.
+
+A Build may be created with no name: the form sends `POST /v1/build/builds` with the spec alone, and opens the one the API named. `GET /v1/screens` says so with `nameless`, which no Reef declares.
+
+A field of `.spec` and one of `.status` with the same last key and the same label are one line of the item, the status's: a form asks for the first.
+
+A kind whose CRD declares `core.getnereus.dev/id-prefix` has an id for a name, as a messaging Topic: its NAME is unique only under its owner (ADR 0039).
+
+`GET /v1/screens` says `identified: true` of such a kind, and its contract declares nothing more:
+
+- The list, the title and the name a Delete asks for are its NAME. Put `{owner}` in its `row` and its `delete`, since two owners may share a NAME.
+- Its address and its `get` and `delete` commands take the id.
+- Create sends `POST /v1/<reef>/<plural>` with `{name, spec}`, and Edit writes by the id.
+- The file an Edit shows has the NAME, never the id.
+- One made before ids has no Edit and no Delete: the item names `nereus <command> apply`.
+- No field of its form writes `.spec.name`: the Name box does.
 
 A `help` and a `confirm` say one sentence each.
 
@@ -193,6 +210,10 @@ A form that names `owner` says a person gives it, by the place chosen in the bar
 - Create shows it locked, sends it as `spec.owner`, and gives the command `--owner project/<organization>/<project>`. A bar changed while the form is open changes nothing in it.
 - The plus is drawn once can-i answers yes to `create` at that place. A bar with no Organization, or whose Project was not read yet, has no plus. A question that failed is asked once more, then with the next read.
 - Edit shows the stored owner locked, and sends it as it is.
+
+Everywhere a screen shows an owner (`{owner}`, the search, Fields), it is the path from the tree the bar reads. An owner outside that tree shows its id. The search finds an object by its owner's id too.
+
+The tree is read again with the lists, at most once a minute, and each time a Delete or an Edit opens. When it is not read in a second, that sheet shows the id.
 
 Leave `owner` out when the API writes it: Create is asked at the instance, and nothing is sent for it.
 

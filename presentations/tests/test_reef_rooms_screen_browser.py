@@ -521,7 +521,7 @@ def test_a_room_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   assert stand.put == [("rooms/rooms/support?create=true", {"spec": {"owner": SHOP, "description": "Who helps whom", "maxAge": "30d"}, "mustNotExist": True})]
   expect(page.locator(".nk-snack")).to_contain_text(words["made"])
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("support")
-  expect(page.locator(f"{SCREEN_AT} .nk-facts dd").first).to_have_text(f"project/{SHOP['id']}")
+  expect(page.locator(f"{SCREEN_AT} .nk-facts dd").first).to_have_text("project/acme/shop")
   deletes.shot(page, f"created-{lang}", size)
 
 
@@ -759,12 +759,30 @@ def test_an_organization_s_own_address_wins_over_another_tab_and_writes_nothing_
   expect(page.locator('#context-crumb .context-part[data-kind="org"] .context-part-name')).to_have_text("acme")
 
 
+@pytest.mark.parametrize("size", SIZES)
+def test_an_owner_shows_by_its_path_and_one_outside_the_tree_by_its_id(lists_page, size):
+  """#4311: a person does not know an id."""
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, person=PERSON)
+  screen = page.locator(SCREEN_AT)
+  stand.items["rooms"] = [opened_room("far", GLOBEX, "2026-11-20T09:30:00Z"), opened_room("near", WEB, "2026-11-20T09:30:00Z"), opened_room("whole", ORG, "2026-11-20T09:30:00Z")]
+  read_again(page)
+  meta = screen.locator(".nk-pane-row-meta")
+  expect(meta).to_have_text([re.compile(f"^organization/{GLOBEX['id']}"), re.compile("^project/acme/shop/web"), re.compile("^organization/acme")])
+  screen.locator(".nk-find input").fill("shop/web")
+  expect(deletes.rows(page)).to_have_text(["near"])
+  deletes.shot(page, "owner-path", size)
+  screen.locator(".nk-pane-row").first.click()
+  expect(screen.locator(".nk-facts dd").first).to_have_text("project/acme/shop/web")
+  expect(screen.locator(".nk-about dd", has_text="project/")).to_have_text("project/acme/shop/web")
+
+
 def test_an_edit_sends_the_stored_owner_whatever_the_bar_says(lists_page):
   opened, expect = lists_page
   page, stand = at_place(opened, DESKTOP, {}, SHOP, may="apply")
   page.evaluate("() => { location.hash = '#/rooms/rooms/billing'; }")
   sheet = forms.edit(page)
-  expect(sheet.locator('[name="owner"]')).to_have_value(f"project/{BILLING['id']}")
+  expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/billing")
   sheet.locator('[name="description"]').fill("Ours")
   forms.save(sheet)
   expect(sheet).to_have_count(0)

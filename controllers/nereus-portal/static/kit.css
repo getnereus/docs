@@ -952,6 +952,7 @@ button.nk-row {
 }
 
 .nk-dialog-text {
+  overflow-wrap: anywhere;
   margin: 0 0 12px;
   color: var(--nk-on-surface-variant);
 }

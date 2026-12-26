@@ -76,6 +76,19 @@ nereus catalog workload create hello \
   --arg TITLE=hello
 ```
 
+When its Dockerfile is in another folder of the repository, or has another name, give its path from the repository's root with `--dockerfile` (`spec.source.dockerfile`). `--path` stays the build's context, so `COPY` still copies from there; a `.dockerignore` for that Dockerfile alone sits next to it, as `payments.Dockerfile.dockerignore`:
+
+```bash
+nereus catalog workload create payments \
+  --type service \
+  --audience programs \
+  --repository https://github.com/example/shop \
+  --path services/payments \
+  --dockerfile build/payments.Dockerfile
+```
+
+A Dockerfile that is a symbolic link, or is reached through a linked folder, works, but a Trigger then builds every commit, whether its inputs changed or not.
+
 ### 3. Check that it holds together
 
 [`nereus catalog check`](../../specs/cli/reefs/catalog.html#check) fails with `✗` on a contradiction, such as an owner whose Project was deleted; a gap prints `!` with its issue and passes. A lookup that did not run is a gap, never a pass.

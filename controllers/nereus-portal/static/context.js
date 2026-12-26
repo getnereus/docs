@@ -24,6 +24,8 @@ import { KEY as ORGANIZATION, currentOrganization, keep as keepOrganization, pic
 export const KEY = "nereus.project";
 export const RECENT = "nereus.project.recent";
 export const RECENT_MOST = 4;
+// How often a screen that is read again has the tree read again too: a Project is renamed or moved by others.
+const TREE_EVERY_MS = 60_000;
 const ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
 const TEXTS = {
@@ -231,6 +233,20 @@ export function drillOf(tree, at, active, organization, words = textOf("en")) {
   return { head, rows: [...first, ...childrenOf(tree, node ? node.id : null).map((each) => row(each))] };
 }
 
+// The path of every owner the person reads, as the CLI's --owner takes it (#4311): "project/<id>" -> "project/acme/shop", over all
+// their Organizations. One that is not here, a Project of an Organization they are not in or one that is gone, is known by its id alone.
+export function pathsOf(items, organizations) {
+  const paths = {};
+  for (const { id, name } of organizations) {
+    paths[`organization/${id}`] = `organization/${name}`;
+    const tree = treeOf(items, id);
+    for (const project of tree.keys()) {
+      paths[`project/${project}`] = `project/${[name, ...pathOf(tree, project).map((each) => each.name)].join("/")}`;
+    }
+  }
+  return paths;
+}
+
 // The Projects whose name holds the text (any case), each with its path for a line; none for an empty text.
 export function foundOf(tree, text, active) {
   const asked = String(text || "").trim().toLowerCase();
@@ -384,7 +400,7 @@ export function inProject(items, id) {
 // (#context-crumb), kit (actions.js: modal, snack), icon(name), me() (GET /v1/me's answer now), hash() (the location's),
 // storage (localStorage, or null), go(hash), fetcher, token(), lang(), wide (a MediaQueryList of min-width 600 px: a
 // popover there, a bottom sheet under it), changed() (the active Project changed: what reads it draws again), placed() (whose a new object is changed, its name
-// read or its Organization included). draw() runs
+// read or its Organization included, or the path of any owner). draw() runs
 // on every route and after /v1/me is read again; reload() reads the tree again (a Project made or left).
 export function contextPanel(deps) {
   const { doc, nav, kit } = deps;
@@ -399,6 +415,16 @@ export function contextPanel(deps) {
   const owner = () => {
     const now = organization();
     return now && now.id === state.org ? placeOf(now, keeper.kept(state.org), state.tree) : null;
+  };
+
+  // Drawn from the last tree read, whichever Organization is current; made again only when it or the Organizations changed.
+  let known = { items: null, all: "", paths: {} };
+  const paths = () => {
+    const all = JSON.stringify(organizationsOf(deps.me()));
+    if (known.items !== state.items || known.all !== all) {
+      known = { items: state.items, all, paths: pathsOf(state.items, organizationsOf(deps.me())) };
+    }
+    return known.paths;
   };
 
   const el = (tag, className, text) => {
@@ -425,21 +451,32 @@ export function contextPanel(deps) {
       state.active = now;
       deps.changed();
     }
-    const placed = JSON.stringify(owner());
-    if (placed !== state.placed) {
-      state.placed = placed;
+    const [placed, shown] = [JSON.stringify(owner()), paths()];
+    if (placed !== state.placed || shown !== state.paths) {
+      Object.assign(state, { placed, paths: shown });
       deps.placed?.();
     }
   }
 
+  // Whether the tree is now as the API has it. An answer that a later read overtook is not used.
+  let [turn, used, askedAt, text] = [0, 0, 0, ""];
   async function read() {
-    const org = state.org;
+    const [org, mine] = [state.org, ++turn];
+    askedAt = Date.now();
     const found = await asked(deps.fetcher, readRequest(PROJECTS, deps.token()), READ_FOR);
-    if (org !== state.org) {
-      return;
+    if (org !== state.org || mine < used) {
+      return org === state.org;
     }
+    const ok = Boolean(found.ok && found.body && Array.isArray(found.body.items));
+    const got = ok ? JSON.stringify(found.body.items) : text;
+    used = ok ? mine : used;
+    // Nothing new: nothing is drawn, so the focus and an open panel stay as they are.
+    if (state.tree && got === text) {
+      return ok;
+    }
+    text = got;
     // A refused or failed read keeps what was read before: the kept Project holds until a tree answers without it.
-    if (found.ok && found.body && Array.isArray(found.body.items)) {
+    if (ok) {
       state.items = found.body.items;
       state.tree = treeOf(found.body.items, org);
       state.failed = false;
@@ -451,6 +488,7 @@ export function contextPanel(deps) {
     if (state.open) {
       state.open.render();
     }
+    return ok;
   }
 
   function reload() {
@@ -1010,6 +1048,15 @@ export function contextPanel(deps) {
     current: () => (organization() || { id: null }).id,
     project: () => active(),
     place: owner,
+    paths,
+    // The paths by a tree read now, for a sentence that says whose an object is; null when it could not be read.
+    pathsNow: async () => ((await reload()) ? paths() : null),
+    // A screen is read again: so is the tree, at most once a minute.
+    due: () => {
+      if (state.org && Date.now() - askedAt >= TREE_EVERY_MS) {
+        reload();
+      }
+    },
     // The Projects screen's Make active (#3326): as a pick in the panel, said in a snack.
     activate: (id) => {
       if ((id || null) !== active()) {

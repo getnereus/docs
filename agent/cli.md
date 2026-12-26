@@ -150,8 +150,9 @@ nereus config set owner <kind>/<name>
 # How the reefs are doing
 nereus status
 
-# Whether this instance is healthy: pass or fail per check, exit code 1 when one fails (#799)
-nereus doctor
+# Whether this instance is healthy: pass or fail per check, exit code 1 when one fails (#799);
+# --fix repairs what is safe on this machine, the config's cluster and the usage sends (#2354)
+nereus doctor [--skip <check>] [--fix [--dry-run]]
 
 # The CLI keeps itself up to date (#1782): upgrade now, or only report; a normal call starts a
 # detached upgrade once per check_interval (auto_upgrade: background, notify or off)
@@ -175,9 +176,9 @@ nereus config set check_interval 24h
 | `-b` | `--back`, `--background`, `--branch`, `--build`, `--by-user`, `--requested-by` |
 | `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--create-cluster`, `--cursor`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
-| `-D` | `--decided`, `--default`, `--description`, `--discard`, `--domain` |
+| `-D` | `--decided`, `--default`, `--description`, `--discard`, `--dockerfile`, `--domain` |
 | `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
-| `-f` | `--file`, `--follow`, `--for`, `--from`, `--from-file` |
+| `-f` | `--file`, `--fix`, `--follow`, `--for`, `--from`, `--from-file` |
 | `-F` | `--force`, `--from-env` |
 | `-g` | `--generate-file`, `--registry` |
 | `-H` | `--hostname`, `--thermometer` |

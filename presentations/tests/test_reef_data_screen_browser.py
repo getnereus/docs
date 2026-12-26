@@ -281,10 +281,10 @@ def test_a_granted_access_says_what_it_reads_when_it_ends_and_what_holds_its_log
   page, _ = opened_at(opened, size, "data/accesses", "live-view-checks")
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Product", "Asked by", "Lasts"])
-  expect(screen.locator(".nk-facts dd")).to_have_text(["nereus-checks", "ana@example.com", "8h"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["nereus-checks", "ana@example.com", "8 hours"])
   expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Product", "Reason", "Asked by", "Lasts", "Granted", "Ends", "Secret of its login", "Owner", "Mandate", "Created"])
   expect(screen.locator(".nk-about dd")).to_have_text([
-    "live-view-checks", "nereus-checks", "the live view of the check runs", "ana@example.com", "8h", re.compile("Dec 24, 2026"), re.compile("Dec 24, 2026"), "live-view-checks-access",
+    "live-view-checks", "nereus-checks", "the live view of the check runs", "ana@example.com", "8 hours", re.compile("Dec 24, 2026"), re.compile("Dec 24, 2026"), "live-view-checks-access",
     f"project/{CORE['id']}", "reference-data", re.compile("Dec 24, 2026")])
   points = screen.locator(".nk-card", has_text="Points at").locator(".nk-row")
   expect(points).to_have_text(["product/nereus-checksWhat it reads", "reference-dataThe Nereid that looks after it"])
@@ -364,7 +364,7 @@ def test_who_may_not_delete_an_access_reads_it_all_and_sees_no_action(lists_page
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "data/accesses", "live-view-checks", may=may)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dd")).to_have_text(["nereus-checks", "ana@example.com", "8h"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["nereus-checks", "ana@example.com", "8 hours"])
   expect(screen.locator('[data-act="delete"]')).to_have_count(0)
   for name in ("Create", "Edit"):
     expect(screen.get_by_role("button", name=name)).to_have_count(0)

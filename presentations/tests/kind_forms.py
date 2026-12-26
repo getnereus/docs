@@ -24,8 +24,10 @@ SCREEN_AT, DIALOG = rooms.SCREEN_AT, "dialog.nk-dialog"
 LANGS = ["en", "pt-BR"]
 # The form's own words in each language: the name's label and its help, the owner's, the title of a new one and what is said once it is made.
 SAID = {
-  "en": {"name": "Name", "name-help": "Lowercase letters, digits and '-'.", "owner": "Owner", "owner-help": "The place chosen in the bar.", "new": "New {}", "made": "{} created"},
-  "pt-BR": {"name": "Nome", "name-help": "Letras minúsculas, dígitos e '-'.", "owner": "Dono", "owner-help": "O lugar escolhido na barra.", "new": "Criar {}", "made": "Item criado: {}"},
+  "en": {"name": "Name", "name-help": "Lowercase letters, digits and '-'.", "owner": "Owner", "owner-help": "The place chosen in the bar.", "new": "New {}", "made": "{} created",
+         "edit": "Edit {}", "ask": "Change {}?", "saved": "{} saved"},
+  "pt-BR": {"name": "Nome", "name-help": "Letras minúsculas, dígitos e '-'.", "owner": "Dono", "owner-help": "O lugar escolhido na barra.", "new": "Criar {}", "made": "Item criado: {}",
+            "edit": "Editar {}", "ask": "Alterar {}?", "saved": "Item salvo: {}"},
 }
 
 
@@ -48,6 +50,14 @@ class Stand(forms.Api):
 
   def answer(self, route):
     plural, name = re.search(r"/v1/\w+/(\w+)(?:/([^/?]+))?(?:\?create=true)?$", route.request.url).groups()
+    if route.request.method == "POST":
+      # A create with no name: the API makes one from the Workload and the commit, as a Build's, the only kind it names.
+      assert plural == "builds", f"a POST of {plural}"
+      spec = {**self.gives, **route.request.post_data_json["spec"]}
+      self.sent.append((plural, route.request.post_data_json))
+      self.marks.append(False)
+      self.put(route, plural, f"{spec['workload']}-{spec['commit'][:7]}")
+      return
     if route.request.method != "PUT":
       status, body = self.lists.get(plural) or (200, {"items": self.items[plural]})
       route.fulfill(status=status, json=body)
@@ -65,12 +75,13 @@ class Stand(forms.Api):
     return found
 
 
-def opened_at(opened, size, screen, start, joined, lang="en", project=None, may=("create", "apply"), **api):
-  """The portal at start of the Reef whose screen's test is given, each form with the types joined gives, by its plural."""
+def opened_at(opened, size, screen, start, joined, lang="en", project=None, may=("create", "apply"), mandate=None, more=(), lists=None, **api):
+  """The portal at start of the Reef whose screen's test is given, each form with the types joined gives, by its plural. mandate: whether
+  the form asks for one, by default unless it is audit's. more: other Reefs' entries, and lists: what their lists answer, by their path."""
   entry = copy.deepcopy(screen.ENTRY)
   for plural, form in joined.items():
-    entry["kinds"][plural].update(apiVersion=f"{entry['name']}.getnereus.dev/v1alpha1", mandate=entry["name"] != "audit", form=form)
-  answers = {**forms.reefs.api(more=(entry,)), **rooms.TENANCY}
+    entry["kinds"][plural].update(apiVersion=f"{entry['name']}.getnereus.dev/v1alpha1", mandate=entry["name"] != "audit" if mandate is None else mandate, form=form)
+  answers = {**forms.reefs.api(more=(entry, *more)), **rooms.TENANCY, **{path: (200, {"items": items}) for path, items in (lists or {}).items()}}
   reefs = answers["/v1/screens"][1]
   reefs["reefs"] = [each for each in reefs["reefs"] if each["name"] != entry["name"] or each is entry]
   page = opened(size, "light", api=answers, person=rooms.PERSON)
@@ -99,3 +110,18 @@ def shows(page, expect, sheet, command, *file):
   expect(shown).not_to_contain_text("namespace")
   page.keyboard.press("Escape")
   expect(shown).to_have_count(0)
+
+
+def confirmed(page, expect, sheet, lang, name, sentence, picture):
+  """A Save of a change the form confirms: nothing is sent before the name is typed."""
+  forms.save(sheet)
+  asks = page.locator(DIALOG)
+  expect(asks.locator(".nk-dialog-title")).to_have_text(SAID[lang]["ask"].format(name))
+  expect(asks.locator(".nk-dialog-text")).to_have_text([sentence])
+  expect(asks.locator('[data-act="ok"]')).to_be_disabled()
+  for button in asks.locator(".nk-dialog-actions button").all():
+    expect(button).to_be_in_viewport(ratio=1)
+  forms.shot(page, picture)
+  asks.locator("input").fill(name)
+  asks.locator('[data-act="ok"]').click()
+  expect(sheet).to_have_count(0)

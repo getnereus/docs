@@ -203,15 +203,17 @@ slides:
             hello-3c4d5e6  hello     feat/greeting  3c4d5e6  src-7c41d09e  Running    -                    5s
     dependsOn: [build-create]
     reference: |-
-      The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may. It creates none yet, and a Build or a Trigger is never edited.
+      The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may.
+
+      The **+** starts a Build of a Workload, from a branch, a commit or the last commit read, and makes a Trigger. With no name typed, a Build takes the one the API makes. Neither is ever edited.
     notes: |-
-      **A Build with no commit yet shows `-`:** it waits for the Workload's Nereid to read one. **`INPUTS` is the hash of what the Build was made from** (#4240): the Workload's path, contexts and build arguments, and the git tree of each folder. `--sort-by .metadata.creationTimestamp` lists from the oldest.
+      **A Build with no commit yet shows `-`:** it waits for the Workload's Nereid to read one. **`INPUTS` is the hash of what the Build was made from** (#4240): the Workload's path, dockerfile, contexts and build arguments, and the git tree of each folder. `--sort-by .metadata.creationTimestamp` lists from the oldest.
     pt:
       topic: "build list"
       message: "O list mostra cada build, uma linha cada"
       accent: "uma linha cada"
       notes: |-
-        **Um Build ainda sem commit mostra `-`:** espera o Nereid do Workload ler um. **`INPUTS` é o hash daquilo de que o Build foi feito** (#4240): o path, os contexts e os argumentos de build do Workload, e a tree do git de cada pasta. O `--sort-by .metadata.creationTimestamp` lista do mais antigo.
+        **Um Build ainda sem commit mostra `-`:** espera o Nereid do Workload ler um. **`INPUTS` é o hash daquilo de que o Build foi feito** (#4240): o path, o dockerfile, os contexts e os argumentos de build do Workload, e a tree do git de cada pasta. O `--sort-by .metadata.creationTimestamp` lista do mais antigo.
 
   - name: build-private
     act: build
@@ -285,14 +287,16 @@ slides:
 
               nereus build trigger get triton
     dependsOn: [build-create]
+    reference: |-
+      A Trigger with no owner builds as its Workload's owner, so where there is no sandbox its Builds end `SandboxRequired`.
     notes: |-
-      **A `Trigger` of the build Reef names a Workload; its Nereid follows the scm Reef's Mirror of that Workload's repository** (spec 0010) and, whenever the Mirror's `status.commit` changes, creates the Build `<trigger>-<first 7 digits of the commit>` with the branch the Mirror follows, labelled `build.getnereus.dev/trigger`. **One Build at a time:** while the last one is `Pending` or `Running`, a new commit waits (`Building`), so a burst of pushes builds the last one. Each Nereid writes only its own Reef's objects: the forgejo Nereid keeps the Mirror's commit, the buildkit Nereid creates the Builds. `--owner` gives every Build that owner, checked as for `nereus build create`, so the gates of spec 0009 hold; `--mandate` names a build Mandate.
+      **A `Trigger` of the build Reef names a Workload; its Nereid follows the scm Reef's Mirror of that Workload's repository** (spec 0010) and, whenever the Mirror's `status.commit` changes, creates the Build `<trigger>-<first 7 digits of the commit>` with the branch the Mirror follows, labelled `build.getnereus.dev/trigger`. **One Build at a time:** while the last one is `Pending` or `Running`, a new commit waits (`Building`), so a burst of pushes builds the last one. Each Nereid writes only its own Reef's objects: the forgejo Nereid keeps the Mirror's commit, the buildkit Nereid creates the Builds. `--owner` gives every Build that owner, checked as for `nereus build create`, so the gates of spec 0009 hold, and with none the Trigger takes its Workload's; `--mandate` names a build Mandate.
     pt:
       topic: "build trigger create"
       message: "O trigger create constrói um Workload a cada commit novo do seu Mirror"
       accent: "cada commit novo"
       notes: |-
-        **Um `Trigger` do Reef build nomeia um Workload; o seu Nereid segue o Mirror do Reef scm do repositório desse Workload** (spec 0010) e, sempre que o `status.commit` do Mirror muda, cria o Build `<trigger>-<7 primeiros dígitos do commit>` com o branch que o Mirror segue, com o label `build.getnereus.dev/trigger`. **Um Build por vez:** enquanto o último está `Pending` ou `Running`, um commit novo espera (`Building`), então uma rajada de pushes constrói o último. Cada Nereid escreve só os objetos do seu Reef: o Nereid forgejo mantém o commit do Mirror, o Nereid buildkit cria os Builds. O `--owner` dá esse dono a todo Build, verificado como no `nereus build create`, então os portões da spec 0009 valem; o `--mandate` nomeia um Mandate do build.
+        **Um `Trigger` do Reef build nomeia um Workload; o seu Nereid segue o Mirror do Reef scm do repositório desse Workload** (spec 0010) e, sempre que o `status.commit` do Mirror muda, cria o Build `<trigger>-<7 primeiros dígitos do commit>` com o branch que o Mirror segue, com o label `build.getnereus.dev/trigger`. **Um Build por vez:** enquanto o último está `Pending` ou `Running`, um commit novo espera (`Building`), então uma rajada de pushes constrói o último. Cada Nereid escreve só os objetos do seu Reef: o Nereid forgejo mantém o commit do Mirror, o Nereid buildkit cria os Builds. O `--owner` dá esse dono a todo Build, verificado como no `nereus build create`, então os portões da spec 0009 valem, e sem ele o Trigger pega o do seu Workload; o `--mandate` nomeia um Mandate do build.
 
   - name: trigger-list
     act: trigger

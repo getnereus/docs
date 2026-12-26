@@ -58,7 +58,7 @@ A Nereid logs JSON Lines, one per reconcile pass and its reason: `kubectl logs d
 
 ## Check it worked
 
-[`nereus doctor`](../../specs/cli/core.html#doctor) runs ten checks of the installation, pass or fail, and says the next step for one that fails:
+[`nereus doctor`](../../specs/cli/core.html#doctor) checks the installation and this machine, pass or fail per check, and says the next step for one that fails:
 
 ```bash
 nereus doctor

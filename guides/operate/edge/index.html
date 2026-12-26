@@ -8734,6 +8734,7 @@
 <ul>
 <li>A cluster from <a href="../../../start/init/">Prepare the cluster</a> with the secrets Reef: the Nereid <code>cloudflare</code> requires it, and makes the vault <code>edge</code>.</li>
 <li>A domain, a Cloudflare account on the free plan, and a named tunnel's credentials from <code>cloudflared tunnel create nereus</code>, in <code>~/.cloudflared/&lt;UUID&gt;.json</code>.</li>
+<li>The machine's way out to UDP port 7844. With it closed the tunnel runs over HTTP/2 (TCP 7844), and does not notice by itself that a network change cut it.</li>
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-apply-the-edge-reef">1. Apply the edge Reef<a class="headerlink" href="#1-apply-the-edge-reef" title="Permanent link">&para;</a></h3>
@@ -8793,6 +8794,9 @@ nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> 
 auth     auth.getnereus.dev     -         cloudflare  True    https://auth.getnereus.dev
 portal   portal.getnereus.dev   -         cloudflare  True    https://portal.getnereus.dev
 triton   triton.getnereus.dev   -         cloudflare  True    https://triton.getnereus.dev
+</code></pre></div>
+<p>When the machine loses its network, the addresses answer again by themselves within a minute or two of its return. Until then <code>nereus status</code> shows the Nereid <code>cloudflare</code> NotReady, saying which tunnel is down.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>status
 </code></pre></div>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>

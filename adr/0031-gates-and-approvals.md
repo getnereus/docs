@@ -65,13 +65,15 @@ spec:
 
 **Who approves** (owner, 2026-11-24). Whoever may `create` the held kind at the target's node, or at a node above it (every right of ADR 0027 is inherited), may approve, always: they could have created the object themselves. `spec.approvers` is optional: it adds subjects who may approve without holding `create` (a FinOps or a security team) and names who is told, so no request waits on an empty position. A Gate with no list is approved by the holders of `create` alone, the administrators included. Nobody approves their own request by default, since whoever holds `create` is never held. Creating or changing a Gate whose list names approvers requires `create` on its kinds at its node, so nobody grants through a Gate what they could not do themselves; `nereus authorization gate create` warns when the instance's root is the only possible approver.
 
+**A Member is decided at its Team's node** (#4335, 2026-12-25). A Member has no `spec.owner`: its node is its Team's owner, read when the Approval is read and by the rule its creation follows. So a Team moved to another Project is decided by the new Project's people, never by the old one's; a Team deleted meanwhile leaves the decision to the instance; and one that cannot be read decides nothing.
+
 **`Approval`: one per held request.** Its `spec` is written only by the Nereus API, its `status` only by the gate Nereid (ADR 0005). It carries an `ownerReference` to the held object, so it goes away with it.
 
 ```yaml
 apiVersion: authorization.getnereus.dev/v1alpha1
 kind: Approval
 metadata:
-  name: staging-create-7f3a             # <target>-<verb>-<4 hex>
+  name: staging-create-7f3a             # <target>-<verb>-<4 hex>, a dot of the target as a hyphen
 spec:
   gate: payments-environments
   target: {reef: environment, kind: environments, name: staging}
@@ -105,6 +107,8 @@ status:
 **While held, the object does not change.** The API refuses an `apply` on a held object (409, naming its Approval); a `delete` by the requester withdraws the request, and the Approval goes with the object.
 
 **A held User is nobody's** (#3967). Until its Approval the person who signs in with its e-mail has no User: nothing is linked to it, a machine registered for it acts for nobody, and the refusal says that the User waits for an approval, only to whoever proves that e-mail. A request that was rejected or expired blocks nobody: the person can still join by an invitation. Whoever may only ask for a User cannot ask for it already disabled, which would refuse a person before anybody approved.
+
+**A held Invitation lets nobody in** (#4315). Its link is refused in the preview, the sign-in and the acceptance, it takes no new link, and the login Nereid makes no user for its e-mail; the refusal says that it waits for an approval. Once approved, the same link works until it expires.
 
 **Rejection and expiry keep the history** in ADR 0026's shape: the phase stays until `delete`, and nothing is provisioned. An Approval expires at the Gate's `expires` (the authorization Mandate's parameter `approvalExpires`, `7d` by default).
 

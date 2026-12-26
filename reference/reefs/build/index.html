@@ -8882,7 +8882,8 @@ hello-1        hello     -              a1b2c3d  src-0f3e1a2b  Succeeded  sha256
 hello-2        hello     -              -        -             Pending    -                    5m
 hello-3c4d5e6  hello     feat/greeting  3c4d5e6  src-7c41d09e  Running    -                    5s
 </code></pre></div>
-<p>The portal shows the same under <strong>Build</strong>: the tabs <strong>Builds</strong> and <strong>Triggers</strong>, each with its list, the chosen item and <strong>Delete</strong> for who may. It creates none yet, and a Build or a Trigger is never edited.</p>
+<p>The portal shows the same under <strong>Build</strong>: the tabs <strong>Builds</strong> and <strong>Triggers</strong>, each with its list, the chosen item and <strong>Delete</strong> for who may.</p>
+<p>The <strong>+</strong> starts a Build of a Workload, from a branch, a commit or the last commit read, and makes a Trigger. With no name typed, a Build takes the one the API makes. Neither is ever edited.</p>
 <h3 id="build-private">build-private<a class="headerlink" href="#build-private" title="Permanent link">&para;</a></h3>
 <p>An allow line for builds on the App's Mandate, then the Build.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>build<span class="w"> </span>get<span class="w"> </span>app-1
@@ -8913,6 +8914,7 @@ Next steps:
 
   nereus build trigger get triton
 </code></pre></div>
+<p>A Trigger with no owner builds as its Workload's owner, so where there is no sandbox its Builds end <code>SandboxRequired</code>.</p>
 <h3 id="trigger-list">trigger-list<a class="headerlink" href="#trigger-list" title="Permanent link">&para;</a></h3>
 <p>After a push, once the Mirror pulled it.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>build<span class="w"> </span>trigger<span class="w"> </span>list

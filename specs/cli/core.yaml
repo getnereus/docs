@@ -531,29 +531,32 @@ slides:
     accent: "the command that helps"
     terminal:
       steps:
-        - comment: "Ten checks; one that did not run says so"
+        - comment: "One row per check; one that did not run says so"
           run: "nereus doctor"
           output: |-
             CHECK       RESULT   DETAIL
+            config      pass     names no local cluster
             api         fail     no Nereus instance: the CLI does not know its address
             capacity    skipped  needs api
             workloads   skipped  needs api
             nereids     skipped  needs api
+            profile     skipped  needs api
             store       skipped  needs api
             secrets     skipped  needs api
             issuer      skipped  needs api
             registry    skipped  needs api
+            usage       pass     no usage reading on this machine
             cli         pass     nereus and nrs on PATH
             completion  pass     nereus and nrs in ~/.bash_completions
             k3d         pass     no load balancer, every port on the loopback
 
-            ✗ 1 of 11 checks failed, 7 skipped
+            ✗ 1 of 14 checks failed, 8 skipped
 
             Next steps:
 
               nereus login https://<the instance's address>
     notes: |-
-      **The Nereus API is the one door, and it cannot lie** (#799, ADR 0018): the cluster's checks run in the API, whose ServiceAccount only reads (`GET /v1/doctor`); the command adds only what the API cannot see, this machine's CLI, its completion and its k3d clusters, which warn on a load balancer (nginx) or a port off the loopback (#2152). Only `pass` counts as passing, and no secret's value is read. `--skip <check>` leaves one out.
+      **The Nereus API is the one door, and it cannot lie** (#799, ADR 0018): the cluster's checks run in the API, whose ServiceAccount only reads (`GET /v1/doctor`); the command adds only what the API cannot see, this machine's CLI, its completion, the cluster its config names, the usage readings it sends and its k3d clusters, which warn on a load balancer (nginx) or a port off the loopback (#2152). Only `pass` counts as passing, and no secret's value is read. `--skip <check>` leaves one out.
 
       **The output is from an offline run with no instance** (a throwaway config and no kubeconfig), since no walkthrough page records it: on a running instance every check runs, and a person outside `nereus-admins` sees the rest without detail.
     pt:
@@ -561,9 +564,44 @@ slides:
       message: "Um pass ou fail por verificação, com o comando que ajuda"
       accent: "o comando que ajuda"
       notes: |-
-        **A API do Nereus é a única porta, e ela não mente** (#799, ADR 0018): as verificações do cluster rodam na API, cuja ServiceAccount só lê (`GET /v1/doctor`); o comando acrescenta só o que a API não vê, o CLI desta máquina, o seu completion e os seus clusters k3d, que avisam quando há um load balancer (nginx) ou uma porta fora do loopback (#2152). Só `pass` conta como aprovado, e nenhum valor de secret é lido. O `--skip <check>` deixa uma de fora.
+        **A API do Nereus é a única porta, e ela não mente** (#799, ADR 0018): as verificações do cluster rodam na API, cuja ServiceAccount só lê (`GET /v1/doctor`); o comando acrescenta só o que a API não vê, o CLI desta máquina, o seu completion, o cluster que a sua config nomeia, as leituras de uso que ela envia e os seus clusters k3d, que avisam quando há um load balancer (nginx) ou uma porta fora do loopback (#2152). Só `pass` conta como aprovado, e nenhum valor de secret é lido. O `--skip <check>` deixa uma de fora.
 
         **A saída é de uma execução offline sem instância** (uma config descartável e sem kubeconfig), já que nenhuma página do walkthrough a grava: numa instância rodando, toda verificação roda, e uma pessoa fora de `nereus-admins` vê o resto sem detalhe.
+
+  - name: doctor-fix
+    act: doctor
+    topic: "doctor --fix"
+    status: built
+    message: "What is safe on this machine, repaired and said"
+    accent: "repaired and said"
+    terminal:
+      steps:
+        - comment: "What it would change, and nothing changes"
+          run: "nereus doctor"
+          options: ["--fix", "--dry-run"]
+          output: |-
+            config: would go back to cluster nereus (context k3d-nereus, http://localhost:8080)
+            usage: would clear the backoff and send weekly
+            Nothing changed (--dry-run).
+        - comment: "The same, done; the checks run again below it"
+          run: "nereus doctor"
+          options: ["--fix"]
+          output: |-
+            ✓ config: back to cluster nereus (context k3d-nereus, http://localhost:8080)
+            ✓ usage: backoff cleared, weekly sent (57%, read Fri 07:58)
+    dependsOn: [doctor]
+    notes: |-
+      **Two repairs, both only on this machine** (#2354): the config goes back to a cluster that exists when the one it names is gone, only when one k3d cluster is there, running and on the loopback, and its public configuration names the issuer and the client of your login; and the usage readings that wait on a backoff are sent now. Otherwise no token is sent, and the next step is `nereus login <url>`. It deletes no file. A login or a change to a cluster stays a next step.
+
+      **The checks run again after a repair**, so the table and the exit code say what is left. With `--output json`, `fixes` lists each repair.
+    pt:
+      topic: "doctor --fix"
+      message: "O que é seguro nesta máquina, reparado e dito"
+      accent: "reparado e dito"
+      notes: |-
+        **Dois reparos, ambos só nesta máquina** (#2354): a config volta para um cluster que existe quando o que ela nomeia sumiu, só quando há um único cluster k3d, rodando e no loopback, e a sua configuração pública nomeia o issuer e o client do seu login; e as leituras de uso que esperam um backoff são enviadas agora. Fora disso nenhum token é enviado, e o próximo passo é `nereus login <url>`. Nenhum arquivo é apagado. Um login ou uma mudança num cluster continua sendo um próximo passo.
+
+        **As verificações rodam de novo depois de um reparo**, então a tabela e o exit code dizem o que falta. Com `--output json`, `fixes` lista cada reparo.
 
   - name: version
     act: doctor

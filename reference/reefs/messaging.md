@@ -104,7 +104,11 @@ The portal lists the Topics and the Queues under **Messaging**. An opened one sa
 
 One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.
 
-The **+** creates a Queue of the place chosen in the bar. A new Topic, and a change of either, stay with the CLI.
+The **+** creates a Topic or a Queue at the place chosen in the bar.
+
+**Edit** changes how long and how much a Topic keeps, once its name is typed, and what a delete of a Topic or a Queue does to its messages.
+
+Two owners may each have a Topic of one name: the owner beside it tells them apart.
 
 ### topic-delete
 

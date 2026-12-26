@@ -108,7 +108,9 @@ hello-2        hello     -              -        -             Pending    -     
 hello-3c4d5e6  hello     feat/greeting  3c4d5e6  src-7c41d09e  Running    -                    5s
 ```
 
-The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may. It creates none yet, and a Build or a Trigger is never edited.
+The portal shows the same under **Build**: the tabs **Builds** and **Triggers**, each with its list, the chosen item and **Delete** for who may.
+
+The **+** starts a Build of a Workload, from a branch, a commit or the last commit read, and makes a Trigger. With no name typed, a Build takes the one the API makes. Neither is ever edited.
 
 ### build-private
 
@@ -157,6 +159,8 @@ Next steps:
 
   nereus build trigger get triton
 ```
+
+A Trigger with no owner builds as its Workload's owner, so where there is no sandbox its Builds end `SandboxRequired`.
 
 ### trigger-list
 

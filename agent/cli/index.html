@@ -8888,8 +8888,9 @@ nereus config set owner &lt;kind&gt;/&lt;name&gt;
 # How the reefs are doing
 nereus status
 
-# Whether this instance is healthy: pass or fail per check, exit code 1 when one fails (#799)
-nereus doctor
+# Whether this instance is healthy: pass or fail per check, exit code 1 when one fails (#799);
+# --fix repairs what is safe on this machine, the config's cluster and the usage sends (#2354)
+nereus doctor [--skip &lt;check&gt;] [--fix [--dry-run]]
 
 # The CLI keeps itself up to date (#1782): upgrade now, or only report; a normal call starts a
 # detached upgrade once per check_interval (auto_upgrade: background, notify or off)
@@ -8936,7 +8937,7 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-D</code></td>
-<td><code>--decided</code>, <code>--default</code>, <code>--description</code>, <code>--discard</code>, <code>--domain</code></td>
+<td><code>--decided</code>, <code>--default</code>, <code>--description</code>, <code>--discard</code>, <code>--dockerfile</code>, <code>--domain</code></td>
 </tr>
 <tr>
 <td><code>-E</code></td>
@@ -8944,7 +8945,7 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-f</code></td>
-<td><code>--file</code>, <code>--follow</code>, <code>--for</code>, <code>--from</code>, <code>--from-file</code></td>
+<td><code>--file</code>, <code>--fix</code>, <code>--follow</code>, <code>--for</code>, <code>--from</code>, <code>--from-file</code></td>
 </tr>
 <tr>
 <td><code>-F</code></td>

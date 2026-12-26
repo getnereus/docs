@@ -375,7 +375,7 @@ def test_the_longest_names_leave_the_buttons_in_view(lists_page, size):
 
 
 @pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("may", [False, "deploy"])
+@pytest.mark.parametrize("may", [False, "apply"])
 def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, may):
   opened, expect = lists_page
   page, _ = opened_at(opened, size, "hello-dev", may=may)

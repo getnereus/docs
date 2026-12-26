@@ -8744,6 +8744,15 @@ spec:
 <span class="w">  </span>--context<span class="w"> </span><span class="nv">library</span><span class="o">=</span>lib/library<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--arg<span class="w"> </span><span class="nv">TITLE</span><span class="o">=</span>hello
 </code></pre></div>
+<p>When its Dockerfile is in another folder of the repository, or has another name, give its path from the repository's root with <code>--dockerfile</code> (<code>spec.source.dockerfile</code>). <code>--path</code> stays the build's context, so <code>COPY</code> still copies from there; a <code>.dockerignore</code> for that Dockerfile alone sits next to it, as <code>payments.Dockerfile.dockerignore</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>workload<span class="w"> </span>create<span class="w"> </span>payments<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--type<span class="w"> </span>service<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--audience<span class="w"> </span>programs<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--repository<span class="w"> </span>https://github.com/example/shop<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--path<span class="w"> </span>services/payments<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dockerfile<span class="w"> </span>build/payments.Dockerfile
+</code></pre></div>
+<p>A Dockerfile that is a symbolic link, or is reached through a linked folder, works, but a Trigger then builds every commit, whether its inputs changed or not.</p>
 <h3 id="3-check-that-it-holds-together">3. Check that it holds together<a class="headerlink" href="#3-check-that-it-holds-together" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/catalog.html#check"><code>nereus catalog check</code></a> fails with <code>✗</code> on a contradiction, such as an owner whose Project was deleted; a gap prints <code>!</code> with its issue and passes. A lookup that did not run is a gap, never a pass.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>check

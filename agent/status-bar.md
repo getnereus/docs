@@ -20,6 +20,7 @@ nereus  main  ✦ Opus 5.5  40k 13%  4h42m 4% ↻ 17:55  5d10h 16% ↻ Mon 01:00
 | `40k 13%` | the session's input tokens, and their share of a 300k reference before a save and `/clear` | green, amber from 60%, salmon from 80% |
 | `4h42m 4% ↻ 17:55` | the 5-hour limit: time left, usage, reset, then its verdict and the usage at the reset if this pace goes on | white numbers, the verdict coloured: `•` ok (green), `▼` above 95% (salmon) |
 | `5d10h 16% ↻ Mon 01:00 ▲ 61%` | the weekly limit: time left, usage, reset, then the pace and the forecast | white numbers, the pace below |
+| `!` | after the weekly limit: the usage readings do not reach Nereus, so the figures on other devices go stale (shown only then; run `nereus doctor`) | salmon |
 
 `/rc`, on the right, is Claude Code's own: Remote Control is on.
 
@@ -50,6 +51,18 @@ The goal spreads what was left at the day's first reading evenly up to the reset
 $ claude-usage-plan
   Weekly quota: 16% used, resets Mon 09/11 01:00, target 100%
 ```
+
+## When the `!` shows
+
+`nereus doctor` says the real error and the next try, and `--fix` sends again now. When the config names a cluster that is gone, it first goes back to the one that exists, only when it is the only one there and holds the installation your login belongs to; else nothing is sent, and the next step is `nereus login <url>`:
+
+```console
+$ nereus doctor --fix
+✓ config: back to cluster nereus (context k3d-nereus, http://localhost:8080)
+✓ usage: backoff cleared, weekly sent (57%, read Fri 07:58)
+```
+
+`nereus doctor --fix --dry-run` says each change and makes none. When nobody is logged in, the next step is `nereus login`, which ends the backoff too.
 
 ## Where it lives
 
