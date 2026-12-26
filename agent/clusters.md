@@ -6,7 +6,7 @@ Read this before creating, deleting or naming a k3d cluster, and before writing 
 
 - **`k3d-nereus` is production** (owner, 2026-10-30, #628; it was two clusters in all, #556): it runs Triton and is the dogfood and inception of Nereus (Nereus runs on Nereus). Never delete it, recreate it or run a test in it.
 - **Name it:** any command on the kept cluster names it (`--context k3d-nereus`).
-- **The guard:** `.claude/hooks/guard-kept-cluster` refuses an agent's `nereus init` that would land on it (#822): `--create-cluster` with no `--name`, `--name nereus`, or the current context. It also refuses `make kept-update`, also inside a tmux window, unless the owner's `/land e2e` left its mark on the session (#2538). The owner's own terminal has no hook.
+- **The guard:** `.claude/hooks/guard-kept-cluster` refuses an agent's `nereus init` that would land on it (#822): `--create-cluster` with no `--name`, `--name nereus`, or the current context. It also refuses `make kept-update`, also inside a tmux window, unless the owner's go holds: the mark `/land e2e` left on the session (#2538), its `until HH:MM` before the end, or its `always`, which also holds after a `/clear` or a resume of the session. The owner's own terminal has no hook.
 
 ## The throwaway clusters
 

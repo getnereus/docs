@@ -1,20 +1,23 @@
 # The NDS's list head (#4013): the summary, the filter field and the chips over a list, with a button that folds the filter
-# and the chips and brings them back. Approved by the owner (2026-12-25).
+# and the chips and brings them back. Approved by the owner (2026-12-25); its motion, the icon that turns into an arrow and the dot (#4400,
+# docs/specs/portal-pattern/filter-motion.html, direction 1) on 2026-12-26.
 name: list-head
 title: List head
 kind: component
 maturity: Beta
-version: 0.2.1
+version: 0.3.0
 approved:
   by: owner
-  date: 2026-12-25
+  date: 2026-12-26
 modules:
   - controllers/nereus-portal/static/list-head.js
   - controllers/nereus-portal/static/kit.css
 summary: >-
   What stands over a list's rows (kit.css's .nk-pane-head): a summary line, the filter field and the chips. A button at the
   right end of the line folds the field and the chips, so the rows go up about 90 px on a phone. The choice is one for every
-  list and stays on the device. Folded with a filter on, the head names the filter in a button that opens it again.
+  list and stays on the device. Folded with a filter on, the head names the filter in a button that opens it again. The button's
+  three lines turn into an arrow while the filter is open, and the field and the chips go up under the line and come down from
+  it with the list, in one piece.
 usage:
   when:
     - "Every list with a filter field, at every width: unfolded at first."
@@ -22,9 +25,10 @@ usage:
     - "A list with no filter field: its head has nothing to fold."
     - "A sheet or a picker's search: it is what the person opened it for."
   states:
-    - "open: the filter field and the chips under the line; the button's aria-expanded is true."
-    - "folded: the line alone, the rows right under it."
-    - "filtered: folded with a filter on; the button takes the primary color and a line says which filter, such as Filtered: “pay” · Expired."
+    - "open: the filter field and the chips under the line; the button shows an arrow up and its aria-expanded is true."
+    - "folded: the line alone, the rows right under it; the button shows the three lines, and what is folded is out of the tab order."
+    - "moving: 250 ms to open, 200 ms to close and for the icon, cubic-bezier(0.2, 0, 0, 1), after a person's press only: the first drawing stands at once, and so does every change with reduced motion."
+    - "filtered: folded with a filter on; the button takes the primary color and a dot, open too, and a line says which filter, such as Filtered: “pay” · Expired."
   content:
     - The summary's dot, title and line, its own controls, then the fold's button, 36 x 36, named Filter in aria-label, with what filters when a filter is on.
     - With no summary, the button is the last of the refresh line over the list.
@@ -35,6 +39,7 @@ usage:
     - "Put the default chip first in its group (All, Live), with aria-pressed on each chip that filters."
     - "Give data-filters to a chip that filters with no default beside it, or by its menu, as the Users' do: pressed, the folded head names it."
     - "Draw a summary that is written again whole in a .nk-pane-summary-text inside the .nk-pane-summary, so the button beside it stays."
+    - "Keep what folds (the field, the chips) and what stays (menus, a notice) in elements of their own right under the head: the field and the chips are moved into the piece that folds, so find them by id or class, never as children of the head."
   dont:
     - Give aria-pressed without aria-haspopup to a chip that only sorts or groups.
     - Clear the filter when it is folded.

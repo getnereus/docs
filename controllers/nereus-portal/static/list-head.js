@@ -2,8 +2,9 @@
 // (.nk-find) and its chips (.nk-chips) and brings them back, so a phone gives the room to the rows. The button is the last
 // of the head's summary (.nk-pane-summary) or, in a head with none, of the refresh line over the list (refresh.js takes it
 // there). The choice is one for every list and stays on the device, as the fold of an item's facts does (listrow.js).
+// The two move into a piece that folds with a motion (#4400, kit.css), the line that names the filter into another; each is
+// out of the keyboard's way once folded, and the button's three lines turn into an arrow while the filter is open.
 // A fold holds at once on every list drawn, and in the browser's other tabs. Folded with a filter on, the head says which, in a button that opens it: a filtered list is never taken for the whole one.
-import { icon } from "./icons.js";
 import { deviceStore } from "./listrow.js";
 
 export const FOLD_KEY = "nereus.list.filterFolded";
@@ -22,6 +23,38 @@ export function filteredBy({ text = "", chips = [] } = {}, lang = "en") {
   const typed = text.trim();
   const parts = [...(typed ? [`“${typed}”`] : []), ...chips];
   return parts.length ? `${wordsOf(lang).on}: ${parts.join(" · ")}` : "";
+}
+
+// The button's icon: Material's filter-list as three bars on the 24 px grid, [x, y, width], each 2 high, so kit.css can turn
+// the two long ones into the arms of the arrow of an open filter (keyboard_arrow_up), which one path cannot do.
+export const BARS = [[3, 6, 18], [6, 11, 12], [10, 16, 4]];
+const SVG = "http://www.w3.org/2000/svg";
+function barsIcon(doc) {
+  const svg = doc.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const [x, y, width] of BARS) {
+    const bar = doc.createElementNS(SVG, "rect");
+    for (const [name, value] of Object.entries({ x, y, width, height: 2 })) {
+      bar.setAttribute(name, String(value));
+    }
+    svg.append(bar);
+  }
+  return svg;
+}
+
+// A piece of the head that folds: a grid row (the fold), the box it squeezes (the clip) and what is in it, at its own
+// height with its own room around (the body). Three boxes, since a room on the squeezed one would keep it from closing.
+function foldPiece(doc) {
+  const [piece, clip, body] = ["nk-filter-fold", "nk-filter-clip", "nk-filter-body"].map((name) => {
+    const node = doc.createElement("div");
+    node.className = name;
+    return node;
+  });
+  clip.append(body);
+  piece.append(clip);
+  return { piece, body };
 }
 
 // The heads drawn in this page: each reads the kept choice again when one of them, or another tab, changes it.
@@ -77,13 +110,19 @@ export function filterFold(doc, head, { store = deviceStore(doc.defaultView) } =
   const toggle = doc.createElement("button");
   toggle.type = "button";
   toggle.className = "nk-icon-action nk-filter-toggle";
-  toggle.append(icon(doc, "filter-list"));
+  toggle.append(barsIcon(doc));
   const on = doc.createElement("button");
   on.type = "button";
   on.className = "nk-filter-on";
   const summary = head.querySelector(":scope > .nk-pane-summary");
   (summary || head).append(toggle);
-  head.append(on);
+  const panel = foldPiece(doc);
+  const line = foldPiece(doc);
+  // Where the first part that folds stands: under the summary and a notice, over what stays.
+  head.insertBefore(panel.piece, [...head.children].find(folds) || null);
+  line.body.append(on);
+  head.append(line.piece);
+  const own = [toggle, panel.piece, line.piece];
   if (!head.id) {
     made += 1;
     head.id = `nk-list-head-${made}`;
@@ -94,11 +133,8 @@ export function filterFold(doc, head, { store = deviceStore(doc.defaultView) } =
     const words = wordsOf(lang);
     const folded = filterFolded(store.get(FOLD_KEY));
     const said = filteredBy({ text: field.value, chips: chipsOn(head) }, lang);
-    // The field and the chips fold (kit.css), and a wrapper of theirs that holds nothing else; what stands beside them stays.
-    const parts = [...head.children].filter(folds);
-    for (const each of head.children) {
-      each.toggleAttribute("data-filter-part", parts.includes(each));
-    }
+    // The field and the chips fold, and a wrapper of theirs that holds nothing else, a late one too; the rest stays.
+    panel.body.append(...[...head.children].filter((each) => !own.includes(each) && folds(each)));
     // In the refresh line the button goes with a head that is hidden: a list with nothing in it.
     toggle.hidden = head.hidden;
     head.toggleAttribute("data-folded", folded);
@@ -106,12 +142,16 @@ export function filterFold(doc, head, { store = deviceStore(doc.defaultView) } =
     toggle.setAttribute("aria-label", said ? `${words.filter}, ${said}` : words.filter);
     toggle.title = folded ? words.show : words.hide;
     toggle.toggleAttribute("data-on", Boolean(said));
-    on.textContent = said;
-    on.title = words.show;
-    on.setAttribute("aria-label", `${said}. ${words.show}`);
-    on.hidden = !folded || !said;
-    // A head with nothing left to show takes no room.
-    head.toggleAttribute("data-bare", [...head.children].every((each) => each === toggle || each.hidden || parts.includes(each)));
+    // The line keeps its words while it folds away.
+    if (said) {
+      on.textContent = said;
+      on.title = words.show;
+      on.setAttribute("aria-label", `${said}. ${words.show}`);
+    }
+    panel.piece.toggleAttribute("data-open", !folded);
+    line.piece.toggleAttribute("data-open", folded && Boolean(said));
+    // A head with nothing beside its filter takes no room once it folds.
+    head.toggleAttribute("data-bare", [...head.children].every((each) => own.includes(each) || each.hidden));
   };
   // The screen's own draws, never this one's: what it wrote is taken off the record.
   const watch = new doc.defaultView.MutationObserver(() => apply());
@@ -123,10 +163,18 @@ export function filterFold(doc, head, { store = deviceStore(doc.defaultView) } =
     store.set(FOLD_KEY, folded ? "1" : "0");
     drawAll();
   };
-  toggle.addEventListener("click", () => fold(!head.hasAttribute("data-folded")));
+  // Only what a person does in this head moves: its first drawing, and a choice made elsewhere, stand at once (kit.css).
+  const moves = () => [head, toggle].forEach((each) => each.setAttribute("data-moves", ""));
+  head.addEventListener("click", moves, true);
+  head.addEventListener("input", moves, true);
+  toggle.addEventListener("click", () => {
+    moves();
+    fold(!head.hasAttribute("data-folded"));
+  });
   on.addEventListener("click", () => {
     fold(false);
-    field.focus();
+    // The field is still squeezed: a scroll to it would move the list.
+    field.focus({ preventScroll: true });
   });
   field.addEventListener("input", apply);
   draws.set(head, apply);

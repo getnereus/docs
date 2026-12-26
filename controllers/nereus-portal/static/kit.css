@@ -48,7 +48,7 @@
      element.tab(id) and element.act(id). In the .nk-side column a card's .nk-tiles stay two in a row.
    - .nk-pane-list: the list's pane, with its own scroll: .nk-pane-head (.nk-pane-summary, one line of a .nk-dot in the
      tone, a bold title, .nk-pane-summary-line and a refresh .nk-icon-action;
-     .nk-find, the filter field; .nk-chips; .nk-filter-toggle, which folds the two, static/list-head.js, #4013), then
+     .nk-find, the filter field; .nk-chips; .nk-filter-toggle, which folds the two in a .nk-filter-fold, static/list-head.js, #4013, #4400), then
      .nk-pane-rows of .nk-group-title groups of .nk-pane-row (a button or a link, aria-current when chosen:
      .nk-pane-row-tile, .nk-pane-row-name, a .nk-item-state and .nk-pane-row-meta, one line), .nk-pane-none when nothing
      matches, and an optional .nk-pane-foot.
@@ -2550,8 +2550,9 @@ a.nk-card-row-head:hover {
 
 /* The list's head: the one-line summary with refresh, the filter field, the chips. */
 .nk-pane-head {
-  display: grid;
+  display: flex;
   flex: none;
+  flex-direction: column;
   gap: 10px;
   padding: 12px 14px 10px;
   border-bottom: 1px solid var(--nk-mono-line);
@@ -2631,23 +2632,121 @@ a.nk-card-row-head:hover {
 }
 
 .nk-pane-head[data-folded] > .nk-filter-toggle {
-  justify-self: end;
+  align-self: flex-end;
 }
 
 .nk-pane-head:not([data-folded]) > .nk-filter-toggle,
-.nk-pane-head[data-folded] :is(.nk-find, .nk-chips, [data-filter-part]),
+.nk-pane-head[data-folded] > :not(.nk-filter-fold) :is(.nk-find, .nk-chips),
 .nk-filter-toggle[hidden] {
   display: none;
 }
 
-/* Nothing left to show: the head takes no room and draws no line. */
-.nk-pane-head[data-bare][data-folded][data-handed] {
-  display: none;
+/* The two pieces of the head that fold (#4400): the panel (the field and the chips) and, folded with a filter on, the line
+   that names it. Each is a grid whose one row goes between 0fr and 1fr, with its content held at the bottom, so the layout
+   itself moves the list. A piece spans the head's width and owns the gap on one side of it: the one above, or the one below
+   when nothing shows before it. It cuts what passes it only while it moves or is folded: open, a focus ring or a menu shows
+   whole. Safari 15 does not animate the row: there the state changes at once. */
+.nk-filter-fold {
+  display: grid;
+  flex: none;
+  grid-template-rows: 0fr;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 -14px -10px;
+  visibility: hidden;
+  clip-path: inset(0);
 }
 
-/* A filter that is on marks its button, open or folded. */
+.nk-pane-head > :not([hidden]) ~ .nk-filter-fold {
+  margin: -10px -14px 0;
+}
+
+.nk-filter-fold[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  clip-path: inset(-200vmax);
+}
+
+.nk-filter-clip {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+}
+
+.nk-filter-body {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 14px 10px;
+}
+
+.nk-pane-head > :not([hidden]) ~ .nk-filter-fold .nk-filter-body {
+  padding: 10px 14px 0;
+}
+
+/* Nothing in the head but its filter, and the button in the refresh line: each piece brings the head's room and its line, so
+   folded with no filter on the head takes no room and draws no line. */
+.nk-pane-head[data-bare][data-handed] {
+  gap: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.nk-pane-head[data-bare][data-handed] > .nk-filter-fold {
+  margin: 0;
+}
+
+.nk-pane-head[data-bare][data-handed] > .nk-filter-fold .nk-filter-body {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--nk-mono-line);
+}
+
+/* The button's icon: three lines, and an arrow up while the filter is open. Both states list the same functions, so one
+   turns into the other. */
+.nk-filter-toggle rect {
+  transform: translate(0, 0) rotate(0deg) scaleX(1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.nk-filter-toggle[aria-expanded="true"] rect:nth-child(1) {
+  transform: translate(-2.294px, 4.706px) rotate(-45deg) scaleX(0.4715);
+}
+
+.nk-filter-toggle[aria-expanded="true"] rect:nth-child(2) {
+  transform: translate(2.294px, -0.294px) rotate(45deg) scaleX(0.7072);
+}
+
+.nk-filter-toggle[aria-expanded="true"] rect:nth-child(3) {
+  opacity: 0;
+  transform: translate(0, -3px) rotate(0deg) scaleX(0);
+}
+
+/* A filter that is on marks its button, open or folded: the primary colour and a dot. */
+.nk-filter-toggle {
+  position: relative;
+}
+
+.nk-filter-toggle::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nk-primary);
+  box-shadow: 0 0 0 2px var(--nk-mono-low);
+  transform: scale(0);
+}
+
 .nk-filter-toggle[data-on] {
   color: var(--nk-primary);
+}
+
+.nk-filter-toggle[data-on]::after {
+  transform: scale(1);
 }
 
 .nk-filter-on {
@@ -2665,10 +2764,6 @@ a.nk-card-row-head:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
-}
-
-.nk-filter-on[hidden] {
-  display: none;
 }
 
 .nk-filter-on:focus-visible {
@@ -4000,6 +4095,21 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
   [data-settle] > * {
     animation: nk-settle 0.22s ease;
+  }
+
+  /* A list's filter (#4400): what a person does in the head moves (data-moves, list-head.js); its first drawing does not. The
+     rules are here because the Split's part holds no @media. */
+  .nk-pane-head[data-moves] > .nk-filter-fold {
+    transition: grid-template-rows 200ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 200ms;
+  }
+
+  .nk-pane-head[data-moves] > .nk-filter-fold[data-open] {
+    transition: grid-template-rows 250ms cubic-bezier(0.2, 0, 0, 1), clip-path 0s linear 250ms;
+  }
+
+  .nk-filter-toggle[data-moves] rect,
+  .nk-filter-toggle[data-moves]::after {
+    transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
   }
 }
 

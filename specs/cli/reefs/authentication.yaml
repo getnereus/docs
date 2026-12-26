@@ -632,6 +632,24 @@ slides:
 
               nereus invitation get inv-5rw8ne
               nereus invitation list --project acme/payments
+        - comment: "Where a Gate holds invitations, it waits for an approval: the link is shown now, and lets no one in before that"
+          run: "nereus invitation create"
+          options: ["--project payments"]
+          output: |-
+            ✓ authentication/invitations/inv-9cx2ka created, waiting for approval (authorization/approvals/inv-9cx2ka-create-4c1e; approvers: team/payments/tech-lead): accepted with Google or Microsoft by whoever holds the link
+            team:     payments (on project/acme/payments)
+            link:     https://portal.example.com/v1/authentication/invitations/accept#Wd3nP...
+            expires:  in 7d (2026-12-22 10:12)
+            access:   lasting
+
+            Keep the link, shown only now: it lets no one in until the invitation is approved, and it expires at the time above even so.
+
+            Send the link to one person: it lets one person in, once. Anyone who has it can use it until then.
+
+            Next steps:
+
+              nereus invitation get inv-9cx2ka
+              nereus invitation list --project acme/payments
     notes: |-
       **Where the person lands** (spec 0017): `--team` names a team, `--project` alone the Project's own team (the team of its name), `--organization` alone the Organization's `administrators` team. The Organization and the Project follow from the team's owner; the invitation is asked there, as `authentication:invitations:create`, and a `--position` a binding of the team names is given only by who may create that binding (#1651). `nereus invitation` is `nereus authentication invitation`, the same commands.
 
@@ -728,6 +746,20 @@ slides:
             accepted: 3m ago (2026-12-10 10:15) by core/users/carla
             access:   lasting
             created by: core/users/ana
+
+            Next steps:
+
+              nereus invitation list
+              nereus teams get payments
+        - comment: "One a Gate holds names its Approval, which says whether it waits, was rejected or expired"
+          run: "nereus invitation get inv-9cx2ka"
+          output: |-
+            inv-9cx2ka: pending
+            team:     payments (on project/acme/payments)
+            expires:  in 7d (2026-12-22 10:12)
+            access:   lasting
+            created by: core/users/dave
+            held:     nereus authorization approval get inv-9cx2ka-create-4c1e: the link lets no one in until it is approved
 
             Next steps:
 

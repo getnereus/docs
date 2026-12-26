@@ -23,7 +23,7 @@ Each Nereid applied by hand that still runs an older digest is applied again at 
 
 A Deployment the chart `nereus` keeps (`core`, `thetis`) is never applied by hand: the Helm upgrade moves it, and a line says it was skipped (#2867).
 
-It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` picks another cluster than `nereus`. An agent runs it only after the owner's `/land e2e` in its session: the guard `.claude/hooks/guard-kept-cluster` refuses it otherwise.
+It refuses `--create-cluster` and a cluster that is not there. `NAME=<cluster>` picks another cluster than `nereus`. An agent runs it only while the owner's go holds in its session (`/land e2e`, `/land e2e until HH:MM` before the end, or `/land e2e always`): the guard `.claude/hooks/guard-kept-cluster` refuses it otherwise.
 
 ### 2. Read the check at its end
 

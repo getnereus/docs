@@ -24,7 +24,7 @@ You deliver one GitHub issue of getnereus/nereus, a step of the journey #<J>. Yo
 ### The owner's standing decisions
 
 - **The journey's:** what the owner already accepted or ruled out, and where a result may differ from the design.
-- Not yours to decide: anything in the envelope's 🔴 (a new API, a change to `k3d-nereus`, an ADR). If the step needs one, stop and report it.
+- Not yours to decide: anything in the envelope's 🔴 (a new API, a change to `k3d-nereus`, an ADR). If the step needs one, stop and report it to the coordinator, who decides it when the owner's order allows that.
 - No question goes to the owner during the run: where the issue leaves a choice, take the one closest to the design and to the code already on the pattern, and list it in your report.
 
 ### How to work

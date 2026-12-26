@@ -8802,6 +8802,10 @@ Approve all 2? [y/N]: y
 </code></pre></div>
 <h3 id="5-decide-on-the-phone">5. Decide on the phone<a class="headerlink" href="#5-decide-on-the-phone" title="Permanent link">&para;</a></h3>
 <p>In the portal installed as an app, turn on <strong>Receive notifications</strong>. A request then reaches the approver's phone as <strong>Approval needed</strong>, with <strong>Approve</strong> and <strong>Reject</strong> buttons that open it in <strong>Approvals</strong>, the screen that lists what waits for you.</p>
+<p>An invitation under a Gate is asked for the same way. Its link is shown once, when it is created, and lets no one in until the approval: keep it. Once approved, the same link works until it expires.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span>--project<span class="w"> </span>triton
+</code></pre></div>
+<p>It prints <code>created, waiting for approval</code> above the link, and <code>nereus invitation get &lt;name&gt;</code> names the Approval while it waits.</p>
 <h3 id="6-list-what-is-held-before-an-upgrade">6. List what is held before an upgrade<a class="headerlink" href="#6-list-what-is-held-before-an-upgrade" title="Permanent link">&para;</a></h3>
 <p>An object held by a Gate has no effect until its approval: a Member, a Binding, a Role, a Team, a Gate, a Session or a Machine gives nobody anything while it waits, nor after its request was rejected or expired (<a href="https://github.com/getnereus/nereus/issues/4322">#4322</a>).</p>
 <p>An instance upgraded from a version before this rule applies it on the first pass of the <code>openfga</code> Nereid, a few seconds after it starts: whoever had access through a held object loses it at once. As an administrator, list the requests before you upgrade:</p>

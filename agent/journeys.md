@@ -30,6 +30,12 @@ A journey's log (what happened and when, outside git) is written only through `s
 
 A coordinating session may carry a journey unattended, through a night, within its envelope (owner, 2026-12-09, #3047): one subagent per step in phase "implement", then phase "gate", which ends in a reviewed pull request the coordinator labels `merge-queue`: the queue runs the checks and merges what passes ([Checks](checks.md), #3839).
 
+**The owner's order of autonomous work** (owner, 2026-12-26) goes wider than one journey: a coordinator works on every journey and issue until the time the owner gives. How it works lives in the owner's `autonomous-work` skill (`/aw`, in `smsilva/linux`), which holds in every repository: the decisions, the coordinators and their subagents, the limits, the batches and the report.
+
+While such an order is in force, its table of decisions replaces the envelope above: an ADR is written, reviewed by Fable and merged as `Proposed`, and the owner accepts it in the report.
+
+In 14 hours from 2026-12-25 21:58, two coordinators on two machines merged 58 pull requests in 5 batches, closed 41 issues and moved 5 journeys that way.
+
 Every subagent gets the same brief, filled from the template [Autonomous brief](journeys/autonomous-brief.md) and kept in the run's scratch folder; a line changed mid-run goes to the brief's own "Changed during the run" list. The rules the owner kept from the night of #2942 (the portal's redesign):
 
 - **Before the run, what the design hides:** when the journey follows a mockup, the coordinator lists each piece of the shell or of a screen the mockup does not draw in some window (desktop, tablet, phone) and sends the list to the owner as 🔴 before the night authority starts. In #2942 the phone's drawer had no foot, no Settings and no profile, because the mockup hid it (#3040).
@@ -39,7 +45,7 @@ Every subagent gets the same brief, filled from the template [Autonomous brief](
 - **The gate:** the merge queue's, which runs what `scripts/checks/which` prints once for a batch (#3839); the branch is folded into one commit per topic before the label, since a push after it takes the pull request out of the queue.
 - **The log:** the run's log takes lines only through `scripts/journey/log` (#3044), which stamps the clock's time; never a time written by hand. In #2942 the coordinator wrote a wrong time twice (#3044).
 - **After the coordinator's `/clear`:** subagents survive it and keep writing. Before spawning one again, check whether the old one still writes (its files' modification times, its completion notices).
-- **The end of the run:** as the run ends, the coordinator asks the owner's go for `make kept-update` (🔴, a change to `k3d-nereus`), so a person sees the real thing on the cluster and the phone hours sooner. In #2942 seven green gates missed that the CRD pruned `place` (#3040), found only after the update.
+- **Each batch on `main`, and the end of the run:** the coordinator runs `make kept-update` when the owner's go for the deploy still holds (the guard decides), and otherwise asks for it (🔴, a change to `k3d-nereus`), so a person sees the real thing on the cluster and the phone hours sooner. In #2942 seven green gates missed that the CRD pruned `place` (#3040), found only after the update.
 
 ## Measuring it
 

@@ -39,7 +39,7 @@
     const CHIPS = [["all", "All"], ["on", "Push on"], ["stopped", "Stopped"]];
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "List head"), h("p", "", "Component · Beta · 0.2.1 · approved by the owner on 2026-12-25"));
+    head.append(h("h1", "", "List head"), h("p", "", "Component · Beta · 0.3.0 · approved by the owner on 2026-12-26"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -99,7 +99,17 @@
       list("Open: press the button at the right").dataset.ndsState = "open";
       list("Folded: the rows go up", { folded: true }).dataset.ndsState = "folded";
       list("Folded with a filter on: the head says which", { folded: true, text: "ios", chip: "stopped" }).dataset.ndsState = "filtered";
+      const moving = list("Moving: held halfway through its opening", { folded: true });
+      moving.dataset.ndsState = "moving";
       main.append(head, demo);
+      // Its button is pressed and what starts is held at half its time; with reduced motion nothing starts and it stands open.
+      // The folded state is laid out before the press: a motion starts only from a state the browser has drawn.
+      moving.getBoundingClientRect();
+      moving.querySelector(".nk-filter-toggle").click();
+      for (const motion of moving.getAnimations({ subtree: true })) {
+        motion.pause();
+        motion.currentTime = motion.effect.getComputedTiming().endTime / 2;
+      }
     }
   </script>
 </body>

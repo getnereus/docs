@@ -8581,7 +8581,7 @@
 <ul>
 <li><strong><code>k3d-nereus</code> is production</strong> (owner, 2026-10-30, #628; it was two clusters in all, #556): it runs Triton and is the dogfood and inception of Nereus (Nereus runs on Nereus). Never delete it, recreate it or run a test in it.</li>
 <li><strong>Name it:</strong> any command on the kept cluster names it (<code>--context k3d-nereus</code>).</li>
-<li><strong>The guard:</strong> <code>.claude/hooks/guard-kept-cluster</code> refuses an agent's <code>nereus init</code> that would land on it (#822): <code>--create-cluster</code> with no <code>--name</code>, <code>--name nereus</code>, or the current context. It also refuses <code>make kept-update</code>, also inside a tmux window, unless the owner's <code>/land e2e</code> left its mark on the session (#2538). The owner's own terminal has no hook.</li>
+<li><strong>The guard:</strong> <code>.claude/hooks/guard-kept-cluster</code> refuses an agent's <code>nereus init</code> that would land on it (#822): <code>--create-cluster</code> with no <code>--name</code>, <code>--name nereus</code>, or the current context. It also refuses <code>make kept-update</code>, also inside a tmux window, unless the owner's go holds: the mark <code>/land e2e</code> left on the session (#2538), its <code>until HH:MM</code> before the end, or its <code>always</code>, which also holds after a <code>/clear</code> or a resume of the session. The owner's own terminal has no hook.</li>
 </ul>
 <h2 id="the-throwaway-clusters">The throwaway clusters<a class="headerlink" href="#the-throwaway-clusters" title="Permanent link">&para;</a></h2>
 <ul>

@@ -110,7 +110,7 @@ status:
 
 **A held User is nobody's** (#3967). Until its Approval the person who signs in with its e-mail has no User: nothing is linked to it, a machine registered for it acts for nobody, and the refusal says that the User waits for an approval, only to whoever proves that e-mail. A request that was rejected or expired blocks nobody: the person can still join by an invitation. Whoever may only ask for a User cannot ask for it already disabled, which would refuse a person before anybody approved.
 
-**A held Invitation lets nobody in** (#4315). Its link is refused in the preview, the sign-in and the acceptance, it takes no new link, and the login Nereid makes no user for its e-mail; the refusal says that it waits for an approval. Once approved, the same link works until it expires, or until its Team moves to another node.
+**A held Invitation lets nobody in** (#4315). Its link is refused in the preview, the sign-in and the acceptance, it takes no new link, and the login Nereid makes no user for its e-mail; the refusal says that the link lets no one in without an approval, which is true too once the Approval is rejected or expired: the hold stays, and only a delete helps. Once approved, the same link works until it expires, or until its Team moves to another node.
 
 **Rejection and expiry keep the history** in ADR 0026's shape: the phase stays until `delete`, and nothing is provisioned. An Approval expires at the Gate's `expires` (the authorization Mandate's parameter `approvalExpires`, `7d` by default).
 

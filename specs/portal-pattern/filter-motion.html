@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Filter motion mockups</title>
+<!-- A mockup for choosing, not portal code (#4400, step 1): the list's filter button changes its icon when tapped, and its
+     panel (the filter field and the chips) opens and closes with an animation. Three directions, each with its icon and
+     its panel's motion, on the Build screen's list; the owner chose the first, the arrow (2026-12-26). Made-up builds only. The colours are the portal's tokens
+     (themes/light.css, themes/dark.css); the pieces follow kit.css and static/list-head.js; every duration and easing is
+     one kit.css already uses. -->
+<style>
+:root {
+  --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252;
+  --container: #f3f3f3; --container-high: #eee; --outline: #6F7978;
+  --primary: #006A6A; --on-primary: #fff; --primary-container: #6FF7F6; --on-primary-container: #002020;
+  --secondary-container: #CCE8E7; --on-secondary-container: #051F1F;
+  --error: #b3261e; --warning: #8f560b; --success: #1d7337;
+  --shadow: 0 2px 6px rgb(0 0 0 / 30%);
+  /* The kit's easings (kit.css): the one most of it moves with, and the pair a piece enters and leaves with (.nk-cli). */
+  --emph: cubic-bezier(0.2, 0, 0, 1); --enter: cubic-bezier(0.05, 0.7, 0.1, 1); --leave: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --slow: 1;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3;
+    --container: #181818; --container-high: #1f1f1f; --outline: #889392;
+    --primary: #4CDADA; --on-primary: #003737; --primary-container: #004F4F; --on-primary-container: #6FF7F6;
+    --secondary-container: #324B4B; --on-secondary-container: #CCE8E7;
+    --error: #f2b8b5; --warning: #e09a3a; --success: #5cc27e;
+    --shadow: 0 2px 6px rgb(0 0 0 / 60%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3;
+  --container: #181818; --container-high: #1f1f1f; --outline: #889392;
+  --primary: #4CDADA; --on-primary: #003737; --primary-container: #004F4F; --on-primary-container: #6FF7F6;
+  --secondary-container: #324B4B; --on-secondary-container: #CCE8E7;
+  --error: #f2b8b5; --warning: #e09a3a; --success: #5cc27e;
+  --shadow: 0 2px 6px rgb(0 0 0 / 60%);
+  color-scheme: dark;
+}
+:root[data-slow] { --slow: 5; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--text); font: 400 16px/1.5 var(--sans); overflow-x: hidden; padding-bottom: 132px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+
+.intro { max-width: 1180px; margin: 0 auto; padding: 16px 16px 8px; }
+.intro h1 { font: 600 20px/28px var(--sans); }
+.intro p { color: var(--muted); font-size: 14px; line-height: 20px; }
+
+/* The three directions: side by side on a desktop, one at a time on a phone (the bar at the foot picks it). */
+.stage { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; padding: 8px 16px 16px; }
+.dir { min-width: 0; }
+.dir-name { display: flex; align-items: center; gap: 8px; min-height: 32px; font: 600 15px/20px var(--sans); }
+.tag { padding: 2px 8px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font: 600 11px/16px var(--sans); }
+@media (max-width: 899px) {
+  .stage { padding: 0 0 16px; gap: 0; }
+  .dir-name, .spec { margin-left: 16px; margin-right: 16px; }
+  :root:not([data-pick="x"]):not([data-pick="fill"]) .dir:not([data-dir="arrow"]),
+  :root[data-pick="x"] .dir:not([data-dir="x"]),
+  :root[data-pick="fill"] .dir:not([data-dir="fill"]) { display: none; }
+}
+@media (min-width: 900px) {
+  .stage { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .screen { border: 1px solid var(--line); border-radius: 12px; }
+  .pick { display: none !important; }
+  body { padding-bottom: 84px; }
+}
+
+/* The Build screen's list, as the portal draws it on a phone and in the list pane of a desktop's Split. */
+.screen { position: relative; display: flex; flex-direction: column; height: 600px; overflow: hidden; background: var(--page); }
+.top { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 8px; color: var(--muted); font-size: 17px; }
+.top .i-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
+.top b { color: var(--text); font-weight: 600; }
+.top svg.i { width: 20px; height: 20px; }
+.top .sep { margin: 0 4px; }
+.title { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 12px 16px; border-bottom: 1px solid var(--line); }
+.title h2 { font: 600 24px/32px var(--sans); }
+.title .i-btn { width: 44px; height: 44px; display: grid; place-items: center; }
+.tabs { display: flex; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.tab { position: relative; display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px; color: var(--muted); font: 500 14px/20px var(--sans); }
+.tab[aria-selected="true"] { color: var(--primary); font-weight: 600; }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
+.count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font: 600 11px/18px var(--sans); text-align: center; }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--card); }
+
+/* kit.css's .nk-refresh, which takes the fold's button in a head with no summary. */
+.refresh { display: flex; flex: none; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); font: 400 12px/16px var(--sans); position: relative; z-index: 1; background: var(--card); }
+.refresh > i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.refresh > span { flex: 1; min-width: 0; }
+.icon-action { position: relative; display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: var(--muted); transition: background-color calc(200ms * var(--slow)) var(--emph), color calc(200ms * var(--slow)) var(--emph); }
+.icon-action::before { content: ""; position: absolute; inset: -4px; }
+.icon-action svg { width: 20px; height: 20px; fill: currentColor; overflow: visible; }
+@media (hover: hover) { .icon-action:hover { background: var(--container-high); } }
+.icon-action:active { background: var(--container-high); }
+
+/* What folds: the panel (the field and the chips) and, folded with a filter on, the line that says which. Each is a grid
+   whose one row goes from 0fr to 1fr, so the height is animated to its own measure and the list below is pushed and
+   pulled by the layout itself: it never jumps. Folded, it is out of the keyboard's and the screen reader's way. */
+.fold { display: grid; flex: none; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows calc(var(--close-d) * var(--slow)) var(--emph), visibility 0s linear calc(var(--close-d) * var(--slow)); }
+.fold > .clip { min-height: 0; overflow: hidden; }
+.fx[data-open] .fold.panel, .fx:not([data-open])[data-on] .fold.said { grid-template-rows: 1fr; visibility: visible;
+  transition: grid-template-rows calc(var(--open-d) * var(--slow)) var(--emph), visibility 0s; }
+.head { display: grid; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.find { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--muted); }
+.find:focus-within { border-color: var(--primary); }
+.find svg.i { width: 18px; height: 18px; }
+.find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font: 400 16px/20px var(--sans); }
+.find input::placeholder { color: var(--muted); }
+.chips { display: flex; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font: 400 13px/18px var(--sans); }
+.chip svg.i { width: 16px; height: 16px; transition: transform calc(200ms * var(--slow)) var(--emph); }
+.chip[data-down] svg.i { transform: rotate(180deg); }
+.said-line { padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.filter-on { max-width: 100%; min-height: 28px; padding: 0 9px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--container-high); color: var(--text); font: 400 13px/18px var(--sans); text-overflow: ellipsis; white-space: nowrap; }
+
+.rows { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 80px; }
+.row { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 16px; }
+.tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--container-high); }
+.tile svg.i { width: 20px; height: 20px; }
+.row .words { flex: 1; min-width: 0; }
+.row .name { font: 500 15px/20px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .sub { color: var(--muted); font: 400 12px/18px var(--mono); }
+.status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; font: 500 12px/18px var(--sans); color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); --tone: var(--success); }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status[data-tone="run"] { --tone: var(--warning); }
+.status[data-tone="fail"] { --tone: var(--error); }
+.none { padding: 24px 16px; color: var(--muted); font-size: 14px; }
+.fab { position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--primary-container); color: var(--on-primary-container); box-shadow: var(--shadow); }
+
+/* A filter that is on marks its button, open or folded: the primary colour, as today, and a dot. */
+.fx[data-on] .filter-toggle { color: var(--primary); }
+.filter-toggle::after { content: ""; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px var(--card); transform: scale(0); transition: transform calc(200ms * var(--slow)) var(--emph); }
+.fx[data-on] .filter-toggle::after { transform: scale(1); }
+
+/* The icons, drawn so they can move: filter_list as three bars (Material's own measures on the 24 px grid). */
+.bars rect, .funnel .pour { transform-box: fill-box; transform-origin: center; transform: translate(0, 0) rotate(0deg) scaleX(1);
+  transition: transform calc(var(--icon-d) * var(--slow)) var(--emph), opacity calc(var(--icon-d) * var(--slow)) var(--emph); }
+
+/* Direction 1, the arrow: the two long bars become the arms of keyboard_arrow_up, the short one goes. The panel and the
+   list move as one piece, up under the line and down from it. */
+.fx[data-dir="arrow"] { --icon-d: 200ms; --open-d: 250ms; --close-d: 200ms; }
+.fx[data-dir="arrow"][data-open] .b1 { transform: translate(-2.294px, 4.706px) rotate(-45deg) scaleX(0.4715); }
+.fx[data-dir="arrow"][data-open] .b2 { transform: translate(2.294px, -0.294px) rotate(45deg) scaleX(0.7072); }
+.fx[data-dir="arrow"][data-open] .b3 { transform: translate(0, -3px) rotate(0deg) scaleX(0); opacity: 0; }
+.fx[data-dir="arrow"] .fold > .clip { display: flex; flex-direction: column; justify-content: flex-end; }
+
+/* Direction 2, the X: the top and the bottom bars cross into close, the middle one goes. The panel unfolds: its height
+   opens while what it holds fades in and settles 8 px down. */
+.fx[data-dir="x"] { --icon-d: 200ms; --open-d: 250ms; --close-d: 200ms; }
+.fx[data-dir="x"][data-open] .b1 { transform: translate(0, 5px) rotate(45deg) scaleX(0.989); }
+.fx[data-dir="x"][data-open] .b2 { transform: translate(0, 0) rotate(0deg) scaleX(0); opacity: 0; }
+.fx[data-dir="x"][data-open] .b3 { transform: translate(0, -5px) rotate(-45deg) scaleX(4.45); }
+.fx[data-dir="x"] .fold .inner { opacity: 0; transform: translateY(-8px); transition: opacity calc(var(--close-d) * var(--slow)) var(--emph), transform calc(var(--close-d) * var(--slow)) var(--emph); }
+.fx[data-dir="x"][data-open] .panel .inner, .fx[data-dir="x"]:not([data-open])[data-on] .said .inner { opacity: 1; transform: none; transition-duration: calc(var(--open-d) * var(--slow)); }
+
+/* Direction 3, the fill: filter_alt's funnel fills and its button takes the tonal container, as a Material toggle does.
+   The panel fades through: the height opens and what it holds comes in and leaves with the kit's enter and leave pair. */
+.fx[data-dir="fill"] { --icon-d: 200ms; --open-d: 200ms; --close-d: 200ms; }
+.fx[data-dir="fill"] .funnel .pour { opacity: 0; transform: translate(0, 0) rotate(0deg) scaleX(0.3); }
+.fx[data-dir="fill"][data-open] .funnel .pour { opacity: 1; transform: translate(0, 0) rotate(0deg) scaleX(1); }
+.fx[data-dir="fill"][data-open] .filter-toggle { background: var(--secondary-container); color: var(--on-secondary-container); }
+.fx[data-dir="fill"][data-open][data-on] .filter-toggle { color: var(--primary); }
+.fx[data-dir="fill"] .fold .inner { opacity: 0; transition: opacity calc(150ms * var(--slow)) var(--leave); }
+.fx[data-dir="fill"][data-open] .panel .inner, .fx[data-dir="fill"]:not([data-open])[data-on] .said .inner { opacity: 1; transition: opacity calc(200ms * var(--slow)) var(--enter); }
+
+/* Reduced motion, asked by the system or tried here: the same states, with nothing in between. */
+@media (prefers-reduced-motion: reduce) {
+  .fx *, .fx *::before, .fx *::after { transition: none !important; }
+}
+:root[data-motion="reduce"] .fx *, :root[data-motion="reduce"] .fx *::before, :root[data-motion="reduce"] .fx *::after { transition: none !important; }
+
+/* Under each direction: what it needs. */
+.spec { margin-top: 12px; display: grid; gap: 8px; font-size: 13px; line-height: 19px; }
+.spec dt { color: var(--muted); font: 600 11px/16px var(--sans); letter-spacing: .04em; text-transform: uppercase; }
+.spec code, .why code { font: 400 12px/18px var(--mono); overflow-wrap: anywhere; }
+.states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.state { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted); font: 400 11px/14px var(--sans); text-align: center; }
+.state .icon-action { pointer-events: none; }
+
+.why { max-width: 1180px; margin: 0 auto; padding: 8px 16px 24px; display: grid; gap: 8px; font-size: 14px; line-height: 21px; }
+.why h2 { font: 600 17px/24px var(--sans); }
+.why ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* The mockup's own controls, at the foot: nothing sits under a phone's camera. */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; gap: 8px; justify-items: center; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
+.bar-row { display: flex; gap: 8px; width: 100%; max-width: 560px; justify-content: center; }
+.bar button { flex: 0 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 22px; font: 500 13px/18px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar button[aria-pressed="true"] { border-color: transparent; background: var(--secondary-container); color: var(--on-secondary-container); }
+.pick button { flex: 1 1 0; }
+.bar .theme { flex: none; width: 44px; padding: 0; display: grid; place-items: center; }
+.bar .theme svg.i { width: 20px; height: 20px; }
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>Filter motion</h1>
+  <p>Tap the filter button at the right of the “Updated” line. Three directions for its icon, each with its panel's motion; the bar at the foot turns a filter on, removes the motion and slows it down.</p>
+</header>
+
+<main class="stage" id="stage"></main>
+
+<section class="why">
+  <h2>Chosen: 1, the arrow</h2>
+  <p>The owner chose direction 1 on 2026-12-26, with the dot on a button whose filter is on. Why it was the one recommended:</p>
+  <ul>
+    <li><b>It says what the tap does.</b> The button folds the panel away and keeps the filter; an arrow pointing up says “fold this up”. The X of direction 2, right over a text field, reads as “clear the filter”, which the fold must never do.</li>
+    <li><b>It is the portal's own sign for a fold.</b> The compact header and an item's facts already fold with an arrow; the filter joins them instead of adding a second sign.</li>
+    <li><b>The motion and the icon tell one story.</b> The panel and the list go up under the line as one piece, the way the arrow points; nothing fades, so the list is readable the whole time.</li>
+    <li><b>No new icon.</b> <code>filter_list</code> and the arrow are in the portal already; direction 3 needs <code>filter_alt</code> twice and changes the closed icon of every list.</li>
+  </ul>
+  <p>In all three: the button keeps its name (“Filter”) and says open or closed in <code>aria-expanded</code>; it never leaves the page, so the keyboard's focus stays on it when the panel closes; folded with a filter on, the button is in the primary colour with a dot and the line under it names the filter.</p>
+</section>
+
+<nav class="bar" aria-label="Mockup controls">
+  <div class="bar-row pick" role="group" aria-label="Direction">
+    <button type="button" data-pick="arrow" aria-pressed="true">1 Arrow</button>
+    <button type="button" data-pick="x" aria-pressed="false">2 X</button>
+    <button type="button" data-pick="fill" aria-pressed="false">3 Fill</button>
+  </div>
+  <div class="bar-row">
+    <button type="button" id="t-filter" aria-pressed="false">Filter on</button>
+    <button type="button" id="t-motion" aria-pressed="false">No motion</button>
+    <button type="button" id="t-slow" aria-pressed="false">Slow ×5</button>
+    <button type="button" id="t-theme" class="theme" aria-label="Light or dark"></button>
+  </div>
+</nav>
+
+<template id="screen">
+  <section class="dir">
+    <h2 class="dir-name"></h2>
+    <div class="screen fx" data-open>
+      <div class="top">
+        <span class="i-btn" data-i="menu"></span><span>acme</span><span data-i="expand-more"></span><span class="sep">/</span><b>All Projects</b><span data-i="expand-more"></span>
+      </div>
+      <div class="title"><h2>Build</h2><span class="i-btn" data-i="search"></span></div>
+      <div class="tabs" role="tablist">
+        <span class="tab" role="tab" aria-selected="true">Builds <span class="count">8</span></span>
+        <span class="tab" role="tab" aria-selected="false">Triggers <span class="count">1</span></span>
+      </div>
+      <div class="pane">
+        <div class="refresh">
+          <i></i><span>Updated 10:46 AM</span>
+          <button type="button" class="icon-action" aria-label="Refresh" data-i="refresh"></button>
+          <button type="button" class="icon-action filter-toggle" aria-expanded="true" aria-label="Filter" title="Hide the filter"></button>
+        </div>
+        <div class="fold panel"><div class="clip"><div class="inner head">
+          <label class="find"><span data-i="search"></span><input type="search" placeholder="Filter builds" aria-label="Filter builds" autocomplete="off"></label>
+          <div class="chips"><button type="button" class="chip sort">Sort: Created <span data-i="arrow-upward"></span></button></div>
+        </div></div></div>
+        <div class="fold said"><div class="clip"><div class="inner said-line">
+          <button type="button" class="filter-on" title="Show the filter"></button>
+        </div></div></div>
+        <div class="rows"></div>
+      </div>
+      <span class="fab" data-i="add"></span>
+    </div>
+    <dl class="spec"></dl>
+  </section>
+</template>
+
+<script>
+"use strict";
+// The portal's icons (static/icons.js): Material Symbols, filled, on a 24 px grid.
+const ICONS = {
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  refresh: "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  "expand-more": "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  "arrow-upward": "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
+  contrast: "M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.86 7 7.93s-3.05 7.44-7 7.93V4.07z",
+  construction: "m13.783 15.172 2.121-2.121 5.996 5.996-2.121 2.121zM17.5 10c1.93 0 3.5-1.57 3.5-3.5 0-.58-.16-1.12-.41-1.6l-2.7 2.7-1.49-1.49 2.7-2.7c-.48-.25-1.02-.41-1.6-.41C15.57 3 14 4.57 14 6.5c0 .41.08.8.21 1.16l-1.85 1.85-1.78-1.78.71-.71-1.41-1.41L12 3.49a3 3 0 0 0-4.24 0L4.22 7.03l1.41 1.41H2.81l-.71.71 3.54 3.54.71-.71V9.15l1.41 1.41.71-.71 1.78 1.78-7.41 7.41 2.12 2.12L16.34 9.79c.36.13.75.21 1.16.21z",
+};
+const SVG = "http://www.w3.org/2000/svg";
+const svg = (cls, children) => {
+  const node = document.createElementNS(SVG, "svg");
+  node.setAttribute("viewBox", "0 0 24 24");
+  node.setAttribute("aria-hidden", "true");
+  node.setAttribute("class", cls);
+  node.append(...children);
+  return node;
+};
+const shape = (tag, attrs) => {
+  const node = document.createElementNS(SVG, tag);
+  Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+  return node;
+};
+const icon = (name) => svg("i", [shape("path", { d: ICONS[name] })]);
+// filter_list, as three bars that can move apart.
+const bars = () => svg("bars", [
+  shape("rect", { class: "b1", x: 3, y: 6, width: 18, height: 2 }),
+  shape("rect", { class: "b2", x: 6, y: 11, width: 12, height: 2 }),
+  shape("rect", { class: "b3", x: 10, y: 16, width: 4, height: 2 }),
+]);
+// filter_alt: the outlined funnel, and what fills it.
+const funnel = () => svg("funnel", [
+  shape("path", { "fill-rule": "evenodd", d: "M7 6h10l-5.01 6.3L7 6zm-2.75-.39C6.27 8.2 10 13 10 13v6c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-6s3.72-4.8 5.74-7.39A.998.998 0 0 0 18.95 4H5.04c-.83 0-1.3.95-.79 1.61z" }),
+  shape("path", { class: "pour", d: "M6.5 5.6h11L12 12.9z" }),
+]);
+
+const DIRS = [
+  { id: "arrow", name: "1 · Lines into an arrow", best: true, glyph: bars, spec: [
+    ["Icon", "filter_list → keyboard_arrow_up. Both are in Material Symbols and in the portal (the arrow is expand-more turned over). The button draws three bars in place of one path, so they can move."],
+    ["Icon's motion", "200 ms, cubic-bezier(0.2, 0, 0, 1): the turn of the FAB's plus."],
+    ["Panel's motion", "It slides with the list as one piece, up under the line and down from it. Opens in 250 ms (the sheet's), closes in 200 ms, cubic-bezier(0.2, 0, 0, 1). Nothing fades."],
+  ] },
+  { id: "x", name: "2 · Lines into an X", glyph: bars, spec: [
+    ["Icon", "filter_list → close. Both are in Material Symbols and in the portal. The button draws three bars in place of one path."],
+    ["Icon's motion", "200 ms, cubic-bezier(0.2, 0, 0, 1): the turn of the FAB's plus."],
+    ["Panel's motion", "It unfolds: the height opens in 250 ms and closes in 200 ms, cubic-bezier(0.2, 0, 0, 1), while the field and the chip fade in and settle 8 px down."],
+  ] },
+  { id: "fill", name: "3 · The funnel fills", glyph: funnel, spec: [
+    ["Icon", "filter_alt, outlined → filled (Material Symbols has both, as FILL 0 and 1). The portal has neither: two paths to add, and the closed icon of every list changes from the lines to the funnel. Open, the button takes the secondary container."],
+    ["Icon's motion", "200 ms, cubic-bezier(0.2, 0, 0, 1), fill and container together."],
+    ["Panel's motion", "It fades through: the height moves in 200 ms, cubic-bezier(0.2, 0, 0, 1); the field and the chip come in in 200 ms, cubic-bezier(0.05, 0.7, 0.1, 1), and leave in 150 ms, cubic-bezier(0.3, 0, 0.8, 0.15)."],
+  ] },
+];
+// Made-up builds, newest first.
+const BUILDS = [
+  ["shop-a1b2c3d", "main · a1b2c3d", "Running", "run"],
+  ["shop-3c4d5e6", "main · 3c4d5e6", "Succeeded"],
+  ["hello-a1b2c3d", "a1b2c3d", "Succeeded"],
+  ["reports-0718293", "0718293", "Succeeded"],
+  ["hello-9012345", "main · 9012345", "Failed", "fail"],
+  ["shop-d4e5f60", "main · d4e5f60", "Succeeded"],
+  ["hello-d4e5f60", "main · d4e5f60", "Succeeded"],
+  ["reports-9012345", "main · 9012345", "Succeeded"],
+];
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) { node.className = cls; }
+  if (text) { node.textContent = text; }
+  return node;
+};
+const root = document.documentElement;
+const stage = document.getElementById("stage");
+const template = document.getElementById("screen");
+const screens = [];
+
+DIRS.forEach((dir, at) => {
+  const section = template.content.firstElementChild.cloneNode(true);
+  const fx = section.querySelector(".screen");
+  section.dataset.dir = dir.id;
+  fx.dataset.dir = dir.id;
+  section.querySelectorAll("[data-i]").forEach((each) => each.append(icon(each.dataset.i)));
+  const name = section.querySelector(".dir-name");
+  name.append(dir.name);
+  if (dir.best) { name.append(el("span", "tag", "Chosen")); }
+  const toggle = fx.querySelector(".filter-toggle");
+  const panel = fx.querySelector(".panel");
+  const field = fx.querySelector("input");
+  const on = fx.querySelector(".filter-on");
+  const rows = fx.querySelector(".rows");
+  const sort = fx.querySelector(".sort");
+  panel.id = `panel-${at}`;
+  toggle.setAttribute("aria-controls", panel.id);
+  toggle.append(dir.glyph());
+  const draw = () => {
+    const typed = field.value.trim();
+    const said = typed ? `Filtered: “${typed}”` : "";
+    const open = fx.hasAttribute("data-open");
+    const list = sort.hasAttribute("data-down") ? [...BUILDS].reverse() : BUILDS;
+    const shown = list.filter(([build]) => build.includes(typed.toLowerCase()));
+    rows.replaceChildren(...shown.map(([build, sub, status, tone]) => {
+      const row = el("div", "row");
+      const tile = el("span", "tile");
+      tile.append(icon("construction"));
+      const words = el("div", "words");
+      words.append(el("div", "name", build), el("div", "sub", sub));
+      const mark = el("span", "status", status);
+      if (tone) { mark.dataset.tone = tone; }
+      row.append(tile, words, mark);
+      return row;
+    }));
+    if (!shown.length) { rows.append(el("p", "none", "No build matches the filter.")); }
+    fx.toggleAttribute("data-on", Boolean(said));
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", said ? `Filter, ${said}` : "Filter");
+    toggle.title = open ? "Hide the filter" : "Show the filter";
+    // The line keeps its words while it folds away, so it never empties in mid-motion.
+    if (said) {
+      on.textContent = said;
+      on.setAttribute("aria-label", `${said}. Show the filter`);
+    }
+  };
+  toggle.addEventListener("click", () => { fx.toggleAttribute("data-open"); draw(); });
+  on.addEventListener("click", () => { fx.setAttribute("data-open", ""); draw(); field.focus(); });
+  field.addEventListener("input", draw);
+  sort.addEventListener("click", () => { sort.toggleAttribute("data-down"); draw(); });
+  // What the direction needs, and its button in each state.
+  const spec = section.querySelector(".spec");
+  const states = el("div", "states");
+  [["Closed", false, false], ["Open", true, false], ["Closed, a filter on", false, true]].forEach(([label, open, filtered]) => {
+    const state = el("div", "state fx");
+    state.dataset.dir = dir.id;
+    state.toggleAttribute("data-open", open);
+    state.toggleAttribute("data-on", filtered);
+    const button = el("span", "icon-action filter-toggle");
+    button.append(dir.glyph());
+    state.append(button, el("span", "", label));
+    states.append(state);
+  });
+  const holder = el("div");
+  holder.append(el("dt", "", "States"), states);
+  spec.append(holder);
+  dir.spec.forEach(([term, words]) => {
+    const item = el("div");
+    item.append(el("dt", "", term), el("dd", "", words));
+    spec.append(item);
+  });
+  const still = el("div");
+  still.append(el("dt", "", "Reduced motion"), el("dd", "", "The same states, changed at once: no transition on the icon, the panel or the list."));
+  spec.append(still);
+  stage.append(section);
+  screens.push({ field, draw });
+  draw();
+});
+
+// The mockup's own controls.
+const press = (button, pressed) => button.setAttribute("aria-pressed", String(pressed));
+const pressed = (button) => button.getAttribute("aria-pressed") === "true";
+document.querySelectorAll(".pick button").forEach((button) => button.addEventListener("click", () => {
+  root.dataset.pick = button.dataset.pick;
+  document.querySelectorAll(".pick button").forEach((each) => press(each, each === button));
+}));
+const filter = document.getElementById("t-filter");
+filter.addEventListener("click", () => {
+  press(filter, !pressed(filter));
+  screens.forEach(({ field, draw }) => { field.value = pressed(filter) ? "shop" : ""; draw(); });
+});
+const motion = document.getElementById("t-motion");
+motion.addEventListener("click", () => {
+  press(motion, !pressed(motion));
+  root.toggleAttribute("data-motion", pressed(motion));
+  if (pressed(motion)) { root.dataset.motion = "reduce"; }
+});
+const slow = document.getElementById("t-slow");
+slow.addEventListener("click", () => {
+  press(slow, !pressed(slow));
+  root.toggleAttribute("data-slow", pressed(slow));
+});
+const theme = document.getElementById("t-theme");
+theme.append(icon("contrast"));
+theme.addEventListener("click", () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+});
+// For a screenshot or a link to one state: #dark, #light, #x, #fill, #closed, #filter.
+const asked = location.hash.slice(1).split(",");
+if (asked.includes("dark") || asked.includes("light")) { root.dataset.theme = asked.includes("dark") ? "dark" : "light"; }
+["x", "fill"].filter((each) => asked.includes(each)).forEach((each) => document.querySelector(`.pick [data-pick="${each}"]`).click());
+if (asked.includes("filter")) { filter.click(); }
+if (asked.includes("closed")) { document.querySelectorAll(".dir .screen .filter-toggle").forEach((each) => each.click()); }
+</script>
+</body>
+</html>
