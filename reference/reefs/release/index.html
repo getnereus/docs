@@ -354,6 +354,8 @@
       
         
       
+        
+      
     
     
     
@@ -1236,6 +1238,8 @@
       
         
       
+        
+      
     
     
     
@@ -1497,6 +1501,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -5558,6 +5596,8 @@
       
         
       
+        
+      
     
     
     
@@ -6864,6 +6904,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -9620,7 +9687,8 @@ keycloak-reference  keycloak  dev-identity  7.0.2    reference-release  Ready
 <li><code>kind: Person</code>: someone asked the API for it, themselves or through a Machine or an agent.</li>
 <li><code>kind: Unknown</code>: nothing in the cluster says who, as for one written with a kubeconfig. The Releases of Istio that <code>nereus init</code> writes are among them: the platform runs on them, and no answer or delete says so.</li>
 </ul>
-<p>The portal shows them under <strong>Release</strong>, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and <strong>Delete</strong> for who may. It does not create or edit yet.</p>
+<p>The portal shows them under <strong>Release</strong>, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and <strong>Delete</strong> for who may.</p>
+<p>The <strong>+</strong> creates a Release, a Source or a Repository, and <strong>Edit</strong> changes one: another source, target, repository, chart or address asks for its name first. A Target, a chart's values and a Repository's secret stay with the CLI.</p>
 <h3 id="release-delete">release-delete<a class="headerlink" href="#release-delete" title="Permanent link">&para;</a></h3>
 <p>See what would go.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>release<span class="w"> </span>delete<span class="w"> </span>keycloak-reference<span class="w"> </span><span class="se">\</span>

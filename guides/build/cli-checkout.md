@@ -14,7 +14,7 @@ Put `nereus` on the `PATH` from a checkout of the repository, editable: a change
 make cli
 ```
 
-It also installs `nrs`, the same program under a short name for typing ([#606](https://github.com/getnereus/nereus/issues/606)). It replaces any other `nereus` installed with `uv tool`.
+It also installs `nrs`, the same program under a short name for typing ([#606](https://github.com/getnereus/nereus/issues/606)). It replaces any other `nereus` installed with `uv tool`. When a `nereus` that starts meanwhile makes `uv` fail with `Directory not empty`, it tries again, 3 times in all, then prints the command that puts `nereus` back ([#4308](https://github.com/getnereus/nereus/issues/4308)).
 
 ### 2. Turn on Tab completion
 

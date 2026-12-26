@@ -1,9 +1,10 @@
 """The delivery Reef's Deliveries in the real portal (#3730), drawn by static/reef-screen.js from the declaration this repository
 ships (reefs/delivery/screen.yaml), on a stand-in API: the list with its states, an opened Delivery with its facts, why it is
-not Ready, what it points at, and Delete; who may not delete sees none of it; a read that fails and a delete that is refused
-say why. What the module does for any Reef is held by test_reef_screen_browser.py and test_reef_screen_delete_browser.py. At
+not Ready, what it points at, its Logs (the piece static/reef-logs.js) and Delete; who may not sees no action; a read that fails
+and a delete that is refused say why. What the module does for any Reef is held by test_reef_screen_browser.py and test_reef_screen_delete_browser.py. At
 390 x 844, 412 x 640 and 1440 x 900. NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md);
 NEREUS_SHOTS=<folder> keeps a picture of each step. Skips when there is no browser."""
+import ast
 import copy
 import importlib.machinery
 import importlib.util
@@ -63,6 +64,14 @@ RELEASE = {"name": "release", "icon": "rocket-launch", "screen": {"title": {"en"
   {"kind": "releases", "title": {"en": "Releases"}, "one": {"en": "release"}, "command": "release", "empty": {"en": "A release installs a chart."},
    "fields": [{"id": "target", "path": ".spec.target", "label": {"en": "Target"}}]}]},
   "kinds": {"releases": {"kind": "Release", "owner": False, "served": True, "mandates": []}}}
+# What the API takes out of a line (#4302), read from its own code: nereus is not installed where these tests run.
+CODES = next(eval(compile(ast.Expression(node.value), "output.py", "eval"), {"re": re}) for node in ast.parse((REPO / "cli" / "src" / "nereus" / "output.py").read_text()).body
+             if isinstance(node, ast.Assign) and node.targets[0].id == "CODES")
+# What hello prints, and what a person reads.
+PRINTED = ["\x1b[32mINFO\x1b[0m listening on :8080", "\x1b[1;31mERROR\x1b[0m rate(x[5m]) failed", "<img src=/v1/x onerror=\"document.title='owned'\"><script>document.title='owned'</script>"]
+SAID = ["INFO listening on :8080", "ERROR rate(x[5m]) failed", PRINTED[2]]
+NOT_REACHED = "delivery/deliveries/shop-dev has not reached its Environment yet: nothing to read."
+LOGS = "dialog.nk-logs-sheet"
 RELEASES = [{"apiVersion": "release.getnereus.dev/v1alpha1", "kind": "Release", "metadata": {"name": "hello-dev"}, "spec": {"target": "hello-dev"}, "status": {}}]
 
 
@@ -72,15 +81,27 @@ class Api(deletes.Api):
   def __init__(self, page, may, held=None, stays=False):
     self.items, self.may, self.held, self.stays, self.reads = copy.deepcopy({"deliveries": DELIVERIES}), may, held, stays, None
     self.asked, self.sent, self.waiting, self.hold = [], [], [], False
+    # The logs asked for, by name, and a refusal in place of them.
+    self.followed, self.unread, self.silent = [], None, False
     page.route(f"**{deletes.CAN_I}", self.can_i)
     page.route(re.compile(r"/v1/delivery/deliveries(/[^/?]+)?$"), self.answer)
+    page.route(re.compile(r"/v1/delivery/deliveries/[^/?]+/logs"), self.logs)
 
   def can_i(self, route):
-    """may: yes or no to all, or the one verb the person has."""
-    if not isinstance(self.may, str):
+    """may: yes or no to a delete, or the verbs the person has, one or a set."""
+    if not isinstance(self.may, (str, set)):
       return super().can_i(route)
     self.asked.append(route.request.post_data_json)
-    return route.fulfill(status=200, json={"allowed": self.asked[-1]["verb"] == self.may})
+    return route.fulfill(status=200, json={"allowed": self.asked[-1]["verb"] in ({self.may} if isinstance(self.may, str) else self.may)})
+
+  def logs(self, route):
+    self.followed.append(route.request.url.split("/deliveries/")[1])
+    if self.silent:
+      return None
+    if self.unread:
+      return route.fulfill(status=self.unread[0], json={"error": self.unread[1]})
+    said = "".join(f"{CODES.sub('', line)}\n" for line in PRINTED)
+    return route.fulfill(status=200, content_type="text/plain; charset=utf-8", body=said)
 
   def answer(self, route):
     name = re.search(r"/deliveries(?:/([^/?]+))?$", route.request.url).group(1)
@@ -150,7 +171,7 @@ def test_a_delivery_says_where_it_answers_its_facts_and_what_it_points_at(lists_
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_text(["catalog/workloads/helloWhat it runs", "environment/environments/devWhere it runs"])
   expect(screen.locator(".nk-subjects-side a.nk-row")).to_have_count(0)
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
-  # No Deploy, no Edit and no Logs in this part.
+  # No Deploy and no Edit in this part, and no Logs with no right to them.
   for name in ("Deploy", "Edit", "Logs"):
     expect(screen.get_by_role("button", name=name)).to_have_count(0)
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
@@ -221,6 +242,108 @@ def test_delete_says_what_stops_and_that_it_leaves_the_image(lists_page, size, n
   expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
   expect(deletes.rows(page)).to_have_text([each for each in NAMES if each != name])
   assert stand.sent == [name]
+
+
+def press_logs(page):
+  """Presses the item's Logs, from the bar or, when it left the bar, from its More."""
+  bar = page.locator(f"{SCREEN_AT} .nk-item-bar")
+  button = bar.locator('[data-act="logs"]')
+  button.wait_for(state="attached")
+  if button.get_attribute("data-away") is None:
+    button.click()
+  else:
+    bar.locator(".nk-item-more").click()
+    page.locator('.nk-menu [role="menuitem"]', has_text=re.compile("^Logs$")).click()
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_person_with_the_right_reads_a_delivery_s_logs_as_plain_text(lists_page, size):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, "hello-dev", may={"logs", "delete"})
+  # Asked on the Delivery, which has no owner of its own, as the API asks it.
+  assert {"verb": "logs", "reef": "delivery", "kinds": "deliveries"} in stand.asked
+  press_logs(page)
+  sheet = page.locator(LOGS)
+  expect(sheet.locator(".nk-sheet-title")).to_have_text("Logs of hello-dev")
+  expect(sheet.locator(".nk-logs-line")).to_have_text(SAID)
+  expect(sheet.locator(".nk-logs-said")).to_have_text("The log ended.")
+  # A line is what a workload wrote: text, never a tag of the page.
+  expect(sheet.locator(".nk-logs-lines img, .nk-logs-lines script")).to_have_count(0)
+  expect(page).not_to_have_title("owned")
+  assert stand.followed == ["hello-dev/logs?follow=true"]
+  expect(sheet).not_to_contain_text(re.compile("namespace", re.IGNORECASE))
+  expect(sheet.locator('[data-act="close"]')).to_be_in_viewport(ratio=1)
+  page.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth")
+  deletes.shot(page, "logs", size)
+  sheet.locator(".nk-logs-bar").get_by_role("button", name="Show CLI command").click()
+  expect(page.locator("dialog[open]").last).to_contain_text(re.compile(r"nereus workload logs hello@dev \\\s+--follow"))
+  page.keyboard.press("Escape")
+  sheet.locator('[data-act="close"]').click()
+  expect(sheet).to_have_count(0)
+  # The place is given back: the bar's own Logs, or its More.
+  page.wait_for_function("(at) => document.querySelector(at).contains(document.activeElement)", arg="nereus-reef-screen:not([hidden]) .nk-item-bar")
+  assert stand.sent == []
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT])
+def test_closing_the_logs_before_the_api_answers_cancels_the_request(lists_page, size):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, "hello-dev", may={"logs"})
+  stand.silent = True
+  press_logs(page)
+  sheet = page.locator(LOGS)
+  expect(sheet.locator(".nk-logs-said")).to_have_text("Reading the log…")
+  with page.expect_event("requestfailed", lambda request: "/logs?follow=true" in request.url, timeout=5000):
+    sheet.locator('[data-act="close"]').click()
+  expect(sheet).to_have_count(0)
+  assert stand.followed == ["hello-dev/logs?follow=true"]
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("name, status, error, words", [
+  ("shop-dev", 409, {"code": "NotReached", "message": f"{NOT_REACHED}\n\nNext steps:\n\n  nereus delivery get shop-dev --watch\n"}, NOT_REACHED),
+  # The right was taken since can-i answered: the API decides.
+  ("hello-dev", 403, {"code": "Forbidden", "message": "user-1 may not logs delivery/deliveries on the instance."}, "user-1 may not logs delivery/deliveries on the instance. Ask an administrator for access."),
+])
+def test_logs_the_api_refuses_are_said_in_its_words(lists_page, size, name, status, error, words):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, name, may={"logs"})
+  stand.unread = (status, error)
+  press_logs(page)
+  sheet = page.locator(LOGS)
+  expect(sheet.locator(".nk-logs-said")).to_have_text(words)
+  expect(sheet.locator(".nk-logs-line")).to_have_count(0)
+  expect(sheet).not_to_contain_text("Next steps")
+  deletes.shot(page, f"logs-refused-{status}", size)
+  if status == 409:
+    stand.unread = None
+    sheet.get_by_role("button", name="Read again").click()
+    expect(sheet.locator(".nk-logs-line")).to_have_text(SAID)
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("name, may", [
+  ("hello-dev", {"get", "list", "apply", "delete", "deploy"}),
+  # Nothing of it ever ran, so there is nothing to read.
+  ("reports-dev", {"logs", "delete"}),
+])
+def test_there_is_no_logs_without_the_right_or_before_anything_ran(lists_page, size, name, may):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, name, may=may)
+  bar = page.locator(f"{SCREEN_AT} .nk-item-bar")
+  expect(bar.locator('[data-act="delete"]')).to_have_count(1)
+  expect(bar.locator('[data-act="logs"]')).to_have_count(0)
+  if bar.locator(".nk-item-more").is_visible():
+    bar.locator(".nk-item-more").click()
+    expect(page.locator('.nk-menu [role="menuitem"]', has_text="Logs")).to_have_count(0)
+  assert stand.followed == []
+
+
+def test_a_can_i_that_fails_draws_no_logs(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP, "hello-dev", may=(503, {"error": {"code": "Down", "message": "no"}}))
+  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("hello-dev")
+  expect(page.locator(f'{SCREEN_AT} [data-act="logs"]')).to_have_count(0)
 
 
 def test_a_delivery_still_going_is_shown_as_being_deleted(lists_page):

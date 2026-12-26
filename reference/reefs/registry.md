@@ -85,7 +85,9 @@ Next steps:
   nereus registry get main
 ```
 
-The portal shows the same under **Registry**: the tabs **Registries** and **Repositories**, each with its list, the chosen item and **Delete** for who may. It creates and edits none yet.
+The portal shows the same under **Registry**: the tabs **Registries** and **Repositories**, each with its list, the chosen item and **Delete** for who may.
+
+The **+** creates a Registry of the place chosen in the bar, and **Edit** changes when its unused images go, once its name is typed. A Repository is made with the CLI.
 
 A registry that purges also shows what a purge deletes and keeps, and **Purge** for who may.
 

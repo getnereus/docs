@@ -487,7 +487,9 @@ The Nereus API says who made a Release in `status.madeBy`, worked out at each re
 - `kind: Person`: someone asked the API for it, themselves or through a Machine or an agent.
 - `kind: Unknown`: nothing in the cluster says who, as for one written with a kubeconfig. The Releases of Istio that `nereus init` writes are among them: the platform runs on them, and no answer or delete says so.
 
-The portal shows them under **Release**, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and **Delete** for who may. It does not create or edit yet.
+The portal shows them under **Release**, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and **Delete** for who may.
+
+The **+** creates a Release, a Source or a Repository, and **Edit** changes one: another source, target, repository, chart or address asks for its name first. A Target, a chart's values and a Repository's secret stay with the CLI.
 
 ### release-delete
 

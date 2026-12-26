@@ -354,6 +354,8 @@
       
         
       
+        
+      
     
     
     
@@ -1236,6 +1238,8 @@
       
         
       
+        
+      
     
     
     
@@ -1497,6 +1501,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -5360,6 +5398,8 @@
       
         
       
+        
+      
     
     
     
@@ -6666,6 +6706,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8953,6 +9020,7 @@ Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, su
 </code></pre></div>
 <p>The portal lists the Topics and the Queues under <strong>Messaging</strong>. An opened one says who may use it, its limits, what a delete does to its messages and why it is not Ready, with <strong>Delete</strong> for who may.</p>
 <p>One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.</p>
+<p>The <strong>+</strong> creates a Queue of the place chosen in the bar. A new Topic, and a change of either, stay with the CLI.</p>
 <h3 id="topic-delete">topic-delete<a class="headerlink" href="#topic-delete" title="Permanent link">&para;</a></h3>
 <p>Delete a topic that two readers name.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>delete<span class="w"> </span>orders

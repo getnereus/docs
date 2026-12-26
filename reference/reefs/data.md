@@ -14,6 +14,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus authorization gate create platform-data-accesses`](../../specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
 - [`nereus authorization approval approve live-view-checks-create-4c1e`](../../specs/cli/reefs/data.html#access-approve) Approved, the Access is Granted
 - [`nereus data query list nereus-checks`](../../specs/cli/reefs/data.html#query) A query has a name, and needs a granted Access of one's own
+- [`nereus data read lake-runs`](../../specs/cli/reefs/data.html#read) Read gives a table's rows, a page at a time, by the same Access
 - [`nereus data event send nereus-checks`](../../specs/cli/reefs/data.html#event) What a run does now is an event, on a Topic of its own
 - [`nereus data access apply`](../../specs/cli/reefs/data.html#access-apply) Apply takes Accesses from a file: created, or unchanged
 - [`nereus data access delete live-view-checks`](../../specs/cli/reefs/data.html#access-delete) Delete revokes the Access, or withdraws it while Pending
@@ -340,6 +341,35 @@ nereus data query run nereus-checks last-steps
 SUITE          RUN STATUS  POSITION  STEP    STATUS  DURATION  WAIT
 test-contract  pass        1         setup   pass    4s        0s
 test-contract  pass        2         images  pass    1m01s     20s
+```
+
+### read
+
+In the order of the primary key; the page says there are more, never how many.
+
+```bash
+nereus data read lake-runs \
+  --limit 2
+```
+
+``` { .text .output title="output" }
+run_id  status  passed
+r1      pass    812
+r2      fail    811
+
+Next steps:
+
+  nereus data read lake-runs --table runs --limit 2 --cursor 6f1d0c9b2e7a4853a1c4e8d07b9f3526d1e0a7c84b5f9362
+```
+
+Without a granted Access to the product, whoever sees or makes its Table included.
+
+```bash
+nereus data read lake-runs
+```
+
+``` { .text .output title="output" }
+✗ reading lake-runs needs an approved Access. Ask for one: nereus data access create <name> --product lake-runs --reason "<why>"
 ```
 
 ### event

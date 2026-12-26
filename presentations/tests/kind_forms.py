@@ -1,0 +1,101 @@
+"""The stand-in API of the tests that make and edit a Reef's kinds through the form its contract declares (#3724): the forms' own
+(test_reef_screen_form_browser.py) on any Reef's routes, at the place of the portal's bar (test_reef_rooms_screen_browser.py). The
+objects come from the test of that Reef's screen."""
+import copy
+import importlib.machinery
+import importlib.util
+import pathlib
+import re
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+forms = load("reef_screen_form_browser", HERE / "test_reef_screen_form_browser.py")
+rooms = load("reef_rooms_screen_browser", HERE / "test_reef_rooms_screen_browser.py")
+ORG, SHOP, BILLING = rooms.ORG, rooms.SHOP, rooms.BILLING
+SCREEN_AT, DIALOG = rooms.SCREEN_AT, "dialog.nk-dialog"
+LANGS = ["en", "pt-BR"]
+# The form's own words in each language: the name's label and its help, the owner's, the title of a new one and what is said once it is made.
+SAID = {
+  "en": {"name": "Name", "name-help": "Lowercase letters, digits and '-'.", "owner": "Owner", "owner-help": "The place chosen in the bar.", "new": "New {}", "made": "{} created"},
+  "pt-BR": {"name": "Nome", "name-help": "Letras minúsculas, dígitos e '-'.", "owner": "Dono", "owner-help": "O lugar escolhido na barra.", "new": "Criar {}", "made": "Item criado: {}"},
+}
+
+
+class Stand(forms.Api):
+  """places: what can-i answers to a create, by the id of the place; None, may says. gives: what the API writes in a new one's spec."""
+
+  def __init__(self, page, entry, items, may, places=None, gives=None, **api):
+    self.entry, self.places, self.gives = entry, places, gives or {}
+    super().__init__(page, may, **api)
+    self.items.update(copy.deepcopy(items))
+    page.route(re.compile(rf"/v1/{entry['name']}/(\w+)(/[^/?]+)?(\?create=true)?$"), self.answer)
+
+  def can_i(self, route):
+    question = route.request.post_data_json
+    if self.places is None or question["verb"] != "create" or question["reef"] != self.entry["name"]:
+      super().can_i(route)
+      return
+    self.asked.append(question)
+    route.fulfill(status=200, json={"allowed": self.places.get((question.get("owner") or {}).get("id"), False)})
+
+  def answer(self, route):
+    plural, name = re.search(r"/v1/\w+/(\w+)(?:/([^/?]+))?(?:\?create=true)?$", route.request.url).groups()
+    if route.request.method != "PUT":
+      status, body = self.lists.get(plural) or (200, {"items": self.items[plural]})
+      route.fulfill(status=status, json=body)
+      return
+    self.sent.append((f"{plural}/{name}", route.request.post_data_json))
+    self.marks.append(route.request.url.endswith("?create=true"))
+    self.put(route, plural, name)
+
+  def written(self, plural, name, spec):
+    had = self.named(plural, name)
+    kind = self.entry["kinds"][plural]
+    new = {"apiVersion": kind["apiVersion"], "kind": kind["kind"], "metadata": {"name": name, "uid": f"uid-{name}", "creationTimestamp": "2026-12-24T11:59:30Z"}, "status": {}}
+    found = {**(had or new), "spec": spec if had else {**self.gives, **spec}}
+    self.items[plural] = [each for each in self.items[plural] if each["metadata"]["name"] != name] + [found]
+    return found
+
+
+def opened_at(opened, size, screen, start, joined, lang="en", project=None, may=("create", "apply"), **api):
+  """The portal at start of the Reef whose screen's test is given, each form with the types joined gives, by its plural."""
+  entry = copy.deepcopy(screen.ENTRY)
+  for plural, form in joined.items():
+    entry["kinds"][plural].update(apiVersion=f"{entry['name']}.getnereus.dev/v1alpha1", mandate=entry["name"] != "audit", form=form)
+  answers = {**forms.reefs.api(more=(entry,)), **rooms.TENANCY}
+  reefs = answers["/v1/screens"][1]
+  reefs["reefs"] = [each for each in reefs["reefs"] if each["name"] != entry["name"] or each is entry]
+  page = opened(size, "light", api=answers, person=rooms.PERSON)
+  page.locator(f'#tabs [data-tab="{entry["name"]}"]').wait_for(state="attached")
+  stand = Stand(page, entry, screen.ITEMS, may, **api)
+  page.evaluate("(hash) => { location.hash = hash; }", f"#/{entry['name']}/{start}")
+  page.locator(f"{SCREEN_AT} .nk-split:not([data-loading])").wait_for()
+  if project:
+    rooms.choose(page, project)
+  page.locator(f'{SCREEN_AT}[data-can-delete="known"]').wait_for()
+  if lang != "en":
+    rooms.in_portuguese(page)
+  return page, stand
+
+
+def shows(page, expect, sheet, command, *file):
+  """The sheet's command is this one, whatever line it breaks at, and its file has these lines."""
+  shown = page.locator(".nk-cli pre")
+  sheet.locator('[data-act="cli"]').click()
+  expect(shown).to_have_text(re.compile(r"^\s*\$ " + r"[\s\\]+".join(re.escape(word) for word in command.split(" ")) + r"\s*$"))
+  page.keyboard.press("Escape")
+  expect(shown).to_have_count(0)
+  sheet.locator('[data-act="yaml"]').click()
+  for each in file:
+    expect(shown).to_contain_text(each)
+  expect(shown).not_to_contain_text("namespace")
+  page.keyboard.press("Escape")
+  expect(shown).to_have_count(0)

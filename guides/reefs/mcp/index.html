@@ -358,6 +358,8 @@
       
         
       
+        
+      
     
     
     
@@ -1243,6 +1245,8 @@
       
         
       
+        
+      
     
     
     
@@ -1504,6 +1508,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -5263,6 +5301,8 @@
       
         
       
+        
+      
     
     
     
@@ -6569,6 +6609,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8670,7 +8737,7 @@
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-see-the-tools-you-may-call">1. See the tools you may call<a class="headerlink" href="#1-see-the-tools-you-may-call" title="Permanent link">&para;</a></h3>
-<p><a href="../../../specs/cli/core.html#mcp-tool-list"><code>nereus mcp tool list</code></a> shows each tool the installed Reefs declare whose route you may call, the core's <code>status</code> first. A tool whose route is a <code>POST</code> shows <code>off (write)</code>: it starts off until an admin enables it.</p>
+<p><a href="../../../specs/cli/core.html#mcp-tool-list"><code>nereus mcp tool list</code></a> shows each tool the installed Reefs declare whose route you may call, the core's <code>status</code> first. A tool that writes shows <code>off (write)</code>: it starts off until an admin enables it.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mcp<span class="w"> </span>tool<span class="w"> </span>list
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>REEF           TOOL                STATE
@@ -8689,6 +8756,13 @@ presentations  presentations_list  on
 ! presentations_list stays off: disabled by its own name, which beats a pattern
 </code></pre></div>
 <p>The switch lives in the <code>Installation</code>'s <code>spec.mcp.tools</code>; <code>/mcp</code> lists and calls only the tools <code>on</code>, and the list shows the others as <code>off (instance)</code>. It is never changed through <code>/mcp</code> itself.</p>
+<p>To let an agent invite people and create an Organization as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mcp<span class="w"> </span>tool<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>authentication_invitation_create
+nereus<span class="w"> </span>mcp<span class="w"> </span>tool<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>tenancy_organization_create
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tool authentication_invitation_create enabled for the instance
+✓ tool tenancy_organization_create enabled for the instance
+</code></pre></div>
 <h3 id="3-add-it-to-claude-code">3. Add it to Claude Code<a class="headerlink" href="#3-add-it-to-claude-code" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/core.html#mcp-client-add"><code>nereus mcp client add</code></a> runs Claude Code's own <code>claude mcp add</code>, so it never writes the agent's settings or copies your token into them. <code>--dry-run</code> shows that command; <code>--scope user</code>, the default, adds the server to every project.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mcp<span class="w"> </span>client<span class="w"> </span>add<span class="w"> </span>claude-code<span class="w"> </span><span class="se">\</span>
@@ -8748,7 +8822,7 @@ nereus<span class="w"> </span>mcp<span class="w"> </span>client<span class="w"> 
 </ul>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../../../adr/0029-mcp-tools/">ADR 0029</a>: each Reef declares its tools in its Nereid's contract, and the Nereus API serves them.</li>
+<li><a href="../../../adr/0029-mcp-tools/">ADR 0029</a>: each Reef declares its tools in its Nereid's contract, and the Nereus API serves them, with a few of its own.</li>
 </ul>
 
 

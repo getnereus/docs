@@ -19,7 +19,7 @@
 
 import { asked } from "./onboard.js";
 import { PROJECTS, READ_FOR, organizationsOf, readRequest, refId, routeOf } from "./organizations.js";
-import { currentOrganization, keep as keepOrganization, picked as pickedOrganization, storedOf as storedOrganization } from "./switcher.js";
+import { KEY as ORGANIZATION, currentOrganization, keep as keepOrganization, picked as pickedOrganization, storedOf as storedOrganization } from "./switcher.js";
 
 export const KEY = "nereus.project";
 export const RECENT = "nereus.project.recent";
@@ -286,6 +286,18 @@ export function activeOf(kept, tree, failed = false) {
   return !tree || tree.has(kept) ? kept : null;
 }
 
+// Whose a new object is, as the bar says it (#3786): the active Project, or the Organization with "All Projects": { kind, id, path },
+// path as the CLI's --owner takes it. null while the bar cannot tell: no Organization, or a Project kept that no read tree names yet.
+export function placeOf(organization, kept, tree) {
+  if (!organization || (kept && !tree)) {
+    return null;
+  }
+  const path = pathOf(tree, kept);
+  const last = path.at(-1);
+  return last ? { kind: "Project", id: last.id, path: `project/${[organization, ...path].map((each) => each.name).join("/")}` }
+    : { kind: "Organization", id: organization.id, path: `organization/${organization.name}` };
+}
+
 // The recent Projects of an Organization, the last chosen first, those the tree lists (all, before it is read).
 export function recentOf(storage, org, tree) {
   const found = org ? readMap(storage, RECENT)[org] : null;
@@ -368,20 +380,26 @@ export function inProject(items, id) {
 
 // ---- The drawing.
 
-// Draws the breadcrumb into its nav and answers { draw(), reload(), current(), project() }. deps: doc, nav
+// Draws the breadcrumb into its nav and answers { draw(), reload(), current(), project(), place() }. deps: doc, nav
 // (#context-crumb), kit (actions.js: modal, snack), icon(name), me() (GET /v1/me's answer now), hash() (the location's),
 // storage (localStorage, or null), go(hash), fetcher, token(), lang(), wide (a MediaQueryList of min-width 600 px: a
-// popover there, a bottom sheet under it), changed() (the active Project changed: what reads it draws again). draw() runs
+// popover there, a bottom sheet under it), changed() (the active Project changed: what reads it draws again), placed() (whose a new object is changed, its name
+// read or its Organization included). draw() runs
 // on every route and after /v1/me is read again; reload() reads the tree again (a Project made or left).
 export function contextPanel(deps) {
   const { doc, nav, kit } = deps;
   // failed: the last read of the tree failed and none was read before (the filter falls back to "All Projects").
-  const state = { org: null, items: null, tree: null, failed: false, reading: null, active: null, open: null };
+  const state = { org: null, items: null, tree: null, failed: false, reading: null, active: null, placed: "null", open: null };
   const keeper = keeperOf(deps.storage);
   const words = () => textOf(deps.lang());
   const phone = () => !(deps.wide && deps.wide.matches);
   const organization = () => currentOrganization(deps.me(), routeOf(deps.hash()), storedOrganization(deps.storage));
   const active = () => activeOf(keeper.kept(state.org), state.tree, state.failed);
+  // Nothing between two Organizations: the tree is still the one left.
+  const owner = () => {
+    const now = organization();
+    return now && now.id === state.org ? placeOf(now, keeper.kept(state.org), state.tree) : null;
+  };
 
   const el = (tag, className, text) => {
     const node = doc.createElement(tag);
@@ -406,6 +424,11 @@ export function contextPanel(deps) {
     if (now !== state.active) {
       state.active = now;
       deps.changed();
+    }
+    const placed = JSON.stringify(owner());
+    if (placed !== state.placed) {
+      state.placed = placed;
+      deps.placed?.();
     }
   }
 
@@ -963,6 +986,14 @@ export function contextPanel(deps) {
       drawCrumb();
     }
   });
+  // Another tab's change of Organization is this one's too, unless an Organization's own address says which here: drawing then would
+  // write that one back, and two tabs would answer each other for ever.
+  doc.defaultView.addEventListener("storage", (event) => {
+    const now = organization();
+    if ((event.key === ORGANIZATION || event.key === null) && (now ? now.id : null) !== state.org) {
+      draw();
+    }
+  });
   if (deps.wide && deps.wide.addEventListener) {
     deps.wide.addEventListener("change", () => {
       drawCrumb();
@@ -978,6 +1009,7 @@ export function contextPanel(deps) {
     reload,
     current: () => (organization() || { id: null }).id,
     project: () => active(),
+    place: owner,
     // The Projects screen's Make active (#3326): as a pick in the panel, said in a snack.
     activate: (id) => {
       if ((id || null) !== active()) {

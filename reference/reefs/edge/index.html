@@ -354,6 +354,8 @@
       
         
       
+        
+      
     
     
     
@@ -1236,6 +1238,8 @@
       
         
       
+        
+      
     
     
     
@@ -1497,6 +1501,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -5327,6 +5365,8 @@
       
         
       
+        
+      
     
     
     
@@ -6633,6 +6673,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8914,6 +8981,7 @@ Next steps:
 
   nereus edge domain get getnereus.dev --watch
 </code></pre></div>
+<p><code>--nameservers</code> takes a comma list and may be repeated: every nameserver is kept, in the order typed.</p>
 <h3 id="domain-list">domain-list<a class="headerlink" href="#domain-list" title="Permanent link">&para;</a></h3>
 <p>What Nereus looks after.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>domain<span class="w"> </span>list
@@ -8934,7 +9002,8 @@ Nameservers:
   bob.ns.cloudflare.com
   (from zone/getnereus.dev)
 </code></pre></div>
-<p>The portal lists the Domains, the Zones and the Routes under <strong>Edge</strong>. An opened one says its facts, why it is not Ready and its Nereid, with <strong>Delete</strong> for who may. It creates and edits none yet.</p>
+<p>The portal lists the Domains, the Zones and the Routes under <strong>Edge</strong>. An opened one says its facts, why it is not Ready and its Nereid, with <strong>Delete</strong> for who may.</p>
+<p>The <strong>+</strong> creates one, and <strong>Edit</strong> changes a Domain's nameservers once its name is typed; a Zone and a Route never change.</p>
 <h3 id="route-hostname">route-hostname<a class="headerlink" href="#route-hostname" title="Permanent link">&para;</a></h3>
 <p>Carry Triton's hostname through the tunnel.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> </span>create<span class="w"> </span>triton<span class="w"> </span><span class="se">\</span>

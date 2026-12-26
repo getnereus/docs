@@ -1,7 +1,7 @@
 """The rooms Reef's Rooms, Peers and Sessions in the real portal (#3749), drawn by static/reef-screen.js from the declaration this repository
 ships (interfaces/rooms/screen.yaml), on a stand-in API: each list with its states, an opened Room with its facts, why it is not
-Ready and its Topic, its Delete, which says what becomes of its messages, and an opened Peer, which nobody changes here;
-who may not delete sees none of it; a read that fails and a delete that is refused say why. What the module does for any Reef is
+Ready and its Topic, its Create at the bar's place, its Edit, which keeps what its form does not show, its Delete, which says what becomes of its messages, and an
+opened Peer, which nobody changes here; who may not change or delete one sees none of it; a read that fails and a delete that is refused say why. What the module does for any Reef is
 held by test_reef_screen_browser.py and test_reef_screen_delete_browser.py. At 390 x 844, 412 x 640 and 1440 x 900.
 NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of each step.
 Skips when there is no browser."""
@@ -26,6 +26,7 @@ def load(name, path):
 
 
 deletes = load("reef_screen_delete_browser", HERE / "test_reef_screen_delete_browser.py")
+forms = load("reef_screen_form_browser", HERE / "test_reef_screen_form_browser.py")
 reefs = deletes.reefs
 baseline, lists, lists_page = reefs.baseline, reefs.lists, reefs.lists_page
 PHONE, SHORT, DESKTOP, SIZES = deletes.PHONE, deletes.SHORT, deletes.DESKTOP, deletes.SIZES
@@ -93,8 +94,21 @@ SESSION_NAMES = ["billing-20261224-0912", "ops-20261223-0930"]
 NAMES, STATES = [each["metadata"]["name"] for each in ROOMS], ["Ready", "Pending", "Ready", "Opening", "Failed"]
 PEER_NAMES, PEER_STATES = [each["metadata"]["name"] for each in PEERS], ["Ready", "Arriving", "Pending", "Away"]
 SERVED = {"served": True, "mandates": [{"name": "triton", "nereid": "triton", "default": True}]}
-ENTRY = {"name": "rooms", "icon": "forum", "screen": SCREEN, "kinds": {"rooms": {"kind": "Room", "owner": True, **SERVED}, "peers": {"kind": "Peer", "owner": True, **SERVED},
+# What GET /v1/screens says of its form, from the CRD (cli/tests/test_reef_screen.py holds the same).
+FORM = {"description": {"type": "string", "required": False}, "max-age": {"type": "string", "required": False}, "max-bytes": {"type": "string", "required": False},
+        "deletion-policy": {"type": "string", "enum": ["retain", "delete"], "default": "retain", "required": False}}
+ENTRY = {"name": "rooms", "icon": "forum", "screen": SCREEN, "kinds": {
+  "rooms": {"kind": "Room", "owner": True, **SERVED, "apiVersion": "rooms.getnereus.dev/v1alpha1", "mandate": False, "form": FORM},
+  "peers": {"kind": "Peer", "owner": True, **SERVED},
   "roomsessions": {"kind": "RoomSession", "owner": False, **SERVED}}}
+
+
+# The tree of the bar: acme with shop, web under it, and billing; globex, which most here are not in.
+WEB, GLOBEX = {"kind": "Project", "id": "prj-9w1b2c3d4e"}, {"kind": "Organization", "id": "org-2g4h6j8k0m"}
+PLACED = [(SHOP, "shop", ORG), (WEB, "web", SHOP), (BILLING, "billing", ORG)]
+TENANCY = {"/v1/tenancy/projects": (200, {"items": [{"kind": "Project", "metadata": {"name": node["id"]}, "spec": {"name": name, "parent": above}} for node, name, above in PLACED]})}
+PERSON = {**reefs.navigation.ANA, "organizations": [{"id": ORG["id"], "name": "acme", "teams": []}]}
+IN_TWO = {**PERSON, "organizations": [*PERSON["organizations"], {"id": GLOBEX["id"], "name": "globex", "teams": []}]}
 
 
 class Api(deletes.Api):
@@ -102,34 +116,68 @@ class Api(deletes.Api):
 
   def __init__(self, page, may, held=None):
     self.items, self.may, self.held, self.stays, self.reads = copy.deepcopy({"rooms": ROOMS, "peers": PEERS, "roomsessions": SESSIONS}), may, held, False, None
-    self.asked, self.sent, self.waiting, self.hold = [], [], [], False
+    self.asked, self.sent, self.waiting, self.hold, self.put = [], [], [], False, []
+    # What can-i answers to a create, by the id of the place it is asked at: yes, no, a status or "wait"; None: as may says.
+    self.places = None
     page.route(f"**{deletes.CAN_I}", self.can_i)
-    page.route(re.compile(r"/v1/rooms/(rooms|peers|roomsessions)(/[^/?]+)?$"), self.answer)
+    page.route(re.compile(r"/v1/rooms/(rooms|peers|roomsessions)(/[^/?]+)?(\?create=true)?$"), self.answer)
 
   def can_i(self, route):
-    """may: yes or no to all, or the one verb the person has."""
+    """may: yes or no to a delete, or the one verb the person has."""
+    question = route.request.post_data_json
+    # The portal's own screens ask of the bar's place too.
+    if self.places is not None and question["verb"] == "create" and question["reef"] == "rooms":
+      self.asked.append(question)
+      return self.allowed(route, self.places.get((question.get("owner") or {}).get("id"), False))
     if not isinstance(self.may, str):
       return super().can_i(route)
     self.asked.append(route.request.post_data_json)
     return route.fulfill(status=200, json={"allowed": self.asked[-1]["verb"] == self.may})
 
+  def allowed(self, route, answer):
+    if answer == "wait":
+      self.waiting.append(route)
+    elif isinstance(answer, bool):
+      route.fulfill(status=200, json={"allowed": answer})
+    else:
+      route.fulfill(status=answer, json={})
+
   def answer(self, route):
-    plural, name = re.search(r"/v1/rooms/(rooms|peers|roomsessions)(?:/([^/?]+))?$", route.request.url).groups()
+    plural, name = re.search(r"/v1/rooms/(rooms|peers|roomsessions)(?:/([^/?]+))?(?:\?create=true)?$", route.request.url).groups()
     if route.request.method == "DELETE":
       self.sent.append(f"{plural}/{name}")
       self.deleted(route, plural, name)
+    elif route.request.method == "PUT":
+      self.put.append((route.request.url.split("/v1/")[1], route.request.post_data_json))
+      found = next((each for each in self.items[plural] if each["metadata"]["name"] == name), None)
+      if self.held == "abort":
+        route.abort()
+      elif self.held and self.held != "taken":
+        route.fulfill(status=self.held[0], json=self.held[1])
+      else:
+        spec = route.request.post_data_json["spec"]
+        if found is None:
+          found = room(name, spec["owner"], "2026-12-24T11:59:30Z")
+          self.items[plural].append(found)
+          found["spec"] = {"deletionPolicy": "retain", "protocol": PROTOCOL, **spec}
+        else:
+          found["spec"] = spec
+        if self.held == "taken":
+          route.abort()
+        else:
+          route.fulfill(status=200, json={"result": "configured", "object": found})
     elif self.reads:
       route.fulfill(status=self.reads[0], json=self.reads[1])
     else:
       route.fulfill(status=200, json={"items": self.items[plural]})
 
 
-def opened_at(opened, size, at="rooms", may=True, scheme="light", reads=None, **api):
+def opened_at(opened, size, at="rooms", may=True, scheme="light", reads=None, places=None, person=None, **api):
   page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), "/v1/rooms/rooms": (200, {"items": ROOMS}), "/v1/rooms/peers": (200, {"items": PEERS}),
-    "/v1/rooms/roomsessions": (200, {"items": SESSIONS})})
+    "/v1/rooms/roomsessions": (200, {"items": SESSIONS}), **TENANCY}, person=person)
   page.locator('#tabs [data-tab="rooms"]').wait_for(state="attached")
   stand = Api(page, may, **api)
-  stand.reads = reads
+  stand.reads, stand.places = reads, places
   page.evaluate("(hash) => { location.hash = hash; }", f"#/rooms/{at}")
   page.locator(f"{SCREEN_AT} .nk-split:not([data-loading])").wait_for()
   if at.startswith("rooms/"):
@@ -288,9 +336,9 @@ def test_delete_says_what_becomes_of_the_agents_the_sessions_and_the_messages(li
 
 
 @pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("may", [False, "apply"])
+@pytest.mark.parametrize("may", [False, "create"])
 def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, may):
-  """Create and Edit come with the forms, so nobody sees them."""
+  """The bar has no Organization here, so who may create one has no place to make it."""
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "rooms/ops", may=may)
   screen = page.locator(SCREEN_AT)
@@ -306,6 +354,465 @@ def test_who_may_delete_and_no_more_sees_delete(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "rooms/ops", may="delete")
   expect(page.locator(f'{SCREEN_AT} .nk-item-bar [data-act="delete"]')).to_have_count(1)
+  expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
+
+
+ASKS = "dialog.nk-dialog"
+WORDS = {
+  "en": {"title": "Edit billing", "labels": ["Name", "Owner", "Description", "Keeps for", "Keeps up to", "Messages after a delete"], "picks": ["kept", "deleted"],
+         "saved": "billing saved", "ask": "Change billing?", "age": "When it keeps them for less time, older messages are dropped and cannot come back.",
+         "bytes": "When it keeps fewer, its oldest messages are dropped and cannot come back.", "changed": "It changed meanwhile: check it and save again."},
+  "pt-BR": {"title": "Editar billing", "labels": ["Nome", "Dono", "Descrição", "Guarda por", "Guarda até", "Mensagens após apagar"], "picks": ["mantidas", "apagadas"],
+            "saved": "Item salvo: billing", "ask": "Alterar billing?", "age": "Se guardar por menos tempo, as mensagens mais antigas são apagadas e não voltam.",
+            "bytes": "Se guardar menos, as primeiras mensagens são apagadas e não voltam.", "changed": "Houve uma mudança nesse meio-tempo: confira e salve de novo."},
+}
+
+
+def edited(opened, size, lang="en", name="billing", **api):
+  """The form of a Room, for who may change one and no more."""
+  page, stand = opened_at(opened, size, f"rooms/{name}", may="apply", **api)
+  if lang != "en":
+    in_portuguese(page)
+  return page, stand, forms.edit(page)
+
+
+def saved(page, sheet, name="billing"):
+  """Saves a change of what the Room keeps: its name is asked."""
+  forms.save(sheet)
+  asks = page.locator(ASKS)
+  asks.locator("input").fill(name)
+  asks.locator('[data-act="ok"]').click()
+
+
+@pytest.mark.parametrize("lang", sorted(WORDS))
+@pytest.mark.parametrize("size", SIZES)
+def test_a_room_that_keeps_less_asks_first_since_its_messages_do_not_come_back(lists_page, size, lang):
+  """The form tells no less from more, so any change of the two asks, and a change of another field does not."""
+  opened, expect = lists_page
+  page, stand, sheet = edited(opened, size, lang)
+  words, asks = WORDS[lang], page.locator(ASKS)
+  sheet.locator('[name="max-age"]').fill("1h")
+  forms.save(sheet)
+  expect(asks.locator(".nk-dialog-title")).to_have_text(words["ask"])
+  expect(asks.locator(".nk-dialog-text")).to_have_text(words["age"])
+  expect(asks.locator('[data-act="ok"]')).to_be_disabled()
+  for button in asks.locator(".nk-dialog-actions button").all():
+    expect(button).to_be_in_viewport(ratio=1)
+  deletes.shot(page, f"confirm-{lang}", size)
+  page.keyboard.press("Escape")
+  expect(asks).to_have_count(0)
+  expect(sheet.locator('[name="max-age"]')).to_have_value("1h")
+  sheet.locator('[name="max-bytes"]').fill("1M")
+  forms.save(sheet)
+  expect(asks).to_contain_text(words["age"])
+  expect(asks).to_contain_text(words["bytes"])
+  page.keyboard.press("Escape")
+  assert stand.put == []
+  sheet.locator('[name="max-age"]').fill("30d")
+  sheet.locator('[name="max-bytes"]').fill("16M")
+  sheet.locator('[name="description"]').fill("Ours")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert [body["spec"]["description"] for _, body in stand.put] == ["Ours"]
+
+
+@pytest.mark.parametrize("lang", sorted(WORDS))
+@pytest.mark.parametrize("size", SIZES)
+def test_a_room_is_edited_and_keeps_its_owner_and_its_protocol(lists_page, size, lang):
+  opened, expect = lists_page
+  page, stand, sheet = edited(opened, size, lang)
+  words = WORDS[lang]
+  # Asked at the Room's owner, as the API asks it.
+  assert {"verb": "apply", "reef": "rooms", "kinds": "rooms", "owner": BILLING} in stand.asked
+  expect(sheet.locator(".nk-sheet-title")).to_have_text(words["title"])
+  expect(sheet.locator(".nk-field-label")).to_have_text(words["labels"])
+  for name, value in (("name", "billing"), ("owner", "project/prj-3c8v5n0w6d")):
+    expect(sheet.locator(f'[name="{name}"]')).to_have_value(value)
+    expect(sheet.locator(f'[name="{name}"]')).to_have_attribute("readonly", "")
+  # The policy has a default, so none is no choice.
+  expect(sheet.locator("[role=radio] .nk-pick-title")).to_have_text(words["picks"])
+  expect(sheet).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}|room protocol", re.IGNORECASE), use_inner_text=True)
+  forms.fits(page, expect, sheet)
+  sheet.locator('[name="max-age"]').fill("7d")
+  sheet.locator('[name="description"]').fill("")
+  sheet.locator("[role=radio]").last.click()
+  sheet.locator('[name="name"]').scroll_into_view_if_needed()
+  deletes.shot(page, f"edit-{lang}", size)
+  saved(page, sheet)
+  expect(sheet).to_have_count(0)
+  assert stand.put == [("rooms/rooms/billing", {"spec": {"owner": BILLING, "deletionPolicy": "delete", "protocol": PROTOCOL, "maxAge": "7d", "maxBytes": "16M"}, "mustNotExist": False})]
+  expect(page.locator(".nk-snack")).to_contain_text(words["saved"])
+  expect(page.locator(f"{SCREEN_AT} .nk-facts dd")).to_have_text(["project/prj-3c8v5n0w6d", "7d", "16M"])
+  deletes.shot(page, f"edited-{lang}", size)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_who_may_change_a_room_sees_edit_and_no_create(lists_page, size):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, size, "rooms/ops", may="apply")
+  expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(1)
+  expect(page.locator(f'{SCREEN_AT} [data-act="delete"]')).to_have_count(0)
+  page.evaluate("() => { location.hash = '#/rooms/rooms'; }")
+  expect(deletes.rows(page)).to_have_text(NAMES)
+  expect(page.locator(".nk-fab:visible")).to_have_count(0)
+
+
+MAKE = {
+  "en": {"title": "New room", "made": "support created", "help": "The place chosen in the bar.", "gone": "This place is gone, or you may not see it: cancel, and choose another in the bar."},
+  "pt-BR": {"title": "Criar sala", "made": "Item criado: support", "help": "O lugar escolhido na barra.", "gone": "Este lugar não existe mais, ou você não pode vê-lo: cancele e escolha outro na barra."},
+}
+PLUS = "#shell-fab:visible"
+
+
+def at_place(opened, size, places, project=None, **api):
+  """The list of Rooms for a person in acme, with a Project of it active when one is given."""
+  page, stand = opened_at(opened, size, places=places, person=api.pop("person", PERSON), **api)
+  if project:
+    choose(page, project)
+  return page, stand
+
+
+def choose(page, project):
+  """Makes a Project the active one in the bar's panel; None is All Projects."""
+  page.locator('#context-crumb .context-part[aria-current="true"]').click()
+  panel = page.locator("#context-panel")
+  panel.locator(f'.nk-pick-choose[data-id="{project["id"] if project else ""}"]').click()
+  panel.wait_for(state="detached")
+
+
+def creations(stand):
+  return [each.get("owner") for each in stand.asked if each["verb"] == "create" and each["kinds"] == "rooms"]
+
+
+@pytest.mark.parametrize("lang", sorted(MAKE))
+@pytest.mark.parametrize("size", SIZES)
+def test_a_room_is_created_at_the_project_of_the_bar(lists_page, size, lang):
+  opened, expect = lists_page
+  page, stand = at_place(opened, size, {SHOP["id"]: True}, SHOP)
+  if lang != "en":
+    in_portuguese(page)
+  words = MAKE[lang]
+  sheet = forms.create(page)
+  expect(sheet.locator(".nk-sheet-title")).to_have_text(words["title"])
+  expect(sheet.locator(".nk-field-label")).to_have_text(WORDS[lang]["labels"])
+  owner = sheet.locator('[name="owner"]')
+  expect(owner).to_have_value("project/acme/shop")
+  expect(owner).to_have_attribute("readonly", "")
+  expect(sheet.locator(".nk-field", has=page.locator('[name="owner"]')).locator(".nk-field-help")).to_have_text(words["help"])
+  expect(sheet.locator('[name="name"]')).to_be_focused()
+  expect(sheet).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}|prj-", re.IGNORECASE), use_inner_text=True)
+  forms.fits(page, expect, sheet)
+  sheet.locator('[name="name"]').fill("support")
+  sheet.locator('[name="description"]').fill("Who helps whom")
+  sheet.locator('[name="max-age"]').fill("30d")
+  sheet.locator('[name="name"]').scroll_into_view_if_needed()
+  deletes.shot(page, f"create-{lang}", size)
+  sheet.locator('[data-act="cli"]').click()
+  shown = page.locator(".nk-cli pre")
+  expect(shown).to_have_text(r"$ nereus rooms create support \ --owner project/acme/shop \ --description 'Who helps whom' \ --max-age 30d")
+  deletes.shot(page, f"create-command-{lang}", size)
+  page.keyboard.press("Escape")
+  sheet.locator('[data-act="yaml"]').click()
+  expect(shown).to_contain_text(SHOP["id"])
+  expect(shown).not_to_contain_text("namespace")
+  page.keyboard.press("Escape")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert stand.put == [("rooms/rooms/support?create=true", {"spec": {"owner": SHOP, "description": "Who helps whom", "maxAge": "30d"}, "mustNotExist": True})]
+  expect(page.locator(".nk-snack")).to_contain_text(words["made"])
+  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("support")
+  expect(page.locator(f"{SCREEN_AT} .nk-facts dd").first).to_have_text(f"project/{SHOP['id']}")
+  deletes.shot(page, f"created-{lang}", size)
+
+
+@pytest.mark.parametrize("lang", sorted(MAKE))
+@pytest.mark.parametrize("size", SIZES)
+def test_with_all_projects_a_new_room_is_the_organization_s_and_the_form_says_so(lists_page, size, lang):
+  opened, expect = lists_page
+  page, stand = at_place(opened, size, {ORG["id"]: True})
+  if lang != "en":
+    in_portuguese(page)
+  sheet = forms.create(page)
+  expect(sheet.locator('[name="owner"]')).to_have_value("organization/acme")
+  sheet.locator('[name="name"]').fill("support")
+  deletes.shot(page, f"create-organization-{lang}", size)
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert [body["spec"] for _, body in stand.put] == [{"owner": ORG}]
+  assert set(map(str, creations(stand))) == {str(ORG)}
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_who_may_not_create_at_the_organization_sees_the_plus_once_a_project_is_chosen(lists_page, size):
+  opened, expect = lists_page
+  page, stand = at_place(opened, size, {SHOP["id"]: True})
+  expect(page.locator(f'{SCREEN_AT}[data-can-delete="known"]')).to_have_count(1)
+  expect(page.locator(PLUS)).to_have_count(0)
+  assert creations(stand) == [ORG]
+  choose(page, SHOP)
+  expect(page.locator(PLUS)).to_have_count(1)
+  choose(page, BILLING)
+  expect(page.locator(PLUS)).to_have_count(0)
+  choose(page, None)
+  expect(page.locator(PLUS)).to_have_count(0)
+
+
+def test_a_late_answer_for_the_place_left_draws_nothing(lists_page):
+  opened, expect = lists_page
+  page, stand = at_place(opened, DESKTOP, {BILLING["id"]: "wait"}, BILLING)
+  expect(page.locator(PLUS)).to_have_count(0)
+  choose(page, SHOP)
+  expect(page.locator(f'{SCREEN_AT}[data-can-delete="known"]')).to_have_count(1)
+  assert creations(stand) == [ORG, BILLING, SHOP]
+  [late] = stand.waiting
+  with page.expect_response(lambda answer: answer.url.endswith(deletes.CAN_I)):
+    late.fulfill(status=200, json={"allowed": True})
+  # A read after it draws the screen again.
+  with page.expect_response(lambda answer: answer.url.endswith("/v1/rooms/roomsessions")):
+    read_again(page)
+  expect(page.locator(f"{SCREEN_AT} .nk-split:not([data-loading])")).to_have_count(1)
+  expect(page.locator(PLUS)).to_have_count(0)
+  # Back there, it is asked anew, and nothing shows before that answer.
+  choose(page, BILLING)
+  expect(page.locator(PLUS)).to_have_count(0)
+  with page.expect_response(lambda answer: answer.url.endswith(deletes.CAN_I)):
+    stand.waiting[-1].fulfill(status=200, json={"allowed": True})
+  expect(page.locator(PLUS)).to_have_count(1)
+  assert creations(stand) == [ORG, BILLING, SHOP, BILLING]
+
+
+def test_there_is_no_plus_while_can_i_failed(lists_page):
+  opened, expect = lists_page
+  page, stand = at_place(opened, DESKTOP, {SHOP["id"]: 503}, SHOP)
+  expect(page.locator(f'{SCREEN_AT}[data-can-delete="known"]')).to_have_count(1)
+  expect(page.locator(PLUS)).to_have_count(0)
+  stand.places = {SHOP["id"]: True}
+  read_again(page)
+  expect(page.locator(PLUS)).to_have_count(1)
+  # A yes whose next question fails is no yes any more.
+  stand.places = {SHOP["id"]: 503}
+  page.evaluate("(org) => { location.hash = `#/organizations/${org}`; }", ORG["id"])
+  page.locator(SCREEN_AT).wait_for(state="hidden")
+  page.evaluate("() => { location.hash = '#/rooms/rooms'; }")
+  page.locator(SCREEN_AT).wait_for()
+  expect(page.locator(PLUS)).to_have_count(0)
+
+
+def test_a_can_i_that_failed_is_asked_once_more_by_itself(lists_page):
+  """With no read meanwhile, and no + until it says yes; one that fails again waits for the next read."""
+  opened, expect = lists_page
+  page, stand = at_place(opened, DESKTOP, {SHOP["id"]: 503, BILLING["id"]: 503}, SHOP)
+  expect(page.locator(f'{SCREEN_AT}[data-can-delete="known"]')).to_have_count(1)
+  expect(page.locator(PLUS)).to_have_count(0)
+  stand.places = {SHOP["id"]: True, BILLING["id"]: 503}
+  expect(page.locator(PLUS)).to_have_count(1, timeout=8000)
+  assert creations(stand) == [ORG, SHOP, SHOP]
+  choose(page, BILLING)
+  # Twice the wait before it is asked again: once more, and not twice.
+  page.wait_for_timeout(9000)
+  assert creations(stand)[3:] == [BILLING, BILLING]
+  expect(page.locator(PLUS)).to_have_count(0)
+
+
+def test_a_bar_changed_under_the_open_form_does_not_change_whose_the_room_is(lists_page):
+  """web is active; its parent, shop, is made active behind the form, as a second hand would."""
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP, places={WEB["id"]: True, SHOP["id"]: True}, person=PERSON)
+  page.evaluate("([org, web]) => localStorage.setItem('nereus.project', JSON.stringify({ [org]: web }))", [ORG["id"], WEB["id"]])
+  page.reload()
+  sheet = forms.create(page)
+  expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop/web")
+  page.locator(f'#context-crumb .context-part[data-kind="parent"][data-id="{SHOP["id"]}"]').dispatch_event("click")
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("shop")
+  expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop/web")
+  sheet.locator('[name="name"]').fill("support")
+  sheet.locator('[data-act="cli"]').click()
+  expect(page.locator(".nk-cli pre")).to_have_text(r"$ nereus rooms create support \ --owner project/acme/shop/web")
+  page.keyboard.press("Escape")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert [body["spec"]["owner"] for _, body in stand.put] == [WEB]
+
+
+def test_a_project_the_bar_has_not_read_is_no_place_and_nor_is_the_organization(lists_page):
+  """The Project kept is not named by any tree, so a Room made now would be the Organization's with nobody asking for it."""
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP, places={ORG["id"]: True, SHOP["id"]: True}, person=PERSON)
+  expect(page.locator(PLUS)).to_have_count(1)
+  page.evaluate("([org, shop]) => localStorage.setItem('nereus.project', JSON.stringify({ [org]: shop }))", [ORG["id"], SHOP["id"]])
+  held = []
+  page.route("**/v1/tenancy/projects", lambda route: held.append(route))
+  stand.asked.clear()
+  page.reload()
+  expect(deletes.rows(page)).to_have_text(NAMES)
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("…")
+  expect(page.locator(PLUS)).to_have_count(0)
+  assert creations(stand) == []
+  for route in held:
+    route.fulfill(status=200, json=TENANCY["/v1/tenancy/projects"][1])
+  expect(page.locator(PLUS)).to_have_count(1)
+  assert creations(stand) == [SHOP]
+
+
+def test_another_organization_is_another_place(lists_page):
+  opened, expect = lists_page
+  page, stand = at_place(opened, DESKTOP, {GLOBEX["id"]: True}, person=IN_TWO)
+  expect(page.locator(f'{SCREEN_AT}[data-can-delete="known"]')).to_have_count(1)
+  expect(page.locator(PLUS)).to_have_count(0)
+  page.evaluate("(org) => { location.hash = `#/organizations/${org}`; }", GLOBEX["id"])
+  page.locator(SCREEN_AT).wait_for(state="hidden")
+  page.evaluate("() => { location.hash = '#/rooms/rooms'; }")
+  sheet = forms.create(page)
+  expect(sheet.locator('[name="owner"]')).to_have_value("organization/globex")
+  assert creations(stand)[-1] == GLOBEX
+
+
+GONE = {"error": {"code": "OwnerNotFound", "message": f"owner project/{SHOP['id']} is not one node you can see: name it by its path from the root or its id. Nothing was changed."}}
+
+
+@pytest.mark.parametrize("lang", sorted(MAKE))
+@pytest.mark.parametrize("size", SIZES)
+def test_a_place_that_is_gone_is_said_under_the_owner_and_what_was_typed_stays(lists_page, size, lang):
+  """In the portal's own words: the API's are the CLI's, with an id and an advice nobody can follow in a form."""
+  opened, expect = lists_page
+  page, stand = at_place(opened, size, {SHOP["id"]: True}, SHOP, held=(422, GONE))
+  if lang != "en":
+    in_portuguese(page)
+  sheet = forms.create(page)
+  sheet.locator('[name="name"]').fill("support")
+  sheet.locator('[name="max-age"]').fill("30d")
+  forms.save(sheet)
+  expect(forms.error_of(sheet, "owner")).to_have_text(MAKE[lang]["gone"])
+  expect(sheet.locator('[role="alert"]')).to_be_hidden()
+  expect(sheet.locator('[name="max-age"]')).to_have_value("30d")
+  deletes.shot(page, f"create-gone-{lang}", size)
+  # Sent again as it was, the line goes once the API takes it.
+  stand.held = None
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert [body["spec"]["owner"] for _, body in stand.put] == [SHOP, SHOP]
+
+
+def test_a_project_somebody_deleted_leaves_the_bar_once_the_api_says_so(lists_page):
+  opened, expect = lists_page
+  page, _ = at_place(opened, DESKTOP, {SHOP["id"]: True, ORG["id"]: True}, SHOP, held=(422, GONE))
+  sheet = forms.create(page)
+  left = [each for each in TENANCY["/v1/tenancy/projects"][1]["items"] if each["metadata"]["name"] == BILLING["id"]]
+  page.route("**/v1/tenancy/projects", lambda route: route.fulfill(status=200, json={"items": left}))
+  sheet.locator('[name="name"]').fill("support")
+  forms.save(sheet)
+  expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("All Projects")
+  # The open form still says where it was to be made.
+  expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop")
+  sheet.locator('[data-act="cancel"]').click()
+  expect(sheet).to_have_count(0)
+  expect(forms.create(page).locator('[name="owner"]')).to_have_value("organization/acme")
+
+
+@pytest.mark.parametrize("name, whose", [("support", "mine"), ("support", "another owner's"), ("new", "older")])
+def test_after_a_lost_answer_only_the_room_sent_is_taken_for_it(lists_page, name, whose):
+  """older: one of the same Project the list had when the form opened, so never the one sent."""
+  opened, expect = lists_page
+  page, stand = at_place(opened, DESKTOP, {SHOP["id"]: True}, SHOP, held="taken" if whose == "mine" else "abort")
+  sheet = forms.create(page)
+  sheet.locator('[name="name"]').fill(name)
+  forms.save(sheet)
+  expect(sheet.locator('[role="alert"]')).to_be_visible()
+  if whose == "another owner's":
+    stand.items["rooms"].append(opened_room(name, BILLING, "2026-12-24T11:59:30Z"))
+  stand.held = (409, {"error": {"code": "AlreadyExists", "message": f"rooms/rooms/{name} exists"}})
+  forms.save(sheet)
+  if whose == "mine":
+    expect(sheet).to_have_count(0)
+    assert len(stand.put) == 1
+  else:
+    expect(forms.error_of(sheet, "name")).to_have_text("This name is taken: choose another.")
+    assert len(stand.put) == 2
+
+
+def other_tab(page, org):
+  """Another tab of the same browser keeps an Organization, as its bar does."""
+  tab = page.context.new_page()
+  tab.goto(page.url.split("#")[0] + "manifest.webmanifest")
+  tab.evaluate("(org) => localStorage.setItem('nereus.organization', org)", org["id"])
+  tab.close()
+
+
+def test_an_organization_changed_in_another_tab_is_this_bar_s_too(lists_page):
+  opened, expect = lists_page
+  page, _ = at_place(opened, DESKTOP, {ORG["id"]: True, GLOBEX["id"]: True}, person=IN_TWO)
+  expect(page.locator(PLUS)).to_have_count(1)
+  other_tab(page, GLOBEX)
+  expect(page.locator('#context-crumb .context-part[data-kind="org"] .context-part-name')).to_have_text("globex")
+  expect(forms.create(page).locator('[name="owner"]')).to_have_value("organization/globex")
+
+
+def test_an_organization_s_own_address_wins_over_another_tab_and_writes_nothing_back(lists_page):
+  """Written back, two tabs on two Organizations would answer each other for ever."""
+  opened, expect = lists_page
+  page, _ = at_place(opened, DESKTOP, {}, person=IN_TWO)
+  page.evaluate("(org) => { location.hash = `#/organizations/${org}`; }", ORG["id"])
+  page.locator(SCREEN_AT).wait_for(state="hidden")
+  page.evaluate("() => addEventListener('storage', () => { window.__heard = true; })")
+  other_tab(page, GLOBEX)
+  page.wait_for_function("(org) => window.__heard && localStorage.getItem('nereus.organization') === org", arg=GLOBEX["id"])
+  expect(page.locator('#context-crumb .context-part[data-kind="org"] .context-part-name')).to_have_text("acme")
+
+
+def test_an_edit_sends_the_stored_owner_whatever_the_bar_says(lists_page):
+  opened, expect = lists_page
+  page, stand = at_place(opened, DESKTOP, {}, SHOP, may="apply")
+  page.evaluate("() => { location.hash = '#/rooms/rooms/billing'; }")
+  sheet = forms.edit(page)
+  expect(sheet.locator('[name="owner"]')).to_have_value(f"project/{BILLING['id']}")
+  sheet.locator('[name="description"]').fill("Ours")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert [body["spec"]["owner"] for _, body in stand.put] == [BILLING]
+
+
+@pytest.mark.parametrize("lang", sorted(WORDS))
+def test_a_room_changed_meanwhile_is_said_and_never_written_over(lists_page, lang):
+  opened, expect = lists_page
+  page, stand, sheet = edited(opened, PHONE, lang)
+  sheet.locator('[name="max-age"]').fill("7d")
+  room_now = next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "billing")
+  room_now["spec"] = {**room_now["spec"], "maxBytes": "64M", "protocol": "Ours."}
+  saved(page, sheet)
+  expect(sheet.locator('[role="alert"]')).to_have_text(WORDS[lang]["changed"])
+  assert stand.put == []
+  expect(sheet.locator('[name="max-bytes"]')).to_have_value("64M")
+  expect(sheet.locator('[name="max-age"]')).to_have_value("7d")
+  deletes.shot(page, f"changed-{lang}", PHONE)
+  saved(page, sheet)
+  expect(sheet).to_have_count(0)
+  [(_, body)] = stand.put
+  assert (body["spec"]["maxAge"], body["spec"]["maxBytes"], body["spec"]["protocol"]) == ("7d", "64M", "Ours.")
+
+
+def test_a_room_made_again_under_its_name_is_not_the_one_opened(lists_page):
+  opened, expect = lists_page
+  page, stand, sheet = edited(opened, DESKTOP)
+  sheet.locator('[name="max-age"]').fill("7d")
+  next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "billing")["metadata"]["uid"] = "uid-other"
+  saved(page, sheet)
+  expect(sheet.locator('[role="alert"]')).to_have_text("billing was deleted meanwhile.")
+  assert stand.put == []
+
+
+@pytest.mark.parametrize("held, words", [
+  ((403, reefs.FORBIDDEN), "You may not do this: ask an administrator."),
+  ((400, {"error": {"code": "Invalid", "message": "rooms/rooms/billing has a spec this reef does not take: owner, description, maxAge, maxBytes, deletionPolicy and protocol"}}),
+   "rooms/rooms/billing has a spec this reef does not take"),
+])
+def test_an_edit_that_is_refused_says_why_and_keeps_what_was_typed(lists_page, held, words):
+  opened, expect = lists_page
+  page, stand, sheet = edited(opened, PHONE, held=held)
+  sheet.locator('[name="max-age"]').fill("a week")
+  saved(page, sheet)
+  expect(sheet.locator('[role="alert"]')).to_contain_text(words)
+  expect(sheet.locator('[name="max-age"]')).to_have_value("a week")
+  assert next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "billing")["spec"]["maxAge"] == "30d"
 
 
 @pytest.mark.parametrize("size", SIZES)

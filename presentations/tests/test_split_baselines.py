@@ -24,6 +24,7 @@ SCREENS = {
   f"{PORTAL}#organizations": ["organizations-list"],  # test_organizations_browser.py
   f"{PORTAL}#projects": ["projects-list"],  # test_projects_browser.py
   f"{PORTAL}#teams": ["teams-list"],  # test_teams_browser.py
+  f"{PORTAL}#users": ["users-list"],  # test_users_browser.py
   f"{PORTAL}#workload": "one workload of an Environment, a single pane with no list of its own: Environments' baseline holds its frame",
   "controllers/openfga/ui/approvals.js": ["approvals-decide"],  # test_approvals_baseline_browser.py, test_approvals_desktop_browser.py
   "controllers/leagore/ui/drive.js": ["presentations-sessions"],  # test_presentations_baseline_browser.py
@@ -77,6 +78,7 @@ ITEMS_ON_A_PHONE = {
   f"{PORTAL}#organizations": "test_organizations_browser.py::test_a_project_and_a_team_open_on_their_screens_and_back_returns_to_the_tab_and_item",
   f"{PORTAL}#projects": "test_projects_browser.py::test_open_makes_the_project_s_tabs_a_sub_project_opens_over_it_and_back_returns",
   f"{PORTAL}#teams": "test_teams_browser.py::test_open_makes_the_team_s_tabs_and_back_returns_to_the_tab_the_item_and_the_filter",
+  f"{PORTAL}#users": "test_users_browser.py::test_the_list_of_the_users_and_one_s_profile_teams_and_access",
   f"{PORTAL}#workload": "one workload of an Environment, a single pane with no list of its own and no baseline",
   "controllers/openfga/ui/approvals.js": "test_approvals_baseline_browser.py::test_a_phone_s_request_passes_neither_the_window_nor_its_cards",
   "controllers/leagore/ui/drive.js": "test_presentations_baseline_browser.py::test_a_phone_s_item_passes_neither_the_window_nor_its_cards",

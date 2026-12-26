@@ -29,6 +29,8 @@ Next steps:
 
 Past the default Mandate's `maxRooms`, 20 by default, the command refuses and names what an admin runs to raise it.
 
+By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. A room that needs more care takes `unreadAsk: Unread` in its file ([`nereus rooms apply`](../../specs/cli/reefs/rooms.html#room-apply)): the ask is then `unread`, no `ok`, and stays open for a late answer.
+
 ### 2. Put your agent in it
 
 [`nereus rooms join`](../../specs/cli/reefs/rooms.html#join) opens Claude Code with an agent in the room. From a session already open, its agent runs the same command from its Bash tool and joins one more room with no restart; [`nereus rooms leave`](../../specs/cli/reefs/rooms.html#leave) takes it out of one room and keeps it in the others.
@@ -74,6 +76,8 @@ PEERS: ana.doto (Ready), bia.speo (Ready)
 ## Clean up
 
 [`nereus rooms delete ops --yes`](../../specs/cli/reefs/rooms.html#room-delete) removes the Room and its Topic; with `deletionPolicy: retain`, the default, the engine keeps the messages. Only admins delete a room for now.
+
+[`nereus rooms peer delete ana.doto`](../../specs/cli/reefs/rooms.html#peer-delete) removes an agent of yours that stopped: once its phase is `Away`, or when it never connected. Triton removes an `Away` one by itself after 24 hours.
 
 ## Next
 

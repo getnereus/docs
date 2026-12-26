@@ -50,8 +50,10 @@ function watchPage(doc) {
 let made = 0;
 
 // The chips that leave rows out: of each group of pressed or unpressed chips, the pressed one when it is not the first,
-// which is the group's default (All, Live). A chip that opens a menu sorts or groups, and is none.
-const CHIP = ".nk-chip[aria-pressed]:not([aria-haspopup]):not([hidden])";
+// which is the group's default (All, Live). A chip that opens a menu sorts or groups, and is none. A chip with data-filters
+// has no default beside it, or filters by its menu (the Users', #3419): pressed, it always counts.
+const CHIP = ".nk-chip[aria-pressed]:not([aria-haspopup]):not([hidden]):not([data-filters])";
+const FILTERS = ".nk-chip[data-filters][aria-pressed='true']:not([hidden])";
 const folds = (node) => node.matches(".nk-find, .nk-chips") || (node.children.length > 0 && [...node.children].every(folds));
 const wordOf = (chip) => {
   const copy = chip.cloneNode(true);
@@ -61,7 +63,7 @@ const wordOf = (chip) => {
 export function chipsOn(head) {
   return [...head.querySelectorAll(".nk-chips:not([hidden])")].flatMap((group) => {
     const pressed = [...group.querySelectorAll(CHIP)].findIndex((each) => each.getAttribute("aria-pressed") === "true");
-    return pressed > 0 ? [wordOf(group.querySelectorAll(CHIP)[pressed])] : [];
+    return [...[...group.querySelectorAll(FILTERS)].map(wordOf), ...(pressed > 0 ? [wordOf(group.querySelectorAll(CHIP)[pressed])] : [])];
   });
 }
 

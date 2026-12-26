@@ -114,7 +114,7 @@ class Api(deletes.Api):
     self.items, self.may, self.held, self.stays, self.reads = copy.deepcopy(ITEMS), may, held, stays, None
     self.asked, self.sent, self.waiting, self.hold = [], [], [], False
     page.route(f"**{deletes.CAN_I}", self.can_i)
-    page.route(re.compile(r"/v1/edge/(domains|zones|routes)(/[^/?]+)?$"), self.answer)
+    page.route(re.compile(r"/v1/edge/(domains|zones|routes)(/[^/?]+)?(\?create=true)?$"), self.answer)
 
   def can_i(self, route):
     """may: yes or no to all, or the one kind the person may delete."""
@@ -124,7 +124,7 @@ class Api(deletes.Api):
     return route.fulfill(status=200, json={"allowed": self.asked[-1]["verb"] == "delete" and self.asked[-1]["kinds"] == self.may})
 
   def answer(self, route):
-    plural, name = re.search(r"/v1/edge/(\w+)(?:/([^/?]+))?$", route.request.url).groups()
+    plural, name = re.search(r"/v1/edge/(\w+)(?:/([^/?]+))?(?:\?create=true)?$", route.request.url).groups()
     if route.request.method == "DELETE":
       self.sent.append(f"{plural}/{name}")
       self.deleted(route, plural, name)

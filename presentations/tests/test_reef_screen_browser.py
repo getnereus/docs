@@ -82,8 +82,8 @@ def answer_now(page, code, body):
   page.route("**/v1/scm/mirrors", lambda route: route.fulfill(status=code, json=body))
 
 
-def at(opened, size, start="#/scm/mirrors", answers=None, scheme="light"):
-  page = opened(size, scheme, api=answers or api(), start=start)
+def at(opened, size, start="#/scm/mirrors", answers=None, scheme="light", person=navigation.ANA):
+  page = opened(size, scheme, api=answers or api(), start=start, person=person)
   page.locator("nereus-reef-screen .nk-split:not([data-loading])").wait_for()
   return page
 
@@ -811,5 +811,7 @@ def test_an_installed_reef_with_no_screen_says_so_with_its_command(lists_page, s
 ])
 def test_the_screen_matches_its_baseline(lists_page, name, start, answer, size, scheme):
   opened, _ = lists_page
-  page = at(opened, size, start, api(served=False) if answer == "unserved" else safe() if answer == "safe" else api(answer), scheme)
+  # The notice of a kind nobody looks after gives its command to an administrator alone.
+  person = {**navigation.ANA, "administrator": answer == "unserved"}
+  page = at(opened, size, start, api(served=False) if answer == "unserved" else safe() if answer == "safe" else api(answer), scheme, person)
   baseline.matches(page, lists.name_of(name, size, scheme))

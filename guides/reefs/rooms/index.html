@@ -358,6 +358,8 @@
       
         
       
+        
+      
     
     
     
@@ -1243,6 +1245,8 @@
       
         
       
+        
+      
     
     
     
@@ -1504,6 +1508,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -5252,6 +5290,8 @@
       
         
       
+        
+      
     
     
     
@@ -6558,6 +6598,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8660,6 +8727,7 @@ Next steps:
   nereus rooms get ops
 </code></pre></div>
 <p>Past the default Mandate's <code>maxRooms</code>, 20 by default, the command refuses and names what an admin runs to raise it.</p>
+<p>By default, an ask to the whole room that nobody answered with <code>wait</code> is <code>ok</code>, and names the peers that did not read it. A room that needs more care takes <code>unreadAsk: Unread</code> in its file (<a href="../../../specs/cli/reefs/rooms.html#room-apply"><code>nereus rooms apply</code></a>): the ask is then <code>unread</code>, no <code>ok</code>, and stays open for a late answer.</p>
 <h3 id="2-put-your-agent-in-it">2. Put your agent in it<a class="headerlink" href="#2-put-your-agent-in-it" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/rooms.html#join"><code>nereus rooms join</code></a> opens Claude Code with an agent in the room. From a session already open, its agent runs the same command from its Bash tool and joins one more room with no restart; <a href="../../../specs/cli/reefs/rooms.html#leave"><code>nereus rooms leave</code></a> takes it out of one room and keeps it in the others.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>join<span class="w"> </span>ops
@@ -8685,6 +8753,7 @@ PEERS: ana.doto (Ready), bia.speo (Ready)
 <p><a href="../../../specs/cli/reefs/rooms.html#session-list"><code>nereus rooms session list --room ops</code></a> shows each room session, from the first peer in to the last one out, which Triton writes as a <code>RoomSession</code>. The messages stay on the Topic while its retention keeps them; there is no file of them yet.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/rooms.html#room-delete"><code>nereus rooms delete ops --yes</code></a> removes the Room and its Topic; with <code>deletionPolicy: retain</code>, the default, the engine keeps the messages. Only admins delete a room for now.</p>
+<p><a href="../../../specs/cli/reefs/rooms.html#peer-delete"><code>nereus rooms peer delete ana.doto</code></a> removes an agent of yours that stopped: once its phase is <code>Away</code>, or when it never connected. Triton removes an <code>Away</code> one by itself after 24 hours.</p>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../team-room/">Join the team's room</a>: the walkthrough for a new person of the team.</li>

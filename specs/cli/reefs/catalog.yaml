@@ -205,7 +205,9 @@ slides:
           options: ["--output yaml"]
     dependsOn: [workload-apply]
     reference: |-
-      The portal shows the same under **Catalog**: each kind's list, the chosen one with why it is not Ready, what it points at and what uses it, and **Delete** for who may. It does not create or edit yet.
+      The portal shows the same under **Catalog**: each kind's list, the chosen one with why it is not Ready, what it points at and what uses it, and **Delete** for who may.
+
+      The **+** creates a workload type or a package type, and **Edit** changes one. It does not create or edit a Workload or a Package yet.
     notes: |-
       **`workload` is the default kind,** so `nereus catalog list` is `nereus catalog workload list`. `STATUS` is the `Ready` the `catalog` Nereid writes (#904), `-` while no Nereid has answered. A `DELIVERIES` column, read from the delivery Reef and never written, comes with #845 (the delivery Reef); what was deployed, one row per Workload and Environment pair, is [`delivery list`](delivery.html#delivery-list), and `nereus workload list` is [its own slide](delivery.html#workload-list).
     pt:

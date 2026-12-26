@@ -350,6 +350,8 @@
       
         
       
+        
+      
     
     
     
@@ -1230,6 +1232,8 @@
       
         
       
+        
+      
     
     
     
@@ -1491,6 +1495,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -5076,6 +5114,8 @@
       
         
       
+        
+      
     
     
     
@@ -6382,6 +6422,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8999,7 +9066,39 @@
 <li><strong>Copy link</strong> copies the link the screen holds (shared through the share sheet on a phone). The token is answered once and stored nowhere (spec 0007), so after a reload, or for an invitation made before, the screen holds no link: the button then reads "Copy a new link", asks first (with the command <code>nereus invitation apply &lt;id&gt;</code>), makes a new link as Resend does, copies it and says the previous link stops working. The portal keeps the link in the screen's memory only, never in the browser's storage.</li>
 </ul>
 <h2 id="mcp">MCP<a class="headerlink" href="#mcp" title="Permanent link">&para;</a></h2>
-<p>Reads come through the core's generic tools (#2294). Two task tools (#2295): <code>onboarding_invite</code> (create an invitation for a team, return its link) and <code>onboarding_organization</code> (create an Organization with its first Project), each declaring the commands it covers. Accepting stays CLI-and-portal only: it is a sign-in.</p>
+<p>Reads come through the core's generic tools (#2294). Four task tools (#2895), which the API declares itself (ADR 0029), named by the Reef that owns each route; all write, so each is off until an admin turns it on:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+<th>Who sees it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>authentication_invitation_create</code></td>
+<td>Creates an invitation into a team and answers its link</td>
+<td>Every User; the route answers 403 to who may not invite</td>
+</tr>
+<tr>
+<td><code>authentication_invitation_renew</code></td>
+<td>Gives an invitation nobody accepted a new link; the old one stops</td>
+<td>The same</td>
+</tr>
+<tr>
+<td><code>authentication_invitation_revoke</code></td>
+<td>Revokes an invitation</td>
+<td>The same</td>
+</tr>
+<tr>
+<td><code>tenancy_organization_create</code></td>
+<td>Creates an Organization, with its first Project when named, and their teams</td>
+<td>Who may create an Organization on the instance</td>
+</tr>
+</tbody>
+</table>
+<p>The link is a secret: the API writes it in the tool's answer alone, never in a log, an audit event or an error, and refuses one given in the place of an invitation's name. It stays in the agent's conversation until it is used, renewed, revoked or expired. An invitation with no e-mail and no domain is allowed, as on the CLI (owner, 2026-12-25), and the tool's description recommends one of the two. Accepting stays CLI-and-portal only: it is a sign-in.</p>
 <h2 id="security-and-quality-attributes">Security and quality attributes<a class="headerlink" href="#security-and-quality-attributes" title="Permanent link">&para;</a></h2>
 <p>OWASP Top 10:2025:</p>
 <ul>

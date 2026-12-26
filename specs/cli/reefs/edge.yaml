@@ -278,8 +278,10 @@ slides:
 
               nereus edge domain get getnereus.dev --watch
     dependsOn: [zone-create, domain-list-registrar]
+    reference: |-
+      `--nameservers` takes a comma list and may be repeated: every nameserver is kept, in the order typed.
     notes: |-
-      **`--nameservers-from zone/<name>` takes the nameservers the zone publishes**; `--nameservers <ns1>,<ns2>` writes them by hand, for a zone outside Nereus. `apply` again changes them; the Mandate, chosen at creation, never changes.
+      **`--nameservers-from zone/<name>` takes the nameservers the zone publishes**; `--nameservers <ns1>,<ns2>` writes them by hand, for a zone outside Nereus, and repeating it adds more, in the order typed. `apply` again changes them; the Mandate, chosen at creation, never changes.
 
       **`--wait` follows it until GoDaddy holds them** (`Delegated`); `delete` forgets the Domain and never touches the nameservers at the registrar.
     pt:
@@ -287,7 +289,7 @@ slides:
       message: "O Nereus assume o domínio e o manda para os nameservers da zona"
       accent: "assume o domínio"
       notes: |-
-        **`--nameservers-from zone/<nome>` usa os nameservers que a zona publica**; `--nameservers <ns1>,<ns2>` os escreve à mão, para uma zona fora do Nereus. Um novo `apply` os muda; o Mandate, escolhido na criação, nunca muda.
+        **`--nameservers-from zone/<nome>` usa os nameservers que a zona publica**; `--nameservers <ns1>,<ns2>` os escreve à mão, para uma zona fora do Nereus, e repetir a opção acrescenta outros, na ordem digitada. Um novo `apply` os muda; o Mandate, escolhido na criação, nunca muda.
 
         **`--wait` acompanha até a GoDaddy tê-los** (`Delegated`); `delete` esquece o Domain e nunca mexe nos nameservers na registradora.
 
@@ -337,7 +339,9 @@ slides:
               (from zone/getnereus.dev)
     dependsOn: [domain-list]
     reference: |-
-      The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may. It creates and edits none yet.
+      The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may.
+
+      The **+** creates one, and **Edit** changes a Domain's nameservers once its name is typed; a Zone and a Route never change.
     notes: |-
       **Nameservers are always a list, one per line** (the owner, 2026-10-29), and the line under them says where they came from. While not delegated, `get` also shows what the registrar holds and why, and `get --watch` follows it.
     pt:

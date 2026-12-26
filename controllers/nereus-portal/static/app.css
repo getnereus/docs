@@ -1841,6 +1841,8 @@ html:has(#projects:not([hidden])),
 html:has(#projects:not([hidden])) body,
 html:has(#teams:not([hidden])),
 html:has(#teams:not([hidden])) body,
+html:has(#users:not([hidden])),
+html:has(#users:not([hidden])) body,
 html:has(#status:not([hidden])) .card {
   overscroll-behavior-y: contain;
 }
@@ -6213,6 +6215,166 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---- The Users screen (#3419, users.js): the content area as the Teams', a card with an Edit at its head, the profile's
+   pairs and the teams of a form. The chips, the sheets and the wizard are the kit's, the Teams' and New environment's. */
+body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#users:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+#users-split {
+  flex: 1;
+}
+
+#users-list-notice {
+  margin: 8px 16px 0;
+}
+
+#users-split .nk-find:focus-within {
+  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
+  outline-offset: -2px;
+}
+
+#users-split .nk-pane-row-tile,
+#users-split .nk-item-tile {
+  font: 600 13px/1 system-ui, sans-serif;
+}
+
+#users-rows .nk-pane-row-name > .nk-state-chip {
+  margin-left: 8px;
+}
+
+#users-main .nk-card-head {
+  min-height: 44px;
+}
+
+#users-main .users-edit {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#users-main .users-edit {
+  gap: 6px;
+  font-weight: 600;
+}
+
+#users-main .users-edit svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* The kit's pairs as the mockup draws a profile: a line each, under one another, the value beside its label. */
+#users-profile .users-profile {
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+}
+
+#users-profile .users-profile > * {
+  padding: 10px 0;
+}
+
+#users-profile .users-profile dt {
+  padding-right: 16px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+#users-profile .users-profile dd {
+  margin: 0;
+  overflow: visible;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#users-profile .users-profile dd ~ * {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+@media (max-width: 599px) {
+  #users-profile .users-profile {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+}
+
+/* The review's notice, inside the wizard's column. */
+.env-rv-cards + .nk-notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--nk-small, 8px);
+}
+
+.env-rv-cards + .nk-notice > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.users-teams > .nk-field-label {
+  margin: 0;
+}
+
+.users-teams > .nk-cli-button {
+  margin: 0 0 16px;
+}
+
+.users-profile small {
+  display: block;
+  font-weight: 400;
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+}
+
+.users-teams .nk-list {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.users-teams .nk-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.users-teams .nk-row-line {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.users-teams .nk-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* On a phone every control of the screen's forms is a finger's size, the kit's own buttons included. */
+@media (max-width: 599px) {
+  body:has(#users:not([hidden])) :is(.nk-sheet, .env-wiz, .project-delete) button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.users-teams-none {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
 }
 
 /* A team's form (#3417, team-form.js): the Owner as the kit's field around a button that opens the context panel, its

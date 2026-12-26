@@ -249,7 +249,7 @@ def test_an_item_says_its_facts_what_it_points_at_and_what_uses_it(lists_page, s
   found = fields(page)
   assert found[:-1] == about and found[-1][0] == "Created", found
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
-  # No Create and no Edit in this part, and nothing says why.
+  # No Create and no Edit where the API says no type of a form, as this stand-in, and nothing says why (test_reef_catalog_screen_form_browser.py has them).
   expect(screen.get_by_role("button", name="Edit")).to_have_count(0)
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
   expect(screen.locator(".nk-card-foot")).to_have_count(0)

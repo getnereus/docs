@@ -358,6 +358,8 @@
       
         
       
+        
+      
     
     
     
@@ -1243,6 +1245,8 @@
       
         
       
+        
+      
     
     
     
@@ -1504,6 +1508,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -2022,6 +2060,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         5. Decide on the phone
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-list-what-is-held-before-an-upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. List what is held before an upgrade
       </span>
     </span>
   </a>
@@ -5263,6 +5312,8 @@
       
         
       
+        
+      
     
     
     
@@ -6569,6 +6620,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8603,6 +8681,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-list-what-is-held-before-an-upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. List what is held before an upgrade
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8713,6 +8802,12 @@ Approve all 2? [y/N]: y
 </code></pre></div>
 <h3 id="5-decide-on-the-phone">5. Decide on the phone<a class="headerlink" href="#5-decide-on-the-phone" title="Permanent link">&para;</a></h3>
 <p>In the portal installed as an app, turn on <strong>Receive notifications</strong>. A request then reaches the approver's phone as <strong>Approval needed</strong>, with <strong>Approve</strong> and <strong>Reject</strong> buttons that open it in <strong>Approvals</strong>, the screen that lists what waits for you.</p>
+<h3 id="6-list-what-is-held-before-an-upgrade">6. List what is held before an upgrade<a class="headerlink" href="#6-list-what-is-held-before-an-upgrade" title="Permanent link">&para;</a></h3>
+<p>An object held by a Gate has no effect until its approval: a Member, a Binding, a Role, a Team, a Gate, a Session or a Machine gives nobody anything while it waits, nor after its request was rejected or expired (<a href="https://github.com/getnereus/nereus/issues/4322">#4322</a>).</p>
+<p>An instance upgraded from a version before this rule applies it on the first pass of the <code>openfga</code> Nereid, a few seconds after it starts: whoever had access through a held object loses it at once. As an administrator, list the requests before you upgrade:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>list
+</code></pre></div>
+<p>Read the rows of the <code>authorization</code>, <code>teams</code> and <code>presentations</code> Reefs and of <code>core/machines</code> whose phase is not <code>Approved</code>. Approve the <code>Pending</code> ones that must keep working; delete the object of a <code>Rejected</code> or <code>Expired</code> one and create it again.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>The released object turns Ready, and <code>nereus authorization approval get &lt;name&gt;</code> shows who decided, when and why.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>

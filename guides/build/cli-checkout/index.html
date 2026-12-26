@@ -358,6 +358,8 @@
       
         
       
+        
+      
     
     
     
@@ -1243,6 +1245,8 @@
       
         
       
+        
+      
     
     
     
@@ -1504,6 +1508,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -5241,6 +5279,8 @@
       
         
       
+        
+      
     
     
     
@@ -6547,6 +6587,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8627,7 +8694,7 @@
 <h3 id="1-install-it-editable">1. Install it editable<a class="headerlink" href="#1-install-it-editable" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>make<span class="w"> </span>cli
 </code></pre></div>
-<p>It also installs <code>nrs</code>, the same program under a short name for typing (<a href="https://github.com/getnereus/nereus/issues/606">#606</a>). It replaces any other <code>nereus</code> installed with <code>uv tool</code>.</p>
+<p>It also installs <code>nrs</code>, the same program under a short name for typing (<a href="https://github.com/getnereus/nereus/issues/606">#606</a>). It replaces any other <code>nereus</code> installed with <code>uv tool</code>. When a <code>nereus</code> that starts meanwhile makes <code>uv</code> fail with <code>Directory not empty</code>, it tries again, 3 times in all, then prints the command that puts <code>nereus</code> back (<a href="https://github.com/getnereus/nereus/issues/4308">#4308</a>).</p>
 <h3 id="2-turn-on-tab-completion">2. Turn on Tab completion<a class="headerlink" href="#2-turn-on-tab-completion" title="Permanent link">&para;</a></h3>
 <p>From bash or zsh, for <code>nereus</code> and <code>nrs</code>, then open a new terminal:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>--install-completion

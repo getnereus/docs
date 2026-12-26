@@ -420,6 +420,46 @@ slides:
       notes: |-
         **Ninguém envia SQL:** as consultas são do próprio Nereus, só do `nereus-checks` (#3599), e um produto sem nenhuma diz isso. A API só executa uma para quem tem um Access próprio e Granted, conferido a cada chamada: um Pending, expirado, revogado ou de outra pessoa não abre nada, e nenhum papel o substitui. Com a `panope`, a consulta entra no PostgreSQL com a role daquele Access, então o banco também a recusa quando o Access acaba. Uma execução enviada sem camada fica de fora, nunca conta como zero.
 
+  - name: read
+    act: access
+    topic: "data read"
+    status: built
+    issue: 4051
+    message: "Read gives a table's rows, a page at a time, by the same Access"
+    accent: "a page at a time"
+    terminal:
+      steps:
+        - comment: "In the order of the primary key; the page says there are more, never how many"
+          run: "nereus data read lake-runs"
+          options: ["--limit 2"]
+          output: |-
+            run_id  status  passed
+            r1      pass    812
+            r2      fail    811
+
+            Next steps:
+
+              nereus data read lake-runs --table runs --limit 2 --cursor 6f1d0c9b2e7a4853a1c4e8d07b9f3526d1e0a7c84b5f9362
+        - comment: "The next page: the Access is looked at again"
+          run: "nereus data read lake-runs"
+          options: ["--limit 2", "--cursor 6f1d0c9b2e7a4853a1c4e8d07b9f3526d1e0a7c84b5f9362"]
+          output: |-
+            run_id  status  passed
+            r3      pass    -
+        - comment: "Without a granted Access to the product, whoever sees or makes its Table included"
+          run: "nereus data read lake-runs"
+          reference: true
+          output: |-
+            ✗ reading lake-runs needs an approved Access. Ask for one: nereus data access create <name> --product lake-runs --reason "<why>"
+    notes: |-
+      **The rule is the query's:** a Granted Access of one's own, looked at on every page, and `panope` reads as that Access's PostgreSQL role. A machine also needs `get` on `data/rows`, a right apart from `data/queries`. A page has at most 100 rows, whatever `--limit` asks, and fewer when they are wide or long; a text over 200 characters is cut, and its column named. The cursor is a random text, good for 15 minutes for that table and that Access: it carries no value of a row. `--output json` gives the rows with `more` and `next`, each value with its line breaks and tabs, which the other forms leave out. A product with several tables needs `--table`.
+    pt:
+      topic: "data read"
+      message: "O read dá as linhas de uma tabela, uma página por vez, com o mesmo Access"
+      accent: "uma página por vez"
+      notes: |-
+        **A regra é a da consulta:** um Access próprio e Granted, conferido a cada página, e a `panope` lê com a role de PostgreSQL daquele Access. Uma máquina também precisa de `get` em `data/rows`, um direito separado do `data/queries`. Uma página tem no máximo 100 linhas, seja qual for o `--limit`, e menos quando são largas ou longas; um texto com mais de 200 caracteres é cortado, e a sua coluna é citada. O cursor é um texto aleatório, válido por 15 minutos para aquela tabela e aquele Access: não carrega valor de linha nenhuma. O `--output json` dá as linhas com `more` e `next`, cada valor com as suas quebras de linha e tabs, que as outras formas deixam de fora. Um produto com várias tabelas pede o `--table`.
+
   - name: event
     act: access
     topic: "data event"

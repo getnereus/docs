@@ -11,7 +11,7 @@ Reach the tools of the installed Reefs from Claude Code or claude.ai: the [Nereu
 
 ### 1. See the tools you may call
 
-[`nereus mcp tool list`](../../specs/cli/core.html#mcp-tool-list) shows each tool the installed Reefs declare whose route you may call, the core's `status` first. A tool whose route is a `POST` shows `off (write)`: it starts off until an admin enables it.
+[`nereus mcp tool list`](../../specs/cli/core.html#mcp-tool-list) shows each tool the installed Reefs declare whose route you may call, the core's `status` first. A tool that writes shows `off (write)`: it starts off until an admin enables it.
 
 ```bash
 nereus mcp tool list
@@ -45,6 +45,18 @@ nereus mcp tool enable 'presentations_*'
 ```
 
 The switch lives in the `Installation`'s `spec.mcp.tools`; `/mcp` lists and calls only the tools `on`, and the list shows the others as `off (instance)`. It is never changed through `/mcp` itself.
+
+To let an agent invite people and create an Organization as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.
+
+```bash
+nereus mcp tool enable authentication_invitation_create
+nereus mcp tool enable tenancy_organization_create
+```
+
+``` { .text .output title="output" }
+✓ tool authentication_invitation_create enabled for the instance
+✓ tool tenancy_organization_create enabled for the instance
+```
 
 ### 3. Add it to Claude Code
 
@@ -143,4 +155,4 @@ nereus mcp client remove claude-code --reef edge,catalog
 
 ## Learn more
 
-- [ADR 0029](../../adr/0029-mcp-tools.md): each Reef declares its tools in its Nereid's contract, and the Nereus API serves them.
+- [ADR 0029](../../adr/0029-mcp-tools.md): each Reef declares its tools in its Nereid's contract, and the Nereus API serves them, with a few of its own.

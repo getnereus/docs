@@ -1,0 +1,44 @@
+# The NDS's logs (#3791): what runs prints, in a sheet that follows it, asked by the owner approving the mockup of the Build,
+# Registry, Release and Delivery screens (2026-12-22). Alpha: a Delivery's screen opens it (#3724); the owner reviews it on the /nds/ page.
+name: logs
+title: Logs
+kind: component
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: aruru
+  date: 2026-12-25
+mockup: docs/specs/portal-pattern/ship-reefs.html
+modules:
+  - controllers/nereus-portal/static/logs.js
+  - controllers/nereus-portal/static/term-tools.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  A side sheet (kit.css's .nk-sheet) with what a workload prints, as it comes, drawn by logs.js's logsSheet from the API's
+  stream: the Follow chip, the terminal's A−, A+ and Wrap lines, the command that prints the same, and the lines.
+usage:
+  when:
+    - What runs prints lines and the API streams them as text.
+  not-when:
+    - "A command or a YAML to copy: the command button's terminal shows it."
+    - "The events of an object, which have a time and a kind: they are a list."
+  states:
+    - "reading: the API was asked and did not answer yet, or what was read before stays until the new lines come."
+    - "printing: lines come; the last one stays in view while Follow is pressed."
+    - "quiet: the API answered and nothing was printed yet."
+    - "refused: the API's own words, before the first line or after the last one, with the step that can help."
+    - "cut: the connection broke; the lines stay and Read again starts the log over."
+    - "ended: what runs stopped printing; the lines stay."
+  content:
+    - The title, Logs of the object's name, and Close.
+    - Follow, then A−, A+, Wrap lines and the command, on one line.
+    - The lines, then what the log says of itself.
+  do:
+    - "Give read(signal), which answers the API's Response, and the command that prints the same."
+    - Let Follow stop when the person scrolls up and go on when they press it or reach the end.
+    - "Say once, for a screen reader, that the log runs, was cut or ended; never read each line aloud."
+  dont:
+    - Show a time the API did not send.
+    - Draw a line as HTML, or keep every line of a long log.
+    - Show a Kubernetes namespace.
+follows: [messages, phone-sheets]

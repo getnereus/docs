@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Users, the people of the platform · Nereus Design System</title>
+  <!-- The Users screen (#3419): the portal's own module (users.js), never a copy, on made-up Users. Opened with ?theme=<id> it
+       shows each state; with no theme it shows them once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 820px; }
+    .nds-demo { display: grid; gap: 28px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-box { display: flex; height: 640px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+    .nds-box > section { display: flex; flex: 1; min-width: 0; min-height: 0; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import * as kit from "../../../controllers/nereus-portal/static/actions.js";
+    import * as icons from "../../../controllers/nereus-portal/static/icons.js";
+    import * as split from "../../../controllers/nereus-portal/static/split.js";
+    import { usersScreen } from "../../../controllers/nereus-portal/static/users.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Users, the people of the platform"), h("p", "", "Screen · Alpha · 0.1.0 · proposed by aruru on 2026-12-25"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    // Made-up Users of a made-up Organization.
+    const item = (name, spec) => ({ metadata: { name, creationTimestamp: "2026-11-20T09:00:00Z" }, spec });
+    const user = (name, spec = {}) => item(name, { email: `${name}@example.com`, identities: [{ issuer: "https://auth.example.com", sub: name }], ...spec });
+    const place = (team, name, position) => item(`${team}.${name}`, { team, user: name, kind: "person", ...(position ? { position } : {}) });
+    const LISTS = {
+      "/v1/core/users": [user("ana"), user("bruno"), user("carla", { disabled: true }), user("dora", { identities: [] })],
+      "/v1/teams/teams": [item("t-pay", { name: "payments", owner: { kind: "project", id: "p-pay" } })],
+      "/v1/teams/members": [place("t-pay", "ana", "tech-lead"), place("t-pay", "bruno")],
+      "/v1/authorization/bindings": [item("ana-admin", { role: "administrator", user: "ana" }), item("pay-dev", { role: "developer", team: "t-pay", owner: { kind: "project", id: "p-pay" } })],
+      "/v1/tenancy/organizations": [item("o-example", { name: "example" })],
+      "/v1/tenancy/projects": [item("p-pay", { name: "payments", parent: { kind: "organization", id: "o-example" } })],
+    };
+    const answer = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      main.append(head, demo);
+      const shown = (title, missing = [], typed = "") => {
+        const part = h("section"), box = h("div", "nds-box"), section = h("section");
+        box.append(section);
+        part.append(h("h2", "", title), box);
+        demo.append(part);
+        const screen = usersScreen({
+          doc, section, split, kit, icon: (name) => icons.icon(doc, name), lang: () => "en", token: () => "", fresh: async () => {},
+          fetcher: (url) => (missing.includes(url) || !LISTS[url] ? answer(503, { error: { code: "Unavailable", message: "" } }) : answer(200, { items: LISTS[url] })),
+          me: () => ({ user: "ana", administrator: true }), kept: { get: () => null, set: () => {} }, anchor: () => section, changed: () => {}, denied: () => {}, trail: { up: () => {} }, again: () => {}, polls: () => false, readMe: async () => {},
+        });
+        screen.open({ user: null });
+        if (typed) {
+          const filter = section.querySelector('input[type="search"]');
+          filter.value = typed;
+          filter.dispatchEvent(new Event("input"));
+        }
+        return part;
+      };
+      shown("List: the Users, and the one chosen beside them").dataset.ndsState = "list";
+      shown("Unread: the access did not come", ["/v1/authorization/bindings"]).dataset.ndsState = "unread";
+      shown("Empty: no User matches the filters", [], "nobody").dataset.ndsState = "empty";
+    }
+  </script>
+</body>
+</html>

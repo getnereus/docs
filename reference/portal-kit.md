@@ -35,6 +35,8 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
 | CLI command | `.nk-cli` (#3295): the "CLI command" modal, a bottom sheet under 600 px (`.nk-cli-handle`), a centred dialog from 600 px, over the form that opened it: `.nk-cli-head` (`.nk-cli-title`, `.nk-cli-hint`), `.nk-cli-body` with the `.nk-term`, which scrolls inside only when the command does not fit, and `.nk-cli-actions` (Close, Copy: "Copied" for 2 s, announced by `.nk-cli-said`); Escape and the scrim close it and the focus goes back; 200 ms in, 150 ms out, none under reduced motion. `.nk-cli-button` opens it: the terminal glyph and "Show CLI command" in a form, the glyph alone as a `.nk-icon-action` in an item's header. Drawn by `commandButton(doc, command, {compact, words})` and `commandModal(anchor, command, words)` of `actions.js`. With a YAML (#3409), `codeButtons(doc, {command, yaml, words})` draws `.nk-cli-show`, "Show YAML" beside "Show CLI command"; both open the modal, titled "<name> as code", on their own view of `.nk-cli-views` (YAML, CLI) |
 | Terminal | `.nk-term` (#3153): the decks' palette, dark in either scheme: `.nk-term-bar` (three dots, `.nk-term-where`, `.nk-term-copy`, "Copied" for 2 s with `data-done`) over a `pre` of `.nk-term-prompt`, `-cli`, `-group`, `-verb`, `-name` and `-opt`; a YAML's `-comment`, `-key`, `-value` and `-number` (#3409). Drawn by `terminal(doc, command)` |
+| Logs | `.nk-logs` (#3791, the NDS's `logs`), in a side sheet: `.nk-logs-bar` (Follow, the terminal's text, the command) over `.nk-logs-box` (`.nk-logs-lines`, which scrolls, and `.nk-logs-state`, what the log says of itself). Drawn by `logs.js`'s `logsSheet(anchor, options)` |
+| Terminal's text | `.nk-term-tools`: A−, A+ and Wrap lines, each a `.nk-term-tool`, the choice kept in the browser (`nereus.term`). Drawn by `term-tools.js`'s `termTools(doc, options)`, which writes `--nk-term-size` and `data-wrap` on its target |
 
 A piece joins the kit when two screens use it. Approvals (`controllers/openfga/ui/`) is the first screen on it.
 
@@ -142,7 +144,10 @@ stateless: true
 
 A reason is a code: a screen shows the `word` its `states` give it, never the code, which is in Show YAML.
 
-What only one Reef has is a piece of the portal, which a kind names. `purge` is the only one so far: a Registry's button and the card of what a purge deletes. An unknown name draws nothing:
+What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:
+
+- `purge`: a Registry's button, and the card of what a purge deletes.
+- `logs`: a Delivery's button, which opens what it prints.
 
 ```yaml
 pieces: [purge]
@@ -163,7 +168,7 @@ form:
 - `from` reads only an item's own keys, and does not offer an item with a `/` inside a part it joins.
 - The box follows the field: a reference, `from`, `options` or a boolean is a choice; a list with `options` is chips; any other list or map is one box, one element a line; the rest is a text box.
 - The type and whether it is required come from the CRD, in `GET /v1/screens`.
-- `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved.
+- `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.
 - `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy.
 - `fixed` keeps Create and takes Edit away.
 
@@ -173,11 +178,23 @@ An edit sends the object's whole spec with the changed fields alone, so what the
 
 A name is a guess: mark a secret's field with `format: password` in the CRD, which is always refused.
 
-A Namespaced kind has none, nor one with a `name` of parts.
+A kind with a `name` of parts has no form, nor one whose name alone is no address to write at. `nereus reef apply` says why:
+
+- an authentication Token: two namespaces may share its name.
+- a messaging Topic: its name is an id.
+- the Installation: its route never makes one.
+
+A Namespaced kind may have one. The form writes `PUT /v1/<reef>/<plural>/<name>`, where the API keeps the object, and a Create never replaces one that exists.
 
 A `help` and a `confirm` say one sentence each.
 
-A kind whose objects have an owner gets Edit and no Create yet: the form has no choice of an owner.
+A form that names `owner` says a person gives it, by the place chosen in the bar: the active Project, or the Organization with "All Projects".
+
+- Create shows it locked, sends it as `spec.owner`, and gives the command `--owner project/<organization>/<project>`. A bar changed while the form is open changes nothing in it.
+- The plus is drawn once can-i answers yes to `create` at that place. A bar with no Organization, or whose Project was not read yet, has no plus. A question that failed is asked once more, then with the next read.
+- Edit shows the stored owner locked, and sends it as it is.
+
+Leave `owner` out when the API writes it: Create is asked at the instance, and nothing is sent for it.
 
 A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 
@@ -500,6 +517,20 @@ await refused(save, { what: "shop-dev was not saved", why: "You are not allowed 
 - **Limit:** it does not take the focus when it shows, and Tab reaches it after the other controls of its root.
 
 `terminal(doc, command)` returns a `.nk-term` to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".
+
+`logsSheet(anchor, { name, read, command })` of `logs.js` opens the logs of what runs. `read(signal)` answers the API's `Response`, a stream of plain text; closing the sheet ends it:
+
+```js
+logsSheet(button, {
+  name: "hello-dev",
+  command: "nereus workload logs hello@dev",
+  read: (signal) => fetch("/v1/delivery/deliveries/hello-dev/logs?follow=true", { headers, signal }),
+});
+```
+
+The signal ends a request the API did not answer yet; a Reef's `api.get(path, { signal })` takes it.
+
+The page keeps the last 2,000 lines, or fewer when they pass 500,000 characters in all, each cut at 4,000. `lang` is the page's when not given, and `signin()`, when given, is the step offered once the sign-in ended.
 
 The dialog, the sheet, the snackbar and the terminal joined the kit ahead of their second use, for #3154 and #3155 (ADR 0038's amendment).
 

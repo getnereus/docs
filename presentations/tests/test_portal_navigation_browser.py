@@ -96,7 +96,8 @@ document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.ef
 """
 
 
-ANA = {"sub": "u1", "name": "Ana Example", "email": "ana@example.com", "identityProvider": "google", "groups": ["nereus-admins", "nereus-users"], "administrator": True}
+# She does not administer the platform, so her menu has no Users (#3419, test_users_browser.py has who does).
+ANA = {"sub": "u1", "name": "Ana Example", "email": "ana@example.com", "identityProvider": "google", "groups": ["nereus-admins", "nereus-users"], "administrator": False}
 BRUNO = {"sub": "u2", "name": "Bruno Example", "email": "bruno@example.com", "groups": ["nereus-users"]}
 
 
@@ -757,7 +758,7 @@ def test_nothing_on_the_home_screen_passes_the_phone_s_edge(portal_page, width, 
 @pytest.mark.parametrize("scheme", ["dark", "light"])
 def test_on_a_phone_the_avatar_opens_the_profile_with_the_account(portal_page, scheme):
   opened, expect = portal_page
-  page = home(opened([*PRESENTATIONS], scheme=scheme))
+  page = home(opened([*PRESENTATIONS], scheme=scheme, person={**ANA, "administrator": True}))
   expect(page.locator(".lang")).to_be_hidden()
   expect(page.locator("#avatar-face")).to_have_text("AE")
   face = page.locator("#avatar-face").bounding_box()

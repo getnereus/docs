@@ -79,9 +79,9 @@ class Api:
     for each in [*self.items["mirrors"], *self.items["connections"]]:
       each["metadata"].setdefault("uid", f"uid-{each['metadata']['name']}")
     self.may, self.held, self.lists = may, list(held), {}
-    self.asked, self.sent, self.waiting, self.hold = [], [], [], False
+    self.asked, self.sent, self.marks, self.waiting, self.hold = [], [], [], [], False
     page.route("**/v1/authorization/can-i", self.can_i)
-    page.route(re.compile(r"/v1/(scm|gate|edge)/(\w+)(/[^/?]+)?$"), self.answer)
+    page.route(re.compile(r"/v1/(scm|gate|edge)/(\w+)(/[^/?]+)?(\?create=true)?$"), self.answer)
 
   def can_i(self, route):
     question = route.request.post_data_json
@@ -90,12 +90,15 @@ class Api:
     route.fulfill(status=status, json=body)
 
   def answer(self, route):
-    _, plural, name = re.search(r"/v1/(scm|gate|edge)/(\w+)(?:/([^/?]+))?$", route.request.url).groups()
+    _, plural, name = re.search(r"/v1/(scm|gate|edge)/(\w+)(?:/([^/?]+))?(?:\?create=true)?$", route.request.url).groups()
     if route.request.method != "PUT":
       status, body = self.lists.get(plural) or (200, {"items": ENDPOINTS if plural == "endpoints" else self.items[plural]})
       route.fulfill(status=status, json=body)
       return
     self.sent.append((f"{plural}/{name}", route.request.post_data_json))
+    # A create says so in its body and in its address, and an edit that it is none: a route of the API reads one alone, and one
+    # takes a body that says neither for a create.
+    self.marks.append((route.request.url.endswith("?create=true"), route.request.post_data_json.get("mustNotExist")))
     if self.hold:
       self.waiting.append((route, plural, name))
     else:
@@ -206,6 +209,7 @@ def test_a_mirror_is_created_from_the_plus_and_opens(lists_page, size):
   save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("mirrors/checkout", {"spec": {"from": SOURCE}, "mustNotExist": True})]
+  assert stand.marks == [(True, True)]
   expect(page.locator(".nk-snack")).to_contain_text("checkout created")
   expect(page.locator("nereus-reef-screen .nk-item-title")).to_contain_text("checkout")
   expect(page).to_have_url(re.compile("#/scm/mirrors/checkout$"))
@@ -227,7 +231,8 @@ def test_an_edit_sends_the_spec_with_what_the_form_does_not_show(lists_page, siz
   shot(page, f"edit-{size[0]}x{size[1]}")
   save(sheet)
   expect(sheet).to_have_count(0)
-  assert stand.sent == [("mirrors/billing", {"spec": {"from": "https://git.example.com/acme/billing.git", "interval": "1h", "mandate": "forgejo", "later": {"depth": [1, 2]}}})]
+  assert stand.sent == [("mirrors/billing", {"spec": {"from": "https://git.example.com/acme/billing.git", "interval": "1h", "mandate": "forgejo", "later": {"depth": [1, 2]}}, "mustNotExist": False})]
+  assert stand.marks == [(False, False)]
   expect(page.locator(".nk-snack")).to_contain_text("billing saved")
   expect(page.locator("nereus-reef-screen .nk-about dd").nth(2)).to_have_text("1h")
 
@@ -260,7 +265,7 @@ def test_an_emptied_box_leaves_its_field_out_and_an_unchanged_form_sends_nothing
   sheet.locator('[name="interval"]').fill("")
   save(sheet)
   expect(sheet).to_have_count(0)
-  assert stand.sent == [("mirrors/billing", {"spec": {"from": "https://git.example.com/acme/billing.git"}})]
+  assert stand.sent == [("mirrors/billing", {"spec": {"from": "https://git.example.com/acme/billing.git"}, "mustNotExist": False})]
 
 
 def test_save_pressed_many_times_sends_one_request(lists_page):
@@ -413,6 +418,20 @@ def test_a_create_whose_answer_holds_another_value_says_so_and_is_made_once(list
   assert len(stand.sent) == 1
 
 
+def test_after_a_lost_answer_an_object_the_list_had_is_not_taken_for_the_one_sent(lists_page):
+  """billing was there when the form opened, and holds all that was typed: the API says that the name is taken."""
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP, held=("abort", refusal(409, "AlreadyExists", "scm/mirrors/billing already exists")))
+  sheet = create(page)
+  sheet.locator('[name="name"]').fill("billing")
+  sheet.locator('[name="from"]').fill(stand.named("mirrors", "billing")["spec"]["from"])
+  save(sheet)
+  expect(sheet.locator('[role="alert"]')).to_be_visible()
+  save(sheet)
+  expect(error_of(sheet, "name")).to_have_text("This name is taken: choose another.")
+  assert len(stand.sent) == 2
+
+
 @pytest.mark.parametrize("held, sent", [("taken", 1), ("abort", 2)])
 def test_a_create_with_no_answer_is_never_made_twice(lists_page, held, sent):
   opened, expect = lists_page
@@ -443,7 +462,7 @@ def test_a_change_made_meanwhile_is_said_and_never_written_over(lists_page):
   expect(sheet.locator('[name="interval"]')).to_have_value("1h")
   save(sheet)
   expect(sheet).to_have_count(0)
-  assert stand.sent == [("mirrors/billing", {"spec": {"from": "https://git.example.com/acme/moved.git", "interval": "1h", "later": True}})]
+  assert stand.sent == [("mirrors/billing", {"spec": {"from": "https://git.example.com/acme/moved.git", "interval": "1h", "later": True}, "mustNotExist": False})]
 
 
 def test_a_new_status_is_no_change_of_the_object(lists_page):
@@ -499,6 +518,33 @@ def test_edit_sits_before_delete_in_the_item_s_bar(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "#/scm/mirrors/billing", may=("apply", "delete"))
   expect(page.locator("nereus-reef-screen .nk-item-bar .nk-bar-button:visible")).to_have_text(["Edit", "Delete", "Show YAML", "Command", "Close"])
+
+
+@pytest.mark.parametrize("named", [False, True])
+def test_a_kind_whose_owner_the_api_writes_is_created_and_one_a_person_gives_waits_for_a_place(lists_page, named):
+  """Its form names no owner: no line of it, none sent, and can-i is asked at the installation. named: the bar has no
+  Organization here, so there is no place to make one and nothing is asked (test_reef_rooms_screen_browser.py has one)."""
+  gate = copy.deepcopy(GATE)
+  gate["kinds"]["gates"]["owner"] = True
+  if named:
+    gate["screen"]["kinds"][0]["form"].insert(0, {"field": "owner"})
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP, "#/gate/gates/front", more=(gate, EDGE))
+  expect(page.locator('nereus-reef-screen [data-act="edit"]')).to_be_visible()
+  if named:
+    expect(page.locator(".nk-fab:visible")).to_have_count(0)
+    assert not [each for each in stand.asked if each["verb"] == "create" and each["reef"] == "gate"]
+    return
+  assert {"verb": "create", "reef": "gate", "kinds": "gates"} in stand.asked
+  sheet = create(page)
+  expect(sheet.locator('[name="owner"]')).to_have_count(0)
+  sheet.locator('[name="name"]').fill("back")
+  sheet.locator('[role=radio][data-value="kafka"]').click()
+  sheet.locator('[role=radio][data-value="example-org"]').click()
+  save(sheet)
+  expect(sheet).to_have_count(0)
+  [(at, body)] = stand.sent
+  assert at == "gates/back" and "owner" not in body["spec"] and stand.marks == [(True, True)]
 
 
 def test_an_older_contract_with_no_form_is_as_it_was(lists_page):
@@ -605,7 +651,7 @@ def test_an_edit_locks_what_is_written_once_and_asks_the_name_for_what_it_confir
   asks.locator("input").fill("front")
   asks.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
-  assert stand.sent == [("gates/front", {"spec": {**GATES[0]["spec"], "servers": ["ns9.example.com"]}})]
+  assert stand.sent == [("gates/front", {"spec": {**GATES[0]["spec"], "servers": ["ns9.example.com"]}, "mustNotExist": False})]
 
 
 def test_a_change_of_another_field_asks_for_no_name(lists_page):

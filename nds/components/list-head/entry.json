@@ -3,7 +3,7 @@
  "title": "List head",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.2.0",
+ "version": "0.2.1",
  "approved": {
   "by": "owner",
   "date": "2026-12-25"
@@ -35,6 +35,7 @@
    "Nothing: splitFrame (static/split.js) gives the button to every list whose .nk-pane-head, right under its .nk-pane-list, holds its filter field when the frame is made, a Reef's too, and follows what the screen draws.",
    "Give a head with no .nk-pane-summary a refresh line, which takes the button.",
    "Put the default chip first in its group (All, Live), with aria-pressed on each chip that filters.",
+   "Give data-filters to a chip that filters with no default beside it, or by its menu, as the Users' do: pressed, the folded head names it.",
    "Draw a summary that is written again whole in a .nk-pane-summary-text inside the .nk-pane-summary, so the button beside it stays."
   ],
   "dont": [

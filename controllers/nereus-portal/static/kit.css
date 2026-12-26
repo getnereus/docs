@@ -116,6 +116,9 @@
      where it runs and .nk-term-copy ("Copied" for 2 s, data-done), over a pre of .nk-term-prompt, -cli, -group, -verb,
      -name and -opt; a YAML's -comment, -key, -value and -number (#3409). actions.js's terminal(doc, command). These four join the kit ahead of their second use, for #3154
      and #3155 (ADR 0038's amendment).
+   - .nk-logs (#3791, the NDS's logs, in a .nk-sheet.nk-logs-sheet): the .nk-logs-bar (the Follow .nk-chip, .nk-term-tools
+     and the command), then .nk-logs-box: .nk-logs-lines, which scrolls, over .nk-logs-state. logs.js's logsSheet draws it.
+   - .nk-term-tools (#3775): a terminal's text, A−, A+ and Wrap lines, each a .nk-term-tool. term-tools.js.
    - .nk-field (#3200): a label over its input, white (surface-container-lowest) so it reads as editable; [data-required]
      puts a red asterisk after the label, .nk-field-optional says why an optional one may stay empty, .nk-field-help a
      line under it, and [data-invalid] a 2 px red border and its .nk-field-error. A read-only input is transparent with a
@@ -5071,5 +5074,179 @@ button.nk-tree-fold:active:not(:disabled) {
 @media (pointer: coarse) {
   .nk-outside {
     padding: 12px 0;
+  }
+}
+
+/* A terminal's text (#3775, term-tools.js): A−, A+ and Wrap lines, quiet beside what they change. */
+.nk-term-tools {
+  display: flex;
+  flex: none;
+}
+
+.nk-term-tool {
+  min-width: 40px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--nk-small);
+  background: none;
+  color: var(--nk-on-surface-variant);
+  font: 500 13px/20px system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nk-term-tool:hover,
+.nk-term-tool[aria-pressed="true"] {
+  background: var(--nk-container-high);
+  color: var(--nk-on-surface);
+}
+
+.nk-term-tool[aria-disabled="true"] {
+  background: none;
+  color: var(--nk-on-surface-variant);
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* The logs of what runs (#3791, logs.js): the lines take what the sheet has left and scroll alone. */
+.nk-logs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.nk-logs-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+
+.nk-logs-bar .nk-term-tools {
+  margin-left: auto;
+}
+
+.nk-logs-box {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--nk-medium);
+  background: var(--nk-mono-surface);
+  color: var(--nk-mono-text);
+}
+
+.nk-logs-lines {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* logs.js keeps the place of what is read; the browser's own anchoring would move it twice. */
+  overflow-anchor: none;
+  border-radius: var(--nk-medium);
+  font: 400 var(--nk-term-size, 13px)/1.54 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.nk-logs-lines pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.nk-logs-lines[data-wrap="on"] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* An empty line keeps its height. */
+.nk-logs-line {
+  display: block;
+  min-height: 1.54em;
+}
+
+.nk-logs-more,
+.nk-logs-note {
+  color: var(--nk-mono-muted);
+}
+
+/* Apart from the line's own direction: after right-to-left letters the count still reads in order. */
+.nk-logs-more {
+  unicode-bidi: isolate;
+}
+
+.nk-logs-note {
+  margin: 0 0 8px;
+  font: 400 13px/20px system-ui, sans-serif;
+}
+
+.nk-logs-note[hidden] {
+  display: none;
+}
+
+/* What the log says of itself: at the box's top while it has no line, under the lines after. */
+.nk-logs-state {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-logs-state .nk-button[hidden] {
+  display: none;
+}
+
+.nk-logs-said {
+  margin: 0;
+  color: var(--nk-mono-muted);
+  font: 400 14px/20px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nk-logs[data-empty] .nk-logs-state {
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 0;
+  padding: 12px 16px;
+}
+
+.nk-logs:is([data-state="cut"], [data-state="refused"]) .nk-logs-said {
+  color: var(--nk-mono-text);
+}
+
+/* While it prints, the lines say so to the eye and this one to a screen reader. */
+.nk-logs[data-state="printing"] .nk-logs-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.nk-term-tool:focus-visible,
+.nk-logs-lines:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -2px;
+}
+
+@media (max-width: 599px) {
+  .nk-logs-bar .nk-chip,
+  .nk-term-tool,
+  .nk-logs-bar .nk-cli-button,
+  .nk-logs-state .nk-button {
+    min-width: 44px;
+    height: 44px;
   }
 }

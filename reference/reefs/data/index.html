@@ -354,6 +354,8 @@
       
         
       
+        
+      
     
     
     
@@ -1236,6 +1238,8 @@
       
         
       
+        
+      
     
     
     
@@ -1497,6 +1501,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -3731,6 +3769,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#read" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        read
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#event" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -5316,6 +5365,8 @@
       
         
       
+        
+      
     
     
     
@@ -6622,6 +6673,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8712,6 +8790,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#read" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        read
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#event" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8795,6 +8884,8 @@
   Approved, the Access is Granted</li>
 <li><a href="../../../specs/cli/reefs/data.html#query"><code>nereus data query list nereus-checks</code></a><br>
   A query has a name, and needs a granted Access of one's own</li>
+<li><a href="../../../specs/cli/reefs/data.html#read"><code>nereus data read lake-runs</code></a><br>
+  Read gives a table's rows, a page at a time, by the same Access</li>
 <li><a href="../../../specs/cli/reefs/data.html#event"><code>nereus data event send nereus-checks</code></a><br>
   What a run does now is an event, on a Topic of its own</li>
 <li><a href="../../../specs/cli/reefs/data.html#access-apply"><code>nereus data access apply</code></a><br>
@@ -9010,6 +9101,24 @@ unit   test   2026-12-22T09:00:00Z  8m13s     ana      ellie  the data queries  
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>SUITE          RUN STATUS  POSITION  STEP    STATUS  DURATION  WAIT
 test-contract  pass        1         setup   pass    4s        0s
 test-contract  pass        2         images  pass    1m01s     20s
+</code></pre></div>
+<h3 id="read">read<a class="headerlink" href="#read" title="Permanent link">&para;</a></h3>
+<p>In the order of the primary key; the page says there are more, never how many.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span><span class="nb">read</span><span class="w"> </span>lake-runs<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--limit<span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>run_id  status  passed
+r1      pass    812
+r2      fail    811
+
+Next steps:
+
+  nereus data read lake-runs --table runs --limit 2 --cursor 6f1d0c9b2e7a4853a1c4e8d07b9f3526d1e0a7c84b5f9362
+</code></pre></div>
+<p>Without a granted Access to the product, whoever sees or makes its Table included.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span><span class="nb">read</span><span class="w"> </span>lake-runs
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ reading lake-runs needs an approved Access. Ask for one: nereus data access create &lt;name&gt; --product lake-runs --reason "&lt;why&gt;"
 </code></pre></div>
 <h3 id="event">event<a class="headerlink" href="#event" title="Permanent link">&para;</a></h3>
 <p>A file of JSON Lines: a run started, is alive or finished; all of them or none.</p>

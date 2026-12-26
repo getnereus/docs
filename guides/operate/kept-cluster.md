@@ -119,7 +119,7 @@ nereus authorization can-i create core/users
 yes: authorization/bindings/owner-admin gives administrator to user/owner at the whole instance
 ```
 
-From then on your calls take the normal check, and the doctor's count of emergency-exit passes stops growing; its warning goes when the API restarts. You stay in `nereus-admins`, so the exit is still there for an emergency.
+Your calls then take the normal check, and the doctor's count of emergency-exit passes stops growing; its warning goes when the API restarts. You stay in `nereus-admins`, keeping that exit.
 
 ## Check it worked
 
@@ -150,5 +150,6 @@ Registry  localhost:5111
 ## Next
 
 - [Update the kept cluster without a rebuild](kept-cluster-update.md).
+- [Upgrade to a new release](kept-upgrade.md).
 - [Build each commit of main](kept-cluster-builds.md).
 - [Deploy to the live cluster](deploy-live.md).

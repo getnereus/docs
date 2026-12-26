@@ -1,0 +1,45 @@
+# The Users screen (#3419, spec 0017), as the official mockup draws it. Proposed for the owner's approval on the published
+# /nds/ page: it is Alpha until then, and the approval makes it Stable, which nds-check asks of a screen. The owner
+# lets it into main as Alpha and reviews it after the holidays (2026-12-25).
+name: users
+title: Users, the people of the platform
+kind: screen
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: aruru
+  date: 2026-12-25
+mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
+modules:
+  - controllers/nereus-portal/static/users.js
+  - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/item-header.js
+  - controllers/nereus-portal/static/listrow.js
+  - controllers/nereus-portal/static/actions.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  Every User of the platform, for who administers it: the list by name, teams or creation, and a User's profile, teams and
+  the access those teams give now, with New user, Edit profile, Edit teams, Disable, Enable and Delete.
+usage:
+  when:
+    - To add a person to the platform, to change their teams, or to stop their sign-in.
+  not-when:
+    - "A person's own data: their profile (#/profile) has it, and it is all that who does not administer the platform sees."
+    - "One team's members: the Teams screen changes them, and invites a person by e-mail."
+  states:
+    - "list: the Users, with who is disabled, who administers the platform and who never signed in told apart in words."
+    - "unread: a part the API did not answer is said as not read, never as none."
+    - "empty: no User matches the filters, said in words."
+  content:
+    - "The row: the handle, the highest role, the number of teams, the Organizations and whether the person ever signed in."
+    - "The item: Profile, Teams and Access, each access with its role, its place and the team it comes through."
+  do:
+    - Say a refusal in one short sentence that names what to do next.
+    - Show the CLI's command with a placeholder where the e-mail goes.
+    - Show what a delete takes with it, from the API's dry run, before the person types the handle.
+  dont:
+    - Put an e-mail in an address, a title, a command or a message.
+    - Tell who may not list the Users that another User exists.
+    - Offer Delete on the person's own User, or Remove on the team that makes them a platform administrator.
+follows: [refresh-and-live, navigation, messages, action-feedback, phone-sheets]
+components: [list-head, item-header, state-chip, refresh, list-row, command-button, card]

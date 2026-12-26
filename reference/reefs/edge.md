@@ -150,6 +150,8 @@ Next steps:
   nereus edge domain get getnereus.dev --watch
 ```
 
+`--nameservers` takes a comma list and may be repeated: every nameserver is kept, in the order typed.
+
 ### domain-list
 
 What Nereus looks after.
@@ -182,7 +184,9 @@ Nameservers:
   (from zone/getnereus.dev)
 ```
 
-The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may. It creates and edits none yet.
+The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may.
+
+The **+** creates one, and **Edit** changes a Domain's nameservers once its name is typed; a Zone and a Route never change.
 
 ### route-hostname
 

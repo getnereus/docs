@@ -142,6 +142,9 @@
         <loc>https://docs.getnereus.dev/adr/0046-docs-engine/</loc>
       </url>
       <url>
+        <loc>https://docs.getnereus.dev/adr/0047-feedback-reef/</loc>
+      </url>
+      <url>
         <loc>https://docs.getnereus.dev/agent/</loc>
       </url>
       <url>
@@ -323,6 +326,9 @@
       </url>
       <url>
         <loc>https://docs.getnereus.dev/guides/operate/kept-update/</loc>
+      </url>
+      <url>
+        <loc>https://docs.getnereus.dev/guides/operate/kept-upgrade/</loc>
       </url>
       <url>
         <loc>https://docs.getnereus.dev/guides/operate/slo/</loc>

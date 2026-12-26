@@ -75,7 +75,9 @@ WORKLOAD  ORGANIZATION  PROJECT        TYPE     AUDIENCE        STATUS
 triton    getnereus     nereus/triton  service  agents, people  DeploymentNotFound
 ```
 
-The portal shows the same under **Catalog**: each kind's list, the chosen one with why it is not Ready, what it points at and what uses it, and **Delete** for who may. It does not create or edit yet.
+The portal shows the same under **Catalog**: each kind's list, the chosen one with why it is not Ready, what it points at and what uses it, and **Delete** for who may.
+
+The **+** creates a workload type or a package type, and **Edit** changes one. It does not create or edit a Workload or a Package yet.
 
 ### workload-delete
 

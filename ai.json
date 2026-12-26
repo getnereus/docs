@@ -216,7 +216,7 @@
       "title": "Test levels"
     },
     "adr/0043-data-reefs/": {
-      "goal": "Status: Accepted",
+      "goal": "Status: Accepted (2026-12-20, amended 2026-12-21, 2026-12-22, 2026-12-24 and 2026-12-25)",
       "md": "adr/0043-data-reefs.md",
       "title": "Data reefs"
     },
@@ -234,6 +234,11 @@
       "goal": "Status: Accepted (2026-12-25, by the owner)",
       "md": "adr/0046-docs-engine.md",
       "title": "The docs engine"
+    },
+    "adr/0047-feedback-reef/": {
+      "goal": "Status: Proposed (2026-12-25)",
+      "md": "adr/0047-feedback-reef.md",
+      "title": "The feedback Reef"
     },
     "agent/": {
       "goal": "One page per topic, read on demand.",
@@ -534,6 +539,11 @@
       "goal": "Move the kept cluster to the build of this checkout in one command, and prove it runs that build",
       "md": "guides/operate/kept-update.md",
       "title": "Move the kept cluster to this checkout"
+    },
+    "guides/operate/kept-upgrade/": {
+      "goal": "Move the kept cluster to a new release of Nereus, both charts and every Nereid",
+      "md": "guides/operate/kept-upgrade.md",
+      "title": "Upgrade the kept cluster to a new release"
     },
     "guides/operate/slo/": {
       "goal": "See and change the time objective nereus init is measured against",

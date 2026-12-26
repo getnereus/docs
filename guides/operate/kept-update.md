@@ -45,4 +45,5 @@ The last line is `ok: the API and every Nereid run this build`.
 ## Next
 
 - [Update the kept cluster without a rebuild](kept-cluster-update.md) to move one Nereid alone.
+- [Upgrade the kept cluster to a new release](kept-upgrade.md).
 - [Rebuild the kept cluster](kept-cluster.md) when an in-place update is not enough.

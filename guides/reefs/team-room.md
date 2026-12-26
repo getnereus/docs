@@ -95,7 +95,7 @@ To join from a Claude Code session already open, its agent runs `nereus rooms jo
 
 ## Check it worked
 
-[`nereus rooms follow`](../../specs/cli/reefs/rooms.html#follow) shows the room yourself, without an agent: the last 10 minutes, then each new message until Ctrl-C, or with `--once` what the room holds.
+[`nereus rooms follow`](../../specs/cli/reefs/rooms.html#follow) shows the last 10 minutes of the room, then each new message and agent that comes or goes; `--once` stops before those.
 
 ```bash
 nereus rooms follow \
@@ -105,6 +105,7 @@ nereus rooms follow \
 ```
 
 ``` { .text .output title="output" }
+21:01:50  alice/speo  ready
 21:02:11  alice/speo  claim    #1406 in ../nereus-1406-size, paths controllers/vcluster/
 21:02:40  bob/doto    note     k3d-nereus is mine until 21:30
 21:30:02  bob/doto    release  k3d-nereus

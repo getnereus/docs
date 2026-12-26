@@ -88,6 +88,18 @@ Approve all 2? [y/N]: y
 
 In the portal installed as an app, turn on **Receive notifications**. A request then reaches the approver's phone as **Approval needed**, with **Approve** and **Reject** buttons that open it in **Approvals**, the screen that lists what waits for you.
 
+### 6. List what is held before an upgrade
+
+An object held by a Gate has no effect until its approval: a Member, a Binding, a Role, a Team, a Gate, a Session or a Machine gives nobody anything while it waits, nor after its request was rejected or expired ([#4322](https://github.com/getnereus/nereus/issues/4322)).
+
+An instance upgraded from a version before this rule applies it on the first pass of the `openfga` Nereid, a few seconds after it starts: whoever had access through a held object loses it at once. As an administrator, list the requests before you upgrade:
+
+```bash
+nereus authorization approval list
+```
+
+Read the rows of the `authorization`, `teams` and `presentations` Reefs and of `core/machines` whose phase is not `Approved`. Approve the `Pending` ones that must keep working; delete the object of a `Rejected` or `Expired` one and create it again.
+
 ## Check it worked
 
 The released object turns Ready, and `nereus authorization approval get <name>` shows who decided, when and why.

@@ -56,6 +56,11 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 - **`stateless: true` on a kind:** its Nereid writes no Ready condition and no phase (an Installation, a room's Session), so each object would read Pending for good. The portal offers no sort by state for it, and an object with no Ready condition, no phase and no delete under way has no state chip and no notice. An object that has one of them shows it as any other does: a delete, a gate's hold, a failure. `nereus reef apply` refuses the clause on a kind that declares `states`, reasons or phases of its own, or whose CRD has a printer column over `.status.conditions` or `.status.phase`. The clause is declared, and not computed from the object, because an object its Nereid has not looked at yet looks the same, and that one is Pending.
 - **A reason is a code, so it stays in Show YAML.** The notice of an item that is not Ready says the word the contract declares in `states`, when there is one, then the Nereid's sentence. Fields does not repeat the state, which the chip says.
 
+**A new object's owner is the place chosen in the portal's bar** (amended 2026-12-25, #3786), the active Project or else the Organization: a form that names `owner` shows it fixed and sends it, and the portal asks can-i there before it draws Create. A form that does not name it leaves the owner to the API.
+
+- **A form writes an object by the name its list gives**, as Delete does; a kind whose route takes more than that name has no form.
+- **With "All Projects" in the bar** (owner, 2026-12-25), Create makes the object the Organization's, and the form's Owner line says so. Who may not create at the Organization sees no Create until a Project is chosen.
+
 **An installed Reef that declares no screen is still in the menu**: its page says so in one generic text, the same for every Reef, with the command `nereus <reef> --help`.
 
 - **What a screen says when there is nothing to work with** (owner, 2026-12-24), one short sentence each: a Reef with no screen, to use the CLI; a kind nothing looks after, a notice over its objects and no Create; a kind the person may not list, that they have no access, never that it is empty. A Reef not installed has no state: its old links get the portal's page for an address that does not exist.

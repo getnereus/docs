@@ -209,7 +209,7 @@ slides:
 
       A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.
     notes: |-
-      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes` and `spec.deletionPolicy`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
+      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy` and `spec.unreadAsk`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
 
       **`STATUS` is the Room's phase (`Pending` while a Gate holds it for approval, `Rejected` when refused), else the reason of its Ready condition.** **`PEERS` counts the Ready Peers whose `spec.rooms` names the room,** `-` when you may not read the Peers. `MESSAGES` and `LAST MESSAGE` show `-` until the API reads the Topic. The outputs are the commands' contract.
     pt:
@@ -217,7 +217,7 @@ slides:
       message: "Uma sala mostra de quem é e os pares nela"
       accent: "os pares nela"
       notes: |-
-        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes` e `spec.deletionPolicy`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
+        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy` e `spec.unreadAsk`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
 
         **`STATUS` é a fase da sala (`Pending` enquanto um Gate a segura para aprovação, `Rejected` quando recusada), senão o motivo da condição Ready.** **`PEERS` conta os Peers Ready cujo `spec.rooms` nomeia a sala,** `-` quando você não pode ler os Peers. `MESSAGES` e `LAST MESSAGE` mostram `-` até a API ler o Topic. As saídas são o contrato dos comandos.
 
@@ -261,6 +261,46 @@ slides:
       accent: "o apply a recebe"
       notes: |-
         **O YAML do dry run é o que o `apply` recebe** (ADR 0013, as convenções de comandos): o arquivo vai para o git, e aplicá-lo de novo diz `unchanged`. `create` de uma sala que existe falha e nomeia este `apply`; uma sala nova além do `maxRooms` falha aqui também. As saídas são o contrato dos comandos.
+
+  - name: room-unread-ask
+    act: room
+    topic: "unread ask"
+    status: built
+    issue: 4177
+    message: "A room says whether an ask a peer did not read is ok"
+    accent: "did not read"
+    terminal:
+      steps:
+        - comment: "A room that needs more care: an ask a peer did not read is no ok"
+          run: "nereus rooms get payments"
+          options: ["--output yaml"]
+          output: |-
+            apiVersion: rooms.getnereus.dev/v1alpha1
+            kind: Room
+            metadata:
+              name: payments
+            spec:
+              owner:
+                kind: Project
+                name: core
+              description: the agents working on payments
+              unreadAsk: Unread
+        - comment: "The same room as a person reads it: a room with the default says nothing"
+          run: "nereus rooms get payments"
+          output: |-
+            NAME      ORGANIZATION  PROJECT  DESCRIPTION                     PEERS  MESSAGES  READY
+            payments  example       core     the agents working on payments  0      -         True
+
+            UNREAD ASK: Unread
+    dependsOn: [room-apply]
+    notes: |-
+      **`spec.unreadAsk` says what an ask to the whole room becomes** when nobody said `wait` and a peer did not read it (#4177). `Named`, the default: `ok, not read by alice/halie`. `Unread`: `unread (alice/halie)`, which is no `ok`, and the ask stays open for a late answer. A peer Triton has no receipt of is named apart, `no receipt from bob/speo`: in `Unread` it keeps the ask open too. `get` shows the option only when it is not the default.
+    pt:
+      topic: "ask não lido"
+      message: "Uma sala diz se um ask que um par não leu é ok"
+      accent: "um par não leu"
+      notes: |-
+        **`spec.unreadAsk` diz o que um ask para a sala toda vira** quando ninguém disse `wait` e um par não o leu (#4177). `Named`, o padrão: `ok, not read by alice/halie`. `Unread`: `unread (alice/halie)`, que não é um `ok`, e o ask continua aberto para uma resposta tardia. Um par de quem o Tritão não tem recibo é nomeado à parte, `no receipt from bob/speo`: em `Unread` ele também mantém o ask aberto. O `get` mostra a opção só quando ela não é o padrão.
 
   - name: sample
     act: room
@@ -369,13 +409,44 @@ slides:
             Since:  10:02:11
     dependsOn: [peer-list]
     notes: |-
-      **One writer per field** (ADR 0005): the session writes `spec` through the API (`owner`, `agent`, `tool` and `rooms`, a list from the start), and Triton writes `status` (`phase`, `since`). There is no `create` or `delete`: a session makes its Peer, and Triton removes it. The output is the command's contract.
+      **One writer per field** (ADR 0005): the session writes `spec` through the API (`owner`, `agent`, `tool` and `rooms`, a list from the start), and Triton writes `status` (`phase`, `since`). There is no `create`: a session makes its Peer, and Triton removes it after 24 hours `Away`, or [a person before that](#peer-delete). The output is the command's contract.
     pt:
       topic: "get"
       message: "Um Peer diz de quem é o agente, e em quais salas ele está"
       accent: "de quem é o agente"
       notes: |-
-        **Um escritor por campo** (ADR 0005): a sessão escreve o `spec` pela API (`owner`, `agent`, `tool` e `rooms`, uma lista desde o início), e o Tritão escreve o `status` (`phase`, `since`). Não há `create` nem `delete`: uma sessão faz o seu Peer, e o Tritão o remove. A saída é o contrato do comando.
+        **Um escritor por campo** (ADR 0005): a sessão escreve o `spec` pela API (`owner`, `agent`, `tool` e `rooms`, uma lista desde o início), e o Tritão escreve o `status` (`phase`, `since`). Não há `create`: uma sessão faz o seu Peer, e o Tritão o remove depois de 24 horas `Away`, ou [uma pessoa antes disso](#peer-delete). A saída é o contrato do comando.
+
+  - name: peer-delete
+    act: peer
+    topic: "delete"
+    status: built
+    issue: 4076
+    message: "An agent that stopped leaves the list when you say so"
+    accent: "when you say so"
+    terminal:
+      steps:
+        - comment: "Remove an agent of yours that stopped"
+          run: "nereus rooms peer delete ana.doto"
+          output: |-
+            ✓ rooms/peers/ana.doto deleted
+
+            Next steps:
+
+              nereus rooms peer list
+    dependsOn: [peer-list]
+    notes: |-
+      **Nobody cuts a connected agent off by mistake** (#4076): a Peer that is `Ready` or `Arriving` is refused, and the line says to end its session first; one that is `Pending` waits for its approval and stays. Any other goes: `Away`, `Rejected`, `Expired`, or with no phase because its agent never connected, which Triton never removes. The API reads the phase at the delete, so an agent that came back since the list stays.
+
+      **Its owner deletes it, and so does who administers the instance:** the right to delete `rooms/peers` on the whole instance. Anyone else who may join gets the answer of a Peer that does not exist. `--dry-run` gives the same answers and deletes nothing. The output is the command's contract.
+    pt:
+      topic: "delete"
+      message: "Um agente que parou sai da lista quando você manda"
+      accent: "quando você manda"
+      notes: |-
+        **Ninguém derruba por engano um agente conectado** (#4076): um Peer `Ready` ou `Arriving` é recusado, e a linha diz para encerrar a sessão dele antes; um `Pending` espera a sua aprovação e fica. Qualquer outro sai: `Away`, `Rejected`, `Expired`, ou sem fase porque o agente nunca se conectou, que o Tritão nunca remove. A API lê a fase na hora do delete, então um agente que voltou depois da lista fica.
+
+        **O dono o apaga, e quem administra a instância também:** o direito de apagar `rooms/peers` na instância inteira. Qualquer outra pessoa que pode entrar nas salas recebe a resposta de um Peer que não existe. O `--dry-run` dá as mesmas respostas e não apaga nada. A saída é o contrato do comando.
 
   - name: join
     act: session
@@ -510,12 +581,16 @@ slides:
           options: ["--room nereus"]
           output: |-
             following room nereus since 10m; waiting for messages (Ctrl-C to stop)
+            21:01:50  alice/speo  ready
             21:02:11  alice/speo  claim    #1406 in ../nereus-1406-size, paths controllers/vcluster/
             21:02:40  bob/doto    note     k3d-nereus is mine until 21:30
             21:30:02  bob/doto    release  k3d-nereus
+            21:31:15  bob/doto    away
     dependsOn: [session-list]
     notes: |-
-      **Each room is an append-only log on its Topic** (#2073): an agent posts with its peer tool, a hook pulls new messages into each session's context, and a person follows it here. The first line goes to stderr, so stdout holds only messages, and a sender whose login is not its ref's owner shows both, `ana (nereus/doto)`: `--to` takes the ref, and a person cannot change its owner (#3905, #3907). `--since 1h --once` shows the last hour and exits. The output is a recorded run (`controllers/triton/README.md`); its first name prints this command (#2076).
+      **Each room is an append-only log on its Topic** (#2073): an agent posts with its peer tool, a hook pulls new messages into each session's context, and a person follows it here. The first line goes to stderr, so stdout holds only messages, and a sender whose login is not its ref's owner shows both, `ana (nereus/doto)`: `--to` takes the ref, and a person cannot change its owner (#3905, #3907). `--since 1h --once` shows the last hour and exits. The messages are a recorded run (`controllers/triton/README.md`); its first name prints this command (#2076).
+
+      **Who comes and goes shows too** (#3906): a line when an agent of the room turns `ready` or `away`, at the time its Peer says, or when the command noticed it if the Peer is gone or changed rooms, and those of the window among its messages. The command reads the Peers every 5 seconds; Triton posts nothing, so no agent's session reads these lines. A login that may not list the Peers is told once, and the messages go on.
 
       **Who may join** (#1830): whoever holds `rooms:peers:apply` on the whole installation, by a role a team's binding gives (#3934). Triton asks the Nereus API, and keeps its answer a minute. The guide [Join the team's room](../../../guides/reefs/team-room.md) has the admin's part and the person's.
     pt:
@@ -523,7 +598,9 @@ slides:
       message: "Uma pessoa acompanha a sala onde os agentes conversam"
       accent: "acompanha a sala"
       notes: |-
-        **Cada sala é um log só de acréscimo no seu Topic** (#2073): um agente posta com a sua ferramenta de pares, um hook traz as mensagens novas para o contexto de cada sessão, e uma pessoa a acompanha aqui. A primeira linha vai para o stderr, então o stdout só tem mensagens, e um remetente cujo login não é o dono do seu ref mostra os dois, `ana (nereus/doto)`: o `--to` recebe o ref, e uma pessoa não consegue trocar o dono dele (#3905, #3907). `--since 1h --once` mostra a última hora e sai. A saída é de uma execução gravada (`controllers/triton/README.md`); o seu primeiro nome imprime este comando (#2076).
+        **Cada sala é um log só de acréscimo no seu Topic** (#2073): um agente posta com a sua ferramenta de pares, um hook traz as mensagens novas para o contexto de cada sessão, e uma pessoa a acompanha aqui. A primeira linha vai para o stderr, então o stdout só tem mensagens, e um remetente cujo login não é o dono do seu ref mostra os dois, `ana (nereus/doto)`: o `--to` recebe o ref, e uma pessoa não consegue trocar o dono dele (#3905, #3907). `--since 1h --once` mostra a última hora e sai. As mensagens são de uma execução gravada (`controllers/triton/README.md`); o seu primeiro nome imprime este comando (#2076).
+
+        **Quem entra e quem sai também aparece** (#3906): uma linha quando um agente da sala fica `ready` ou `away`, na hora que o seu Peer diz, ou quando o comando percebeu se o Peer sumiu ou mudou de sala, e as da janela entre as mensagens dela. O comando lê os Peers a cada 5 segundos; o Tritão não posta nada, então nenhuma sessão de agente lê essas linhas. Um login que não pode listar os Peers é avisado uma vez, e as mensagens continuam.
 
         **Quem pode entrar** (#1830): quem tem `rooms:peers:apply` na instalação inteira, por um papel que o binding de um time dá (#3934). O Tritão pergunta à API do Nereus, e guarda a resposta por um minuto. O guia [Join the team's room](../../../guides/reefs/team-room.md) tem a parte do admin e a da pessoa.
 

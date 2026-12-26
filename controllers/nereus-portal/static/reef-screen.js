@@ -1,7 +1,7 @@
 // The one screen of every Reef (#3786, nds/patterns/reef-screen, ADR 0022): a tab per kind, the kind's list beside the chosen
 // item, drawn from what the Reef's contract declares as data (spec.screen of the Reef, GET /v1/screens). It names no Reef
 // and no Nereid. Create, Edit (reef-form.js) and Delete are drawn where the kind declares them, and the button of a piece it
-// names (a Registry's purge, purge.js), each where can-i allows it.
+// names (a Registry's purge, purge.js; a Delivery's logs, reef-logs.js), each where can-i allows it.
 //
 // A declaration and an object are both untrusted. Every text reaches the page through textContent; a path is plain keys,
 // walked over own properties; a link opens only an https address; the addresses asked of the API are built here, from the
@@ -17,6 +17,7 @@ import { ACT_FOR, CAN_I, CHECK_FOR, asked } from "./onboard.js";
 import { deleteDialog, nextRow, reasonOf, textOf as deleteTextOf } from "./project-delete.js";
 import { purge } from "./purge.js";
 import { commandWith, formOf, formSheet, formWords, listedIn } from "./reef-form.js";
+import { logs } from "./reef-logs.js";
 import { LINE_MOST, VALUE_MOST, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { keepFocus, lost } from "./refresh.js";
 import { loading, measure, settle, splitFrame } from "./split.js";
@@ -115,7 +116,7 @@ const TARGET = /^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}$/;
 // A part of a shown name: never a flag, a path or two words, since the command names the object by it.
 const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/;
 // The pieces of the portal's kit a kind may ask for by name (ADR 0022); one a newer contract names is not drawn.
-const PIECES = [purge];
+const PIECES = [purge, logs];
 const BUILT_IN = ["name", "owner", "mandate", "nereid", "created"];
 const IS = ["Pending", "Ready", "Failed"];
 // The shell's row holds six tabs, the header three facts; a text and a value are cut where no screen shows more.
@@ -496,8 +497,14 @@ export const deletionQuestion = (reef, kind, object) => (kind.deletes.length ? q
 // The one of its edit, null too when its kind declares no form that changes one.
 export const editQuestion = (reef, kind, object) => (kind.form && kind.form.edit ? questionOf("apply", reef, kind, object) : null);
 
-// The can-i question of a new one, null when its kind declares no way to make one or nothing looks after it.
-export const creationQuestion = (reef, kind) => (kind.form && kind.form.create && kind.served ? { verb: "create", reef: reef.name, kinds: kind.plural } : null);
+// The can-i question of a new one, null when its kind declares no way to make one or nothing looks after it. One whose owner a person
+// gives is asked at the bar's place, and not at all while the bar has none.
+export function creationQuestion(reef, kind, place = null) {
+  if (!kind.form || !kind.form.create || !kind.served || (kind.form.owned && !place)) {
+    return null;
+  }
+  return { verb: "create", reef: reef.name, kinds: kind.plural, ...(kind.form.owned ? { owner: { kind: place.kind, id: place.id } } : {}) };
+}
 
 // What the confirmation says: the first of the declared lines that have their values.
 export const deletionLines = (object, kind, context) => kind.deletes.map((text) => filled(text, object, kind, context)).filter((line) => line !== null).slice(0, LINES_MOST)
@@ -588,13 +595,16 @@ const MOMENT_MS = 1000;
 // How often, and how many times, what is being deleted is read again until it is gone.
 const FOLLOW_MS = 3000;
 const FOLLOWS_MOST = 40;
+// After this, a right to create that could not be asked is asked once more: nothing says why the + is away.
+const AGAIN_MS = 4000;
 // From this width an item's own cards stand beside what it holds.
 const ROOMY = 760;
 const itemsIn = (found) => found.body.items.filter((each) => typeof metaName(each) === "string");
 
 // The portal's loader (screens.js) creates it and sets api, lang, reef (declarationOf's), clock (Settings', a function) and
 // trail (back.js, for the way back on a phone), admin, a function that says whether the person is an administrator, and reefs, one
-// that gives every Reef's declaration, for what an item points at and what uses it. With no trail nothing is routed: the screen keeps its place to itself, as
+// that gives every Reef's declaration, for what an item points at and what uses it; place, one that gives whose a new object is
+// (context.js placeOf), and calls rescope() when that changes; placeGone, one that reads the bar's places again. With no trail nothing is routed: the screen keeps its place to itself, as
 // on the NDS's page, and start names the tab and the item it opens on.
 class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #ui = { tab: "", name: "", query: "", nereid: "", sort: SORT_DEFAULT, closed: false };
@@ -607,7 +617,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // What the item's header and its cards were drawn from.
   #drawn = { head: "", cards: "" };
   #leaving = [];
-  // can-i's answers by question: { value, pending, again }, again for one to ask anew at the next draw.
+  // can-i's answers by question: { value, pending, again, last }, again for one to ask anew at the next draw, last for one asked by
+  // itself after a failure, which is not repeated.
   #rights = new Map();
   // The form or the dialog of a write is open, or its answer on its way: one at a time.
   #asking = false;
@@ -664,6 +675,21 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // The frame the shell draws the refresh line in (refresh.js).
   get liveFrame() {
     return this.#parts && this.#parts.split;
+  }
+
+  // The bar's place changed: what was answered at the ones left is forgotten, so back there it is asked anew, with no + until the
+  // answer. An open form keeps the place it shows.
+  rescope() {
+    const now = JSON.stringify(creationQuestion(this.reef, this.#kind(), this.#place()));
+    for (const key of [...this.#rights.keys()].filter((each) => each !== now)) {
+      const { verb, owner } = JSON.parse(key);
+      if (verb === "create" && owner) {
+        this.#rights.delete(key);
+      }
+    }
+    if (this.#seen()) {
+      this.#draw();
+    }
   }
 
   // The shell's tabs row.
@@ -1136,7 +1162,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // have a dialog open that gives the focus back to it.
   #drawBar(kind, object, { mayEdit, may, pieces }) {
     const edit = { id: "edit", label: formWords(this.lang).change, icon: "edit", run: (from) => this.#write(kind, object, from) };
-    const own = pieces.map((each) => ({ id: each.id, label: each.label(this.lang), icon: each.icon, danger: true, run: (from) => this.#ask(each, kind, object, from) }));
+    const own = pieces.map((each) => ({ id: each.id, label: each.label(this.lang), icon: each.icon, danger: !each.reads, run: (from) => (each.reads ? this.#look(each, kind, object, from) : this.#ask(each, kind, object, from)) }));
     const remove = { id: "delete", label: deletionWords(this.lang).remove, icon: "delete", danger: true, run: (from) => this.#delete(kind, object, from) };
     const had = this.ownerDocument.activeElement;
     this.#parts.head.act({ item: metaName(object), others: [...(mayEdit ? [edit] : []), ...own, ...(may ? [remove] : [])], ...this.#parts.standard });
@@ -1155,7 +1181,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     return kind.pieces.filter((each) => each.offered(object) && this.#may(questionOf(each.verb, this.reef, kind, object)));
   }
 
-  // Whether can-i allows it, asked once per question; no until the answer, and one that failed is asked again with the next read.
+  // Whether can-i allows it, asked once per question; no until the answer, and one that failed is asked again with the next read,
+  // with no + meanwhile, though what an item's bar had stays; the +'s own is asked once more before that.
   // data-can-delete says whether every answer is in, for a test before an absence.
   #may(question) {
     if (!question) {
@@ -1164,14 +1191,17 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const key = JSON.stringify(question);
     const held = this.#rights.get(key) || { value: false, again: true };
     if (held.again) {
-      const right = { value: held.value, pending: true };
+      const right = { value: held.value, pending: true, last: Boolean(held.last) };
       this.#rights.set(key, right);
       this.dataset.canDelete = "asked";
       asked(() => questionBy(this.api, CAN_I, question), {}, CHECK_FOR).then(async (found) => {
         if (this.#rights.get(key) !== right) {
           return;
         }
-        Object.assign(right, { pending: false, failed: !found.ok, value: found.ok ? found.body.allowed === true : right.value });
+        Object.assign(right, { pending: false, failed: !found.ok, value: found.ok ? found.body.allowed === true : right.value && question.verb !== "create" });
+        if (right.failed && question.verb === "create" && !right.last) {
+          this.ownerDocument.defaultView.setTimeout(() => this.#onceMore(key, right), AGAIN_MS);
+        }
         await released(this.ownerDocument);
         this.#draw();
         this.dataset.canDelete = [...this.#rights.values()].some((each) => each.pending) ? "asked" : "known";
@@ -1182,7 +1212,17 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
 
   #askAgain(which) {
     for (const right of [...this.#rights.values()].filter((each) => !each.pending && which(each))) {
-      right.again = true;
+      Object.assign(right, { again: true, last: false });
+    }
+  }
+
+  // Nothing when a read or another place asked meanwhile.
+  #onceMore(key, right) {
+    if (this.#rights.get(key) === right) {
+      Object.assign(right, { again: true, last: true });
+      if (this.#seen()) {
+        this.#draw();
+      }
     }
   }
 
@@ -1191,19 +1231,25 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   act(id) {
     const kind = this.#kind();
     const from = this.ownerDocument.getElementById("shell-fab") || this.#parts.pane;
-    if (id !== "create" || !this.#mayCreate()) {
+    const place = this.#place();
+    if (id !== "create" || !this.#mayCreate(place)) {
       return;
     }
     if (kind.form.create === "command") {
       commandModal(from, commandWith(this.reef, kind, {}), { ...wordsOf(this.lang).command, runs: formWords(this.lang).copyRuns });
       return;
     }
-    this.#write(kind, null, from);
+    this.#write(kind, null, from, place);
+  }
+
+  // Whose a new one is, null when the bar says nobody's.
+  #place() {
+    return this.place ? this.place() : null;
   }
 
   // Not before the list was read, nor where the person may not see it.
-  #mayCreate() {
-    return Boolean(this.#list().items) && this.#may(creationQuestion(this.reef, this.#kind()));
+  #mayCreate(place = this.#place()) {
+    return Boolean(this.#list().items) && this.#may(creationQuestion(this.reef, this.#kind(), place));
   }
 
   // The options of a field: the objects of the kind it names, but one being deleted, or the items of a list of the API.
@@ -1222,17 +1268,18 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     return { state: "read", options: options.sort((a, b) => a.title.localeCompare(b.title)) };
   }
 
-  async #write(kind, object, from) {
+  async #write(kind, object, from, place = null) {
     if (this.#asking) {
       return;
     }
     this.#asking = true;
     const [doc, lang, path] = [this.ownerDocument, this.lang, addressOf(this.reef, kind)];
     const context = this.#context();
+    const names = new Set((this.#lists.get(kind.plural)?.items || []).map(metaName));
     let saved = null;
     try {
       saved = await formSheet(from, { doc, kit: { confirm, field, legend, sheet }, lang }, {
-        reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "",
+        reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "", place,
         shown: (entry, of) => named(of, kind, entry.id, { ...context, whole: true }),
         choices: (entry) => this.#choices(entry),
         read: async () => {
@@ -1240,10 +1287,17 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
           return list.ok && Array.isArray(list.body.items) ? { items: itemsIn(list) } : { answer: list };
         },
         is: sameObject,
+        had: (name) => names.has(name),
         send: async (name, body) => {
-          const done = await asked(() => putBy(this.api, `${path}/${name}`, body), {}, ACT_FOR);
-          if (done.status === 403) {
+          // Both marks of a create: a route reads one alone, some the address's, and would take a create with the other for an apply,
+          // which writes over the object of that name (api/test_screen_forms.py).
+          const done = await asked(() => putBy(this.api, `${path}/${name}${body.mustNotExist ? "?create=true" : ""}`, body), {}, ACT_FOR);
+          // The place is gone, or no longer the person's to see: the right to create there is too.
+          if (done.status === 403 || done.code === "OwnerNotFound") {
             this.#askAgain(() => true);
+          }
+          if (done.code === "OwnerNotFound" && this.placeGone) {
+            this.placeGone();
           }
           return done;
         },
@@ -1392,6 +1446,12 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       this.#parts.pane.focus({ preventScroll: true });
     }
     await this.refresh();
+  }
+
+  // What a piece that only reads opens of the object. The button may be drawn again meanwhile.
+  async #look(piece, kind, object, from) {
+    await piece.open(from, { api: this.api, path: `${addressOf(this.reef, kind)}/${metaName(object)}`, object, name: nameShown(object, kind), lang: this.lang });
+    this.#giveBack(from, piece.id);
   }
 
   // What a piece's button asks of the object, POST <object>/<piece>; its card follows until the Nereid answered.

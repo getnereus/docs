@@ -1213,7 +1213,7 @@ nereus authorization can-i create core/users
 yes: authorization/bindings/owner-admin gives administrator to user/owner at the whole instance
 ```
 
-From then on your calls take the normal check, and the doctor's count of emergency-exit passes stops growing; its warning goes when the API restarts. You stay in `nereus-admins`, so the exit is still there for an emergency.
+Your calls then take the normal check, and the doctor's count of emergency-exit passes stops growing; its warning goes when the API restarts. You stay in `nereus-admins`, keeping that exit.
 
 ## Check it worked
 
@@ -1244,6 +1244,7 @@ Registry  localhost:5111
 ## Next
 
 - [Update the kept cluster without a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster-update/).
+- [Upgrade to a new release](https://docs.getnereus.dev/guides/operate/kept-upgrade/).
 - [Build each commit of main](https://docs.getnereus.dev/guides/operate/kept-cluster-builds/).
 - [Deploy to the live cluster](https://docs.getnereus.dev/guides/operate/deploy-live/).
 
@@ -1296,6 +1297,7 @@ The last line is `ok: the API and every Nereid run this build`.
 ## Next
 
 - [Update the kept cluster without a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster-update/) to move one Nereid alone.
+- [Upgrade the kept cluster to a new release](https://docs.getnereus.dev/guides/operate/kept-upgrade/).
 - [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/) when an in-place update is not enough.
 
 # Update the kept cluster without a rebuild
@@ -1418,6 +1420,123 @@ Run each `fix` line init printed, as in steps 2 and 3. thetis's next pass finds 
 - [Move the kept cluster to this checkout](https://docs.getnereus.dev/guides/operate/kept-update/): everything at once.
 - [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/) when an in-place update is not enough.
 - [Get a Reef's commands working again](https://docs.getnereus.dev/guides/troubleshoot/nereid-stops/) when a Nereid has no pod serving.
+
+# Upgrade the kept cluster to a new release
+
+Source: https://docs.getnereus.dev/guides/operate/kept-upgrade.md
+
+Move the kept cluster `k3d-nereus` to the latest release of Nereus, keeping the Installation and every Reef, Nereid and secret.
+
+These commands were read in the code and have not yet been run on a release upgrade.
+
+## Before you start
+
+- The kept cluster of [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/), running a version older than the release.
+- A `nereus` [installed from a release](https://docs.getnereus.dev/start/install/), not by `make cli`, with `NEREUS_NEREIDS_REGISTRY` and `NEREUS_NEREIDS_TAG` unset.
+- The owner runs it. An agent needs the owner's word, asks its [peers](https://docs.getnereus.dev/agent/peers/) first, and the guard `.claude/hooks/guard-kept-cluster` refuses its `nereus init` here.
+
+## Steps
+
+### 1. Get the release's CLI
+
+[`nereus upgrade`](https://docs.getnereus.dev/guides/operate/cli-update/) installs the latest release. `nereus --version` then prints the version the cluster is going to run.
+
+```bash
+nereus upgrade
+```
+
+### 2. Keep what you set yourself
+
+Read what the release `nereus` holds:
+
+```bash
+helm get values nereus \
+  --kube-context k3d-nereus \
+  --namespace nereus-system
+```
+
+Copy only what you set, such as `installation.profile.nereids` with its `images`, into a file for [`--values`](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs). Leave out `image`, `thetis`, `ingress`, `audit`, and the `registry` and `tag` of `installation.profile` and of its `nereids`: they could hold the cluster at its old build.
+
+### 3. Upgrade both charts
+
+[`nereus init`](https://docs.getnereus.dev/specs/cli/core.html#init) upgrades the cluster of the current kube context, whatever `--name` says, so select it first:
+
+```bash
+kubectl config use-context k3d-nereus
+```
+
+It runs `helm upgrade` on `nereus-reefs`, then on `nereus`, with the charts published at the CLI's version. Add `--values <file>` when step 2 gave one. With `--dry-run` first, it prints both commands and changes nothing.
+
+```bash
+nereus init \
+  --target k3d \
+  --use-current-context \
+  --name nereus \
+  --profile internal-developer-platform \
+  --yes
+```
+
+Do not run `helm upgrade --reuse-values` in its place: on a cluster that [ran a checkout's build](https://docs.getnereus.dev/guides/operate/kept-update/), it keeps that build's images.
+
+### 4. Move the Nereids it stopped at
+
+`init` leaves the image of a Nereid applied by hand, and ends naming each one with a `fix` line. Run each line, then `init` again ([why](https://docs.getnereus.dev/guides/operate/kept-cluster-update/#5-move-each-nereid-applied-by-hand-that-should-change)).
+
+The chart keeps `core` and `thetis`: they move with step 3, never with `nereus nereid apply`.
+
+### 5. Move what the profile does not hold
+
+`init` pointed the CLI at `localhost`; [log in](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#login) at the public address again:
+
+```bash
+nereus login https://api.getnereus.dev
+```
+
+Compare [`nereus reef list`](https://docs.getnereus.dev/specs/cli/core.html#reef-list) and [`nereus nereid list`](https://docs.getnereus.dev/specs/cli/core.html#nereid-list) with [`nereus profile describe internal-developer-platform`](https://docs.getnereus.dev/specs/cli/core.html#profile-describe).
+
+Apply each Reef the profile lacks, except `installation` and `tenancy`, which the charts keep. Then apply every Nereid it lacks, also one in a Reef it holds, such as `github`. Leave out Reefs and Nereids you built yourself. `apply` keeps the `--set` values. Triton, for one:
+
+```bash
+nereus reef apply rooms
+```
+
+```bash
+nereus nereid apply triton --reef rooms
+```
+
+### 6. Restart the gateway, when istiod's values changed
+
+The gateway's proxy reads them only when its Pod is created again.
+
+```bash
+kubectl --context k3d-nereus rollout restart deployment/istio-gateway \
+  --namespace istio-system
+```
+
+## Check it worked
+
+The Profile is Ready, [`nereus status`](https://docs.getnereus.dev/specs/cli/core.html#status) shows every Reef Ready, and the public hostnames answer as after [a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster/#check-it-worked).
+
+```bash
+kubectl --context k3d-nereus get profiles.installation.getnereus.dev nereus
+```
+
+Ready does not prove the version. Each image below must come from `ghcr.io/getnereus/nereus`, at the version `nereus --version` prints; one from `localhost:5111` was left behind:
+
+```bash
+nereus nereid list
+```
+
+The realm's configuration has an `issuer` that starts with `https://`; with `--fail`, `curl` stops on an HTTP error:
+
+```bash
+curl --fail https://auth.getnereus.dev/realms/nereus/.well-known/openid-configuration
+```
+
+## Next
+
+- [Move the kept cluster to this checkout](https://docs.getnereus.dev/guides/operate/kept-update/), for a commit that no release holds.
+- [Update the kept cluster without a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster-update/), to move one Nereid alone.
 
 # Build each commit of main on the kept cluster
 
@@ -2441,6 +2560,18 @@ Approve all 2? [y/N]: y
 ### 5. Decide on the phone
 
 In the portal installed as an app, turn on **Receive notifications**. A request then reaches the approver's phone as **Approval needed**, with **Approve** and **Reject** buttons that open it in **Approvals**, the screen that lists what waits for you.
+
+### 6. List what is held before an upgrade
+
+An object held by a Gate has no effect until its approval: a Member, a Binding, a Role, a Team, a Gate, a Session or a Machine gives nobody anything while it waits, nor after its request was rejected or expired ([#4322](https://github.com/getnereus/nereus/issues/4322)).
+
+An instance upgraded from a version before this rule applies it on the first pass of the `openfga` Nereid, a few seconds after it starts: whoever had access through a held object loses it at once. As an administrator, list the requests before you upgrade:
+
+```bash
+nereus authorization approval list
+```
+
+Read the rows of the `authorization`, `teams` and `presentations` Reefs and of `core/machines` whose phase is not `Approved`. Approve the `Pending` ones that must keep working; delete the object of a `Rejected` or `Expired` one and create it again.
 
 ## Check it worked
 
@@ -4331,7 +4462,7 @@ To join from a Claude Code session already open, its agent runs `nereus rooms jo
 
 ## Check it worked
 
-[`nereus rooms follow`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#follow) shows the room yourself, without an agent: the last 10 minutes, then each new message until Ctrl-C, or with `--once` what the room holds.
+[`nereus rooms follow`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#follow) shows the last 10 minutes of the room, then each new message and agent that comes or goes; `--once` stops before those.
 
 ```bash
 nereus rooms follow \
@@ -4341,6 +4472,7 @@ nereus rooms follow \
 ```
 
 ``` { .text .output title="output" }
+21:01:50  alice/speo  ready
 21:02:11  alice/speo  claim    #1406 in ../nereus-1406-size, paths controllers/vcluster/
 21:02:40  bob/doto    note     k3d-nereus is mine until 21:30
 21:30:02  bob/doto    release  k3d-nereus
@@ -4390,6 +4522,8 @@ Next steps:
 
 Past the default Mandate's `maxRooms`, 20 by default, the command refuses and names what an admin runs to raise it.
 
+By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. A room that needs more care takes `unreadAsk: Unread` in its file ([`nereus rooms apply`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-apply)): the ask is then `unread`, no `ok`, and stays open for a late answer.
+
 ### 2. Put your agent in it
 
 [`nereus rooms join`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#join) opens Claude Code with an agent in the room. From a session already open, its agent runs the same command from its Bash tool and joins one more room with no restart; [`nereus rooms leave`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#leave) takes it out of one room and keeps it in the others.
@@ -4436,6 +4570,8 @@ PEERS: ana.doto (Ready), bia.speo (Ready)
 
 [`nereus rooms delete ops --yes`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-delete) removes the Room and its Topic; with `deletionPolicy: retain`, the default, the engine keeps the messages. Only admins delete a room for now.
 
+[`nereus rooms peer delete ana.doto`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#peer-delete) removes an agent of yours that stopped: once its phase is `Away`, or when it never connected. Triton removes an `Away` one by itself after 24 hours.
+
 ## Next
 
 - [Join the team's room](https://docs.getnereus.dev/guides/reefs/team-room/): the walkthrough for a new person of the team.
@@ -4460,7 +4596,7 @@ Reach the tools of the installed Reefs from Claude Code or claude.ai: the [Nereu
 
 ### 1. See the tools you may call
 
-[`nereus mcp tool list`](https://docs.getnereus.dev/specs/cli/core.html#mcp-tool-list) shows each tool the installed Reefs declare whose route you may call, the core's `status` first. A tool whose route is a `POST` shows `off (write)`: it starts off until an admin enables it.
+[`nereus mcp tool list`](https://docs.getnereus.dev/specs/cli/core.html#mcp-tool-list) shows each tool the installed Reefs declare whose route you may call, the core's `status` first. A tool that writes shows `off (write)`: it starts off until an admin enables it.
 
 ```bash
 nereus mcp tool list
@@ -4494,6 +4630,18 @@ nereus mcp tool enable 'presentations_*'
 ```
 
 The switch lives in the `Installation`'s `spec.mcp.tools`; `/mcp` lists and calls only the tools `on`, and the list shows the others as `off (instance)`. It is never changed through `/mcp` itself.
+
+To let an agent invite people and create an Organization as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.
+
+```bash
+nereus mcp tool enable authentication_invitation_create
+nereus mcp tool enable tenancy_organization_create
+```
+
+``` { .text .output title="output" }
+✓ tool authentication_invitation_create enabled for the instance
+✓ tool tenancy_organization_create enabled for the instance
+```
 
 ### 3. Add it to Claude Code
 
@@ -4592,7 +4740,7 @@ nereus mcp client remove claude-code --reef edge,catalog
 
 ## Learn more
 
-- [ADR 0029](https://docs.getnereus.dev/adr/0029-mcp-tools/): each Reef declares its tools in its Nereid's contract, and the Nereus API serves them.
+- [ADR 0029](https://docs.getnereus.dev/adr/0029-mcp-tools/): each Reef declares its tools in its Nereid's contract, and the Nereus API serves them, with a few of its own.
 
 # Follow your agent's quota
 
@@ -4792,7 +4940,7 @@ Put `nereus` on the `PATH` from a checkout of the repository, editable: a change
 make cli
 ```
 
-It also installs `nrs`, the same program under a short name for typing ([#606](https://github.com/getnereus/nereus/issues/606)). It replaces any other `nereus` installed with `uv tool`.
+It also installs `nrs`, the same program under a short name for typing ([#606](https://github.com/getnereus/nereus/issues/606)). It replaces any other `nereus` installed with `uv tool`. When a `nereus` that starts meanwhile makes `uv` fail with `Directory not empty`, it tries again, 3 times in all, then prints the command that puts `nereus` back ([#4308](https://github.com/getnereus/nereus/issues/4308)).
 
 ### 2. Turn on Tab completion
 
@@ -5702,6 +5850,8 @@ case-0001  2026-01-01  2026-03-31  False  NoDestination
 ```
 
 The portal lists the Holds and the Exports beside the Trail. An opened one says its period, why it was asked and why it is not Ready, with **Delete** for who may. An Export's package is downloaded with the CLI.
+
+The **+** creates one from its period and its reason. Changing one stays with the CLI.
 
 ### hold-get
 
@@ -7153,7 +7303,9 @@ WORKLOAD  ORGANIZATION  PROJECT        TYPE     AUDIENCE        STATUS
 triton    getnereus     nereus/triton  service  agents, people  DeploymentNotFound
 ```
 
-The portal shows the same under **Catalog**: each kind's list, the chosen one with why it is not Ready, what it points at and what uses it, and **Delete** for who may. It does not create or edit yet.
+The portal shows the same under **Catalog**: each kind's list, the chosen one with why it is not Ready, what it points at and what uses it, and **Delete** for who may.
+
+The **+** creates a workload type or a package type, and **Edit** changes one. It does not create or edit a Workload or a Package yet.
 
 ### workload-delete
 
@@ -7276,6 +7428,7 @@ Every command of the data Reef: a Product per ODCS contract, owned by a Team, go
 - [`nereus authorization gate create platform-data-accesses`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-create) A consumer asks; the owner Team's approvers decide
 - [`nereus authorization approval approve live-view-checks-create-4c1e`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-approve) Approved, the Access is Granted
 - [`nereus data query list nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#query) A query has a name, and needs a granted Access of one's own
+- [`nereus data read lake-runs`](https://docs.getnereus.dev/specs/cli/reefs/data.html#read) Read gives a table's rows, a page at a time, by the same Access
 - [`nereus data event send nereus-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#event) What a run does now is an event, on a Topic of its own
 - [`nereus data access apply`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-apply) Apply takes Accesses from a file: created, or unchanged
 - [`nereus data access delete live-view-checks`](https://docs.getnereus.dev/specs/cli/reefs/data.html#access-delete) Delete revokes the Access, or withdraws it while Pending
@@ -7602,6 +7755,35 @@ nereus data query run nereus-checks last-steps
 SUITE          RUN STATUS  POSITION  STEP    STATUS  DURATION  WAIT
 test-contract  pass        1         setup   pass    4s        0s
 test-contract  pass        2         images  pass    1m01s     20s
+```
+
+### read
+
+In the order of the primary key; the page says there are more, never how many.
+
+```bash
+nereus data read lake-runs \
+  --limit 2
+```
+
+``` { .text .output title="output" }
+run_id  status  passed
+r1      pass    812
+r2      fail    811
+
+Next steps:
+
+  nereus data read lake-runs --table runs --limit 2 --cursor 6f1d0c9b2e7a4853a1c4e8d07b9f3526d1e0a7c84b5f9362
+```
+
+Without a granted Access to the product, whoever sees or makes its Table included.
+
+```bash
+nereus data read lake-runs
+```
+
+``` { .text .output title="output" }
+✗ reading lake-runs needs an approved Access. Ask for one: nereus data access create <name> --product lake-runs --reason "<why>"
 ```
 
 ### event
@@ -8283,6 +8465,8 @@ Next steps:
   nereus edge domain get getnereus.dev --watch
 ```
 
+`--nameservers` takes a comma list and may be repeated: every nameserver is kept, in the order typed.
+
 ### domain-list
 
 What Nereus looks after.
@@ -8315,7 +8499,9 @@ Nameservers:
   (from zone/getnereus.dev)
 ```
 
-The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may. It creates and edits none yet.
+The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may.
+
+The **+** creates one, and **Edit** changes a Domain's nameservers once its name is typed; a Zone and a Route never change.
 
 ### route-hostname
 
@@ -8877,6 +9063,8 @@ Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, su
 The portal lists the Topics and the Queues under **Messaging**. An opened one says who may use it, its limits, what a delete does to its messages and why it is not Ready, with **Delete** for who may.
 
 One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.
+
+The **+** creates a Queue of the place chosen in the bar. A new Topic, and a change of either, stay with the CLI.
 
 ### topic-delete
 
@@ -9801,7 +9989,9 @@ Next steps:
   nereus registry get main
 ```
 
-The portal shows the same under **Registry**: the tabs **Registries** and **Repositories**, each with its list, the chosen item and **Delete** for who may. It creates and edits none yet.
+The portal shows the same under **Registry**: the tabs **Registries** and **Repositories**, each with its list, the chosen item and **Delete** for who may.
+
+The **+** creates a Registry of the place chosen in the bar, and **Edit** changes when its unused images go, once its name is typed. A Repository is made with the CLI.
 
 A registry that purges also shows what a purge deletes and keeps, and **Purge** for who may.
 
@@ -10366,7 +10556,9 @@ The Nereus API says who made a Release in `status.madeBy`, worked out at each re
 - `kind: Person`: someone asked the API for it, themselves or through a Machine or an agent.
 - `kind: Unknown`: nothing in the cluster says who, as for one written with a kubeconfig. The Releases of Istio that `nereus init` writes are among them: the platform runs on them, and no answer or delete says so.
 
-The portal shows them under **Release**, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and **Delete** for who may. It does not create or edit yet.
+The portal shows them under **Release**, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and **Delete** for who may.
+
+The **+** creates a Release, a Source or a Repository, and **Edit** changes one: another source, target, repository, chart or address asks for its name first. A Target, a chart's values and a Repository's secret stay with the CLI.
 
 ### release-delete
 
@@ -10552,10 +10744,12 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms create ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-create) A room is created by name, and its Topic comes with it
 - [`nereus rooms list`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-list) One room shows whose it is and the peers in it
 - [`nereus rooms create platform`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-apply) A room from a file: the dry run writes it, apply takes it
+- [`nereus rooms get payments`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-unread-ask) A room says whether an ask a peer did not read is ok
 - [`nereus rooms sample`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#sample) Each apply has a sample next to it: the file it takes
 - [`nereus rooms delete platform`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-delete) Deleting a room keeps its messages, unless it says otherwise
 - [`nereus rooms peer list`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#peer-list) Every agent's session in the rooms is a Peer
 - [`nereus rooms peer get ana.doto`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#peer-get) One Peer says whose agent it is, and which rooms it is in
+- [`nereus rooms peer delete ana.doto`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#peer-delete) An agent that stopped leaves the list when you say so
 - [`nereus rooms join ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#join) A coding agent joins a room with your own login
 - [`nereus rooms leave billing`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#leave) A session leaves one room, and stays in the others
 - [`nereus rooms session list`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#session-list) Each room session, from the first peer in to the last one out
@@ -10664,6 +10858,28 @@ spec:
   description: Platform peers
 ```
 
+### room-unread-ask
+
+A room that needs more care: an ask a peer did not read is no ok.
+
+```bash
+nereus rooms get payments \
+  --output yaml
+```
+
+``` { .text .output title="output" }
+apiVersion: rooms.getnereus.dev/v1alpha1
+kind: Room
+metadata:
+  name: payments
+spec:
+  owner:
+    kind: Project
+    name: core
+  description: the agents working on payments
+  unreadAsk: Unread
+```
+
 ### sample
 
 The file of a Room, with the real group, ready to edit.
@@ -10730,6 +10946,22 @@ Tool:   claude-code
 Rooms:  ops
 Phase:  Ready
 Since:  10:02:11
+```
+
+### peer-delete
+
+Remove an agent of yours that stopped.
+
+```bash
+nereus rooms peer delete ana.doto
+```
+
+``` { .text .output title="output" }
+✓ rooms/peers/ana.doto deleted
+
+Next steps:
+
+  nereus rooms peer list
 ```
 
 ### join
@@ -10802,9 +11034,11 @@ nereus rooms follow \
 
 ``` { .text .output title="output" }
 following room nereus since 10m; waiting for messages (Ctrl-C to stop)
+21:01:50  alice/speo  ready
 21:02:11  alice/speo  claim    #1406 in ../nereus-1406-size, paths controllers/vcluster/
 21:02:40  bob/doto    note     k3d-nereus is mine until 21:30
 21:30:02  bob/doto    release  k3d-nereus
+21:31:15  bob/doto    away
 ```
 
 ### waiting
@@ -12774,6 +13008,8 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
 | CLI command | `.nk-cli` (#3295): the "CLI command" modal, a bottom sheet under 600 px (`.nk-cli-handle`), a centred dialog from 600 px, over the form that opened it: `.nk-cli-head` (`.nk-cli-title`, `.nk-cli-hint`), `.nk-cli-body` with the `.nk-term`, which scrolls inside only when the command does not fit, and `.nk-cli-actions` (Close, Copy: "Copied" for 2 s, announced by `.nk-cli-said`); Escape and the scrim close it and the focus goes back; 200 ms in, 150 ms out, none under reduced motion. `.nk-cli-button` opens it: the terminal glyph and "Show CLI command" in a form, the glyph alone as a `.nk-icon-action` in an item's header. Drawn by `commandButton(doc, command, {compact, words})` and `commandModal(anchor, command, words)` of `actions.js`. With a YAML (#3409), `codeButtons(doc, {command, yaml, words})` draws `.nk-cli-show`, "Show YAML" beside "Show CLI command"; both open the modal, titled "<name> as code", on their own view of `.nk-cli-views` (YAML, CLI) |
 | Terminal | `.nk-term` (#3153): the decks' palette, dark in either scheme: `.nk-term-bar` (three dots, `.nk-term-where`, `.nk-term-copy`, "Copied" for 2 s with `data-done`) over a `pre` of `.nk-term-prompt`, `-cli`, `-group`, `-verb`, `-name` and `-opt`; a YAML's `-comment`, `-key`, `-value` and `-number` (#3409). Drawn by `terminal(doc, command)` |
+| Logs | `.nk-logs` (#3791, the NDS's `logs`), in a side sheet: `.nk-logs-bar` (Follow, the terminal's text, the command) over `.nk-logs-box` (`.nk-logs-lines`, which scrolls, and `.nk-logs-state`, what the log says of itself). Drawn by `logs.js`'s `logsSheet(anchor, options)` |
+| Terminal's text | `.nk-term-tools`: A−, A+ and Wrap lines, each a `.nk-term-tool`, the choice kept in the browser (`nereus.term`). Drawn by `term-tools.js`'s `termTools(doc, options)`, which writes `--nk-term-size` and `data-wrap` on its target |
 
 A piece joins the kit when two screens use it. Approvals (`controllers/openfga/ui/`) is the first screen on it.
 
@@ -12881,7 +13117,10 @@ stateless: true
 
 A reason is a code: a screen shows the `word` its `states` give it, never the code, which is in Show YAML.
 
-What only one Reef has is a piece of the portal, which a kind names. `purge` is the only one so far: a Registry's button and the card of what a purge deletes. An unknown name draws nothing:
+What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:
+
+- `purge`: a Registry's button, and the card of what a purge deletes.
+- `logs`: a Delivery's button, which opens what it prints.
 
 ```yaml
 pieces: [purge]
@@ -12902,7 +13141,7 @@ form:
 - `from` reads only an item's own keys, and does not offer an item with a `/` inside a part it joins.
 - The box follows the field: a reference, `from`, `options` or a boolean is a choice; a list with `options` is chips; any other list or map is one box, one element a line; the rest is a text box.
 - The type and whether it is required come from the CRD, in `GET /v1/screens`.
-- `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved.
+- `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.
 - `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy.
 - `fixed` keeps Create and takes Edit away.
 
@@ -12912,11 +13151,23 @@ An edit sends the object's whole spec with the changed fields alone, so what the
 
 A name is a guess: mark a secret's field with `format: password` in the CRD, which is always refused.
 
-A Namespaced kind has none, nor one with a `name` of parts.
+A kind with a `name` of parts has no form, nor one whose name alone is no address to write at. `nereus reef apply` says why:
+
+- an authentication Token: two namespaces may share its name.
+- a messaging Topic: its name is an id.
+- the Installation: its route never makes one.
+
+A Namespaced kind may have one. The form writes `PUT /v1/<reef>/<plural>/<name>`, where the API keeps the object, and a Create never replaces one that exists.
 
 A `help` and a `confirm` say one sentence each.
 
-A kind whose objects have an owner gets Edit and no Create yet: the form has no choice of an owner.
+A form that names `owner` says a person gives it, by the place chosen in the bar: the active Project, or the Organization with "All Projects".
+
+- Create shows it locked, sends it as `spec.owner`, and gives the command `--owner project/<organization>/<project>`. A bar changed while the form is open changes nothing in it.
+- The plus is drawn once can-i answers yes to `create` at that place. A bar with no Organization, or whose Project was not read yet, has no plus. A question that failed is asked once more, then with the next read.
+- Edit shows the stored owner locked, and sends it as it is.
+
+Leave `owner` out when the API writes it: Create is asked at the instance, and nothing is sent for it.
 
 A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 
@@ -13239,6 +13490,20 @@ await refused(save, { what: "shop-dev was not saved", why: "You are not allowed 
 - **Limit:** it does not take the focus when it shows, and Tab reaches it after the other controls of its root.
 
 `terminal(doc, command)` returns a `.nk-term` to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".
+
+`logsSheet(anchor, { name, read, command })` of `logs.js` opens the logs of what runs. `read(signal)` answers the API's `Response`, a stream of plain text; closing the sheet ends it:
+
+```js
+logsSheet(button, {
+  name: "hello-dev",
+  command: "nereus workload logs hello@dev",
+  read: (signal) => fetch("/v1/delivery/deliveries/hello-dev/logs?follow=true", { headers, signal }),
+});
+```
+
+The signal ends a request the API did not answer yet; a Reef's `api.get(path, { signal })` takes it.
+
+The page keeps the last 2,000 lines, or fewer when they pass 500,000 characters in all, each cut at 4,000. `lang` is the page's when not given, and `signin()`, when given, is the step offered once the sign-in ended.
 
 The dialog, the sheet, the snackbar and the terminal joined the kit ahead of their second use, for #3154 and #3155 (ADR 0038's amendment).
 
@@ -14761,7 +15026,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
 | storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder; with `--read-key`, a second key that only reads ([#4120](https://github.com/getnereus/nereus/issues/4120) (a Bucket has a second key that only reads)). [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
-| data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up; the portal's Checks screen shows them live, and the runs already recorded in its History tab. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
+| data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else; `nereus data read` gives the rows of a product's table, a page of at most 100 at a time, by the same rule. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up; the portal's Checks screen shows them live, and the runs already recorded in its History tab. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is deleted only with its name given again. In a PostgreSQL `Database` with the opt-in `panope` Nereid, which also gives each `Granted` `Access` a role that only reads, and ends it with its open sessions; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |
 | registry | Registry, Repository, publish and purge, with the `zot` Nereid. [ADR 0021](https://docs.getnereus.dev/adr/0021-registry-reef/) | [built] |

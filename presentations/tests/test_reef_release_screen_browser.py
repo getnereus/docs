@@ -301,7 +301,8 @@ def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size):
   assert stand.asked and stand.sent == []
 
 
-def test_nobody_sees_create_or_edit_before_the_forms(lists_page):
+def test_nobody_sees_create_or_edit_when_the_api_says_no_type_of_the_forms(lists_page):
+  """As this stand-in, an API older than the forms: test_reef_release_screen_form_browser.py has them."""
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "releases/grafana")
   for name in ("Create", "Edit"):

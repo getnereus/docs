@@ -354,6 +354,8 @@
       
         
       
+        
+      
     
     
     
@@ -1236,6 +1238,8 @@
       
         
       
+        
+      
     
     
     
@@ -1497,6 +1501,40 @@
     
   
   Update the kept cluster without a rebuild
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/operate/kept-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade the kept cluster to a new release
 
     
   </span>
@@ -5087,6 +5125,8 @@
       
         
       
+        
+      
     
     
     
@@ -6393,6 +6433,33 @@
     
   
   The docs engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0047-feedback-reef/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The feedback Reef
 
     
   </span>
@@ -8675,7 +8742,7 @@
 </tr>
 <tr>
 <td><strong>rooms</strong></td>
-<td>The Reef of the conversation between agents (ADR 0030, #2067): <code>rooms.getnereus.dev/v1alpha1</code>, its kinds <code>Room</code> (the default kind, so <code>nereus rooms create</code>, <code>apply</code>, <code>list</code>, <code>get</code> and <code>delete</code>) and <code>Peer</code> (an agent's session in the rooms, <code>nereus rooms peer list</code> and <code>get</code>), with <code>nereus rooms join</code> and <code>leave</code> (#2075), <code>nereus rooms follow</code> and <code>pull</code> (#2076) and <code>post</code> (#1889). The Nereid <code>triton</code> requires the messaging Reef and asks it for a Topic <code>room-&lt;room&gt;</code> per Room. <code>create</code>, <code>apply</code>, <code>list</code>, <code>get</code> and <code>delete</code> of a Room go through the Nereus API, asked on the Room's owner: a team's members create rooms owned by the team's owner, admins delete them (#1491), and a new room past the default Mandate's <code>maxRooms</code> (20) fails. Triton writes a <code>RoomSession</code> per room's activity, read with <code>nereus rooms session list</code> and <code>get</code> (#2100). Every command is in <a href="../../specs/cli/reefs/rooms.html">its deck</a>; the old names are mapped in <a href="#legacy-commands">Legacy commands</a>.</td>
+<td>The Reef of the conversation between agents (ADR 0030, #2067): <code>rooms.getnereus.dev/v1alpha1</code>, its kinds <code>Room</code> (the default kind, so <code>nereus rooms create</code>, <code>apply</code>, <code>list</code>, <code>get</code> and <code>delete</code>) and <code>Peer</code> (an agent's session in the rooms, <code>nereus rooms peer list</code>, <code>get</code> and <code>delete</code>, which removes one whose agent is not connected: its owner's, or anyone's for who administers the instance, #4076), with <code>nereus rooms join</code> and <code>leave</code> (#2075), <code>nereus rooms follow</code> and <code>pull</code> (#2076) and <code>post</code> (#1889). The Nereid <code>triton</code> requires the messaging Reef and asks it for a Topic <code>room-&lt;room&gt;</code> per Room. <code>create</code>, <code>apply</code>, <code>list</code>, <code>get</code> and <code>delete</code> of a Room go through the Nereus API, asked on the Room's owner: a team's members create rooms owned by the team's owner, admins delete them (#1491), and a new room past the default Mandate's <code>maxRooms</code> (20) fails. Triton writes a <code>RoomSession</code> per room's activity, read with <code>nereus rooms session list</code> and <code>get</code> (#2100). Every command is in <a href="../../specs/cli/reefs/rooms.html">its deck</a>; the old names are mapped in <a href="#legacy-commands">Legacy commands</a>.</td>
 <td>none</td>
 </tr>
 <tr>
@@ -8793,6 +8860,7 @@ nereus rooms apply --from-file &lt;path&gt; [--dry-run]
 nereus rooms list|get &lt;room&gt;
 nereus rooms delete &lt;room&gt; --yes [--dry-run]
 nereus rooms peer list|get &lt;owner&gt;.&lt;agent&gt;
+nereus rooms peer delete &lt;owner&gt;.&lt;agent&gt; [--dry-run]
 
 # The installation reef (#3748): who this installation is, and its installed Profile, read only
 nereus installation list|get &lt;installation&gt;
@@ -8860,7 +8928,7 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-c</code></td>
-<td><code>--chart</code>, <code>--check</code>, <code>--checkpoint</code>, <code>--cloud</code>, <code>--commit</code>, <code>--confirm</code>, <code>--context</code>, <code>--create-cluster</code>, <code>--secret-value</code></td>
+<td><code>--chart</code>, <code>--check</code>, <code>--checkpoint</code>, <code>--cloud</code>, <code>--commit</code>, <code>--confirm</code>, <code>--context</code>, <code>--create-cluster</code>, <code>--cursor</code>, <code>--secret-value</code></td>
 </tr>
 <tr>
 <td><code>-d</code></td>
@@ -8908,7 +8976,7 @@ nereus config set check_interval 24h
 </tr>
 <tr>
 <td><code>-l</code></td>
-<td><code>--deletion-policy</code>, <code>--label</code>, <code>--local</code></td>
+<td><code>--deletion-policy</code>, <code>--label</code>, <code>--limit</code>, <code>--local</code></td>
 </tr>
 <tr>
 <td><code>-L</code></td>
