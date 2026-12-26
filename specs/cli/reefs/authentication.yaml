@@ -73,6 +73,8 @@ slides:
       **The sign-in pages speak the person's language:** the CLI forwards `ui_locales` from `locale` in the config, else from the terminal's (`LANG=pt_BR.UTF-8` is `pt-BR`).
 
       **The line names the username and the groups the tokens carry**, a courtesy, never a decision. The username is the one the person chose on their first login, whatever they signed in with (#1163); a person who signed up with Google may set a password too, in the account console the next step names.
+
+      **The login goes only to the address it was made for** (#4333): the CLI keeps that address with the tokens. When the config's `url` names another one, no command sends the login: it names both addresses and gives `nereus login <url>`. For an address only `NEREUS_API_URL` names, a port-forward for example, it gives the way back to the login's own; for a redirect to another address, it names that address and gives no command, since the answering server chose it. A login made before this goes on until the next `nereus login`.
     pt:
       topic: "login"
       message: "O navegador abre, e o login volta para o terminal"
@@ -83,6 +85,8 @@ slides:
         **As páginas de login falam a língua da pessoa:** o CLI repassa `ui_locales` a partir do `locale` da config, senão do terminal (`LANG=pt_BR.UTF-8` é `pt-BR`).
 
         **A linha nomeia o username e os grupos que os tokens trazem**, uma cortesia, nunca uma decisão. O username é o que a pessoa escolheu no primeiro login, seja qual for a conta com que entra (#1163); quem entrou pelo Google também pode definir uma senha, no account console que o próximo passo indica.
+
+        **O login vai só para o endereço para o qual foi feito** (#4333): o CLI guarda esse endereço com os tokens. Quando a `url` da config nomeia outro, nenhum comando envia o login: ele nomeia os dois endereços e dá `nereus login <url>`. Para um endereço que só `NEREUS_API_URL` nomeia, um port-forward por exemplo, ele dá o caminho de volta ao endereço do login; para um redirecionamento a outro endereço, ele nomeia esse endereço e não dá comando, já que foi o servidor que respondeu quem o escolheu. Um login feito antes disso segue valendo até o próximo `nereus login`.
 
   - name: login-device
     act: session

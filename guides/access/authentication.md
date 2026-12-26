@@ -89,6 +89,12 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 
 On a machine with no browser, add `--use-device-code` and type the code on another device.
 
+The login goes only to the address you gave. If the instance moves, or the config names another one, the next command sends nothing and says so; log in again at the new address:
+
+``` { .text .output title="output" }
+✗ your login was made for https://nereus.example.com, and the instance in use is https://nereus.example.org, so it was not sent. Log in: nereus login https://nereus.example.org
+```
+
 ## Check it worked
 
 [`nereus whoami`](../../specs/cli/reefs/authentication.html#whoami) asks the Nereus API who you are.

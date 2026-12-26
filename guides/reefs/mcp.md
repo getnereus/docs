@@ -46,17 +46,21 @@ nereus mcp tool enable 'presentations_*'
 
 The switch lives in the `Installation`'s `spec.mcp.tools`; `/mcp` lists and calls only the tools `on`, and the list shows the others as `off (instance)`. It is never changed through `/mcp` itself.
 
-To let an agent invite people and create an Organization as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.
+To let an agent invite people and create an Organization or a Project as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.
 
 ```bash
 nereus mcp tool enable authentication_invitation_create
 nereus mcp tool enable tenancy_organization_create
+nereus mcp tool enable tenancy_project_create
 ```
 
 ``` { .text .output title="output" }
 ✓ tool authentication_invitation_create enabled for the instance
 ✓ tool tenancy_organization_create enabled for the instance
+✓ tool tenancy_project_create enabled for the instance
 ```
+
+Once it is on, who may create Projects at one Organization only sees `tenancy_project_create` too, and is refused at any other.
 
 ### 3. Add it to Claude Code
 

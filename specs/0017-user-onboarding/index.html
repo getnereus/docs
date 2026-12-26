@@ -9066,7 +9066,7 @@
 <li><strong>Copy link</strong> copies the link the screen holds (shared through the share sheet on a phone). The token is answered once and stored nowhere (spec 0007), so after a reload, or for an invitation made before, the screen holds no link: the button then reads "Copy a new link", asks first (with the command <code>nereus invitation apply &lt;id&gt;</code>), makes a new link as Resend does, copies it and says the previous link stops working. The portal keeps the link in the screen's memory only, never in the browser's storage.</li>
 </ul>
 <h2 id="mcp">MCP<a class="headerlink" href="#mcp" title="Permanent link">&para;</a></h2>
-<p>Reads come through the core's generic tools (#2294). Four task tools (#2895), which the API declares itself (ADR 0029), named by the Reef that owns each route; all write, so each is off until an admin turns it on:</p>
+<p>Reads come through the core's generic tools (#2294). Five task tools (#2895, #4347), which the API declares itself (ADR 0029), named by the Reef that owns each route; all write, so each is off until an admin turns it on:</p>
 <table>
 <thead>
 <tr>
@@ -9095,6 +9095,11 @@
 <td><code>tenancy_organization_create</code></td>
 <td>Creates an Organization, with its first Project when named, and their teams</td>
 <td>Who may create an Organization on the instance</td>
+</tr>
+<tr>
+<td><code>tenancy_project_create</code></td>
+<td>Creates a Project under an Organization or a Project that exists, with its team</td>
+<td>Who may create a Project on the instance, or, once it is on, at a node one of their Bindings names; the route answers 403 for any other parent</td>
 </tr>
 </tbody>
 </table>

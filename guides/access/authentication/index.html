@@ -8766,6 +8766,9 @@ instance https://nereus.example.com saved in ~/.config/nereus/config.yaml
 logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/nereus
 </code></pre></div>
 <p>On a machine with no browser, add <code>--use-device-code</code> and type the code on another device.</p>
+<p>The login goes only to the address you gave. If the instance moves, or the config names another one, the next command sends nothing and says so; log in again at the new address:</p>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ your login was made for https://nereus.example.com, and the instance in use is https://nereus.example.org, so it was not sent. Log in: nereus login https://nereus.example.org
+</code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/authentication.html#whoami"><code>nereus whoami</code></a> asks the Nereus API who you are.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>whoami

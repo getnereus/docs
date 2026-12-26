@@ -2122,6 +2122,12 @@ logged in as ana-silva (nereus-users), issuer https://auth.example.com/realms/ne
 
 On a machine with no browser, add `--use-device-code` and type the code on another device.
 
+The login goes only to the address you gave. If the instance moves, or the config names another one, the next command sends nothing and says so; log in again at the new address:
+
+``` { .text .output title="output" }
+✗ your login was made for https://nereus.example.com, and the instance in use is https://nereus.example.org, so it was not sent. Log in: nereus login https://nereus.example.org
+```
+
 ## Check it worked
 
 [`nereus whoami`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#whoami) asks the Nereus API who you are.
@@ -4655,17 +4661,21 @@ nereus mcp tool enable 'presentations_*'
 
 The switch lives in the `Installation`'s `spec.mcp.tools`; `/mcp` lists and calls only the tools `on`, and the list shows the others as `off (instance)`. It is never changed through `/mcp` itself.
 
-To let an agent invite people and create an Organization as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.
+To let an agent invite people and create an Organization or a Project as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.
 
 ```bash
 nereus mcp tool enable authentication_invitation_create
 nereus mcp tool enable tenancy_organization_create
+nereus mcp tool enable tenancy_project_create
 ```
 
 ``` { .text .output title="output" }
 ✓ tool authentication_invitation_create enabled for the instance
 ✓ tool tenancy_organization_create enabled for the instance
+✓ tool tenancy_project_create enabled for the instance
 ```
+
+Once it is on, who may create Projects at one Organization only sees `tenancy_project_create` too, and is refused at any other.
 
 ### 3. Add it to Claude Code
 

@@ -8756,13 +8756,16 @@ presentations  presentations_list  on
 ! presentations_list stays off: disabled by its own name, which beats a pattern
 </code></pre></div>
 <p>The switch lives in the <code>Installation</code>'s <code>spec.mcp.tools</code>; <code>/mcp</code> lists and calls only the tools <code>on</code>, and the list shows the others as <code>off (instance)</code>. It is never changed through <code>/mcp</code> itself.</p>
-<p>To let an agent invite people and create an Organization as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.</p>
+<p>To let an agent invite people and create an Organization or a Project as you, turn on the onboarding's tools by name. An invitation's link is a secret that stays in the agent's conversation: ask for an invitation with the person's e-mail or a domain, so that nobody else can use it.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mcp<span class="w"> </span>tool<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>authentication_invitation_create
 nereus<span class="w"> </span>mcp<span class="w"> </span>tool<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>tenancy_organization_create
+nereus<span class="w"> </span>mcp<span class="w"> </span>tool<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>tenancy_project_create
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ tool authentication_invitation_create enabled for the instance
 ✓ tool tenancy_organization_create enabled for the instance
+✓ tool tenancy_project_create enabled for the instance
 </code></pre></div>
+<p>Once it is on, who may create Projects at one Organization only sees <code>tenancy_project_create</code> too, and is refused at any other.</p>
 <h3 id="3-add-it-to-claude-code">3. Add it to Claude Code<a class="headerlink" href="#3-add-it-to-claude-code" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/core.html#mcp-client-add"><code>nereus mcp client add</code></a> runs Claude Code's own <code>claude mcp add</code>, so it never writes the agent's settings or copies your token into them. <code>--dry-run</code> shows that command; <code>--scope user</code>, the default, adds the server to every project.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mcp<span class="w"> </span>client<span class="w"> </span>add<span class="w"> </span>claude-code<span class="w"> </span><span class="se">\</span>
