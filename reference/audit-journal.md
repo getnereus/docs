@@ -29,9 +29,10 @@ nereus audit list --output json
 | `WHEN` | when it happened, in the machine's time zone; `-` for a time that is none |
 | `WHO` | who did it, in one of the forms below |
 | `AGENT` | the agent the person's request claims; shown only when a row has one |
-| `ACTION` | what was asked: `create`, `apply`, `delete` |
+| `ACTION` | what was asked: `create`, `apply`, `delete`, or `read` for a data Product's data |
 | `OBJECT` | `<kind>/<name>`, with the path of an object that has one: `project/acme/web` |
 | `OUTCOME` | how it ended |
+| `DETAIL` | what a [read of data](#each-read-of-a-data-products-data) was of; shown only when a row has one |
 
 | `WHO` | Who |
 |---|---|
@@ -44,11 +45,11 @@ nereus audit list --output json
 
 A person is shown by name only when the Nereus API itself wrote the event; from any other source, the id is shown with `?`. Entries written before [#3829](https://github.com/getnereus/nereus/issues/3829) show the id with `?` too.
 
-One row per entry: a write has its `requested`, then its outcome. Nothing is hidden by default.
+One row per entry: a write has its `requested`, then its outcome; a read of data has one row. Nothing is hidden by default.
 
 The period is when the trail wrote the entry. An event that reached it late, after an outage or from a wrong clock, is shown with its own, older `WHEN`.
 
-`--only-changes` leaves out `requested`, `started` and `unchanged`, and keeps what changed something or failed: `written`, `succeeded`, `held`, `refused`, `errored`, `failed`.
+`--only-changes` leaves out `requested`, `started`, `unchanged` and `read`, and keeps what changed something or failed: `written`, `succeeded`, `held`, `refused`, `errored`, `failed`.
 
 `--output json` prints the trail's lines as they are written, and the period on stderr. On a terminal, `json` escapes control characters as `\uXXXX`, here and in `nereus audit journal list`; redirected, it gives the bytes as stored.
 
@@ -344,7 +345,7 @@ $ nereus secrets create demo --from-literal key=value
   fix  nereus doctor
 ```
 
-The API's `GET /metrics` counts every write it began with no event: `nereus_api_writes_unaudited_total{reason="not_active|no_credential|no_kind"}`.
+The API's `GET /metrics` counts every write, and every read of data, it began with no event: `nereus_api_writes_unaudited_total{reason="not_active|no_credential|no_kind"}`.
 
 The audit goes on by itself once the API holds that credential ([#3830](https://github.com/getnereus/nereus/issues/3830)), and then it is on for good ([#3900](https://github.com/getnereus/nereus/issues/3900)): the API marks the `Installation`, and nothing turns it off.
 
@@ -406,6 +407,51 @@ WHEN (-03:00)   WHO             ACTION   OBJECT             OUTCOME
 12-01 07:14:05  nereid:openbao  applied  secret/team-a/app  -
 12-01 07:20:41  nereid:openbao  applied  secret/team-a/app  -
 ```
+
+
+## Each read of a data Product's data
+
+Each run of a fixed query and each page of a Table's rows adds one event to the trail, granted or refused ([#4285](https://github.com/getnereus/nereus/issues/4285)). It is the same for the CLI, an MCP tool and a machine's token:
+
+```text
+$ nereus audit list
+WHEN (-03:00)   WHO  ACTION  OBJECT          OUTCOME  DETAIL
+12-26 09:12:40  ana  read    product/checks  read     table check_runs, 100 rows, access ana-checks
+12-26 09:13:05  bia  read    product/checks  refused  table check_runs, AccessRequired
+```
+
+| Type | `data.outcome` | When |
+|---|---|---|
+| `dev.getnereus.data.product.read.v1` | `read` | the data was given |
+| `dev.getnereus.data.product.refused.v1` | `refused` | the read was refused (4xx) |
+| `dev.getnereus.data.product.errored.v1` | `errored` | the read failed (5xx, or an error) |
+
+`subject` and `data.name` are the Product. `data.read` says what was read:
+
+| Field of `data.read` | What it says |
+|---|---|
+| `table`, or `query` | the contract's table, or the fixed query |
+| `access` | the Access it was read with |
+| `rows` | how many rows were given |
+| `reason` | the code of a refusal or a failure: `AccessRequired`, `BadCursor`, `NotReady` |
+
+No event holds a row's value, a parameter or a cursor. A table or a query the Product does not have is a text the client sent, so it is left out.
+
+A refusal made before the read begins, such as a machine with no right to `data/rows`, names the Product alone, with no `data.read`.
+
+The event is published once the answer is known and before it goes out. When the audit's Queue does not take it, the read answers `503 AuditUnavailable` and no data goes out.
+
+A refusal stays a refusal then, and its lost event is in the API's log.
+
+Before the audit is active, on a new installation, a read goes on with no event and is counted as `not_active`, as a write is.
+
+These leave no event:
+
+- a request with no valid token, which names nobody
+- an MCP call refused before it reaches the API's route: a tool not offered to the caller, or a wrong argument
+- the page of no row (`limit=0`) a screen asks for to know whether the Access still stands, unless it is refused
+- the live events of `nereus data event list`
+- a read made in the store itself, with an Access's own credential
 
 ## What it does not prove yet
 

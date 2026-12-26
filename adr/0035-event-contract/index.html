@@ -6258,6 +6258,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-outcomes-of-a-read-of-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The outcomes of a read of data
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#three-retentions" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8695,6 +8706,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-outcomes-of-a-read-of-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The outcomes of a read of data
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#three-retentions" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8998,6 +9020,33 @@
 <p>These calls wrote nothing: a read, a dry run, an access or token review, a call Kubernetes refused (4xx), and a replace answered with the <code>resourceVersion</code> it sent. When the API cannot tell (no answer, a 5xx), the outcome is <code>written</code>.</p>
 <p><code>nereus audit compare</code> matches the calls of a request that left its object unchanged by Audit-ID alone, and never counts it as trail-only.</p>
 <p>A <code>written</code> outcome whose type says <code>unchanged</code> or <code>kept</code> carries <code>data.beside: true</code>, and no other event has the field. An <code>unchanged</code> or <code>kept</code> type with the outcome <code>written</code> and no <code>beside</code> is an event published before #3764: a <code>kept</code> one wrote nothing, an <code>unchanged</code> one may have written beside its object.</p>
+<h3 id="the-outcomes-of-a-read-of-data">The outcomes of a read of data<a class="headerlink" href="#the-outcomes-of-a-read-of-data" title="Permanent link">&para;</a></h3>
+<p>A read of a data Product's data through the Nereus API, a run of a fixed query or a page of a Table's rows, emits one event and no <code>requested</code>, since a read changes nothing (<a href="https://github.com/getnereus/nereus/issues/4285">#4285</a>). Its types are <code>dev.getnereus.data.product.&lt;verb&gt;.v1</code>, its subject the Product.</p>
+<table>
+<thead>
+<tr>
+<th>Verb and <code>data.outcome</code></th>
+<th>The read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read</code></td>
+<td>answered with the data</td>
+</tr>
+<tr>
+<td><code>refused</code></td>
+<td>refused (4xx)</td>
+</tr>
+<tr>
+<td><code>errored</code></td>
+<td>failed (5xx, or an error)</td>
+</tr>
+</tbody>
+</table>
+<p><code>data.read</code> holds <code>table</code> or <code>query</code>, <code>access</code>, <code>rows</code> (a count) and, for a refusal or a failure, <code>reason</code> (its code). It never holds a value, a parameter or a cursor, nor a table or a query the client sent that the Product does not have. A table whose name no table can have is left out.</p>
+<p>The Product is the exception: a refused read keeps any well-shaped Product name the caller asked for, whether or not there is one, as a refused write does. There is no limit per <code>User</code>.</p>
+<p>The event is published before the answer goes out: one the Queue does not store refuses the read with 503. It is tried once, for at most 3 seconds. With the audit not active yet, the read goes on and is counted, as a write is.</p>
 <h3 id="three-retentions">Three retentions<a class="headerlink" href="#three-retentions" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -9136,6 +9185,7 @@ topics.events-secrets.*.failed.&gt;        # every failure in the Reef
 <p><em>Amended 2026-12-22 for #3829: the Nereus API's events take a subject and a <code>source</code> of their own; the subject checked by experiment on nats-server 2.15.2.</em></p>
 <p><em>Amended 2026-12-23 for #3849: the Nereus API's <code>id</code> ends in a random part, and a repeat answered on the first attempt is an event not stored.</em></p>
 <p><em>Amended 2026-12-23 from the owner's decisions on #3830: the API's events go on by themselves.</em></p>
+<p><em>Amended 2026-12-26 (#4285, accepted by the owner): the events of a read of data.</em></p>
 
 
 

@@ -33,10 +33,10 @@ JOINED = {"buckets": {
   "retention": {"type": "string", "required": False}}}
 WORDS = {
   "en": {"one": "bucket", "labels": ["Versioning", "Object lock", "Locked for", "Mandate"], "on": "On", "off": "Off",
-         "helps": ["Always on with an object lock.", "Write-once, or none, which never changes.", "Whole days or years, only with an object lock."],
+         "helps": ["Always on with an object lock.", "Write-once, or none, which never changes.", "Whole days or years, only with an object lock.", "An object lock needs one that enforces it."],
          "lock-lines": ["Write-once: a special right may lift it", "Write-once: nobody lifts it before its time"]},
   "pt-BR": {"one": "bucket", "labels": ["Versionamento", "Bloqueio de objetos", "Bloqueados por", "Mandate"], "on": "Ligado", "off": "Desligado",
-            "helps": ["Sempre ligado com um bloqueio de objetos.", "Gravação única, ou nenhum, o que nunca muda.", "Dias ou anos inteiros, só com um bloqueio de objetos."],
+            "helps": ["Sempre ligado com um bloqueio de objetos.", "Gravação única, ou nenhum, o que nunca muda.", "Dias ou anos inteiros, só com um bloqueio de objetos.", "Um bloqueio de objetos precisa de um que o garanta."],
             "lock-lines": ["Gravação única: um direito especial pode tirar", "Gravação única: ninguém tira antes do prazo"]},
 }
 
@@ -95,12 +95,33 @@ def test_a_bucket_left_as_it_comes_has_no_lock_and_no_versions(lists_page):
   assert stand.sent == [("buckets/invoices", {"spec": {"owner": ORG, "mandate": "seaweedfs"}, "mustNotExist": True})]
 
 
+def test_a_locked_bucket_the_default_mandate_cannot_hold_is_made_with_the_one_the_refusal_names(lists_page):
+  """The form sends the default it shows: the API refuses it by name, nothing is lost, and the one it names is chosen (#3735)."""
+  opened, expect = lists_page
+  page, stand = at_shop(opened, PHONE, held=[forms.refusal(422, "CapabilityMissing", UNABLE + " It goes to Nereid seaweedfs.")])
+  sheet = forms.create(page)
+  sheet.locator('[name="name"]').fill("invoices")
+  pick(sheet, "Object lock", "Compliance")
+  sheet.locator('[name="retention"]').fill("7d")
+  forms.save(sheet)
+  expect(sheet).to_contain_text(UNABLE)
+  pick(sheet, "Mandate", "versity")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  lock = {"owner": SHOP, "objectLock": {"mode": "compliance", "retention": "7d"}}
+  assert [body["spec"] for _, body in stand.sent] == [{**lock, "mandate": "seaweedfs"}, {**lock, "mandate": "versity"}]
+
+
 UNABLE = "storage/buckets/invoices: mandate seaweedfs does not enforce Object Lock: choose versity."
+SEVERAL = "storage/buckets/invoices: several Mandates enforce Object Lock: choose versity or versity-b."
+NONE = "storage/buckets/invoices: no Mandate enforces Object Lock: ask an administrator."
 NO_TIME = "storage/buckets/invoices: spec.objectLock takes a mode, compliance or governance, and a retention."
 
 
 @pytest.mark.parametrize("status, code, message, at, words", [
   (422, "CapabilityMissing", UNABLE + " It goes to Nereid seaweedfs, which does not publish storage.getnereus.dev/object-lock. Nothing would enforce its Object Lock. Name one whose Nereid does, or leave --mandate out to have one picked:\n  --mandate versity\n  Nothing was changed.", None, UNABLE),
+  (409, "Ambiguous", SEVERAL + " Each of versity, versity-b goes to a Nereid that publishes storage.getnereus.dev/object-lock, and none is picked by the default or by a match: name one with --mandate. Nothing was changed.", None, SEVERAL),
+  (422, "CapabilityMissing", NONE + " None of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock. Nothing would enforce its Object Lock.", None, NONE),
   (400, "Invalid", NO_TIME + " The retention is whole days or years, as 7d or 1y, at most 3650d or 10y. Nothing else goes in it.", None, NO_TIME),
   (400, "Invalid", "--retention takes whole days or years, as 7d or 1y, at most 3650d or 10y, not 'soon'", "retention", "Locked for takes whole days or years, as 7d or 1y, at most 3650d or 10y, not 'soon'"),
   (422, "Missing", "reef storage has no default Mandate. To name one or make one, run:\n  # through a Mandate that exists", None, "reef storage has no default Mandate."),
@@ -166,7 +187,7 @@ def test_an_edit_keeps_every_version_and_what_the_form_does_not_ask(lists_page, 
 
 def test_a_locked_bucket_keeps_its_versions_and_the_form_says_why(lists_page):
   opened, expect = lists_page
-  why = "storage/buckets/trail: spec.objectLock needs spec.versioning: true (S3 keeps every version of a locked object): set it, or leave it out"
+  why = "storage/buckets/trail: a locked bucket keeps every version, so versioning stays on."
   page, stand = opened_at(opened, PHONE, "buckets/trail", held=[forms.refusal(400, "Invalid", why)])
   sheet = forms.edit(page)
   expect(sheet.locator('input[name="object-lock"]')).to_have_value("Compliance")

@@ -112,6 +112,22 @@ These calls wrote nothing: a read, a dry run, an access or token review, a call 
 
 A `written` outcome whose type says `unchanged` or `kept` carries `data.beside: true`, and no other event has the field. An `unchanged` or `kept` type with the outcome `written` and no `beside` is an event published before #3764: a `kept` one wrote nothing, an `unchanged` one may have written beside its object.
 
+### The outcomes of a read of data
+
+A read of a data Product's data through the Nereus API, a run of a fixed query or a page of a Table's rows, emits one event and no `requested`, since a read changes nothing ([#4285](https://github.com/getnereus/nereus/issues/4285)). Its types are `dev.getnereus.data.product.<verb>.v1`, its subject the Product.
+
+| Verb and `data.outcome` | The read |
+|---|---|
+| `read` | answered with the data |
+| `refused` | refused (4xx) |
+| `errored` | failed (5xx, or an error) |
+
+`data.read` holds `table` or `query`, `access`, `rows` (a count) and, for a refusal or a failure, `reason` (its code). It never holds a value, a parameter or a cursor, nor a table or a query the client sent that the Product does not have. A table whose name no table can have is left out.
+
+The Product is the exception: a refused read keeps any well-shaped Product name the caller asked for, whether or not there is one, as a refused write does. There is no limit per `User`.
+
+The event is published before the answer goes out: one the Queue does not store refuses the read with 503. It is tried once, for at most 3 seconds. With the audit not active yet, the read goes on and is counted, as a write is.
+
 ### Three retentions
 
 | Retention | Where | How long | What it is for |
@@ -196,3 +212,5 @@ The CLI's journal and apseudes's own entries need no change: their types, `actor
 *Amended 2026-12-23 for #3849: the Nereus API's `id` ends in a random part, and a repeat answered on the first attempt is an event not stored.*
 
 *Amended 2026-12-23 from the owner's decisions on #3830: the API's events go on by themselves.*
+
+*Amended 2026-12-26 (#4285, accepted by the owner): the events of a read of data.*

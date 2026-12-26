@@ -28,6 +28,9 @@ def load(name, path):
 teams = load("teams_browser", HERE / "test_teams_browser.py")
 org = teams.org
 still_page = org.still_page
+users = load("users_browser", HERE / "test_users_browser.py")
+buckets = load("reef_storage_screen_form_browser", HERE / "test_reef_storage_screen_form_browser.py")
+lists_page = buckets.lists_page
 NOW, PHONE, DESK = org.NOW, org.PHONE, org.DESK
 ORG, PAY, API, ADMINS, PAYMENTS = org.ORG, org.PAY, org.API, org.ADMINS, org.PAYMENTS
 OPENED = org.OPENED
@@ -349,7 +352,18 @@ COMPACT = """((prefix) => {
 
 
 # An item opened inside another, whose name the top bar gives to the outer one, and its way back in Portuguese.
-NESTED = {"opened-project-sub-project": "Todos os Subprojetos", "opened-organization-project": "Todos os Projetos"}
+NESTED = {
+  "opened-project-sub-project": "Todos os Subprojetos", "opened-organization-project": "Todos os Projetos",
+  "opened-organization-admin-team": "Todos os Times", "opened-team-invitation": "Todos os Convites",
+}
+
+
+# An item the top bar names, on each screen that draws a header: its route, the screen's prefix, the name and its stand.
+NAMED = {
+  **{key: (*HEADERS[key][:2], HEADERS[key][2] or "Theme", stand) for key in ("project", "organization", "admin-team", "setting")},
+  "user": ("#/users/dora-lima", "users", "dora-lima", users.users_stand),
+  "environment": ("#/environments/shared-qa", "env", "shared-qa", stand),
+}
 
 
 def scrolled(page, prefix, to):
@@ -385,24 +399,65 @@ def test_on_a_phone_a_scrolled_item_keeps_the_way_back_and_its_name(still_page, 
   expect(page.locator(f"#{prefix}-back")).not_to_have_attribute("aria-hidden", "true")
   expect(page.locator(f"#{prefix}-back")).to_have_js_property("tabIndex", 0)
   expect(page.locator(f"#{prefix}-name")).to_be_in_viewport()
+  # The link held the focus as it scrolled away: the arrow takes it, and Tab goes on from there, never to the hidden link.
+  scrolled(page, prefix, "end")
+  expect(compact.get_by_role("button")).to_be_focused()
+  page.keyboard.press("Tab")
+  # What takes it may scroll the pane back, and then the compact header is gone.
+  expect(page.locator(f"#{prefix}-split .nk-pane-item :focus:not(.nk-item-compact *, #{prefix}-back)")).to_be_in_viewport()
   # The arrow returns to the list.
   scrolled(page, prefix, "end")
   compact.get_by_role("button").click()
   expect(page.locator(f"#{prefix}-split")).to_have_attribute("data-pane", "list")
 
 
+@pytest.mark.parametrize("size, focused", [((1280, 800), "close"), ((844, 390), "close"), ((390, 2400), "back")], ids=["widened", "turned", "taller"])
+def test_a_window_that_grows_keeps_the_focus_of_the_compact_header_s_arrow(still_page, size, focused):
+  """Beside a list the link over the title is not drawn, so the bar's Close takes the focus, never the page's body."""
+  page, expect, prefix = open_header(still_page, "opened-project-sub-project", PHONE)
+  page.locator(f"#{prefix}-main").evaluate("(node) => { node.style.minHeight = '1200px'; }")
+  page.locator(f"#{prefix}-back").focus()
+  scrolled(page, prefix, "end")
+  compact = page.locator(f"#{prefix}-split .nk-item-compact")
+  expect(compact.get_by_role("button")).to_be_focused()
+  page.set_viewport_size({"width": size[0], "height": size[1]})
+  expect(compact).to_have_count(0)
+  expect(page.locator(f"#{prefix}-{focused}")).to_be_focused()
+
+
 @pytest.mark.parametrize("size", [PHONE, SMALL, DESK], ids=lambda size: str(size[0]))
-@pytest.mark.parametrize("chosen", list(FOLDED))
+@pytest.mark.parametrize("chosen", list(NAMED))
 def test_an_item_the_top_bar_names_has_no_compact_header(still_page, chosen, size):
-  page, expect, prefix = open_header(still_page, chosen, size)
-  expect(page.locator("#app-title")).to_have_text(HEADERS[chosen][2])
-  page.locator(f"#{prefix}-main").evaluate("(node) => { node.style.minHeight = '1600px'; }")
+  opened, expect = still_page
+  route, prefix, shown, made = NAMED[chosen]
+  page = opened(made(), size, "light", NOW, route)
+  page.locator(f"#{prefix}-split:not([data-loading])").wait_for()
+  expect(page.locator(f"#{prefix}-name")).to_have_text(shown)
+  expect(page.locator("#app-title")).to_have_text(shown)
+  # Room to scroll whatever the stand's item holds.
+  page.locator(f"#{prefix}-split .nk-pane-item").evaluate("(pane) => { pane.append(document.createElement('div')); pane.lastChild.style.height = '1600px'; }")
   scrolled(page, prefix, "end")
   teams.until(page, f"""(() => {{
     const pane = document.querySelector("#{prefix}-split .nk-pane-item");
-    return pane.scrollTop > 0 && Math.abs(pane.querySelector(".nk-item-bar").getBoundingClientRect().top - pane.getBoundingClientRect().top) < 1;
+    const [top, bar] = [pane.getBoundingClientRect().top, pane.querySelector(".nk-item-bar")];
+    // An item with no action (a setting) draws no bar on a phone.
+    return pane.querySelector(".nk-item-title").getBoundingClientRect().bottom <= top && (bar.hasAttribute("data-empty") || Math.abs(bar.getBoundingClientRect().top - top) < 1);
   }})()""")
   expect(page.locator(f"#{prefix}-split .nk-item-compact")).to_have_count(0)
+
+
+def test_a_reef_s_item_has_no_compact_header(lists_page):
+  """A Reef's screen, whose header is in a shadow root: the top bar names its item too."""
+  opened, expect = lists_page
+  page, _ = buckets.opened_at(opened, PHONE, "buckets/trail")
+  pane = page.locator(f"{buckets.SCREEN_AT} .nk-pane-item")
+  expect(page.locator("#app-title")).to_have_text("trail")
+  expect(pane.locator(".nk-item-title > span").first).to_have_text("trail")
+  pane.locator(":scope > *").last.evaluate("(node) => { node.style.minHeight = '1600px'; }")
+  pane.evaluate("(node) => { node.scrollTop = node.scrollHeight; }")
+  # The bar comes to the pane's top, so the header's title is out of sight.
+  expect(pane.locator(".nk-item-title")).not_to_be_in_viewport()
+  expect(pane.locator(".nk-item-compact")).to_have_count(0)
 
 
 @pytest.fixture

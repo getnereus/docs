@@ -243,6 +243,10 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
       if (!compact.isConnected) {
         head.before(compact);
         pane.style.setProperty("--nk-item-top", `${COMPACT}px`);
+        // Before the link hides: a reader never stands on what it cannot say.
+        if (back.getRootNode().activeElement === back) {
+          compactBack.focus({ preventScroll: true });
+        }
         back.tabIndex = -1;
         back.setAttribute("aria-hidden", "true");
       }
@@ -254,6 +258,10 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
       back.removeAttribute("aria-hidden");
       if (held) {
         back.focus({ preventScroll: true });
+        // Grown to two panes, the link is not drawn and takes no focus: the bar's Close does.
+        if (back.getRootNode().activeElement !== back) {
+          close.focus({ preventScroll: true });
+        }
       }
     }
   };

@@ -3578,6 +3578,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#logout-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        logout-all
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#whoami" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8801,6 +8812,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#logout-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        logout-all
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#whoami" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9006,6 +9028,8 @@
   A new token without the browser, with the groups read again</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#logout"><code>nereus logout</code></a><br>
   Logging out ends the session at the identity provider too</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#logout-all"><code>nereus logout</code></a><br>
+  One command ends every session of yours in Nereus, on every device</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#whoami"><code>nereus whoami</code></a><br>
   The Nereus API says who you are</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#whoami-organizations"><code>nereus whoami</code></a><br>
@@ -9089,6 +9113,14 @@ Next steps:
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>logged out nereus@example.com: session revoked, ~/.config/nereus/credentials deleted
 </code></pre></div>
+<h3 id="logout-all">logout-all<a class="headerlink" href="#logout-all" title="Permanent link">&para;</a></h3>
+<p>How many sessions would end; none does.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span><span class="nb">logout</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--all<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dry-run
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>would sign out everywhere: 4 sessions would end, ~/.config/nereus/credentials would be deleted
+</code></pre></div>
 <h3 id="whoami">whoami<a class="headerlink" href="#whoami" title="Permanent link">&para;</a></h3>
 <p>GET /v1/me with the token of nereus login.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>whoami
@@ -9101,7 +9133,7 @@ Next steps:
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ana-silva (nereus-users)
 User: core/users/ana
-Organizations: acme (teams administrators, web)
+Organizations: acme (teams administrators as owner, web)
 </code></pre></div>
 <p>A User in no team yet, with no role that creates an Organization.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>whoami

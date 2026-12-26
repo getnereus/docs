@@ -166,6 +166,10 @@ nereus authorization can-i create environment/environments \
 yes: authorization/bindings/payments-leads gives team-lead to team/payments/tech-lead at project/payments
 ```
 
+A machine that asks about itself gets yes only where its token, its bindings and its User all allow it. When the token or the bindings refuse it, the answer says which.
+
+A machine's list needs that yes at the node of its token too, whatever owner it names.
+
 Signed in as Bruno, creating an Environment there is refused, and nothing changes:
 
 ```bash

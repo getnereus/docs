@@ -2455,6 +2455,10 @@ nereus authorization can-i create environment/environments \
 yes: authorization/bindings/payments-leads gives team-lead to team/payments/tech-lead at project/payments
 ```
 
+A machine that asks about itself gets yes only where its token, its bindings and its User all allow it. When the token or the bindings refuse it, the answer says which.
+
+A machine's list needs that yes at the node of its token too, whatever owner it names.
+
 Signed in as Bruno, creating an Environment there is refused, and nothing changes:
 
 ```bash
@@ -6024,6 +6028,7 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus login`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#login-initial-admin) A new instance has one obvious way in: its initial admin
 - [`nereus login`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#login-refresh) A new token without the browser, with the groups read again
 - [`nereus logout`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#logout) Logging out ends the session at the identity provider too
+- [`nereus logout`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#logout-all) One command ends every session of yours in Nereus, on every device
 - [`nereus whoami`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#whoami) The Nereus API says who you are
 - [`nereus whoami`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#whoami-organizations) whoami lists your Organizations, or says you have none yet
 - [`nereus authentication app-register`](https://docs.getnereus.dev/specs/cli/reefs/authentication.html#app-register) With no App yet, the Nereid creates it in the browser
@@ -6123,6 +6128,20 @@ nereus logout
 logged out nereus@example.com: session revoked, ~/.config/nereus/credentials deleted
 ```
 
+### logout-all
+
+How many sessions would end; none does.
+
+```bash
+nereus logout \
+  --all \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+would sign out everywhere: 4 sessions would end, ~/.config/nereus/credentials would be deleted
+```
+
 ### whoami
 
 GET /v1/me with the token of nereus login.
@@ -6146,7 +6165,7 @@ nereus whoami
 ``` { .text .output title="output" }
 ana-silva (nereus-users)
 User: core/users/ana
-Organizations: acme (teams administrators, web)
+Organizations: acme (teams administrators as owner, web)
 ```
 
 A User in no team yet, with no role that creates an Organization.
@@ -11860,7 +11879,7 @@ nereus storage bucket create trail \
 ```
 
 ``` { .text .output title="output" }
-✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock. Nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
+✗ storage/buckets/trail: no Mandate enforces Object Lock: ask an administrator. None of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock. Nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
   nereus nereid apply <nereid> --reef storage
   nereus mandate create <mandate> --reef storage --nereid <nereid>
   Nothing was changed.
@@ -11891,9 +11910,9 @@ read key: secret packages-pypi-bucket-read (the same keys; it reads and lists, n
 
 The portal lists the Buckets under **Storage**. An opened one says its owner, its object lock, the Secrets of its keys by name and why it is not Ready, with **Delete** for who may.
 
-The **+** creates a Bucket at the place chosen in the bar, with an object lock or none.
+The **+** creates a Bucket at the place chosen in the bar, with an object lock or none. With no Mandate chosen, the API picks one, and one that has the object lock when it is asked for.
 
-**Edit** changes its versioning, and nothing else.
+**Edit** changes its versioning, and nothing else: one with an object lock keeps every version.
 
 The endpoint, and asking for the key that only reads, stay with the CLI.
 
@@ -13886,9 +13905,10 @@ nereus audit list --output json
 | `WHEN` | when it happened, in the machine's time zone; `-` for a time that is none |
 | `WHO` | who did it, in one of the forms below |
 | `AGENT` | the agent the person's request claims; shown only when a row has one |
-| `ACTION` | what was asked: `create`, `apply`, `delete` |
+| `ACTION` | what was asked: `create`, `apply`, `delete`, or `read` for a data Product's data |
 | `OBJECT` | `<kind>/<name>`, with the path of an object that has one: `project/acme/web` |
 | `OUTCOME` | how it ended |
+| `DETAIL` | what a [read of data](https://docs.getnereus.dev/reference/audit-journal/#each-read-of-a-data-products-data) was of; shown only when a row has one |
 
 | `WHO` | Who |
 |---|---|
@@ -13901,11 +13921,11 @@ nereus audit list --output json
 
 A person is shown by name only when the Nereus API itself wrote the event; from any other source, the id is shown with `?`. Entries written before [#3829](https://github.com/getnereus/nereus/issues/3829) show the id with `?` too.
 
-One row per entry: a write has its `requested`, then its outcome. Nothing is hidden by default.
+One row per entry: a write has its `requested`, then its outcome; a read of data has one row. Nothing is hidden by default.
 
 The period is when the trail wrote the entry. An event that reached it late, after an outage or from a wrong clock, is shown with its own, older `WHEN`.
 
-`--only-changes` leaves out `requested`, `started` and `unchanged`, and keeps what changed something or failed: `written`, `succeeded`, `held`, `refused`, `errored`, `failed`.
+`--only-changes` leaves out `requested`, `started`, `unchanged` and `read`, and keeps what changed something or failed: `written`, `succeeded`, `held`, `refused`, `errored`, `failed`.
 
 `--output json` prints the trail's lines as they are written, and the period on stderr. On a terminal, `json` escapes control characters as `\uXXXX`, here and in `nereus audit journal list`; redirected, it gives the bytes as stored.
 
@@ -14201,7 +14221,7 @@ $ nereus secrets create demo --from-literal key=value
   fix  nereus doctor
 ```
 
-The API's `GET /metrics` counts every write it began with no event: `nereus_api_writes_unaudited_total{reason="not_active|no_credential|no_kind"}`.
+The API's `GET /metrics` counts every write, and every read of data, it began with no event: `nereus_api_writes_unaudited_total{reason="not_active|no_credential|no_kind"}`.
 
 The audit goes on by itself once the API holds that credential ([#3830](https://github.com/getnereus/nereus/issues/3830)), and then it is on for good ([#3900](https://github.com/getnereus/nereus/issues/3900)): the API marks the `Installation`, and nothing turns it off.
 
@@ -14263,6 +14283,51 @@ WHEN (-03:00)   WHO             ACTION   OBJECT             OUTCOME
 12-01 07:14:05  nereid:openbao  applied  secret/team-a/app  -
 12-01 07:20:41  nereid:openbao  applied  secret/team-a/app  -
 ```
+
+
+## Each read of a data Product's data
+
+Each run of a fixed query and each page of a Table's rows adds one event to the trail, granted or refused ([#4285](https://github.com/getnereus/nereus/issues/4285)). It is the same for the CLI, an MCP tool and a machine's token:
+
+```text
+$ nereus audit list
+WHEN (-03:00)   WHO  ACTION  OBJECT          OUTCOME  DETAIL
+12-26 09:12:40  ana  read    product/checks  read     table check_runs, 100 rows, access ana-checks
+12-26 09:13:05  bia  read    product/checks  refused  table check_runs, AccessRequired
+```
+
+| Type | `data.outcome` | When |
+|---|---|---|
+| `dev.getnereus.data.product.read.v1` | `read` | the data was given |
+| `dev.getnereus.data.product.refused.v1` | `refused` | the read was refused (4xx) |
+| `dev.getnereus.data.product.errored.v1` | `errored` | the read failed (5xx, or an error) |
+
+`subject` and `data.name` are the Product. `data.read` says what was read:
+
+| Field of `data.read` | What it says |
+|---|---|
+| `table`, or `query` | the contract's table, or the fixed query |
+| `access` | the Access it was read with |
+| `rows` | how many rows were given |
+| `reason` | the code of a refusal or a failure: `AccessRequired`, `BadCursor`, `NotReady` |
+
+No event holds a row's value, a parameter or a cursor. A table or a query the Product does not have is a text the client sent, so it is left out.
+
+A refusal made before the read begins, such as a machine with no right to `data/rows`, names the Product alone, with no `data.read`.
+
+The event is published once the answer is known and before it goes out. When the audit's Queue does not take it, the read answers `503 AuditUnavailable` and no data goes out.
+
+A refusal stays a refusal then, and its lost event is in the API's log.
+
+Before the audit is active, on a new installation, a read goes on with no event and is counted as `not_active`, as a write is.
+
+These leave no event:
+
+- a request with no valid token, which names nobody
+- an MCP call refused before it reaches the API's route: a tool not offered to the caller, or a wrong argument
+- the page of no row (`limit=0`) a screen asks for to know whether the Access still stands, unless it is refused
+- the live events of `nereus data event list`
+- a read made in the store itself, with an Access's own credential
 
 ## What it does not prove yet
 

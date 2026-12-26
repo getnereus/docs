@@ -29,9 +29,9 @@ PHONE, SHORT, SIZES = forms.PHONE, forms.SHORT, forms.SIZES
 JOINED = {"databases": {"engine": {"type": "string", "enum": ["postgres"], "required": True}, "role-admin": {"type": "boolean", "required": False}}}
 WORDS = {
   "en": {"one": "database", "yes": "Yes", "no": "No", "help": "The protocol its code speaks.", "lines": ["Its user creates and drops roles of its own", "Its user manages no role"],
-         "stops": "With No, code that creates roles with its user fails, and a new Access gets no credential."},
+         "stops": "With No, code that creates roles with its user fails, and every Access to it loses its credential."},
   "pt-BR": {"one": "database", "yes": "Sim", "no": "Não", "help": "O protocolo que o código dela fala.", "lines": ["O usuário dela cria e apaga os próprios roles", "O usuário dela não gerencia roles"],
-            "stops": "Com Não, o código que cria roles com o usuário dela falha, e um novo Access fica sem credencial."},
+            "stops": "Com Não, o código que cria roles com o usuário dela falha, e todo Access a ela perde a credencial."},
 }
 
 
@@ -84,6 +84,23 @@ def test_a_database_left_as_it_comes_manages_no_role(lists_page):
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("databases/orders", {"spec": {"owner": ORG, "engine": "postgres"}, "mustNotExist": True})]
+
+
+def test_a_database_with_the_mandate_untouched_is_made_with_the_default_it_shows(lists_page, monkeypatch):
+  """The API stores no pick of its own: one that named none would lose its Nereid when the Reef's default moves."""
+  opened, expect = lists_page
+  other = {"name": "another", "nereid": "another", "default": False}
+  screen = copy.deepcopy(databases.ENTRY)
+  screen["kinds"]["databases"]["mandates"].append(other)
+  monkeypatch.setattr(databases, "ENTRY", screen)
+  page, stand = opened_at(opened, PHONE, places={ORG["id"]: True})
+  sheet = forms.create(page)
+  expect(sheet.get_by_role("radiogroup", name="Mandate").locator('[aria-checked="true"] .nk-pick-title')).to_have_text("cloudnative-pg")
+  sheet.locator('[name="name"]').fill("orders")
+  pick(sheet, "Engine", "postgres")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert stand.sent == [("databases/orders", {"spec": {"owner": ORG, "engine": "postgres", "mandate": "cloudnative-pg"}, "mustNotExist": True})]
 
 
 @pytest.mark.parametrize("held, words", [

@@ -72,6 +72,19 @@ Somebody who took over the account unlinked may still have a session open, so an
 - **Asked with the CLI's token:** no command does it. A CLI signed in through a browser still open would end its own session, and keep the browser's.
 - **An access token already issued** is good until it expires: the API checks its signature, never the session.
 
+## Signing out everywhere
+
+`nereus logout --all` ends every session of the person, the one that asks too (#4376). `--dry-run` counts them, a browser's session and its offline one (the CLI's) each as one:
+
+```text
+DELETE /v1/me/sessions[?dryRun=true]  200 {"result": "deleted", "sessions": 4}; 403 Forbidden; 404 NoSignOut; 503 SessionsLeft
+```
+
+- **Whose:** the person of the verified token. The request names nobody, and an MCP tool or a machine's token gets `403`.
+- **A failure is told as one:** unless a last look found no session, the answer is `SessionsLeft`, and the CLI keeps this machine's login to ask again.
+- **What goes on for a while:** an access token already issued, about 5 minutes for the API and up to 10 hours for an agent's messaging session, whose token lasts that long. No session renews one.
+- **What it does not end:** a Machine and its credential, which are not sessions of a person; `nereus machine delete` ends one. Nor the session at Google or another provider, nor the password: a lost device still signed in there opens a new session here with one click, so the person signs it out in that account too. The CLI says so.
+
 ## An unlinked Google stays out
 
 Google's first login finds the user by e-mail, so an unlinked Google account would link itself again at its next sign-in (proven on Keycloak 26.8.1). The Nereid marks the user (`nereus-unlinked`) before it unlinks, and both of Google's first-login flows deny a marked user, with a page that says to link it in the profile. Linking by the card does not pass through that flow, so it works with the mark on; the next list takes the mark away.

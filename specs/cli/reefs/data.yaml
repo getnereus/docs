@@ -416,13 +416,13 @@ slides:
             test-contract  pass        1         setup   pass    4s        0s
             test-contract  pass        2         images  pass    1m01s     20s
     notes: |-
-      **Nobody sends SQL:** the queries are Nereus's own, of `nereus-checks` alone (#3599), and a product with none says so. The API runs one only for whoever holds a Granted Access of their own, looked at on each call: Pending, expired, revoked or another person's opens nothing, and no role stands in for it. With `panope` the query logs in to PostgreSQL as that Access's own role, so the store refuses it too once the Access ended. A run sent with no layer is left out, never counted as zero.
+      **Nobody sends SQL:** the queries are Nereus's own, of `nereus-checks` alone (#3599), and a product with none says so. The API runs one only for whoever holds a Granted Access of their own, looked at on each call: Pending, expired, revoked or another person's opens nothing, and no role stands in for it. With `panope` the query logs in to PostgreSQL as that Access's own role, so the store refuses it too once the Access ended. A run sent with no layer is left out, never counted as zero. Each run of a query, granted or refused, is one entry of `nereus audit list` (#4285).
     pt:
       topic: "data query"
       message: "Uma consulta tem um nome, e pede um Access concedido e próprio"
       accent: "próprio"
       notes: |-
-        **Ninguém envia SQL:** as consultas são do próprio Nereus, só do `nereus-checks` (#3599), e um produto sem nenhuma diz isso. A API só executa uma para quem tem um Access próprio e Granted, conferido a cada chamada: um Pending, expirado, revogado ou de outra pessoa não abre nada, e nenhum papel o substitui. Com a `panope`, a consulta entra no PostgreSQL com a role daquele Access, então o banco também a recusa quando o Access acaba. Uma execução enviada sem camada fica de fora, nunca conta como zero.
+        **Ninguém envia SQL:** as consultas são do próprio Nereus, só do `nereus-checks` (#3599), e um produto sem nenhuma diz isso. A API só executa uma para quem tem um Access próprio e Granted, conferido a cada chamada: um Pending, expirado, revogado ou de outra pessoa não abre nada, e nenhum papel o substitui. Com a `panope`, a consulta entra no PostgreSQL com a role daquele Access, então o banco também a recusa quando o Access acaba. Uma execução enviada sem camada fica de fora, nunca conta como zero. Cada execução de uma consulta, concedida ou recusada, é uma entrada do `nereus audit list` (#4285).
 
   - name: read
     act: access
@@ -457,12 +457,16 @@ slides:
             ✗ reading lake-runs needs an approved Access. Ask for one: nereus data access create <name> --product lake-runs --reason "<why>"
     notes: |-
       **The rule is the query's:** a Granted Access of one's own, looked at on every page, and `panope` reads as that Access's PostgreSQL role. A machine also needs `get` on `data/rows`, a right apart from `data/queries`. A page has at most 100 rows, whatever `--limit` asks, and fewer when they are wide or long; a text over 200 characters is cut, and its column named. The cursor is a random text, good for 15 minutes for that table and that Access: it carries no value of a row. `--output json` gives the rows with `more`, `next` and `until`, when the Access ends (null: never), each value with its line breaks and tabs, which the other forms leave out. A product with several tables needs `--table`.
+
+      **Each page, granted or refused, is one entry of `nereus audit list`** (#4285): who, the table, the Access and how many rows, never a value nor the cursor. When the audit's Queue does not take the entry, the page answers 503 and no row goes out.
     pt:
       topic: "data read"
       message: "O read dá as linhas de uma tabela, uma página por vez, com o mesmo Access"
       accent: "uma página por vez"
       notes: |-
         **A regra é a da consulta:** um Access próprio e Granted, conferido a cada página, e a `panope` lê com a role de PostgreSQL daquele Access. Uma máquina também precisa de `get` em `data/rows`, um direito separado do `data/queries`. Uma página tem no máximo 100 linhas, seja qual for o `--limit`, e menos quando são largas ou longas; um texto com mais de 200 caracteres é cortado, e a sua coluna é citada. O cursor é um texto aleatório, válido por 15 minutos para aquela tabela e aquele Access: não carrega valor de linha nenhuma. O `--output json` dá as linhas com `more`, `next` e `until`, quando o Access termina (null: nunca), cada valor com as suas quebras de linha e tabs, que as outras formas deixam de fora. Um produto com várias tabelas pede o `--table`.
+
+        **Cada página, concedida ou recusada, é uma entrada do `nereus audit list`** (#4285): quem, a tabela, o Access e quantas linhas, nunca um valor nem o cursor. Quando a Queue da auditoria não aceita a entrada, a página responde 503 e nenhuma linha sai.
 
   - name: event
     act: access

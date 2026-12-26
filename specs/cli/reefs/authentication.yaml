@@ -185,6 +185,44 @@ slides:
       notes: |-
         **O refresh token é revogado no endpoint de revogação do issuer (RFC 7009)**, com o client que o emitiu, o que encerra a sessão lá. Quando o provedor de identidade não responde, as credenciais são apagadas do mesmo jeito e a linha diz `session not revoked`.
 
+  - name: logout-all
+    act: session
+    topic: "--all"
+    status: built
+    message: "One command ends every session of yours in Nereus, on every device"
+    accent: "every session of yours"
+    terminal:
+      steps:
+        - comment: "How many sessions would end; none does"
+          run: "nereus logout"
+          options: ["--all", "--dry-run"]
+          output: |-
+            would sign out everywhere: 4 sessions would end, ~/.config/nereus/credentials would be deleted
+        - comment: "Every browser and every CLI, this one too"
+          run: "nereus logout"
+          options: ["--all"]
+          output: |-
+            signed out everywhere: 4 sessions ended, ~/.config/nereus/credentials deleted
+            A device already at work may go on until its access token expires: about 5 minutes for the CLI and the portal, up to 10 hours for an agent's messaging session.
+            Signed in with a provider such as Google? A device you lost may still be signed in there: sign it out in that account too.
+    dependsOn: [logout]
+    notes: |-
+      **The Nereus API ends the sessions** (`DELETE /v1/me/sessions`, #4376), always those of the person the token names: no option names somebody else, and an MCP tool or a machine's token is refused. A failure half way exits 1, says that sessions may still be open and keeps this machine's login, so the same command runs again.
+
+      **An access token already issued is good until it expires,** since the API checks its signature and never the session. No device renews one after this.
+
+      **The session at Google or another provider goes on,** and so does the password: a lost device still signed in there opens a new session here. Sign it out in that account too.
+    pt:
+      topic: "--all"
+      message: "Um comando encerra todas as suas sessões no Nereus, em todos os dispositivos"
+      accent: "todas as suas sessões"
+      notes: |-
+        **A API do Nereus encerra as sessões** (`DELETE /v1/me/sessions`, #4376), sempre as da pessoa que o token nomeia: nenhuma opção nomeia outra pessoa, e uma ferramenta MCP ou o token de uma máquina é recusado. Uma falha no meio sai com 1, diz que pode haver sessões abertas e mantém o login desta máquina, para o mesmo comando rodar de novo.
+
+        **Um access token já emitido vale até expirar,** porque a API confere a assinatura dele e nunca a sessão. Nenhum dispositivo renova um depois disso.
+
+        **A sessão no Google ou em outro provedor continua,** e a senha também: um dispositivo perdido que ainda está conectado lá abre uma nova sessão aqui. Encerre a sessão dele naquela conta também.
+
   - name: whoami
     act: session
     topic: "whoami"
@@ -229,7 +267,7 @@ slides:
           output: |-
             ana-silva (nereus-users)
             User: core/users/ana
-            Organizations: acme (teams administrators, web)
+            Organizations: acme (teams administrators as owner, web)
         - comment: "A User in no team yet, with no role that creates an Organization"
           run: "nereus whoami"
           reference: true
@@ -258,7 +296,7 @@ slides:
               nereus org create <name>
     dependsOn: [whoami]
     notes: |-
-      **`GET /v1/me` lists the person's own Organizations** (#2886, spec 0017): each Organization one of their teams sits in, by its id and its NAME, with those teams; readable with no permission, nothing about anyone else. `--output json` prints it as `organizations: [{id, name, teams}]`.
+      **`GET /v1/me` lists the person's own Organizations** (#2886, spec 0017): each Organization one of their teams sits in, by its id and its NAME, with those teams; readable with no permission, nothing about anyone else. `--output json` prints it as `organizations: [{id, name, teams}]`. Each team carries `positions`, the person's own there ([#4377](https://github.com/getnereus/nereus/issues/4377)): a list, since two Members may name one User, left out with none.
 
       **With none, the next step follows the person's role:** creating an Organization is a right a binding gives (owner, 2026-12-10), so whoami asks `can-i create tenancy/organizations` and offers `nereus org create`, or names the User to pass to an administrator, never the e-mail; a can-i that does not answer says it could not check. `nereus status` says the same after its table.
     pt:
@@ -272,7 +310,7 @@ slides:
             output: |-
               ana-silva (nereus-users)
               User: core/users/ana
-              Organizations: acme (teams administrators, web)
+              Organizations: acme (teams administrators as owner, web)
           - comment: "Um User ainda sem time, sem role que crie uma Organization"
             run: "nereus whoami"
             output: |-
@@ -298,7 +336,7 @@ slides:
 
                 nereus org create <name>
       notes: |-
-        **O `GET /v1/me` lista as Organizations da própria pessoa** (#2886, spec 0017): cada Organization onde um time dela está, pelo id e pelo NAME, com esses times; legível sem permissão, nada sobre outra pessoa. `--output json` o imprime como `organizations: [{id, name, teams}]`.
+        **O `GET /v1/me` lista as Organizations da própria pessoa** (#2886, spec 0017): cada Organization onde um time dela está, pelo id e pelo NAME, com esses times; legível sem permissão, nada sobre outra pessoa. `--output json` o imprime como `organizations: [{id, name, teams}]`. Cada time traz `positions`, as da própria pessoa nele ([#4377](https://github.com/getnereus/nereus/issues/4377)): uma lista, já que dois Members podem nomear um User, ausente quando não há nenhuma.
 
         **Sem nenhuma, o próximo passo segue o role da pessoa:** criar uma Organization é um direito que um binding dá (dono, 2026-12-10), então o whoami pergunta `can-i create tenancy/organizations` e oferece `nereus org create`, ou nomeia o User para passar a um administrador, nunca o e-mail; um can-i que não responde diz que não pôde conferir. O `nereus status` diz o mesmo depois da tabela.
 

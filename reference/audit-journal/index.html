@@ -4654,6 +4654,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#each-read-of-a-data-products-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Each read of a data Product's data
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-it-does-not-prove-yet" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8738,6 +8749,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#each-read-of-a-data-products-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Each read of a data Product's data
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-it-does-not-prove-yet" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8806,7 +8828,7 @@ nereus<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> 
 </tr>
 <tr>
 <td><code>ACTION</code></td>
-<td>what was asked: <code>create</code>, <code>apply</code>, <code>delete</code></td>
+<td>what was asked: <code>create</code>, <code>apply</code>, <code>delete</code>, or <code>read</code> for a data Product's data</td>
 </tr>
 <tr>
 <td><code>OBJECT</code></td>
@@ -8815,6 +8837,10 @@ nereus<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> 
 <tr>
 <td><code>OUTCOME</code></td>
 <td>how it ended</td>
+</tr>
+<tr>
+<td><code>DETAIL</code></td>
+<td>what a <a href="#each-read-of-a-data-products-data">read of data</a> was of; shown only when a row has one</td>
 </tr>
 </tbody>
 </table>
@@ -8853,9 +8879,9 @@ nereus<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> 
 </tbody>
 </table>
 <p>A person is shown by name only when the Nereus API itself wrote the event; from any other source, the id is shown with <code>?</code>. Entries written before <a href="https://github.com/getnereus/nereus/issues/3829">#3829</a> show the id with <code>?</code> too.</p>
-<p>One row per entry: a write has its <code>requested</code>, then its outcome. Nothing is hidden by default.</p>
+<p>One row per entry: a write has its <code>requested</code>, then its outcome; a read of data has one row. Nothing is hidden by default.</p>
 <p>The period is when the trail wrote the entry. An event that reached it late, after an outage or from a wrong clock, is shown with its own, older <code>WHEN</code>.</p>
-<p><code>--only-changes</code> leaves out <code>requested</code>, <code>started</code> and <code>unchanged</code>, and keeps what changed something or failed: <code>written</code>, <code>succeeded</code>, <code>held</code>, <code>refused</code>, <code>errored</code>, <code>failed</code>.</p>
+<p><code>--only-changes</code> leaves out <code>requested</code>, <code>started</code>, <code>unchanged</code> and <code>read</code>, and keeps what changed something or failed: <code>written</code>, <code>succeeded</code>, <code>held</code>, <code>refused</code>, <code>errored</code>, <code>failed</code>.</p>
 <p><code>--output json</code> prints the trail's lines as they are written, and the period on stderr. On a terminal, <code>json</code> escapes control characters as <code>\uXXXX</code>, here and in <code>nereus audit journal list</code>; redirected, it gives the bytes as stored.</p>
 <p>Entries written before <a href="https://github.com/getnereus/nereus/issues/3764">#3764</a> say <code>written</code> when the object did not change, even if nothing was written. The table shows them as <code>unchanged?</code>, and <code>--only-changes</code> keeps them; a usage reading not taken (<code>kept</code>) wrote nothing and shows <code>unchanged</code>.</p>
 <p>When it cannot read the trail, it says why:</p>
@@ -9141,7 +9167,7 @@ WHEN (-03:00)   WHO             AGENT  ACTION   OBJECT      OUTCOME
 ✗ the audit cannot record this write: the API has no Writer's credential (503)
   fix  nereus doctor
 </code></pre></div>
-<p>The API's <code>GET /metrics</code> counts every write it began with no event: <code>nereus_api_writes_unaudited_total{reason="not_active|no_credential|no_kind"}</code>.</p>
+<p>The API's <code>GET /metrics</code> counts every write, and every read of data, it began with no event: <code>nereus_api_writes_unaudited_total{reason="not_active|no_credential|no_kind"}</code>.</p>
 <p>The audit goes on by itself once the API holds that credential (<a href="https://github.com/getnereus/nereus/issues/3830">#3830</a>), and then it is on for good (<a href="https://github.com/getnereus/nereus/issues/3900">#3900</a>): the API marks the <code>Installation</code>, and nothing turns it off.</p>
 <div class="language-text highlight"><pre><span></span><code>$ kubectl --namespace nereus-system patch installation acme --type merge --patch '{"spec":{"audited":false}}'
 The Installation "acme" is invalid: &lt;nil&gt;: Invalid value: "object": the audit is on for good: it cannot be turned off
@@ -9179,6 +9205,79 @@ WHEN (-03:00)   WHO             ACTION   OBJECT             OUTCOME
 12-01 07:14:05  nereid:openbao  applied  secret/team-a/app  -
 12-01 07:20:41  nereid:openbao  applied  secret/team-a/app  -
 </code></pre></div>
+<h2 id="each-read-of-a-data-products-data">Each read of a data Product's data<a class="headerlink" href="#each-read-of-a-data-products-data" title="Permanent link">&para;</a></h2>
+<p>Each run of a fixed query and each page of a Table's rows adds one event to the trail, granted or refused (<a href="https://github.com/getnereus/nereus/issues/4285">#4285</a>). It is the same for the CLI, an MCP tool and a machine's token:</p>
+<div class="language-text highlight"><pre><span></span><code>$ nereus audit list
+WHEN (-03:00)   WHO  ACTION  OBJECT          OUTCOME  DETAIL
+12-26 09:12:40  ana  read    product/checks  read     table check_runs, 100 rows, access ana-checks
+12-26 09:13:05  bia  read    product/checks  refused  table check_runs, AccessRequired
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th><code>data.outcome</code></th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev.getnereus.data.product.read.v1</code></td>
+<td><code>read</code></td>
+<td>the data was given</td>
+</tr>
+<tr>
+<td><code>dev.getnereus.data.product.refused.v1</code></td>
+<td><code>refused</code></td>
+<td>the read was refused (4xx)</td>
+</tr>
+<tr>
+<td><code>dev.getnereus.data.product.errored.v1</code></td>
+<td><code>errored</code></td>
+<td>the read failed (5xx, or an error)</td>
+</tr>
+</tbody>
+</table>
+<p><code>subject</code> and <code>data.name</code> are the Product. <code>data.read</code> says what was read:</p>
+<table>
+<thead>
+<tr>
+<th>Field of <code>data.read</code></th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>table</code>, or <code>query</code></td>
+<td>the contract's table, or the fixed query</td>
+</tr>
+<tr>
+<td><code>access</code></td>
+<td>the Access it was read with</td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td>how many rows were given</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>the code of a refusal or a failure: <code>AccessRequired</code>, <code>BadCursor</code>, <code>NotReady</code></td>
+</tr>
+</tbody>
+</table>
+<p>No event holds a row's value, a parameter or a cursor. A table or a query the Product does not have is a text the client sent, so it is left out.</p>
+<p>A refusal made before the read begins, such as a machine with no right to <code>data/rows</code>, names the Product alone, with no <code>data.read</code>.</p>
+<p>The event is published once the answer is known and before it goes out. When the audit's Queue does not take it, the read answers <code>503 AuditUnavailable</code> and no data goes out.</p>
+<p>A refusal stays a refusal then, and its lost event is in the API's log.</p>
+<p>Before the audit is active, on a new installation, a read goes on with no event and is counted as <code>not_active</code>, as a write is.</p>
+<p>These leave no event:</p>
+<ul>
+<li>a request with no valid token, which names nobody</li>
+<li>an MCP call refused before it reaches the API's route: a tool not offered to the caller, or a wrong argument</li>
+<li>the page of no row (<code>limit=0</code>) a screen asks for to know whether the Access still stands, unless it is refused</li>
+<li>the live events of <code>nereus data event list</code></li>
+<li>a read made in the store itself, with an Access's own credential</li>
+</ul>
 <h2 id="what-it-does-not-prove-yet">What it does not prove yet<a class="headerlink" href="#what-it-does-not-prove-yet" title="Permanent link">&para;</a></h2>
 <p>The chain shows a change in the middle of the file. It does not stop whoever owns the machine from rewriting the whole file, or from changing the last line before the hand-over holds its hash on both sides.</p>
 <p>The proof against that is the journey's next steps (<a href="https://github.com/getnereus/nereus/issues/2173">#2173</a>): the <code>audit</code> Reef's Nereids taking the journal over (<a href="https://github.com/getnereus/nereus/issues/2386">#2386</a>), WORM storage and signed checkpoints.</p>

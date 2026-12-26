@@ -9,6 +9,7 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus login`](../../specs/cli/reefs/authentication.html#login-initial-admin) A new instance has one obvious way in: its initial admin
 - [`nereus login`](../../specs/cli/reefs/authentication.html#login-refresh) A new token without the browser, with the groups read again
 - [`nereus logout`](../../specs/cli/reefs/authentication.html#logout) Logging out ends the session at the identity provider too
+- [`nereus logout`](../../specs/cli/reefs/authentication.html#logout-all) One command ends every session of yours in Nereus, on every device
 - [`nereus whoami`](../../specs/cli/reefs/authentication.html#whoami) The Nereus API says who you are
 - [`nereus whoami`](../../specs/cli/reefs/authentication.html#whoami-organizations) whoami lists your Organizations, or says you have none yet
 - [`nereus authentication app-register`](../../specs/cli/reefs/authentication.html#app-register) With no App yet, the Nereid creates it in the browser
@@ -108,6 +109,20 @@ nereus logout
 logged out nereus@example.com: session revoked, ~/.config/nereus/credentials deleted
 ```
 
+### logout-all
+
+How many sessions would end; none does.
+
+```bash
+nereus logout \
+  --all \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+would sign out everywhere: 4 sessions would end, ~/.config/nereus/credentials would be deleted
+```
+
 ### whoami
 
 GET /v1/me with the token of nereus login.
@@ -131,7 +146,7 @@ nereus whoami
 ``` { .text .output title="output" }
 ana-silva (nereus-users)
 User: core/users/ana
-Organizations: acme (teams administrators, web)
+Organizations: acme (teams administrators as owner, web)
 ```
 
 A User in no team yet, with no role that creates an Organization.

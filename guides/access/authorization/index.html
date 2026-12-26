@@ -8889,6 +8889,8 @@ payments-leads       team/payments/tech-lead         team-lead  project/payments
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>yes: authorization/bindings/payments-leads gives team-lead to team/payments/tech-lead at project/payments
 </code></pre></div>
+<p>A machine that asks about itself gets yes only where its token, its bindings and its User all allow it. When the token or the bindings refuse it, the answer says which.</p>
+<p>A machine's list needs that yes at the node of its token too, whatever owner it names.</p>
 <p>Signed in as Bruno, creating an Environment there is refused, and nothing changes:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>environment<span class="w"> </span>create<span class="w"> </span>staging<span class="w"> </span>--owner<span class="w"> </span>project/payments
 </code></pre></div>

@@ -7083,6 +7083,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#signing-out-everywhere" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Signing out everywhere
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#an-unlinked-google-stays-out" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8644,6 +8655,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#signing-out-everywhere" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Signing out everywhere
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#an-unlinked-google-stays-out" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8763,6 +8785,16 @@ DELETE /sign-ins/{provider}  {"issuer", "sub", "session"}
 <li><strong>Kept with the browser's session:</strong> a login approved in the browser that asks and made without <code>offline_access</code> belongs to that same session, and ends with it. <code>nereus login</code> always asks for <code>offline_access</code>.</li>
 <li><strong>Asked with the CLI's token:</strong> no command does it. A CLI signed in through a browser still open would end its own session, and keep the browser's.</li>
 <li><strong>An access token already issued</strong> is good until it expires: the API checks its signature, never the session.</li>
+</ul>
+<h2 id="signing-out-everywhere">Signing out everywhere<a class="headerlink" href="#signing-out-everywhere" title="Permanent link">&para;</a></h2>
+<p><code>nereus logout --all</code> ends every session of the person, the one that asks too (#4376). <code>--dry-run</code> counts them, a browser's session and its offline one (the CLI's) each as one:</p>
+<div class="language-text highlight"><pre><span></span><code>DELETE /v1/me/sessions[?dryRun=true]  200 {"result": "deleted", "sessions": 4}; 403 Forbidden; 404 NoSignOut; 503 SessionsLeft
+</code></pre></div>
+<ul>
+<li><strong>Whose:</strong> the person of the verified token. The request names nobody, and an MCP tool or a machine's token gets <code>403</code>.</li>
+<li><strong>A failure is told as one:</strong> unless a last look found no session, the answer is <code>SessionsLeft</code>, and the CLI keeps this machine's login to ask again.</li>
+<li><strong>What goes on for a while:</strong> an access token already issued, about 5 minutes for the API and up to 10 hours for an agent's messaging session, whose token lasts that long. No session renews one.</li>
+<li><strong>What it does not end:</strong> a Machine and its credential, which are not sessions of a person; <code>nereus machine delete</code> ends one. Nor the session at Google or another provider, nor the password: a lost device still signed in there opens a new session here with one click, so the person signs it out in that account too. The CLI says so.</li>
 </ul>
 <h2 id="an-unlinked-google-stays-out">An unlinked Google stays out<a class="headerlink" href="#an-unlinked-google-stays-out" title="Permanent link">&para;</a></h2>
 <p>Google's first login finds the user by e-mail, so an unlinked Google account would link itself again at its next sign-in (proven on Keycloak 26.8.1). The Nereid marks the user (<code>nereus-unlinked</code>) before it unlinks, and both of Google's first-login flows deny a marked user, with a page that says to link it in the profile. Linking by the card does not pass through that flow, so it works with the mark on; the next list takes the mark away.</p>

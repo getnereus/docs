@@ -8719,6 +8719,16 @@ nereus<span class="w"> </span>login<span class="w"> </span>--mandate<span class=
 <td><code>200</code> the way is unlinked, its account signs the person in no more, and every other session of the person ends (#3806): <code>sessions</code> says <code>ended</code>, or <code>left</code> when some may be open; <code>404 NotLinked</code>; <code>409 LastSignIn</code> it is the only one; the rest as <code>POST /sign-ins</code></td>
 </tr>
 <tr>
+<td><code>POST /sessions</code></td>
+<td>the same person</td>
+<td><code>200</code> with <code>sessions</code>, how many the person has open; <code>404</code>, <code>502</code> and <code>503</code> as <code>POST /sign-ins</code></td>
+</tr>
+<tr>
+<td><code>DELETE /sessions</code></td>
+<td>the same person</td>
+<td><code>200</code> with <code>result: deleted</code> and <code>sessions</code>, how many ended: every one, the CLI's too (#4376); <code>502 SessionsLeft</code> some may be open; the rest as <code>POST /sessions</code></td>
+</tr>
+<tr>
 <td><code>GET /sign-ups</code></td>
 <td>none</td>
 <td><code>200</code> with <code>items</code>, each way a person with an invitation may come in: <code>provider</code>, <code>name</code>, <code>verifiesEmail</code>, whether it proves an e-mail, and <code>signUp</code>, whether an account the login has not seen signs up through <code>POST /sign-ups</code>; <code>503</code> as above</td>
@@ -8732,6 +8742,7 @@ nereus<span class="w"> </span>login<span class="w"> </span>--mandate<span class=
 </table>
 <p>The claim of an owner name is called at accept only, behind a valid invitation, so it is never a way to enumerate names. It makes the name the account's in the provider (a username in Keycloak), whose own uniqueness settles two claims of one name; the owner name itself is recorded by the Nereid's pass once the User exists, since it never changes once recorded. When the Nereid does not answer, accept goes on, and the User with no owner name carries a condition that says why; a person with no verified e-mail is refused instead, since their account may be gone (#3859). A generic discovery of a Reef's routes from <code>Reef.spec</code> waits for a third case of the API calling a Nereid.</p>
 <p>The ways to sign in (#3797, <a href="../../specs/0019-sign-ins/">spec 0019</a>) are called for the person of the request's own token, at <code>GET /v1/me/sign-ins</code> and <code>DELETE /v1/me/sign-ins/{provider}</code> of the Nereus API. A Nereid that serves neither answers <code>404</code>, and the portal then shows no card.</p>
+<p>Signing out everywhere (#4376) is called for the same person, at <code>DELETE /v1/me/sessions</code> of the Nereus API. A Nereid that serves no <code>/sessions</code> answers <code>404</code>, and the API then says that no session ended.</p>
 <p><strong>A login Nereid may open its tool to an account it has not seen</strong> (#3858, #3859), only when the Nereus API asks. The API asks at <code>POST /v1/authentication/invitations/sign-in</code>, after it checked that the link is pending and names no e-mail and no domain, and tells the Nereid nothing of the invitation. It passes the <code>location</code> on only when it is under the issuer and carries <code>client_id</code> and <code>request_uri</code> alone (a pushed request, RFC 9126). A Nereid that serves neither route answers <code>404</code>: the invitation's card then names no way, and nobody signs up through it.</p>
 <p><strong>A machine is the one exception to OIDC</strong> (owner, 2026-11-14): a <code>Machine</code> of core signs in with a key pair it made itself, and the Nereus API checks its assertion against the public key, with no login Nereid involved, so it holds the same on every installation. <a href="../0025-metrics-intake/">The metrics intake ADR</a> holds the details.</p>
 <p><strong>The person is a <code>User</code> of core, not a <code>sub</code>, and no authentication Nereid owns it.</strong> <code>User</code> is a kind of <code>core.getnereus.dev/v1alpha1</code> (ADR 0009), like <code>Reef</code>, <code>Nereid</code> and <code>Mandate</code>: the person exists in the platform before, and independently of, any authentication Nereid. The platform generates the User's id. An authentication Nereid only links an external identity (its issuer and the token's <code>sub</code>) to a User; it never creates, keys or deletes the User, and the User is not keyed by a Nereid's name (the API never names a Nereid):</p>

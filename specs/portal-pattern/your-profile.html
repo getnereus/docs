@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Your profile mockups</title>
-<!-- A mockup for choosing, not portal code: Your profile as a hub (the layout the owner chose, 2026-12-26), today's menu with its areas opening in place, the
+<!-- A mockup for choosing, not portal code: Your profile as a hub (the layout the owner chose, 2026-12-26), today's menu with its areas opening in place (a phone's drawer, and a desktop's menu pinned
+     beside the screen from 1000 px), the
      theme as a row above Settings, and three kinds of touch feedback in the menu. Made-up people and example.com only.
      The colours are the portal's tokens (themes/light.css, themes/dark.css); the pieces follow kit.css. -->
 <style>
@@ -55,6 +56,38 @@ svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; }
 /* The shell: a phone's top bar, the title, the tabs row, the screen. */
 .shell { max-width: 430px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(var(--bar-h) + 24px); }
 .shell[data-wide="true"] { max-width: 1040px; }
+/* A desktop: the menu pinned beside the screen, 244 px wide, in lower rows; the hamburger puts it away and brings it back. */
+:root[data-desk="pinned"] .shell { margin-left: 244px; max-width: none; padding-right: 12px; }
+:root[data-desk="pinned"] .shell > * { max-width: 1040px; }
+:root[data-desk="pinned"] .scrim { display: none; }
+:root[data-desk] .drawer { width: 244px; padding: 8px; }
+:root[data-desk="pinned"] .drawer { transform: none; visibility: visible; border-radius: 0; box-shadow: none; border-right: 1px solid var(--line); transition: none; }
+:root[data-desk] .drawer-head { height: 52px; padding: 0 12px 0 44px; }
+/* The button that hides the menu and brings it back, as today's: at the very top, left of the logo, and it stays there
+   when the menu is away; a mouse over it shows the menu over the screen. */
+.menu-pin { display: none; position: fixed; left: 10px; top: 18px; z-index: 12; width: 32px; height: 32px; border-radius: 8px; place-items: center; color: var(--muted); }
+.menu-pin::after { content: ""; position: absolute; inset: -6px; }
+.menu-pin:hover { background: var(--container-high); }
+.menu-pin svg.i { width: 20px; height: 20px; }
+:root[data-desk] .menu-pin { display: grid; }
+:root[data-desk] #menu-open { display: none; }
+:root[data-desk="away"] .top { padding-left: 52px; }
+:root[data-desk="away"] .scrim { display: none; }
+:root[data-desk] .levels .nav-row { height: 40px; padding: 0 12px; border-radius: 20px; font-size: 14px; gap: 12px; }
+:root[data-desk] .levels .nav-row > svg.i:first-child { width: 20px; height: 20px; }
+:root[data-desk] .sub .nav-row { height: 36px; border-radius: 18px; font-size: 13px; }
+:root[data-desk] .sub-in { padding: 4px; border-radius: 16px; margin: 2px 0 6px; }
+:root[data-desk] .sub .ind { left: 4px; right: 4px; }
+:root[data-desk] .nav-group { padding: 10px 12px 2px; }
+:root[data-desk] .account { height: 52px; padding: 0 8px; gap: 10px; }
+:root[data-desk] .account .face { width: 32px; height: 32px; font-size: 12px; }
+:root[data-desk] .foot-menu { bottom: 60px; }
+:root[data-desk] .foot-menu .nav-row { height: 40px; padding: 0 10px; gap: 10px; }
+:root[data-desk] .foot-menu .theme-line { height: 44px; padding: 0 2px 0 10px; gap: 10px; }
+:root[data-desk] .theme-opts button { width: 36px; height: 36px; border-radius: 18px; }
+:root[data-desk] .foot-bar { height: 52px; padding: 0 0 0 4px; }
+:root[data-desk] .foot-account { padding: 0 4px; gap: 8px; }
+:root[data-desk] .foot-bar .icon-button { width: 36px; height: 36px; }
 .top { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px; }
 .icon-button { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--muted); }
 .icon-button:active { background: var(--container-high); }
@@ -275,6 +308,7 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
 </div>
 
 <div class="scrim" id="scrim"></div>
+<button class="menu-pin" id="menu-pin" type="button" aria-controls="drawer" aria-expanded="true" aria-label="Hide the menu"></button>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <div class="drawer-head"><span id="logo"></span><span><b>Nereus</b><small>nereus</small></span></div>
   <div class="levels" id="levels"><div id="areas"></div></div>
@@ -320,6 +354,7 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
     hive: '<path d="M7 4l2.600 1.500v3L7 10 4.400 8.500v-3zM13 4l2.600 1.500v3L13 10l-2.600-1.500v-3zM10 9.300l2.600 1.500v3L10 15.300l-2.600-1.500v-3zM7 14.600l2.600 1.500v3L7 20.600l-2.600-1.500v-3zM13 14.600l2.600 1.500v3L13 20.600l-2.600-1.500v-3zM4 9.300l2.600 1.500v3L4 15.300l-2.600-1.500v-3z"/><circle cx="21" cy="12.300" r="1.700"/>',
     logout: '<path d="M17 7l-1.410 1.410L18.170 11H8v2h10.170l-2.580 2.580L17 17l5-5zM4 5h8V3H4c-1.100 0-2 .900-2 2v14c0 1.100.900 2 2 2h8v-2H4V5z"/>',
     globe: `<g ${S}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.800 3 2.800 15 0 18M12 3c-2.800 3-2.800 15 0 18"/></g>`,
+    panel: `<g ${S}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></g>`,
     term: `<g ${S}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></g>`,
   };
   function icon(name) {
@@ -363,11 +398,13 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
   };
   const state = {
     layout: "C", foot: keep.get("foot", "sheet") === "bar" ? "bar" : "sheet", touch: keep.get("touch", "1"), notes: keep.get("notes", "on"), theme: keep.get("theme", "auto"),
-    route: "profile", section: null, from: [], prev: null, area: null, themeOpen: false, lang: "en", switches: {},
+    route: "profile", section: null, from: [], prev: null, area: null, themeOpen: false, pinned: keep.get("pinned", "yes") === "yes", lang: "en", switches: {},
     linked: { google: true, microsoft: false },
   };
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wide = () => state.layout === "C" && innerWidth >= 840;
+  // A desktop is a window of 1000 px or more: its menu is pinned beside the screen, or put away with the hamburger.
+  const desk = () => (innerWidth >= 1000 ? (state.pinned ? "pinned" : "away") : null);
+  const wide = () => state.layout === "C" && innerWidth - (desk() === "pinned" ? 244 : 0) >= 840;
 
   let snackTimer = 0;
   function snack(text) {
@@ -532,7 +569,7 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
         row("Open the first item", "A list opens with its first item chosen", toggle("Open the first item", true)),
         row("Live updates", "Lists refresh on their own", toggle("Live updates", true)),
         row("Menu", "From a tablet's width up", seg("Menu", [["p", "Pinned"], ["a", "Away"]], "p")),
-        row("Your account in the menu", "Menu: a tap opens theme, language, Settings and Sign out. Bar: the theme and Settings as icons beside your name.", seg("Your account in the menu", [["sheet", "Menu"], ["bar", "Bar"]], state.foot, (id) => { state.foot = id; keep.set("foot", id); snack("Open the menu to see it"); }), { marks: [note("issue", "new")] })),
+        row("Your account in the menu", "Menu: a tap opens theme, language, Settings and Sign out. Bar: the theme and Settings as icons beside your name.", seg("Your account in the menu", [["sheet", "Menu"], ["bar", "Bar"]], state.foot, (id) => { state.foot = id; keep.set("foot", id); state.themeOpen = false; if (desk() === "pinned") { drawFoot(); } else { snack("Open the menu to see it"); } }), { marks: [note("issue", "new")] })),
       card("About", null, null, row("Portal 0.42.0", "nereus · api.example.com", button("Details", stub("the versions of each Reef"), { "data-variant": "text" }))),
     ] },
   ];
@@ -749,6 +786,8 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
     const current = list.querySelector("[aria-current]");
     mark.dataset.on = String(Boolean(current));
     if (!current) { return; }
+    mark.style.height = `${current.offsetHeight}px`;
+    mark.style.borderRadius = `${current.offsetHeight / 2}px`;
     const at = `translateY(${current.offsetTop}px)`;
     mark.style.setProperty("--at", at);
     mark.style.transform = at;
@@ -767,19 +806,40 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
       item.classList.toggle("prev", item.dataset.entry === state.prev);
     }
     marks(true);
+    state.themeOpen = false;
     drawFoot();
     // The menu stays long enough for the person to see the mark land, then goes away.
     setTimeout(() => {
-      menu(false);
+      if (desk() !== "pinned") { menu(false); }
       draw();
       scrollTo(0, 0);
-      land();
+      if (desk() !== "pinned") { land(); }
     }, still() ? 0 : 320);
   }
+  // The window's kind, written where the stylesheet reads it; a pinned menu is drawn once and stays.
+  function frame() {
+    const kind = desk();
+    const before = root.dataset.desk || "";
+    if (kind) { root.dataset.desk = kind; } else { delete root.dataset.desk; }
+    $("menu-pin").setAttribute("aria-expanded", String(kind === "pinned"));
+    $("menu-pin").setAttribute("aria-label", kind === "pinned" ? "Hide the menu" : "Keep the menu open");
+    if ((kind || "") === before) { return; }
+    if (kind === "pinned") {
+      root.dataset.menu = "closed";
+      $("shell").inert = false;
+      $("drawer").inert = false;
+      state.area = (areaOf(state.route) || {}).id || state.area;
+      drawNav();
+      drawFoot();
+    } else {
+      menu(false);
+    }
+  }
   function menu(open) {
+    if (desk() === "pinned") { return; }
     const was = root.dataset.menu === "open";
     root.dataset.menu = open ? "open" : "closed";
-    $("shell").inert = open;
+    $("shell").inert = open && !desk();
     $("menu-open").setAttribute("aria-expanded", String(open));
     $("drawer").inert = !open;
     if (open) {
@@ -789,8 +849,8 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
       state.themeOpen = false;
       drawNav();
       drawFoot();
-      ($("areas").querySelector('[aria-current="page"]') || $("areas").querySelector("button")).focus({ preventScroll: true });
-    } else if (was) {
+      if (!desk()) { ($("areas").querySelector('[aria-current="page"]') || $("areas").querySelector("button")).focus({ preventScroll: true }); }
+    } else if (was && !desk()) {
       $("menu-open").focus({ preventScroll: true });
     }
   }
@@ -799,7 +859,7 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
   function pickers() {
     seg("Touch", [["1", "1 · Slide"], ["2", "2 · Ripple"], ["3", "3 · Trail"]], state.touch, (id) => {
       state.touch = id; keep.set("touch", id); root.dataset.touch = id;
-      if (root.dataset.menu !== "open") { menu(true); } else { drawNav(); }
+      if (root.dataset.menu !== "open" && desk() !== "pinned") { menu(true); } else { drawNav(); }
     }, $("pick-touch"));
     const notes = $("pick-notes");
     notes.setAttribute("aria-pressed", String(state.notes === "on"));
@@ -816,15 +876,32 @@ button.nk-chip[aria-pressed="true"] { background: var(--secondary-container); co
   $("logo").append(icon("hive"));
   $("logo").firstChild.classList.add("logo");
   $("menu-open").addEventListener("click", () => menu(true));
+  // A desktop's button: a click hides the pinned menu or pins it back; while it is away, a mouse over the button shows it.
+  const pin = $("menu-pin");
+  pin.append(icon("panel"));
+  pin.addEventListener("click", () => {
+    state.pinned = !state.pinned;
+    keep.set("pinned", state.pinned ? "yes" : "no");
+    frame();
+    draw();
+  });
+  pin.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse" && desk() === "away") { menu(true); } });
+  const leave = (event) => {
+    const to = event.relatedTarget;
+    if (event.pointerType === "mouse" && desk() === "away" && !(to && ($("drawer").contains(to) || pin.contains(to)))) { menu(false); }
+  };
+  pin.addEventListener("pointerleave", leave);
+  $("drawer").addEventListener("pointerleave", leave);
   $("search").addEventListener("click", stub("the portal's search, unchanged"));
   $("scrim").addEventListener("click", () => menu(false));
   doc.addEventListener("keydown", (event) => { if (event.key === "Escape") { menu(false); } });
-  addEventListener("resize", () => { if (String(wide()) !== $("shell").dataset.wide) { draw(); } });
+  addEventListener("resize", () => { frame(); if (String(wide()) !== $("shell").dataset.wide) { draw(); } });
   root.dataset.touch = state.touch;
   root.dataset.notes = state.notes;
   if (state.theme !== "auto") { root.setAttribute("data-theme", state.theme); }
   pickers();
   menu(false);
+  frame();
   draw();
 })();
 </script>
