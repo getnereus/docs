@@ -17,6 +17,7 @@ const LONG_LABEL = 10;
 export const HINT_TIMES = 3;
 export const HINT_KEY = "nereus.listRow.hint";
 // Whether the person opened an item's facts on one pane, kept on the device.
+// The choice of each screen, kept under the id of its facts (nereus.listRow.facts.projects-facts, #3776).
 export const FACTS_KEY = "nereus.listRow.facts";
 
 const SLOP = 10;
@@ -488,7 +489,8 @@ export function setPanel(button, on, label = "") {
 }
 
 // The fold of an item's facts (an .nk-facts with an id): a toggle before them, shown on one pane only, where the facts
-// stay folded until the person opens them, a choice kept on the device. Answers { set(onePane) }, called on each draw.
+// stay folded until the person opens them, a choice kept on the device for that screen; an item with no facts has no
+// toggle. Answers { set(onePane) }, called on each draw, after the facts.
 export function factsFold(doc, facts, { store = deviceStore(doc.defaultView) } = {}) {
   const toggle = doc.createElement("button");
   toggle.type = "button";
@@ -498,19 +500,21 @@ export function factsFold(doc, facts, { store = deviceStore(doc.defaultView) } =
   const names = doc.createElement("small");
   toggle.append(icon(doc, "expand-more"), title, names);
   facts.before(toggle);
+  const key = `${FACTS_KEY}.${facts.id}`;
   let one = false;
   const apply = () => {
     const words = wordsOf(doc);
-    const shown = factsShown(store.get(FACTS_KEY), one);
-    toggle.hidden = !one;
+    const shown = factsShown(store.get(key), one);
+    toggle.hidden = !one || !facts.childElementCount;
     toggle.setAttribute("aria-expanded", String(shown));
     toggle.title = shown ? words.hide : words.show;
     title.textContent = words.details;
     names.textContent = shown ? "" : [...facts.querySelectorAll("dt")].map((each) => each.textContent).join(" · ");
-    facts.hidden = !shown;
+    // With no facts the empty list stays, its padding the room between the header and its bar.
+    facts.hidden = !shown && facts.childElementCount > 0;
   };
   toggle.addEventListener("click", () => {
-    store.set(FACTS_KEY, toggle.getAttribute("aria-expanded") === "true" ? "0" : "1");
+    store.set(key, toggle.getAttribute("aria-expanded") === "true" ? "0" : "1");
     apply();
   });
   return {

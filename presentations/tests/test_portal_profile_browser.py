@@ -72,7 +72,7 @@ def screen(page):
 def test_the_more_card_opens_the_devices_tab_on_the_split_with_this_device_first(portal_page, monkeypatch):
   opened, expect = portal_page
   page = profile(opened, monkeypatch, hash="#/profile")
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Profile", "Devices"])
+  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Profile", "Devices", "Machines"])
   expect(page.locator("#profile-devices .nk-setting-label")).to_have_text("Devices")
   page.locator('#profile-devices [data-open="devices"]').click()
   screen(page).locator(".nk-pane-row").first.wait_for()
@@ -174,7 +174,7 @@ def test_the_devices_tab_speaks_portuguese(portal_page, monkeypatch):
   opened, expect = portal_page
   page = profile(opened, monkeypatch, locale="pt-BR")
   devices = screen(page)
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Perfil", "Dispositivos"])
+  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Perfil", "Dispositivos", "Máquinas"])
   expect(devices.locator(".nk-group-title")).to_have_text(["Este dispositivo · 1", "Outros dispositivos · 3"])
   expect(devices.locator('.nk-item-own [data-action="sign-out"]')).to_have_text("Sair")
 

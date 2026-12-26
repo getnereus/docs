@@ -77,7 +77,9 @@ triton    getnereus     nereus/triton  service  agents, people  DeploymentNotFou
 
 The portal shows the same under **Catalog**: each kind's list, the chosen one with why it is not Ready, what it points at and what uses it, and **Delete** for who may.
 
-The **+** creates a workload type or a package type, and **Edit** changes one. It does not create or edit a Workload or a Package yet.
+The **+** creates an entry or a type, and **Edit** changes one. Whoever creates an entry says who uses it, or presses **Nobody**: the form is not sent without an answer.
+
+What the form does not ask for, such as a Workload's port, chart and runtime, is the CLI's, and **Edit** keeps it.
 
 ### workload-delete
 

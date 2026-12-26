@@ -1,6 +1,6 @@
 """Create and Edit of the catalog Reef's types in the real portal (#3733, #3786), from the forms this repository ships
-(reefs/catalog/screen.yaml): a workload type and a package type are made from the + and changed by Edit. A Workload and a Package have
-neither. The helpers are those of test_reef_release_screen_form_browser.py, and the objects those of test_reef_catalog_screen_browser.py.
+(reefs/catalog/screen.yaml): a workload type and a package type are made from the + and changed by Edit. A Workload and a Package are in
+test_reef_catalog_entries_form_browser.py. The helpers are those of test_reef_release_screen_form_browser.py, and the objects those of test_reef_catalog_screen_browser.py.
 In English and in Portuguese, at 390 x 844, 412 x 640 and 1440 x 900. NEREUS_SHOTS=<folder> keeps a picture of each form. Skips when there
 is no browser."""
 import importlib.machinery
@@ -82,15 +82,6 @@ def test_a_type_keeps_one_answer_at_least(lists_page, plural, name, press, words
   forms.save(sheet)
   expect(sheet).to_contain_text(words)
   assert stand.sent == []
-
-
-@pytest.mark.parametrize("start", ["workloads/hello", "packages/shop-cli"])
-def test_a_workload_and_a_package_have_no_create_and_no_edit_whoever_asks(lists_page, start):
-  opened, expect = lists_page
-  page, stand = opened_at(opened, DESKTOP, start)
-  expect(page.locator(".nk-fab:visible")).to_have_count(0)
-  expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
-  assert not {"create", "apply"} & {each["verb"] for each in stand.asked}
 
 
 @pytest.mark.parametrize("may, creates, edits", [((), 0, 0), (("create",), 1, 0), (("apply",), 0, 1), ((503, {}), 0, 0)])

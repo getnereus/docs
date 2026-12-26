@@ -258,7 +258,7 @@ nereus data access create live-view-checks \
 
 The portal lists the Accesses beside the Products. An opened one says who asked, when it ends, why it is not granted and the Secret of its login by name, with **Delete** for who may.
 
-The **+** asks for one: its Product, the reason and how long. It is drawn for who may create one on the whole instance; anyone else asks with the CLI.
+The **+** asks for one: its Product, the reason and how long. It is drawn for who may ask for one of some Product, or whose request a Gate would hold, and offers those Products alone.
 
 ### access-approve
 

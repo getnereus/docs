@@ -770,7 +770,7 @@ def test_on_a_phone_the_avatar_opens_the_profile_with_the_account(portal_page, s
   expect(page.locator("#profile")).to_be_visible()
   expect(page.locator("#status")).to_be_hidden()
   expect(page.locator("#app-title")).to_have_text("Your profile")
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Profile"])
+  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Profile", "Machines"])
   expect(page.locator("#profile-cards .nk-card-title")).to_have_text(["You", "This session", "More"])
   expect(page.locator("#profile-you .profile-name")).to_have_text("Ana Example")
   expect(page.locator("#profile-you .profile-email")).to_have_text("ana@example.com")

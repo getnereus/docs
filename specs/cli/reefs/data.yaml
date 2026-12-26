@@ -326,7 +326,7 @@ slides:
     reference: |-
       The portal lists the Accesses beside the Products. An opened one says who asked, when it ends, why it is not granted and the Secret of its login by name, with **Delete** for who may.
 
-      The **+** asks for one: its Product, the reason and how long. It is drawn for who may create one on the whole instance; anyone else asks with the CLI.
+      The **+** asks for one: its Product, the reason and how long. It is drawn for who may ask for one of some Product, or whose request a Gate would hold, and offers those Products alone.
     notes: |-
       **An Access is held by a Gate by configuration only** (ADR 0031 (gates and approvals: a hard gate refuses, a soft gate holds the object Pending until an approver decides)), as a Room's: the data Reef writes no approval flow of its own. The Nereus API writes the Access on the producer's node, where the Product's owner Team sits; there the Gate holds it, and the approvers it lists, `team/platform`, are told. `--expires` takes 30m, 4h, 3d or never; people get a temporary access by default (ADR 0043 (data Reefs: storage, tables, query and data)). A product that does not exist answers 422 only to whoever may ask on the whole instance: the request of anyone else is asked there too, since no owner Team is known, and is refused 403 (fail closed, as a Product's), in the words of every refusal of an Access, which name no node.
     pt:
@@ -454,13 +454,13 @@ slides:
           output: |-
             ✗ reading lake-runs needs an approved Access. Ask for one: nereus data access create <name> --product lake-runs --reason "<why>"
     notes: |-
-      **The rule is the query's:** a Granted Access of one's own, looked at on every page, and `panope` reads as that Access's PostgreSQL role. A machine also needs `get` on `data/rows`, a right apart from `data/queries`. A page has at most 100 rows, whatever `--limit` asks, and fewer when they are wide or long; a text over 200 characters is cut, and its column named. The cursor is a random text, good for 15 minutes for that table and that Access: it carries no value of a row. `--output json` gives the rows with `more` and `next`, each value with its line breaks and tabs, which the other forms leave out. A product with several tables needs `--table`.
+      **The rule is the query's:** a Granted Access of one's own, looked at on every page, and `panope` reads as that Access's PostgreSQL role. A machine also needs `get` on `data/rows`, a right apart from `data/queries`. A page has at most 100 rows, whatever `--limit` asks, and fewer when they are wide or long; a text over 200 characters is cut, and its column named. The cursor is a random text, good for 15 minutes for that table and that Access: it carries no value of a row. `--output json` gives the rows with `more`, `next` and `until`, when the Access ends (null: never), each value with its line breaks and tabs, which the other forms leave out. A product with several tables needs `--table`.
     pt:
       topic: "data read"
       message: "O read dá as linhas de uma tabela, uma página por vez, com o mesmo Access"
       accent: "uma página por vez"
       notes: |-
-        **A regra é a da consulta:** um Access próprio e Granted, conferido a cada página, e a `panope` lê com a role de PostgreSQL daquele Access. Uma máquina também precisa de `get` em `data/rows`, um direito separado do `data/queries`. Uma página tem no máximo 100 linhas, seja qual for o `--limit`, e menos quando são largas ou longas; um texto com mais de 200 caracteres é cortado, e a sua coluna é citada. O cursor é um texto aleatório, válido por 15 minutos para aquela tabela e aquele Access: não carrega valor de linha nenhuma. O `--output json` dá as linhas com `more` e `next`, cada valor com as suas quebras de linha e tabs, que as outras formas deixam de fora. Um produto com várias tabelas pede o `--table`.
+        **A regra é a da consulta:** um Access próprio e Granted, conferido a cada página, e a `panope` lê com a role de PostgreSQL daquele Access. Uma máquina também precisa de `get` em `data/rows`, um direito separado do `data/queries`. Uma página tem no máximo 100 linhas, seja qual for o `--limit`, e menos quando são largas ou longas; um texto com mais de 200 caracteres é cortado, e a sua coluna é citada. O cursor é um texto aleatório, válido por 15 minutos para aquela tabela e aquele Access: não carrega valor de linha nenhuma. O `--output json` dá as linhas com `more`, `next` e `until`, quando o Access termina (null: nunca), cada valor com as suas quebras de linha e tabs, que as outras formas deixam de fora. Um produto com várias tabelas pede o `--table`.
 
   - name: event
     act: access

@@ -168,6 +168,10 @@ slides:
             Permissions:   metadata=read
             Message:       the App of mandate github lacks contents=read on example-meta: grant them in the App's settings, then accept them on the installation
     dependsOn: [connection-create]
+    reference: |-
+      The portal shows the same under **SCM**: the tabs **Connections** and **Mirrors**, each with its list, the chosen item and **Delete** for who may.
+
+      The **+** creates a Connection or a Mirror, and **Edit** changes one. The App's key is never asked nor shown.
     notes: |-
       **The statuses, in order:** `NotInstalled`, `NotAllRepositories` (installed on a selection), `MissingPermissions` (less than `metadata` and `contents` read, the least #904 needs), `Ready`. There is no `verify`: the status says it. A feature that needs more permissions widens them in its own issue.
     pt:

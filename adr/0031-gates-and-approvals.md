@@ -67,6 +67,8 @@ spec:
 
 **A Member is decided at its Team's node** (#4335, 2026-12-25). A Member has no `spec.owner`: its node is its Team's owner, read when the Approval is read and by the rule its creation follows. So a Team moved to another Project is decided by the new Project's people, never by the old one's; a Team deleted meanwhile leaves the decision to the instance; and one that cannot be read decides nothing.
 
+**An Invitation too is decided at its Team's node** (#4339, 2026-12-26), by the same rule. Its `spec.owner` is the node it was asked on, and it never changes. It is approved, and its link lets a person in, only while the Team sits on that node: what its creation asks (the invitation, the `Member`, the position) was asked there. Once the Team moved or was deleted, approving is refused with 409 and rejecting still works; a moved Team needs a new invitation, made where it sits now, held or not, as a new link already does.
+
 **`Approval`: one per held request.** Its `spec` is written only by the Nereus API, its `status` only by the gate Nereid (ADR 0005). It carries an `ownerReference` to the held object, so it goes away with it.
 
 ```yaml
@@ -108,7 +110,7 @@ status:
 
 **A held User is nobody's** (#3967). Until its Approval the person who signs in with its e-mail has no User: nothing is linked to it, a machine registered for it acts for nobody, and the refusal says that the User waits for an approval, only to whoever proves that e-mail. A request that was rejected or expired blocks nobody: the person can still join by an invitation. Whoever may only ask for a User cannot ask for it already disabled, which would refuse a person before anybody approved.
 
-**A held Invitation lets nobody in** (#4315). Its link is refused in the preview, the sign-in and the acceptance, it takes no new link, and the login Nereid makes no user for its e-mail; the refusal says that it waits for an approval. Once approved, the same link works until it expires.
+**A held Invitation lets nobody in** (#4315). Its link is refused in the preview, the sign-in and the acceptance, it takes no new link, and the login Nereid makes no user for its e-mail; the refusal says that it waits for an approval. Once approved, the same link works until it expires, or until its Team moves to another node.
 
 **Rejection and expiry keep the history** in ADR 0026's shape: the phase stays until `delete`, and nothing is provisioned. An Approval expires at the Gate's `expires` (the authorization Mandate's parameter `approvalExpires`, `7d` by default).
 
@@ -184,6 +186,7 @@ One ValidatingAdmissionPolicy for every Reef kind (the groups `*.getnereus.dev`)
 - ADR 0005 holds with one handover: while the hold is on, the gate Nereid is the one writer of the held object's `status`; the kind's own Nereid writes it from the moment the hold is lifted.
 - ADR 0013 gains the right `request` and the commands `approve` and `reject` of the `approval` kind.
 - Every Nereid moves to an SDK that skips held objects (step 3 of #2117); a Nereid outside the SDK that ignores the hold could still act outside the cluster before trying to write. The admission refuses any trace of it in the cluster, step 3's conformance test catches it before install, and #894 and #86 narrow it further.
+- **Only a create is held, so a held object's finalizers stay removable** (#2245). A held object has carried the hold since it was made, and no Nereid has put its finalizer (`<reef>.<domain>/cleanup`, or one of its own name) on it. A hold on an object that exists already could never end its deletion: its Nereid skips it, and the admission policy refuses the finalizer's removal, so what the Nereid made in its tool would stay. The API's hold refuses any write but the create of its target, and a test in `api/test_api_holds.py` pins it.
 - The API becomes the one writer of decisions, which raises the weight of #1500 (the API never writes the admission policies that guard it).
 - A new kind gets approvals by a `Gate` alone; Room is the proof (#2102, step 10 of #2117).
 - The steps of #2117 build it: the walking skeleton on an Environment (#2119), the admission policy (#2120), the SDK filter (#2121), rejection and expiry (#2122), notifications (#2123), `can-i` and `--dry-run` (#2124), the openfga rights (#2125), the portal and MCP (#2126), the metrics (#2127) and Room (#2102).

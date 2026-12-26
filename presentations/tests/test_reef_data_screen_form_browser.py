@@ -46,7 +46,9 @@ def opened_at(opened, size, start, **api):
   other = "tables" if reef == "data" else "data"
   screen = types.SimpleNamespace(ENTRY=ENTRIES[reef], ITEMS={path.split("/")[1]: items for path, items in data.ITEMS.items() if path.startswith(f"{reef}/")})
   lists = {f"/v1/{path}": items for path, items in data.ITEMS.items() if path.startswith(f"{other}/")}
-  return kinds.opened_at(opened, size, screen, at, JOINED[reef], mandate=reef != "data", more=(ENTRIES[other],), lists=lists, **api)
+  for plural in JOINED[reef]:
+    screen.ENTRY["kinds"][plural]["createAt"] = ".spec.product"
+  return kinds.opened_at(opened, size, screen, at, JOINED[reef], mandate=reef != "data", products=data.PRODUCTS, more=(ENTRIES[other],), lists=lists, **api)
 
 
 def pick(sheet, group, title):
@@ -77,7 +79,7 @@ def test_an_access_is_asked_for_from_the_plus_with_no_mandate(lists_page, size, 
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("accesses/sales-report", {"spec": {"product": "shop-orders", "reason": WHY, "expires": "4h"}, "mustNotExist": True})] and stand.marks == [True]
-  assert {"verb": "create", "reef": "data", "kinds": "accesses"} in stand.asked
+  assert "data/accesses" in stand.listed and "create" not in {each["verb"] for each in stand.asked}
   expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("sales-report"))
   expect(page).to_have_url(re.compile("#/data/accesses/sales-report$"))
 
@@ -160,7 +162,24 @@ def test_who_may_not_create_one_sees_no_plus(lists_page, start):
   opened, expect = lists_page
   page, stand = opened_at(opened, PHONE, start, may=("apply", "delete"))
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
-  assert "create" in {each["verb"] for each in stand.asked}
+  assert stand.listed == [start]
+
+
+@pytest.mark.parametrize("lang", kinds.LANGS)
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("start", ["data/accesses", "tables/tables"])
+def test_who_may_at_one_product_alone_is_offered_that_one_alone(lists_page, start, size, lang):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, start, lang=lang, may=(), creatable=["shop-orders"])
+  # One question for the whole list, and none on a refresh.
+  data.read_again(page)
+  assert stand.listed == [start]
+  sheet = forms.create(page)
+  products = sheet.get_by_role("radiogroup", name=WORDS[lang]["labels"][0])
+  expect(products.locator(".nk-pick-title")).to_have_text(["shop-orders"])
+  forms.fits(page, expect, sheet)
+  forms.shot(page, f"one-product-{start.split('/')[1]}-{lang}-{size[0]}")
+  assert stand.listed == [start, start]
 
 
 def test_a_product_has_no_plus(lists_page):

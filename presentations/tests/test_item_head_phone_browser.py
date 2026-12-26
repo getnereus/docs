@@ -6,6 +6,7 @@ sub-project, the Teams (the admin team with its chip) and an opened team's Invit
 The header is the kit's item-header (#3514, nds/components/item-header): on every screen that draws one (Organizations,
 Projects and a Project's tabs, Teams, Settings) its bar's controls come in one order, and its close says where it goes: on
 a phone a link over the title that names the list it returns to ("‹ All Projects"), beside a list the glyph and Close.
+On a phone the facts fold, each screen remembering its own, and a compact header stays while an item scrolls whose name the top bar does not hold (#3776).
 Skips when there is no browser."""
 import copy
 import pathlib
@@ -282,6 +283,126 @@ def test_beside_a_list_the_close_says_fechar_in_portuguese(still_page):
   page, expect, prefix = open_header(still_page, "project", DESK)
   in_portuguese(page)
   expect(page.locator(f"#{prefix}-close")).to_have_text("Fechar")
+
+
+# #3776: an item gives its room to the content on a phone.
+SMALL = (412, 640)
+FOLDED = {"project": "Environments · Teams · Sub-projects", "organization": "Projects · Teams · Environments"}
+
+
+@pytest.mark.parametrize("size", [PHONE, SMALL], ids=lambda size: str(size[0]))
+@pytest.mark.parametrize("chosen", list(FOLDED))
+def test_on_a_phone_the_facts_fold_and_each_screen_remembers_its_own(still_page, chosen, size):
+  page, expect, prefix = open_header(still_page, chosen, size)
+  toggle, facts = page.locator(f"#{prefix}-head .nk-facts-toggle"), page.locator(f"#{prefix}-facts")
+  expect(toggle).to_have_text(f"Details{FOLDED[chosen]}")
+  expect(toggle).to_have_attribute("aria-expanded", "false")
+  expect(facts).to_be_hidden()
+  toggle.click()
+  expect(facts).to_be_visible()
+  page.reload()
+  expect(facts).to_be_visible()
+  # Another screen keeps its own choice: still folded there.
+  other = "organization" if chosen == "project" else "project"
+  route, own, *_ = HEADERS[other]
+  page.evaluate("(route) => { location.hash = route; }", route)
+  expect(page.locator(f"#{own}-head .nk-facts-toggle")).to_have_attribute("aria-expanded", "false")
+  # Folded again, it stays folded.
+  page.evaluate("(route) => { location.hash = route; }", HEADERS[chosen][0])
+  toggle.click()
+  page.reload()
+  expect(toggle).to_have_attribute("aria-expanded", "false")
+  expect(facts).to_be_hidden()
+
+
+def test_beside_a_list_the_facts_show_with_no_toggle(still_page):
+  page, expect, prefix = open_header(still_page, "project", DESK)
+  expect(page.locator(f"#{prefix}-facts")).to_be_visible()
+  expect(page.locator(f"#{prefix}-head .nk-facts-toggle")).to_be_hidden()
+
+
+def test_an_item_with_no_facts_has_no_toggle(still_page):
+  opened, expect = still_page
+  page = opened(stand(), PHONE, "light", NOW, f"#/projects/open/{PAY}/environments")
+  page.locator("#projects-rows [data-id]").first.click()
+  expect(page.locator("#projects-head")).to_be_visible()
+  expect(page.locator("#projects-facts > *")).to_have_count(0)
+  expect(page.locator("#projects-head .nk-facts-toggle")).to_be_hidden()
+  # The line under the name never touches the bar.
+  teams.until(page, """document.querySelector("#projects-split .nk-item-bar").getBoundingClientRect().top
+    - document.querySelector("#projects-item-line").getBoundingClientRect().bottom >= 12""")
+
+
+# The compact header at the pane's top with the bar right under it, its arrow and name in sight, nothing past its edge.
+COMPACT = """((prefix) => {
+  const pane = document.querySelector(`#${prefix}-split .nk-pane-item`);
+  const strip = pane.querySelector(".nk-item-compact > div");
+  if (!strip) {
+    return false;
+  }
+  const top = pane.getBoundingClientRect().top;
+  const at = strip.getBoundingClientRect();
+  const seen = (node) => { const box = node.getBoundingClientRect(); return strip.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)); };
+  const under = pane.querySelector(".nk-item-bar").getBoundingClientRect().top - at.bottom;
+  return Math.abs(at.top - top) < 1 && Math.abs(under) < 1 && strip.scrollWidth <= strip.clientWidth && seen(strip.querySelector("button")) && seen(strip.querySelector("b"));
+})("%s")"""
+
+
+# An item opened inside another, whose name the top bar gives to the outer one, and its way back in Portuguese.
+NESTED = {"opened-project-sub-project": "Todos os Subprojetos", "opened-organization-project": "Todos os Projetos"}
+
+
+def scrolled(page, prefix, to):
+  page.locator(f"#{prefix}-split .nk-pane-item").evaluate("(pane, to) => { pane.scrollTop = to === 'end' ? pane.scrollHeight : 0; }", to)
+
+
+@pytest.mark.parametrize("language", ["en", "pt"])
+@pytest.mark.parametrize("size", [PHONE, SMALL], ids=lambda size: str(size[0]))
+@pytest.mark.parametrize("chosen", list(NESTED))
+def test_on_a_phone_a_scrolled_item_keeps_the_way_back_and_its_name(still_page, chosen, size, language):
+  page, expect, prefix = open_header(still_page, chosen, size)
+  back = HEADERS[chosen][3]
+  if language == "pt":
+    in_portuguese(page)
+    back = NESTED[chosen]
+  expect(page.locator(f"#{prefix}-back")).to_have_text(f"‹ {back}")
+  compact = page.locator(f"#{prefix}-split .nk-item-compact")
+  expect(compact).to_have_count(0)
+  # Room to scroll whatever the stand's item holds.
+  page.locator(f"#{prefix}-main").evaluate("(node) => { node.style.minHeight = '1200px'; }")
+  scrolled(page, prefix, "end")
+  expect(compact.locator("b")).to_have_text(HEADERS[chosen][2])
+  expect(compact.get_by_role("button")).to_have_accessible_name(back)
+  teams.until(page, COMPACT % prefix)
+  # One way back at a time for the keyboard and a reader: the link scrolled away is out until the top.
+  expect(page.locator(f"#{prefix}-back")).to_have_attribute("tabindex", "-1")
+  expect(page.locator(f"#{prefix}-back")).to_have_attribute("aria-hidden", "true")
+  # At the top the whole header is back, and the focus of the arrow goes to the link it stands for.
+  compact.get_by_role("button").focus()
+  scrolled(page, prefix, "top")
+  expect(compact).to_have_count(0)
+  expect(page.locator(f"#{prefix}-back")).to_be_focused()
+  expect(page.locator(f"#{prefix}-back")).not_to_have_attribute("aria-hidden", "true")
+  expect(page.locator(f"#{prefix}-back")).to_have_js_property("tabIndex", 0)
+  expect(page.locator(f"#{prefix}-name")).to_be_in_viewport()
+  # The arrow returns to the list.
+  scrolled(page, prefix, "end")
+  compact.get_by_role("button").click()
+  expect(page.locator(f"#{prefix}-split")).to_have_attribute("data-pane", "list")
+
+
+@pytest.mark.parametrize("size", [PHONE, SMALL, DESK], ids=lambda size: str(size[0]))
+@pytest.mark.parametrize("chosen", list(FOLDED))
+def test_an_item_the_top_bar_names_has_no_compact_header(still_page, chosen, size):
+  page, expect, prefix = open_header(still_page, chosen, size)
+  expect(page.locator("#app-title")).to_have_text(HEADERS[chosen][2])
+  page.locator(f"#{prefix}-main").evaluate("(node) => { node.style.minHeight = '1600px'; }")
+  scrolled(page, prefix, "end")
+  teams.until(page, f"""(() => {{
+    const pane = document.querySelector("#{prefix}-split .nk-pane-item");
+    return pane.scrollTop > 0 && Math.abs(pane.querySelector(".nk-item-bar").getBoundingClientRect().top - pane.getBoundingClientRect().top) < 1;
+  }})()""")
+  expect(page.locator(f"#{prefix}-split .nk-item-compact")).to_have_count(0)
 
 
 @pytest.fixture

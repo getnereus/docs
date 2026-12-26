@@ -38,6 +38,8 @@ import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
 import { stateChip } from "./state.js";
 import { itemHeader } from "./item-header.js";
+import { textOf as deleteTextOf, deleteDialog, nextRow, reasonOf } from "./project-delete.js";
+import { deletion } from "./actions.js";
 import { hashOf as orgHashOf, ADMINISTRATORS, PROJECTS, READ_FOR, TEAMS, canIRequest, lettersOf, organizationsOf, pathOf, readRequest, refId, request, teamHashOf, treeOf } from "./organizations.js";
 
 export { CAN_I, INVITATIONS, TEAMS };
@@ -192,6 +194,21 @@ const TEXTS = {
     addMember: "Add member",
     newTeam: "New team",
     edit: "Edit",
+    // What a team's Delete says otherwise than a Project's (#3697, project-delete.js).
+    deletion: {
+      lang: "en",
+      empty: "It has no members and gives no access.",
+      stops: (n) => `${n} pending ${n === 1 ? "invitation stops" : "invitations stop"} working.`,
+      holds: "It still has these: remove them first.",
+      holdsSome: "It still has members or access.",
+      member: "Member",
+      access: "Access",
+      keptTitle: (name) => `${name} cannot be deleted`,
+      kept: "An Organization keeps its administrators.",
+      left: (name, n) => `Team ${name} deleted, but ${n} ${n === 1 ? "invitation is" : "invitations are"} still there: ask an administrator.`,
+      done: (name) => `Team ${name} deleted`,
+      already: (name) => `Team ${name} was already deleted`,
+    },
     addTitle: (team) => `Add to ${team}`,
     inviteTitle: (team) => `Invite to ${team}`,
     aTeam: "a team",
@@ -362,6 +379,20 @@ const TEXTS = {
     addMember: "Adicionar membro",
     newTeam: "Novo time",
     edit: "Editar",
+    deletion: {
+      lang: "pt-BR",
+      empty: "Ele não tem membros e não dá acesso.",
+      stops: (n) => `${n} ${n === 1 ? "convite pendente deixa" : "convites pendentes deixam"} de valer.`,
+      holds: "Ele ainda tem estes: remova antes.",
+      holdsSome: "Ele ainda tem membros ou acesso.",
+      member: "Membro",
+      access: "Acesso",
+      keptTitle: (name) => `${name} não pode ser apagado`,
+      kept: "Uma Organization mantém seus administradores.",
+      left: (name, n) => `Time ${name} apagado, mas ${n} ${n === 1 ? "convite continua" : "convites continuam"} lá: fale com um administrador.`,
+      done: (name) => `Time ${name} apagado`,
+      already: (name) => `Time ${name} já tinha sido apagado`,
+    },
     addTitle: (team) => `Adicionar a ${team}`,
     inviteTitle: (team) => `Convidar para ${team}`,
     aTeam: "um time",
@@ -869,8 +900,52 @@ export function commandOf(action, { team = "", user = "", position = "", invitat
     revoke: `nereus invitation delete ${q(invitation)}`,
     invitation: `nereus invitation get ${q(invitation)}`,
     team: `nereus teams get ${q(team)}`,
+    delete: `nereus teams delete ${q(team)}`,
+    unbind: `nereus authorization binding delete ${q(name)}`,
     binding: `nereus authorization binding get ${q(name)}`,
   }[action] || "";
+}
+
+// ---- Delete team (#3697), on the API's DELETE /v1/teams/teams/{id} (teams_service.delete_team), in project-delete.js's dialog.
+export const teamDeleteRequest = (team, accessToken, dryRun) => deletion(`${at(TEAMS, team)}${dryRun ? "?dryRun=true" : ""}`, accessToken);
+
+// What the dialog says and does: a Project's words, with the team's own.
+export const deleteWordsOf = (words) => ({ ...deleteTextOf(words.deletion.lang), ...words.deletion });
+
+// What the dialog shows for an answer (project-delete.js's checkedOf, for a team): the invitations that stop, or each thing
+// that holds the team, from the API's own list, with the commands that take them out and then delete it. accessOf(name): the
+// role and the place of a Binding the person reads, else null. tab: the opened team's, where the first of them is.
+export function deletionOf(found, team, accessOf, words) {
+  const said = deleteWordsOf(words);
+  if (found.ok) {
+    if (found.body.result !== "dryRun") {
+      return { state: "failed", lines: [said.unread], rows: [], tab: null, again: true };
+    }
+    const stopped = Array.isArray(found.body.invitations) ? found.body.invitations.length : 0;
+    return { state: "ready", lines: [stopped ? said.stops(stopped) : said.empty, said.final], rows: [], tab: null };
+  }
+  if (found.code === "NotFound") {
+    return { state: "gone", lines: [], rows: [], tab: null };
+  }
+  if (found.code === "Refused" && found.keeps) {
+    return { state: "held", heading: said.keptTitle(team.name), lines: [said.kept], rows: [], tab: null };
+  }
+  if (found.code === "Refused") {
+    const holds = (found.holds || []).filter((each) => each && (each.plural === "members" || each.plural === "bindings")).map((each) => ({ member: each.plural === "members", name: String(each.name) }));
+    const rows = holds.map(({ member, name }) => {
+      const access = member ? null : accessOf(name);
+      return { name, line: member ? said.member : access ? said.where(access.role, access.where) : said.access };
+    });
+    const commands = [...holds.map(({ member, name }) => (member ? commandOf("remove", { user: name, team: team.id }) : commandOf("unbind", { name }))), commandOf("delete", { team: team.id })];
+    return { state: "held", lines: [rows.length ? said.holds : said.holdsSome], rows, tab: rows.length ? (holds[0].member ? "members" : "access") : null, command: commands.join("\n") };
+  }
+  return { state: "failed", lines: [reasonOf(found, team.name, said)], rows: [], tab: null, again: found.status !== 401 && found.status !== 403 };
+}
+
+// What is said once the team is gone, from the delete's own answer, with how many invitations the API could not delete with it.
+export function deletedLine(body, name, words) {
+  const left = body && Array.isArray(body.invitationsLeft) ? body.invitationsLeft.length : 0;
+  return left ? deleteWordsOf(words).left(name, left) : deleteWordsOf(words).done(name);
 }
 
 // What a person's row in a team offers: Make lead or Remove as lead and Remove for who manages the team; Leave on one's
@@ -950,8 +1025,8 @@ export function teamsScreen(deps) {
     return button;
   };
   const t = () => textOf(deps.lang());
-  // canTeam: whether New team is offered at the scope (#3417); edits: whether a team may be edited, by its owner.
-  const fresh = () => ({ tree: null, projects: 0, teams: null, invitations: [], invitationsRefusal: null, bindings: [], bindingsRefusal: null, refusals: {}, reads: new Map(), manage: new Map(), administers: new Map(), canTeam: false, scope: null, edits: new Map(), hadEdits: new Map(), missed: [] });
+  // canTeam: whether New team is offered at the scope (#3417); rights: whether a team may be edited or deleted, by the verb and its owner.
+  const fresh = () => ({ tree: null, projects: 0, teams: null, invitations: [], invitationsRefusal: null, bindings: [], bindingsRefusal: null, refusals: {}, reads: new Map(), manage: new Map(), administers: new Map(), canTeam: false, scope: null, rights: new Map(), hadRights: new Map(), missed: [] });
   const keptGroup = kept.get(KEPT.group);
   const state = {
     route: { tab: "teams", item: null, team: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0, busy: new Set(), notice: null,
@@ -1177,25 +1252,28 @@ export function teamsScreen(deps) {
       }
     });
   }
-  // Edit team (#3417): can-i update teams/teams at the team's owner, asked once per owner and read; drawn again once known.
-  function mayEdit(team) {
-    if (!deps.teamForm) {
-      return false;
-    }
-    const key = `${team.owner.kind}/${team.owner.id}`;
+  // Edit team (#3417) and Delete team (#3697): can-i update or delete teams/teams at the team's owner, asked once per verb,
+  // owner and read; drawn again once known.
+  const rightKey = (verb, team) => `${verb} ${team.owner.kind}/${team.owner.id}`;
+  function mayTeam(verb, team) {
+    const key = rightKey(verb, team);
     const data = state.data;
-    if (!data.edits.has(key)) {
-      data.edits.set(key, null);
-      ask(canIRequest(createQuestion("update", team.owner), token()), CHECK_FOR).then((found) => {
-        data.edits.set(key, Boolean(found && found.ok && found.body && found.body.allowed === true));
+    if (!data.rights.has(key)) {
+      data.rights.set(key, null);
+      ask(canIRequest(createQuestion(verb, team.owner), token()), CHECK_FOR).then((found) => {
+        data.rights.set(key, Boolean(found && found.ok && found.body && found.body.allowed === true));
         if (state.data === data && !section.hidden) {
           redraw();
         }
       });
     }
     // While it is asked again, the answer before stands: an open row keeps its actions through a refresh (#3510).
-    return (data.edits.get(key) ?? data.hadEdits.get(key)) === true;
+    return (data.rights.get(key) ?? data.hadRights.get(key)) === true;
   }
+  const mayEdit = (team) => Boolean(deps.teamForm) && mayTeam("update", team);
+  const mayDelete = (team) => mayTeam("delete", team);
+  // Whether can-i answered about the team, for a test's absence: yes or no, "" while asked.
+  const knownRight = (verb, team) => ({ true: "yes", false: "no" })[state.data.rights.get(rightKey(verb, team))] || "";
   const changed = () => {
     if (deps.changed && !section.hidden) {
       deps.changed();
@@ -1247,7 +1325,7 @@ export function teamsScreen(deps) {
       return;
     }
     const old = state.data;
-    const data = { ...fresh(), missed: [projectsFound, teamsFound, invitationsFound, bindingsFound].filter(lost), hadEdits: new Map([...old.hadEdits, ...[...old.edits].filter(([, may]) => may !== null)]) };
+    const data = { ...fresh(), missed: [projectsFound, teamsFound, invitationsFound, bindingsFound].filter(lost), hadRights: new Map([...old.hadRights, ...[...old.rights].filter(([, may]) => may !== null)]) };
     const words = t();
     const stays = (found) => Boolean(old.teams) && lost(found);
     data.tree = projectsFound.ok ? treeOf(projectsFound.body.items, org) : stays(projectsFound) ? old.tree : [];
@@ -1986,8 +2064,12 @@ export function teamsScreen(deps) {
           const known = factsOf(team);
           const meta = [known.lead ? words.leadOf(known.lead) : words.noLead, words.memberCount(known.members), words.teamOf(known.project)].join(" · ");
           const row = rowButton(team.id, "team", glyph("groups"), team.name, meta, team.id === chosen, known.admin ? adminChip(words) : null);
-          // Edit, as the team's item offers it (#3430).
-          nodes.push(swipeRow(doc, row, mayEdit(team) ? [{ id: "edit", label: words.edit, icon: "edit" }] : [], (id, from, back) => editTeam(team, back)));
+          // Edit and Delete, as the team's item offers them (#3430, #3697).
+          const acts = [
+            ...(mayEdit(team) ? [{ id: "edit", label: words.edit, icon: "edit" }] : []),
+            ...(mayDelete(team) ? [{ id: "delete", label: deleteWordsOf(words).remove, icon: "delete", danger: true }] : []),
+          ];
+          nodes.push(swipeRow(doc, row, acts, (id, from, back) => (id === "delete" ? deleteTeam : editTeam)(team, back)));
         }
       }
     } else {
@@ -2173,9 +2255,6 @@ export function teamsScreen(deps) {
     const open = filled(words.open, "open", "arrow-forward");
     open.dataset.team = team.id;
     open.title = words.openTitle(team.name);
-    // data-can-edit: whether can-i answered about editing this team (yes or no; "" while asked).
-    const edits = state.data.edits.get(`${team.owner.kind}/${team.owner.id}`);
-    one.dataset.canEdit = edits === true ? "yes" : edits === false ? "no" : "";
     facts.replaceChildren(
       fact(words.lead, known.lead ? linkButton(known.lead, { person: known.lead }) : words.noLead),
       fact(words.members, String(known.members)),
@@ -2191,7 +2270,15 @@ export function teamsScreen(deps) {
       admin.append(deps.icon("shield"), h("span", "", `${words.adminLine(orgName())} `), adminLink(words));
       parts.push(admin);
     }
-    header.act({ item: team.id, primary: [open], secondary: mayEdit(team) ? [outlined(words.edit, "edit", "edit")] : [], command: kit.commandButton(doc, commandOf("team", { team: team.id }), { compact: true, words: words.cli }) });
+    const acts = mayEdit(team) ? [outlined(words.edit, "edit", "edit")] : [];
+    if (mayDelete(team)) {
+      const remove = outlined(deleteWordsOf(words).remove, "delete", "delete");
+      remove.dataset.tone = "error";
+      acts.push(remove);
+    }
+    one.dataset.canEdit = knownRight("update", team);
+    one.dataset.canDelete = knownRight("delete", team);
+    header.act({ item: team.id, primary: [open], secondary: acts, command: kit.commandButton(doc, commandOf("team", { team: team.id }), { compact: true, words: words.cli }) });
     main.replaceChildren(...parts);
   }
 
@@ -2515,6 +2602,93 @@ export function teamsScreen(deps) {
       await load();
     }
   }
+  // Delete team (#3697), on its row and on the chosen team: the dialog asks the API what stops with it, or what holds it,
+  // and takes its name. Then the team leaves the list, its item closes, the next row takes the focus, and all is read again.
+  async function deleteTeam(team, from) {
+    if (state.removing) {
+      return;
+    }
+    state.removing = true;
+    const words = t();
+    const said = deleteWordsOf(words);
+    const view = doc.defaultView;
+    const before = { ids: rowsNow().map((each) => each.id), at: view.location.hash, chosen: Boolean(pick) && pick.id === team.id, org: state.org };
+    const accessOf = (name) => {
+      const binding = bindingsOf(state.data.bindings, team).find((each) => each.name === name);
+      return binding ? { role: binding.role, where: nodePathOf(binding.owner, tree(), orgName()) } : null;
+    };
+    let gone = null;
+    // A 403 says the right held here is old.
+    const sent = (dryRun, wait) => ask(teamDeleteRequest(team.id, token(), dryRun), wait).then((found) => {
+      gone = found.ok && !dryRun ? found.body : gone;
+      if (found.status === 403) {
+        state.data.rights.delete(rightKey("delete", team));
+        redraw();
+      }
+      return found;
+    });
+    const command = commandOf("delete", { team: team.id });
+    let answer = null;
+    let reread = null;
+    try {
+      answer = await deleteDialog(anchor(from), { doc, kit, lang: deps.lang(), icon: deps.icon }, {
+        id: team.id, name: team.name, shown: team.name, command, heldCommand: `${command} --dry-run`, cli: words.cli, words: said,
+        read: (found) => deletionOf(found, team, accessOf, words), check: () => sent(true, CHECK_FOR), send: () => sent(false, ACT_FOR),
+        unsure: () => {
+          reread = load();
+        },
+      });
+      await reread;
+    } finally {
+      state.removing = false;
+    }
+    if (answer && answer.tab) {
+      state.notice = null;
+      state.focusBack = true;
+      deps.trail.open(hashOf({ team: team.id, tab: answer.tab }), here());
+      return;
+    }
+    if (!answer) {
+      focusLeft(team.id, before.ids, from);
+      return;
+    }
+    if (state.org === before.org) {
+      state.data.teams = (state.data.teams || []).filter((each) => idOf(each) !== team.id);
+      if (!section.hidden) {
+        if (before.chosen && view.location.hash === before.at) {
+          state.route = { tab: "teams", item: null, team: null };
+          state.notice = null;
+          view.history.replaceState(view.history.state, "", hashOf({}));
+        }
+        draw();
+        focusLeft(team.id, before.ids);
+      }
+    }
+    kit.snack(anchor(null), answer.deleted ? deletedLine(gone, team.name, words) : said.already(team.name));
+    if (state.org === before.org) {
+      await load();
+    }
+    if (deps.reloadMe) {
+      // The person's teams and the bar's context follow; what it draws again never takes the focus from the list.
+      await deps.reloadMe().catch(() => {});
+      focusLeft(team.id, before.ids);
+    }
+  }
+  // The focus lost to what was drawn again under a dialog: the control drawn in its place, else the team's row, else the
+  // next one, else the filter. Focus somewhere else stays there.
+  function focusLeft(id, ids, from = null) {
+    const now = doc.activeElement;
+    if (section.hidden || (from && from.isConnected) || (now && now !== doc.body && now.isConnected)) {
+      return;
+    }
+    const rowOf = (each) => each && rows.querySelector(`[data-kind="team"][data-id="${CSS.escape(each)}"]`);
+    const role = from && from.dataset.role;
+    const places = [role && one.querySelector(`[data-role="${CSS.escape(role)}"]`), rowOf(id), rowOf(nextRow(ids, id, rowsNow().map((each) => each.id))), ...one.querySelectorAll(".nk-item-bar button"), filter];
+    const next = places.find((node) => node && node.getClientRects().length);
+    if (next) {
+      next.focus({ preventScroll: true });
+    }
+  }
   // Where back returns: this tab, its item and its filter (kept per view in state.ui.query).
   function here() {
     return hashOf({ tab: state.route.tab, team: state.route.team, item: state.route.item || (pick ? pick.id : null) });
@@ -2534,6 +2708,8 @@ export function teamsScreen(deps) {
       openTeam(target.dataset.team);
     } else if (role === "edit" && pick && pick.team) {
       editTeam(pick.team, target);
+    } else if (role === "delete" && pick && pick.team) {
+      deleteTeam(pick.team, target);
     } else if (role === "resend" && pick && pick.invitation && !kit.isBusy(`invitation-copylink:${pick.invitation.name}`)) {
       const invitation = pick.invitation;
       busyRun(target, `invitation-resend:${invitation.name}`, () => resend(invitation, target));

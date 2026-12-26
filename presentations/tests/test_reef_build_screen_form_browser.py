@@ -25,6 +25,9 @@ build = load("reef_build_screen_browser", HERE / "test_reef_build_screen_browser
 build.ITEMS = {"builds": build.BUILDS, "triggers": build.TRIGGERS}
 # What GET /v1/screens says of the forms, from the CRDs, and that the API names a Build: held by cli/tests/test_reef_screen.py.
 build.ENTRY["kinds"]["builds"]["nameless"] = True
+for each in ("builds", "triggers"):
+  build.ENTRY["kinds"][each]["createAt"] = ".spec.workload"
+WORKLOADS = [{"metadata": {"name": name}, "spec": {"owner": build.SHOP}} for name in ("shop", "hello", "reports")]
 TEXT, ASKED = {"type": "string", "required": False}, {"type": "string", "required": True}
 JOINED = {"builds": {"workload": ASKED, "branch": TEXT, "commit": TEXT}, "triggers": {"workload": ASKED}}
 forms, SAID, SCREEN_AT, SHOP = kinds.forms, kinds.SAID, kinds.SCREEN_AT, build.SHOP
@@ -41,8 +44,8 @@ UNREACHED = "The API could not be reached: check the connection."
 
 def opened_at(opened, size, start="builds", lang="en", **api):
   """gives: the Workload's owner and the commit it was last read at, which the API writes."""
-  page, stand = kinds.opened_at(opened, size, build, start, JOINED, lang=lang, gives={"owner": SHOP, "commit": COMMIT}, **api)
-  page.route("**/v1/catalog/workloads", lambda route: route.fulfill(status=200, json={"items": [{"metadata": {"name": name}, "spec": {"owner": SHOP}} for name in ("shop", "hello", "reports")]}))
+  page, stand = kinds.opened_at(opened, size, build, start, JOINED, lang=lang, gives={"owner": SHOP, "commit": COMMIT}, products=WORKLOADS, of="catalog/workloads", **api)
+  page.route("**/v1/catalog/workloads", lambda route: route.fulfill(status=200, json={"items": WORKLOADS}))
   return page, stand
 
 
@@ -55,7 +58,7 @@ def choose(sheet, workload):
 def test_a_build_of_a_branch_starts_with_no_name_and_opens(lists_page, size, lang):
   opened, expect = lists_page
   page, stand = opened_at(opened, size, lang=lang)
-  assert {"verb": "create", "reef": "build", "kinds": "builds"} in stand.asked
+  assert stand.listed == ["build/builds"] and "create" not in {each["verb"] for each in stand.asked}
   sheet, said, words = forms.create(page), SAID[lang], WORDS[lang]
   expect(sheet.locator(".nk-sheet-title")).to_have_text(said["new"].format("build"))
   expect(sheet.locator(".nk-field-label")).to_have_text([said["name"], "Workload", "Branch", "Commit"])
@@ -87,7 +90,7 @@ def test_a_build_of_a_branch_starts_with_no_name_and_opens(lists_page, size, lan
 def test_a_trigger_is_made_of_a_workload_of_the_list_and_opens(lists_page, size, lang):
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "triggers", lang)
-  assert {"verb": "create", "reef": "build", "kinds": "triggers"} in stand.asked
+  assert "build/triggers" in stand.listed and "create" not in {each["verb"] for each in stand.asked}
   sheet, said = forms.create(page), SAID[lang]
   expect(sheet.locator(".nk-sheet-title")).to_have_text(said["new"].format("trigger"))
   expect(sheet.locator(".nk-field-label")).to_have_text([said["name"], "Workload"])
@@ -182,3 +185,16 @@ def test_the_plus_is_for_who_may_create_and_nobody_edits(lists_page, start, may,
   expect(page.locator(".nk-fab:visible")).to_have_count(pluses)
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
   assert "apply" not in {each["verb"] for each in stand.asked}
+
+
+@pytest.mark.parametrize("lang", kinds.LANGS)
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("start", ["builds", "triggers"])
+def test_who_may_build_one_workload_alone_is_offered_that_one_alone(lists_page, start, size, lang):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, start, lang, may=(), creatable=["hello"])
+  sheet = forms.create(page)
+  expect(sheet.get_by_role("radio")).to_have_text(["hello"])
+  forms.fits(page, expect, sheet)
+  forms.shot(page, f"one-workload-{start}-{lang}-{size[0]}")
+  assert stand.listed.count(f"build/{start}") == 2

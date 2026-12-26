@@ -106,6 +106,10 @@ Connection:    secret nereus-system/keycloak-database (host, port, dbname, usern
 
 The portal lists the Databases under **Database**. An opened one says its owner, whether its user manages roles, the Secret of its connection by name and why it is not Ready, with **Delete** for who may.
 
+The **+** creates a Database at the place chosen in the bar.
+
+**Edit** changes whether its user manages roles, and nothing else.
+
 ### refused
 
 ```bash

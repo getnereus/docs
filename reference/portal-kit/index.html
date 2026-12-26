@@ -9039,9 +9039,10 @@
 <li>A field's <code>id</code> is the name of the command's flag: <code>last-pull</code> is <code>--last-pull</code>. Nothing checks it for a Reef that Nereus does not ship.</li>
 <li><code>from</code> reads only an item's own keys, and does not offer an item with a <code>/</code> inside a part it joins.</li>
 <li>The box follows the field: a reference, <code>from</code>, <code>options</code> or a boolean is a choice; a list with <code>options</code> is chips; any other list or map is one box, one element a line; the rest is a text box.</li>
+<li>A required list with <code>options</code>, or an <code>enum</code>, whose field has a <code>none</code> gets that word as one more chip: it sends <code>[]</code>. With no chip pressed the form says that the field is missing, so an answer nobody gave is never sent.</li>
 <li>The type and whether it is required come from the CRD, in <code>GET /v1/screens</code>.</li>
 <li><code>once</code> is asked at creation and shown locked on Edit. <code>confirm</code> asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.</li>
-<li><code>createWith</code> is the command Create shows: <code>create</code> (the default), <code>apply</code>, or <code>file</code>. With <code>command</code> there is no form: the plus opens the command to copy.</li>
+<li><code>createWith</code> is the command Create shows: <code>create</code> (the default), <code>apply</code>, or <code>file</code>. With <code>command</code> there is no form: the plus opens the command to copy. An <code>apply</code> or a <code>file</code> replaces an object of the same name, which the form refuses, so the line beside the command says it.</li>
 <li><code>applyWith</code> is whose <code>apply --from-file</code> an Edit shows: <code>reef</code> (the default, <code>nereus registry apply</code>), or <code>kind</code> for a Reef with no apply of its own (<code>nereus audit hold apply</code>).</li>
 <li><code>fixed</code> keeps Create and takes Edit away.</li>
 <li><code>apiWrites</code> lists what the API writes when nobody gives it, as <code>[.spec.mandate]</code>: the form need not ask for it, one it asks may stay empty, and with <code>.spec.mandate</code> the form asks for no Mandate.</li>
@@ -9077,6 +9078,12 @@
 <p>Everywhere a screen shows an owner (<code>{owner}</code>, the search, Fields), it is the path from the tree the bar reads. An owner outside that tree shows its id. The search finds an object by its owner's id too.</p>
 <p>The tree is read again with the lists, at most once a minute, and each time a Delete or an Edit opens. When it is not read in a second, that sheet shows the id.</p>
 <p>Leave <code>owner</code> out when the API writes it: Create is asked at the instance, and nothing is sent for it.</p>
+<p>A kind made of another object, as a data Access of its Product or a Build of its Workload, is asked where that object sits. <code>GET /v1/screens</code> says so with <code>createAt</code>, the field that names it, which no Reef declares.</p>
+<ul>
+<li>The plus is drawn when <code>GET /v1/data/products?creates=data/accesses</code> gives any Product, or <code>GET /v1/catalog/workloads?creates=build/builds</code> any Workload, and the form offers those alone. It is one request, whatever their number.</li>
+<li>The list holds only what the person may see and where the API takes their create, one that a Gate would hold too.</li>
+<li>The bar's place changes nothing in it.</li>
+</ul>
 <p>A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.</p>
 <p>The portal's own addresses come first: a Reef named like one of them (<code>settings</code>, <code>teams</code>) gets no screen.</p>
 <p>Write a Web Component, as the rest of this page says, only for a screen that is not a list of kinds.</p>
@@ -9106,7 +9113,7 @@
 </tr>
 <tr>
 <td>Your profile's cards (the Profile tab)</td>
-<td>cards only the profile uses, beside its Devices tab on the Split (#2952)</td>
+<td>cards only the profile uses, beside its Devices tab on the Split (#2952), and its Machines tab, one card (#3748)</td>
 </tr>
 <tr>
 <td>Tide</td>
@@ -9220,7 +9227,7 @@
 </tr>
 <tr>
 <td>Item's command bar</td>
-<td>The NDS's item header (#3514, #3800, <code>nds/components/item-header</code>): a portal screen builds the header and its bar with <code>itemHeader(document, { icon, ids, tags, own })</code> of <code>static/item-header.js</code>, puts <code>head</code> and then <code>bar</code> in the item's pane, and draws the controls with its <code>act({ primary, secondary, others, yaml, command })</code> and the close's words with <code>say({ close, back })</code>. <code>.nk-item-bar</code> stays at the pane's top while the header scrolls away: the list's fold (<code>.nk-item-widen</code> with <code>data-split-widen</code>), then <code>.nk-item-own</code> (the item's own actions, the main one first and Delete last, a <code>.nk-item-rule</code>, Show YAML and Command), then More and <code>.nk-item-close</code> with <code>data-split-close</code>. Each is a <code>.nk-bar-button</code>, an icon (<code>data-icon</code>) and a word, <code>data-danger</code> in the error colour. What does not fit gets <code>data-away</code> and is listed in More, which shows only then. <code>others</code> are entries <code>{ id, label, icon, danger, run(from) }</code>, what a ⋮ would hold; <code>pane(node)</code> adds a pane button before Close. On one pane the fold and Close are gone and the close is <code>.nk-item-back</code> with <code>data-split-close</code>, over the title, the list it returns to ("‹ All Projects"). A Reef's screen builds the same from <code>element.itemHeader</code> (below)</td>
+<td>The NDS's item header (#3514, #3800, <code>nds/components/item-header</code>): a portal screen builds the header and its bar with <code>itemHeader(document, { icon, ids, tags, own })</code> of <code>static/item-header.js</code>, puts <code>head</code> and then <code>bar</code> in the item's pane, and draws the controls with its <code>act({ primary, secondary, others, yaml, command })</code> and the close's words with <code>say({ close, back })</code>. <code>.nk-item-bar</code> stays at the pane's top while the header scrolls away: the list's fold (<code>.nk-item-widen</code> with <code>data-split-widen</code>), then <code>.nk-item-own</code> (the item's own actions, the main one first and Delete last, a <code>.nk-item-rule</code>, Show YAML and Command), then More and <code>.nk-item-close</code> with <code>data-split-close</code>. Each is a <code>.nk-bar-button</code>, an icon (<code>data-icon</code>) and a word, <code>data-danger</code> in the error colour. What does not fit gets <code>data-away</code> and is listed in More, which shows only then. <code>others</code> are entries <code>{ id, label, icon, danger, run(from) }</code>, what a ⋮ would hold; <code>pane(node)</code> adds a pane button before Close. On one pane the fold and Close are gone and the close is <code>.nk-item-back</code> with <code>data-split-close</code>, over the title, the list it returns to ("‹ All Projects"). There, once the title scrolls away, the header puts <code>.nk-item-compact</code> at the pane's top (#3776), the way back, the name and its state, where the top bar does not name the item already (one opened inside a Project, an Organization or a team), and the bar stays right under it (<code>--nk-item-top</code>); a screen does nothing for it. The facts fold with <code>factsFold(document, facts)</code> of <code>static/listrow.js</code>, whose <code>set(onePane)</code> a screen calls at the end of each draw; the choice is kept per screen, by the facts' id. A Reef's screen builds the same from <code>element.itemHeader</code> (below)</td>
 </tr>
 <tr>
 <td>Item's body</td>
@@ -9537,6 +9544,7 @@
 <p>The screen keeps the element contract: it gets <code>kit</code>, <code>split</code> and <code>appBar</code>, sets <code>data-frame="split"</code>, and declares its title and live state. Settings declares the tabs row; the webpush Reef's Notifications (<code>controllers/webpush/ui/notifications.js</code>) is the example.</p>
 <h2 id="your-profile-a-page-in-place-of-the-account-sheet">Your profile: a page in place of the account sheet<a class="headerlink" href="#your-profile-a-page-in-place-of-the-account-sheet" title="Permanent link">&para;</a></h2>
 <p>Your profile (#2952), at <code>#/profile/&lt;tab&gt;</code>, opens from the account at the menu's foot or the avatar on a phone. Profile is cards in as many columns as fit, its own layout; its More card opens Settings on a phone.</p>
+<p>Its Machines tab (<code>static/machines.js</code>, #3748) lists the person's own machines, read only, from <code>GET /v1/core/machines?mine=true</code>, for an administrator too.</p>
 <p>A Reef adds a tab to the profile with <code>"place": "profile"</code>, mounted as a Settings tab is. The webpush Reef's Devices (<code>controllers/webpush/ui/device-list.js</code>) lists every device on the Split:</p>
 <div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"tab"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"element"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nereus-device-list"</span><span class="p">,</span><span class="w"> </span><span class="nt">"module"</span><span class="p">:</span><span class="w"> </span><span class="s2">"device-list.js"</span><span class="p">,</span><span class="w"> </span><span class="nt">"icon"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"place"</span><span class="p">:</span><span class="w"> </span><span class="s2">"profile"</span><span class="p">}</span>
 </code></pre></div>

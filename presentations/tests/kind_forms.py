@@ -32,13 +32,21 @@ SAID = {
 
 
 class Stand(forms.Api):
-  """places: what can-i answers to a create, by the id of the place; None, may says. gives: what the API writes in a new one's spec."""
+  """places: what can-i answers to a create, by the id of the place; None, may says. creatable: what a kind made of another object may be
+  made of (?creates=), by name; None, all of them when may has create. listed holds each question of those. gives: what the API writes in a new one's spec."""
 
-  def __init__(self, page, entry, items, may, places=None, gives=None, **api):
-    self.entry, self.places, self.gives = entry, places, gives or {}
+  def __init__(self, page, entry, items, may, places=None, gives=None, creatable=None, products=(), of="data/products", **api):
+    self.entry, self.places, self.gives, self.listed = entry, places, gives or {}, []
+    self.creatable, self.products = creatable, products
     super().__init__(page, may, **api)
     self.items.update(copy.deepcopy(items))
     page.route(re.compile(rf"/v1/{entry['name']}/(\w+)(/[^/?]+)?(\?create=true)?$"), self.answer)
+    page.route(re.compile(rf"/v1/{of}\?creates="), self.offers)
+
+  def offers(self, route):
+    self.listed.append(route.request.url.split("?creates=")[1])
+    may = [each["metadata"]["name"] for each in self.products] if self.creatable is None and "create" in self.may else self.creatable or ()
+    route.fulfill(status=200, json={"items": [each for each in self.products if each["metadata"]["name"] in may]})
 
   def can_i(self, route):
     question = route.request.post_data_json

@@ -34,7 +34,7 @@ import { createQuestion, leadOf, membersOf, nodePathOf, pickOf, shellWord, teamR
 import { envStateOf, isLive, stateChip } from "./state.js";
 import { ago, remaining, servesView } from "./environments.js";
 import { itemHeader } from "./item-header.js";
-import { focusFold, released, swipeList, swipeRow, treeNodes } from "./listrow.js";
+import { factsFold, focusFold, released, swipeList, swipeRow, treeNodes } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
 
 export const ENVIRONMENTS = "/v1/environment/environments";
@@ -837,6 +837,8 @@ export function projectsScreen(deps) {
     ids: { head: "projects-head", name: "projects-name", line: "projects-item-line", facts: "projects-facts", back: "projects-back", close: "projects-close" },
   });
   const { head: itemHead, tile, name: itemName, tags: itemTags, line, facts } = header;
+  // On one pane the facts fold, each screen remembering its own (#3776).
+  const fold = factsFold(doc, facts);
   const body = h("div", "nk-item-body");
   const main = h("div", "nk-item-main");
   main.id = "projects-main";
@@ -1237,6 +1239,7 @@ export function projectsScreen(deps) {
     frame.set({ chosen: Boolean(pick) });
     drawList(words);
     drawItem(words);
+    fold.set(!frame.two());
     if (deps.changed) {
       deps.changed();
     }

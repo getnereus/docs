@@ -5,6 +5,9 @@
 // alone), write over a change made meanwhile without a word, or ask for a secret's value (createWith: command shows the
 // command instead). A form with anything it does not know is not drawn: a form half understood could write a wrong object.
 //
+// A required list may be empty, and says so in the contract's word (none): a chip of its own, so "nobody" is never what an
+// untouched box means.
+//
 // The first half is pure, so node runs it (test_reef_form.mjs). Every text through textContent.
 import { whyOf } from "./onboard.js";
 import { isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
@@ -24,7 +27,7 @@ const TEXT = {
     unchecked: "The API could not check it: try again.", forbidden: "You may not do this: ask an administrator.", refused: "The API refused it.",
     kept: (labels) => `The API kept its own value of ${labels}.`, madeWith: (labels) => `The API created it with its own value of ${labels}.`,
     ask: (name) => `Change ${name}?`, typeName: (name) => `Type ${name} to confirm`,
-    yamlHint: "The file the command takes.", copyRuns: "Run it in your terminal: the portal never asks for the value.",
+    yamlHint: "The file the command takes.", yamlReplaces: "The file the command takes: it replaces one of the same name.", replaces: "This command replaces one of the same name.", copyRuns: "Run it in your terminal: the portal never asks for the value.",
   },
   // A contract's words come with no gender, so no sentence here agrees with one.
   "pt-BR": {
@@ -39,7 +42,7 @@ const TEXT = {
     unchecked: "A API não conseguiu verificar: tente de novo.", forbidden: "Você não pode fazer isto: peça a um administrador.", refused: "A API recusou.",
     kept: (labels) => `A API manteve o valor dela em ${labels}.`, madeWith: (labels) => `A API criou com o valor dela em ${labels}.`,
     ask: (name) => `Alterar ${name}?`, typeName: (name) => `Digite ${name} para confirmar`,
-    yamlHint: "O arquivo que o comando recebe.", copyRuns: "Rode no seu terminal: o portal nunca pede o valor.",
+    yamlHint: "O arquivo que o comando recebe.", yamlReplaces: "O arquivo que o comando recebe: ele substitui um item de mesmo nome.", replaces: "Este comando substitui um item de mesmo nome.", copyRuns: "Rode no seu terminal: o portal nunca pede o valor.",
   },
 };
 export const formWords = (lang) => TEXT[lang] || TEXT.en;
@@ -59,6 +62,8 @@ const API_VERSION = /^[a-z0-9.-]{1,253}\/v[a-z0-9]{1,20}$/;
 // An object's name as Kubernetes takes one, so it is always one step of an address; what the kind asks beyond it, the API says.
 const NAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 const OPTIONS_MOST = 100;
+// What the chips hold when the person pressed the one that says "none of them": no option is an empty text.
+const NONE = "";
 // From this many, a list of choices has a filter.
 const MANY = 8;
 
@@ -106,7 +111,7 @@ function entryOf(value, fields, types) {
   }
   const type = { type: given.type, items: given.items, enum: listOf(given.enum), default: given.default };
   const control = controlOf(field, type, from);
-  return control ? { id, path: field.path, label: field.label, help, example: example || "", once: once === true, confirm, from: from || null, to: field.to || null, type, control, required: given.required === true, options: optionsOf(field, type) } : null;
+  return control ? { id, path: field.path, label: field.label, help, example: example || "", once: once === true, confirm, from: from || null, to: field.to || null, type, control, required: given.required === true, options: optionsOf(field, type), none: control === "chips" && given.required === true ? field.none || null : null } : null;
 }
 
 // Whether two entries write one place, one path the other's or under it, or an entry writes what the portal asks itself: one box
@@ -117,7 +122,7 @@ function twiceAsked(entries, identified) {
 }
 
 // The form of a kind, from its declaration and what the API joins (GET /v1/screens): { create, edit, made, entries, flags,
-// apiVersion, mandates, owned, applied, nameless }. applied: whose `apply` takes the file, the "reef"'s or the "kind"'s own. nameless: with no name given, the API makes one. owned: a person gives the owner, the bar's place; else the API writes it. create is "form", "command" (the + is the command to copy) or "" for none; null when it has neither.
+// apiVersion, mandates, owned, applied, nameless, at }. at: the entry that names the object a create is asked at (a Product), whose list says where the person may; null for a kind asked elsewhere. applied: whose `apply` takes the file, the "reef"'s or the "kind"'s own. nameless: with no name given, the API makes one. owned: a person gives the owner, the bar's place; else the API writes it. create is "form", "command" (the + is the command to copy) or "" for none; null when it has neither.
 export function formOf(value, { fields, joined, parts }) {
   const made = own(value, "createWith") === undefined ? "create" : value.createWith;
   const applied = own(value, "applyWith") === undefined ? "reef" : value.applyWith;
@@ -134,8 +139,12 @@ export function formOf(value, { fields, joined, parts }) {
   if (!entries.length || entries.includes(null) || new Set(entries.map((each) => each.id)).size !== entries.length || twiceAsked(entries, own(joined, "identified") === true) || parts.length || !matches(API_VERSION, apiVersion)) {
     return null;
   }
+  const at = own(joined, "createAt") === undefined ? null : entries.find((each) => each.path === joined.createAt && each.to);
+  if (at === undefined) {
+    return null;
+  }
   const changes = own(value, "fixed") === undefined && entries.some((each) => !each.builtIn && !each.once);
-  return { create: "form", edit: changes, made, entries, flags: [], apiVersion, mandates, owned: entries.some((each) => each.id === "owner"), applied, nameless: own(joined, "nameless") === true };
+  return { create: "form", edit: changes, made, entries, flags: [], apiVersion, mandates, owned: entries.some((each) => each.id === "owner"), applied, nameless: own(joined, "nameless") === true, at };
 }
 
 // ---- What a box holds, and the spec it makes. A box holds a text (a choice's value, an element a line), chips a list of them.
@@ -163,7 +172,7 @@ export function boxOf(entry, spec) {
     return control === "chips" ? [] : control !== "pick" ? "" : type.default !== undefined ? String(type.default) : type.type === "boolean" ? "false" : "";
   }
   if (control === "chips") {
-    return Array.isArray(value) && value.every(scalar) ? value.map(String) : null;
+    return !Array.isArray(value) || !value.every(scalar) ? null : !value.length && entry.none ? [NONE] : value.map(String);
   }
   if (control === "lines") {
     const lines = type.type === "array" ? Array.isArray(value) && value.every(scalar) && value.map(String)
@@ -187,6 +196,9 @@ export function valueIn(entry, box) {
   if (control !== "chips" && control !== "lines") {
     const text = box.trim();
     return text ? cast(type.type, text) : { value: undefined };
+  }
+  if (control === "chips" && box.includes(NONE)) {
+    return { value: [] };
   }
   const lines = control === "chips" ? box : box.split("\n").map((each) => each.trim()).filter(Boolean);
   if (!lines.length) {
@@ -265,6 +277,9 @@ function flagsOf(entry, spec) {
   if (value === undefined) {
     return entry.required ? [`--${entry.id} <${entry.id}>`] : [];
   }
+  if (entry.none && Array.isArray(value) && !value.length) {
+    return [`--${entry.id} none`];
+  }
   if (typeof value === "boolean") {
     return value ? [`--${entry.id}`] : entry.type.default === true ? [`--no-${entry.id}`] : [];
   }
@@ -285,6 +300,9 @@ export function commandWith(reef, kind, { name = "", spec = {}, entries = [], ed
   }
   return ["nereus", kind.command, verb, ...(name ? [shellWord(name)] : kind.form.nameless ? [] : ["<name>"]), ...(owner ? [flag("owner", owner)] : []), ...entries.flatMap((entry) => flagsOf(entry, spec))].join(" ");
 }
+
+// Whether the command a new one shows writes over one of the same name, which the form itself refuses: it is said beside it.
+export const replaces = (kind, edit = false) => !edit && ["apply", "file"].includes(kind.form.made);
 
 // The object the form writes, as the file `apply --from-file` takes: its name and its spec, nothing the cluster keeps. Of a kind
 // whose name is an id, the NAME is the file's name, once, and the id is not in it (messaging_kinds.as_file).
@@ -407,7 +425,7 @@ export function boxes(doc, kit, words, lang) {
     group.className = "nk-chips reef-form-chips";
     let now = value;
     const draw = () => {
-      const known = entry.options.map((each) => ({ value: each.value, title: each.label ? said(each.label, lang) : each.value }));
+      const known = [...entry.options.map((each) => ({ value: each.value, title: each.label ? said(each.label, lang) : each.value })), ...(entry.none ? [{ value: NONE, title: said(entry.none, lang) }] : [])];
       const others = now.filter((each) => !known.some((one) => one.value === each)).map((each) => ({ value: each, title: each }));
       const at = [...group.children].indexOf(doc.activeElement);
       group.replaceChildren(...[...known, ...others].map((option) => {
@@ -415,8 +433,9 @@ export function boxes(doc, kit, words, lang) {
         chip.dataset.value = option.value;
         chip.setAttribute("aria-pressed", String(now.includes(option.value)));
         chip.addEventListener("click", () => {
-          now = now.includes(option.value) ? now.filter((each) => each !== option.value) : [...now, option.value];
-          chip.setAttribute("aria-pressed", String(now.includes(option.value)));
+          // "None of them" and the others put each other out.
+          now = now.includes(option.value) ? now.filter((each) => each !== option.value) : [...now.filter((each) => (each === NONE) === (option.value === NONE)), option.value];
+          [...group.children].forEach((each) => each.setAttribute("aria-pressed", String(now.includes(each.dataset.value))));
           say("");
         });
         return chip;
@@ -542,6 +561,7 @@ export function noticeIn(h) {
 // Opens the form of a kind over anchor. object: the one to edit, null to create. deps: { doc, kit (actions.js), lang }.
 //   shown(entry, object): what a field that stays says; owner, its owner's words
 //   place: whose a new one is, { kind, id, path }: kept as given, whatever the bar says later
+//   start: what a new one's boxes begin with, by the entry's id: sent as if the person had chosen it
 //   choices(entry): the options of a list of the API: a promise of { state: "read" | "failed" | "refused", options }
 //   read(): the kind's objects now: { items }, or { answer } when they were not read
 //   is(one, other): whether two reads give the same object
@@ -551,7 +571,7 @@ export function noticeIn(h) {
 //   unsure(): the write may have been taken: nobody answered
 // Resolves { name, called, object, changed, kept }, name the object's own ("" when it is an id the answer did not give), object the one written, null when the answer has none, kept when the form said that the
 // API kept a value of its own, so nobody says "saved" after it; null when closed with nothing written.
-export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object, cli, owner = "", place = null, shown, choices, read, is, called, had, send, unsure }) {
+export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object, cli, owner = "", place = null, start = {}, shown, choices, read, is, called, had, send, unsure }) {
   const words = formWords(lang);
   const { form } = kind;
   const { h, typed, chips, pick, locked, told } = boxes(doc, kit, words, lang);
@@ -562,8 +582,8 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
   let base = object ? object.spec || {} : form.owned ? { owner: { kind: place.kind, id: place.id } } : {};
   const asked = [];
   const body = h("div", "reef-form");
-  const add = (entry, box) => {
-    asked.push({ entry, first: box.get(), box });
+  const add = (entry, box, first = box.get()) => {
+    asked.push({ entry, first, box });
     body.append(box.element);
   };
   const special = (id) => form.entries.find((each) => each.id === id) || { help: null, example: "" };
@@ -582,7 +602,9 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
     if (object && (entry.once || held === null)) {
       body.append(locked(entry.id, said(entry.label, lang), shown(entry, object) || ""));
     } else if (entry.control === "pick") {
-      add(entry, pick(entry, held, entry.to || entry.from ? () => choices(entry) : null));
+      const given = object ? undefined : own(start, entry.id);
+      const box = pick(entry, given ?? held, entry.to || entry.from ? () => choices(entry) : null);
+      add(entry, box, given === undefined ? box.get() : held);
     } else {
       add(entry, (entry.control === "chips" ? chips : typed)(entry, held));
     }
@@ -763,10 +785,11 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
     return answered(await send(nameOf(object), { spec: wanted.spec, mustNotExist: false }), wanted);
   };
 
+  const over = replaces(kind, Boolean(object));
   await kit.sheet(anchor, {
-    title: object ? words.edit(name()) : words.create(said(kind.one, lang)), body, verb: object ? words.save : words.make, words: { ...cli, cancel: words.cancel, close: words.close },
+    title: object ? words.edit(name()) : words.create(said(kind.one, lang)), body, verb: object ? words.save : words.make, words: { ...cli, ...(over ? { runs: words.replaces } : {}), cancel: words.cancel, close: words.close },
     command: () => commandWith(reef, kind, { name: name(), spec: now().spec, entries, edit: Boolean(object), owner: whose ? place.path : "" }),
-    yaml: () => ({ ...fileWith(kind, name(), now().spec), hint: words.yamlHint }),
+    yaml: () => ({ ...fileWith(kind, name(), now().spec), hint: over ? words.yamlReplaces : words.yamlHint }),
     save: () => {
       if (result && !asked.length) {
         return true;

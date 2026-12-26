@@ -168,9 +168,10 @@ form:
 - A field's `id` is the name of the command's flag: `last-pull` is `--last-pull`. Nothing checks it for a Reef that Nereus does not ship.
 - `from` reads only an item's own keys, and does not offer an item with a `/` inside a part it joins.
 - The box follows the field: a reference, `from`, `options` or a boolean is a choice; a list with `options` is chips; any other list or map is one box, one element a line; the rest is a text box.
+- A required list with `options`, or an `enum`, whose field has a `none` gets that word as one more chip: it sends `[]`. With no chip pressed the form says that the field is missing, so an answer nobody gave is never sent.
 - The type and whether it is required come from the CRD, in `GET /v1/screens`.
 - `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.
-- `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy.
+- `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy. An `apply` or a `file` replaces an object of the same name, which the form refuses, so the line beside the command says it.
 - `applyWith` is whose `apply --from-file` an Edit shows: `reef` (the default, `nereus registry apply`), or `kind` for a Reef with no apply of its own (`nereus audit hold apply`).
 - `fixed` keeps Create and takes Edit away.
 - `apiWrites` lists what the API writes when nobody gives it, as `[.spec.mandate]`: the form need not ask for it, one it asks may stay empty, and with `.spec.mandate` the form asks for no Mandate.
@@ -217,6 +218,12 @@ The tree is read again with the lists, at most once a minute, and each time a De
 
 Leave `owner` out when the API writes it: Create is asked at the instance, and nothing is sent for it.
 
+A kind made of another object, as a data Access of its Product or a Build of its Workload, is asked where that object sits. `GET /v1/screens` says so with `createAt`, the field that names it, which no Reef declares.
+
+- The plus is drawn when `GET /v1/data/products?creates=data/accesses` gives any Product, or `GET /v1/catalog/workloads?creates=build/builds` any Workload, and the form offers those alone. It is one request, whatever their number.
+- The list holds only what the person may see and where the API takes their create, one that a Gate would hold too.
+- The bar's place changes nothing in it.
+
 A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.
 
 The portal's own addresses come first: a Reef named like one of them (`settings`, `teams`) gets no screen.
@@ -236,7 +243,7 @@ A screen passes when its code, or a module it imports from its folder, writes th
 | The wall (`#env-wall`, inside Environments) | a board for a shared screen, spec 0018 |
 | The presenter's, the follow and the shared deck pages | a whole window for a slide, outside the shell |
 | Usage's Week and Days | a board only Usage uses, beside its Days off on the Split (#2950) |
-| Your profile's cards (the Profile tab) | cards only the profile uses, beside its Devices tab on the Split (#2952) |
+| Your profile's cards (the Profile tab) | cards only the profile uses, beside its Devices tab on the Split (#2952), and its Machines tab, one card (#3748) |
 | Tide | until its own step of the redesign |
 
 Every screen on the Split also has a screenshot baseline at 1440 x 900 and 390 x 844, in light and in dark, compared in `make deck-test`.
@@ -288,7 +295,7 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | Item's header | `.nk-item-head`, which scrolls away with the body: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`, `warning`: a caution with an icon, #3526) |
 | Why the name | What an item's name means and where it comes from (#1730, `nds/components/name-origin`), untrusted text in English on every screen: `rowMeaning(document, meaning)` of `static/name-origin.js` draws `.nk-pane-row-meaning`, last in the row's `.nk-pane-row-name` after a space, cut before the name; `drawOrigin(block, { nameOrigin, nameLink })` fills a `.nk-item-origin`, last in `.nk-item-top`, with the origin and its link, and hides it with no origin |
 | Outside link | A link to a page outside the portal (#1730, `nds/components/outside-link`): `outsideLink(document, address, label)` of `static/outside-link.js` draws `.nk-outside`, the label, the site's host in `.nk-outside-host`, the icon `open-in-new` and "opens outside the portal", in a new tab with `rel="noopener noreferrer"`, 44 px high for a finger; `null` for anything but one `https` address |
-| Item's command bar | The NDS's item header (#3514, #3800, `nds/components/item-header`): a portal screen builds the header and its bar with `itemHeader(document, { icon, ids, tags, own })` of `static/item-header.js`, puts `head` and then `bar` in the item's pane, and draws the controls with its `act({ primary, secondary, others, yaml, command })` and the close's words with `say({ close, back })`. `.nk-item-bar` stays at the pane's top while the header scrolls away: the list's fold (`.nk-item-widen` with `data-split-widen`), then `.nk-item-own` (the item's own actions, the main one first and Delete last, a `.nk-item-rule`, Show YAML and Command), then More and `.nk-item-close` with `data-split-close`. Each is a `.nk-bar-button`, an icon (`data-icon`) and a word, `data-danger` in the error colour. What does not fit gets `data-away` and is listed in More, which shows only then. `others` are entries `{ id, label, icon, danger, run(from) }`, what a ⋮ would hold; `pane(node)` adds a pane button before Close. On one pane the fold and Close are gone and the close is `.nk-item-back` with `data-split-close`, over the title, the list it returns to ("‹ All Projects"). A Reef's screen builds the same from `element.itemHeader` (below) |
+| Item's command bar | The NDS's item header (#3514, #3800, `nds/components/item-header`): a portal screen builds the header and its bar with `itemHeader(document, { icon, ids, tags, own })` of `static/item-header.js`, puts `head` and then `bar` in the item's pane, and draws the controls with its `act({ primary, secondary, others, yaml, command })` and the close's words with `say({ close, back })`. `.nk-item-bar` stays at the pane's top while the header scrolls away: the list's fold (`.nk-item-widen` with `data-split-widen`), then `.nk-item-own` (the item's own actions, the main one first and Delete last, a `.nk-item-rule`, Show YAML and Command), then More and `.nk-item-close` with `data-split-close`. Each is a `.nk-bar-button`, an icon (`data-icon`) and a word, `data-danger` in the error colour. What does not fit gets `data-away` and is listed in More, which shows only then. `others` are entries `{ id, label, icon, danger, run(from) }`, what a ⋮ would hold; `pane(node)` adds a pane button before Close. On one pane the fold and Close are gone and the close is `.nk-item-back` with `data-split-close`, over the title, the list it returns to ("‹ All Projects"). There, once the title scrolls away, the header puts `.nk-item-compact` at the pane's top (#3776), the way back, the name and its state, where the top bar does not name the item already (one opened inside a Project, an Organization or a team), and the bar stays right under it (`--nk-item-top`); a screen does nothing for it. The facts fold with `factsFold(document, facts)` of `static/listrow.js`, whose `set(onePane)` a screen calls at the end of each draw; the choice is kept per screen, by the facts' id. A Reef's screen builds the same from `element.itemHeader` (below) |
 | Item's body | `.nk-item-body`: `.nk-item-main` and `.nk-side` |
 | Card | `.nk-card` with a `.nk-card-title`; two that go together in a `.nk-card-pair`, side by side with the same edges where the element around them has `data-width="500"` (`measure(element, [500])`, #4012) |
 | Tiles | `.nk-tiles > .nk-tile`: `.nk-tile-label`, `.nk-tile-value`, an optional `.nk-tile-note` and `.nk-meter > .nk-meter-fill` (`data-level` `warning` or `error`), or a `<progress class="nk-meter">` where the screen writes no style |
@@ -597,6 +604,8 @@ The screen keeps the element contract: it gets `kit`, `split` and `appBar`, sets
 ## Your profile: a page in place of the account sheet
 
 Your profile (#2952), at `#/profile/<tab>`, opens from the account at the menu's foot or the avatar on a phone. Profile is cards in as many columns as fit, its own layout; its More card opens Settings on a phone.
+
+Its Machines tab (`static/machines.js`, #3748) lists the person's own machines, read only, from `GET /v1/core/machines?mine=true`, for an administrator too.
 
 A Reef adds a tab to the profile with `"place": "profile"`, mounted as a Settings tab is. The webpush Reef's Devices (`controllers/webpush/ui/device-list.js`) lists every device on the Split:
 

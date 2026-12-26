@@ -5,6 +5,9 @@
 // the header scrolls away: the list's fold | what depends on the item and on who looks, Delete last | Show YAML, Command
 // and Close. Each control is an icon and a word. What does not fit leaves whole for More, which shows only then. On one
 // pane the fold and Close are gone: the way back is the link over the title that names the list ("‹ All Projects").
+// Once the title scrolls away there, the compact header takes its place over the bar (#3776): the same way back, the name
+// and its state; at the top it is gone and the whole header is back. It shows only where the top bar does not name the
+// item already: an item opened inside a Project, an Organization or a team, whose bar names the outer one.
 // Both closes carry data-split-close, so split.js's splitFrame closes the item from either. Every text through textContent.
 
 import { menu } from "./actions.js";
@@ -14,6 +17,8 @@ import { panelGlyph } from "./listrow.js";
 // The gap between two controls and the width of a rule, as kit.css draws them.
 const GAP = 8;
 const RULE = 1;
+// The compact header's height, as kit.css draws it: where the bar stays while it shows (--nk-item-top).
+const COMPACT = 44;
 
 const WORDS = {
   en: { command: "Command", more: "More", bar: (name) => `Commands of ${name}` },
@@ -190,6 +195,69 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
     return node;
   };
 
+  // The compact header (#3776), in the pane only while it shows: its arrow is the back link pressed from further down,
+  // which is out of the tab order meanwhile, so there is one way back at a time.
+  const compact = h("div", "nk-item-compact");
+  const strip = h("div");
+  const compactBack = button("nk-icon-action");
+  compactBack.append(icon("back"));
+  compactBack.addEventListener("click", () => back.click());
+  const compactName = h("b");
+  strip.append(compactBack, compactName);
+  compact.append(strip);
+  let pane = null;
+  const settle = () => {
+    const now = head.closest(".nk-pane-item");
+    if (now !== pane) {
+      if (pane) {
+        pane.removeEventListener("scroll", settle);
+      }
+      pane = now;
+      if (pane) {
+        pane.addEventListener("scroll", settle, { passive: true });
+      }
+    }
+    if (!pane) {
+      return;
+    }
+    const frame = pane.closest(".nk-split");
+    const on = Boolean(frame) && frame.dataset.panes === "one" && !head.hidden && pane.scrollTop > 0
+      && (doc.getElementById("app-title") || {}).textContent !== name.textContent
+      && title.getBoundingClientRect().bottom <= pane.getBoundingClientRect().top + COMPACT;
+    if (on) {
+      compactBack.setAttribute("aria-label", backWord.textContent);
+      compactBack.title = backWord.textContent;
+      compactName.textContent = name.textContent;
+      const chip = title.querySelector(".nk-state-chip:not([hidden])");
+      const copy = chip && chip.cloneNode(true);
+      if (copy) {
+        copy.removeAttribute("id");
+      }
+      // The arrow stays where it is, so it keeps the focus.
+      while (compactName.nextSibling) {
+        compactName.nextSibling.remove();
+      }
+      if (copy) {
+        strip.append(copy);
+      }
+      if (!compact.isConnected) {
+        head.before(compact);
+        pane.style.setProperty("--nk-item-top", `${COMPACT}px`);
+        back.tabIndex = -1;
+        back.setAttribute("aria-hidden", "true");
+      }
+    } else if (compact.isConnected) {
+      const held = compact.contains(compact.getRootNode().activeElement);
+      compact.remove();
+      pane.style.removeProperty("--nk-item-top");
+      back.removeAttribute("tabindex");
+      back.removeAttribute("aria-hidden");
+      if (held) {
+        back.focus({ preventScroll: true });
+      }
+    }
+  };
+
   // What fits, measured on the bar's real width: the words of the language, a button the screen hides and a busy one's
   // word all change it. A hidden pane has no width, and is measured once it shows.
   let watch = null;
@@ -197,6 +265,7 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
     if (!view || !bar.isConnected) {
       return;
     }
+    settle();
     const words = wordsOf(doc);
     moreWord.textContent = words.more;
     bar.setAttribute("aria-label", words.bar(name.textContent));
@@ -255,7 +324,7 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
   if (view && view.MutationObserver) {
     watch = new view.MutationObserver(measure);
     watch.observe(bar, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "aria-busy"] });
-    watch.observe(name, { subtree: true, childList: true, characterData: true });
+    watch.observe(title, { subtree: true, childList: true, characterData: true });
   }
 
   // More holds just what left, in the bar's order, the destructive ones last in a group of their own (menu's rule). A

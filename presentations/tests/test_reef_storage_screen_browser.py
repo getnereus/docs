@@ -77,6 +77,7 @@ BUCKETS = [
   bucket("shop-exports", SHOP, "2026-12-23T10:00:00Z", "Failed", "ProvisioningFailed", TAKEN),
   provisioned("trail", CORE, "2026-12-12T10:00:00Z", nereid="versity", lock=LOCK, versioning=True),
 ]
+ITEMS = {"buckets": BUCKETS}
 NAMES = [each["metadata"]["name"] for each in BUCKETS]
 STATES = ["Failed", "Ready", "Pending", "Provisioning", "Deleting", "Failed", "Ready"]
 ENTRY = {"name": "storage", "icon": "inventory-2", "screen": SCREEN, "kinds": {"buckets": {
@@ -312,7 +313,7 @@ def test_a_deleted_bucket_that_holds_objects_stays_and_says_what_it_waits_for(li
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("may", [False, "apply"])
 def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, may):
-  """Create and Edit come with the forms, so nobody sees them."""
+  """Create and Edit are held by test_reef_storage_screen_form_browser.py: the types of the form are not in this ENTRY, so none is drawn."""
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "trail", may=may)
   screen = page.locator(SCREEN_AT)

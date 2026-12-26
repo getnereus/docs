@@ -1,6 +1,6 @@
 """A Registry made from the + at the place of the bar and edited in the real portal (#3724, #3728), by the form this repository ships
 (reefs/registry/screen.yaml), in both languages: how old an unused image gets is asked with the name typed, since images go; a Repository
-has neither. What a form does for any Reef is held by test_reef_screen_form_browser.py, and the place by
+is made in a Registry of the list and never edited. What a form does for any Reef is held by test_reef_screen_form_browser.py, and the place by
 test_reef_rooms_screen_browser.py. At 390 x 844, 412 x 640 and 1440 x 900. NEREUS_SHOTS=<folder> keeps a picture of each form.
 Skips when there is no browser."""
 import importlib.machinery
@@ -28,7 +28,7 @@ forms, SAID, SCREEN_AT, DIALOG, SHOP = kinds.forms, kinds.SAID, kinds.SCREEN_AT,
 lists_page = forms.lists_page
 PHONE, SIZES = forms.PHONE, forms.SIZES
 # What GET /v1/screens says of the form, from the CRD: held by cli/tests/test_reef_screen.py.
-JOINED = {"registries": {"purge-unused": {"type": "string", "required": False}}}
+JOINED = {"registries": {"purge-unused": {"type": "string", "required": False}}, "repositories": {"registry": {"type": "string", "required": True}}}
 WORDS = {
   "en": {"label": "Unused images go after", "help": "A number and s, m or h; empty keeps them all.", "edit": "Edit main", "ask": "Change main?", "saved": "main saved",
          "confirm": "With a time set, older images no delivery runs are deleted and cannot come back."},
@@ -115,12 +115,56 @@ def test_an_emptied_time_keeps_every_image_after_a_purge_by_hand_too(lists_page,
   assert stand.sent == [("registries/main", {"spec": {"mandate": "zot", "owner": registry.SHOP, **noted}, "mustNotExist": False})]
 
 
-def test_a_repository_has_no_plus_and_no_edit(lists_page):
+REPOSITORY = {
+  "en": {"one": "repository", "help": "Where its images stay, for good.", "fixed": "A repository stays in its registry: delete it and create another."},
+  "pt-BR": {"one": "repositório", "help": "Onde as imagens dele ficam, para sempre.", "fixed": "Um repositório fica no seu registry: apague e crie outro."},
+}
+
+
+@pytest.mark.parametrize("lang", kinds.LANGS)
+@pytest.mark.parametrize("size", SIZES)
+def test_a_repository_is_created_in_a_registry_of_the_list_and_never_edited(lists_page, size, lang):
   opened, expect = lists_page
-  page, _ = opened_at(opened, PHONE, "registries", may=("create", "apply", "delete"))
-  expect(page.locator(".nk-fab:visible")).to_have_count(1)
-  page.evaluate("() => { location.hash = '#/registry/repositories/hello'; }")
-  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("hello")
+  page, stand = opened_at(opened, size, "repositories", places={SHOP["id"]: True}, project=SHOP, lang=lang, may=("create", "apply", "delete"), mandate=False)
+  sheet, said, words = forms.create(page), SAID[lang], REPOSITORY[lang]
+  expect(sheet.locator(".nk-sheet-title")).to_have_text(said["new"].format(words["one"]))
+  expect(sheet.locator(".nk-field-label")).to_have_text([said["name"], said["owner"], "Registry"])
+  expect(sheet.locator(".nk-field-help")).to_have_text([said["name-help"], said["owner-help"], words["help"]])
+  expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop")
+  expect(sheet.locator(".nk-pick-title")).to_have_text(["main", "sandbox", "team-b"])
+  forms.fits(page, expect, sheet)
+  sheet.locator('[name="name"]').fill("worker")
+  forms.save(sheet)
+  expect(sheet.locator(".nk-field-error:visible")).to_have_count(1)
+  assert stand.sent == []
+  sheet.get_by_role("radiogroup", name="Registry").locator('[data-value="main"]').click()
+  forms.shot(page, f"create-repository-{lang}-{size[0]}")
+  kinds.shows(page, expect, sheet, "nereus registry apply --from-file worker.yaml", "kind: Repository", "name: worker", "registry: main")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert stand.sent == [("repositories/worker", {"spec": {"owner": SHOP, "registry": "main"}, "mustNotExist": True})] and stand.marks == [True]
+  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("worker"))
+  expect(page).to_have_url(re.compile("#/registry/repositories/worker$"))
   expect(page.locator(f'{SCREEN_AT} [data-act="delete"]')).to_have_count(1)
-  expect(page.locator(".nk-fab:visible")).to_have_count(0)
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
+  expect(page.locator(f"{SCREEN_AT} .nk-card-foot")).to_have_text([words["fixed"]])
+
+
+def test_a_repository_s_name_that_is_taken_is_said_and_the_sheet_stays(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, PHONE, "repositories", places={SHOP["id"]: True}, project=SHOP, mandate=False)
+  stand.held.append(forms.refusal(409, "AlreadyExists", "registry/repositories/hello already exists. To see it, run:"))
+  sheet = forms.create(page)
+  sheet.locator('[name="name"]').fill("hello")
+  sheet.get_by_role("radiogroup", name="Registry").locator('[data-value="main"]').click()
+  forms.save(sheet)
+  expect(forms.error_of(sheet, "name")).to_have_text("This name is taken: choose another.")
+  assert stand.sent == [("repositories/hello", {"spec": {"owner": SHOP, "registry": "main"}, "mustNotExist": True})]
+
+
+def test_who_may_not_create_a_repository_sees_no_plus(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, PHONE, "repositories", places={}, project=SHOP, may=("delete",), mandate=False)
+  expect(page.locator(f"{SCREEN_AT} .nk-pane-row").first).to_be_visible()
+  assert {"verb": "create", "reef": "registry", "kinds": "repositories", "owner": SHOP} in stand.asked
+  expect(page.locator(".nk-fab:visible")).to_have_count(0)

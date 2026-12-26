@@ -1,7 +1,8 @@
 // The one screen of every Reef (#3786, nds/patterns/reef-screen, ADR 0022): a tab per kind, the kind's list beside the chosen
 // item, drawn from what the Reef's contract declares as data (spec.screen of the Reef, GET /v1/screens). It names no Reef
 // and no Nereid. Create, Edit (reef-form.js) and Delete are drawn where the kind declares them, and the button of a piece it
-// names (a Registry's purge, purge.js; a Delivery's deploy and logs, reef-deploy.js and reef-logs.js), each where can-i allows it.
+// names (a Registry's purge, purge.js; a Delivery's deploy and logs, reef-deploy.js and reef-logs.js), each where can-i allows it; a
+// Table's rows (reef-rows.js) are a card, where the API allows each read.
 //
 // A declaration and an object are both untrusted. Every text reaches the page through textContent; a path is plain keys,
 // walked over own properties; a link opens only an https address; the addresses asked of the API are built here, from the
@@ -19,6 +20,7 @@ import { purge } from "./purge.js";
 import { deploy } from "./reef-deploy.js";
 import { commandWith, formOf, formSheet, formWords, listedIn } from "./reef-form.js";
 import { logs } from "./reef-logs.js";
+import { rows as tableRows } from "./reef-rows.js";
 import { LINE_MOST, VALUE_MOST, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { keepFocus, lost } from "./refresh.js";
 import { loading, measure, settle, splitFrame } from "./split.js";
@@ -117,7 +119,7 @@ const TARGET = /^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}$/;
 // A part of a shown name: never a flag, a path or two words, since the command names the object by it.
 const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/;
 // The pieces of the portal's kit a kind may ask for by name (ADR 0022); one a newer contract names is not drawn.
-const PIECES = [purge, deploy, logs];
+const PIECES = [purge, deploy, logs, tableRows];
 const BUILT_IN = ["name", "owner", "mandate", "nereid", "created"];
 const IS = ["Pending", "Ready", "Failed"];
 // The shell's row holds six tabs, the header three facts; a text and a value are cut where no screen shows more.
@@ -493,7 +495,8 @@ export const fixedOf = (object, kind, context) => (kind.fixed ? filled(kind.fixe
 // ---- Delete: who may, what it says, and what the API answers.
 
 // The can-i question of a verb on an object, at its owner, or at the instance when it has none; null when there is none to
-// ask: it is being deleted already, its name makes no address, or its owner is none that can be read.
+// ask: it is being deleted already, its name makes no address, or its owner is none that can be read. One of a person is no place's
+// (a Peer): the API is asked about it by its name, and tells whose it is.
 function questionOf(verb, reef, kind, object) {
   if (valueAt(object, ".metadata.deletionTimestamp") || !matches(PART, metaName(object))) {
     return null;
@@ -502,6 +505,9 @@ function questionOf(verb, reef, kind, object) {
   const owner = valueAt(object, ".spec.owner");
   if (owner === undefined) {
     return question;
+  }
+  if (own(owner, "kind") === "User") {
+    return { ...question, name: metaName(object) };
   }
   const key = ["id", "name"].find((each) => typeof own(owner, each) === "string");
   return key && typeof own(owner, "kind") === "string" ? { ...question, owner: { kind: owner.kind, [key]: owner[key] } } : null;
@@ -519,7 +525,8 @@ const makerOf = (kind) => kind.pieces.find((each) => each.makes);
 const MAKING = ["create", "deploy"];
 
 // The can-i question of a new one, null when its kind declares no way to make one or nothing looks after it. One whose owner a person
-// gives is asked at the bar's place, and not at all while the bar has none; one a piece makes is asked there by the piece's right, or at the instance.
+// gives is asked at the bar's place, and not at all while the bar has none; one made of another object is asked of that object's list (of),
+// wherever the bar is; one a piece makes is asked there by the piece's right, or at the instance.
 export function creationQuestion(reef, kind, place = null) {
   const piece = makerOf(kind);
   if (piece) {
@@ -528,8 +535,14 @@ export function creationQuestion(reef, kind, place = null) {
   if (!kind.form || !kind.form.create || !kind.served || (kind.form.owned && !place)) {
     return null;
   }
+  if (kind.form.at) {
+    return { verb: "create", reef: reef.name, kinds: kind.plural, of: kind.form.at.to };
+  }
   return { verb: "create", reef: reef.name, kinds: kind.plural, ...(kind.form.owned ? { owner: { kind: place.kind, id: place.id } } : {}) };
 }
+
+// The objects a new one may be made of, for this person: one read, whatever their number (api/creatable.py).
+export const creatableAt = ({ reef, kinds, of }) => `/v1/${of}?creates=${reef}/${kinds}`;
 
 // What the confirmation says: the first of the declared lines that have their values.
 export const deletionLines = (object, kind, context) => kind.deletes.map((text) => filled(text, object, kind, context)).filter((line) => line !== null).slice(0, LINES_MOST)
@@ -626,6 +639,11 @@ const AGAIN_MS = 4000;
 // From this width an item's own cards stand beside what it holds.
 const ROOMY = 760;
 const itemsIn = (found) => found.body.items.filter((each) => typeof metaName(each) === "string");
+// Those a new object may name: one being deleted is none.
+const standing = (found) => itemsIn(found).filter((each) => !valueAt(each, ".metadata.deletionTimestamp"));
+
+// A form another Reef's screen led to, opened once that kind's list is in and the person may: { hash, path, start }, start what its boxes begin with.
+let wanted = null;
 
 // The portal's loader (screens.js) creates it and sets api, lang, reef (declarationOf's), clock (Settings', a function) and
 // trail (back.js, for the way back on a phone), admin, a function that says whether the person is an administrator, and reefs, one
@@ -643,7 +661,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // What the item's header and its cards were drawn from.
   #drawn = { head: "", cards: "" };
   #leaving = [];
-  // can-i's answers by question: { value, pending, again, last }, again for one to ask anew at the next draw, last for one asked by
+  // can-i's answers by question: { value, names, pending, again, last }, names the objects a new one may be made of, again for one to ask anew at the next draw, last for one asked by
   // itself after a failure, which is not repeated.
   #rights = new Map();
   // The form or the dialog of a write is open, or its answer on its way: one at a time.
@@ -653,6 +671,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // What a piece asked and its object has not answered yet.
   #asked = new Map();
   #follow = null;
+  // The card of a piece that reads by itself (a Table's rows), of the open item alone: { key, card }.
+  #own = null;
 
   connectedCallback() {
     if (this.#parts) {
@@ -668,7 +688,12 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       this.#leaving.push(() => target.removeEventListener(name, run));
     };
     if (this.trail) {
-      listen(view, "hashchange", () => this.#route() && this.#draw());
+      listen(view, "hashchange", () => {
+        if (wanted && wanted.hash !== view.location.hash) {
+          wanted = null;
+        }
+        return this.#route() && this.#draw();
+      });
       // Shown again from the menu, or the page itself back from the background: read again.
       listen(this, "nereus-screen-shown", () => {
         this.#route(true);
@@ -684,6 +709,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   disconnectedCallback() {
     this.#leaving.splice(0).forEach((stop) => stop());
     this.ownerDocument.defaultView.clearTimeout(this.#follow);
+    this.#keepOwn("");
+    this.#drawn = { head: "", cards: "" };
   }
 
   set lang(value) {
@@ -1033,6 +1060,48 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     if (chosen) {
       this.#relate();
     }
+    this.#own?.card.redraw();
+    this.#lead();
+  }
+
+  // Opens the form another screen led to, over this one.
+  #lead() {
+    const [kind, at] = [this.#kind(), wanted];
+    if (at && this.#seen() && at.path === addressOf(this.reef, kind) && this.#mayCreate()) {
+      wanted = null;
+      this.#write(kind, null, this.ownerDocument.getElementById("shell-fab") || this.#parts.pane, this.#place(), at.start);
+    }
+  }
+
+  // What leads to a new object of the kind a piece needs, null when the person may not make one or it has no form here.
+  #leads({ reef: name, plural, start }, object) {
+    const target = targetOf({ to: `${name}/${plural}` }, this.#around().reefs);
+    if (!this.trail || !target || target.kind.form?.create !== "form" || !this.#may(creationQuestion(target.reef, target.kind, this.#place()), own(start(object), target.kind.form.at?.id))) {
+      return null;
+    }
+    return () => {
+      const hash = hashFor(target.reef, plural);
+      wanted = { hash, path: addressOf(target.reef, target.kind), start: start(object) };
+      this.ownerDocument.defaultView.location.hash = hash;
+    };
+  }
+
+  // The open item's own card, made anew for another item, spec or language: what the last one read goes with it.
+  #keepOwn(key, make = null) {
+    if ((this.#own?.key ?? "") === key) {
+      return;
+    }
+    this.#own?.card.end();
+    this.#own?.card.element.remove();
+    this.#own = key ? { key, card: make() } : null;
+  }
+
+  #ownCard(kind, object, context) {
+    const piece = object && kind.pieces.find((each) => each.card && each.shows(object));
+    this.#keepOwn(piece ? JSON.stringify([kind.plural, metaName(object), valueAt(object, ".metadata.uid"), object.spec, context.lang, context.clock]) : "", () => piece.card(object, {
+      h: (...all) => this.#h(...all), doc: this.ownerDocument, api: this.api, lang: this.lang, cli: wordsOf(this.lang).command,
+      time: (value) => asTime(value, context), ask: () => this.#leads(piece.needs, object),
+    }));
   }
 
   // A kind nothing looks after: its objects stay in sight, and the notice says why they do not move (owner, 2026-12-24).
@@ -1150,6 +1219,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     head.head.hidden = body.hidden = !object;
     nothing.hidden = Boolean(object);
     fold.set(!frame.two());
+    this.#ownCard(kind, object, context);
     if (!object) {
       this.#drawn = { head: "", cards: "" };
       const { items, refused } = this.#list();
@@ -1166,6 +1236,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const may = this.#mayDelete(kind, object);
     const pieces = this.#offered(kind, object);
     const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: usedOf(object, kind, this.reef, around, context), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, context) };
+    cards.own = this.#own?.key;
     cards.pieces = kind.pieces.map((each) => [each.id, each.read(object, this.lang, (value, as) => valueOf({ value }, { path: ".value", as }, context))]).filter(([, read]) => read);
     // What to do in the place of an edit is said to who may do it: not to who only reads (the pattern's mockup).
     cards.fixed = older ? (mayApply ? words.byCli(kind.command) : null) : may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
@@ -1236,21 +1307,23 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // Whether can-i allows it, asked once per question; no until the answer, and one that failed is asked again with the next read,
   // with no + meanwhile, though what an item's bar had stays; the +'s own is asked once more before that.
   // data-can-delete says whether every answer is in, for a test before an absence.
-  #may(question) {
+  // of: the object it would be made of; with none, any will do.
+  #may(question, of) {
     if (!question) {
       return false;
     }
     const key = JSON.stringify(question);
-    const held = this.#rights.get(key) || { value: false, again: true };
+    const held = this.#rights.get(key) || { value: false, names: [], again: true };
     if (held.again) {
-      const right = { value: held.value, pending: true, last: Boolean(held.last) };
+      const right = { value: held.value, names: held.names, pending: true, last: Boolean(held.last) };
       this.#rights.set(key, right);
       this.dataset.canDelete = "asked";
-      asked(() => questionBy(this.api, CAN_I, question), {}, CHECK_FOR).then(async (found) => {
+      const ask = question.of ? this.#offers(question) : asked(() => questionBy(this.api, CAN_I, question), {}, CHECK_FOR);
+      ask.then(async (found) => {
         if (this.#rights.get(key) !== right) {
           return;
         }
-        Object.assign(right, { pending: false, failed: !found.ok, value: found.ok ? found.body.allowed === true : right.value && !MAKING.includes(question.verb) });
+        Object.assign(right, { pending: false, failed: !found.ok, value: found.ok ? found.body.allowed === true : right.value && !MAKING.includes(question.verb), names: found.names || [] });
         if (right.failed && MAKING.includes(question.verb) && !right.last) {
           this.ownerDocument.defaultView.setTimeout(() => this.#onceMore(key, right), AGAIN_MS);
         }
@@ -1259,7 +1332,15 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         this.dataset.canDelete = [...this.#rights.values()].some((each) => each.pending) ? "asked" : "known";
       });
     }
-    return held.value;
+    return held.value && (of === undefined || held.names.includes(of));
+  }
+
+  // can-i's answer from the list of what a new one may be made of: yes when there is any.
+  async #offers(question) {
+    const url = creatableAt(question);
+    const found = await asked(() => this.api.get(url), { url }, WAIT_MS);
+    const names = found.ok && Array.isArray(found.body.items) ? standing(found).map(metaName) : [];
+    return { ...found, names, body: { allowed: names.length > 0 } };
   }
 
   #askAgain(which) {
@@ -1309,8 +1390,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   }
 
   // The options of a field: the objects of the kind it names, but one being deleted, or the items of a list of the API.
-  async #choices(entry) {
-    const path = `/v1/${entry.to || entry.from.list}`;
+  // Of what a new one of kind is made of, only those where the person may.
+  async #choices(entry, kind = null) {
+    const path = kind?.form.at === entry ? creatableAt(creationQuestion(this.reef, kind)) : `/v1/${entry.to || entry.from.list}`;
     const found = await asked(() => this.api.get(path), { url: path }, WAIT_MS);
     if (!found.ok || !Array.isArray(found.body.items)) {
       return { state: found.status === 403 ? "refused" : "failed", options: [] };
@@ -1319,12 +1401,12 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       return { state: "read", options: listedIn(found.body.items, entry.from) };
     }
     const target = targetOf(entry, this.#around().reefs);
-    const options = itemsIn(found).filter((each) => !valueAt(each, ".metadata.deletionTimestamp"))
+    const options = standing(found)
       .map((each) => ({ value: metaName(each), title: target ? nameShown(each, target.kind) : metaName(each), line: target ? metaOf(each, target.kind, this.#context()) : "" }));
     return { state: "read", options: options.sort((a, b) => a.title.localeCompare(b.title)) };
   }
 
-  async #write(kind, object, from, place = null) {
+  async #write(kind, object, from, place = null, start = {}) {
     if (this.#asking) {
       return;
     }
@@ -1341,9 +1423,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         }
       }
       saved = await formSheet(from.isConnected ? from : this.#barButton("edit") || this.#parts.pane, { doc, kit: { confirm, field, legend, sheet }, lang }, {
-        reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "", place,
+        reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "", place, start,
         shown: (entry, of) => named(of, kind, entry.id, { ...context, whole: true }),
-        choices: (entry) => this.#choices(entry),
+        choices: (entry) => this.#choices(entry, object ? null : kind),
         read: async () => {
           const list = await asked(() => this.api.get(path), { url: path }, CHECK_FOR);
           return list.ok && Array.isArray(list.body.items) ? { items: itemsIn(list) } : { answer: list };
@@ -1680,10 +1762,14 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // aside, beside it where there is room, where Fields comes first. What was not read is said, and the count, which would
   // not be whole, is not.
   #drawCards({ roomy, gap, used, lists, points, fields, fixed, pieces }, words) {
+    // Moved to its new place, the sheet would go back to its start.
+    const held = this.#own?.card.element.querySelector(".nk-rows-scroll");
+    const [left, top] = [held?.scrollLeft, held?.scrollTop];
     const more = (count) => (count > ROWS_MOST ? [this.#h("p", "nk-card-foot", words.more(count - ROWS_MOST))] : []);
     const rows = (all, card) => [this.#h("div", "nk-list", ...all.slice(0, ROWS_MOST).map((each) => this.#linkRow(each, card))), ...more(all.length)];
     const missing = { failed: used.length ? words.unreadRest : words.unreadUse, slow: used.length ? words.readsRest : words.readsUse }[gap];
     const lead = [
+      this.#own?.card.element,
       used.length || missing ? this.#card(words.used, gap ? 0 : used.length, ...(used.length ? rows(used, "used") : []), missing ? this.#h("p", "nk-card-foot", missing) : null) : null,
       ...lists.map((each) => this.#card(each.label, each.count, each.count
         ? this.#h("ul", "nk-elements", ...each.rows.map(({ name, value }) => this.#h("li", "", this.#h("span", "nk-element-name", name), value ? this.#h("span", "nk-element-value", value) : null)))
@@ -1697,6 +1783,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const subjects = this.#h("div", "nk-subjects", lead.length ? this.#h("div", "nk-subjects-lead", ...lead) : null, side);
     subjects.toggleAttribute("data-alone", !lead.length);
     this.#parts.body.replaceChildren(subjects);
+    held?.scrollTo({ left, top, behavior: "instant" });
   }
 
   #card(title, count, ...inside) {

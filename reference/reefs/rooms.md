@@ -95,7 +95,9 @@ nereus  example       -         Ready    3      -         -             12d
 ops     example       payments  Pending  2      -         -             1m
 ```
 
-The portal lists Rooms, Peers and Sessions under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may. A Peer is only read.
+The portal lists Rooms, Peers and Sessions under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may.
+
+A Peer has **Delete** for the person it works for and for who administers the instance. One that is connected is refused.
 
 A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.
 

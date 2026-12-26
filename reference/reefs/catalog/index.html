@@ -8816,7 +8816,8 @@ Nothing changed (--dry-run).
 triton    getnereus     nereus/triton  service  agents, people  DeploymentNotFound
 </code></pre></div>
 <p>The portal shows the same under <strong>Catalog</strong>: each kind's list, the chosen one with why it is not Ready, what it points at and what uses it, and <strong>Delete</strong> for who may.</p>
-<p>The <strong>+</strong> creates a workload type or a package type, and <strong>Edit</strong> changes one. It does not create or edit a Workload or a Package yet.</p>
+<p>The <strong>+</strong> creates an entry or a type, and <strong>Edit</strong> changes one. Whoever creates an entry says who uses it, or presses <strong>Nobody</strong>: the form is not sent without an answer.</p>
+<p>What the form does not ask for, such as a Workload's port, chart and runtime, is the CLI's, and <strong>Edit</strong> keeps it.</p>
 <h3 id="workload-delete">workload-delete<a class="headerlink" href="#workload-delete" title="Permanent link">&para;</a></h3>
 <p>The entry leaves the catalog; the Deployment, if any, stays.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>delete<span class="w"> </span>openbao

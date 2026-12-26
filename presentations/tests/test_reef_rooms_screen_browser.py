@@ -180,7 +180,7 @@ def opened_at(opened, size, at="rooms", may=True, scheme="light", reads=None, pl
   stand.reads, stand.places = reads, places
   page.evaluate("(hash) => { location.hash = hash; }", f"#/rooms/{at}")
   page.locator(f"{SCREEN_AT} .nk-split:not([data-loading])").wait_for()
-  if at.startswith("rooms/"):
+  if at.startswith(("rooms/", "peers/")):
     page.locator(f'{SCREEN_AT}[data-can-delete="known"]').wait_for(timeout=8000)
   return page, stand
 
@@ -297,10 +297,58 @@ def test_a_peer_says_whose_agent_it_is_and_nobody_changes_it_here(lists_page, si
   expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Works for", "Agent", "Tool", "Rooms", "Since", "Created"])
   expect(screen.locator(".nk-about dd").nth(4)).to_have_text("ops, billing")
   expect(screen).to_contain_text("Its session writes it, and it goes after a day away.")
-  # The person may do all, and the kind declares no delete: nothing is asked and nothing is drawn.
-  expect(screen.locator('[data-act="delete"]')).to_have_count(0)
-  assert [each for each in stand.asked if each["kinds"] == "peers"] == []
+  # Asked by its name: whose it is, the API tells. Nothing edits it.
+  assert [each for each in stand.asked if each["kinds"] == "peers"] == [{"verb": "delete", "reef": "rooms", "kinds": "peers", "name": "ana.doto"}]
+  expect(screen.locator('[data-act="edit"]')).to_have_count(0)
   deletes.shot(page, "peer", size)
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("size", SIZES)
+def test_a_peer_that_stopped_is_deleted(lists_page, size, lang):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, "peers/bruno.thoe")
+  if lang != "en":
+    in_portuguese(page)
+  deletes.press(page)
+  box = deletes.dialog_in(page, expect)
+  expect(box.locator(".project-delete-text")).to_have_text({"en": "It leaves the peers, and comes back if its agent joins a room again.",
+                                                            "pt-BR": "Ele sai dos peers, e volta se o agente dele entrar de novo numa sala."}[lang])
+  expect(box.locator('[data-act="ok"]')).to_be_disabled()
+  deletes.fits(page, expect, box)
+  deletes.shot(page, f"delete-peer-{lang}", size)
+  assert stand.sent == []
+  deletes.confirm(page, "bruno.thoe")
+  expect(box).to_have_count(0)
+  expect(deletes.rows(page)).to_have_text([each for each in PEER_NAMES if each != "bruno.thoe"])
+  assert stand.sent == ["peers/bruno.thoe"]
+
+
+CONNECTED = "rooms/peers/ana.doto is Ready: its agent is connected, and deleting it would cut the agent off."
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_connected_peer_is_refused_in_the_api_s_sentence_and_stays(lists_page, size):
+  opened, expect = lists_page
+  refused = (409, {"error": {"code": "Connected", "message": f"{CONNECTED} End its session first; 'nereus rooms peer get ana.doto' shows when it is Away. Nothing was changed."}})
+  page, stand = opened_at(opened, size, "peers/ana.doto", held=refused)
+  deletes.press(page)
+  deletes.confirm(page, "ana.doto")
+  box = page.locator(deletes.DIALOG)
+  expect(box).to_contain_text(CONNECTED)
+  deletes.fits(page, expect, box)
+  deletes.shot(page, "refused-peer", size)
+  box.locator('[data-act="cancel"]').click()
+  expect(deletes.rows(page)).to_have_text(PEER_NAMES)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_who_may_not_delete_a_peer_sees_no_delete(lists_page, size):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, "peers/bruno.thoe", may=False)
+  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("bruno.thoe")
+  assert {"verb": "delete", "reef": "rooms", "kinds": "peers", "name": "bruno.thoe"} in stand.asked
+  expect(page.locator(f'{SCREEN_AT} [data-act="delete"]')).to_have_count(0)
 
 
 def test_a_peer_that_is_away_says_since_when_and_one_in_no_room_says_none(lists_page):

@@ -35,7 +35,7 @@ import { nameSheet, textOf as formTextOf } from "./project-form.js";
 import { leadOf, membersOf, nodePathOf, pickOf, scopeOf, shellWord, teamRequest } from "./teams.js";
 import { SORT_DEFAULT as LIST_SORT, nextSort, sortMenu, sortOf as keptSort } from "./listview.js";
 import { itemHeader } from "./item-header.js";
-import { focusFold, released, swipeList, swipeRow, treeNodes } from "./listrow.js";
+import { factsFold, focusFold, released, swipeList, swipeRow, treeNodes } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
 import { envStateOf, isLive } from "./state.js";
 
@@ -840,6 +840,8 @@ export function organizationsScreen(deps) {
     ids: { head: "org-head", name: "org-name", line: "org-item-line", facts: "org-facts", back: "org-back", close: "org-close" },
   });
   const { head: itemHead, tile, name: itemName, tags: itemTags, line, facts } = header;
+  // On one pane the facts fold, each screen remembering its own (#3776).
+  const fold = factsFold(doc, facts);
   const hide = iconButton("org-pane-button", "org-hide", "side-navigation");
   hide.setAttribute("aria-controls", "org-one");
   hide.setAttribute("aria-expanded", "true");
@@ -1537,6 +1539,7 @@ export function organizationsScreen(deps) {
     drawPanes(words);
     drawList(words);
     drawItem(words);
+    fold.set(!frame.two());
     if (deps.changed) {
       deps.changed();
     }

@@ -345,7 +345,7 @@ export function nextRow(before, id, now) {
 // { tab } to open the Project, or the Organization, on that tab, or { deleted: true } or { deleted: false } (it was gone already).
 // Of a Reef's object: words; read(answer) in the place of checkedOf, whose row with a hash resolves { hash } when chosen
 // and whose state "changed" resolves { changed: true }; known, what the dialog says at once with no check(), since a Reef's
-// API may not know a dry run; exact, the name taken with no space around it; and glyph, the
+// API may not know a dry run; a held answer's own command and heading, in the place of heldCommand and heldTitle (a team's, #3697); exact, the name taken with no space around it; and glyph, the
 // icon of what is asked when it is no delete (a Registry's purge, #3728).
 export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind) }) {
   const view = doc.defaultView;
@@ -444,8 +444,8 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
       } else if (found.state === "changed") {
         close({ changed: true });
       } else if (found.state === "held") {
-        frame("held", { heading: words.heldTitle(shown), lines: found.lines, rows: found.rows, label: words.list });
-        middle.append(kit.commandButton(doc, heldCommand, { words: cli }));
+        frame("held", { heading: found.heading || words.heldTitle(shown), lines: found.lines, rows: found.rows, label: words.list });
+        middle.append(kit.commandButton(doc, found.command || heldCommand, { words: cli }));
         const cancel = cancelOf(found.tab ? words.cancel : words.close);
         actions.replaceChildren(cancel);
         if (found.tab) {

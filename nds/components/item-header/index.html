@@ -7,14 +7,14 @@
   <!-- The NDS's item header and its command bar (#3514, #3800, as the approved mockups docs/specs/portal-pattern/reef-screen.html
        and ship-reefs.html draw them): the portal's own stylesheets and modules (item-header.js's itemHeader, state.js's
        stateChip, actions.js's commandButton and commandModal, split.js's splitFrame), never a copy. Opened with ?theme=<id>
-       it is the live page: the bar with room for all, where some leave for More, for a reader, and on one pane (a phone);
+       it is the live page: the bar with room for all, where some leave for More, for a reader, on one pane (a phone), at the top and scrolled;
        with no theme it shows it once per theme of the portal's list, at 390 px and on a desktop. -->
   <script src="../../../controllers/nereus-portal/static/theme.js"></script>
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
   <style>
-    .nds-gallery iframe { height: 1500px; }
+    .nds-gallery iframe { height: 1860px; }
     .nds-demo { display: grid; gap: 24px; padding: 16px; }
     .nds-demo section { min-width: 0; }
     .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
@@ -29,6 +29,7 @@
     import { about, framedTheme, gallery } from "../../nds.js";
     import { itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
     import { commandButton, commandModal } from "../../../controllers/nereus-portal/static/actions.js";
+    import { factsFold } from "../../../controllers/nereus-portal/static/listrow.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
     import { splitFrame } from "../../../controllers/nereus-portal/static/split.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
@@ -52,17 +53,17 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Item header"), h("p", "", "Component · Beta · 0.3.0 · approved on 2026-12-22"));
+    head.append(h("h1", "", "Item header"), h("p", "", "Component · Beta · 0.4.0 · approved on 2026-12-22"));
 
     // One chosen Registry beside its list: what a writer may do (Edit, Purge, Delete) and what every item has.
     const YAML = "apiVersion: registry.getnereus.dev/v1alpha1\nkind: Registry\nmetadata:\n  name: images\n";
     const COMMAND = "nereus registry get images";
-    const demo = (title, width, writes) => {
+    const demo = (title, width, writes, scrolled = false) => {
       const box = h("section");
       const frame = h("div", "nk-split");
       frame.style.width = `${width}px`;
       const list = h("section", "nk-pane-list", "The list");
-      list.id = `list-${width}-${writes}`;
+      list.id = `list-${width}-${writes}-${scrolled}`;
       const item = h("section", "nk-pane-item");
       const header = itemHeader(doc);
       header.tile.append(icon(doc, "storage"));
@@ -75,6 +76,8 @@
         return pair;
       };
       header.facts.append(fact("Address", "registry.example.com"), fact("Unused images", "Go after 30 days"));
+      header.facts.id = `facts-${width}-${writes}-${scrolled}`;
+      const fold = factsFold(doc, header.facts);
       const body = h("div", "nk-item-body");
       const main_ = h("div", "nk-item-main");
       const card = h("section", "nk-card");
@@ -94,7 +97,13 @@
         command: commandButton(doc, COMMAND, { compact: true }),
       });
       header.say({ close: "Close", back: "All Registries" });
-      return { box, frame, wire: () => splitFrame(frame, { onClose: () => {}, words: () => ({ widen: "Hide the list", narrow: "Show the list" }) }).set({ chosen: true }) };
+      const wire = () => {
+        const split = splitFrame(frame, { onClose: () => {}, onLayout: () => fold.set(!split.two()), words: () => ({ widen: "Hide the list", narrow: "Show the list" }) });
+        split.set({ chosen: true });
+        fold.set(!split.two());
+        if (scrolled) item.scrollTop = item.scrollHeight;
+      };
+      return { box, frame, wire };
     };
 
     if (!theme) {
@@ -105,12 +114,14 @@
         demo("Beside a list, with room for all: no More", 1100, true),
         demo("Narrower: what does not fit leaves whole for More, Delete first", 800, true),
         demo("For who may only read", 800, false),
-        demo("On one pane (a phone): no fold and no Close, the link names the list", 390, true),
+        demo("On one pane (a phone): no fold and no Close, the link names the list, the facts fold", 390, true),
+        demo("On one pane, scrolled: the compact header over the bar", 390, true, true),
       ];
       demos[0].frame.dataset.ndsState = "beside-a-list";
       demos[1].frame.dataset.ndsState = "does-not-fit";
       demos[2].frame.dataset.ndsState = "reader";
       demos[3].frame.dataset.ndsState = "one-pane";
+      demos[4].frame.dataset.ndsState = "one-pane-scrolled";
       shown.append(...demos.map((each) => each.box));
       main.append(head, shown);
       for (const each of demos) each.wire();

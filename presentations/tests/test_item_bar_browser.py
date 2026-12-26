@@ -1,7 +1,7 @@
 """The item header's command bar (#3800, nds/components/item-header; the mockup docs/specs/portal-pattern/ship-reefs.html):
 the entry's own page, made of the portal's modules, at 390 x 844, 1024, 1280 and 1440 px, light and dark. One height and one
 gap for every control, the groups in order with a rule between them, no More while everything fits and Delete the first to
-leave, the bar at the pane's top after a scroll, the fold, More and Close by keyboard, and a 44 px area for a finger.
+leave, the bar at the pane's top after a scroll (under the compact header on one pane, #3776), the fold, More and Close by keyboard, and a 44 px area for a finger.
 Skips when there is no browser."""
 import functools
 import http.server
@@ -162,7 +162,12 @@ def test_the_bar_stays_at_the_panes_top_while_the_header_scrolls_away(opened, si
     pane.evaluate("(node) => { node.scrollTop = node.scrollHeight; }")
     page.wait_for_function("""(state) => {
       const pane = document.querySelector(`[data-nds-state="${state}"] .nk-pane-item`);
-      const top = pane.getBoundingClientRect().top;
+      const one = pane.parentElement.dataset.panes === "one";
+      const compact = pane.querySelector(".nk-item-compact > div");
+      if (Boolean(compact) !== one || (one && Math.abs(compact.getBoundingClientRect().top - pane.getBoundingClientRect().top) >= 1)) {
+        return false;
+      }
+      const top = (one ? compact.getBoundingClientRect().bottom : pane.getBoundingClientRect().top);
       return pane.scrollTop > 0 && Math.abs(pane.querySelector(".nk-item-bar").getBoundingClientRect().top - top) < 1 && pane.querySelector(".nk-item-title").getBoundingClientRect().bottom <= top;
     }""", arg=state)
 

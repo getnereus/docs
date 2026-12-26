@@ -237,8 +237,12 @@ def test_the_command_does_what_the_sheet_does(lists_page, plural, values, comman
   shown = page.locator(".nk-cli pre")
   # A long command goes on in the next line, after a backslash.
   expect(shown).to_have_text(re.compile(r"^\s*\$ " + r"[\s\\]+".join(re.escape(word) for word in command.split(" ")) + r"\s*$"))
+  # Only the one that writes over a name in use says so: a create refuses it, as the sheet does.
+  hint, over = page.locator(".nk-cli-hint"), plural == "domains"
+  expect(hint).to_have_text("This command replaces one of the same name." if over else "The portal runs the same as this command.")
   page.keyboard.press("Escape")
   sheet.locator('[data-act="yaml"]').click()
+  expect(hint).to_have_text("The file the command takes: it replaces one of the same name." if over else "The file the command takes.")
   expect(shown).to_contain_text(f"name: {values['name']}")
   if plural == "domains":
     expect(shown).to_contain_text("kind: Domain")

@@ -69,6 +69,10 @@ meta        example-meta  github-scm  MissingPermissions  no
 some        example-some  github-scm  NotAllRepositories  no
 ```
 
+The portal shows the same under **SCM**: the tabs **Connections** and **Mirrors**, each with its list, the chosen item and **Delete** for who may.
+
+The **+** creates a Connection or a Mirror, and **Edit** changes one. The App's key is never asked nor shown.
+
 ### apply
 
 The file is what connection get --output yaml prints, edited.

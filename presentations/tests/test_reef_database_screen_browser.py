@@ -71,6 +71,7 @@ DATABASES = [
   database("reports", BILLING, "2026-12-24T10:00:00Z", "Provisioning", "Provisioning", WAITS),
   provisioned("shop", SHOP, "2026-11-24T10:00:00Z", role_admin=False),
 ]
+ITEMS = {"databases": DATABASES}
 NAMES = [each["metadata"]["name"] for each in DATABASES]
 STATES = ["Failed", "Ready", "Ready", "Provisioning", "Pending", "Deleting", "Provisioning", "Ready"]
 ENTRY = {"name": "database", "icon": "storage", "screen": SCREEN, "kinds": {"databases": {
@@ -298,7 +299,7 @@ def test_tables_the_person_may_not_see_are_counted_and_never_named(lists_page, s
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("may", [False, "apply"])
 def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, may):
-  """Create and Edit come with the forms, so nobody sees them."""
+  """Create and Edit are held by test_reef_database_screen_form_browser.py: the types of the form are not in this ENTRY, so none is drawn."""
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "checks", may=may)
   screen = page.locator(SCREEN_AT)

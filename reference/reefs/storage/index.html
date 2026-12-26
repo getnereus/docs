@@ -8778,7 +8778,7 @@ Next steps:
 <span class="w">  </span>--object-lock<span class="w"> </span>compliance<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--retention<span class="w"> </span>7d
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock, so nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock. Nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
   nereus nereid apply &lt;nereid&gt; --reef storage
   nereus mandate create &lt;mandate&gt; --reef storage --nereid &lt;nereid&gt;
   Nothing was changed.
@@ -8796,7 +8796,10 @@ binding: secret nereus-system/nereus-backups-bucket (type, provider, endpoint, b
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>read key: secret packages-pypi-bucket-read (the same keys; it reads and lists, nothing else)
 </code></pre></div>
-<p>The portal lists the Buckets under <strong>Storage</strong>. An opened one says its owner, its object lock, the Secrets of its keys by name and why it is not Ready, with <strong>Delete</strong> for who may. The endpoint stays with the CLI.</p>
+<p>The portal lists the Buckets under <strong>Storage</strong>. An opened one says its owner, its object lock, the Secrets of its keys by name and why it is not Ready, with <strong>Delete</strong> for who may.</p>
+<p>The <strong>+</strong> creates a Bucket at the place chosen in the bar, with an object lock or none.</p>
+<p><strong>Edit</strong> changes its versioning, and nothing else.</p>
+<p>The endpoint, and asking for the key that only reads, stay with the CLI.</p>
 <h3 id="apply">apply<a class="headerlink" href="#apply" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>storage<span class="w"> </span>bucket<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-file<span class="w"> </span>nereus-backups.yaml

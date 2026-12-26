@@ -1,7 +1,7 @@
 """The tables Reef's Tables in the real portal (#3738), drawn by static/reef-screen.js from the declaration this repository ships
 (reefs/tables/screen.yaml), on the stand-in of test_reef_data_screen_browser.py: the list with its states, an opened Table with its
 columns, where it lives, what it points at and why it is not Ready, and Delete, which the API refuses for one that holds rows; who may
-not delete sees none of it; a read that fails and a delete that is refused say why. Its rows wait for #4051. At 390 x 844, 412 x 640
+not delete sees none of it; a read that fails and a delete that is refused say why. Its rows are held by test_reef_tables_rows_browser.py. At 390 x 844, 412 x 640
 and 1440 x 900. NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of
 each step. Skips when there is no browser."""
 import importlib.machinery

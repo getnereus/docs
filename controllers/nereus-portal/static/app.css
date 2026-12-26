@@ -5971,7 +5971,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   border-radius: var(--nk-small);
 }
 
-.reef-form-chips {
+.nk-chips.reef-form-chips {
   flex-wrap: wrap;
   gap: 12px 8px;
   padding: 6px 0;
@@ -6367,6 +6367,14 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
 /* On a phone every control of the screen's forms is a finger's size, the kit's own buttons included. */
 @media (max-width: 599px) {
   body:has(#users:not([hidden])) :is(.nk-sheet, .env-wiz, .project-delete) button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* A team's Delete (#3697), as the Users' above. */
+@media (max-width: 599px) {
+  body:has(#teams:not([hidden])) .project-delete button {
     min-width: 44px;
     min-height: 44px;
   }

@@ -3,7 +3,7 @@
  "title": "Item header",
  "kind": "component",
  "maturity": "Beta",
- "version": "0.3.0",
+ "version": "0.4.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-22"
@@ -11,6 +11,7 @@
  "mockup": "docs/specs/portal-pattern/ship-reefs.html",
  "modules": [
   "controllers/nereus-portal/static/item-header.js",
+  "controllers/nereus-portal/static/listrow.js",
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/kit.css"
  ],
@@ -27,7 +28,8 @@
    "beside-a-list: every control fits, so there is no More; the fold is first and Close last.",
    "does-not-fit: Delete leaves first, then Show YAML, then Command, then the item's actions from the left; the main action and Close never leave.",
    "reader: who may only read sees the fold, Show YAML, Command and Close.",
-   "one-pane: on a phone there is no fold and no Close; the way back is the link \"\u2039 All \u2026\" over the title."
+   "one-pane: on a phone there is no fold and no Close; the way back is the link \"\u2039 All \u2026\" over the title, and the facts fold behind Details, each screen remembering its own.",
+   "one-pane-scrolled: once the title scrolls away, a compact header (the way back, the name, its state) stays over the bar, where the top bar does not name the item already (one opened inside another); at the top the whole header is back."
   ],
   "content": [
    "The tile, the name with its state chip, the line under them, the facts.",
@@ -39,6 +41,7 @@
    "Draw the controls with act({ primary, secondary, others, yaml, command }), so the order and the form are the kit's.",
    "Give each action its icon in data-icon, and data-danger when it destroys (Delete, Purge with the broom, Revoke), so its word and icon take the error colour, in the bar and in More.",
    "Write the close's words with say({ close, back }) on every draw, the list's name from the tab shown (\"All Teams\", \"All Invitations\").",
+   "Fold the facts with factsFold(doc, facts) of listrow.js, and call its set(onePane) at the end of every draw.",
    "Add a pane button of the screen's own (Organizations' Hide details) with pane(node); it goes before Close."
   ],
   "dont": [

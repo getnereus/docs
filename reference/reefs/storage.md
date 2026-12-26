@@ -126,7 +126,7 @@ nereus storage bucket create trail \
 ```
 
 ``` { .text .output title="output" }
-✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock, so nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
+✗ storage/buckets/trail: no Mandate of reef storage goes to a Nereid that publishes storage.getnereus.dev/object-lock. Nothing would enforce its Object Lock. Install a storage Nereid that does (the storage reef's page lists them), then make its Mandate:
   nereus nereid apply <nereid> --reef storage
   nereus mandate create <mandate> --reef storage --nereid <nereid>
   Nothing was changed.
@@ -155,7 +155,13 @@ nereus storage bucket get packages-pypi | grep 'read key'
 read key: secret packages-pypi-bucket-read (the same keys; it reads and lists, nothing else)
 ```
 
-The portal lists the Buckets under **Storage**. An opened one says its owner, its object lock, the Secrets of its keys by name and why it is not Ready, with **Delete** for who may. The endpoint stays with the CLI.
+The portal lists the Buckets under **Storage**. An opened one says its owner, its object lock, the Secrets of its keys by name and why it is not Ready, with **Delete** for who may.
+
+The **+** creates a Bucket at the place chosen in the bar, with an object lock or none.
+
+**Edit** changes its versioning, and nothing else.
+
+The endpoint, and asking for the key that only reads, stay with the CLI.
 
 ### apply
 

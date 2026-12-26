@@ -173,6 +173,10 @@ slides:
             keycloak  getnereus     nereus/nereids  postgres  cloudnative-pg  True
     reference: |-
       The portal lists the Databases under **Database**. An opened one says its owner, whether its user manages roles, the Secret of its connection by name and why it is not Ready, with **Delete** for who may.
+
+      The **+** creates a Database at the place chosen in the bar.
+
+      **Edit** changes whether its user manages roles, and nothing else.
     notes: |-
       **`keycloak-database` follows the Service Binding layout** (`type: postgresql`, `provider: cloudnative-pg`). The end-to-end test writes a row through its `uri`, deletes the PostgreSQL pod, and reads the row back.
     pt:

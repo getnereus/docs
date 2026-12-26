@@ -1,0 +1,80 @@
+"""Your profile's Machines (#3748, the mockup docs/specs/portal-pattern/platform-reefs.html) in the real portal on a stand-in API: the
+person's own machines, read only, with no key's value; none, a refusal and a failed read say so. NEREUS_SHOTS=<folder> keeps a
+picture. Skips when there is no browser."""
+import re
+
+import pytest
+from test_portal_profile_browser import APPROVALS, navigation
+
+portal_page = navigation.portal_page
+PATH = "/v1/core/machines"
+MODULUS = "c2FtcGxlLW1vZHVsdXM"
+
+
+def machine(name, key, last=None):
+  return {"metadata": {"name": name, "creationTimestamp": "2026-11-20T10:00:00Z"}, "spec": {"user": "ana", "publicKey": key}, "status": {"lastExchangeTime": last} if last else {}}
+
+
+MACHINES = [
+  machine("ana-laptop", {"kty": "OKP", "crv": "Ed25519", "x": MODULUS, "kid": "0123456789abcdef"}, "2026-11-24T11:40:00Z"),
+  machine("shop-prometheus-with-a-name-as-long-as-one-may-be-in-this-list", {"kty": "RSA", "n": MODULUS, "e": "AQAB", "kid": "fedcba9876543210"}),
+]
+
+
+def machines(opened, answer, width=390, height=844, locale="en-US"):
+  page = opened([APPROVALS], width=width, height=height, locale=locale, api={PATH: answer})
+  with page.expect_request(re.compile(rf"{PATH}\?mine=true$")):
+    page.evaluate("location.hash = '#/profile/machines'")
+  return page, page.locator("#profile-machines")
+
+
+@pytest.mark.parametrize("width, height", [(390, 844), (1440, 900)])
+@pytest.mark.parametrize("locale", ["en-US", "pt-BR"])
+def test_the_tab_lists_the_person_s_machines_and_changes_none(portal_page, width, height, locale):
+  opened, expect = portal_page
+  page, box = machines(opened, (200, {"items": MACHINES}), width, height, locale)
+  english = locale == "en-US"
+  expect(box.locator(".nk-setting-label")).to_have_text([each["metadata"]["name"] for each in MACHINES])
+  expect(box.locator(".nk-setting-line")).to_have_text([
+    re.compile("^Ed25519 · signed in on Nov 24, " if english else "^Ed25519 · entrou em 24 de nov"), ("Key ID" if english else "ID da chave") + " 0123456789abcdef",
+    "RSA · never signed in" if english else "RSA · nunca entrou", ("Key ID" if english else "ID da chave") + " fedcba9876543210"])
+  expect(page.locator('#reef-tabs [data-own="machines"]')).to_have_attribute("aria-selected", "true")
+  expect(page.locator("#profile-you")).to_have_count(0)
+  expect(box.locator("button")).to_have_count(0)
+  expect(page.locator("#profile")).not_to_contain_text(MODULUS)
+  page.wait_for_function("""() => { const box = document.querySelector("#profile-machines"); return box.scrollWidth <= box.clientWidth + 1 && box.getBoundingClientRect().right <= innerWidth; }""")
+  navigation.shot(page, f"machines-{locale}-{width}")
+  # Back on Profile its cards are there again, and the list is gone.
+  page.evaluate("location.hash = '#/profile'")
+  expect(page.locator("#profile-you")).to_be_visible()
+  expect(box).to_have_count(0)
+
+
+def test_no_machine_says_what_one_is_and_how_to_register_it(portal_page):
+  opened, expect = portal_page
+  _, box = machines(opened, (200, {"items": []}))
+  expect(box.locator(".nk-setting-label")).to_have_text("A machine is a key you register, so a program signs in for you.")
+  expect(box.locator(".nk-setting-line")).to_have_text("On the machine itself, run: nereus machine create <name>")
+
+
+@pytest.mark.parametrize("locale, title", [("en-US", "No access to machines"), ("pt-BR", "Sem acesso a máquinas")])
+def test_a_refusal_is_a_plain_notice_with_nothing_to_try_again(portal_page, locale, title):
+  """A login with no User, as the first administrator's: asked again, the API says the same."""
+  opened, expect = portal_page
+  said = "your login is no User's: a Machine is registered by the User who answers for it"
+  _, box = machines(opened, (403, {"error": {"code": "Forbidden", "message": said}}), locale=locale)
+  expect(box.locator(".nk-setting-label")).to_have_text(title)
+  expect(box.locator(".nk-setting-line")).to_have_text(said)
+  expect(box.get_by_role("alert")).to_have_count(0)
+  expect(box.locator("button")).to_have_count(0)
+
+
+def test_a_failed_read_is_asked_again(portal_page):
+  opened, expect = portal_page
+  page, box = machines(opened, (503, {"error": {"code": "Unavailable", "message": ""}}))
+  expect(box.get_by_role("alert")).to_have_text("Your machines could not be read.")
+  page.stand.api[PATH] = (200, {"items": MACHINES})
+  box.get_by_role("button", name="Try again").click()
+  expect(box.locator(".nk-setting-label")).to_have_count(2)
+  expect(box.get_by_role("alert")).to_have_count(0)
+  expect(box).to_be_focused()

@@ -57,7 +57,8 @@
      of .nk-item-title and .nk-item-line), then its facts and notices. Under it .nk-item-bar, the command bar (#3800), stays while the
      rest scrolls: .nk-item-widen [data-split-widen] (the list's fold), .nk-item-own, .nk-item-more and .nk-item-close
      [data-split-close], each a .nk-bar-button, a .nk-item-rule between the groups; on one pane .nk-item-back [data-split-close],
-     "‹ All …" over the title (the NDS item-header, item-header.js, #3514). .nk-facts is a div per fact, dt over dd,
+     "‹ All …" over the title (the NDS item-header, item-header.js, #3514), and once the title scrolls away .nk-item-compact
+     (#3776), the arrow, the name and its state over the bar, where the top bar does not name the item. .nk-facts is a div per fact, dt over dd,
      wrapping, with an optional .nk-facts-end for a control of the whole item; an optional .nk-notice line takes data-tone
      warn, neutral, error or warning, a caution with an icon.
    - .nk-pane-row-meaning, last in a .nk-pane-row-name, and .nk-item-origin, last in .nk-item-top: why the item has its name
@@ -3182,6 +3183,51 @@ a.nk-card-row-head:hover {
   background: var(--nk-mono-container);
 }
 
+/* The compact header (#3776): on one pane, where the top bar does not name the item, once the title has scrolled away, the way back and the name stay at the pane's
+   top, over the command bar. It takes no room of its own, so nothing moves when it comes; item-header.js puts it there. */
+.nk-item-compact {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 0;
+}
+
+.nk-item-compact > div {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 4px;
+  background: var(--nk-mono-surface);
+  box-shadow: inset 0 -1px var(--nk-mono-line);
+  animation: nk-item-compact-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.nk-item-compact .nk-icon-action {
+  width: 44px;
+  height: 44px;
+}
+
+.nk-item-compact b {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nk-mono-text);
+  font: 600 16px/22px system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-item-compact .nk-state-chip {
+  flex: none;
+}
+
+@keyframes nk-item-compact-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
 .nk-facts {
   display: flex;
   flex-wrap: wrap;
@@ -3972,6 +4018,11 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
   [data-loading] .nk-table :is(.nk-item-state, .nk-button) {
     background-color: transparent !important;
+  }
+
+  /* The compact header (#3776): its rule is here because the Split's part holds no @media. */
+  .nk-item-compact > div {
+    animation: none;
   }
 }
 
@@ -5250,4 +5301,137 @@ button.nk-tree-fold:active:not(:disabled) {
     min-width: 44px;
     height: 44px;
   }
+}
+
+/* A Table's rows in an opened item (#3738, reef-rows.js): what is said, the sheet and the buttons. The sheet scrolls both ways in its own
+   box, so the page never goes sideways; its header row and first column stay, and a cut value is whole in .nk-rows-whole. */
+.nk-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.nk-rows > .nk-card-title,
+.nk-rows .nk-card-foot {
+  margin: 0;
+}
+
+.nk-rows-says {
+  display: grid;
+  gap: 2px;
+}
+
+.nk-rows-says .nk-card-foot {
+  overflow-wrap: anywhere;
+}
+
+.nk-rows-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.nk-rows-sheet {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 8px;
+}
+
+.nk-rows-scroll {
+  max-height: min(441px, 50dvh);
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+
+.nk-rows-scroll:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -2px;
+}
+
+.nk-rows-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-rows-table :is(th, td) {
+  box-sizing: border-box;
+  max-width: 220px;
+  height: 40px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-right: 1px solid var(--nk-mono-line);
+  border-bottom: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-surface);
+  color: var(--nk-mono-text);
+  font-weight: 400;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-rows-table .nk-rows-number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.nk-rows-table :is(th, td)[data-none] {
+  color: var(--nk-mono-muted);
+}
+
+.nk-rows-table thead th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--nk-mono-high);
+  font-weight: 500;
+}
+
+.nk-rows-type {
+  margin-left: 6px;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.nk-rows-table :is(th, td):first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  max-width: 132px;
+}
+
+.nk-rows-table tbody th {
+  background: var(--nk-mono-low);
+  font-weight: 500;
+}
+
+.nk-rows-table thead th:first-child {
+  z-index: 3;
+}
+
+.nk-rows-table [data-picked] {
+  box-shadow: inset 0 0 0 2px var(--nk-primary);
+}
+
+.nk-rows-whole {
+  display: grid;
+  gap: 2px;
+  max-height: 40dvh;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-top: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-highest);
+  color: var(--nk-mono-text);
+  font: 400 14px/20px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.nk-rows-whole[hidden] {
+  display: none;
 }
