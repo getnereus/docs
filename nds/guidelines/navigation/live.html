@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Navigation · Nereus Design System</title>
-  <!-- The NDS's navigation guideline (#3512, #3513): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
+  <!-- The NDS's navigation guideline (#3512, #3513, #4484): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
        docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't, on the
        portal's own top bar (app.css's .app-bar, icons.js), never a copy. -->
   <script src="../../../controllers/nereus-portal/static/theme.js"></script>
@@ -24,6 +24,8 @@
     .nds-places { display: flex; flex-wrap: wrap; gap: 4px; min-height: 40px; }
     .nds-row { display: flex; gap: 4px; overflow-x: auto; max-width: 280px; }
     .nds-row .nk-button { flex: none; }
+    .nds-pair .app-bar[hidden], .nds-whole .nk-icon-action[hidden] { display: none; }
+    .nds-whole { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
     .nds-context { padding: 0 8px; font: 600 16px/24px system-ui, sans-serif; }
     /* The phone's bar on a desktop's frame too: app.css shows the drawer's button under 600 px alone. */
     .nds-demo .menu:not([hidden]) { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; margin: 0 0 0 -12px; padding: 0; border: 0; background: none; color: var(--nereus-on-surface-variant); }
@@ -34,6 +36,7 @@
   <script type="module">
     import { about, entryOf, framedTheme, gallery } from "../../nds.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { fullButton } from "../../../controllers/nereus-portal/static/full.js";
     import { itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
 
     const doc = document;
@@ -54,7 +57,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Navigation"), h("p", "", "Guideline · Alpha · 0.2.0 · proposed by carol on 2026-12-22"),
+    head.append(h("h1", "", "Navigation"), h("p", "", "Guideline · Alpha · 0.3.0 · proposed by aruru on 2026-12-27"),
       h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // One side of NV1: a phone's top bar three levels down. The arrow goes up one level; the ☰ opens the destinations, and
@@ -160,6 +163,33 @@
       row.append(...all);
       return figureOf(name, row);
     };
+    // NV6: a room in full screen, with the portal's own button, and the phone's Back under it: full screen first, or the
+    // room and its full screen at once.
+    const whole = (name, first) => {
+      const bar = h("div", "app-bar");
+      const title = h("div", "app-head");
+      title.append(h("p", "app-title", "Rooms"));
+      bar.append(title);
+      const row = h("div", "nds-whole");
+      const place = h("b");
+      let room = true;
+      let full = false;
+      const draw = () => {
+        bar.hidden = full;
+        place.textContent = room ? "ops" : "All rooms";
+        turn.button.hidden = !room;
+        turn.set(full);
+      };
+      const turn = fullButton(doc, { press: (on) => { full = on; draw(); } });
+      row.append(place, turn.button);
+      const back = kitButton("Back", () => {
+        room = room && first && full;
+        full = false;
+        draw();
+      });
+      draw();
+      return figureOf(name, bar, row, back);
+    };
     // A rule's block: its id and its words, read from entry.json (never written again here), the do beside the don't.
     const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
     const block = (id, good, bad) => {
@@ -184,6 +214,7 @@
         block("NV3", walk("do", leaving("Open in Environments", "payments"), "payments"), walk("dont", leaving("Show", null), "payments")),
         block("NV4", closes("do", "All Projects"), closes("dont", "Back")),
         block("NV5", tabs("do", true), tabs("dont", false)),
+        block("NV6", whole("do", true), whole("dont", false)),
       );
       main.append(head, demo);
     }

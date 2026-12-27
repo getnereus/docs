@@ -77,7 +77,7 @@ def test_the_main_shot_and_its_five_cards_stand_beside_the_others_by_priority(jo
   expect(screen.locator(".shot .figures, .shot .dist, [data-action=open]")).to_have_count(0)
   expect(screen.locator(".shot .report")).to_contain_text("Should a call over the limit wait or fail at once?")
   expect(screen.locator(".shot .acts")).to_have_text("PinFold")
-  expect(screen.get_by_text("Prioritise")).to_have_count(0)  # it comes with #4439
+  expect(screen.get_by_text("Prioritise")).to_have_count(0)  # this person may not (#4439)
   expect(page.locator("#app-title")).to_have_text("Journeys")
   screen.locator("#side .quiet").click()
   expect(screen.locator("#side .row")).to_have_count(4)
@@ -200,6 +200,26 @@ def test_an_address_puts_its_journey_on_the_main_shot_and_goes_once_another_take
   expect(card(screen, "steps").locator("li")).to_have_count(8)
   events.go(page, 27)
   expect(screen.locator("#title")).to_contain_text("#9131")
+
+
+def test_the_menu_keeps_its_last_place_when_the_journey_of_the_address_goes_with_its_button(journeys):
+  opened, expect = journeys
+  page, screen = shown(opened, expect)
+  page.evaluate("() => { location.hash = '#/board/journeys/9101'; }")
+  expect(screen.locator("#title")).to_contain_text("#9101")
+  screen.locator(".shot [data-action=pick]").click()
+  placed(page, UNDER)
+  # The list has it no more, and its own route is still to answer: the way back stands before the position, and the menu follows.
+  page.stand.answer, page.stand.closed = listed.NINE[1:], [listed.NINE[0]]
+  listed.refresh(page)
+  expect(screen.locator("#body [data-action=back]")).to_be_visible()
+  placed(page, UNDER)
+  last = screen.locator("#picker").bounding_box()
+  page.stand.closed = []
+  listed.refresh(page)
+  expect(screen.locator("#body .nk-empty-title")).to_have_text("This journey was not found")
+  expect(screen.locator("#body [data-action=pick]")).to_have_count(0)
+  placed(page, f"at('#picker').left === {last['x']} && at('#picker').top === {last['y']}")
 
 
 def test_an_address_of_no_journey_of_the_list_stands_beside_it_with_the_way_back(journeys):

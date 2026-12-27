@@ -215,7 +215,7 @@ def test_with_an_organization_chosen_the_dial_holds_new_project_in_it_then_new_o
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New Project in example")
   sheet.locator('input[name="name"]').fill("ledger")
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_be_visible()
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project ledger created")
   # The Project made opens, as from an opened Organization.
   expect(page).to_have_url(re.compile(re.escape(f"{orgs.OPENED}/projects/prj-5c5c5c5c5c") + "$"))
   assert stand.sent("POST", "/v1/tenancy/projects") == [{"name": "ledger", "spec": {"parent": {"kind": "Organization", "id": orgs.ORG}}}]

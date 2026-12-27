@@ -168,6 +168,8 @@ class Stand:
           self.json(*((200, {"object": found, "members": stand.members.get(team, [])}) if found else (404, {"error": {"code": "NotFound", "message": f"teams/teams/{team} does not exist"}})))
         elif path == "/v1/authentication/invitations":
           self.json(200, {"items": stand.invitations})
+        elif path.startswith("/v1/environment/environments/"):
+          self.json(404, {"error": {"code": "NotFound", "message": f"environment {path.rsplit('/', 1)[1]} does not exist"}})
         elif path in files and path != "/sw.js":
           self.secure(200, portal.content_type(files[path]), files[path].read_bytes())
         else:
@@ -793,8 +795,9 @@ def test_a_project_created_as_the_person_leaves_an_organization_gone_never_bring
   page.locator("#shell-fab").click()
   page.locator('.nk-sheet input[name="name"]').fill("ledger")
   page.locator('.nk-sheet [data-act="ok"]').click()
-  expect(page.locator(".nk-sheet")).to_have_count(0)
-  navigation.through_the_menu(page, "teams")
+  # The sheet holds while the create runs (#4471): the address is what leaves the screen under it.
+  expect(page.locator(".nk-sheet")).to_have_attribute("data-holding", "")
+  page.evaluate("() => { window.location.hash = '#/teams'; }")
   expect(page.locator("#teams")).to_be_visible()
   expect(page.locator("#teams-rows [data-kind=team]").first).to_be_visible()
   stand.me = {**ME, "organizations": [{"id": OTHER, "name": "other", "teams": []}]}

@@ -109,6 +109,19 @@ def shot(page, name, size):
     page.screenshot(path=str(pathlib.Path(folder) / f"{name}-{size[0]}.png"))
 
 
+def red_in(expect, sheet, title, why):
+  """The red that fills the sheet (#4471): its title, and why nothing, or not all of it, was saved."""
+  red = sheet.locator('.nk-outcome[data-kind="failed"]:not([data-growing])')
+  expect(red).to_have_accessible_name(title)
+  expect(red.locator("p").first).to_have_text(why)
+  return red
+
+
+def back_to_the_form(expect, sheet):
+  sheet.locator('.nk-outcome [data-act="form"]').click()
+  expect(sheet.locator(".nk-outcome")).to_have_count(0)
+
+
 def save(sheet):
   sheet.locator('[data-act="ok"]').click()
 
@@ -140,7 +153,7 @@ def test_the_item_s_edit_changes_the_name_and_the_repository_and_every_place_say
   shot(page, "rename", size)
   save(sheet)
   expect(page.locator(SHEET)).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("Project books saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project books saved")
   assert writes(stand) == [
     ("PATCH", f"{ROUTE}{LEDGER}", {"name": "books"}),
     ("PUT", f"{ROUTE}{LEDGER}", {"spec": {"parent": {"kind": "Project", "id": PAY}, "repository": NEW}, "mustNotExist": False}),
@@ -170,7 +183,7 @@ def test_the_row_s_edit_comes_first_and_sends_only_what_changed(still_page, size
   # Emptied, it has none.
   sheet.locator('input[name="repository"]').fill("")
   save(sheet)
-  expect(page.locator(".nk-snack")).to_contain_text("Project ledger saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project ledger saved")
   assert writes(stand) == [("PUT", f"{ROUTE}{LEDGER}", {"spec": {"parent": {"kind": "Project", "id": PAY}}, "mustNotExist": False})]
   # Nothing changed: Save closes it and sends nothing.
   sheet = row_edit(page, LEDGER, size)
@@ -230,7 +243,7 @@ def test_a_name_taken_or_wrong_is_said_under_it_in_place_of_its_help(still_page,
   name.fill("books")
   expect(help_of(sheet, "name")).to_be_visible()
   save(sheet)
-  expect(page.locator(".nk-snack")).to_contain_text("Project books saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project books saved")
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -245,7 +258,8 @@ def test_a_repository_not_saved_keeps_the_sheet_the_name_and_sends_the_repositor
   sheet.locator('input[name="name"]').fill("books")
   sheet.locator('input[name="repository"]').fill(NEW)
   save(sheet)
-  expect(error_of(sheet, "repository")).to_have_text("The repository was not saved: try again.")
+  red_in(expect, sheet, "Project books was only partly saved", "The API failed: try again.")
+  back_to_the_form(expect, sheet)
   expect(help_of(sheet, "name")).to_have_text("The name was saved.")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("Edit Project books")
   expect(sheet.locator('input[name="repository"]')).to_have_value(NEW)
@@ -255,7 +269,7 @@ def test_a_repository_not_saved_keeps_the_sheet_the_name_and_sends_the_repositor
   shot(page, "partial", size)
   stand.answers.clear()
   save(sheet)
-  expect(page.locator(".nk-snack")).to_contain_text("Project books saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project books saved")
   assert [method for method, _, _ in writes(stand)] == ["PATCH", "PUT", "PUT"]
   assert stand.project(LEDGER)["spec"]["repository"] == NEW
 
@@ -282,7 +296,7 @@ def test_a_name_changed_by_someone_else_keeps_what_was_typed_and_says_the_one_it
   shot(page, "conflict", size)
   stand.answers.clear()
   save(sheet)
-  expect(page.locator(".nk-snack")).to_contain_text("Project books saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project books saved")
   expect(page.locator(SHEET)).to_have_count(0)
 
 
@@ -306,7 +320,7 @@ def test_a_name_that_cannot_change_is_locked_with_its_reason_and_the_repository_
   shot(page, f"locked-{why}", size)
   sheet.locator('input[name="repository"]').fill(NEW)
   save(sheet)
-  expect(page.locator(".nk-snack")).to_contain_text("saved")
+  expect(page.locator(".nk-outcome-said")).to_contain_text("saved")
   assert [method for method, _, _ in writes(stand)] == ["PUT"]
 
 
@@ -326,7 +340,7 @@ def test_save_pressed_again_sends_one_request_and_nothing_closes_the_sheet_meanw
   expect(page).to_have_url(re.compile(r"#/projects$"))
   expect(sheet).to_be_visible()
   gate.set()
-  expect(page.locator(".nk-snack")).to_contain_text("Project books saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project books saved")
   assert writes(stand) == [("PATCH", f"{ROUTE}{LEDGER}", {"name": "books"})]
 
 
@@ -379,17 +393,17 @@ def test_a_rename_refused_says_why_in_one_sentence_and_save_can_be_pressed_again
   sheet.locator('input[name="name"]').fill("books")
   sheet.locator('input[name="repository"]').fill(NEW)
   save(sheet)
-  expect(sheet.locator(".nk-notice")).to_have_text(words)
-  expect(sheet.locator(".nk-notice")).to_have_attribute("data-tone", "error")
+  red_in(expect, sheet, "Project ledger was not saved", words)
+  back_to_the_form(expect, sheet)
   expect(sheet.locator('[data-act="ok"]')).to_be_focused()
   # The name was not saved, so the repository was not sent.
   assert [method for method, _, _ in writes(stand)] == ["PATCH"]
   stand.answers.clear()
   save(sheet)
-  expect(page.locator(".nk-snack")).to_contain_text("Project books saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project books saved")
 
 
-def test_an_answer_that_never_came_reads_the_list_again_and_the_same_save_goes_through(still_page):
+def test_an_answer_that_never_came_is_read_and_a_rename_that_went_through_is_said_saved(still_page):
   opened, expect = still_page
   stand = edit_stand()
   stand.dropped.add(("PATCH", f"{ROUTE}{LEDGER}"))
@@ -398,10 +412,10 @@ def test_an_answer_that_never_came_reads_the_list_again_and_the_same_save_goes_t
   sheet = item_edit(page, expect)
   sheet.locator('input[name="name"]').fill("books")
   save(sheet)
-  expect(sheet.locator(".nk-notice")).to_have_text("The API could not be reached: check the connection and try again.")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project books saved")
+  expect(page.locator(SHEET)).to_have_count(0)
   expect(page.locator(f'#projects-rows [data-id="{LEDGER}"] .nk-pane-row-name')).to_contain_text("books")
-  # Closed there, the focus goes to the Edit drawn again.
-  page.keyboard.press("Escape")
+  # The focus goes to the Edit drawn again.
   expect(page.locator('#projects-one [data-role="edit"]')).to_be_focused()
   expect(page.locator("#projects-name")).to_have_text("books")
 
@@ -460,6 +474,6 @@ def test_an_opened_organization_s_projects_tab_edits_one_too(still_page, size):
   sheet = item_edit(page, expect, "org")
   sheet.locator('input[name="name"]').fill("books")
   save(sheet)
-  expect(page.locator(".nk-snack")).to_contain_text("Project books saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project books saved")
   expect(page.locator(f'#org-rows [data-id="{LEDGER}"] .nk-pane-row-name')).to_contain_text("books")
   expect(page.locator("#org-name")).to_have_text("books")

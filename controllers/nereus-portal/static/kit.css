@@ -112,7 +112,7 @@
      (.nk-sheet-title and a close), the screen's .nk-sheet-body with the command, and the YAML when it has one, behind their Show
      buttons (.nk-cli-show, #3409), and .nk-sheet-actions. actions.js's sheet(anchor, {title, body, verb, command, yaml,
      words, save}) draws it.
-   - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet: a
+   - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet or .nk-dialog: a
      .nk-outcome-wash and a .nk-outcome-fill that grow from the pressed button, data-kind saved or failed, the
      .nk-outcome-mark, the .nk-outcome-title, and when it failed, or no answer came, .nk-outcome-why and .nk-outcome-ways. outcome.js draws it for
      a sheet given feedback.
@@ -1540,8 +1540,22 @@ textarea.nk-field-input {
 /* The outcome of a save, a create or a delete (#4461, outcome.js; the mockup docs/specs/save-feedback/index.html): a wash, the
    fill after it, and on the fill the mark, the words and the ways out, over the whole sheet: the form on a desktop, the
    whole screen on a phone. While it grows (data-growing) it takes no press. */
-.nk-sheet[data-outcome] {
+.nk-sheet[data-outcome],
+.nk-dialog[data-outcome] {
   overflow: hidden;
+}
+
+/* A dialog is smaller than a form (#4470): the same panel with less air, and room for a red's reason and its two ways. */
+.nk-dialog[data-outcome="failed"] {
+  min-height: min(400px, calc(100% - 32px));
+}
+
+.nk-dialog[data-outcome="saved"] {
+  min-height: min(240px, calc(100% - 32px));
+}
+
+.nk-dialog[data-keys][data-outcome] {
+  min-height: 0;
 }
 
 .nk-outcome {
@@ -1714,7 +1728,7 @@ textarea.nk-field-input {
   font-size: 16px;
 }
 
-.nk-outcome-ways .nk-button[data-act="again"] {
+.nk-outcome-ways .nk-button:is([data-act="again"], [data-act="signin"]) {
   background: var(--nk-on-outcome);
   color: var(--nk-outcome);
 }
@@ -1730,6 +1744,30 @@ textarea.nk-field-input {
 
 .nk-outcome-ways .nk-button[aria-busy="true"] {
   opacity: 1;
+}
+
+.nk-dialog .nk-outcome-core {
+  padding: 0;
+}
+
+.nk-dialog .nk-outcome-title {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.nk-dialog .nk-outcome-why p {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.nk-dialog .nk-outcome-mark {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+}
+
+.nk-dialog .nk-outcome-ways {
+  margin-top: 12px;
 }
 
 /* A phone on its side: all of it, the ways out included, in view. */

@@ -1,7 +1,8 @@
 """The NDS's guidelines and usage (#3508, nds/README.md): on the site the docs build publishes, nds/nds.js draws a guideline's
 rules, one block per rule (data-nds-rule) with its check or its judgement, and a component's usage above its gallery; the
 action-feedback page's live block for AF1 sends its write through the kit's busy button; the navigation page's for NV1 keeps
-the menu button three levels down (#3512), and those for NV2 to NV5 return, name, close and scroll as the rule says (#3513). Skips when there is no browser."""
+the menu button three levels down (#3512), and those for NV2 to NV6 return, name, close, scroll and leave full
+screen as the rule says (#3513, #4484). Skips when there is no browser."""
 import functools
 import http.server
 import importlib.machinery
@@ -235,7 +236,7 @@ def test_the_messages_page_s_m2_says_what_why_and_the_step_and_gives_the_focus_b
 
 
 @pytest.mark.parametrize("width", [390, 1280])
-def test_nv2_to_nv5_s_do_and_dont_each_show_their_rule(site, width):
+def test_nv2_to_nv6_s_do_and_dont_each_show_their_rule(site, width):
   pytest.importorskip("playwright")
   from playwright import sync_api
   expect = sync_api.expect
@@ -245,7 +246,7 @@ def test_nv2_to_nv5_s_do_and_dont_each_show_their_rule(site, width):
     page = browser.new_page(viewport={"width": width, "height": 844})
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{site}guidelines/navigation/live.html?theme=light")
-    expect(page.locator(".nds-demo [data-nds-rule]")).to_have_count(5)
+    expect(page.locator(".nds-demo [data-nds-rule]")).to_have_count(6)
     side = lambda rule, name: page.locator(f'.nds-demo [data-nds-rule="{rule}"] [data-nds-side="{name}"]')
     # NV2: Back returns to the Project, never to the Teams screen's list.
     for name, lands in (("do", "payments"), ("dont", "Teams")):
@@ -274,6 +275,13 @@ def test_nv2_to_nv5_s_do_and_dont_each_show_their_rule(site, width):
         last.to_be_in_viewport(ratio=1)
       else:
         last.not_to_be_in_viewport(ratio=1)
+    # NV6: full screen takes the bar away; Back gives it again and keeps the room, or leaves both at once.
+    for name, lands in (("do", "ops"), ("dont", "All rooms")):
+      side("NV6", name).get_by_role("button", name="Full screen", exact=True).click()
+      expect(side("NV6", name).locator(".app-bar")).to_be_hidden()
+      side("NV6", name).get_by_role("button", name="Back", exact=True).click()
+      expect(side("NV6", name).locator(".app-bar")).to_be_visible()
+      expect(side("NV6", name).locator(".nds-whole b")).to_have_text(lands)
     if SHOTS:
       page.screenshot(path=str(pathlib.Path(SHOTS) / f"nds-navigation-{width}.png"), full_page=True)
     browser.close()

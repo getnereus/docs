@@ -187,7 +187,9 @@ def test_the_swiped_actions_run_the_item_s_own_flows_and_cancel_gives_the_focus_
   swipe(page, "billing-dev")
   acts(page, "billing-dev").last.click()
   dialog.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("billing-dev deleted")
+  # The delete ends in the outcome that fills its dialog (#4471), said once more to a screen reader.
+  expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("billing-dev deleted")
+  expect(page.locator(".nk-outcome-said[role=status]")).to_have_text("billing-dev deleted")
   assert f"DELETE {ENV}/billing-dev" in page.stand.asked
 
 

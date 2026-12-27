@@ -101,7 +101,7 @@ def test_new_project_from_the_list_creates_it_in_the_organization_and_chooses_it
   expect(sheet).to_have_count(0)
   expect(page).to_have_url(f"{stand.url}/#/projects/projects/{MADE}")
   expect(page.locator("#projects-name")).to_have_text("refunds")
-  expect(page.locator(".nk-snack-text")).to_have_text("Project refunds created in example" if en else "Projeto refunds criado em example")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created" if en else "Projeto refunds criado")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Organization", "id": ORG}}}]
   if size == PHONE:
     page.locator("#app-back").click()
@@ -134,7 +134,7 @@ def test_new_sub_project_on_an_opened_project_creates_it_under_it_and_lists_it(s
   expect(sheet).to_have_count(0)
   expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/sub-projects/{MADE}")
   expect(page.locator("#projects-name")).to_have_text("refunds")
-  expect(page.locator(".nk-snack-text")).to_have_text("Sub-project refunds created in payments" if en else "Subprojeto refunds criado em payments")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Sub-project refunds created" if en else "Subprojeto refunds criado")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Project", "id": PAY}}}]
   if size == PHONE:
     page.locator("#app-back").click()
@@ -180,7 +180,7 @@ def test_new_project_with_an_active_project_leaves_the_list_and_says_where_it_is
   sheet.locator('input[name="name"]').fill("refunds")
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
-  expect(page.locator(".nk-snack-text")).to_have_text("Project refunds created in example")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created")
   expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}")
   expect(rows_of(page)).to_have_count(4)
 
@@ -242,12 +242,16 @@ def test_a_refused_create_keeps_the_sheet_and_says_why(still_page, size):
   name.fill("ledger")
   create.click()
   expect(error).to_have_text("tenancy/projects/ledger already exists (id prj-1)")
-  # Any other refusal: said over the fields.
+  # Any other refusal: the red that fills the sheet (#4471).
   stand.answers[("POST", WRITE)] = (403, {"error": {"code": "Forbidden", "message": "you may not create projects here"}})
   name.fill("refunds")
   create.click()
-  expect(sheet.locator('[role="alert"]')).to_have_text("you may not create projects here")
+  red = sheet.locator('.nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name("Sub-project refunds was not created")
+  expect(red.locator("p")).to_have_text(["you may not create projects here", "What you typed is still in the form. Ask an administrator."])
   shot(page, "refused")
+  red.locator('[data-act="form"]').click()
+  expect(red).to_have_count(0)
   # Allowed again: the same sheet creates it, its button busy while the write runs, one write for two presses.
   del stand.answers[("POST", WRITE)]
   before = len(stand.sent("POST", WRITE))
@@ -272,8 +276,12 @@ def test_a_create_whose_answer_is_lost_says_so_and_the_list_shows_what_was_made(
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("refunds")
   sheet.locator('[data-act="ok"]').click()
-  expect(sheet.locator('[role="alert"]')).to_contain_text("The API could not be reached")
-  sheet.locator('[data-act="cancel"]').click()
+  red = sheet.locator('.nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name("Project refunds may not have been created")
+  expect(red).to_contain_text("The connection dropped before the API answered.")
+  red.locator('[data-act="form"]').click()
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created")
+  page.locator("#app-back").click()
   expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
 
 
@@ -304,7 +312,7 @@ def test_a_sheet_whose_create_runs_stays_until_it_answers(still_page, leave):
   expect(sheet).to_be_visible()
   gate.set()
   expect(sheet).to_have_count(0)
-  expect(page.locator(".nk-snack-text")).to_have_text("Sub-project refunds created in payments")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Sub-project refunds created")
   expect(page.locator("#projects-name")).to_have_text("refunds")
   assert len(stand.sent("POST", WRITE)) == 1
 
@@ -333,7 +341,7 @@ def test_new_project_from_an_opened_project_stays_there_and_says_where_it_is(sti
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("refunds")
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack-text")).to_have_text("Project refunds created in example")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created")
   expect(page).to_have_url(f"{stand.url}/{route}")
   expect(page.locator("#app-title")).to_have_text("payments")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Organization", "id": ORG}}}]
@@ -354,8 +362,12 @@ def test_a_gateway_s_error_after_the_write_landed_reads_the_list_again(still_pag
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("refunds")
   sheet.locator('[data-act="ok"]').click()
-  expect(sheet.locator('[role="alert"]')).to_have_text("the gateway gave up")
-  sheet.locator('[data-act="cancel"]').click()
+  red = sheet.locator('.nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name("Project refunds may not have been created")
+  red.locator('[data-act="again"]').click()
+  expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created")
+  assert len(stand.sent("POST", WRITE)) == 1
+  page.locator("#app-back").click()
   expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
 
 
@@ -371,6 +383,6 @@ def test_the_address_changing_under_the_sheet_never_moves_the_parent(still_page)
   expect(page.locator("#app-title")).to_have_text("checkout")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New sub-project in payments")
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack-text")).to_have_text("Sub-project refunds created in payments")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Sub-project refunds created")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Project", "id": PAY}}}]
   expect(page).to_have_url(f"{stand.url}/{other}")

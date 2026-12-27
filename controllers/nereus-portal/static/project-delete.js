@@ -14,7 +14,7 @@
 // of a Reef's objects (reef-screen.js, #3786), with its own words and its own reading of the answers.
 
 import { deletion } from "./actions.js";
-import { ACT_FOR, CHECK_FOR } from "./onboard.js";
+import { ACT_FOR, CHECK_FOR, answered } from "./onboard.js";
 
 export const TENANCY = "/v1/tenancy";
 export const PLURALS = { project: "projects", organization: "organizations" };
@@ -53,6 +53,8 @@ const TEXTS = {
     openProject: (name) => `Open ${name}`,
     done: (name) => `${name} deleted`,
     already: (name) => `${name} was already deleted`,
+    // The outcome's titles, each in its parts.
+    ends: (name) => ({ saved: ["", name, " deleted"], failed: ["", name, " was not deleted"], unknown: ["", name, " may not have been deleted"], already: ["", name, " was already deleted"] }),
     forbidden: (name) => `You may not delete ${name}.`,
     ended: "Your session ended: sign in again.",
     audit: "The audit of this instance rests on it, so it stays.",
@@ -64,6 +66,12 @@ const TEXTS = {
     refused: "The API refused the delete.",
     unreachable: "The API could not be reached: check the connection and try again.",
     late: "The API did not answer in time: try again.",
+    // The outcome's (#4470): why nobody knows, and what comes next.
+    silent: "The API did not answer in time.",
+    lost: "The connection dropped before the API answered.",
+    look: "Check the list before you delete again.",
+    ask: "Ask an administrator.",
+    waits: "It waits for an approval: nothing changes before it is given.",
   },
   "pt-BR": {
     remove: "Apagar",
@@ -90,6 +98,7 @@ const TEXTS = {
     openProject: (name) => `Abrir ${name}`,
     done: (name) => `${name} apagado`,
     already: (name) => `${name} já tinha sido apagado`,
+    ends: (name) => ({ saved: ["", name, " apagado"], failed: ["", name, " não foi apagado"], unknown: ["", name, " talvez não tenha sido apagado"], already: ["", name, " já tinha sido apagado"] }),
     forbidden: (name) => `Você não pode apagar ${name}.`,
     ended: "Sua sessão terminou: entre de novo.",
     audit: "A auditoria desta instância depende dele, então ele fica.",
@@ -101,6 +110,11 @@ const TEXTS = {
     refused: "A API recusou apagar.",
     unreachable: "Não foi possível falar com a API: confira a conexão e tente de novo.",
     late: "A API não respondeu a tempo: tente de novo.",
+    silent: "A API não respondeu a tempo.",
+    lost: "A conexão caiu antes de a API responder.",
+    look: "Confira a lista antes de apagar de novo.",
+    ask: "Peça a um administrador.",
+    waits: "Espera uma aprovação: nada muda antes dela.",
   },
 };
 
@@ -113,8 +127,7 @@ const ORGANIZATION = {
     holdsSome: "It still holds something.",
     list: "What it holds",
     kinds: { project: "Project", environment: "Environment", team: "Team" },
-    done: (name) => `Organization ${name} deleted`,
-    already: (name) => `Organization ${name} was already deleted`,
+    ends: (name) => ({ saved: ["Organization ", name, " deleted"], failed: ["Organization ", name, " was not deleted"], unknown: ["Organization ", name, " may not have been deleted"], already: ["Organization ", name, " was already deleted"] }),
     audit: "The audit of this instance rests on it, so it stays.",
     unread: "What it holds could not be read: try again.",
     conflict: "It changed meanwhile: try again.",
@@ -126,8 +139,7 @@ const ORGANIZATION = {
     holdsSome: "Ela ainda tem alguma coisa.",
     list: "O que ela tem",
     kinds: { project: "Projeto", environment: "Environment", team: "Time" },
-    done: (name) => `Organização ${name} apagada`,
-    already: (name) => `Organização ${name} já tinha sido apagada`,
+    ends: (name) => ({ saved: ["Organização ", name, " apagada"], failed: ["Organização ", name, " não foi apagada"], unknown: ["Organização ", name, " talvez não tenha sido apagada"], already: ["Organização ", name, " já tinha sido apagada"] }),
     audit: "A auditoria desta instância depende dela, então ela fica.",
     unread: "Não foi possível ler o que ela tem: tente de novo.",
     conflict: "Ela mudou nesse meio-tempo: tente de novo.",
@@ -171,6 +183,15 @@ export function reasonOf(answer, name, words) {
     return answer.late ? words.late : words.unreachable;
   }
   return answer.status < 500 ? words.refused : words.failed;
+}
+
+// The same for the outcome that fills the dialog (outcome.js's answer, #4470): why, what comes next when the reason does not
+// say it, and known: false when no answer says whether it was deleted.
+export function failureOf(answer, name, words) {
+  if (!answered(answer)) {
+    return { known: false, why: answer.late ? words.silent : words.lost, next: words.look };
+  }
+  return { why: reasonOf(answer, name, words), next: answer.status === 403 ? words.ask : "", signin: answer.status === 401 };
 }
 
 // Whether asking again can help: not for the audit, nor for who may not or is signed out.
@@ -347,7 +368,11 @@ export function nextRow(before, id, now) {
 // and whose state "changed" resolves { changed: true }; known, what the dialog says at once with no check(), since a Reef's
 // API may not know a dry run; a held answer's own command and heading, in the place of heldCommand and heldTitle (a team's, #3697); exact, the name taken with no space around it; and glyph, the
 // icon of what is asked when it is no delete (a Registry's purge, #3728).
-export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind) }) {
+// feedback (#4470, NDS AF5): the delete ends in the outcome that fills this dialog, by kit.settle: feedback(already) gives its
+// titles { saved, failed, unknown }, already when somebody else deleted it first, and landed() is called once, as soon as it
+// is known to be gone, so the green goes onto the list without it. The answer then has said: true. What holds it, and an
+// approval that holds the delete, are said by the dialog itself, neither green nor red.
+export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", feedback = null, landed = () => {}, words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind) }) {
   const view = doc.defaultView;
   // The delete on its way: its answer counts even when the dialog was taken away meanwhile.
   let sending = null;
@@ -472,6 +497,54 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
       }
     };
 
+    // The delete that ends in the outcome (feedback). lost: an answer never came, so the object gone is this delete's.
+    let lost = false;
+    let already = false;
+    const gone = (byOther) => {
+      already = byOther;
+      landed();
+      return true;
+    };
+    const readAgain = async () => {
+      const next = check ? read(await check()) : { state: "failed" };
+      return next.state === "gone" ? gone(false) : next.state === "held" ? () => show(next) : null;
+    };
+    const sendOnce = async () => {
+      sending = send();
+      const done = await sending;
+      if (!box.isConnected) {
+        return false;
+      }
+      sending = null;
+      if (done.ok) {
+        return gone(false);
+      }
+      if (done.code === "Held") {
+        return () => {
+          refusal.className = "nk-notice";
+          refusal.dataset.tone = "warning";
+          refusal.textContent = words.waits;
+          refusal.hidden = false;
+        };
+      }
+      const next = read(done);
+      if (next.state === "gone") {
+        return gone(!lost);
+      }
+      if (next.state !== "failed") {
+        return () => show(next);
+      }
+      lost = lost || !answered(done);
+      if (lost || done.status >= 500 || done.code === "Incomplete") {
+        unsure();
+      }
+      return { ...failureOf(done, name, words), check: lost ? readAgain : null };
+    };
+    const write = (ok, waits) => kit.settle(box, (done) => close(done ? { deleted: !already, said: true } : null), ok, {
+      send: sendOnce, feedback: () => feedback(already), waits,
+      back: { focus: () => (box.querySelector('[data-act="name"]') || box.querySelector(".cancel")).focus() },
+    });
+
     const ready = (found) => {
       frame("ready", { heading: words.title(shown), lines: found.lines, rows: found.rows, label: words.goesList });
       const field = kit.field(doc, { name: "confirm-name", label: words.typeName(name) });
@@ -482,7 +555,8 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
       typed.autocomplete = "off";
       typed.spellcheck = false;
       typed.setAttribute("autocapitalize", "none");
-      middle.append(kit.commandButton(doc, command, { words: cli }), field);
+      const shows = kit.commandButton(doc, command, { words: cli });
+      middle.append(shows, field);
       const cancel = cancelOf(words.cancel);
       const ok = button("ok", "filled", "error");
       ok.textContent = words.remove;
@@ -497,6 +571,10 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
           return;
         }
         refusal.hidden = true;
+        if (feedback) {
+          write(ok, [cancel, shows, typed]);
+          return;
+        }
         // Nothing leaves the dialog while the delete runs: its answer is said here.
         box.dataset.holding = "";
         cancel.disabled = true;
@@ -645,7 +723,7 @@ export function projectDeleter(deps, screen) {
 
   // What comes after: the Project out of the lists at once, its parent active when it was the active one, its item closed,
   // the focus on the next row, then everything read again. A person who moved away meanwhile is only told.
-  async function after(id, { org, at, shown, wasChosen, parent, from }) {
+  function after(id, { org, at, shown, wasChosen, parent, from }) {
     if (screen.org() !== org) {
       return;
     }
@@ -687,12 +765,22 @@ export function projectDeleter(deps, screen) {
     const was = { org: screen.org(), at: doc.defaultView.location.hash, shown: screen.rows(), wasChosen: screen.chosen() === id, parent: node.parent || null, from };
     let reread = null;
     let answer = null;
+    // Out of the lists as soon as it is known to be gone, so the green goes onto them without it.
+    let taken = false;
+    const landed = () => {
+      if (!taken) {
+        taken = true;
+        after(id, was);
+      }
+    };
+    const ends = words.ends(shown);
     try {
       const command = screen.command(id);
       answer = await deleteDialog(screen.anchor(from), { doc, kit, lang, icon: deps.icon }, {
         kind, id, name: node.name, shown, command, heldCommand: `${command} --cascade --dry-run`, cli: screen.cli(),
         check: () => sent(true, CHECK_FOR),
         send: () => sent(false, ACT_FOR),
+        feedback: (already) => ({ ...ends, ...(already ? { saved: ends.already } : {}) }), landed,
         unsure: () => {
           if (screen.org() === was.org) {
             reread = screen.load();
@@ -714,8 +802,12 @@ export function projectDeleter(deps, screen) {
     }
     try {
       if (answer) {
-        await after(id, was);
-        kit.snack(screen.anchor(null), answer.deleted ? words.done(shown) : words.already(shown));
+        landed();
+        refocus();
+        // Gone before anything was pressed: no green said it.
+        if (!answer.said) {
+          kit.snack(screen.anchor(null), (answer.deleted ? ends.saved : ends.already).join(""));
+        }
         if (screen.org() === was.org) {
           await screen.load();
         }

@@ -3,6 +3,20 @@
 name: agent-mark
 title: Agent's mark
 kind: component
+line: "Who spoke: two letters in a hue taken from the name, the same everywhere."
+since:
+  agent: 0.1.0
+  person: 0.1.0
+  triton: 0.1.0
+  unknown: 0.1.0
+  small: 0.1.0
+  medium: 0.1.0
+  large: 0.1.0
+drawing: >-
+  <span class="nds-pad">
+  <span class="nds-row"><span class="nk-agent-mark" data-hue="6">ha</span><b>halia</b></span>
+  <span class="nds-row"><span class="nk-agent-mark" data-hue="9">th</span><b>thoe</b></span>
+  </span>
 maturity: Beta
 version: 0.1.0
 approved:

@@ -206,7 +206,7 @@ nereus config set check_interval 24h
 | `-u` | `--public-url`, `--url`, `--used`, `--user` |
 | `-U` | `--unpublish` |
 | `-v` | `--show-requests`, `--value`, `--values-file`, `--vault`, `--venue`, `--verbs`, `--version` |
-| `-V` | `--values`, `--versioning` |
+| `-V` | `--values`, `--versioning`, `--with-version` |
 | `-w` | `--owner`, `--wait`, `--waiting`, `--watch`, `--workload` |
 | `-x` | `--max-bytes`, `--text` |
 | `-y` | `--yellow`, `--yes` |

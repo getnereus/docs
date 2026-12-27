@@ -149,6 +149,20 @@ def open_sheet(page, expect):
   return sheet(page)
 
 
+def is_green(expect, form, title):
+  """The outcome says it over the form, which then goes (#4470); test_teams_outcome_browser.py has the rest of it."""
+  expect(form.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name(title)
+  expect(form).to_have_count(0)
+
+
+def is_red(expect, form, title):
+  """Not made, or nobody knows, and back to the form."""
+  red = form.locator('.nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name(title)
+  red.locator('[data-act="form"]').click()
+  expect(form.locator(".nk-outcome")).to_have_count(0)
+
+
 def asked_teams(stand):
   return [each for each in stand.sent("POST", "/v1/authorization/can-i") if each.get("kinds") == "teams"]
 
@@ -231,8 +245,7 @@ def test_create_sends_the_team_then_its_developer_binding_and_chooses_the_new_te
     baseline.assert_no_overflow(page)
     baseline.matches(page, baseline.split_name("teams-new-team", size, scheme))
   form.locator('[data-act="ok"]').click()
-  expect(form).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team audit created")
+  is_green(expect, form, "Team audit created")
   # The two requests, as the CLI sends them: the team, made only if it is new, then its developer binding on the Project.
   assert sent_until(page, stand, "PUT", "/v1/teams/teams/audit") == [{"spec": {"owner": {"kind": "Project", "id": PAY}}, "mustNotExist": True}]
   assert sent_until(page, stand, "PUT", "/v1/authorization/bindings/audit-developer") == [
@@ -273,8 +286,7 @@ def test_already_exists_stays_in_the_sheet_under_the_name_and_sends_no_binding(s
   # Another name, and Create goes through.
   form.locator('input[name="name"]').fill("audit")
   form.locator('[data-act="ok"]').click()
-  expect(form).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team audit created")
+  is_green(expect, form, "Team audit created")
 
 
 def test_a_refused_binding_keeps_the_team_and_says_so_with_the_command_that_gives_it(still_page):
@@ -363,8 +375,7 @@ def test_an_organization_administrator_may_make_a_team_of_the_organization_with_
   page.keyboard.press("Escape")
   expect(panel).to_have_count(0)
   form.locator('[data-act="ok"]').click()
-  expect(form).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team oncall created")
+  is_green(expect, form, "Team oncall created")
   assert sent_until(page, stand, "PUT", "/v1/teams/teams/oncall") == [{"spec": {"owner": {"kind": "Organization", "id": ORG}}, "mustNotExist": True}]
   assert [each for each in stand.requests if each[0] == "PUT" and "/bindings/" in each[1]] == []
 
@@ -379,8 +390,7 @@ def test_new_team_on_an_opened_project_s_teams_tab_is_owned_by_that_project(stil
   expect(form.locator("#team-new-access")).to_have_text("developer · checkout")
   form.locator('input[name="name"]').fill("audit")
   form.locator('[data-act="ok"]').click()
-  expect(form).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team audit created")
+  is_green(expect, form, "Team audit created")
   assert sent_until(page, stand, "PUT", "/v1/teams/teams/audit") == [{"spec": {"owner": {"kind": "Project", "id": CHECKOUT}}, "mustNotExist": True}]
   # The Project's Teams tab lists it.
   expect(page.locator("#projects-rows [data-kind=team]", has_text="audit")).to_have_count(1)
@@ -505,7 +515,7 @@ def test_the_serves_card_offers_new_team_for_a_project_whose_team_does_not_exist
   page.stand.api[f"{ENV}/shop-dev"] = serves.with_deployers(serves.serving(), serves.deployers("bound", "bound", "bound", "bound", "bound", "bound"))[f"{ENV}/shop-dev"]
   form.locator('[data-act="ok"]').click()
   expect(form).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team website created; Bound: website's team may deploy into shop-dev")
+  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Bound: website's team may deploy into shop-dev")
   expect(page.locator("#env-serves-stuck")).to_be_hidden()
   keys = [key for key, _ in page.stand.bodies if key.startswith("PUT ")]
   assert keys == ["PUT /v1/teams/teams/website", "PUT /v1/authorization/bindings/website-developer", f"PUT {ENV}/shop-dev"], keys
@@ -590,8 +600,7 @@ def test_a_slow_create_keeps_the_sheet_busy_a_double_click_sends_one_and_escape_
   page.keyboard.press("Escape")
   expect(form).to_be_visible()
   held.set()
-  expect(form).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team audit created")
+  is_green(expect, form, "Team audit created")
   assert len(stand.sent("PUT", "/v1/teams/teams/audit")) == 1
   assert len(stand.sent("PUT", "/v1/authorization/bindings/audit-developer")) == 1
 
@@ -609,7 +618,7 @@ def test_a_refused_create_gives_the_show_button_back(still_page):
   expect(form.locator('[data-act="ok"]')).to_have_attribute("aria-busy", "true")
   expect(form.locator('[data-act="cli"]')).to_be_disabled()
   held.set()
-  expect(form.locator(".nk-notice[role=alert]")).to_be_visible()
+  is_red(expect, form, "Team audit was not created")
   expect(form.locator('[data-act="cli"]')).to_be_enabled()
   runs(page, expect, form).to_contain_text("nereus teams create audit")
   shut(page, expect)
@@ -626,11 +635,10 @@ def test_a_create_whose_answer_was_lost_goes_on_to_the_binding_on_the_next_try(s
   form = open_sheet(page, expect)
   form.locator('input[name="name"]').fill("audit")
   form.locator('[data-act="ok"]').click()
-  expect(form.locator(".nk-notice[role=alert]")).to_be_visible()
+  is_red(expect, form, "Team audit may not have been created")
   stand.dropped.clear()
   form.locator('[data-act="ok"]').click()
-  expect(form).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team audit created")
+  is_green(expect, form, "Team audit created")
   assert sent_until(page, stand, "PUT", "/v1/authorization/bindings/audit-developer") == [
     {"spec": {"role": "developer", "team": "audit", "owner": {"kind": "Project", "id": PAY}}, "mustNotExist": True}]
   # Its id read by its NAME: the new team is chosen in the list.
@@ -720,7 +728,7 @@ def test_after_a_lost_answer_a_team_that_is_not_this_one_gets_no_binding(still_p
   form = open_sheet(page, expect)
   form.locator('input[name="name"]').fill("audit")
   form.locator('[data-act="ok"]').click()
-  expect(form.locator(".nk-notice[role=alert]")).to_be_visible()
+  is_red(expect, form, "Team audit may not have been created")
   stand.dropped.clear()
   made = next(each for each in stand.teams if each["spec"]["name"] == "audit")
   if other == "owner":
@@ -778,7 +786,7 @@ def test_a_new_team_whose_bind_was_refused_says_both(portal_page):
   page.stand.api[f"PUT {ENV}/shop-dev"] = (200, {"result": "configured"})
   page.stand.api[f"{ENV}/shop-dev"] = serves.with_deployers(serves.serving(), serves.deployers(*["bound"] * 6))[f"{ENV}/shop-dev"]
   said.locator(".nk-snack-action").click()
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team website created; Bound: website's team may deploy into shop-dev")
+  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Bound: website's team may deploy into shop-dev")
 
 
 @pytest.mark.parametrize("language,what,step", [

@@ -1,0 +1,779 @@
+// A room's messages live (#4481; the mockup docs/specs/portal-pattern/rooms-live.html), the piece `live` a Reef's contract names (ADR 0022: a
+// contract names a piece of the portal's kit and never brings one): the Messages card of an opened Room, the button Watch live, and the
+// conversation, which takes the item's pane until the person leaves it. Read only: nothing is posted from here.
+//
+// The API decides who reads them (can-i on rooms/messages by the Room's name, #4478). It is fed by the
+// room's stream alone (room-stream.js); the only other request is for messages this page was given and let go (room-log.js), when the
+// reader comes to them. What a message holds is untrusted: message.js shows it as text.
+//
+// The reader's place never moves by itself: at the end it follows; elsewhere the first line in sight stays where it is, whatever
+// comes, and a pill counts what came.
+import { agentMark, agentName } from "./agent-mark.js";
+import { icon } from "./icons.js";
+import { WORDS as BARS, newDivider, newPill, news, waitBar } from "./live-list.js";
+import { answer, arrive, fitMessages, message as surfaceOf, messageList, presence, setAsk, setClaim, settle, watchMessages } from "./message.js";
+import { asked, nextOf, whyOf } from "./onboard.js";
+import { isObject, listOf, own, valueAt } from "./reef-read.js";
+import { roomLog } from "./room-log.js";
+import { isMessage, roomStream } from "./room-stream.js";
+import { stateChip } from "./state.js";
+
+const plural = (count, one, many) => (count === 1 ? one : many);
+const TEXT = {
+  en: {
+    watch: "Watch live", messages: "Messages", here: (n) => `${n} ${plural(n, "agent is", "agents are")} here now.`, nobody: "No agent is here now.", how: "Watch live shows each message as it arrives.",
+    denied: "You may not read this room's messages.", ask: "Ask an administrator for access.", signin: "Sign in again",
+    opening: "Connecting", live: "Live", lost: "Reconnecting", again: (s) => `Trying again in ${s} s.`, now: "Try now", retrying: "Trying now.", back: (n) => `Back. ${n} ${plural(n, "message", "messages")} filled in.`,
+    paused: "Paused", held: (n) => (n ? `${n} ${plural(n, "message waits", "messages wait")}.` : "New messages wait."), pause: "Pause", resume: "Resume", stopped: "Stopped", leave: "Leave Live",
+    agents: (n) => `${n} ${plural(n, "agent", "agents")} here`, hereNow: "Here now", waiting: "Waiting for an answer", none: "No ask waits for an answer.", phase: { ready: "Ready", arriving: "Arriving" },
+    empty: "No message yet", emptyText: "The first one shows here as it arrives.", today: "Today", earlier: "Earlier messages", unread: "The earlier messages were not read.",
+    gap: "Some messages are missing here: the room no longer keeps them.", conversation: (room) => `Messages, ${room}`,
+  },
+  "pt-BR": {
+    watch: "Ver ao vivo", messages: "Mensagens", here: (n) => `${n} ${plural(n, "agente está", "agentes estão")} aqui agora.`, nobody: "Nenhum agente está aqui agora.", how: "Ver ao vivo mostra cada mensagem quando chega.",
+    denied: "Você não pode ler as mensagens desta sala.", ask: "Peça acesso a um administrador.", signin: "Entrar de novo",
+    opening: "Conectando", live: "Ao vivo", lost: "Reconectando", again: (s) => `Nova tentativa em ${s} s.`, now: "Tentar agora", retrying: "Tentando agora.", back: (n) => `Voltou. ${n} ${plural(n, "mensagem recuperada", "mensagens recuperadas")}.`,
+    paused: "Pausado", held: (n) => (n ? `${n} ${plural(n, "mensagem espera", "mensagens esperam")}.` : "As novas mensagens esperam."), pause: "Pausar", resume: "Retomar", stopped: "Parou", leave: "Sair do ao vivo",
+    agents: (n) => `${n} ${plural(n, "agente", "agentes")} aqui`, hereNow: "Aqui agora", waiting: "Esperando resposta", none: "Nenhum ask espera resposta.", phase: { ready: "Pronto", arriving: "Chegando" },
+    empty: "Nenhuma mensagem ainda", emptyText: "A primeira aparece aqui quando chegar.", today: "Hoje", earlier: "Mensagens anteriores", unread: "As mensagens anteriores não foram lidas.",
+    gap: "Faltam mensagens aqui: a sala já não as guarda.", conversation: (room) => `Mensagens, ${room}`,
+  },
+};
+const wordsOf = (lang) => (Object.hasOwn(TEXT, lang) ? TEXT[lang] : TEXT.en);
+
+// How near an end counts as there, how near the top draws more, and how long the first page of older ones may take.
+const NEAR = 48;
+const AHEAD = 600;
+const WAIT_MS = 15_000;
+// A new message settles once it was in sight for this long; the bar says what was filled in for this long.
+const SEEN_MS = 1500;
+const BACK_MS = 4000;
+const MARKS = 3;
+
+// Who sent it, from the kind of the message: only Triton decides, an agent's ref has its owner, and a person's is a name alone.
+export const whoOf = ({ from, kind }) => (kind === "decided" ? "triton" : from.includes("/") ? "agent" : "person");
+const partyOf = (ref) => (ref.includes("/") ? "agent" : "person");
+
+// What a refusal says, and what comes next. Never the API's own words: they are for a terminal, and in English alone.
+function refusalOf(done, words, lang) {
+  const next = nextOf(done);
+  const why = next === "ask" ? words.denied : whyOf({ ...done, message: null }, lang).replace(/[.\s]*$/, ".");
+  return { why, next, ask: next === "ask" ? words.ask : "" };
+}
+
+const nameIn = (object) => valueAt(object, ".metadata.name");
+
+// The conversation. deps: { h, doc, api, path, name, lang, clock, leave(), changed(), signin() }: path is the Room's address, clock Settings'
+// { hour12 }; changed() tells the screen that live() answers something else. Answers { node, start, stop, live, redraw }.
+export function liveView(deps) {
+  const { h, doc, api, path, name } = deps;
+  const view = doc.defaultView;
+  let { lang, clock } = deps;
+  let words = wordsOf(lang);
+  let log = roomLog();
+  let state = { is: "opening" };
+  let paused = false;
+  let held = 0;
+  let filled = 0;
+  let read = false;
+  let follows = true;
+  let mark = null;
+  let older = "";
+  let [frame, tick, ends, said] = [0, 0, 0, 0];
+  let due = [];
+  // Each surface drawn: { node, answers, stand }, by its row's key; those of them that are new and not seen yet, and the texts opened whole.
+  const drawn = new Map();
+  const unseen = new Map();
+  // How many new ones wait undrawn, and the last sequence ever drawn: what is drawn after it is one of those.
+  let [waits, shown] = [0, 0];
+  const opened = new Set();
+  const seeing = new Map();
+  let parts = null;
+
+  const time = (at) => {
+    const when = new Date(at);
+    return Number.isNaN(when.getTime()) ? "" : when.toLocaleTimeString(lang, { ...clock, hour: "2-digit", minute: "2-digit" });
+  };
+  const dayOf = (at) => {
+    const when = new Date(at);
+    return Number.isNaN(when.getTime()) ? "" : when.toDateString();
+  };
+  const dayWord = (day) => (day === new Date().toDateString() ? words.today : new Date(day).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" }));
+  const glyph = (which) => {
+    const node = icon(doc, which);
+    node.setAttribute("aria-hidden", "true");
+    return node;
+  };
+  const press = (className, label, run, which = "") => {
+    const node = h("button", className, which ? glyph(which) : label);
+    if (which) {
+      node.setAttribute("aria-label", label);
+      node.title = label;
+    }
+    node.addEventListener("click", () => run());
+    return node;
+  };
+
+  // ---- The frame, made once per language.
+  const node = h("section", "nk-room-live");
+  node.tabIndex = -1;
+  function build() {
+    parts?.stops.forEach((stop) => stop());
+    const { room, ...bars } = {
+      room: h("div", "nk-room-main"),
+      dot: h("i"), text: h("span", "nk-refresh-text"), marks: h("span", "nk-room-marks"),
+      act: press("nk-refresh-retry", "", () => acted()), leave: press("nk-icon-action", words.leave, () => deps.leave(), "close"),
+      wait: waitBar(doc, toWaiting, { lang }), sideWait: waitBar(doc, toWaiting, { lang }), none: h("p", "nk-room-none", words.none), agents: h("ul", "nk-room-agents"),
+      stream: h("div", "nk-room-stream"), earlier: press("nk-refresh-retry nk-room-earlier", words.earlier, () => goUp(true)), list: messageList(doc, words.conversation(name)), empty: h("div", "nk-empty"),
+      pill: newPill(doc, toNew, { lang }), news: news(doc, name, { lang }),
+    };
+    bars.dot.setAttribute("aria-hidden", "true");
+    bars.marks.setAttribute("role", "img");
+    bars.stream.tabIndex = 0;
+    bars.stream.setAttribute("role", "group");
+    bars.stream.setAttribute("aria-label", words.conversation(name));
+    bars.stream.append(bars.earlier, bars.list, bars.empty);
+    room.append(bars.wait.node, bars.stream, bars.pill.node);
+    const bar = h("div", "nk-refresh nk-room-bar", bars.dot, bars.text, bars.marks, bars.act, bars.leave);
+    const side = h("aside", "nk-room-side", h("h3", "", words.waiting), bars.sideWait.node, bars.none, h("h3", "", words.hereNow), bars.agents);
+    node.setAttribute("aria-label", words.conversation(name));
+    node.replaceChildren(bar, h("div", "nk-room-cols", room, side), bars.news.node);
+    drawn.clear();
+    const eye = new view.IntersectionObserver(sighted, { root: bars.stream });
+    const sizes = new view.ResizeObserver(() => follows && toEnd());
+    sizes.observe(bars.stream);
+    bars.stream.addEventListener("scroll", scrolled, { passive: true });
+    const unwatch = watchMessages(bars.list);
+    parts = { ...bars, bar, eye, stops: [unwatch, () => eye.disconnect(), () => sizes.disconnect(), () => bars.news.stop()] };
+  }
+
+  // ---- The bar: the state in a word, never the dot's colour alone, and what it does next.
+  function drawBar() {
+    const { bar, text, marks, act, leave } = parts;
+    const here = log.present();
+    const out = state.is === "refused" ? refusalOf(state.done, words, lang) : null;
+    const lost = ["lost", "retrying"].includes(state.is);
+    const [shown, word, line, button] = out ? ["failed", words.stopped, out.next === "signin" ? out.why : "", out.next === "signin" ? words.signin : ""]
+      : state.is === "opening" ? ["opening", words.opening, "", ""]
+        : state.is === "lost" ? ["failed", words.lost, words.again(Math.max(1, Math.ceil((state.at - Date.now()) / 1000))), words.now]
+          : lost ? ["offline", words.lost, words.retrying, ""]
+            : paused ? ["paused", words.paused, words.held(held), words.resume]
+              : ["live", words.live, filled ? words.back(filled) : "", words.pause];
+    bar.dataset.state = shown;
+    bar.toggleAttribute("data-said", Boolean(line));
+    text.replaceChildren(h("b", "", word), line ? ` ${line}` : "");
+    if (act.textContent !== button) {
+      if (!button && act.getRootNode().activeElement === act) {
+        leave.focus({ preventScroll: true });
+      }
+      act.textContent = button;
+      act.hidden = !button;
+    }
+    act.dataset.act = out ? "signin" : state.is === "lost" ? "retry" : "pause";
+    marks.hidden = !here.length;
+    marks.setAttribute("aria-label", words.agents(here.length));
+    marks.replaceChildren(...here.slice(0, MARKS).map((ref) => agentMark(doc, ref, { size: "small" })), here.length > MARKS ? h("span", "", `+${here.length - MARKS}`) : "");
+    // It counts down by itself, only while it waits.
+    view.clearTimeout(tick);
+    tick = state.is === "lost" ? view.setTimeout(drawBar, 1000) : 0;
+  }
+  function acted() {
+    if (state.is === "refused") {
+      deps.signin();
+    } else if (state.is === "lost") {
+      stream.again();
+    } else if (paused) {
+      paused = false;
+      held = 0;
+      stream.release("paused");
+      drawBar();
+      deps.changed();
+    } else {
+      take();
+      paused = true;
+      stream.hold("paused");
+      drawBar();
+      deps.changed();
+    }
+  }
+  function drawSide() {
+    const count = log.waiting().length;
+    parts.wait.draw({ count });
+    parts.sideWait.draw({ count });
+    parts.none.hidden = count > 0;
+    parts.agents.replaceChildren(...[...log.peers].map(([ref, phase]) => {
+      const row = h("li", "", agentMark(doc, ref), h("span", "nk-room-agent"), stateChip(doc, phase, own(words.phase, phase) || phase));
+      row.children[1].append(agentName(doc, ref));
+      return row;
+    }));
+  }
+
+  // ---- The conversation: what the log says is drawn, made of the nodes that are there.
+  const dataOf = (message) => ({
+    id: message.id, from: message.from, who: whoOf(message), kind: message.kind, text: message.text, when: time(message.at), at: message.at, to: message.to, toWho: partyOf(message.to),
+    resources: listOf(message.resources), issue: message.issue, minutes: message.minutes, whole: opened.has(message.id),
+    ...(message.kind === "ask" ? { ask: log.askOf(message.id) } : {}), ...(message.kind === "claim" ? { claim: claimOf(message.id) } : {}),
+  });
+  const claimOf = (id) => {
+    const found = log.claimOf(id);
+    return found ? { state: found.state, when: found.at ? time(found.at) : "" } : { state: "held" };
+  };
+  const standOf = (message) => (message?.kind === "ask" ? log.askOf(message.id) : message?.kind === "claim" ? JSON.stringify(claimOf(message.id)) : "");
+  // A text opened whole at the end leaves the reader above it, though nothing was scrolled.
+  function onWhole(id, whole) {
+    opened[whole ? "add" : "delete"](id);
+    follows = follows && atEnd();
+    drawPill();
+  }
+  function made(row) {
+    const { message, peer } = row.entry;
+    if (message) {
+      const of = row.of && { from: row.of.from, who: whoOf(row.of), text: row.of.text.slice(0, 200) };
+      return surfaceOf(doc, { ...dataOf(message), ...(of ? { answers: of } : {}) }, { lang, replies: row.answers.map(dataOf), onWhole });
+    }
+    if (peer) {
+      return presence(doc, { id: row.key, from: peer.agent, state: peer.phase === "away" ? "left" : "came", when: time(peer.at), at: peer.at }, { lang });
+    }
+    const line = h("li", "nk-room-gap", glyph("attention"), h("span", "", words.gap));
+    line.dataset.id = row.key;
+    return line;
+  }
+  function draw(row) {
+    const had = drawn.get(row.key);
+    const { message } = row.entry;
+    const stand = standOf(message);
+    const kept = had && had.answers.every((id, at) => row.answers[at]?.id === id);
+    if (!kept) {
+      const fresh = made(row);
+      had?.node.replaceWith(fresh);
+      drawn.set(row.key, { node: fresh, answers: row.answers.map((each) => each.id), stand });
+      return fresh;
+    }
+    row.answers.slice(had.answers.length).forEach((each) => answer(had.node, dataOf(each)));
+    had.answers = row.answers.map((each) => each.id);
+    if (stand !== had.stand) {
+      had.stand = stand;
+      if (message.kind === "ask") {
+        setAsk(had.node, stand);
+      } else {
+        const { state: now, when } = claimOf(message.id);
+        setClaim(had.node, now, when);
+      }
+    }
+    return had.node;
+  }
+  const dividers = new Map();
+  function divider(key, make) {
+    if (!dividers.has(key)) {
+      dividers.set(key, make());
+    }
+    return dividers.get(key);
+  }
+  function drawList() {
+    const rows = log.rows();
+    const wanted = [];
+    let day = "";
+    let marked = false;
+    for (const row of rows) {
+      const { message, n } = row.entry;
+      // A day is of the messages: who came or left was heard while this page looked.
+      const on = dayOf(message?.at);
+      if (on && on !== day) {
+        day = on;
+        wanted.push(divider(`day ${on} ${dayWord(on)}`, () => {
+          const line = newDivider(doc, "new", { lang });
+          line.dataset.day = "";
+          line.firstChild.textContent = dayWord(on);
+          line.firstChild.setAttribute("aria-label", dayWord(on));
+          return line;
+        }));
+      }
+      if (mark && !marked && n >= mark.n) {
+        marked = true;
+        wanted.push(divider(`new ${mark.n}`, () => newDivider(doc, mark.why, { lang })));
+      }
+      wanted.push(draw(row));
+    }
+    const keys = new Set(rows.map((row) => row.key));
+    [...drawn.keys()].filter((key) => !keys.has(key)).forEach((key) => drawn.delete(key));
+    // Only what is drawn can show that it is new.
+    const ids = fresh.size || unseen.size ? new Set(rows.flatMap((row) => [row.key, ...row.answers.map((each) => each.id)])) : keys;
+    [...fresh].filter((id) => !ids.has(id)).forEach((id) => fresh.delete(id));
+    count(rows, ids);
+    const nodes = new Set(wanted);
+    [...parts.list.children].filter((each) => !nodes.has(each)).forEach((each) => each.remove());
+    [...dividers].filter(([, each]) => !nodes.has(each)).forEach(([key]) => dividers.delete(key));
+    let at = parts.list.firstChild;
+    for (const each of wanted) {
+      if (each === at) {
+        at = at.nextSibling;
+      } else {
+        parts.list.insertBefore(each, at);
+      }
+    }
+    parts.list.hidden = !rows.length;
+    parts.earlier.hidden = !log.more();
+    drawEmpty(rows.length);
+  }
+  // Of the new ones, those drawn are known by their ids, the rest are a number.
+  function count(rows, ids) {
+    const messages = rows.flatMap((row) => (row.entry.message ? [row.entry.message, ...row.answers] : []));
+    const start = Math.min(...messages.map((each) => each.sequence));
+    for (const [id, { sequence }] of unseen) {
+      if (!ids.has(id)) {
+        unseen.delete(id);
+        // One the reader went down past was passed; one under what is drawn now waits again.
+        if (sequence > start) {
+          waits += 1;
+          shown = Math.min(shown, sequence - 1);
+        }
+      }
+    }
+    let last = shown;
+    for (const { id, sequence } of messages) {
+      if (waits && sequence > shown) {
+        waits -= 1;
+        unseen.set(id, { sequence, over: false });
+      }
+      last = Math.max(last, sequence);
+    }
+    shown = last;
+    // Nothing is under what is drawn: any other is missing, and said to be.
+    waits = log.whole() ? 0 : waits;
+  }
+  const newOnes = () => unseen.size + waits;
+  function drawEmpty(count) {
+    const out = state.is === "refused" && nextOf(state.done) !== "signin" ? refusalOf(state.done, words, lang) : null;
+    parts.empty.hidden = !out && (count > 0 || !read);
+    const now = out ? ["lock", state.done.status === 403 ? words.denied : words.stopped, out.ask || out.why] : ["forum", words.empty, words.emptyText];
+    const face = h("span", "nk-empty-icon", icon(doc, now[0]));
+    face.setAttribute("aria-hidden", "true");
+    parts.empty.replaceChildren(face, h("h2", "nk-empty-title", now[1]), h("p", "nk-empty-text", now[2]));
+  }
+
+  // ---- The reader's place.
+  const rowsIn = () => [...parts.list.querySelectorAll("[data-id]")];
+  const rowOf = (id) => rowsIn().find((each) => each.dataset.id === id) || null;
+  const topOf = (each) => each.getBoundingClientRect().top;
+  function toEnd() {
+    parts.stream.scrollTop = parts.stream.scrollHeight;
+    follows = true;
+  }
+  const leftOf = ({ scrollHeight, scrollTop, clientHeight }) => scrollHeight - scrollTop - clientHeight;
+  const atEnd = () => leftOf(parts.stream) < NEAR && log.whole();
+  // Changes what is drawn. At the end it stays at the end; elsewhere the first line in sight stays where it is.
+  function keep(change) {
+    const { stream: box, list } = parts;
+    const edge = topOf(box);
+    const inSight = follows ? [] : rowsIn().filter((each) => each.getBoundingClientRect().bottom > edge).slice(0, 12).map((each) => [each.dataset.id, topOf(each)]);
+    change();
+    fitMessages(list);
+    if (follows) {
+      toEnd();
+      return;
+    }
+    for (const [id, was] of inSight) {
+      const now = rowOf(id);
+      if (now) {
+        const moved = topOf(now) - was;
+        if (moved) {
+          box.scrollTop += moved;
+        }
+        return;
+      }
+    }
+  }
+  function scrolled() {
+    const { stream: box } = parts;
+    follows = atEnd();
+    if (leftOf(box) < AHEAD && !log.whole()) {
+      goDown();
+    } else if (box.scrollTop < AHEAD && log.more() && box.scrollHeight > box.clientHeight) {
+      goUp(false);
+    }
+    passed();
+    drawPill();
+  }
+  // The API's messages after a sequence that this page let go, and how far it read; null when they were not read, or the room was left meanwhile.
+  async function askedAgain(need) {
+    older = "asked";
+    const mine = log;
+    const found = await asked((url) => api.get(url), { url: `${path}/messages?after=${need.after}` }, WAIT_MS);
+    if (mine !== log || !parts) {
+      return null;
+    }
+    const messages = found.ok ? listOf(own(found.body, "messages")).filter(isMessage) : null;
+    older = messages ? "" : "failed";
+    if (!messages) {
+      parts.news.say(words.unread);
+    }
+    return messages && [messages, own(found.body, "next")];
+  }
+  // Draws more over what is drawn; what is no longer held is asked of the API again. One that failed waits for a touch.
+  async function goUp(touched) {
+    if (older === "asked" || (older === "failed" && !touched) || !log.more()) {
+      return false;
+    }
+    follows = touched ? false : follows;
+    for (let need = log.up(); need; need = log.up()) {
+      const given = await askedAgain(need);
+      if (!given) {
+        return false;
+      }
+      log.older(need, ...given);
+    }
+    keep(drawList);
+    return true;
+  }
+  // The same under it. One that failed waits for a touch of the pill, which goes to the end.
+  async function goDown() {
+    if (older) {
+      return;
+    }
+    for (let need = log.down(); need; need = log.down()) {
+      const given = await askedAgain(need);
+      if (!given) {
+        return;
+      }
+      log.newer(need, ...given);
+    }
+    keep(() => {
+      drawList();
+      watchNew();
+    });
+  }
+  async function toWaiting() {
+    const all = log.waiting();
+    const ask = all.at(-1);
+    if (!ask) {
+      return;
+    }
+    // One let go since is asked for again, page by page.
+    while (!log.show(ask.id) && ask.sequence < log.lowest() && (await goUp(true)));
+    if (!parts) {
+      return;
+    }
+    follows = false;
+    drawList();
+    fitMessages(parts.list);
+    const row = rowOf(ask.id);
+    if (row) {
+      go(row, 12);
+    }
+  }
+  function go(row, over) {
+    parts.stream.scrollTop += topOf(row) - topOf(parts.stream) - over;
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
+    follows = false;
+  }
+  function toNew(up) {
+    if (up) {
+      const row = rowsIn().find((each) => unseen.has(each.dataset.id));
+      if (row) {
+        go(row, 60);
+        return;
+      }
+    }
+    unseen.clear();
+    waits = 0;
+    older = older === "failed" ? "" : older;
+    log.toEnd();
+    drawList();
+    fitMessages(parts.list);
+    toEnd();
+    watchNew();
+    drawPill();
+    // The pill leaves with the focus on it.
+    parts.stream.focus({ preventScroll: true });
+  }
+  function drawPill() {
+    const top = topOf(parts.stream);
+    const rows = unseen.size ? new Map(rowsIn().map((each) => [each.dataset.id, each])) : null;
+    const above = unseen.size > 0 && !waits && [...unseen.keys()].every((id) => rows.has(id) && rows.get(id).getBoundingClientRect().bottom <= top);
+    parts.pill.draw({ count: newOnes(), above, away: !newOnes() && !log.whole() });
+  }
+
+  // What the reader went down past was seen, however fast; an answer that came over the reader was not.
+  function passed() {
+    const edge = unseen.size ? topOf(parts.stream) : 0;
+    for (const row of unseen.size ? rowsIn() : []) {
+      const { id } = row.dataset;
+      if (unseen.has(id) && !unseen.get(id).over && row.getBoundingClientRect().bottom <= edge) {
+        unseen.delete(id);
+      }
+    }
+  }
+  // ---- What is new: it shows it until it was in sight for a moment.
+  const fresh = new Set();
+  function watchNew() {
+    for (const row of fresh.size || unseen.size ? rowsIn() : []) {
+      if (fresh.has(row.dataset.id) || unseen.has(row.dataset.id)) {
+        parts.eye.observe(row);
+      }
+    }
+  }
+  function sighted(seen) {
+    for (const { target, isIntersecting } of seen) {
+      const { id } = target.dataset;
+      view.clearTimeout(seeing.get(id));
+      seeing.delete(id);
+      if (isIntersecting) {
+        seeing.set(id, view.setTimeout(() => {
+          seeing.delete(id);
+          parts?.eye.unobserve(target);
+          fresh.delete(id);
+          unseen.delete(id);
+          rest(target);
+          if (parts) {
+            drawPill();
+          }
+        }, SEEN_MS));
+      }
+    }
+  }
+  // An answer's mark is on its own row, a message's on its surface.
+  const markedOf = (row) => row.closest(".nk-message-answer") || row.closest(".nk-message-surface") || row;
+  const rest = (row) => settle(markedOf(row));
+
+  // ---- What comes.
+  function put(events, { why = "", gap = false } = {}) {
+    const start = why && why !== "first" ? { why } : null;
+    const missing = gap ? log.gap() : null;
+    const came = events.map((each) => log.add(each)).filter(Boolean);
+    const new_ = why === "first" ? [] : came.filter((each) => each.message);
+    const away = !follows;
+    // The line where what is new starts: over the first one that stands on its own.
+    const head = missing || came.find((each) => !each.message?.re) || came[0];
+    if (head && start) {
+      mark = { n: head.n, why: start.why };
+    } else if (away && new_.length && !newOnes() && head) {
+      mark = { n: head.n, why: "new" };
+    }
+    waits += away ? new_.length : 0;
+    keep(() => {
+      log.grow(follows);
+      drawList();
+      const burst = came.length > 1;
+      const rows = why === "first" ? [] : rowsIn().filter((each) => came.some((one) => one.key === each.dataset.id));
+      rows.forEach((row) => arrive(markedOf(row), { burst }));
+      rows.filter((row) => !fresh.has(row.dataset.id)).forEach((row) => fresh.add(row.dataset.id));
+    });
+    if (follows) {
+      const { stream: box } = parts;
+      const line = start && mark ? dividers.get(`new ${mark.n}`) : null;
+      if (line) {
+        // What was missed is read from its first line, not from its last.
+        const top = box.scrollTop + topOf(line) - topOf(box) - 8;
+        if (top < box.scrollTop) {
+          box.scrollTop = top;
+          follows = false;
+          new_.forEach((each) => unseen.set(each.message.id, { sequence: each.message.sequence, over: false }));
+        }
+      }
+    }
+    // An answer to a message further up is not in sight, wherever the reader is.
+    const answers = new Map(new_.filter((each) => each.message.re).map(({ message }) => [message.id, message.sequence]));
+    if (answers.size) {
+      const edge = topOf(parts.stream);
+      rowsIn().filter((row) => answers.has(row.dataset.id) && row.getBoundingClientRect().bottom <= edge)
+        .forEach(({ dataset: { id } }) => unseen.set(id, { sequence: answers.get(id), over: true }));
+    }
+    watchNew();
+    // It measures, so it comes before what is drawn next: each reading after a change lays the whole page out again.
+    drawPill();
+    new_.forEach((each) => parts.news.add({ ask: each.message.kind === "ask" }));
+    drawSide();
+    drawBar();
+    nextEnd();
+  }
+  // What came since the last frame is drawn once.
+  function take() {
+    view.cancelAnimationFrame(frame);
+    frame = 0;
+    const events = due;
+    due = [];
+    if (events.length) {
+      put(events);
+    }
+  }
+  // A claim that ends by itself says so then.
+  function nextEnd() {
+    view.clearTimeout(ends);
+    const at = log.nextEnd();
+    if (at !== null) {
+      ends = view.setTimeout(() => {
+        keep(drawList);
+        nextEnd();
+      }, Math.min(Math.max(at - Date.now(), 0) + 50, 3_600_000));
+    }
+  }
+  function begun() {
+    log = roomLog();
+    unseen.clear();
+    [waits, shown] = [0, 0];
+    drawn.clear();
+    dividers.clear();
+    mark = null;
+    older = "";
+    follows = true;
+  }
+  const stream = roomStream((query, signal) => api.get(`${path}/events/follow?${query}`, { signal }), {
+    event(event) {
+      due.push(event);
+      frame = frame || view.requestAnimationFrame(take);
+    },
+    passed: (event) => log.pass(event),
+    batch({ why, events, count, gap, anew }) {
+      take();
+      if (anew) {
+        // Its sequences and ids start over, so nothing of the old one can stand beside it.
+        begun();
+      }
+      read = true;
+      filled = why === "away" ? count : 0;
+      view.clearTimeout(said);
+      said = filled ? view.setTimeout(() => {
+        filled = 0;
+        drawBar();
+      }, BACK_MS) : 0;
+      put(events, { why: count || gap || why === "first" ? why : "", gap });
+    },
+    held(count) {
+      held = count;
+      if (paused) {
+        drawBar();
+      }
+    },
+    state(now) {
+      const was = state.is;
+      state = now;
+      if (now.is === "lost" && was === "live") {
+        parts.news.say(BARS[lang]?.lost || BARS.en.lost);
+      } else if (now.is === "live" && was === "retrying") {
+        parts.news.say(BARS[lang]?.again || BARS.en.again);
+      } else if (now.is === "refused") {
+        refused(now.done);
+      }
+      drawBar();
+      deps.changed();
+    },
+  });
+  // Who may not read them any more keeps none on the screen; a sign-in that ended keeps what was read, and asks for another.
+  function refused(done) {
+    take();
+    if (nextOf(done) !== "signin") {
+      begun();
+      drawList();
+      drawSide();
+      drawPill();
+    }
+    const { why, ask } = refusalOf(done, words, lang);
+    parts.news.say([why, ask].filter(Boolean).join(" "));
+  }
+  const looked = () => {
+    if (doc.visibilityState === "hidden") {
+      take();
+      stream.hold("away");
+    } else {
+      stream.release("away");
+      stream.again();
+    }
+  };
+  const online = () => stream.again();
+
+  build();
+  drawList();
+  drawSide();
+  drawBar();
+  return {
+    node,
+    // What the shell says of it (NDS RL1, RL2): Live only while the stream is open and answers, and is not held.
+    live: () => ({ on: state.is === "live" && !paused, updated: null, reading: false, failed: state.is === "refused" && nextOf(state.done) === "signin" ? "ended" : ["lost", "retrying", "refused"].includes(state.is) }),
+    start() {
+      doc.addEventListener("visibilitychange", looked);
+      view.addEventListener("online", online);
+      stream.start();
+      node.focus({ preventScroll: true });
+    },
+    stop() {
+      stream.stop();
+      doc.removeEventListener("visibilitychange", looked);
+      view.removeEventListener("online", online);
+      view.cancelAnimationFrame(frame);
+      [tick, ends, said, ...seeing.values()].forEach((each) => view.clearTimeout(each));
+      parts.stops.forEach((stop) => stop());
+      parts = null;
+    },
+    // In another language, or by another clock: drawn again, the reader's place kept.
+    redraw(now) {
+      if (now.lang === lang && JSON.stringify(now.clock) === JSON.stringify(clock)) {
+        return;
+      }
+      ({ lang, clock } = now);
+      words = wordsOf(lang);
+      const edge = topOf(parts.stream);
+      const held_ = follows ? null : rowsIn().find((each) => each.getBoundingClientRect().bottom > edge);
+      const [id, was] = held_ ? [held_.dataset.id, topOf(held_) - edge] : [];
+      dividers.clear();
+      build();
+      drawList();
+      fitMessages(parts.list);
+      drawSide();
+      drawBar();
+      const row = id && rowOf(id);
+      if (row) {
+        parts.stream.scrollTop += topOf(row) - topOf(parts.stream) - was;
+      } else {
+        toEnd();
+      }
+      watchNew();
+      drawPill();
+    },
+  };
+}
+
+export const live = {
+  id: "live",
+  icon: "play-arrow",
+  // The right the API asks for it.
+  verb: "get",
+  // It reads and changes nothing, its button comes first, and it takes the item's pane, by view(), in place of a sheet.
+  reads: true,
+  leads: true,
+  label: (lang) => wordsOf(lang).watch,
+  offered: (object) => typeof nameIn(object) === "string",
+  // What can-i is asked: whether the person reads this Room's messages, as their route asks (rooms_routes.messages_asks).
+  questions: (object) => [{ verb: "get", reef: "rooms", kinds: "messages", name: nameIn(object) }],
+  read: () => null,
+
+  // The Messages card. deps.may() says what can-i answered ("yes", "no", "failed" or "asked"); deps.items(reef, plural) the objects read, or null.
+  shows: (object) => typeof nameIn(object) === "string" && !valueAt(object, ".metadata.deletionTimestamp"),
+  card(object, { h, lang, may, items }) {
+    const words = wordsOf(lang);
+    const title = h("h3", "nk-card-title", h("span", "", words.messages));
+    const element = h("div", "nk-card nk-room-card", title);
+    let shown = null;
+    const lineOf = () => {
+      const peers = items("rooms", "peers");
+      const here = listOf(peers).filter((each) => isObject(each) && listOf(valueAt(each, ".spec.rooms")).includes(nameIn(object)) && valueAt(each, ".status.phase") !== "Away").length;
+      return [peers ? (here ? words.here(here) : words.nobody) : "", may() === "yes" ? words.how : ""].filter(Boolean).join(" ");
+    };
+    function redraw() {
+      const denied = may() === "no";
+      const said = denied ? `${words.denied} ${words.ask}` : lineOf();
+      if (said === shown) {
+        return;
+      }
+      shown = said;
+      const line = h(denied ? "div" : "p", denied ? "nk-notice" : "nk-card-foot", h("span", "", said));
+      if (denied) {
+        line.dataset.tone = "neutral";
+      }
+      element.replaceChildren(title, line);
+    }
+    redraw();
+    return { element, redraw, end() {} };
+  },
+  view: liveView,
+};

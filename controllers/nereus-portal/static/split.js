@@ -69,6 +69,12 @@ export function opensFirst(doc = globalThis.document) {
   return doc.documentElement.getAttribute("data-first-item") !== "off";
 }
 
+// Whether a key belongs to a dialog over the frame: its path goes through one, or one is open in the frame's root or the page.
+function dialogOver(event, frame) {
+  return event.composedPath().some((each) => each.localName === "dialog")
+    || [frame.getRootNode(), frame.ownerDocument].some((root) => root.querySelector("dialog[open]"));
+}
+
 // Wires a frame: its [data-split-widen] button and every [data-split-close] (the item header's link on one pane and its
 // Close beside a list, #3514), Escape and its own width. words() gives the
 // widen button's two labels in the person's language, { widen, narrow }.
@@ -115,7 +121,9 @@ export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
     });
   }
   frame.ownerDocument.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !event.defaultPrevented && found().wide) {
+    if (event.key === "Escape" && !event.defaultPrevented && found().wide && !dialogOver(event, frame)) {
+      // Taken here: full screen (#4484) keeps its own Escape for the next one.
+      event.preventDefault();
       state.wide = false;
       draw();
     }

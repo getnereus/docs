@@ -102,7 +102,7 @@ class Stand:
   """The portal's files, the board Reef's screen and the one route it reads. answer is a list of journeys, or a status and a
   body; held, when set, keeps the answer until it is released."""
 
-  def __init__(self, answer=NINE, held=False, events=None):
+  def __init__(self, answer=NINE, held=False, events=None, may=False):
     files = portal.files()
     self.answer, self.asked, self.free = answer, [], threading.Event()
     # steps: a status and a body in the place of a journey's own Items; closed: the journeys only their own route answers.
@@ -113,6 +113,10 @@ class Stand:
     # a body in its place.
     # now: the server's clock, the page's until a test sets another.
     self.now = NOW
+    # may: can-i's answer on the order of the journeys, None for none. orders: the ones asked for. version: the order's, which a saved
+    # one moves. ordering: a status and a body in the place of the order's answer; it waits for order_free.
+    self.may, self.orders, self.version, self.ordering, self.order_free = may, [], "a" * 12, None, threading.Event()
+    self.order_free.set()
     self.events, self.refusal, self.cuts, self.changed = events, None, 0, threading.Condition()
     if not held:
       self.free.set()
@@ -173,7 +177,7 @@ class Stand:
             self.followed()
         elif path == JOURNEYS:
           stand.free.wait(30)
-          self.json(*(stand.answer if isinstance(stand.answer, tuple) else (200, {"items": stand.answer})))
+          self.json(*(stand.answer if isinstance(stand.answer, tuple) else (200, {"version": stand.version, "items": stand.answer})))
         elif path == ITEMS_OF:
           name = self.path.partition("journey=")[2]
           if stand.slow is None or name.endswith(stand.slow):
@@ -192,6 +196,25 @@ class Stand:
         else:
           self.json(404, {})
 
+      def body(self):
+        return json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+
+      def do_POST(self):
+        asked = self.body()
+        known = self.path == "/v1/authorization/can-i" and asked == {"verb": "apply", "reef": "board", "kinds": "journeys"} and stand.may is not None
+        self.json(*((200, {"allowed": stand.may}) if known else AWAY))
+
+      def do_PUT(self):
+        asked = self.body()
+        stand.orders.append((self.path, asked))
+        stand.order_free.wait(30)
+        refusal = stand.ordering.pop(0) if isinstance(stand.ordering, list) and stand.ordering else stand.ordering  # a list: one for each write
+        if refusal:
+          self.json(*refusal)
+          return
+        stand.reorder(asked["journeys"], "b" * 12)
+        self.json(200, {"version": stand.version, "result": "configured", "previous": asked["version"], "replaced": [], "journeys": asked["journeys"]})
+
     self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     self.url = f"http://127.0.0.1:{self.server.server_port}"
     threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -200,6 +223,11 @@ class Stand:
     """The Journey with this name or number, one of the list or a closed one."""
     listed = self.answer if isinstance(self.answer, list) else NINE
     return next((each for each in [*listed, *self.closed] if name in (each["metadata"]["name"], str(each["status"]["number"]))), None)
+
+  def reorder(self, names, version):
+    """The order as somebody saved it."""
+    self.answer = [{**self.found(str(name)), "spec": {"priority": place}} for place, name in enumerate(names, 1)]
+    self.version = version
 
   def say(self, *events):
     with self.changed:
@@ -216,6 +244,7 @@ class Stand:
     self.cut()
     self.free.set()
     self.steps_free.set()
+    self.order_free.set()
     self.server.shutdown()
 
 
@@ -292,7 +321,7 @@ def test_the_one_that_waits_is_on_the_main_shot_and_the_others_follow_by_priorit
   expect(screen.locator(".head .line")).to_have_text("3 moving · 1 waits for you · 1 red · 4 quiet")
   screen.get_by_role("button", name="4 quiet").click()
   expect(screen.locator(".row .jtitle .num")).to_have_text(["#9101", "#9141", "#9111", "#9121", "#9171", "#9161", "#9151", "#9181"])
-  expect(screen.get_by_role("button", name="Prioritise")).to_have_count(0)  # its mode comes with #4439
+  expect(screen.get_by_role("button", name="Prioritise")).to_have_count(0)  # this person may not (#4439)
   expect(screen.locator(".report")).to_contain_text("doto step-9137 #9137 asks: Should a call over the limit wait or fail at once? · 14 min ago")
   expect(screen.locator(".forecast").get_by_role("img", name="50% by Wed · 85% by Fri next week")).to_be_visible()
   assert {path for path in page.stand.asked if path.startswith("/v1/board")} == {JOURNEYS}

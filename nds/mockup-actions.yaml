@@ -63,3 +63,7 @@ actions:
   dialog:uTeams: {issue: 3419}
   dialog:userDelete: {issue: 3419}
 missing: []
+# The writes of a screen whose approved mockup is its own, by that mockup: each button data-<act> of it that writes.
+others:
+  docs/specs/board-journeys/journeys.html:
+    action:save: {issue: 4439, uses: [actions.js busy, actions.js putBy, nk-snack]}

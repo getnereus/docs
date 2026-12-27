@@ -193,7 +193,7 @@ def test_the_item_s_delete_says_what_goes_asks_the_name_and_the_list_comes_back_
   assert deletes(stand) == [f"{ROUTE}{LEDGER}?dryRun=true"]
   ok.click()
   expect(page.locator(DIALOG)).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("ledger deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("ledger deleted")
   assert deletes(stand, dry=False) == [f"{ROUTE}{LEDGER}"]
   projects.rows_are(expect, page, [CHECKOUT, PAY, API, HOOKS])
   # Its item closed, the list shown, the focus on the row that came after it.
@@ -214,7 +214,7 @@ def test_the_row_s_delete_keeps_the_item_chosen_elsewhere(still_page, size):
   dialog_in(page, expect, "ready")
   page.keyboard.type("webhooks")
   page.keyboard.press("Enter")
-  expect(page.locator(".nk-snack")).to_contain_text("webhooks deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("webhooks deleted")
   projects.rows_are(expect, page, [CHECKOUT, PAY, LEDGER, API])
   # The last row: the focus goes to the one before it.
   expect(page.locator(f'#projects-rows [data-id="{API}"]')).to_be_focused()
@@ -313,7 +313,7 @@ def test_the_active_project_deleted_leaves_the_bar_for_its_parent(still_page):
   item_delete(page)
   dialog_in(page, expect, "ready")
   confirm(page, "webhooks")
-  expect(page.locator(".nk-snack")).to_contain_text("webhooks deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("webhooks deleted")
   expect(current).to_contain_text("payments-api")
   projects.rows_are(expect, page, [API])
   expect(page.locator(f'#projects-rows [data-id="{API}"]')).to_be_focused()
@@ -335,7 +335,7 @@ def test_a_second_press_sends_nothing_more_and_nothing_closes_the_dialog_meanwhi
   expect(box).to_be_visible()
   expect(box.locator('[data-act="cancel"]')).to_be_disabled()
   gate.set()
-  expect(page.locator(".nk-snack")).to_contain_text("ledger deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("ledger deleted")
   assert deletes(stand, dry=False) == [f"{ROUTE}{LEDGER}"]
 
 
@@ -389,7 +389,7 @@ def test_an_answer_after_the_person_moved_away_changes_no_address(still_page):
   page.evaluate("window.location.hash = '#/teams'")
   expect(page.locator("#teams")).to_be_visible()
   gate.set()
-  expect(page.locator(".nk-snack")).to_contain_text("ledger deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("ledger deleted")
   expect(page).to_have_url(re.compile(r"#/teams"))
   page.evaluate("window.location.hash = '#/projects'")
   projects.rows_are(expect, page, [CHECKOUT, PAY, API, HOOKS])
@@ -452,7 +452,7 @@ def test_a_refresh_asks_no_right_again_and_a_failed_question_is_asked_at_the_nex
 
 @pytest.mark.parametrize("status, code, words", [
   (500, "Internal", "The API failed: try again."),
-  (502, "", "The API failed: try again."),
+  (502, "", "The connection dropped before the API answered."),
   (429, "TooManyRequests", "Too many requests: wait a moment and try again."),
   (409, "Conflict", "It changed meanwhile: try again."),
 ])
@@ -466,8 +466,9 @@ def test_a_delete_that_failed_says_why_and_can_be_pressed_again(still_page, stat
   box = dialog_in(page, expect, "ready")
   reads = len(stand.got("/v1/tenancy/projects"))
   confirm(page, "ledger")
-  expect(box.locator(".project-delete-refusal")).to_have_text(words)
-  fits(page, expect, box)
+  red = box.locator('.nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name("ledger may not have been deleted" if status == 502 else "ledger was not deleted")
+  expect(red.locator("p").first).to_have_text(words)
   # A 5xx may have deleted it: the lists are read again. A refusal changed nothing.
   if status >= 500:
     for _ in range(50):
@@ -478,8 +479,11 @@ def test_a_delete_that_failed_says_why_and_can_be_pressed_again(still_page, stat
   else:
     assert len(stand.got("/v1/tenancy/projects")) == reads
   stand.answers.clear()
+  red.locator('[data-act="form"]').click()
+  expect(red).to_have_count(0)
+  fits(page, expect, box)
   box.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("ledger deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("ledger deleted")
 
 
 def test_a_delete_stopped_midway_says_so_reads_the_lists_again_and_goes_on(still_page):
@@ -495,13 +499,13 @@ def test_a_delete_stopped_midway_says_so_reads_the_lists_again_and_goes_on(still
   row = page.locator(f'#projects-rows [data-id="{LEDGER}"]')
   expect(row).to_contain_text("1 team")
   confirm(page, "ledger")
-  expect(box.locator(".project-delete-refusal")).to_have_text("Only a part of it was deleted: try again to finish.")
-  fits(page, expect, box)
+  red = box.locator('.nk-outcome[data-kind="failed"]')
+  expect(red.locator("p").first).to_have_text("Only a part of it was deleted: try again to finish.")
   shot(page, "incomplete", SHORT)
   expect(row).not_to_contain_text("1 team")
   stand.answers.clear()
-  box.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("ledger deleted")
+  red.locator('[data-act="again"]').click()
+  expect(page.locator(".nk-outcome-said")).to_have_text("ledger deleted")
   projects.rows_are(expect, page, [CHECKOUT, PAY, API, HOOKS])
 
 
@@ -525,7 +529,7 @@ def test_two_projects_of_one_name_are_told_apart_by_their_parent(still_page, siz
   item_delete(page)
   expect(dialog_in(page, expect, "ready").locator("h2")).to_have_text("Delete ledger in example?")
   confirm(page, "ledger")
-  expect(page.locator(".nk-snack")).to_contain_text("ledger in example deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("ledger in example deleted")
   assert deletes(stand, dry=False) == [f"{ROUTE}{twin}"]
   projects.rows_are(expect, page, [CHECKOUT, PAY, LEDGER, API, HOOKS])
 
@@ -546,15 +550,15 @@ def test_an_api_that_does_not_answer_says_so_and_can_be_asked_again(still_page, 
   page.unroute(dry)
   box.locator('[data-act="again"]').click()
   dialog_in(page, expect, "ready")
-  # The API deletes it, and its answer never comes: the dialog says so; asked again, it was already gone.
+  # The API deletes it, and its answer never comes: the red says so; tried again, it is gone, by the one before.
   stand.dropped.add(("DELETE", f"{ROUTE}{LEDGER}"))
   confirm(page, "ledger")
-  expect(box.locator(".project-delete-refusal")).to_have_text(UNREACHABLE)
-  fits(page, expect, box)
+  red = box.locator('.nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name("ledger may not have been deleted")
   shot(page, "no-answer", size)
   stand.dropped.clear()
-  box.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("ledger was already deleted")
+  red.locator('[data-act="again"]').click()
+  expect(page.locator(".nk-outcome-said")).to_have_text("ledger deleted")
   projects.rows_are(expect, page, [CHECKOUT, PAY, API, HOOKS])
   expect(page.locator(f'#projects-rows [data-id="{API}"]')).to_be_focused()
 
@@ -600,7 +604,7 @@ def test_an_opened_organization_s_projects_tab_deletes_one_too(still_page, size)
   item_delete(page, "org")
   dialog_in(page, expect, "ready")
   confirm(page, "ledger")
-  expect(page.locator(".nk-snack")).to_contain_text("ledger deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("ledger deleted")
   projects.attributes_are(expect, page.locator('#org-rows [data-kind="project"]'), "data-id", [CHECKOUT, PAY, API, HOOKS])
   expect(page.locator(f'#org-rows [data-id="{API}"]')).to_be_focused()
   expect(page.locator('#reef-tabs [data-own="projects"] .tab-count')).to_have_text("4")

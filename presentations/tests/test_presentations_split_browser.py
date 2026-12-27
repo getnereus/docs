@@ -288,6 +288,23 @@ def test_the_whole_width_folds_the_list_away_and_escape_brings_it_back(screen):
   expect(page.locator(f"{drive} .nk-pane-list")).to_be_visible()
 
 
+def test_escape_closes_the_sheet_over_a_whole_width_item_and_leaves_the_width_alone(screen):
+  """#4484 (the review): the Split took the key of the native dialog over it, which stayed open."""
+  opened, expect = screen
+  _, page = opened(0, width=1440)
+  drive = "nereus-presentations-drive"
+  page.locator(f"{drive} [data-split-widen]").click()
+  expect(page.locator(f"{drive} .nk-split")).to_have_attribute("data-wide", "")
+  page.locator("#shell-fab").click()
+  sheet = page.locator(f"{drive} dialog.sheet[open]")
+  expect(sheet).to_be_visible()
+  page.keyboard.press("Escape")
+  expect(sheet).to_have_count(0)
+  expect(page.locator(f"{drive} .nk-split")).to_have_attribute("data-wide", "")
+  page.keyboard.press("Escape")
+  expect(page.locator(f"{drive} .nk-pane-list")).to_be_visible()
+
+
 def test_a_phone_shows_one_pane_and_a_session_keeps_its_full_screen_controls(screen):
   opened, expect = screen
   _, page = opened(0, width=390, height=844)

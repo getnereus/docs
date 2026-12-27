@@ -34,7 +34,7 @@
 // The pure part runs in node (test_teams.mjs); teamsScreen draws the section. Every text through textContent.
 
 import { INVITE_CHIPS, expiryChips, inviteExpiry, inviteExpiryOf } from "./expiry.js";
-import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, lastAdministratorOf, linkOf, messageOf, nextOf, shareOrCopy, whyOf } from "./onboard.js";
+import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, answered, asked, copy, lastAdministratorOf, linkOf, messageOf, nextOf, shareOrCopy, whyOf } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
@@ -119,34 +119,56 @@ const TEXTS = {
     removeWhat: (user, team) => `${user} leaves the team ${team} and loses what it gives.`,
     leaveWhat: (team) => `You leave the team ${team} and lose what it gives.`,
     revokeWhat: "Its link stops at once. Nobody is taken out of a team.",
-    removed: (user, team) => `${user} removed from ${team}`,
-    left: (team) => `You left ${team}`,
-    madeLead: (user, team) => `${user} is now Lead of ${team}`,
-    unleaded: (user, team) => `Lead removed from ${team}`,
-    // What did not happen, and who to ask or what to do next (#3516, NDS M2); why is onboard.js's whyOf.
-    notRemoved: (user, team) => `${user} was not removed from ${team}`,
-    notLeft: (team) => `You did not leave ${team}`,
-    notMadeLead: (user, team) => `${user} was not made Lead of ${team}`,
-    notUnleaded: (user, team) => `Lead was not removed from ${team}`,
-    notRevoked: (name) => `The invitation of ${name} was not revoked`,
-    notResent: (name) => `No new link was made for ${name}`,
-    // The same with no answer from the API, which may have done it.
-    maybeRemoved: (user, team) => `${user} may not have been removed from ${team}`,
-    maybeLeft: (team) => `You may not have left ${team}`,
-    maybeMadeLead: (user, team) => `${user} may not have been made Lead of ${team}`,
-    maybeUnleaded: (user, team) => `Lead may not have been removed from ${team}`,
-    maybeRevoked: (name) => `The invitation of ${name} may not have been revoked`,
+    leadWhat: (user, team) => `${user} may add, change and remove the members of ${team}, and its invitations.`,
+    unleadWhat: (user, team) => `${user} stays in ${team} and no longer manages its members and invitations.`,
+    leadTitle: (user, team) => `Make ${user} Lead of ${team}?`,
+    unleadTitle: (user, team) => `Remove ${user} as lead of ${team}?`,
+    // What each write ends in (#4470, the outcome's titles, each in its parts: before the name, the name, after it): done, not
+    // done, and with no answer from the API, which may have done it.
+    ends: {
+      add: (user, team) => ({ saved: ["", user, ` added to ${team}`], failed: ["", user, ` was not added to ${team}`], unknown: ["", user, ` may not have been added to ${team}`] }),
+      invite: (email, team) => ({ saved: ["Invitation to ", team, " made"], failed: ["The invitation to ", team, " was not made"], unknown: ["The invitation to ", team, " may not have been made"] }),
+      remove: (user, team) => ({ saved: ["", user, ` removed from ${team}`], failed: ["", user, ` was not removed from ${team}`], unknown: ["", user, ` may not have been removed from ${team}`] }),
+      leave: (team) => ({ saved: ["You left ", team, ""], failed: ["You did not leave ", team, ""], unknown: ["You may not have left ", team, ""] }),
+      lead: (user, team) => ({ saved: ["", user, ` is now Lead of ${team}`], failed: ["", user, ` was not made Lead of ${team}`], unknown: ["", user, ` may not have been made Lead of ${team}`] }),
+      unlead: (user, team) => ({ saved: ["", user, ` is no longer Lead of ${team}`], failed: ["", user, ` was not removed as Lead of ${team}`], unknown: ["", user, ` may not have been removed as Lead of ${team}`] }),
+      revoke: (name) => ({ saved: ["The invitation of ", name, " was revoked"], failed: ["The invitation of ", name, " was not revoked"], unknown: ["The invitation of ", name, " may not have been revoked"] }),
+    },
+    // Why nobody knows, and what comes next after a red: of a question, and of a form.
+    silent: "The API did not answer in time.",
+    lost: "The connection dropped before the API answered.",
+    next: {
+      check: "Check the list before you try again.",
+      again: "Try again in a moment.",
+      change: "Check the list: it may have changed.",
+      signin: "Sign in again, then come back to it.",
+    },
+    nextForm: {
+      check: "Check the team before you send it again.",
+      again: "What you typed is still in the form. Try again in a moment.",
+      change: "What you typed is still in the form: change it there and send it again.",
+      ask: (lead) => `What you typed is still in the form. ${lead}`,
+      signin: "What you typed is still in the form: copy it, then sign in again.",
+    },
+    // What the lists read again say of a form's write with no answer, in the form.
+    notThere: { add: (user, team) => `${user} is not in ${team} yet.`, invite: (email) => `No invitation of ${email} is there yet.` },
+    // Done with what a write before this one sent, the answer lost: what the form says now was not.
+    earlier: {
+      add: (user, team, position) => `${user} is in ${team} already, with what was sent before (${position ? `position: ${position}` : "no position"}). To change it, remove ${user} from the team and add again.`,
+      invite: (email, team, position) => `The invitation of ${email} exists already, with what was sent before (${position ? `position: ${position}` : "no position"}). To change it, revoke it and invite again.`,
+    },
+    unread: "The team could not be read, so it is not known whether it was done.",
+    waits: (name) => `${name} waits for an approval: nothing changes before it is given.`,
     maybeResent: (name) => `A new link may not have been made for ${name}`,
+    // What did not happen with no form to say it in (#3516, NDS M2), and the same with no answer; why is onboard.js's whyOf.
+    notResent: (name) => `No new link was made for ${name}`,
     askLead: (team) => `Ask a tech-lead of ${team}, or an administrator.`,
     tryAgain: "Try again",
     signinAgain: "Sign in again",
     refreshList: "Refresh the list",
-    added: (user, team) => `${user} added to ${team}`,
     alreadyIn: (team) => `Already in ${team}`,
     teamGone: (team) => `No team ${team} here: it was deleted, or the context does not reach it`,
-    revoked: "Invitation revoked",
     resent: "New link made: the old one no longer works",
-    invited: (team) => `Invitation to ${team} made`,
     // One a Gate holds (#4405): the word the Users screen gives a User that waits.
     waiting: "Waiting for approval",
     invitedHeld: (team) => `Invitation to ${team} made: it waits for an approval`,
@@ -232,6 +254,8 @@ const TEXTS = {
       keptTitle: (name) => `${name} cannot be deleted`,
       kept: "An Organization keeps its administrators.",
       left: (name, n) => `Team ${name} deleted, but ${n} ${n === 1 ? "invitation is" : "invitations are"} still there: ask an administrator.`,
+      ends: (name) => ({ saved: ["Team ", name, " deleted"], failed: ["Team ", name, " was not deleted"], unknown: ["Team ", name, " may not have been deleted"] }),
+      before: (name) => ["Team ", name, " was already deleted"],
       done: (name) => `Team ${name} deleted`,
       already: (name) => `Team ${name} was already deleted`,
     },
@@ -329,32 +353,50 @@ const TEXTS = {
     removeWhat: (user, team) => `${user} sai do time ${team} e perde o que ele dá.`,
     leaveWhat: (team) => `Você sai do time ${team} e perde o que ele dá.`,
     revokeWhat: "O link para na hora. Ninguém sai de um time.",
-    removed: (user, team) => `${user} removido de ${team}`,
-    left: (team) => `Você saiu de ${team}`,
-    madeLead: (user, team) => `${user} agora é Lead de ${team}`,
-    unleaded: (user, team) => `Lead removido de ${team}`,
-    notRemoved: (user, team) => `${user} não foi removido de ${team}`,
-    notLeft: (team) => `Você não saiu de ${team}`,
-    notMadeLead: (user, team) => `${user} não virou Lead de ${team}`,
-    notUnleaded: (user, team) => `O Lead não foi removido de ${team}`,
-    notRevoked: (name) => `O convite de ${name} não foi revogado`,
-    notResent: (name) => `Nenhum link novo foi criado para ${name}`,
-    maybeRemoved: (user, team) => `${user} pode não ter sido removido de ${team}`,
-    maybeLeft: (team) => `Você pode não ter saído de ${team}`,
-    maybeMadeLead: (user, team) => `${user} pode não ter virado Lead de ${team}`,
-    maybeUnleaded: (user, team) => `O Lead pode não ter sido removido de ${team}`,
-    maybeRevoked: (name) => `O convite de ${name} pode não ter sido revogado`,
+    leadWhat: (user, team) => `${user} pode adicionar, mudar e remover os membros de ${team}, e os convites dele.`,
+    unleadWhat: (user, team) => `${user} continua em ${team} e deixa de cuidar dos membros e dos convites dele.`,
+    leadTitle: (user, team) => `Tornar ${user} Lead de ${team}?`,
+    unleadTitle: (user, team) => `Tirar ${user} de lead de ${team}?`,
+    ends: {
+      add: (user, team) => ({ saved: ["", user, ` adicionado a ${team}`], failed: ["", user, ` não foi adicionado a ${team}`], unknown: ["", user, ` talvez não tenha sido adicionado a ${team}`] }),
+      invite: (email, team) => ({ saved: ["Convite para ", team, " criado"], failed: ["O convite para ", team, " não foi criado"], unknown: ["O convite para ", team, " talvez não tenha sido criado"] }),
+      remove: (user, team) => ({ saved: ["", user, ` removido de ${team}`], failed: ["", user, ` não foi removido de ${team}`], unknown: ["", user, ` talvez não tenha sido removido de ${team}`] }),
+      leave: (team) => ({ saved: ["Você saiu de ", team, ""], failed: ["Você não saiu de ", team, ""], unknown: ["Você talvez não tenha saído de ", team, ""] }),
+      lead: (user, team) => ({ saved: ["", user, ` agora é Lead de ${team}`], failed: ["", user, ` não virou Lead de ${team}`], unknown: ["", user, ` talvez não tenha virado Lead de ${team}`] }),
+      unlead: (user, team) => ({ saved: ["", user, ` não é mais Lead de ${team}`], failed: ["", user, ` não deixou de ser Lead de ${team}`], unknown: ["", user, ` talvez não tenha deixado de ser Lead de ${team}`] }),
+      revoke: (name) => ({ saved: ["O convite de ", name, " foi revogado"], failed: ["O convite de ", name, " não foi revogado"], unknown: ["O convite de ", name, " talvez não tenha sido revogado"] }),
+    },
+    silent: "A API não respondeu a tempo.",
+    lost: "A conexão caiu antes de a API responder.",
+    next: {
+      check: "Confira a lista antes de tentar de novo.",
+      again: "Tente de novo daqui a pouco.",
+      change: "Confira a lista: ela pode ter mudado.",
+      signin: "Entre de novo e volte aqui.",
+    },
+    nextForm: {
+      check: "Confira o time antes de enviar de novo.",
+      again: "O que você digitou continua no formulário. Tente de novo daqui a pouco.",
+      change: "O que você digitou continua no formulário: mude lá e envie de novo.",
+      ask: (lead) => `O que você digitou continua no formulário. ${lead}`,
+      signin: "O que você digitou continua no formulário: copie e entre de novo.",
+    },
+    notThere: { add: (user, team) => `${user} ainda não está em ${team}.`, invite: (email) => `Nenhum convite de ${email} está lá ainda.` },
+    earlier: {
+      add: (user, team, position) => `${user} já está em ${team}, com o que foi enviado antes (${position ? `posição: ${position}` : "sem posição"}). Para mudar, remova ${user} do time e adicione de novo.`,
+      invite: (email, team, position) => `O convite de ${email} já existe, com o que foi enviado antes (${position ? `posição: ${position}` : "sem posição"}). Para mudar, revogue o convite e convide de novo.`,
+    },
+    unread: "Não foi possível ler o time, então não se sabe se foi feito.",
+    waits: (name) => `${name} espera uma aprovação: nada muda antes dela.`,
     maybeResent: (name) => `Um link novo pode não ter sido criado para ${name}`,
+    notResent: (name) => `Nenhum link novo foi criado para ${name}`,
     askLead: (team) => `Peça a um tech-lead de ${team}, ou a um administrador.`,
     tryAgain: "Tentar de novo",
     signinAgain: "Entrar de novo",
     refreshList: "Atualizar a lista",
-    added: (user, team) => `${user} adicionado a ${team}`,
     alreadyIn: (team) => `Já está em ${team}`,
     teamGone: (team) => `Nenhum time ${team} aqui: foi removido, ou o contexto não o alcança`,
-    revoked: "Convite revogado",
     resent: "Link novo criado: o antigo não funciona mais",
-    invited: (team) => `Convite para ${team} criado`,
     waiting: "Esperando aprovação",
     invitedHeld: (team) => `Convite para ${team} criado: ele espera uma aprovação`,
     heldNote: "O link dele não deixa ninguém entrar, e nenhum novo é criado, até o pedido ser aprovado.",
@@ -437,6 +479,8 @@ const TEXTS = {
       keptTitle: (name) => `${name} não pode ser apagado`,
       kept: "Uma Organization mantém seus administradores.",
       left: (name, n) => `Time ${name} apagado, mas ${n} ${n === 1 ? "convite continua" : "convites continuam"} lá: fale com um administrador.`,
+      ends: (name) => ({ saved: ["Time ", name, " apagado"], failed: ["Time ", name, " não foi apagado"], unknown: ["Time ", name, " talvez não tenha sido apagado"] }),
+      before: (name) => ["Time ", name, " já tinha sido apagado"],
       done: (name) => `Time ${name} apagado`,
       already: (name) => `Time ${name} já tinha sido apagado`,
     },
@@ -732,7 +776,7 @@ export function membersOf(answer, now = Date.now()) {
       const expired = passed(item.spec.expiresAt, now);
       const position = String(item.spec.position || "");
       const held = Boolean(((item.metadata && item.metadata.annotations) || {})[HELD]);
-      return { name: idOf(item), user: item.spec.user, position, expired, lead: position === TECH_LEAD && !expired && !held, spec: { ...item.spec } };
+      return { name: idOf(item), user: item.spec.user, position, expired, held, lead: position === TECH_LEAD && !expired && !held, spec: { ...item.spec } };
     })
     .sort((a, b) => b.lead - a.lead || byText(a.user, b.user));
 }
@@ -1513,13 +1557,12 @@ export function teamsScreen(deps) {
     return true;
   }
 
-  // ---- Writing: one call at a time per action, its refusal on the item, then the lists again. A write with no answer
-  // (a deadline, a dropped call) reads them too: the API may have applied it.
+  // ---- Writing with no form nor question, a new link of an invitation: one call at a time, its refusal on the item, then the
+  // lists again. A write with no answer (a deadline, a dropped call) reads them too: the API may have applied it.
   // about: the row the write is on ({ id, team, what: what did not happen when it is refused, maybe: the same with no
-  // answer, applied(): whether the lists, read again, show it done }). With no answer the lists decide: done is told as
-  // done, and else nothing says that it did not happen (#3516); lost, set here, is that a try before had none. Its refusal goes to its
-  // item when that is the one chosen, else (from another row, or a phone's list) to the kit's refused, which names it,
-  // never to somebody else's item (#3430). from: the control pressed; again(): the same write, for its Try again.
+  // answer }). Its refusal goes to its item when that is the one chosen, else (from another row, or a phone's list) to the
+  // kit's refused, which names it, never to somebody else's item (#3430). from: the control pressed; again(): the same
+  // write, for its Try again.
   async function write(key, sent, about, { from, again, done }) {
     if (state.busy.has(key)) {
       return null;
@@ -1530,20 +1573,11 @@ export function teamsScreen(deps) {
     try {
       const found = await ask(sent, ACT_FOR);
       if (!found.ok) {
-        // No answer; or the next try's 404, for what the one before may have ended.
         const silent = found.status === undefined;
-        if (silent || (found.status === 404 && about.lost)) {
-          about.lost = true;
+        if (silent) {
           await load();
-          if (!state.live.reading && !state.live.failed && about.applied && about.applied()) {
-            return true;
-          }
         }
-        if (pick && pick.id === about.id) {
-          state.notice = lastAdministratorOf(found, deps.lang()) || messageOf(found, t());
-        } else {
-          kit.refused(anchor(from), { what: silent ? about.maybe : about.what, why: whyOf(found, deps.lang()), next: nextStep(found, about.team, again) });
-        }
+        tellRefused(found, about, from, again, silent);
         return null;
       }
       if (done) {
@@ -1554,6 +1588,101 @@ export function teamsScreen(deps) {
     } finally {
       state.busy.delete(key);
       draw();
+    }
+  }
+
+  function tellRefused(found, about, from, again, silent = false) {
+    if (pick && pick.id === about.id) {
+      state.notice = lastAdministratorOf(found, deps.lang()) || messageOf(found, t());
+    } else {
+      kit.refused(anchor(from), { what: silent ? about.maybe : about.what, why: whyOf(found, deps.lang()), next: nextStep(found, about.team, again) });
+    }
+  }
+
+  // Whether the lists on screen are what the API holds now: false while they are read, and after a read that failed.
+  const listsRead = () => !state.live.reading && !state.live.failed;
+
+  // The red of a write that was not done (outcome.js's answer): why, in the API's words, and what comes next, in the words of
+  // next, a question's or a form's.
+  const failureOf = (found, team, next) => {
+    const words = t();
+    if (!answered(found)) {
+      return { known: false, why: found.late ? words.silent : words.lost, next: next.check };
+    }
+    const lead = words.askLead(team);
+    const step = nextOf(found);
+    return { signin: step === "signin", why: whyOf(found, deps.lang()), next: step === "ask" ? (next.ask ? next.ask(lead) : lead) : next[step] };
+  };
+
+  // The same of a try after an answer that never came, with the lists unread: it may have been done by the one before.
+  const unsure = (found, team, next, check) => ({
+    ...failureOf(found, team, next), known: false, check, ...(found.status === 401 ? {} : { why: t().unread, next: next.check }),
+  });
+
+  // The adds and the invitations whose answer never came, by team and person: { before, expires }, the
+  // invitations listed before the first try and the expiration sent, which no list says as it was typed. Kept past the dialog,
+  // so that none is sent again before the lists say whether it was made.
+  const unanswered = new Map();
+
+  // A write the kit's confirmation asks for, which stays while it runs and ends in the outcome that fills it (#4470, NDS AF5).
+  // spec: the confirmation's; key: the write's in state.busy; sent: its request; ends: the outcome's titles; about: { id, team,
+  // name }, the row it is on, its team's name and what waits for an approval; applied(): whether the lists, read again, show it
+  // done, which turns an answer that never came, or "not found", into a green, or "held" when it waits for an approval. After an
+  // answer that never came, nothing says that it was not done while the lists cannot be read. The lists are read again under the green, and the
+  // focus lost to what they drew again goes to place()'s control or to the row next to it. Resolves true once done.
+  async function asking(from, spec, { key, sent, ends, about, applied, place = null }) {
+    if (state.busy.has(key)) {
+      return false;
+    }
+    const ids = rowsNow().map((each) => each.id);
+    let lost = false;
+    let reading = null;
+    let waits = null;
+    const reads = async () => {
+      await load();
+      const done = listsRead() && applied();
+      if (done === "held") {
+        waits = { ok: true };
+        return { held: true };
+      }
+      return done;
+    };
+    try {
+      const ended = await kit.confirm(anchor(from), { cancel: t().cancel, ...spec, feedback: ends, send: async () => {
+        state.busy.add(key);
+        state.notice = null;
+        const found = await ask(sent, ACT_FOR);
+        if (found.code === "Held" || (found.ok && found.body && found.body.held)) {
+          waits = found;
+          return { held: true };
+        }
+        if (found.ok) {
+          reading = load();
+          return true;
+        }
+        // Read before it is told (#3516): the write may have been done, or its item be gone already.
+        const again = lost;
+        const done = (again || !answered(found) || found.status === 404) && await reads();
+        if (done) {
+          return done;
+        }
+        lost = again || !answered(found);
+        if (again && !listsRead()) {
+          return unsure(found, about.team, t().next, reads);
+        }
+        return { ...failureOf(found, about.team, t().next), check: lost ? reads : nextOf(found) === "change" ? () => load().then(() => null) : null };
+      } });
+      if (ended === "held") {
+        kit.snack(anchor(from), waits.ok ? t().waits(about.name) : messageOf(waits, t()));
+        await load();
+      }
+      await reading;
+      return ended === true;
+    } finally {
+      if (state.busy.delete(key)) {
+        draw();
+      }
+      focusLeft(about.id, ids, from, place);
     }
   }
 
@@ -1678,81 +1807,71 @@ export function teamsScreen(deps) {
     }
   }
 
-  async function revoke(invitation, from) {
+  const invitationListed = (name) => state.data.invitations.some((each) => each.metadata && each.metadata.name === name);
+  function revoke(invitation, from) {
     const words = t();
-    if (state.busy.has(`invitation:${invitation.name}`) || !await kit.confirm(anchor(from), { verb: words.verbs.revoke, name: invitation.name, what: words.revokeWhat, command: commandOf("revoke", { invitation: invitation.name }) })) {
-      return;
-    }
-    const about = {
-      ...invitationRow(invitation, t().notRevoked, t().maybeRevoked),
-      applied: () => !state.data.invitationsRefusal && !state.data.invitations.some((each) => each.metadata && each.metadata.name === invitation.name),
-    };
-    const send = async () => {
-      if (await busyRun(from, `invitation-revoke:${invitation.name}`, () => write(`invitation:${invitation.name}`, revokeRequest(invitation.name, token()), about, { from, again: send }))) {
-        kit.snack(anchor(from), t().revoked);
-      }
-    };
-    await send();
+    const name = invitation.email || invitation.name;
+    return asking(from, { verb: words.verbs.revoke, name: invitation.name, what: words.revokeWhat, command: commandOf("revoke", { invitation: invitation.name }) }, {
+      key: `invitation:${invitation.name}`, sent: revokeRequest(invitation.name, token()), ends: words.ends.revoke(name),
+      about: { id: invitation.name, team: teamNamed(invitation.team), name },
+      applied: () => !state.data.invitationsRefusal && !invitationListed(invitation.name),
+    });
   }
 
-  async function remove(team, member, from) {
+  // A member's own menu on the item, drawn again by a read.
+  const memberMenu = (member) => () => one.querySelector(`[data-member="${CSS.escape(member.name)}"] .teams-more`);
+
+  function remove(team, member, from) {
     const words = t();
-    if (state.busy.has(`member:${member.name}`) || !await kit.confirm(anchor(from), { verb: words.verbs.remove, name: member.user, what: words.removeWhat(member.user, team.name), command: commandOf("remove", { user: member.user, team: team.id }) })) {
-      return;
-    }
-    const about = {
-      id: member.user, team: team.name, what: t().notRemoved(member.user, team.name), maybe: t().maybeRemoved(member.user, team.name),
+    return asking(from, { verb: words.verbs.remove, name: member.user, what: words.removeWhat(member.user, team.name), command: commandOf("remove", { user: member.user, team: team.id }) }, {
+      key: `member:${member.name}`, sent: removeRequest(member.name, token()), ends: words.ends.remove(member.user, team.name),
+      about: { id: member.user, team: team.name, name: member.user },
       applied: () => Boolean((membersRead(team) || {}).ok) && !membersOfTeam(team).some((each) => each.name === member.name),
-    };
-    const send = async () => {
-      if (await busyRun(from, `member:${member.name}`, () => write(`member:${member.name}`, removeRequest(member.name, token()), about, { from, again: send }))) {
-        kit.snack(anchor(from), t().removed(member.user, team.name));
-      }
-    };
-    await send();
+      place: memberMenu(member),
+    });
   }
 
   async function leave(team, from) {
     const words = t();
-    if (state.busy.has(`leave:${team.id}`) || !await kit.confirm(anchor(from), { verb: words.verbs.leave, name: team.name, what: words.leaveWhat(team.name), command: commandOf("leave", { team: team.id }) })) {
-      return;
-    }
     const me = String((deps.me() || {}).user || "");
-    // Out of it, the person may read neither the team nor its members any more.
-    const about = { id: me, team: team.name, what: words.notLeft(team.name), maybe: words.maybeLeft(team.name), applied: () => !membersOfTeam(team).some((each) => each.user === me) };
-    const send = async () => {
-      if (!await busyRun(from, `leave:${team.id}`, () => write(`leave:${team.id}`, leaveRequest(team.id, token()), about, { from, again: send }))) {
-        return;
+    const left = await asking(from, { verb: words.verbs.leave, name: team.name, what: words.leaveWhat(team.name), command: commandOf("leave", { team: team.id }) }, {
+      key: `leave:${team.id}`, sent: leaveRequest(team.id, token()), ends: words.ends.leave(team.name), about: { id: me, team: team.name, name: team.name },
+      // Out of it, the person may read neither the team nor its members any more.
+      applied: () => !membersOfTeam(team).some((each) => each.user === me),
+    });
+    if (left && deps.reloadMe) {
+      try {
+        await deps.reloadMe();
+      } catch {
+        // The screen keeps what it read.
       }
-      kit.snack(anchor(from), t().left(team.name));
-      if (deps.reloadMe) {
-        try {
-          await deps.reloadMe();
-        } catch {
-          // The screen keeps what it read.
-        }
-      }
-    };
-    await send();
+    }
   }
 
-  async function lead(member, makeLead, from) {
+  // Make lead and Remove as lead: asked first (#4470), since what a write ends in fills the dialog it was asked in.
+  function lead(member, makeLead, from) {
+    const words = t();
     const team = teamNamed(member.spec.team);
-    const about = {
-      id: member.user, team, what: (makeLead ? t().notMadeLead : t().notUnleaded)(member.user, team), maybe: (makeLead ? t().maybeMadeLead : t().maybeUnleaded)(member.user, team),
-      applied: () => membersOfTeam({ id: member.spec.team }).some((each) => each.name === member.name && each.lead === makeLead),
-    };
-    if (await write(`member:${member.name}`, leadRequest(member, makeLead, token()), about, { from, again: () => lead(member, makeLead, from) })) {
-      kit.snack(anchor(from), (makeLead ? t().madeLead : t().unleaded)(member.user, team));
-    }
+    return asking(from, {
+      verb: makeLead ? words.makeLead : words.unlead, name: member.user, icon: "star", tone: "primary",
+      title: (makeLead ? words.leadTitle : words.unleadTitle)(member.user, team), what: (makeLead ? words.leadWhat : words.unleadWhat)(member.user, team),
+    }, {
+      key: `member:${member.name}`, sent: leadRequest(member, makeLead, token()), ends: (makeLead ? words.ends.lead : words.ends.unlead)(member.user, team),
+      about: { id: member.user, team, name: member.user },
+      applied: () => {
+        const now = membersOfTeam({ id: member.spec.team }).find((each) => each.name === member.name);
+        return Boolean(now) && (makeLead && now.held && now.position === TECH_LEAD ? "held" : now.lead === makeLead);
+      },
+      place: memberMenu(member),
+    });
   }
 
   // ---- The Add dialog (#3293): search a User and add them, or invite one by e-mail; the team fixed (an opened team) or
-  // chosen among the teams shown the person may add to. A refusal stays in the dialog, in the API's words.
+  // chosen among the teams shown the person may add to. It ends in the outcome that fills it (#4470, NDS AF5).
   function add(from, { team = null, user = "" } = {}) {
     const words = t();
     const choices = team ? [team] : addable();
-    const f = { team: team || (choices.length === 1 ? choices[0] : null), pick: user, handle: "", query: "", inviting: false, users: null, search: true, busy: false, refusal: "", noAccess: null };
+    const f = { team: team || (choices.length === 1 ? choices[0] : null), pick: user, handle: "", query: "", inviting: false, users: null, search: true, busy: false, said: "", noAccess: null };
     const fixedUser = Boolean(user);
     return kit.modal(anchor(from), (box, done) => {
       box.className = "nk-sheet teams-add";
@@ -1766,8 +1885,9 @@ export function teamsScreen(deps) {
       shut.setAttribute("aria-label", words.close);
       headNode.append(heading, shut);
       const content = h("div", "nk-sheet-body teams-form");
+      // What the lists read again say of a write whose answer never came, and that an approval holds one.
       const refusal = h("p", "nk-notice");
-      refusal.dataset.tone = "error";
+      refusal.dataset.tone = "warning";
       refusal.setAttribute("role", "alert");
       // The team, when it is not fixed.
       const teamBox = h("div", "teams-field");
@@ -1872,8 +1992,8 @@ export function teamsScreen(deps) {
       const sync = () => {
         const into = f.team ? f.team.name : words.aTeam;
         heading.textContent = f.inviting ? words.inviteTitle(into) : words.addTitle(into);
-        refusal.textContent = f.refusal;
-        refusal.hidden = !f.refusal;
+        refusal.textContent = f.said;
+        refusal.hidden = !f.said;
         const warned = f.inviting && f.team && f.noAccess ? `${f.team.name}\n${f.noAccess.command}` : "";
         if (accessBox.dataset.said !== warned) {
           accessBox.dataset.said = warned;
@@ -1966,49 +2086,126 @@ export function teamsScreen(deps) {
         }
       };
 
-      // Sends the add or the invitation; the dialog stays open on a refusal with the API's message.
+      // Sends the add or the invitation, whose outcome fills the dialog: green onto the lists read again, red with what was typed
+      // kept. After an answer that never came the lists say whether it was done, before the form is back and before an
+      // invitation is sent again, which would make a second one.
       const send = async (act) => {
-        if (f.busy) {
-          return;
-        }
         const target = f.team;
-        // The User sent, named in the snack: read before the call, so nothing typed meanwhile renames it.
-        const who = user();
-        const sent = act === "invite" ? inviteRequest(target.id, fields(), token()) : memberRequest(target.id, who, position.value, token());
-        f.busy = true;
-        f.refusal = "";
-        sync();
-        const answer = await ask(sent, ACT_FOR);
-        f.busy = false;
-        // A dialog closed meanwhile (Escape) says nothing more; the lists are read again, the API may have applied it.
-        if (!box.isConnected) {
-          load();
-          return;
-        }
-        if (!answer.ok) {
-          f.refusal = lastAdministratorOf(answer, deps.lang()) || messageOf(answer, t());
-          if (answer.status === undefined) {
-            load();
+        const inviting = act === "invite";
+        // The User sent, named in the outcome: read before the call.
+        const who = inviting ? email.value.trim() : user();
+        const sent = inviting ? inviteRequest(target.id, fields(), token()) : memberRequest(target.id, who, position.value, token());
+        const key = `${act} ${target.id} ${who.toLowerCase()}`;
+        const lost = () => unanswered.has(key);
+        const { before } = unanswered.get(key) || { before: new Set(state.data.invitations.map(idOf)) };
+        const typed = { position: position.value.trim(), expires: inviting ? fields().invitationExpires : "" };
+        const made = () => (inviting
+          ? state.data.invitations.find((each) => !before.has(idOf(each)) && each.spec.team === target.id && String(each.spec.email || "").toLowerCase() === who.toLowerCase())
+          : membersOfTeam(target).find((each) => each.user === who));
+        const known = () => listsRead() && (inviting ? !state.data.invitationsRefusal : Boolean((membersRead(target) || {}).ok));
+        let name = "";
+        let hold = null;
+        let reading = null;
+        // The invitation opens under the green, on its own tab.
+        const onto = async () => {
+          await load();
+          if (inviting) {
+            go(hashOf({ team: state.route.team, tab: "invitations", item: name || null }));
           }
+        };
+        const landed = () => {
+          const found = known() && made();
+          if (!found) {
+            return false;
+          }
+          const waits = inviting ? approvalOf(found) : found.held;
+          // Made by the write before, with other values than the form's now: no green, and nothing is sent.
+          const has = String((inviting ? found.spec : found).position || "").trim();
+          if (has !== typed.position || (lost() && unanswered.get(key).expires !== typed.expires)) {
+            return () => {
+              f.said = [waits ? words.waits(who) : "", words.earlier[inviting ? "invite" : "add"](who, target.name, has)].filter(Boolean).join(" ");
+              sync();
+            };
+          }
+          if (inviting) {
+            name = idOf(found);
+            go(hashOf({ team: state.route.team, tab: "invitations", item: name }));
+          }
+          unanswered.delete(key);
+          if (waits) {
+            hold = {};
+            return { held: true };
+          }
+          return true;
+        };
+        const check = async () => {
+          await load();
+          return landed() || (() => {
+            f.said = known() ? (inviting ? words.notThere.invite(who) : words.notThere.add(who, target.name)) : words.unread;
+            sync();
+          });
+        };
+        const write = async () => {
+          f.busy = true;
+          f.said = "";
           sync();
-          return;
-        }
-        done(true);
-        if (act === "invite") {
-          const hold = answer.body.held;
-          // Held with no Approval written, nobody can approve it: its link never works, so it is not shown (#4405).
-          const stuck = Boolean(hold) && hold.written === false;
-          const name = stuck ? String(((answer.body.object || {}).metadata || {}).name || "") : keepLink(answer.body);
-          if (stuck) {
-            kit.refused(anchor(from), { what: t().notAskable(target.name), why: t().notAskableWhy, next: t().notAskableNext });
-          } else {
-            kit.snack(anchor(from), hold ? t().invitedHeld(target.name) : t().invited(target.name));
+          try {
+            if (lost() && inviting) {
+              await load();
+              const done = landed();
+              if (done) {
+                return done;
+              }
+              if (!known()) {
+                return { known: false, why: words.unread, next: words.nextForm.check, check };
+              }
+            }
+            const answer = await ask(sent, ACT_FOR);
+            if (answer.ok) {
+              unanswered.delete(key);
+              hold = answer.body.held;
+              // Held with no Approval written, nobody can approve it: its link never works, so it is not shown (#4405).
+              name = !inviting ? "" : hold && hold.written === false ? idOf(answer.body.object || {}) : keepLink(answer.body);
+              reading = onto();
+              return hold ? { held: true } : true;
+            }
+            if (answer.code === "Held") {
+              return () => {
+                f.said = messageOf(answer, t());
+                sync();
+              };
+            }
+            if (lost() && !inviting) {
+              await load();
+              const done = landed();
+              if (done) {
+                return done;
+              }
+              if (!known()) {
+                return unsure(answer, target.name, words.nextForm, check);
+              }
+            }
+            if (!answered(answer)) {
+              unanswered.set(key, { before, expires: typed.expires });
+            }
+            return { ...failureOf(answer, target.name, words.nextForm), check: lost() ? check : null };
+          } finally {
+            f.busy = false;
+            sync();
           }
-          await load();
-          go(hashOf({ team: state.route.team, tab: "invitations", item: name || null }));
-        } else {
-          kit.snack(anchor(from), t().added(who, target.name));
-          await load();
+        };
+        const end = await kit.settle(box, done, ok, { send: write, feedback: (inviting ? words.ends.invite : words.ends.add)(who, target.name) });
+        if (end === "held") {
+          if (hold.written === false && inviting) {
+            kit.refused(anchor(from), { what: words.notAskable(target.name), why: words.notAskableWhy, next: words.notAskableNext });
+          } else {
+            kit.snack(anchor(from), inviting ? words.invitedHeld(target.name) : words.waits(who));
+          }
+        }
+        await reading;
+        // The link's card takes the focus once nothing is over it.
+        if (state.links.has(name) && (end === "landed" || end === "held")) {
+          showCard(name);
         }
       };
 
@@ -2029,7 +2226,7 @@ export function teamsScreen(deps) {
           sync();
           email.focus();
         } else if (act) {
-          busyRun(ok, undefined, () => send(act));
+          send(act);
         }
       });
       inviteLink.addEventListener("click", () => {
@@ -2274,7 +2471,7 @@ export function teamsScreen(deps) {
   };
   const memberAct = (id, { team, member }, from) => {
     if (id === "lead" || id === "unlead") {
-      busyRun(from, `member:${member.name}`, () => lead(member, id === "lead", from));
+      lead(member, id === "lead", from);
     } else if (id === "leave") {
       leave(team, from);
     } else {
@@ -2714,24 +2911,30 @@ export function teamsScreen(deps) {
       draw();
     }
   });
-  // New team (#3417, deps.teamForm: team-form.js with the bar's context): once made, the lists read again, the new team
-  // chosen on the Teams tab, and the screen says it, or what is missing.
+  // New team (#3417, deps.teamForm: team-form.js with the bar's context): once made, the lists read again under the green
+  // (#4470) and the new team is chosen on the Teams tab; told says what is still missing.
   async function newTeam(from) {
     if (state.busy.has("team")) {
       return;
     }
     state.busy.add("team");
-    try {
-      const made = await deps.teamForm.newTeam(anchor(from), {});
-      if (!made) {
-        return;
-      }
+    let reading = null;
+    const onto = async (made) => {
       await load();
-      if (made.team.id && allTeams().some((each) => each.id === made.team.id)) {
+      if (made && made.team.id && allTeams().some((each) => each.id === made.team.id)) {
         state.closed.delete(viewKey());
         go(hashOf({ tab: "teams", item: made.team.id }));
       }
-      deps.teamForm.told(anchor(from), made);
+    };
+    try {
+      const made = await deps.teamForm.newTeam(anchor(from), { done: (team) => {
+        reading = onto(team);
+        return reading;
+      } });
+      await reading;
+      if (made) {
+        deps.teamForm.told(anchor(from), made);
+      }
     } finally {
       state.busy.delete("team");
     }
@@ -2799,9 +3002,27 @@ export function teamsScreen(deps) {
     const command = commandOf("delete", { team: team.id });
     let answer = null;
     let reread = null;
+    let taken = false;
+    // Off the list as soon as the API answered, under the green (#4470).
+    const landed = () => {
+      if (taken || state.org !== before.org) {
+        return;
+      }
+      taken = true;
+      state.data.teams = (state.data.teams || []).filter((each) => idOf(each) !== team.id);
+      if (!section.hidden) {
+        if (before.chosen && view.location.hash === before.at) {
+          state.route = { tab: "teams", item: null, team: null };
+          state.notice = null;
+          view.history.replaceState(view.history.state, "", hashOf({}));
+        }
+        draw();
+      }
+    };
     try {
       answer = await deleteDialog(anchor(from), { doc, kit, lang: deps.lang(), icon: deps.icon }, {
         id: team.id, name: team.name, shown: team.name, command, heldCommand: `${command} --dry-run`, cli: words.cli, words: said,
+        feedback: (already) => ({ ...said.ends(team.name), ...(already ? { saved: said.before(team.name) } : {}) }), landed,
         read: (found) => deletionOf(found, team, accessOf, words), check: () => sent(true, CHECK_FOR), send: () => sent(false, ACT_FOR),
         unsure: () => {
           reread = load();
@@ -2821,19 +3042,15 @@ export function teamsScreen(deps) {
       focusLeft(team.id, before.ids, from);
       return;
     }
+    landed();
     if (state.org === before.org) {
-      state.data.teams = (state.data.teams || []).filter((each) => idOf(each) !== team.id);
-      if (!section.hidden) {
-        if (before.chosen && view.location.hash === before.at) {
-          state.route = { tab: "teams", item: null, team: null };
-          state.notice = null;
-          view.history.replaceState(view.history.state, "", hashOf({}));
-        }
-        draw();
-        focusLeft(team.id, before.ids);
-      }
+      focusLeft(team.id, before.ids);
     }
-    kit.snack(anchor(null), answer.deleted ? deletedLine(gone, team.name, words) : said.already(team.name));
+    // The green said it (said). What is left to say: the invitations still there, or a team gone before anything was pressed.
+    const left = gone && Array.isArray(gone.invitationsLeft) && gone.invitationsLeft.length > 0;
+    if (left || !answer.said) {
+      kit.snack(anchor(null), answer.deleted ? deletedLine(gone, team.name, words) : said.already(team.name));
+    }
     if (state.org === before.org) {
       await load();
     }
@@ -2844,15 +3061,15 @@ export function teamsScreen(deps) {
     }
   }
   // The focus lost to what was drawn again under a dialog: the control drawn in its place, else the team's row, else the
-  // next one, else the filter. Focus somewhere else stays there.
-  function focusLeft(id, ids, from = null) {
+  // next one, else the filter. Focus somewhere else stays there. place(): the control drawn again when it has no role.
+  function focusLeft(id, ids, from = null, place = null) {
     const now = doc.activeElement;
     if (section.hidden || (from && from.isConnected && from.getClientRects().length) || (now && now !== doc.body && now.isConnected)) {
       return;
     }
-    const rowOf = (each) => each && rows.querySelector(`[data-kind="team"][data-id="${CSS.escape(each)}"]`);
+    const rowOf = (each) => each && rows.querySelector(`.nk-pane-row[data-id="${CSS.escape(each)}"]`);
     const role = from && from.dataset.role;
-    const places = [role && one.querySelector(`[data-role="${CSS.escape(role)}"]`), rowOf(id), rowOf(nextRow(ids, id, rowsNow().map((each) => each.id))), ...one.querySelectorAll(".nk-item-bar button"), filter];
+    const places = [place && place(), role && one.querySelector(`[data-role="${CSS.escape(role)}"]`), rowOf(id), rowOf(nextRow(ids, id, rowsNow().map((each) => each.id))), ...one.querySelectorAll(".nk-item-bar button"), filter];
     const next = places.find((node) => node && node.getClientRects().length);
     if (next) {
       next.focus({ preventScroll: true });

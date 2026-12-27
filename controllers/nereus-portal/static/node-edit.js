@@ -4,7 +4,9 @@
 // The sheet is Edit team's (team-form.js): Name, the parent locked, since a Project never moves, and Repository; an
 // Organization has its Name alone. Save sends what changed, the name first: PATCH /v1/tenancy/{plural}/{id} {"name"}, as
 // `nereus project rename` does, then PUT /v1/tenancy/projects/{id} with the rest of the spec, as `nereus tenancy apply`
-// does. When the second fails the sheet stays, the list has the name saved, and Save sends the repository alone.
+// does. It ends in the outcome that fills the sheet (#4471, NDS AF5). When the second fails the red says that only a part
+// was saved, the list has the name saved, and Save sends the repository alone. After an answer that never came, what the API
+// holds is read before anything is said to be saved, or sent again.
 //
 // The id never changes, so the item stays chosen under its new name. The Project's team keeps its own name: nothing here
 // looks it up by the Project's. Each text is one short sentence, never the API's own message, which names commands and
@@ -15,6 +17,7 @@
 import { amendment, mark, replacement } from "./actions.js";
 import { ACT_FOR, CHECK_FOR, nameRule } from "./onboard.js";
 import { PLURALS, TENANCY, giveBack, reasonOf, screenRights, textOf as deleteTextOf } from "./project-delete.js";
+import { unsureOf as silentOf } from "./project-form.js";
 import { lockField, ownerField } from "./team-form.js";
 import { yamlLines } from "./yaml.js";
 
@@ -49,13 +52,27 @@ const TEXTS = {
       organization: "It is the platform's, or older than the rename: its name stays.",
     },
     nameSaved: "The name was saved.",
-    repositoryNotSaved: "The repository was not saved: try again.",
     changedMeanwhile: "It changed while you edited: check and save again.",
     nowIs: (name) => `Now: ${name}`,
     gone: { project: (name) => `${name} was deleted meanwhile.`, organization: (name) => `${name} was deleted meanwhile.` },
     forbidden: (name) => `You may not edit ${name}.`,
     refused: "The API refused the change.",
-    saved: { project: (name) => `Project ${name} saved`, organization: (name) => `Organization ${name} saved` },
+    // The outcome's titles, each in its parts; partly and maybePartly: the name was saved before the repository was not.
+    ends: {
+      project: (name) => ({
+        saved: ["Project ", name, " saved"], failed: ["Project ", name, " was not saved"], unknown: ["Project ", name, " may not have been saved"],
+        partly: ["Project ", name, " was only partly saved"], maybePartly: ["Project ", name, " may be only partly saved"],
+      }),
+      organization: (name) => ({
+        saved: ["Organization ", name, " saved"], failed: ["Organization ", name, " was not saved"], unknown: ["Organization ", name, " may not have been saved"],
+        partly: ["Organization ", name, " was only partly saved"], maybePartly: ["Organization ", name, " may be only partly saved"],
+      }),
+    },
+    unread: "It could not be read, so it is not known whether it was saved.",
+    notYet: "It is not saved yet.",
+    check: "Check it before you save it again.",
+    kept: "What you typed is still in the form.",
+    signin: "What you typed is still in the form: copy it, then sign in again.",
     // The file names its object by the name (ADR 0039), so before the rename it would make another one.
     fileAfterRename: "Run the rename first: without it, this file creates another one.",
   },
@@ -84,13 +101,26 @@ const TEXTS = {
       organization: "Ela é da plataforma, ou anterior à troca de nome: o nome fica.",
     },
     nameSaved: "O nome foi salvo.",
-    repositoryNotSaved: "O repositório não foi salvo: tente de novo.",
     changedMeanwhile: "Mudou enquanto você editava: confira e salve de novo.",
     nowIs: (name) => `Agora: ${name}`,
     gone: { project: (name) => `${name} foi apagado nesse meio-tempo.`, organization: (name) => `${name} foi apagada nesse meio-tempo.` },
     forbidden: (name) => `Você não pode editar ${name}.`,
     refused: "A API recusou a mudança.",
-    saved: { project: (name) => `Projeto ${name} salvo`, organization: (name) => `Organização ${name} salva` },
+    ends: {
+      project: (name) => ({
+        saved: ["Projeto ", name, " salvo"], failed: ["Projeto ", name, " não foi salvo"], unknown: ["Projeto ", name, " talvez não tenha sido salvo"],
+        partly: ["Projeto ", name, " foi salvo só em parte"], maybePartly: ["Projeto ", name, " talvez tenha sido salvo só em parte"],
+      }),
+      organization: (name) => ({
+        saved: ["Organização ", name, " salva"], failed: ["Organização ", name, " não foi salva"], unknown: ["Organização ", name, " talvez não tenha sido salva"],
+        partly: ["Organização ", name, " foi salva só em parte"], maybePartly: ["Organização ", name, " talvez tenha sido salva só em parte"],
+      }),
+    },
+    unread: "Não foi possível ler, então não se sabe se foi salvo.",
+    notYet: "Ainda não foi salvo.",
+    check: "Confira antes de salvar de novo.",
+    kept: "O que você digitou continua no formulário.",
+    signin: "O que você digitou continua no formulário: copie e entre de novo.",
     fileAfterRename: "Rode a troca de nome antes: sem ela, este arquivo cria outro.",
   },
 };
@@ -167,15 +197,13 @@ export function whyNot(answer, name, lang, kind = "project") {
 }
 // Whether the write may have run: no answer, or a failure of the API's own.
 const unsureOf = (answer) => !(answer.status < 500);
-// Whether the same write can go through when sent again.
-const againHelps = (answer) => unsureOf(answer) || answer.status === 409 || answer.status === 429;
 
 // ---- The sheet.
 // spec: { kind, item (the object as listed), parent ({ kind, id, name (its own), shown (its path on the screen), path (its
 // path in a command) }, null for an Organization), command (what names the node now, given its name), cli (the command
 // button's words), rename(name), write(item, repository) and read(), each resolving the API's answer, changed(item) (the
 // lists take what was saved, or what the API holds now), unsure() (a write may have run: the lists are read again behind) }.
-// Resolves { name, changed (something was saved, or may have been), done (closed by a Save that went through) }.
+// Resolves { changed }: whether something was saved, or may have been.
 export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "project", item, parent, command, cli, rename, write, read, changed, unsure }) {
   const words = textOf(lang);
   const view = doc.defaultView;
@@ -230,6 +258,9 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
   const typedRepository = () => (project ? repositoryInput.value.trim() : "");
   // The fields whose write ended with no answer, each with what was sent: what the API holds is unknown until it is read.
   const doubts = new Map();
+  let inDoubt = false;
+  // Whether the name was saved and the repository was not, in this Save or one before it.
+  let partly = false;
 
   // Under Name: its rule; once it differs, what a rename costs; after a save or a conflict, what happened to it.
   let note = "";
@@ -275,12 +306,52 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
       if (took.includes("name")) {
         note = words.nameSaved;
         hint();
+        partly = typedRepository() !== repositoryOf();
       }
     }
     return now;
   };
   // The object a write answered, or, when it has none, the one held with what was sent.
   const objectOf = (answer, spec) => (answer.body && answer.body.object && answer.body.object.spec ? answer.body.object : { ...held, spec });
+
+  // A red (outcome.js's answer) for a write that did not go through, or that no answer says went through.
+  const waits = () => refuse("warning", deleteTextOf(lang).waits);
+  const failed = (answer) => {
+    if (unsureOf(answer) || answer.code === "NotFound") {
+      unsure();
+    }
+    if (answer.status === 401) {
+      return { signin: true, known: doubts.size ? false : undefined, why: whyNot(answer, nameOf(), lang, kind), next: words.signin, check: doubts.size ? check : null };
+    }
+    if (doubts.size) {
+      return { known: false, why: words.unread, next: words.check, check };
+    }
+    return { why: whyNot(answer, nameOf(), lang, kind), next: answer.status === 403 ? deleteTextOf(lang).ask : words.kept };
+  };
+  // A write with no answer: what the API holds now says whether it went through; read and not there, it may still be on its
+  // way. Resolves true once it did.
+  const doubted = async (field, value, answer) => {
+    doubts.set(field, value);
+    inDoubt = true;
+    await settle();
+    const of = fields.find(([each]) => each === field)[2];
+    if (!doubts.size && of() === value) {
+      return true;
+    }
+    unsure();
+    if (!silentOf(answer)) {
+      return failed(answer);
+    }
+    return { known: false, why: answer.late ? deleteTextOf(lang).silent : deleteTextOf(lang).lost, next: words.check, check };
+  };
+  // Before the form is back: what is there now. Green when it is all that is typed.
+  const check = async () => {
+    await settle();
+    if (doubts.size) {
+      return () => refuse("warning", words.unread);
+    }
+    return saved && typedName() === nameOf() && typedRepository() === repositoryOf() ? true : () => refuse("warning", words.notYet);
+  };
 
   const renamed = async (name) => {
     const answer = await rename(name);
@@ -289,6 +360,9 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
       hold(objectOf(answer, { ...held.spec, name }));
       return true;
     }
+    if (answer.code === "Held") {
+      return waits;
+    }
     if (answer.code === "Conflict") {
       // Nothing typed is wrong: it says to look again, in the warning's tone, never the error's.
       const now = await read();
@@ -296,27 +370,21 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
         note = words.nowIs(now.body.object.spec.name);
         hold(now.body.object);
       }
-      refuse("warning", words.changedMeanwhile);
-      nameInput.focus();
-      return false;
+      return () => {
+        refuse("warning", words.changedMeanwhile);
+        nameInput.focus();
+      };
     }
     const wrong = { AlreadyExists: () => words.taken[kind](parent && parent.name), Immutable: () => words.refusedName, Invalid: () => words.refusedName };
     if (Object.hasOwn(wrong, answer.code)) {
-      mark(nameBox, wrong[answer.code]());
-      nameInput.focus();
-    } else {
-      refuse("error", whyNot(answer, nameOf(), lang, kind));
-      if (unsureOf(answer)) {
-        doubts.set("name", name);
-        await settle();
-      }
-      if (unsureOf(answer) || answer.code === "NotFound") {
-        unsure();
-      }
+      return () => {
+        mark(nameBox, wrong[answer.code]());
+        nameInput.focus();
+      };
     }
-    return false;
+    return unsureOf(answer) ? doubted("name", name, answer) : failed(answer);
   };
-  const moved = async (repository, after) => {
+  const moved = async (repository) => {
     // One whose id is its name: an apply of a name nothing has makes a Project, so it is read first (#4167 closes the rest).
     const there = lock ? await read() : { ok: true };
     const answer = there.ok ? await write(held, repository) : there;
@@ -326,40 +394,39 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
       hold(objectOf(answer, { ...spec, ...(repository ? { repository } : {}) }));
       return true;
     }
-    if (there.ok && unsureOf(answer)) {
-      doubts.set("repository", repository);
-      await settle();
-      if (!doubts.size && repositoryOf() === repository) {
-        return true;
-      }
+    if (answer.code === "Held") {
+      return waits;
     }
-    if (after) {
+    return there.ok && unsureOf(answer) ? doubted("repository", repository, answer) : failed(answer);
+  };
+  const both = async (name, repository, renames, moves) => {
+    const first = !renames || await renamed(name);
+    if (first !== true || !moves) {
+      return first;
+    }
+    partly = partly || renames;
+    const second = await moved(repository);
+    if (second === true) {
+      partly = false;
+    } else if (partly) {
       note = words.nameSaved;
       hint();
     }
-    mark(repositoryBox, againHelps(answer) && !doubts.size ? words.repositoryNotSaved : whyNot(answer, nameOf(), lang, kind));
-    repositoryInput.focus();
-    if (unsureOf(answer) || answer.code === "NotFound") {
-      unsure();
-    }
-    return false;
+    return second;
   };
   const save = () => {
     notice.hidden = true;
     if (doubts.size) {
       return (async () => {
         const now = await settle();
-        if (!doubts.size) {
-          return save();
-        }
-        refuse("error", whyNot(now, nameOf(), lang, kind));
-        return false;
+        return doubts.size ? failed(now) : save();
       })();
     }
     const name = typedName();
     const repository = typedRepository();
     const renames = name !== nameOf();
     const moves = repository !== repositoryOf();
+    partly = partly && moves;
     const wrongName = !name ? words.required(words.name) : renames && !nameRule.test(name) ? words.nameInvalid : "";
     const fault = moves ? repositoryFault(repository) : "";
     const wrongRepository = fault ? words[fault] : "";
@@ -371,10 +438,12 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
       (wrongName ? nameInput : repositoryInput).focus();
       return false;
     }
-    if (!renames && !moves) {
-      return true;
-    }
-    return (async () => (!renames || await renamed(name)) && (!moves || moved(repository, renames)))();
+    // Nothing to send: all of it was saved before, which is still said, or nothing was changed.
+    return renames || moves ? both(name, repository, renames, moves) : saved ? Promise.resolve(true) : true;
+  };
+  const feedback = () => {
+    const { saved: whole, failed: not, unknown, partly: part, maybePartly } = words.ends[kind](nameOf());
+    return partly ? { saved: whole, failed: part, unknown: maybePartly } : { saved: whole, failed: not, unknown };
   };
 
   // The command and the file follow the fields; a name that cannot be one leaves the name as it is.
@@ -392,9 +461,9 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
     }
   };
   view.addEventListener("hashchange", left);
-  const done = await kit.sheet(anchor, { title: words.title[kind](nameOf()), body, verb: words.save, command: commands, yaml, words: cli, save });
+  await kit.sheet(anchor, { title: words.title[kind](nameOf()), body, verb: words.save, command: commands, yaml, words: cli, save, feedback });
   view.removeEventListener("hashchange", left);
-  return { name: nameOf(), changed: saved || doubts.size > 0, done: Boolean(done) && saved };
+  return { changed: saved || inDoubt };
 }
 
 // ---- The screens' part: { may(id), edit(id, from) }.
@@ -442,9 +511,6 @@ export function nodeEditor(deps, screen) {
     giveBack(deps, screen, "edit", id, from);
     if (!answer.changed) {
       return;
-    }
-    if (answer.done) {
-      kit.snack(screen.anchor(null), textOf(lang).saved[kind](answer.name));
     }
     if (same()) {
       await screen.load();

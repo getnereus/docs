@@ -130,7 +130,7 @@ def test_an_organization_s_name_is_edited_from_its_item_and_the_list_the_title_a
   expect(page.locator(".nk-cli .nk-term")).to_contain_text("nereus organization rename example acme")
   page.keyboard.press("Escape")
   edits.save(sheet)
-  expect(page.locator(".nk-snack")).to_contain_text("Organization acme saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Organization acme saved")
   assert sent(stand, "PATCH") == [(f"{ROUTE}{ORG}", {"name": "sandbox"}), (f"{ROUTE}{ORG}", {"name": "acme"})]
   expect(page.locator(f'#org-rows [data-id="{ORG}"] .nk-pane-row-name')).to_contain_text("acme")
   expect(page.locator("#org-name")).to_have_text("acme")
@@ -168,7 +168,7 @@ def test_an_empty_organization_is_deleted_by_its_name_and_the_next_row_takes_the
   edits.shot(page, "org-delete", size)
   box.locator("input").fill("sandbox")
   page.evaluate("""() => { const ok = document.querySelector('.project-delete [data-act="ok"]'); ok.click(); ok.click(); }""")
-  expect(page.locator(".nk-snack")).to_contain_text("Organization sandbox deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Organization sandbox deleted")
   assert sent(stand, "DELETE") == [f"{ROUTE}{EMPTY}?dryRun=true", f"{ROUTE}{EMPTY}"]
   rows_are(expect, page, [ORG])
   expect(page.locator(f'#org-rows [data-id="{ORG}"]')).to_be_focused()
@@ -210,7 +210,7 @@ def test_the_organization_the_bar_is_on_deleted_leaves_it_on_another(still_page)
   box = dialog_in(page, expect, "ready")
   box.locator("input").fill("sandbox")
   box.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("Organization sandbox deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Organization sandbox deleted")
   expect(current).to_have_text("example")
   rows_are(expect, page, [ORG])
 
@@ -225,7 +225,7 @@ def test_the_last_organization_of_a_person_deleted_leaves_an_empty_list(still_pa
   box = dialog_in(page, expect, "ready")
   box.locator("input").fill("sandbox")
   box.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("Organization sandbox deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("Organization sandbox deleted")
   expect(page.locator("#org-rows .nk-pane-none")).to_have_text("No Organization yet.")
   edits.shot(page, "org-none", size)
 

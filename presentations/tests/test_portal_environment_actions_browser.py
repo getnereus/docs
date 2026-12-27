@@ -76,6 +76,15 @@ def snack(page):
   return page.locator(".nk-snack")
 
 
+def told(page, expect):
+  """A snackbar on the list: Apply a file copies its command."""
+  page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+  page.locator("#shell-fab").click()
+  page.locator("#shell-fab-items .nk-fab-menu-item", has_text="Apply a file").click()
+  page.locator('.nk-sheet [data-act="ok"]').click()
+  expect(snack(page)).to_contain_text("Command copied")
+
+
 def behind(page, expect, sheet, act):
   """What a sheet's Show button (yaml or cli) opens, read as text, its modal closed again: the sheet draws neither (#3409)."""
   expect(sheet.locator("pre")).to_have_count(0)
@@ -124,7 +133,7 @@ def test_delete_with_workloads_asks_to_type_the_name_then_sends_delete(portal_pa
   expect(ok).to_be_disabled()
   dialog.locator('input[data-act="name"]').fill("shop-dev")
   ok.click()
-  expect(snack(page)).to_contain_text("shop-dev deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("shop-dev deleted")
   assert f"DELETE {ENV}/shop-dev" in page.stand.asked
 
 
@@ -141,7 +150,7 @@ def test_delete_with_no_workloads_asks_without_the_name_and_cancel_sends_nothing
   row_menu(page, "billing-dev")
   picked(page, "Delete")
   page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(snack(page)).to_contain_text("billing-dev deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("billing-dev deleted")
   assert f"DELETE {ENV}/billing-dev" in page.stand.asked
 
 
@@ -161,7 +170,7 @@ def test_edit_shows_the_edited_object_and_sends_it(portal_page):
   expect(sheet.locator(".env-srv-row .env-srv-path")).to_have_text(["shop"])
   assert "    name: shop\n" in behind(page, expect, sheet, "yaml")
   sheet.locator('[data-act="ok"]').click()
-  expect(snack(page)).to_contain_text("staging saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("staging saved")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
   assert sent[-1]["spec"]["owner"] == {"kind": "Project", "name": "shop"}
   assert sent[-1]["spec"]["expires"] == "12h"
@@ -204,7 +213,7 @@ def test_extend_expiry_counts_the_value_from_the_creation(portal_page):
   sheet.locator(".nk-expiry-read [data-fix]").click()
   expect(expires).to_have_value("10h")
   sheet.locator('[data-act="ok"]').click()
-  expect(snack(page)).to_contain_text("staging saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("staging saved")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
   assert sent[-1]["spec"]["expires"] == "20h"
 
@@ -224,7 +233,7 @@ def test_an_edit_of_an_environment_with_no_expiry_presses_never_and_sends_none(p
   expect(sheet.locator('[data-expiry="never"]')).to_have_attribute("aria-pressed", "true")
   expect(sheet.locator('[aria-pressed="true"]')).to_have_count(1)
   sheet.locator('[data-act="ok"]').click()
-  expect(snack(page)).to_contain_text("staging saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("staging saved")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
   assert "expires" not in sent[-1]["spec"]
 
@@ -277,13 +286,10 @@ def test_a_phone_reaches_the_row_s_menu(portal_page, scheme):
 
 def test_a_phone_s_snackbar_keeps_its_text_on_one_line(portal_page):
   """#3243: on Environments the snackbar lands in the document, under app.css's full-width button; its close keeps its own
-  size, so "billing-dev deleted" reads on one line instead of one letter per line."""
+  size, so "Command copied" reads on one line instead of one letter per line."""
   opened, expect = portal_page
   page = navigation.environments(navigation.home(opened([], width=390, height=844, api=writable())))
-  row_menu(page, "billing-dev")
-  picked(page, "Delete")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(snack(page)).to_contain_text("billing-dev deleted")
+  told(page, expect)
   bar = snack(page).bounding_box()
   close = snack(page).locator(".nk-snack-close").bounding_box()
   assert bar["height"] <= 56, bar
@@ -336,7 +342,7 @@ def test_an_edit_of_an_environment_that_expires_meanwhile_saves_its_project_with
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-expiry-read")).to_contain_text("passed")
   sheet.locator('[data-act="ok"]').click()
-  expect(snack(page)).to_contain_text("staging saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("staging saved")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/staging"]
   assert sent[-1]["spec"] == {"owner": {"kind": "Project", "name": "shop"}, "expires": "2h"}
 
@@ -372,10 +378,7 @@ def test_a_phone_s_fab_rises_above_the_snackbar(portal_page):
   opened, expect = portal_page
   page = navigation.environments(navigation.home(opened([], width=390, height=844, api=writable())))
   rest = fab_box(page)
-  row_menu(page, "billing-dev")
-  picked(page, "Delete")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(snack(page)).to_contain_text("billing-dev deleted")
+  told(page, expect)
   bar = snack(page).bounding_box()
   for _ in range(40):
     risen = fab_box(page)
@@ -393,19 +396,19 @@ def test_a_phone_s_fab_rises_above_the_snackbar(portal_page):
 
 
 def test_a_phone_s_fab_that_comes_back_under_a_snackbar_rises_above_it(portal_page):
-  """#3253: deleting an Environment open alone shows the snackbar first, then goes back to the list, where the FAB comes
-  back while the snackbar still shows: it rises above it there too, never under it for the snackbar's 5 s."""
+  """#3253: a snackbar shown over an Environment open alone, then back to the list, where the FAB comes back while the
+  snackbar still shows: it rises above it there too, never under it for the snackbar's 5 s."""
   opened, expect = portal_page
   page = navigation.environments(navigation.home(opened([], width=390, height=844, api=writable())))
+  page.context.grant_permissions(["clipboard-read", "clipboard-write"])
   page.locator('#env-rows a[href="#/environments/staging"]').click()
   expect(page.locator("#env-head")).to_be_visible()
   expect(page.locator("#shell-fab-zone")).to_be_hidden()
-  split.act(page, "delete")
-  page.locator('.nk-dialog input[data-act="name"]').fill("staging")
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(snack(page)).to_contain_text("staging deleted")
-  expect(page.locator("#shell-fab-zone")).to_be_visible()
+  split.act(page, "kubeconfig")
+  expect(snack(page)).to_contain_text("Command copied")
   bar = snack(page).bounding_box()
+  page.go_back()
+  expect(page.locator("#shell-fab-zone")).to_be_visible()
   for _ in range(40):
     risen = fab_box(page)
     if risen["y"] + risen["height"] <= bar["y"]:

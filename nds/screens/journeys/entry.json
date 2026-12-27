@@ -20,7 +20,10 @@
   "controllers/reference/ui/journeys-one-model.js",
   "controllers/reference/ui/journeys-one-view.js",
   "controllers/reference/ui/journeys-desk-view.js",
+  "controllers/reference/ui/journeys-order.js",
+  "controllers/reference/ui/journeys-priority.js",
   "controllers/nereus-portal/static/back.js",
+  "controllers/nereus-portal/static/actions.js",
   "controllers/nereus-portal/static/card.js",
   "controllers/nereus-portal/static/kit.css"
  ],

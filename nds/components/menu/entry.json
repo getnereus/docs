@@ -2,6 +2,15 @@
  "name": "menu",
  "title": "Menu",
  "kind": "component",
+ "line": "The portal's areas, each opening its entries in place, one at a time.",
+ "since": {
+  "closed": "0.1.0",
+  "open": "0.1.0",
+  "marked": "0.1.0",
+  "pressed": "0.1.0",
+  "account": "0.1.0"
+ },
+ "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\">{icon:rocket-launch}<b>Ship</b>{icon:expand-more}</span> <span class=\"nds-chosen\"><span class=\"nds-bar\"></span></span> <span class=\"nds-row\">{icon:lock}<b>Security</b>{icon:chevron-right}</span> </span>",
  "maturity": "Alpha",
  "version": "0.1.0",
  "approved": {

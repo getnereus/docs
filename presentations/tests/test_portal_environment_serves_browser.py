@@ -350,7 +350,7 @@ def test_edit_saves_the_spec_the_one_read_answers_never_the_list_s(portal_page):
   sheet = page.locator(".nk-sheet")
   expect(sheet).to_be_visible()
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("shop-dev saved")
+  expect(page.locator(".nk-outcome-said")).to_have_text("shop-dev saved")
   sent = [body for key, body in page.stand.bodies if key == f"PUT {ENV}/shop-dev"]
   assert len(sent) == 1 and sent[0]["spec"]["fromCli"] == "applied meanwhile", sent
 

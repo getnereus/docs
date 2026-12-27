@@ -25,7 +25,7 @@ SHORT, DESK = edits.SHORT, edits.DESK
 ORG, PAY, LEDGER, NEW = edits.ORG, edits.PAY, edits.LEDGER, edits.NEW
 AT = f"{edits.ROUTE}{LEDGER}"
 LIST = "/v1/tenancy/projects"
-UNREACHED = "The API could not be reached: check the connection and try again."
+UNREAD = "It could not be read, so it is not known whether it was saved."
 
 
 def sheet_of(page, expect):
@@ -43,7 +43,7 @@ def typed(sheet, field, value):
 
 
 def saved(page, expect, words):
-  expect(page.locator(".nk-snack")).to_contain_text(words)
+  expect(page.locator(".nk-outcome-said")).to_have_text(words)
   expect(page.locator(edits.SHEET)).to_have_count(0)
 
 
@@ -67,35 +67,15 @@ def test_a_repository_with_a_user_s_name_is_refused_under_the_field(still_page, 
   saved(page, expect, "Project ledger saved")
 
 
-def test_a_rename_with_no_answer_that_was_saved_is_what_the_sheet_holds_and_can_be_taken_back(still_page):
+def test_a_rename_with_no_answer_that_was_saved_is_said_saved(still_page):
   opened, expect = still_page
   stand = edits.edit_stand()
   stand.dropped.add(("PATCH", AT))
   page, sheet = opened_sheet(opened, expect, stand)
   typed(sheet, "name", "books")
-  edits.save(sheet)
-  expect(sheet.locator(".nk-notice")).to_have_text(UNREACHED)
-  expect(sheet.locator(".nk-sheet-title")).to_have_text("Edit Project books")
-  expect(edits.help_of(sheet, "name")).to_have_text("The name was saved.")
-  stand.dropped.clear()
-  typed(sheet, "name", "ledger")
-  typed(sheet, "repository", NEW)
-  edits.save(sheet)
-  saved(page, expect, "Project ledger saved")
-  assert edits.writes(stand) == [("PATCH", AT, {"name": "books"}), ("PATCH", AT, {"name": "ledger"}), put(NEW)]
-
-
-def test_a_rename_with_no_answer_that_was_saved_closes_with_a_word_when_save_is_pressed_again(still_page):
-  opened, expect = still_page
-  stand = edits.edit_stand()
-  stand.dropped.add(("PATCH", AT))
-  page, sheet = opened_sheet(opened, expect, stand)
-  typed(sheet, "name", "books")
-  edits.save(sheet)
-  expect(sheet.locator(".nk-sheet-title")).to_have_text("Edit Project books")
   edits.save(sheet)
   saved(page, expect, "Project books saved")
-  assert [method for method, _, _ in edits.writes(stand)] == ["PATCH"]
+  assert edits.writes(stand) == [("PATCH", AT, {"name": "books"})]
 
 
 def test_a_rename_whose_outcome_cannot_be_read_is_read_before_the_next_save(still_page):
@@ -106,16 +86,18 @@ def test_a_rename_whose_outcome_cannot_be_read_is_read_before_the_next_save(stil
   stand.reads[AT] = (503, {"error": {"code": "Unavailable", "message": "nereus project list"}})
   typed(sheet, "name", "books")
   edits.save(sheet)
-  expect(sheet.locator(".nk-notice")).to_have_text(UNREACHED)
+  edits.red_in(expect, sheet, "Project ledger may not have been saved", "The connection dropped before the API answered.")
+  edits.back_to_the_form(expect, sheet)
+  expect(sheet.locator(".nk-notice")).to_have_text(UNREAD)
   expect(sheet.locator('[data-act="ok"]')).to_be_enabled()
   stand.dropped.clear()
   # Given up: with the API still failing nothing is taken as saved, then the old name is sent back.
   typed(sheet, "name", "ledger")
   edits.save(sheet)
-  expect(sheet.locator(".nk-notice")).to_have_text("The API failed: try again.")
+  red = edits.red_in(expect, sheet, "Project ledger may not have been saved", UNREAD)
   assert len(edits.writes(stand)) == 1
   stand.reads.pop(AT)
-  edits.save(sheet)
+  red.locator('[data-act="again"]').click()
   saved(page, expect, "Project ledger saved")
   assert edits.writes(stand)[1:] == [("PATCH", AT, {"name": "ledger"})]
 
@@ -151,7 +133,8 @@ def test_a_name_not_touched_follows_somebody_s_rename_after_a_repository_with_no
   stand.answers[("PUT", AT)] = (503, {"error": {"code": "Unavailable", "message": "nereus project list"}})
   typed(sheet, "repository", NEW)
   edits.save(sheet)
-  expect(edits.error_of(sheet, "repository")).to_have_text("The repository was not saved: try again.")
+  edits.red_in(expect, sheet, "Project accounts was not saved", "The API failed: try again.")
+  edits.back_to_the_form(expect, sheet)
   expect(sheet.locator('input[name="name"]')).to_have_value("accounts")
   stand.answers.clear()
   edits.save(sheet)
@@ -173,7 +156,7 @@ def test_a_project_named_by_its_name_deleted_meanwhile_is_never_made_again(still
   stand.projects.remove(node)
   typed(sheet, "repository", NEW)
   edits.save(sheet)
-  expect(edits.error_of(sheet, "repository")).to_have_text("ledger was deleted meanwhile.")
+  edits.red_in(expect, sheet, "Project ledger was not saved", "ledger was deleted meanwhile.")
   assert edits.writes(stand) == []
   assert not [each for each in stand.projects if each["spec"].get("name") == "ledger"]
 
@@ -202,7 +185,8 @@ def test_a_refresh_on_its_way_before_the_rename_never_puts_the_old_name_back(sti
   with page.expect_request(lambda request: request.url.endswith(LIST)):
     refresh.evaluate("(node) => node.click()")
   edits.save(sheet)
-  expect(edits.error_of(sheet, "repository")).to_have_text("The repository was not saved: try again.")
+  edits.red_in(expect, sheet, "Project books was only partly saved", "Too many requests: wait a moment and try again.")
+  edits.back_to_the_form(expect, sheet)
   # The held read answers what was true before the rename.
   with page.expect_response(lambda answer: answer.request == held[0].request):
     held[0].fulfill(json=before)

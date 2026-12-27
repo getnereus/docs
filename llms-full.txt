@@ -4587,6 +4587,21 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 ✓ rooms/rooms/ops note posted (id m-20261122-0128, wakes nobody: each agent reads it at its next tool call or prompt)
 ```
 
+### 4. Watch it live in the portal
+
+Open the room in the portal, under **Rooms**, and touch **Watch live**. Each message shows as its agent sends it, from the last 30 minutes on. It only reads: nothing is posted from there.
+
+- **What waits for an answer** is counted at the top; a touch goes to the ask.
+- **Your place stays:** when you scroll up, "3 new messages" waits until you touch it.
+- **Pause** holds what comes, and **Resume** shows it.
+- **A lost connection** comes back by itself, or with **Try now**, and shows what you missed.
+
+Who may not read the room's messages sees no Watch live, and the Messages card says why. The same in the terminal:
+
+```bash
+nereus rooms follow --room ops
+```
+
 ## Check it worked
 
 [`nereus rooms get`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and whether its Topic is ready; [`nereus rooms follow --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#follow) shows its messages.
@@ -13308,7 +13323,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`, whose Cancel and Close follow the page's language. On a phone its buttons, and a dialog's, are 44 px high. Drawn by `sheet(anchor, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`, in place of the help. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js`; `mark(box, text)` puts or takes an error |
-| Outcome | `.nk-outcome` (#4461, the NDS's `outcome`), over the whole side sheet: `.nk-outcome-wash` and `.nk-outcome-fill` grow from the pressed button, with `data-kind` `saved` or `failed`, the `.nk-outcome-mark`, the `.nk-outcome-title`, and when it failed `.nk-outcome-why` and `.nk-outcome-ways` (Try again, Back to the form). Drawn by `sheet(anchor, options)` when given `feedback` |
+| Outcome | `.nk-outcome` (#4461, the NDS's `outcome`), over the whole side sheet: `.nk-outcome-wash` and `.nk-outcome-fill` grow from the pressed button, with `data-kind` `saved` or `failed`, the `.nk-outcome-mark`, the `.nk-outcome-title`, and when it failed `.nk-outcome-why` and `.nk-outcome-ways` (Try again, Back to the form). In a `.nk-dialog` (#4470) too, with Back in the place of Back to the form. Drawn by `sheet(anchor, options)` and `confirm(anchor, spec)` when given `feedback`, and by `settle()` in a box of the screen's own |
 | Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
 | Refusal | `.nk-snack[data-refused]` (#3516, NDS M2): `.nk-snack-what`, `.nk-snack-why` and either a `.nk-snack-next` sentence or the step's `.nk-snack-action`, and `.nk-snack-close`; it stays until closed or taken. Drawn by `refused(anchor, { what, why, next })` |
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
@@ -13428,6 +13443,7 @@ What only one Reef has is a piece of the portal, which a kind names, drawn where
 - `purge`: a Registry's button, and the card of what a purge deletes.
 - `deploy`: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.
 - `logs`: a Delivery's button, which opens what it prints.
+- `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive.
 
 ```yaml
 pieces: [purge]
@@ -13707,9 +13723,31 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
 | `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's `aria-label` and tooltip; two to six the speed dial "Create" | `element.act(id)` |
 | `arrange` | for a screen whose cards reorder (#3631, the NDS card): `"off"`, or `"on"` while they do | Arrange at the end of the tabs' line; in the mode Reset layout and Done in the tabs' place, and no FAB | `element.arrange("start")`, `("reset")` and `("done")` |
+| `full` | for a screen that offers the whole window (#4484, NDS NV6): `"off"`, or `"on"` while it has it | nothing: the button is the screen's; `"on"` takes the shell's bars away | `element.full(on)` |
+| `step` | the id of a view of its own that a phone's back leaves (a room's Live), or nothing | nothing | `element.step(id)`, `""` when it was left |
 | `live` | `{on, every, updated, reading, failed, event}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended). A screen that follows a stream adds `event`, when its last event came, and the chip reads "Live · event 4 s ago" (#4436) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
+
+### The whole window and a view of its own
+
+A screen offers full screen with `full: "off"` in its heading and the button of `element.fullKit` (`full.js`) in a row of its own, since the shell's bars go:
+
+```js
+const { fullButton } = await import(this.fullKit);
+const turn = fullButton(document, { lang: this.lang, press: (on) => say({ full: on ? "on" : "off" }) });
+this.full = (on) => { turn.set(on, this.lang); say({ full: on ? "on" : "off" }); };
+```
+
+The shell answers every change with `full(on)`: the press, the browser's back, Escape, and the choice kept on this device when the screen opens. The screen says it back in its heading.
+
+In full screen the top bar, the tabs' row, the status bar and a phone's menu go, and `--nereus-shell-bottom` is `0px`.
+
+The shell keeps the content clear of the phone's edges. From 600 px a pinned menu stays, and one put away goes with its button.
+
+A view of its own (`step: "live"`) is one more step of the browser's history, under full screen. Back leaves full screen, then the view with `step("")`, then the screen.
+
+A reload or the browser's forward asks for the view again with `step("live")`. The screen declares it once it shows, and never calls `pushState`.
 
 ### A sheet of its own and the phone's back
 
@@ -13840,7 +13878,7 @@ const saved = await sheet(edit, {
   body: fields,
   save: async () => {
     const answer = await send();                       // the API's answer, never before it
-    if (answer.held) { return false; }                 // the form stays, and says itself that it waits
+    if (answer.held) { return () => sayItWaits(); }     // the form stays, and says that it waits
     if (answer.late) {                                 // nobody knows: read the item again before the form is back
       return { known: false, why: "The API did not answer in time.", next: "Check the team before you save again.", check: readAgain };
     }
@@ -13852,9 +13890,34 @@ const saved = await sheet(edit, {
 
 - **Green**, on `true`: it stays about 1.9 s, or until a tap or a key, then the sheet closes and resolves `true`. Read the screen again as soon as the API answered, so the green goes onto the saved item.
 - **Red**, on `{ why, next }`: it stays until Try again or Back to the form, which keeps what was typed.
-- **Neither**, on `false`: the form stays. A `save` that returns `true` with no promise sent nothing, and just closes.
+- **Signed out**, on `signin: true` in a red: Sign in again takes the place of Try again and signs in where the person is, so `next` says to copy what was typed first.
+- **Neither**, on `false`: the form stays. A function in its place says why, called once no red covers the form. A `save` that returns `true` with no promise sent nothing, and just closes.
 - **Unknown**, on `known: false`: a red titled `unknown`, for an answer that never came. `check()` runs before the form is back, and may resolve to a function, called once it is, that says what it read. `save` then compares with it.
 - **The browser's back** keeps the form while the write runs, is Back to the form on a red, and leaves a green to end.
+
+- **Held**, on `{ held: true }` (#4470): the sheet closes and resolves `"held"`, and the screen says that it waits.
+
+A question ends the same way (#4470): `confirm` stays while the write runs, and the outcome fills the dialog, with Back in the place of Back to the form.
+
+It resolves `true` once the green went, `"held"` when an approval holds the write, `false` when the person left:
+
+```js
+const ended = await confirm(more, {
+  verb: "remove", name: "ana", what: "ana leaves the team payments.",
+  send: async () => {
+    const answer = await remove();
+    // A "check" that resolves true found it done after all: the red turns green.
+    return answer.ok ? true : { known: !answer.late, why: "The API did not answer in time.", next: "Check the list before you try again.", check: gone };
+  },
+  feedback: { saved: ["", "ana", " removed from payments"], failed: ["", "ana", " was not removed from payments"], unknown: ["", "ana", " may not have been removed from payments"] },
+});
+```
+
+A `modal` of the screen's own calls `settle(box, close, button, { send, feedback, waits, back })` from its button; `waits` are its other controls and `back` takes the focus when the box is back.
+
+`project-delete.js`'s `deleteDialog` does it when given `feedback`.
+
+`feedback` may be a function, read when the outcome is drawn, for a title that follows what was typed.
 
 A title is its parts, before the name, the name and after it, so a name never breaks in two lines. A long reason scrolls, the two buttons stay in view.
 
@@ -15533,7 +15596,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |
 | scm | A GitHub App Mandate, a Forgejo `Mirror` and a one-hour `Token`. [ADR 0024](https://docs.getnereus.dev/adr/0024-scm-reef/) | [built] |
 | metrics | The `victoriametrics` Nereid. [#742](https://github.com/getnereus/nereus/issues/742) | [built] |
-| board | `nereus board journey list`, `journey get`, `journey apply` (the order of the journeys, [#4438](https://github.com/getnereus/nereus/issues/4438)) and `item list`, through the Nereus API and MCP, and the portal's Journeys screen on a phone ([#4430](https://github.com/getnereus/nereus/issues/4430)), with one journey's five cards ([#4431](https://github.com/getnereus/nereus/issues/4431)), and on a computer both side by side ([#4432](https://github.com/getnereus/nereus/issues/4432)), over the invented journeys of the reference Nereid, or GitHub's through `github-issues` ([#4433](https://github.com/getnereus/nereus/issues/4433)), tried against a stand-in of GitHub only. A change of the order is audited, not yet announced as an event. [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
+| board | `nereus board journey list`, `journey get`, `journey apply` (the order of the journeys, [#4438](https://github.com/getnereus/nereus/issues/4438)) and `item list`, through the Nereus API and MCP, and the portal's Journeys screen on a phone ([#4430](https://github.com/getnereus/nereus/issues/4430)), with one journey's five cards ([#4431](https://github.com/getnereus/nereus/issues/4431)), on a computer both side by side ([#4432](https://github.com/getnereus/nereus/issues/4432)), and the order changed there too ([#4439](https://github.com/getnereus/nereus/issues/4439)), over the invented journeys of the reference Nereid, or GitHub's through `github-issues` ([#4433](https://github.com/getnereus/nereus/issues/4433)), tried against a stand-in of GitHub only. A change of the order is audited and announced as an event, and `scripts/board/priority` says which order an agent read ([#4440](https://github.com/getnereus/nereus/issues/4440)). [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
 | ideas | The `doris` Nereid and Tide, its portal tab. [#1106](https://github.com/getnereus/nereus/issues/1106) | [built] |
 | portal | A PWA that says who you are. [spec 0008](https://docs.getnereus.dev/specs/0008-portal-first-slice/) | [built] |
 | usage | A coding agent's quota window and its forecast. [#1590](https://github.com/getnereus/nereus/issues/1590) | [built] |

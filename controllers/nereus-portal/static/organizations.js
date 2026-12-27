@@ -96,11 +96,9 @@ const TEXTS = {
     },
     orgGone: (id) => `No Organization ${id} here: it was deleted, or you are not in it`,
     newProject: "New Project",
-    created: "Project created",
     newOrganization: "New organization",
     organizationName: "Organization name",
     orgNameHint: "Lowercase letters, digits and '-', starting with a letter. You become its administrator.",
-    orgCreated: "Organization created",
     unreachable: "The API could not be reached: check the connection and try again.",
     late: "The API did not answer in time: try again.",
     collapseAll: "Collapse all",
@@ -190,11 +188,9 @@ const TEXTS = {
     },
     orgGone: (id) => `Nenhuma Organização ${id} aqui: foi apagada, ou você não está nela`,
     newProject: "Novo Projeto",
-    created: "Projeto criado",
     newOrganization: "Nova organização",
     organizationName: "Nome da Organização",
     orgNameHint: "Letras minúsculas, dígitos e '-', começando por uma letra. Você se torna administrador dela.",
-    orgCreated: "Organização criada",
     unreachable: "Não foi possível falar com a API: confira a conexão e tente de novo.",
     late: "A API não respondeu a tempo: tente de novo.",
     collapseAll: "Recolher tudo",
@@ -358,6 +354,9 @@ export function projectsOf(items, org) {
     .map((item) => ({ id: idOf(item), name: nameOf(item) }))
     .sort(byName);
 }
+
+// Whether a Project sits right under a node ({ kind, id }).
+export const childOf = (item, above) => Boolean(item && item.spec) && sameKind(item.spec.parent, above.kind) && refId(item.spec.parent) === above.id;
 
 // The teams whose owner is a node (kind Organization or Project, its id): administrators first, then by NAME. A team is
 // referred to by its id (metadata.name), as /v1/me answers it (id ?? name).
@@ -744,7 +743,7 @@ export function organizationsScreen(deps) {
   const fresh = () => ({ items: null, teams: null, envs: null, envsServed: false, envsRefusal: null, refusals: {}, canProject: false, canOrg: false, reads: new Map(), hadReads: new Map(), admins: null, adminsAsked: false, org: null, at: null, missed: [], projectIn: new Map(), projectAsked: new Set() });
   const keptWidth = Number.parseInt(kept.get(KEPT.width) || "", 10);
   const state = {
-    route: { org: null, tab: "organizations", item: null }, org: null, data: fresh(), loaded: false, gen: 0, busy: new Set(), listNotice: null,
+    route: { org: null, tab: "organizations", item: null }, org: null, data: fresh(), loaded: false, gen: 0,
     // closed: the views whose item was closed; focusOpen: the Organization whose Open takes the focus after back; focusBack: the shell's back arrow takes it after Open; opening:
     // a Project's or a team's Open pressed here ({ hash, role, id }), whose button takes the focus when its back arrow
     // returns to that hash (#3327); focusItem: that button, to focus on the next draw.
@@ -1164,34 +1163,7 @@ export function organizationsScreen(deps) {
     }
   }
 
-  // ---- Writing: New Project and New organization, one call at a time, a refusal in the list's notice, then the lists
-  // again. The action stays busy until the lists are read again. A write with no answer (a deadline, a dropped call) reads
-  // them too: the API may have applied it.
-  async function write(key, sent) {
-    if (state.busy.has(key)) {
-      return null;
-    }
-    state.busy.add(key);
-    state.listNotice = null;
-    draw();
-    try {
-      const found = await ask(sent, ACT_FOR);
-      if (!found.ok) {
-        // No status: the call did not answer in time or never came back, and the server may have applied it.
-        if (found.status === undefined) {
-          await load();
-        }
-        state.listNotice = messageOf(found, t());
-        return null;
-      }
-      await load();
-      return found.body;
-    } finally {
-      state.busy.delete(key);
-      draw();
-    }
-  }
-
+  // ---- Writing: New Project and New organization, in the sheet that asks the name.
   // GET /v1/me again after what can change the person's Organizations: the bar's context (#3292) and the menu follow it;
   // an opened Organization the person is no longer in gives way to the list, unless they left the screen meanwhile.
   async function reloadMe() {
@@ -1210,28 +1182,35 @@ export function organizationsScreen(deps) {
     }
   }
 
-  // The name sheet (project-form.js) of New Project and New organization: the name typed, or null when cancelled.
-  const named = (from, spec) => nameSheet(anchor(from), { doc, kit, lang: deps.lang() }, { cli: t().cli, ...spec });
+  // The sheet of project-form.js, then the lists again. landed(name, id) runs under the green, so it closes onto the new one, unless
+  // the person went to another place meanwhile.
+  async function create(from, spec, landed) {
+    let shown = null;
+    const at = doc.defaultView.location.hash;
+    const here = () => doc.defaultView.location.hash === at;
+    const done = await nameSheet(anchor(from), { doc, kit, lang: deps.lang() }, {
+      cli: t().cli, unsure: load, ...spec,
+      made: (name, id) => {
+        shown = load().then(reloadMe).then(() => here() && landed(name, id));
+      },
+    });
+    await shown;
+    return done;
+  }
 
   async function newProject(from, into = null) {
     const words = formTextOf(deps.lang());
-    if (state.busy.has("project")) {
-      return;
-    }
     // The Organization the sheet was opened for (the opened one, or the one chosen on the list, #3509): a hash change
     // while it is open never moves the Project.
     const org = into ? into.id : state.org;
     const orgShown = into ? into.name : orgName();
-    const name = await named(from, { title: words.projectIn(orgShown), label: words.projectName, help: words.nameHint, command: (typed) => commandOf("project", { name: typed, org }) });
-    if (!name) {
-      return;
-    }
-    const answer = await write("project", projectRequest(name, org, token()));
-    if (answer) {
-      kit.snack(anchor(from), t().created);
-      await reloadMe();
+    const above = { kind: "Organization", id: org };
+    await create(from, {
+      title: words.projectIn(orgShown), label: words.projectName, help: words.nameHint, command: (typed) => commandOf("project", { name: typed, org }),
+      kind: "project", place: `Organization/${org}`, send: (name) => ask(projectRequest(name, org, token()), ACT_FOR),
+      read: () => ask(readRequest(PROJECTS, token()), CHECK_FOR), inside: (item) => childOf(item, above), items: () => state.data.items,
+    }, (name, id) => {
       // The id the API answered; else the Organization's own Project of that name, never a sub-project's namesake.
-      const id = typeof answer.id === "string" ? answer.id : "";
       const made = state.org === org && projects().find((each) => (id ? each.id === id : each.parent === null && each.name === name));
       // From the list (#3509) the Organization is not open, so its Projects are not read here: the API's id opens it.
       const opens = made ? made.id : into && id ? id : "";
@@ -1239,30 +1218,23 @@ export function organizationsScreen(deps) {
         state.closed.delete(viewKey());
         go(hashOf({ org, tab: "projects", item: opens }));
       }
-    }
+    });
   }
 
   async function newOrganization(from) {
     const words = t();
-    if (state.busy.has("organization")) {
-      return;
-    }
-    const name = await named(from, { title: words.newOrganization, label: words.organizationName, help: words.orgNameHint, command: (typed) => commandOf("organization", { name: typed }) });
-    if (!name) {
-      return;
-    }
-    const answer = await write("organization", organizationRequest(name, token()));
-    if (answer) {
-      kit.snack(anchor(from), t().orgCreated);
-      await reloadMe();
+    await create(from, {
+      title: words.newOrganization, label: words.organizationName, help: words.orgNameHint, command: (typed) => commandOf("organization", { name: typed }),
+      kind: "organization", place: "", send: (name) => ask(organizationRequest(name, token()), ACT_FOR),
+      read: () => ask(readRequest(ORGANIZATIONS, token()), CHECK_FOR), items: () => all().map((each) => ({ metadata: { name: each.id }, spec: { name: each.name } })),
+    }, (name, id) => {
       // The new Organization chosen on the list, once GET /v1/me lists it.
-      const id = typeof answer.id === "string" ? answer.id : "";
       const made = all().find((each) => (id ? each.id === id : each.name === name));
       if (made && !state.route.org) {
         state.closed.delete(viewKey());
         go(hashOf({ item: made.id }));
       }
-    }
+    });
   }
 
   // ---- Drawing: the rows and items of an opened Organization are the Projects screen's (projects.js itemsOf).
@@ -1300,7 +1272,7 @@ export function organizationsScreen(deps) {
     const shownFacts = opened && state.data.items ? factsFor(state.org) : null;
     const admins = opened && tab === "admins" ? adminsShown() : null;
     summaryLine.textContent = !state.data.items ? "—" : admins ? admins.summary || "—" : opened ? `${words.projectCount(shownFacts.projects)} · ${words.teamCount(shownFacts.teams)}` : words.orgCount(all().length);
-    const message = state.listNotice || state.data.refusals.projects || state.data.refusals.teams || (opened && tab === "environments" ? state.data.envsRefusal : null);
+    const message = state.data.refusals.projects || state.data.refusals.teams || (opened && tab === "environments" ? state.data.envsRefusal : null);
     listNotice.textContent = message || "";
     listNotice.hidden = !message;
     find.hidden = false;
@@ -1774,7 +1746,6 @@ export function organizationsScreen(deps) {
   };
   // Open: an Organization opens over the list; a Project and a team open on their own screens, back returning here.
   const openOrganization = (id, tab = null) => {
-    state.listNotice = null;
     state.focusBack = true;
     deps.trail.open(hashOf({ org: id, tab }), here());
   };
@@ -1851,7 +1822,6 @@ export function organizationsScreen(deps) {
       const other = route.org !== state.org;
       state.org = route.org;
       if (other) {
-        state.listNotice = null;
         state.ui.folded.clear();
       }
       if (state.gen === 0) {
@@ -1889,7 +1859,6 @@ export function organizationsScreen(deps) {
     },
     tab(id) {
       if ((state.route.org ? OPEN_TABS : TABS).includes(id)) {
-        state.listNotice = null;
         go(hashOf({ org: state.route.org, tab: id }));
       }
     },

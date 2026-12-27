@@ -368,6 +368,9 @@ export async function open(screen, panel, deps) {
     // The NDS card (#3631, nds/components/card): the module a screen collapses and reorders its cards with (cardBoard); it
     // declares arrange in its heading, and the portal calls its arrange(what) from the tabs' line.
     element.cardKit = "/card.js";
+    // The full-screen button (#4484, NDS NV6): the module a screen imports for it (fullButton); it declares full in its heading,
+    // and the portal calls its full(on), and step(id) for the step it declares.
+    element.fullKit = "/full.js";
     // The step of the history a sheet of the screen's own takes, so a phone's back closes it (layer, #4430).
     element.backKit = "/back.js";
     // The way back from an item it opened at an address of its own (#4431, NDS NV2 to NV4): the shell's from-stack.
@@ -477,7 +480,8 @@ function liveOf(value) {
 // false is an item beside its list, a title with no arrow); a tab's count is a whole number or null; live is
 // { on, updated } with updated in milliseconds or null (sent so, or as an ISO time), and, when the screen says them,
 // every in seconds, reading and failed, true or "ended" (#3510, refresh.js). arrange (#3631, card.js) is there only for a
-// screen whose cards reorder: "off", or "on" while they do.
+// screen whose cards reorder: "off", or "on" while they do. full (#4484, full.js) is there only for a screen that offers the
+// whole window: "off", or "on" while it has it; step, the id of a view of its own that a phone's back leaves (a room's Live).
 export function declared(before, detail) {
   const had = before || NOTHING_DECLARED;
   const sent = detail && typeof detail === "object" ? detail : {};
@@ -485,6 +489,8 @@ export function declared(before, detail) {
   const tabs = has("tabs") ? tabsOf(sent.tabs) : had.tabs;
   const tab = has("tab") ? text(sent.tab, ID_MOST) : had.tab;
   const arrange = has("arrange") ? sent.arrange : had.arrange;
+  const full = has("full") ? sent.full : had.full;
+  const step = has("step") ? text(sent.step, ID_MOST) : had.step;
   return {
     title: has("title") ? text(sent.title, TITLE_MOST) : had.title,
     back: has("back") ? text(sent.back, TITLE_MOST) : had.back,
@@ -495,6 +501,8 @@ export function declared(before, detail) {
     live: has("live") ? liveOf(sent.live) : had.live,
     ...(has("summary") ? { summary: summaryOf(sent.summary) } : had.summary ? { summary: had.summary } : {}),
     ...(arrange === "off" || arrange === "on" ? { arrange } : {}),
+    ...(full === "off" || full === "on" ? { full } : {}),
+    ...(step ? { step } : {}),
   };
 }
 

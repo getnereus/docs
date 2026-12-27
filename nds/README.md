@@ -52,7 +52,7 @@ components: [list-row]       # a pattern's or a screen's pieces
 
 ## What describes an entry
 
-Three keys of `entry.yaml` say how `/nds/` presents the entry (#3672). They are descriptions, not the entry: writing or changing one bumps no version and needs no approval. An entry may lack any of them.
+Three keys of `entry.yaml` say how `/nds/` presents the entry (#3672). They are descriptions, not the entry: writing or changing one bumps no version and needs no approval. A new entry brings its `line`, and its `drawing` unless it is a guideline: `scripts/docs/tests/test_nds.py` refuses one without them. `since` may be left out while every state came in the same version.
 
 ```yaml
 line: Folds to its header; a board of them reorders.
@@ -65,7 +65,7 @@ drawing: >-
 |---|---|---|
 | `line` | one line of at most 80 characters, under the entry's name | no line |
 | `since` | for a state, or a guideline's rule, the version the entry first named it in; the ones of the entry's own version come first, under "New in"; it names every state, none above the entry's version | one list, in the order of `usage:` |
-| `drawing` | a small picture of the piece for its card, 176 x 112 px: `b`, `br`, `i` and `span`, with `class`, `data-on`, `data-tone` and `data-variant`; `{icon:<name>}` is an icon of `icons.js` | the entry's title; a guideline draws its rule ids, filled where a check holds the rule |
+| `drawing` | a small picture of the piece for its card, 176 x 112 px: `b`, `br`, `i` and `span`, with `class`, `data-hue`, `data-on`, `data-tone` and `data-variant`; `{icon:<name>}` is an icon of `icons.js` | the entry's title; a guideline draws its rule ids, filled where a check holds the rule |
 
 A drawing uses the kit's own classes (`nk-button`, `nk-chip`, `nk-state-chip`...) and, for the rest, the shapes in `nds/nds.css` (`nds-box`, `nds-row`, `nds-bar`...); its colours come from the theme.
 

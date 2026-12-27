@@ -88,6 +88,13 @@ def still(page):
   page.evaluate("document.activeElement && document.activeElement.blur()")
 
 
+def says(expect, box, title, kind="saved"):
+  """The outcome that fills the form or the dialog that asked (#4470; test_teams_outcome_browser.py has the rest of it)."""
+  panel = box.locator(f'.nk-outcome[data-kind="{kind}"]')
+  expect(panel).to_have_accessible_name(title)
+  return panel
+
+
 def menu(page, row, entry):
   row.locator(".teams-more").click()
   page.locator(".nk-menu .nk-menu-item", has_text=entry).click()
@@ -222,11 +229,17 @@ def test_the_members_tab_lists_each_person_once_and_makes_or_removes_the_lead_an
   rows = page.locator("#teams-main [data-member]")
   attributes_are(expect, rows, "data-member", [f"{PAYMENTS}.bruno", f"{ONCALL}.bruno"])
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Make lead")
-  until_sent = lambda: stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")
-  page.locator(".nk-snack").wait_for()
-  assert until_sent() == [{"spec": {"team": PAYMENTS, "user": "bruno", "kind": "person", "position": "tech-lead"}, "mustNotExist": False}]
+  dialog = page.locator(".nk-dialog")
+  expect(dialog.locator("h2")).to_have_text("Make bruno Lead of payments?")
+  dialog.locator('[data-act="ok"]').click()
+  says(expect, dialog, "bruno is now Lead of payments")
+  expect(dialog).to_have_count(0)
+  assert stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno") == [{"spec": {"team": PAYMENTS, "user": "bruno", "kind": "person", "position": "tech-lead"}, "mustNotExist": False}]
   menu(page, page.locator(f'[data-member="{ONCALL}.bruno"]'), "Remove as lead")
-  expect(page.locator(".nk-snack")).to_have_text("Lead removed from payments-oncall")
+  expect(dialog.locator("h2")).to_have_text("Remove bruno as lead of payments-oncall?")
+  dialog.locator('[data-act="ok"]').click()
+  says(expect, dialog, "bruno is no longer Lead of payments-oncall")
+  expect(dialog).to_have_count(0)
   assert stand.sent("PUT", f"/v1/teams/members/{ONCALL}.bruno") == [{"spec": {"team": ONCALL, "user": "bruno", "kind": "person"}, "mustNotExist": False}]
   # Remove asks first, with the command; Cancel sends nothing.
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
@@ -279,7 +292,7 @@ def test_add_searches_the_users_and_sends_the_clis_body(still_page):
   expect(show).to_be_focused()
   expect(ok).to_be_enabled()
   ok.click()
-  expect(page.locator(".nk-snack")).to_contain_text("ana added to payments")
+  says(expect, dialog, "ana added to payments")
   assert stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.ana") == [{"spec": {"team": PAYMENTS, "user": "ana", "kind": "person", "position": "backend"}, "mustNotExist": True}]
   expect(page.locator('#reef-tabs [data-own="members"] .tab-count')).to_have_text("4")
 
@@ -318,7 +331,10 @@ def test_add_without_the_users_route_asks_for_a_handle_and_shows_a_refusal_in_th
   expect(ok).to_be_disabled()
   handle.fill("nobody")
   ok.click()
-  expect(dialog.locator(".nk-notice[role=alert]").first).to_contain_text("the user nobody does not exist")
+  red = says(expect, dialog, "nobody was not added to payments", "failed")
+  expect(red.locator("p").first).to_contain_text("the user nobody does not exist")
+  red.locator('[data-act="form"]').click()
+  expect(handle).to_have_value("nobody")
   handle.fill("eli")
   ok.click()
   expect(dialog).to_have_count(0)
@@ -460,7 +476,8 @@ def test_a_refused_remove_shows_the_api_s_message_and_keeps_the_member(still_pag
   page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members/bruno")
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Remove from team")
   page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator("#teams-main .teams-notice[role=alert]")).to_have_text(refusal[1]["error"]["message"])
+  red = says(expect, page.locator(".nk-dialog"), "bruno was not removed from payments", "failed")
+  expect(red.locator("p").first).to_have_text(refusal[1]["error"]["message"])
   expect(page.locator(f'[data-member="{PAYMENTS}.bruno"]')).to_have_count(1)
 
 
@@ -475,18 +492,31 @@ def test_the_last_administrator_who_leaves_is_refused_in_the_api_s_words(still_p
   page.keyboard.press("Escape")
   expect(page.locator(".nk-cli")).to_have_count(0)
   page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator("#teams-main .teams-notice[role=alert]")).to_contain_text("dora-lima is the last administrator of organization/example")
+  red = says(expect, page.locator(".nk-dialog"), "You did not leave administrators", "failed")
+  expect(red.locator("p").first).to_contain_text("dora-lima is the last administrator of organization/example")
   assert stand.sent("DELETE", f"/v1/teams/teams/{ADMINS}/membership") == [None]
 
 
-def test_the_last_administrator_who_has_signed_in_is_told_so_in_the_person_s_language(still_page):
+@pytest.mark.parametrize("act", ["leave", "remove"])
+@pytest.mark.parametrize("language, why", [("en", "The other administrators never signed in: one of them has to sign in first."), ("pt-BR", "As outras pessoas que administram nunca entraram: uma delas precisa entrar antes.")])
+def test_the_last_administrator_who_has_signed_in_is_told_so_in_the_person_s_language(still_page, act, language, why):
   opened, expect = still_page
   stand = Stand()
-  stand.answers[("DELETE", f"/v1/teams/teams/{ADMINS}/membership")] = (409, {"error": {**org.LAST[1]["error"], "lastAdministrator": "neverSignedIn"}})
-  page = opened_on(opened, stand, DESK, route="#/teams/members/dora-lima")
-  menu(page, page.locator(f'[data-member="{ADMINS}.dora-lima"]'), "Leave team")
+  refusal = (409, {"error": {**org.LAST[1]["error"], "lastAdministrator": "neverSignedIn"}})
+  route, member, write, label = {
+    "leave": ("#/teams/members/dora-lima", f"{ADMINS}.dora-lima", ("DELETE", f"/v1/teams/teams/{ADMINS}/membership"), {"en": "Leave team", "pt-BR": "Sair do time"}),
+    "remove": (f"#/teams/open/{PAYMENTS}/members/bruno", f"{PAYMENTS}.bruno", ("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno"), {"en": "Remove from team", "pt-BR": "Remover do time"}),
+  }[act]
+  stand.answers[write] = refusal
+  page = opened_on(opened, stand, DESK, route=route)
+  if language != "en":
+    page.evaluate(f"window.localStorage.setItem('nereus.language', '{language}')")
+    page.reload()
+    page.locator(f"html[lang={language}] #teams:not([hidden]) #teams-split:not([data-loading])").wait_for()
+  menu(page, page.locator(f'#teams-main [data-member="{member}"]'), label[language])
   page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator("#teams-main .teams-notice[role=alert]")).to_have_text("The other administrators never signed in: one of them has to sign in first.")
+  red = page.locator('.nk-dialog .nk-outcome[data-kind="failed"]')
+  expect(red.locator("p").first).to_have_text(why)
 
 
 def test_leave_reads_me_again_so_the_context_follows(still_page):
@@ -515,18 +545,24 @@ def test_a_failed_read_of_the_invitations_or_the_bindings_says_so_instead_of_non
   expect(page.locator("#teams-list-notice")).to_have_text("only an administrator may list the bindings")
 
 
-def test_a_lead_change_in_flight_makes_one_call_and_its_menu_waits(still_page):
+def test_a_lead_change_in_flight_makes_one_call_and_its_dialog_waits(still_page):
   opened, expect = still_page
   stand = Stand()
   release = stand.hold("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")
   page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members/bruno")
   menu(page, page.locator(f'[data-member="{PAYMENTS}.bruno"]'), "Make lead")
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_be_disabled()
-  page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more').click(force=True)
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_have_attribute("aria-busy", "true")
+  dialog = page.locator(".nk-dialog")
+  ok = dialog.locator('[data-act="ok"]')
+  ok.dblclick()
+  expect(ok).to_have_attribute("aria-busy", "true")
+  expect(dialog.locator(".cancel")).to_be_disabled()
+  page.keyboard.press("Escape")
+  expect(dialog).to_be_visible()
   release.set()
-  expect(page.locator(".nk-snack")).to_have_text("bruno is now Lead of payments")
-  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).not_to_have_attribute("aria-busy", "true")
+  says(expect, dialog, "bruno is now Lead of payments")
+  expect(dialog).to_have_count(0)
+  # The menu it was asked from, drawn again, has the focus and works.
+  expect(page.locator(f'[data-member="{PAYMENTS}.bruno"] .teams-more')).to_be_focused()
   assert len(stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")) == 1
 
 
@@ -576,8 +612,8 @@ def test_a_cancelled_revoke_or_remove_gives_the_focus_back_to_its_button_never_b
 
 
 def test_a_refused_revoke_in_flight_is_busy_sends_one_request_and_comes_back(still_page):
-  """#3397: Revoke, confirmed, stays busy while its slow call runs, a second click sends nothing, and after a refusal it
-  is enabled again."""
+  """#3397: Revoke, confirmed, stays busy in its dialog while its slow call runs, a second click sends nothing, and after a
+  refusal the dialog, then the button that opened it, are enabled again."""
   opened, expect = still_page
   stand = Stand()
   path = "/v1/authentication/invitations/inv-7qk2m4"
@@ -586,13 +622,20 @@ def test_a_refused_revoke_in_flight_is_busy_sends_one_request_and_comes_back(sti
   page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-7qk2m4")
   revoke = page.locator('#teams-one [data-role="revoke"]')
   revoke.click()
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(revoke).to_have_attribute("aria-busy", "true")
-  expect(revoke).to_be_disabled()
-  revoke.click(force=True)
+  dialog = page.locator(".nk-dialog")
+  ok = dialog.locator('[data-act="ok"]')
+  ok.click()
+  expect(ok).to_have_attribute("aria-busy", "true")
+  expect(ok).to_be_disabled()
+  ok.click(force=True)
   release.set()
-  expect(page.locator("#teams-main .teams-notice[role=alert]")).to_have_text(org.FORBIDDEN[1]["error"]["message"])
-  expect(revoke).not_to_have_attribute("aria-busy", "true")
+  red = says(expect, dialog, "The invitation of inv-7qk2m4 was not revoked", "failed")
+  expect(red.locator("p").first).to_have_text(org.FORBIDDEN[1]["error"]["message"])
+  red.locator('[data-act="form"]').click()
+  expect(ok).to_be_enabled()
+  dialog.locator(".cancel").click()
+  expect(dialog).to_have_count(0)
+  expect(revoke).to_be_focused()
   expect(revoke).to_be_enabled()
   assert len(stand.sent("DELETE", path)) == 1
 
@@ -673,7 +716,7 @@ def test_add_shows_a_member_already_in_the_team_disabled_and_never_offers_an_inv
   expect(ok).to_be_disabled()
 
 
-def test_add_in_flight_holds_the_dialog_still_and_the_snack_names_the_user_sent(still_page):
+def test_add_in_flight_holds_the_dialog_still_and_the_outcome_names_the_user_sent(still_page):
   opened, expect = still_page
   stand = Stand()
   release = stand.hold("PUT", f"/v1/teams/members/{PAYMENTS}.ana")
@@ -688,7 +731,7 @@ def test_add_in_flight_holds_the_dialog_still_and_the_snack_names_the_user_sent(
   expect(dialog.locator('[data-act="ok"]')).to_be_disabled()
   expect(dialog.locator('[data-act="ok"]')).to_have_attribute("aria-busy", "true")
   release.set()
-  expect(page.locator(".nk-snack")).to_contain_text("ana added to payments")
+  says(expect, dialog, "ana added to payments")
   assert len(stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.ana")) == 1
 
 

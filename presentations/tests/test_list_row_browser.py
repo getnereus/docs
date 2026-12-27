@@ -475,10 +475,11 @@ def test_a_member_s_row_makes_the_lead_and_removes_or_leaves_with_the_item_s_con
   bruno, me = row_of("teams", "bruno"), row_of("teams", "dora-lima")
   release = stand.hold("PUT", f"/v1/teams/members/{PAYMENTS}.bruno")
   tap(page, bruno, "Make lead")
-  # In flight the row's actions, drawn again, are busy.
-  expect(page.locator(f"{bruno} .nk-swipe-acts button").first).to_have_attribute("aria-busy", "true")
+  ok(page)
+  expect(page.locator('.nk-dialog [data-act="ok"]')).to_have_attribute("aria-busy", "true")
   release.set()
-  expect(page.locator(".nk-snack")).to_have_text("bruno is now Lead of payments")
+  expect(ends(page, "saved")).to_have_accessible_name("bruno is now Lead of payments")
+  expect(page.locator(".nk-dialog")).to_have_count(0)
   assert stand.sent("PUT", f"/v1/teams/members/{PAYMENTS}.bruno") == [{"spec": {"team": PAYMENTS, "user": "bruno", "kind": "person", "position": "tech-lead"}, "mustNotExist": False}]
   tap(page, bruno, "Remove from team")
   page.locator('.nk-dialog [data-act="cancel"]').click()
@@ -486,15 +487,16 @@ def test_a_member_s_row_makes_the_lead_and_removes_or_leaves_with_the_item_s_con
   assert stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno") == []
   tap(page, bruno, "Remove from team")
   page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(ends(page, "saved")).to_have_accessible_name("bruno removed from payments")
+  expect(page.locator(".nk-dialog")).to_have_count(0)
   expect(page.locator(bruno)).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_have_text("bruno removed from payments")
   assert stand.sent("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno") == [None]
   # One's own row leaves.
   expect(page.locator(f"{me} .nk-swipe-acts button")).to_have_text(["Remove as lead", "Leave team"])
   tap(page, me, "Leave team")
   expect(page.locator(".nk-dialog")).to_be_visible()
   page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_have_text("You left payments")
+  expect(ends(page, "saved")).to_have_accessible_name("You left payments")
   assert len(stand.sent("DELETE", f"/v1/teams/teams/{PAYMENTS}/membership")) == 1
 
 
@@ -507,13 +509,15 @@ def test_a_refused_remove_from_a_phone_s_row_says_why_on_the_list_3430(still_pag
   tap(page, bruno, "Remove from team")
   page.locator('.nk-dialog [data-act="ok"]').click()
   # A refusal (#3516, NDS M2): what, why and, since it is another person's right, who to ask.
-  said = page.locator(".nk-snack[data-refused][role=alert] p")
+  said = ends(page, "failed").locator("h2, p")
   expect(said).to_have_text(["bruno was not removed from payments", re.compile("only the tech-lead of the team payments"), "Ask a tech-lead of payments, or an administrator."])
   expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
+  ends(page, "failed").locator('[data-act="form"]').click()
+  page.locator(".nk-dialog .cancel").click()
   expect(page.locator(f"{bruno} .nk-swipe-acts button").last).to_be_enabled()
 
 
-def test_on_a_desktop_a_refusal_from_another_row_names_it_in_a_snack_never_in_the_chosen_item_3430(still_page):
+def test_on_a_desktop_a_refusal_from_another_row_names_it_never_in_the_chosen_item_3430(still_page):
   opened, expect = still_page
   stand = Stand(can=CAN)
   stand.answers[("DELETE", f"/v1/teams/members/{PAYMENTS}.bruno")] = org.FORBIDDEN
@@ -523,8 +527,8 @@ def test_on_a_desktop_a_refusal_from_another_row_names_it_in_a_snack_never_in_th
     page.locator(row).hover()
     page.locator(f"{row} .nk-swipe-act", has_text=label).click()
     page.locator('.nk-dialog [data-act="ok"]').click()
-    expect(page.locator(".nk-snack[data-refused] p").first).to_have_text(said[0])
-    expect(page.locator(".nk-snack[data-refused] p").nth(1)).to_have_text(re.compile(said[1]))
+    expect(ends(page, "failed")).to_have_accessible_name(said[0])
+    expect(ends(page, "failed").locator("p").first).to_have_text(re.compile(said[1]))
     expect(page.locator("#teams-main .teams-notice[data-tone=error]")).to_have_count(0)
 
   page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members")
@@ -534,14 +538,10 @@ def test_on_a_desktop_a_refusal_from_another_row_names_it_in_a_snack_never_in_th
   page = opened_on(opened, stand, DESK, route="#/teams/invitations/inv-1ab2cd")
   expect(page.locator("#teams-name")).to_have_text("eli@example.com")
   refused(row_of("teams", "inv-7qk2m4"), "Revoke", ("The invitation of inv-7qk2m4 was not revoked", "^not yours to revoke$"))
-  # From the chosen item's own row its item says it, once, with no snack.
+  # From the chosen item's own row the dialog says it too, and nothing else does.
   page = opened_on(opened, stand, DESK, route=f"#/teams/open/{PAYMENTS}/members/bruno")
   expect(page.locator("#teams-name")).to_have_text("bruno")
-  row = row_of("teams", "bruno")
-  page.locator(row).hover()
-  page.locator(f"{row} .nk-swipe-act", has_text="Remove from team").click()
-  page.locator('.nk-dialog [data-act="ok"]').click()
-  expect(page.locator("#teams-main .teams-notice[data-tone=error]")).to_contain_text("only the tech-lead")
+  refused(row_of("teams", "bruno"), "Remove from team", ("bruno was not removed from payments", "only the tech-lead of the team payments"))
   expect(page.locator(".nk-snack")).to_have_count(0)
 
 
@@ -814,10 +814,11 @@ def test_on_a_desktop_the_keyboard_reaches_a_row_s_actions_and_cancel_gives_the_
   expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(["Make lead", "Remove from team"])
 
 
-# ---- The Teams' refusals (#3516, NDS M2): a write with no answer is read again before it is told, and each failure's step.
+# ---- What the Teams' writes end in from a row (#4470, NDS AF5; #3516): in the dialog that asked, and a write with no answer is
+# read again before it is told.
 
-def refused_on(page):
-  return page.locator(".nk-snack[data-refused]")
+def ends(page, kind):
+  return page.locator(f'.nk-dialog .nk-outcome[data-kind="{kind}"]')
 
 
 def ok(page):
@@ -834,35 +835,34 @@ BRUNO = f"/v1/teams/members/{PAYMENTS}.bruno"
 MEMBERS = f"#/teams/open/{PAYMENTS}/members"
 MEMBERSHIP = f"/v1/teams/teams/{PAYMENTS}/membership"
 INVITATION = "/v1/authentication/invitations/inv-7qk2m4"
-# (the write, the route, the row, its action, a confirm, what is said once done)
+# (the write, the route, the row, its action, what is said once done)
 WRITES = {
-  "remove": (("DELETE", BRUNO), MEMBERS, "bruno", "Remove from team", True, "bruno removed from payments"),
-  "lead": (("PUT", BRUNO), MEMBERS, "bruno", "Make lead", False, "bruno is now Lead of payments"),
-  "leave": (("DELETE", MEMBERSHIP), MEMBERS, "dora-lima", "Leave team", True, "You left payments"),
-  "revoke": (("DELETE", INVITATION), "#/teams/invitations", "inv-7qk2m4", "Revoke", True, "Invitation revoked"),
+  "remove": (("DELETE", BRUNO), MEMBERS, "bruno", "Remove from team", "bruno removed from payments"),
+  "lead": (("PUT", BRUNO), MEMBERS, "bruno", "Make lead", "bruno is now Lead of payments"),
+  "leave": (("DELETE", MEMBERSHIP), MEMBERS, "dora-lima", "Leave team", "You left payments"),
+  "revoke": (("DELETE", INVITATION), "#/teams/invitations", "inv-7qk2m4", "Revoke", "The invitation of inv-7qk2m4 was revoked"),
 }
 
 
 @pytest.mark.parametrize("write", WRITES)
 def test_a_write_applied_whose_answer_was_lost_is_told_as_done(still_page, write):
   opened, expect = still_page
-  sent, route, row, label, asks, done = WRITES[write]
+  sent, route, row, label, done = WRITES[write]
   stand = Stand(can=CAN)
   stand.dropped.add(sent)
   page = opened_on(opened, stand, PHONE, route=route)
   tap(page, row_of("teams", row), label)
-  if asks:
-    ok(page)
-  expect(page.locator(".nk-snack")).to_have_text(done)
-  expect(refused_on(page)).to_have_count(0)
+  ok(page)
+  expect(ends(page, "saved")).to_have_accessible_name(done)
+  expect(page.locator(".nk-dialog")).to_have_count(0)
   assert len(stand.sent(*sent)) == 1
 
 
 UNSURE = {
-  "remove": ("bruno may not have been removed from payments", "bruno pode não ter sido removido de payments"),
-  "lead": ("bruno may not have been made Lead of payments", "bruno pode não ter virado Lead de payments"),
-  "leave": ("You may not have left payments", "Você pode não ter saído de payments"),
-  "revoke": ("The invitation of inv-7qk2m4 may not have been revoked", "O convite de inv-7qk2m4 pode não ter sido revogado"),
+  "remove": ("bruno may not have been removed from payments", "bruno talvez não tenha sido removido de payments"),
+  "lead": ("bruno may not have been made Lead of payments", "bruno talvez não tenha virado Lead de payments"),
+  "leave": ("You may not have left payments", "Você talvez não tenha saído de payments"),
+  "revoke": ("The invitation of inv-7qk2m4 may not have been revoked", "O convite de inv-7qk2m4 talvez não tenha sido revogado"),
 }
 IN_PORTUGUESE = {"Remove from team": "Remover do time", "Make lead": "Tornar lead", "Leave team": "Sair do time", "Revoke": "Revogar"}
 
@@ -871,7 +871,7 @@ IN_PORTUGUESE = {"Remove from team": "Remover do time", "Make lead": "Tornar lea
 @pytest.mark.parametrize("write", UNSURE)
 def test_a_write_with_no_answer_whose_row_did_not_change_never_says_it_did_not_happen(still_page, write, language):
   opened, expect = still_page
-  sent, route, row, label, asks, done = WRITES[write]
+  sent, route, row, label, done = WRITES[write]
   stand = Stand(can=CAN)
   page = opened_on(opened, stand, PHONE, route=route)
   if language != "en":
@@ -885,17 +885,16 @@ def test_a_write_with_no_answer_whose_row_did_not_change_never_says_it_did_not_h
       route.fallback()
   page.route(f"**{sent[1]}", cut)
   tap(page, row_of("teams", row), label)
-  if asks:
-    ok(page)
-  words = UNSURE[write][0 if language == "en" else 1]
-  why, again = (("The API could not be reached: check the connection.", "Try again") if language == "en"
-                else ("Não foi possível falar com a API: confira a conexão.", "Tentar de novo"))
-  expect(refused_on(page).locator("p")).to_have_text([words, why])
-  expect(refused_on(page).locator(".nk-snack-action")).to_have_text(again)
+  ok(page)
+  red = ends(page, "failed")
+  expect(red).to_have_accessible_name(UNSURE[write][0 if language == "en" else 1])
+  expect(red.locator("p")).to_have_text(["The connection dropped before the API answered.", "Check the list before you try again."] if language == "en"
+                                        else ["A conexão caiu antes de a API responder.", "Confira a lista antes de tentar de novo."])
   if language == "en":
     page.unroute(f"**{sent[1]}", cut)
-    refused_on(page).locator(".nk-snack-action").click()
-    expect(page.locator(".nk-snack")).to_have_text(done)
+    red.locator('[data-act="again"]').click()
+    expect(ends(page, "saved")).to_have_accessible_name(done)
+    expect(page.locator(".nk-dialog")).to_have_count(0)
     assert len(stand.sent(*sent)) == 1
 
 
@@ -918,64 +917,49 @@ def test_a_remove_lost_with_the_lists_unread_and_gone_the_next_time_is_told_as_d
   page.route("**/v1/teams/**", reads)
   tap(page, row_of("teams", "bruno"), "Remove from team")
   ok(page)
-  expect(refused_on(page).locator("p").first).to_have_text("bruno may not have been removed from payments")
+  red = ends(page, "failed")
+  expect(red).to_have_accessible_name("bruno may not have been removed from payments")
   page.unroute("**/v1/teams/**", reads)
   stand.dropped.clear()
   stand.answers[("DELETE", BRUNO)] = (404, {"error": {"code": "NotFound", "message": "teams/members not found"}})
-  refused_on(page).locator(".nk-snack-action").click()
-  expect(page.locator(".nk-snack")).to_have_text("bruno removed from payments")
+  red.locator('[data-act="again"]').click()
+  expect(ends(page, "saved")).to_have_accessible_name("bruno removed from payments")
 
 
 STEPS = [
-  ((502, {}), "The API failed.", "Try again"),
-  ((409, {"error": {"code": "Refused", "message": "the last one stays"}}), "the last one stays", "Refresh the list"),
-  ((401, {"error": {"message": "invalid token"}}), "Your sign-in ended", "Sign in again"),
+  ((500, {"error": {"code": "Internal", "message": "The API failed to write it."}}), "The API failed to write it.", "Try again in a moment."),
+  ((409, {"error": {"code": "Refused", "message": "the last one stays"}}), "the last one stays", "Check the list: it may have changed."),
+  ((401, {"error": {"message": "invalid token"}}), "Your sign-in ended", "Sign in again, then come back to it."),
 ]
 
 
-@pytest.mark.parametrize("answer,why,step", STEPS, ids=["502", "409", "401"])
-def test_a_refused_remove_offers_the_step_that_can_help(still_page, answer, why, step):
+@pytest.mark.parametrize("answer,why,step", STEPS, ids=["500", "409", "401"])
+def test_a_refused_remove_says_the_step_that_can_help(still_page, answer, why, step):
   opened, expect = still_page
   stand = Stand(can=CAN)
   stand.answers[("DELETE", BRUNO)] = answer
   page = opened_on(opened, stand, PHONE, route=MEMBERS)
   tap(page, row_of("teams", "bruno"), "Remove from team")
   ok(page)
-  expect(refused_on(page).locator("p")).to_have_text(["bruno was not removed from payments", why])
-  action = refused_on(page).locator(".nk-snack-action")
-  expect(action).to_have_text(step)
-  if step == "Try again":
-    del stand.answers[("DELETE", BRUNO)]
-    action.click()
-    expect(page.locator(".nk-snack")).to_have_text("bruno removed from payments")
-  elif step == "Refresh the list":
+  red = ends(page, "failed")
+  expect(red).to_have_accessible_name("bruno was not removed from payments")
+  expect(red.locator("p")).to_have_text([why, step])
+  if answer[0] == 409:
+    # The lists are read again on the way back.
     with page.expect_request("**/v1/teams/teams"):
-      action.click()
-    expect(refused_on(page)).to_have_count(0)
+      red.locator('[data-act="form"]').click()
+    expect(red).to_have_count(0)
 
 
-def test_the_teams_refusal_speaks_portuguese_and_closes_with_the_language_and_the_screen(still_page):
+def test_the_teams_refusal_speaks_portuguese(still_page):
   opened, expect = still_page
   stand = Stand(can=CAN)
   stand.answers[("DELETE", BRUNO)] = (403, {})
   page = opened_on(opened, stand, DESK, route=MEMBERS)
   in_portuguese(page)
-
-  def refuse(label):
-    page.locator(row_of("teams", "bruno")).hover()
-    page.locator(f"{row_of('teams', 'bruno')} .nk-swipe-act", has_text=label).click()
-    ok(page)
-  refuse("Remover do time")
-  expect(refused_on(page).locator("p")).to_have_text(["bruno não foi removido de payments", "Você não pode fazer isto.", "Peça a um tech-lead de payments, ou a um administrador."])
-  page.locator('[data-language="en"]').first.dispatch_event("click")
-  expect(page.locator("html")).to_have_attribute("lang", "en")
-  expect(refused_on(page)).to_have_count(0)
-  refuse("Remove from team")
-  expect(refused_on(page).locator("p").first).to_have_text("bruno was not removed from payments")
-  # The Teams' own tabs are the same screen: it stays; another screen closes it.
-  page.evaluate("() => { window.location.hash = '#/teams/invitations'; }")
-  expect(page.locator(row_of("teams", "inv-7qk2m4"))).to_be_visible()
-  expect(refused_on(page)).to_be_visible()
-  page.evaluate("() => { window.location.hash = '#/projects'; }")
-  expect(page.locator("#projects")).to_be_visible()
-  expect(refused_on(page)).to_have_count(0)
+  page.locator(row_of("teams", "bruno")).hover()
+  page.locator(f"{row_of('teams', 'bruno')} .nk-swipe-act", has_text="Remover do time").click()
+  ok(page)
+  red = ends(page, "failed")
+  expect(red).to_have_accessible_name("bruno não foi removido de payments")
+  expect(red.locator("p")).to_have_text(["Você não pode fazer isto.", "Peça a um tech-lead de payments, ou a um administrador."])

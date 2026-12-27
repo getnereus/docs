@@ -7190,6 +7190,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#prioritise" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Prioritise
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#one-journey" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8856,6 +8867,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#prioritise" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Prioritise
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#one-journey" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9189,7 +9211,20 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 <li><strong>One write at a time,</strong> under the Lease <code>board-order</code>, which every replica of the API sees. An order waits up to 10 seconds for the one before it, then gets <code>409 Conflict</code>. The Lease lasts 30 seconds and is never renewed: a writer starts no write later than 15 seconds after it asked for the Lease, so one that stalled never goes on after another began. The Lease of a pod that died blocks every order for its whole 30 seconds, counted from the first order that finds it.</li>
 <li><strong>A write cut halfway</strong> answers <code>503 Incomplete</code>: too late, a journey deleted or closed meanwhile, or a refusal of the cluster. When the cluster did not say whether it wrote, the Lease stays until it expires. Nothing is rolled back, and a journey of the list that had a priority still has one. The CLI does not try again by itself: read the order and write it again.</li>
 </ul>
-<p>Every write is audited: the event says the order before and after, by version, and its journeys. It will also be announced as <code>dev.getnereus.board.journey.prioritized.v1</code> with the new order and its version, once the board's Topic exists (#4434 (the agents' activity as events)). The version is what a coordinating agent says it read (#4440 (coordinating agents follow the priority)).</p>
+<p>Every write is audited: the event says the order before and after, by version, and its journeys. The version is what a coordinating agent says it read (#4440 (coordinating agents follow the priority)).</p>
+<p><strong>A saved order is announced</strong> (#4439 (Prioritise on the screen)) on the Topic of <code>nereus-board</code> as <code>dev.getnereus.board.journey.prioritized.v1</code>. Its data is <code>{version, previous, replaced, journeys}</code>: the two versions, and the journeys before and after as the answer of the write says them. The actor is who the token names.</p>
+<ul>
+<li><strong>Only an order that changed:</strong> never one that is <code>unchanged</code>, refused, cut halfway or a dry run. An order whose last write got no answer and was in fact whole reads <code>unchanged</code> when it is written again, so nothing announces it.</li>
+<li><strong>After the write, and apart from it:</strong> the answer does not wait for the Topic. With no Topic, or one that does not answer, the order stands and the API's log says that it was not announced; nothing sends it later. A coordinating agent reads the order itself before each step, so it loses no order with the event.</li>
+<li><strong>Two orders are told as they were saved:</strong> each takes its time and its place in the queue while the write still holds its Lease. Two replicas of the API may still send theirs in another order, so a reader follows <code>previous</code> to <code>version</code>.</li>
+<li><strong>Only the API writes it:</strong> a sender's is refused, and so are its columns, whatever contract the installation keeps.</li>
+</ul>
+<p><strong>An agent says which order it read</strong> (#4440 (coordinating agents follow the priority)): <code>scripts/board/priority</code> reads <code>nereus board journey list --with-version</code> and sends <code>dev.getnereus.board.journey.priorityread.v1</code>, whose data is <code>{order, agent, version}</code>. It is the one <code>journey.*</code> type the API takes from a sender.</p>
+<ul>
+<li><strong>It names no journey and no item:</strong> it is of the order of them all, so it counts as nobody's work.</li>
+<li><strong>The agent is its sender's word,</strong> as in every <code>item.*</code> event: a sender may name any agent, and the actor is who the token names. The API checks the form of the version, 12 characters, and not that such an order was.</li>
+<li><strong>The screen draws it only for an order it knows:</strong> the one there now, or one that an event of a saved order names.</li>
+</ul>
 <h2 id="computed-when-it-is-read">Computed when it is read<a class="headerlink" href="#computed-when-it-is-read" title="Permanent link">&para;</a></h2>
 <p>The API adds these to a Journey's answer, beside <code>spec</code> and <code>status</code>. No Nereid stores them, so there is one implementation for every tool, and the CLI, the portal and MCP show the same.</p>
 <table>
@@ -9302,7 +9337,7 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 </table>
 <p>A closed journey has no <code>state</code>. A rung whose events do not come yet never holds. When the agents are <code>not known</code>, <code>quiet</code> says only that nothing was heard, and <code>activity</code> says so. How long a red stays on the main shot is the screen's.</p>
 <h2 id="the-screen">The screen<a class="headerlink" href="#the-screen" title="Permanent link">&para;</a></h2>
-<p>The portal's Journeys screen (#4430 (the Journeys list on a phone)) comes with the Nereid that serves the Reef (<a href="../../adr/0022-reef-screens-in-the-portal/">ADR 0022</a>); the approved mockup is <code>board-journeys/journeys.html</code>. It reads <code>GET /v1/board/journeys</code> when it opens and every 30 seconds with Live on, follows the events (below), and writes nothing.</p>
+<p>The portal's Journeys screen (#4430 (the Journeys list on a phone)) comes with the Nereid that serves the Reef (<a href="../../adr/0022-reef-screens-in-the-portal/">ADR 0022</a>); the approved mockup is <code>board-journeys/journeys.html</code>. It reads <code>GET /v1/board/journeys</code> when it opens and every 30 seconds with Live on, follows the events (below), and writes the priority alone.</p>
 <ul>
 <li><strong>The main shot</strong> is the first journey of the ladder above, the higher priority first on one rung. A journey the person goes to stays there until a cut, and a pinned one through every cut.</li>
 <li><strong>A <code>state</code> the API does not send yet is not <code>quiet</code>:</strong> the journey keeps its row, with no tag, and never folds behind the quiet ones.</li>
@@ -9322,6 +9357,17 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 <li><strong>Under a finger</strong> nothing is drawn. A cut keeps the focus, and the rows in view where they are.</li>
 </ul>
 <p>The thresholds are in <code>controllers/reference/ui/journeys-live.js</code>.</p>
+<h3 id="prioritise">Prioritise<a class="headerlink" href="#prioritise" title="Permanent link">&para;</a></h3>
+<p><code>Prioritise</code>, at the head of the list, puts it in the person's hands (#4439 (Prioritise on the screen)): up and down on each row, a drag too on a computer, then <code>Cancel</code> or <code>Save priority</code>.</p>
+<ul>
+<li><strong>Who has it:</strong> the screen asks <code>can-i</code> for <code>apply</code> on <code>board/journeys</code>. A no, or no answer, leaves the numbers and no control; no answer is asked again with the next list.</li>
+<li><strong>What it sends:</strong> every journey of the list, in order, with the version the list had when the mode opened. So a journey that had no priority gets one. One that GitHub no longer has (<code>NotFound</code>) is not in the mode nor in what is sent, so the next saved order takes it out.</li>
+<li><strong>While it is open</strong> the list, its news and its cuts wait; Save and Cancel bring them. The cards of the main shot go on, on a computer. Opening a journey's address ends the mode, with nothing written.</li>
+<li><strong>Once saved,</strong> a snack names the journey that went furthest, and of two that went as far the one that went up. A list asked for before the save is left out.</li>
+<li><strong>A refused save</strong> keeps the person's order on the screen and says why, with the next step: <code>See the order now</code> when somebody else saved first, a journey is no longer open or the write was cut halfway; <code>Try again</code> when another order was being saved. Once the mode is closed, the refusal goes with it.</li>
+<li><strong>A save with no answer</strong> may be written: the screen says it is not known, with <code>See the order now</code>, and <code>Save priority</code> sends it again. When the order there by then is one the person sent, that save is made from it, and nobody else is blamed.</li>
+<li><strong>The Events card</strong> of every journey has "ana moved #9141 to priority 1", from the event of the saved order, and "halia read the new priority", from the agent's own (#4440 (coordinating agents follow the priority)), once for each agent and version, and never for a version that is no order it knows.</li>
+</ul>
 <h3 id="one-journey">One journey<a class="headerlink" href="#one-journey" title="Permanent link">&para;</a></h3>
 <p>The title on the main shot opens one journey (#4431 (one journey's screen with five cards)), at <code>#/board/journeys/&lt;name&gt;</code>. A number works too, when one repository has it.</p>
 <ul>

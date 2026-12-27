@@ -36,6 +36,8 @@ While such an order is in force, its table of decisions replaces the envelope ab
 
 In 14 hours from 2026-12-25 21:58, two coordinators on two machines merged 58 pull requests in 5 batches, closed 41 issues and moved 5 journeys that way.
 
+**The next step follows the priority** (#4440 (coordinating agents follow the priority)): the coordinator runs `scripts/board/priority` before it spawns the next step's subagent and when one finishes, and works the highest journey with a step it can start: the script names each one's first unstarted step, whatever that depends on. It is a reading, never memory. When it says that the order was not read, the coordinator keeps the last one.
+
 Every subagent gets the same brief, filled from the template [Autonomous brief](journeys/autonomous-brief.md) and kept in the run's scratch folder; a line changed mid-run goes to the brief's own "Changed during the run" list. The rules the owner kept from the night of #2942 (the portal's redesign):
 
 - **Before the run, what the design hides:** when the journey follows a mockup, the coordinator lists each piece of the shell or of a screen the mockup does not draw in some window (desktop, tablet, phone) and sends the list to the owner as 🔴 before the night authority starts. In #2942 the phone's drawer had no foot, no Settings and no profile, because the mockup hid it (#3040).

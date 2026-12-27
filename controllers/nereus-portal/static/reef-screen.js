@@ -2,7 +2,7 @@
 // item, drawn from what the Reef's contract declares as data (spec.screen of the Reef, GET /v1/screens). It names no Reef
 // and no Nereid. Create, Edit (reef-form.js) and Delete are drawn where the kind declares them, and the button of a piece it
 // names (a Registry's purge, purge.js; a Delivery's deploy and logs, reef-deploy.js and reef-logs.js), each where can-i allows it; a
-// Table's rows (reef-rows.js) are a card, where the API allows each read.
+// Table's rows (reef-rows.js) are a card, where the API allows each read; a Room's messages live (reef-live.js) are a card, a button and a view that takes the item's pane.
 //
 // A declaration and an object are both untrusted. Every text reaches the page through textContent; a path is plain keys,
 // walked over own properties; a link opens only an https address; the addresses asked of the API are built here, from the
@@ -20,6 +20,7 @@ import { purge } from "./purge.js";
 import { deploy } from "./reef-deploy.js";
 import { documentSheet } from "./reef-document.js";
 import { commandWith, formOf, formSheet, formWords, listedIn } from "./reef-form.js";
+import { live } from "./reef-live.js";
 import { logs } from "./reef-logs.js";
 import { rows as tableRows } from "./reef-rows.js";
 import { LINE_MOST, VALUE_MOST, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
@@ -120,7 +121,7 @@ const TARGET = /^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}$/;
 // A part of a shown name: never a flag, a path or two words, since the command names the object by it.
 const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/;
 // The pieces of the portal's kit a kind may ask for by name (ADR 0022); one a newer contract names is not drawn.
-const PIECES = [purge, deploy, logs, tableRows];
+const PIECES = [purge, deploy, live, logs, tableRows];
 const BUILT_IN = ["name", "owner", "mandate", "nereid", "created"];
 const IS = ["Pending", "Ready", "Failed"];
 // The shell's row holds six tabs, the header three facts; a text and a value are cut where no screen shows more.
@@ -674,6 +675,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #follow = null;
   // The card of a piece that reads by itself (a Table's rows), of the open item alone: { key, card }.
   #own = null;
+  // The view of a piece that took the item's pane (a Room's messages live): { key, id, view }.
+  #view = null;
 
   connectedCallback() {
     if (this.#parts) {
@@ -711,6 +714,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     this.#leaving.splice(0).forEach((stop) => stop());
     this.ownerDocument.defaultView.clearTimeout(this.#follow);
     this.#keepOwn("");
+    this.#endView();
     this.#drawn = { head: "", cards: "" };
   }
 
@@ -727,8 +731,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   }
 
   // The frame the shell draws the refresh line in (refresh.js).
+  // None while a view has the item's pane: it says itself how live it is.
   get liveFrame() {
-    return this.#parts && this.#parts.split;
+    return this.#parts && !this.#view && this.#parts.split;
   }
 
   // The bar's place changed: what was answered at the ones left is forgotten, so back there it is asked anew, with no + until the
@@ -755,7 +760,11 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
 
   // The shell's back arrow, on an item alone.
   back() {
-    this.#close();
+    if (this.#view) {
+      this.#leaveView();
+    } else {
+      this.#close();
+    }
   }
 
   // Reads every kind's list, for the tabs' counts too. What is on screen stays until the answers are in, and stays as it is
@@ -913,6 +922,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const view = this.ownerDocument.defaultView;
     const place = placeOf(view.location.hash, this.reef);
     if (!place) {
+      this.#endView();
       // Opened from the menu: the tab last seen, at its own address, so a link to it can be copied.
       if (opened && this.#seen()) {
         this.#ui = { ...this.#ui, name: "" };
@@ -955,6 +965,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   }
 
   #go(tab, name) {
+    this.#endView();
     const other = tab !== this.#ui.tab;
     this.#ui = { ...this.#ui, tab, name, closed: false, ...(other ? { query: "", nereid: "" } : {}) };
     const view = this.ownerDocument.defaultView;
@@ -966,6 +977,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   }
 
   #close() {
+    this.#endView();
     const was = this.#chosen();
     const alone = !this.#parts.frame.two();
     this.#ui = { ...this.#ui, name: "", closed: true };
@@ -1046,6 +1058,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     }
     const chosen = this.#chosen();
     const { frame, split } = this.#parts;
+    if (this.#view && this.#view.key !== this.#keyOf(chosen)) {
+      this.#endView();
+    }
+    this.#view?.view.redraw(this.#context());
     keepFocus(split, () => {
       frame.set({ chosen: Boolean(chosen) });
       this.#drawList();
@@ -1102,7 +1118,44 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     this.#keepOwn(piece ? JSON.stringify([kind.plural, metaName(object), valueAt(object, ".metadata.uid"), object.spec, context.lang, context.clock]) : "", () => piece.card(object, {
       h: (...all) => this.#h(...all), doc: this.ownerDocument, api: this.api, lang: this.lang, cli: wordsOf(this.lang).command,
       time: (value) => asTime(value, context), ask: () => this.#leads(piece.needs, object),
+      path: `${addressOf(this.reef, kind)}/${metaName(object)}`, may: () => this.#answered(piece, object), items: (reef, plural) => this.#around().items(reef, plural),
     }));
+  }
+
+  // ---- A piece's view in the item's pane, which hides the item's own (app.css, data-live) until the person leaves it.
+  #keyOf(object) {
+    return object ? JSON.stringify([this.#ui.tab, metaName(object), valueAt(object, ".metadata.uid")]) : "";
+  }
+
+  #fill(piece, kind, object) {
+    this.#endView();
+    const view = piece.view({
+      h: (...all) => this.#h(...all), doc: this.ownerDocument, api: this.api, ...this.#context(), path: `${addressOf(this.reef, kind)}/${metaName(object)}`, name: nameShown(object, kind),
+      leave: () => this.#leaveView(), changed: () => this.#view && this.#declare(this.#chosen()),
+      signin: () => this.dispatchEvent(new CustomEvent("nereus-signin", { detail: {} })),
+    });
+    this.#view = { key: this.#keyOf(object), id: piece.id, view };
+    this.#parts.pane.dataset.live = "";
+    this.#parts.pane.append(view.node);
+    view.start();
+    this.#draw();
+  }
+
+  #endView() {
+    if (this.#view) {
+      const { view } = this.#view;
+      this.#view = null;
+      delete this.#parts.pane.dataset.live;
+      view.stop();
+      view.node.remove();
+    }
+  }
+
+  #leaveView() {
+    const { id } = this.#view;
+    this.#endView();
+    this.#draw();
+    (this.#barButton(id) || this.#parts.pane).focus({ preventScroll: true });
   }
 
   // A kind nothing looks after: its objects stay in sight, and the notice says why they do not move (owner, 2026-12-24).
@@ -1137,11 +1190,12 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     this.dispatchEvent(new CustomEvent("nereus-heading", {
       detail: {
         title: chosen ? nameShown(chosen, this.#kind()) : "",
-        back: chosen && !this.#parts.frame.two() ? words.back(title) : false,
-        tabs: this.#kinds().map((kind) => ({ id: kind.plural, label: said(kind.title, this.lang), count: (this.#lists.get(kind.plural)?.items || { length: null }).length })),
+        back: chosen && !this.#parts.frame.two() ? words.back(this.#view ? nameShown(chosen, this.#kind()) : title) : false,
+        // Alone on a phone, a view has the tabs' place too; and nothing is created from it.
+        tabs: this.#view && !this.#parts.frame.two() ? [] : this.#kinds().map((kind) => ({ id: kind.plural, label: said(kind.title, this.lang), count: (this.#lists.get(kind.plural)?.items || { length: null }).length })),
         tab: this.#ui.tab,
-        actions: this.#mayCreate() ? [{ id: "create", label: makerOf(this.#kind())?.fresh(this.lang) || formWords(this.lang).create(said(this.#kind().one, this.lang)), icon: "add" }] : [],
-        live: this.#live,
+        actions: this.#mayCreate() && !this.#view ? [{ id: "create", label: makerOf(this.#kind())?.fresh(this.lang) || formWords(this.lang).create(said(this.#kind().one, this.lang)), icon: "add" }] : [],
+        live: this.#view ? this.#view.view.live() : this.#live,
       },
     }));
   }
@@ -1282,10 +1336,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // have a dialog open that gives the focus back to it.
   #drawBar(kind, object, { mayEdit, may, pieces }) {
     const edit = { id: "edit", label: formWords(this.lang).change, icon: "edit", run: (from) => this.#write(kind, object, from) };
-    const own = pieces.map((each) => ({ id: each.id, label: each.label(this.lang), icon: each.icon, danger: !each.reads && !each.makes, run: (from) => (each.reads ? this.#look(each, kind, object, from) : each.makes ? this.#make(each, kind, object, from) : this.#ask(each, kind, object, from)) }));
+    const own = pieces.map((each) => ({ id: each.id, label: each.label(this.lang), icon: each.icon, danger: !each.reads && !each.makes, run: (from) => (each.view ? this.#fill(each, kind, object) : each.reads ? this.#look(each, kind, object, from) : each.makes ? this.#make(each, kind, object, from) : this.#ask(each, kind, object, from)) }));
     const remove = { id: "delete", label: deletionWords(this.lang).remove, icon: "delete", danger: true, run: (from) => this.#delete(kind, object, from) };
     const had = this.ownerDocument.activeElement;
-    this.#parts.head.act({ item: metaName(object), others: [...(mayEdit ? [edit] : []), ...own, ...(may ? [remove] : [])], ...this.#parts.standard });
+    this.#parts.head.act({ item: metaName(object), others: [...own.filter((each, at) => pieces[at].leads), ...(mayEdit ? [edit] : []), ...own.filter((each, at) => !pieces[at].leads), ...(may ? [remove] : [])], ...this.#parts.standard });
     if (this.#parts.head.bar.contains(had)) {
       had.focus({ preventScroll: true });
     }
@@ -1310,6 +1364,16 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       const question = each.offered(object) && (kind.served || !each.makes) ? questionOf(each.verb, this.reef, kind, object) : null;
       return this.#mayAll(question && (each.questions ? each.questions(object, this.#around()) : [question]));
     });
+  }
+
+  // What can-i answered to a piece's questions: "yes", "no", "failed", or "asked" while one is on its way.
+  #answered(piece, object) {
+    const all = piece.questions(object, this.#around());
+    if (this.#mayAll(all)) {
+      return "yes";
+    }
+    const held = all.flat().map((each) => this.#rights.get(JSON.stringify(each)));
+    return held.some((each) => !each || each.pending) ? "asked" : held.some((each) => each.failed) ? "failed" : "no";
   }
 
   // Whether can-i allows it, asked once per question; no until the answer, and one that failed is asked again with the next read,

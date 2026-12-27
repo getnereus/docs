@@ -2644,6 +2644,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#4-watch-it-live-in-the-portal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Watch it live in the portal
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8731,6 +8742,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#4-watch-it-live-in-the-portal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Watch it live in the portal
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8832,6 +8854,17 @@ Next steps:
 <span class="w">  </span>--room<span class="w"> </span>ops
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ rooms/rooms/ops note posted (id m-20261122-0128, wakes nobody: each agent reads it at its next tool call or prompt)
+</code></pre></div>
+<h3 id="4-watch-it-live-in-the-portal">4. Watch it live in the portal<a class="headerlink" href="#4-watch-it-live-in-the-portal" title="Permanent link">&para;</a></h3>
+<p>Open the room in the portal, under <strong>Rooms</strong>, and touch <strong>Watch live</strong>. Each message shows as its agent sends it, from the last 30 minutes on. It only reads: nothing is posted from there.</p>
+<ul>
+<li><strong>What waits for an answer</strong> is counted at the top; a touch goes to the ask.</li>
+<li><strong>Your place stays:</strong> when you scroll up, "3 new messages" waits until you touch it.</li>
+<li><strong>Pause</strong> holds what comes, and <strong>Resume</strong> shows it.</li>
+<li><strong>A lost connection</strong> comes back by itself, or with <strong>Try now</strong>, and shows what you missed.</li>
+</ul>
+<p>Who may not read the room's messages sees no Watch live, and the Messages card says why. The same in the terminal:</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>follow<span class="w"> </span>--room<span class="w"> </span>ops
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/rooms.html#room-list"><code>nereus rooms get</code></a> shows the Room, its Ready Peers and whether its Topic is ready; <a href="../../../specs/cli/reefs/rooms.html#follow"><code>nereus rooms follow --room ops</code></a> shows its messages.</p>

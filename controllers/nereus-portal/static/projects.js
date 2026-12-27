@@ -25,7 +25,7 @@
 import { ACT_FOR, CHECK_FOR, asked, messageOf } from "./onboard.js";
 import {
   PROJECTS, READ_FOR, SORTS, TEAMS, canIRequest, commandOf as orgCommandOf, commandPathOf, countsOf, folds, lettersOf, mayCreateProject, organizationsOf, pathOf, projectQuestion,
-  parentOf, projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
+  childOf, parentOf, projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
 } from "./organizations.js";
 import { projectDeleter, textOf as deleteTextOf } from "./project-delete.js";
 import { nodeEditor, textOf as editTextOf } from "./node-edit.js";
@@ -1435,50 +1435,51 @@ export function projectsScreen(deps) {
     const project = state.route.project;
     const from = doc.defaultView.location.hash;
     const under = parent ? parent.name : orgName();
-    let made = "";
-    const name = await nameSheet(anchor(null), { doc, kit, lang: deps.lang() }, {
+    const above = parent ? { kind: "Project", id: parent.id } : { kind: "Organization", id: org };
+    // Read again and chosen under the green, so it closes onto the new one.
+    let shown = null;
+    const landed = async (name, id) => {
+      if (state.org !== org) {
+        return;
+      }
+      await load();
+      if (state.org === org && doc.defaultView.location.hash === from && (parent || !project)) {
+        const to = project ? { tab: "sub-projects", project, item: id } : { item: id };
+        if (byId(id) && (to.project || scoped().some((node) => node.id === id))) {
+          for (let node = byId(id); node; node = byId(node.parent)) {
+            state.ui.folded.delete(node.id);
+          }
+          state.ui.query.delete(`${to.project || ""}/${to.tab || "projects"}`);
+          go(hashOf(to));
+        }
+      }
+    };
+    const done = await nameSheet(anchor(null), { doc, kit, lang: deps.lang() }, {
       title: parent ? words.subProjectIn(under) : words.projectIn(under), label: words.projectName, help: words.nameHint, cli: t().cli,
       command: (typed) => orgCommandOf("project", { name: typed, org, project: parent ? parent.id : "" }),
-      send: async (typed) => {
-        const answer = await ask(projectRequest(typed, parent ? parent.id : org, token(), parent ? "Project" : "Organization"), ACT_FOR);
-        if (answer.ok) {
-          made = String((answer.body && answer.body.id) || "");
-        } else if (!(answer.status < 500) && state.org === org) {
-          // No answer in time, a call cut (no status) or a gateway's 5xx: the API may have made it, so the list reads
-          // again behind the sheet.
-          load();
-        }
-        return answer;
+      kind: parent ? "subProject" : "project", place: `${above.kind}/${above.id}`,
+      send: (typed) => ask(projectRequest(typed, above.id, token(), above.kind), ACT_FOR),
+      read: () => ask(readRequest(PROJECTS, token()), CHECK_FOR), inside: (item) => childOf(item, above), items: () => state.data.items,
+      made: (name, id) => {
+        shown = landed(name, id);
       },
+      // It may be there: the list reads again behind the sheet.
+      unsure: () => state.org === org && load(),
     });
-    if (!name) {
+    if (!done) {
       return;
     }
-    if (state.org === org) {
-      await load();
-    }
-    kit.snack(anchor(null), parent ? words.subProjectMade(name, under) : words.projectMade(name, under));
-    if (state.org === org && doc.defaultView.location.hash === from && (parent || !project)) {
-      const to = project ? { tab: "sub-projects", project, item: made } : { item: made };
-      if (byId(made) && (to.project || scoped().some((node) => node.id === made))) {
-        for (let node = byId(made); node; node = byId(node.parent)) {
-          state.ui.folded.delete(node.id);
-        }
-        state.ui.query.delete(`${to.project || ""}/${to.tab || "projects"}`);
-        go(hashOf(to));
-      }
-    }
+    await shown;
     if (deps.reloadMe) {
       // The person joins the new Project's team, and the bar's context lists the Project.
       deps.reloadMe().catch(() => {});
     }
   };
-  // Once made, the lists read again so its Teams tab lists it, and the screen says it.
+  // Once made, the lists read again under the green (#4470) so its Teams tab lists it; told says what is missing.
   const newTeam = async (project, from) => {
     const path = pathOf(tree(), project).join("/");
-    const made = await deps.teamForm.newTeam(anchor(from), { owner: { kind: "Project", id: project }, path });
+    const made = await deps.teamForm.newTeam(anchor(from), { owner: { kind: "Project", id: project }, path, done: () => load() });
     if (made) {
-      await load();
       deps.teamForm.told(anchor(from), made);
     }
   };

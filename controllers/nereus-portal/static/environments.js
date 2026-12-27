@@ -947,6 +947,12 @@ export function editedSpec(spec, { projects = null, had: opened = null, expires 
   return { ...kept, ...(expires ? { expires } : {}) };
 }
 
+// Whether an Environment as stored (one) serves the Projects of another spec and expires as it does.
+export function sameServed(one, other) {
+  const ids = (spec) => [...new Set(servedIds({ spec }))].sort().join(" ");
+  return ids(one) === ids(other) && ((one || {}).expires || "") === ((other || {}).expires || "");
+}
+
 // The spec's own keys, in the order the CLI's spec_of writes them.
 const SPEC_ORDER = ["owner", "serves", "region", "expires", "mandate"];
 

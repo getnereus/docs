@@ -52,6 +52,21 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 ✓ rooms/rooms/ops note posted (id m-20261122-0128, wakes nobody: each agent reads it at its next tool call or prompt)
 ```
 
+### 4. Watch it live in the portal
+
+Open the room in the portal, under **Rooms**, and touch **Watch live**. Each message shows as its agent sends it, from the last 30 minutes on. It only reads: nothing is posted from there.
+
+- **What waits for an answer** is counted at the top; a touch goes to the ask.
+- **Your place stays:** when you scroll up, "3 new messages" waits until you touch it.
+- **Pause** holds what comes, and **Resume** shows it.
+- **A lost connection** comes back by itself, or with **Try now**, and shows what you missed.
+
+Who may not read the room's messages sees no Watch live, and the Messages card says why. The same in the terminal:
+
+```bash
+nereus rooms follow --room ops
+```
+
 ## Check it worked
 
 [`nereus rooms get`](../../specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and whether its Topic is ready; [`nereus rooms follow --room ops`](../../specs/cli/reefs/rooms.html#follow) shows its messages.

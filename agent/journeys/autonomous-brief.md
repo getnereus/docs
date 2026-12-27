@@ -30,6 +30,7 @@ You deliver one GitHub issue of getnereus/nereus, a step of the journey #<J>. Yo
 ### How to work
 
 - Say where the step stands: when you start and end each phase, and whenever what you do changes, run `<W>/scripts/board/report --worker step-<n> "<line>"`, one line of at most 140 characters that names no person, login, token, address or path of the machine; the label tells you from the other subagents of `<coordinator>`, so that each counts as one at work, and never names a person; add `--asks` when the line is a question the run waits on: the item waits until the next event of `<coordinator>` on that same item. It sends nothing and prints nothing where sending is off, never waits, and only a line that may not go out fails it: write another one. Never set `NEREUS_BOARD_SEND` yourself.
+- The coordinator chooses the next step by `scripts/board/priority`, before each spawn and after each step (#4440 (coordinating agents follow the priority)): never run it, since its event says that the coordinator read the order.
 - Edit only in your worktree; the main clone is read-only. Do not claim, announce, message other sessions, speak, or touch the board: the coordinator did.
 - Other agents work beside you on other steps. Keep your change to shared files small and local: new rules in their own block, no reformatting or reordering of existing code, no change to another step's area.
 - Test first: write the failing test, see it fail, then the code.

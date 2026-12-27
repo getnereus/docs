@@ -2112,6 +2112,41 @@ body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) .card {
   background: none;
 }
 
+/* A screen in full screen, by the person's choice (#4484, NDS NV6, full.js): the top bar, the tabs' row, the status bar and
+   a phone's menu give their place, and the content keeps clear of the device's own edges. From 600 px a menu pinned at the
+   side stays, the person's own choice; one put away goes with its button, which would cover the screen's row. */
+html[data-full] body:has(#app-bar:not([hidden])) {
+  --nereus-shell-bottom: 0px;
+}
+
+html[data-full] :is(#app-bar, #reef-tabs, #reef-arrange, #status-bar),
+html[data-full][data-menu="away"] #tabs {
+  display: none;
+}
+
+html[data-full] body:has(#app-bar:not([hidden])) .card {
+  width: auto;
+  margin: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+}
+
+html[data-full][data-menu="away"] body:has(#app-bar:not([hidden])) .card {
+  margin-left: env(safe-area-inset-left);
+}
+
+html[data-full] .card:focus {
+  outline: none;
+}
+
+@media (max-width: 599px) {
+  html[data-full] #tabs {
+    display: none;
+  }
+
+  html[data-full] body:has(#app-bar:not([hidden])) .card {
+    margin-left: env(safe-area-inset-left);
+  }
+}
+
 /* The error line of a screen that did not load (ADR 0012): one row per field. */
 .problem {
   display: grid;
@@ -6672,4 +6707,233 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
   display: inline-block;
   margin-top: 8px;
   color: var(--md-sys-color-primary);
+}
+
+/* ---- A room's messages live (#4481, reef-live.js; the mockup docs/specs/portal-pattern/rooms-live.html): it takes the item's pane, and
+   only its stream scrolls. The messages and the bars are the kit's (message.js, live-list.js). */
+.nk-pane-item[data-live] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nk-pane-item[data-live] > :not(.nk-room-live) {
+  display: none;
+}
+
+.nk-room-live {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+
+.nk-room-bar.nk-refresh {
+  min-height: 44px;
+  padding: 0 4px 0 16px;
+}
+
+.nk-room-bar .nk-refresh-text {
+  flex: 1;
+  color: var(--nk-mono-text);
+  font-size: 13px;
+  line-height: 18px;
+  overflow: visible;
+  white-space: normal;
+}
+
+.nk-room-bar .nk-refresh-text b {
+  font-weight: 600;
+}
+
+.nk-room-bar[data-state="live"] > i {
+  box-shadow: 0 0 0 4px var(--nk-mono-high);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nk-mono-ok) 22%, transparent);
+}
+
+.nk-room-bar[data-state="paused"] > i {
+  border-radius: 1px;
+}
+
+.nk-room-bar .nk-refresh-retry,
+.nk-room-bar .nk-icon-action {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.nk-room-marks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: var(--nk-mono-muted);
+  font: 600 12px/16px system-ui, sans-serif;
+}
+
+.nk-room-marks > .nk-agent-mark {
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px var(--nk-mono-surface);
+}
+
+.nk-room-marks > .nk-agent-mark:first-child {
+  margin-left: 0;
+}
+
+.nk-room-marks > span:not(.nk-agent-mark) {
+  margin-left: 6px;
+}
+
+/* With a sentence beside the state, the marks give it their place. */
+.nk-room-marks[hidden],
+.nk-room-bar[data-said] > .nk-room-marks,
+.nk-pane-item[data-width~="760"] .nk-room-marks {
+  display: none;
+}
+
+.nk-room-cols {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.nk-room-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The place of the reader is reef-live.js's to keep, never the browser's. */
+.nk-room-stream {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 10px 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.nk-room-stream:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.nk-room-stream > .nk-messages {
+  max-width: 760px;
+}
+
+.nk-room-stream > [hidden] {
+  display: none;
+}
+
+.nk-room-stream .nk-message:focus {
+  outline: none;
+}
+
+.nk-room-stream .nk-message:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.nk-room-earlier {
+  display: block;
+  min-height: 44px;
+  margin: 0 auto;
+}
+
+.nk-room-stream [data-day] > .nk-stream-divider {
+  color: var(--nk-mono-muted);
+}
+
+.nk-room-stream [data-day] > .nk-stream-divider::before,
+.nk-room-stream [data-day] > .nk-stream-divider::after {
+  background: var(--nk-mono-line);
+  opacity: 1;
+}
+
+.nk-room-gap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+  color: var(--nk-mono-text);
+  font: 400 13px/18px system-ui, sans-serif;
+}
+
+.nk-room-gap > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-warn);
+}
+
+/* Who is here and what waits, beside the conversation where there is room. */
+.nk-room-side {
+  display: none;
+  flex: none;
+  box-sizing: border-box;
+  width: 280px;
+  padding: 12px 16px;
+  overflow-y: auto;
+  border-left: 1px solid var(--nk-mono-line);
+}
+
+.nk-pane-item[data-width~="760"] .nk-room-side {
+  display: block;
+}
+
+.nk-pane-item[data-width~="760"] .nk-room-main > .nk-stream-wait {
+  display: none;
+}
+
+.nk-room-side h3 {
+  margin: 4px 0 6px;
+  color: var(--nk-mono-muted);
+  font: 600 12px/16px system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nk-room-side > .nk-room-none {
+  margin: 0 0 16px;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.nk-room-side > .nk-stream-wait {
+  width: calc(100% + 16px);
+  margin: 0 -8px 12px;
+  border: 0;
+  border-radius: 10px;
+}
+
+.nk-room-agents {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-room-agents > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.nk-room-agent {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

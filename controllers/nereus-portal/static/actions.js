@@ -1004,10 +1004,13 @@ function actionButton(doc, label, act, variant, tone) {
 }
 
 // The confirmation (.nk-dialog): an icon, "Delete <name>?", what goes with it, the command behind a button, and Cancel
-// beside a button that repeats the verb. By default a delete: the trash icon and a red button (spec.icon and spec.tone
+// beside a button that repeats the verb. send() and feedback (#4470, NDS AF5): the dialog stays while the write runs and
+// ends in the outcome that fills it, green or red (settle's); it then resolves "held" for a write an approval holds, which
+// the caller says. By default a delete: the trash icon and a red button (spec.icon and spec.tone
 // "primary" draw another icon and the filled primary button, #3527). Cancel holds the focus first, so Enter never
 // confirms by accident. Resolves true when confirmed, false otherwise.
 export function confirm(anchor, spec) {
+  const { send, feedback } = spec || {};
   const said = confirmOf(spec);
   const doc = anchor.ownerDocument;
   return modal(anchor, (box, close) => {
@@ -1029,8 +1032,9 @@ export function confirm(anchor, spec) {
       p.textContent = line;
       box.append(p);
     }
-    if (said.command) {
-      box.append(commandButton(doc, said.command));
+    const shows = said.command ? commandButton(doc, said.command) : null;
+    if (shows) {
+      box.append(shows);
     }
     // The name to type: the button sleeps until it is exact, and Enter in the field confirms then.
     let typed = null;
@@ -1050,7 +1054,10 @@ export function confirm(anchor, spec) {
     actions.append(cancel, ok);
     box.append(actions);
     cancel.addEventListener("click", () => close(false));
-    ok.addEventListener("click", () => close(true));
+    const act = () => (send
+      ? settle(box, close, ok, { send, feedback, waits: [cancel, shows, typed], back: typed || cancel })
+      : close(true));
+    ok.addEventListener("click", act);
     if (typed) {
       const right = () => typed.value.trim() === said.typeName;
       ok.disabled = true;
@@ -1060,13 +1067,50 @@ export function confirm(anchor, spec) {
       typed.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && right()) {
           event.preventDefault();
-          close(true);
+          act();
         }
       });
       return typed;
     }
     return cancel;
   });
+}
+
+// The end of a write sent from button in box, one of modal's, once it answered: outcome's, then the box closes with true
+// (green) or "held", or is back with the focus on back.
+async function ended(box, close, button, { answer, feedback, send, back = button }) {
+  const host = box.parentNode;
+  const end = await outcome(box, button, { answer, feedback, send, busy });
+  if (end === "landed") {
+    close(true);
+    sayAgain(host, (typeof feedback === "function" ? feedback() : feedback).saved.join(""));
+  } else if (end === "held") {
+    close("held");
+  } else if (end === "form" && !box.contains(box.getRootNode().activeElement)) {
+    back.focus();
+  }
+  return end;
+}
+
+// A write in a box of the screen's own, or in confirm's, from its button to the outcome that fills it (#4470, NDS AF5):
+// button is busy, box holds and waits (its other controls) wait while send() runs, one at a time; send resolves as a
+// sheet's save does, and feedback is a sheet's. close: modal's. back: what has the focus when the box is back. Resolves
+// "landed", "held" (box closed), "form" (box as it was) or "gone".
+export async function settle(box, close, button, { send, feedback, waits = [], back = button }) {
+  if (box.hasAttribute("data-holding")) {
+    return "form";
+  }
+  const still = waits.filter((node) => node && !node.disabled);
+  const hold = (on) => {
+    box.toggleAttribute("data-holding", on);
+    for (const node of still) {
+      node.disabled = on;
+    }
+  };
+  hold(true);
+  const answer = await busy(button, async () => send()).catch(() => false);
+  hold(false);
+  return ended(box, close, button, { answer, feedback, send: async () => send(), back });
 }
 
 let fields = 0;
@@ -1176,7 +1220,8 @@ const sheetWords = (doc) => SHEET_WORDS[String((doc.documentElement && doc.docum
 // feedback, { saved, failed, unknown } (#4461, NDS AF5): save()'s promise ends in the outcome that fills the sheet
 // (outcome.js), green with the title saved, or red when it resolves { why, next }, with failed, or with unknown when no
 // answer of the API says whether it was saved (known: false). A title is its parts, [before, name, after]. false still
-// keeps the form, with what it says itself (an approval that holds the write). The browser's back closes no sheet whose
+// keeps the form, with what it says itself (an approval that holds the write), and { held: true } closes the sheet, which
+// resolves "held", for the caller to say it. feedback may be a function, read when the outcome is drawn (#4470). The browser's back closes no sheet whose
 // write runs.
 export function sheet(anchor, { title, body, verb = "Save", command, yaml, words, save, feedback } = {}) {
   const doc = anchor.ownerDocument;
@@ -1248,14 +1293,7 @@ export function sheet(anchor, { title, body, verb = "Save", command, yaml, words
       }
       ok.removeAttribute("aria-busy");
       if (feedback) {
-        const host = box.parentNode;
-        const end = await outcome(box, ok, { answer: kept, feedback, send: async () => save(body), busy });
-        if (end === "landed") {
-          close(true);
-          sayAgain(host, feedback.saved.join(""));
-        } else if (end === "form" && !box.contains(box.getRootNode().activeElement)) {
-          ok.focus();
-        }
+        await ended(box, close, ok, { answer: kept, feedback, send: async () => save(body) });
         return;
       }
       if (kept !== false && box.isConnected) {
@@ -1370,6 +1408,13 @@ function focusNear(places) {
     return;
   }
   here.some((each) => each.querySelectorAll && focusables(each).some(takes));
+}
+
+// After a box whose anchor's screen was left while it held (#4471), and nothing took the focus: something of the screen shown.
+export function focusShown(anchor) {
+  if (anchor.isConnected && !anchor.getClientRects().length && anchor.ownerDocument.activeElement === anchor.ownerDocument.body) {
+    focusNear(around(anchor));
+  }
 }
 
 // The one message on screen (.nk-snack) that snack and refused draw: its text, its one button (label) and its close, in

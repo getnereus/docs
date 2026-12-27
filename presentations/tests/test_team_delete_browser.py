@@ -158,8 +158,9 @@ def test_a_team_is_deleted_with_its_name_typed_and_the_list_comes_back_without_i
   ok.click(force=True)
   expect(ok).to_have_attribute("aria-busy", "true")
   gate.set()
+  expect(box.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Team payments-oncall deleted")
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team payments-oncall deleted")
+  expect(page.locator(".nk-snack")).to_have_count(0)
   expect(page.locator(f'#teams-rows [data-id="{TEAM}"]')).to_have_count(0)
   expect(page.locator("#teams-rows [data-kind=team]")).to_have_count(3)
   # The person goes on from the list: a row has the focus, and the team is no more in the address.
@@ -234,7 +235,10 @@ def test_a_right_lost_meanwhile_is_said_and_the_delete_goes_away(still_page, siz
   box.locator("input").fill("payments-oncall")
   stand.can[("delete", "teams", org.PAY)] = NO
   box.locator('[data-act="ok"]').click()
-  expect(box.locator(".project-delete-refusal")).to_have_text("You may not delete payments-oncall.")
+  red = box.locator('.nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name("Team payments-oncall was not deleted")
+  expect(red.locator("p")).to_have_text(["You may not delete payments-oncall.", "Ask an administrator."])
+  red.locator('[data-act="form"]').click()
   box.locator(".cancel").click()
   expect(page.locator("#teams-one")).to_have_attribute("data-can-delete", "no")
   expect(page.locator('#teams-one [data-role="delete"]')).to_have_count(0)
@@ -252,12 +256,27 @@ def test_a_delete_whose_answer_is_lost_reads_the_list_again(still_page):
   box = page.locator(BOX)
   box.locator("input").fill("payments-oncall")
   box.locator('[data-act="ok"]').click()
-  expect(box.locator(".project-delete-refusal")).to_have_text("The API could not be reached: check the connection and try again.")
+  red = box.locator('.nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name("Team payments-oncall may not have been deleted")
   expect(page.locator(f'#teams-rows [data-id="{TEAM}"]')).to_have_count(0)
-  # Tried again, the team is gone already: said so, never as a failure.
+  # Tried again, the team is gone already: by the delete whose answer was lost, never a failure.
   stand.dropped.clear()
+  red.locator('[data-act="again"]').click()
+  expect(box.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Team payments-oncall deleted")
+  expect(box).to_have_count(0)
+
+
+def test_a_team_somebody_else_deleted_meanwhile_was_already_deleted(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = opened_on(opened, stand, PHONE)
+  row_act(page, TEAM, PHONE)
+  box = page.locator(BOX)
+  box.locator("input").fill("payments-oncall")
+  stand.teams = [each for each in stand.teams if each["metadata"]["name"] != TEAM]
   box.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team payments-oncall was already deleted")
+  expect(box.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Team payments-oncall was already deleted")
+  expect(box).to_have_count(0)
 
 
 def test_cancel_gives_the_focus_back_and_sends_no_delete(still_page):

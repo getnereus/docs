@@ -3,6 +3,25 @@
 name: live-list
 title: Bars of a live list
 kind: component
+line: What waits, what is new, the filter and the search, around a list that grows.
+since:
+  waiting: 0.1.0
+  new-messages: 0.1.0
+  above: 0.1.0
+  back: 0.1.0
+  divider: 0.1.0
+  divider-away: 0.1.0
+  divider-paused: 0.1.0
+  filter: 0.1.0
+  search: 0.1.0
+  none: 0.1.0
+  hidden-hits: 0.1.0
+drawing: >-
+  <span class="nds-box nds-pad">
+  <span class="nds-row">{icon:attention}<b>2 asks wait</b>{icon:arrow-downward}</span>
+  <span class="nds-bar nds-long"></span><span class="nds-bar"></span><span class="nds-bar nds-long"></span><span class="nds-bar"></span>
+  </span>
+  <span class="nk-stream-pill">{icon:arrow-downward}3 new</span>
 maturity: Beta
 version: 0.1.0
 approved:

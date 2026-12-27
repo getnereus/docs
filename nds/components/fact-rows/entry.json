@@ -2,6 +2,18 @@
  "name": "fact-rows",
  "title": "Rows of facts",
  "kind": "component",
+ "line": "What is known of one thing, in groups, a small label over each value.",
+ "since": {
+  "fact": "0.1.0",
+  "target": "0.1.0",
+  "line": "0.1.0",
+  "warn": "0.1.0",
+  "end": "0.1.0",
+  "pair": "0.1.0",
+  "stacked": "0.1.0",
+  "identity": "0.1.0"
+ },
+ "drawing": "<span class=\"nds-box nds-pad\"> <span> <span class=\"nk-fact\">{icon:timer}<span class=\"nk-fact-text\"><span class=\"nk-fact-label\">Here since</span><span class=\"nk-fact-value\">13:02</span></span></span> <span class=\"nk-fact\">{icon:lock}<span class=\"nk-fact-text\"><span class=\"nk-fact-label\">Holds</span><span class=\"nk-fact-value\">registry</span></span>{icon:chevron-right}</span> </span> </span>",
  "maturity": "Beta",
  "version": "0.1.0",
  "approved": {

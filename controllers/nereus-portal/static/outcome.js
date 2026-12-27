@@ -1,8 +1,8 @@
 // What a save, a create or a delete ends in (#4461, the NDS's outcome; the mockup docs/specs/save-feedback/index.html,
 // approved by the owner on 2026-12-26): a circle that grows from the pressed button until it fills the form, green once the
 // API answered, red when nothing was saved, or when no answer says whether it was. Green closes by itself, or at a tap, onto the saved item. Red stays: why, the
-// next step, "Try again" and "Back to the form", with what was typed kept. actions.js's sheet runs it for a caller that
-// gives feedback; a small or repeated action keeps its snack. The motion is of clip-path, transform and opacity alone, and
+// next step, "Try again" and "Back to the form" ("Back" in a dialog, #4470), with what was typed kept. actions.js's sheet and
+// confirm run it for a caller that gives feedback, and its settle for a box of the screen's own; a small or repeated action keeps its snack. The motion is of clip-path, transform and opacity alone, and
 // there is none under prefers-reduced-motion. Every text goes in as textContent.
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -18,8 +18,8 @@ const SAID = 5000;
 
 // Its own words, in the document's language, as the sheet's.
 const WORDS = {
-  en: { again: "Try again", back: "Back to the form" },
-  pt: { again: "Tentar de novo", back: "Voltar ao formulário" },
+  en: { again: "Try again", signin: "Sign in again", form: "Back to the form", dialog: "Back" },
+  pt: { again: "Tentar de novo", signin: "Entrar de novo", form: "Voltar ao formulário", dialog: "Voltar" },
 };
 const wordsOf = (doc) => WORDS[String((doc.documentElement && doc.documentElement.lang) || "").slice(0, 2)] || WORDS.en;
 
@@ -59,7 +59,7 @@ function shape(box, button) {
   const area = box.getBoundingClientRect();
   const from = button.getBoundingClientRect();
   const x = from.left + from.width / 2 - area.left - box.clientLeft;
-  const y = from.top + from.height / 2 - area.top;
+  const y = from.top + from.height / 2 - area.top - box.clientTop;
   const { to, time } = reach(area.width, Math.max(area.height, box.ownerDocument.documentElement.clientHeight - area.top), x, y);
   const circle = (radius) => ({ clipPath: `circle(${radius}px at ${x}px ${y}px)` });
   return { small: circle(0), large: circle(to), time };
@@ -68,8 +68,9 @@ function shape(box, button) {
 let drawn = 0;
 
 // The panel at rest, with no motion and nothing wired. kind: saved or failed; what: the title in its parts, [before, name,
-// after] (["Team ", "payments", " saved"]), whose name never breaks in two lines; why and next: the red's two sentences.
-export function drawOutcome(doc, { kind, what, why = "", next = "" }) {
+// after] (["Team ", "payments", " saved"]), whose name never breaks in two lines; why and next: the red's two sentences; signin: whether
+// the sign-in ended, so its first button signs in again; dialog: whether what is under it is a question and no form.
+export function drawOutcome(doc, { kind, what, why = "", next = "", signin = false, dialog = false }) {
   const h = (tag, className, said = "") => {
     const node = doc.createElement(tag);
     node.className = className;
@@ -117,7 +118,7 @@ export function drawOutcome(doc, { kind, what, why = "", next = "" }) {
     core.append(reason);
     const ways = h("div", "nk-outcome-ways");
     const words = wordsOf(doc);
-    for (const [act, label] of [["again", words.again], ["form", words.back]]) {
+    for (const [act, label] of [signin ? ["signin", words.signin] : ["again", words.again], ["form", dialog ? words.dialog : words.form]]) {
       const way = h("button", "nk-button", label);
       way.type = "button";
       way.dataset.act = act;
@@ -129,24 +130,31 @@ export function drawOutcome(doc, { kind, what, why = "", next = "" }) {
   return out;
 }
 
-// What is under the panel takes no focus, no tap and no screen reader; with none, the form has them back.
+// What is under the panel takes no focus, no tap and no screen reader; with none, the form has them back. data-outcome is the
+// panel's kind: kit.css gives a small dialog the room a red needs. A dialog that was scrolled keeps its place, the panel over it.
 function cover(box, out) {
   for (const child of box.children) {
     child.toggleAttribute("inert", Boolean(out) && child !== out);
   }
-  box.toggleAttribute("data-outcome", Boolean(out));
+  if (!out) {
+    box.removeAttribute("data-outcome");
+    return;
+  }
+  box.setAttribute("data-outcome", out.dataset.kind);
+  out.style.top = `${box.scrollTop}px`;
+  out.style.bottom = `${-box.scrollTop}px`;
 }
 
 // Puts the panel on box and grows it from button. Until it covers the form (data-growing) a press meant for the button,
 // a second click or a key held down, does nothing.
 function grow(box, button, spec) {
   const doc = box.ownerDocument;
-  const out = drawOutcome(doc, spec);
+  const out = drawOutcome(doc, { ...spec, dialog: box.matches(".nk-dialog") });
   const saved = spec.kind === "saved";
-  const { small, large, time } = shape(box, button);
   out.setAttribute("data-growing", "");
   box.append(out);
   cover(box, out);
+  const { small, large, time } = shape(box, button);
   // A long reason scrolls between the title and the ways out: reached with Tab, to scroll it with the keys.
   const core = out.querySelector(".nk-outcome-core");
   if (!saved && core.scrollHeight > core.clientHeight) {
@@ -216,11 +224,15 @@ export function sayAgain(host, words) {
 }
 
 // The end of a write sent from button in box, a sheet's <dialog>: answer is what its save() resolved with, true (saved),
-// { why, next, known, check } (not saved, or known: false, when no answer says so) or false (nothing to show: a field is
-// wrong, or an approval holds it, said in the form). check(), when given, runs before the form is back, and may resolve to what says its news there, called once: it reads again what
-// the write may have changed. feedback: { saved, failed, unknown }, the titles. send() sends the same write again, for Try
+// { why, next, known, check, signin } (not saved, or known: false, when no answer says so), false (nothing to show: a field is
+// wrong, or an approval holds it; a function in its place says it, called once the form is no longer under a red) or { held: true } (an approval holds it, and the caller says so once the
+// box is gone). check(), when given, runs before the form is back: it reads again what the write may have changed, and may
+// resolve to what says its news there, called once, to true when it was done after all, then green, or to { held: true }. signin: the
+// sign-in ended, so sending again cannot help: "Sign in again" is in the place of Try again, and asks the shell for it (the
+// document's nereus-outcome-signin, never a Reef's nereus-signin), the red still there until the page leaves. feedback: { saved,
+// failed, unknown }, the titles, or a function that gives them when they are drawn. send() sends the same write again, for Try
 // again, through busy (actions.js's). The browser's back over a red is Back to the form; over a green, nothing. Resolves "landed" once the green went, the box then to close; "form" with the form
-// back as it was left; and "gone" when the box went away meanwhile. box holds (data-holding) until it resolves: Escape is
+// back as it was left; "held" for an answer that is; and "gone" when the box went away meanwhile. box holds (data-holding) until it resolves: Escape is
 // this one's.
 export async function outcome(box, button, { answer, feedback, send, busy }) {
   const doc = box.ownerDocument;
@@ -264,6 +276,11 @@ export async function outcome(box, button, { answer, feedback, send, busy }) {
       if (!box.isConnected) {
         return "gone";
       }
+      // Nothing to show, and what the form says of it once it is back.
+      if (typeof found === "function") {
+        tell = found;
+        found = false;
+      }
       if (!found) {
         if (red) {
           await shrink(box, button, red);
@@ -273,9 +290,16 @@ export async function outcome(box, button, { answer, feedback, send, busy }) {
         }
         return "form";
       }
+      if (found.held) {
+        if (red) {
+          await shrink(box, button, red);
+        }
+        return box.isConnected ? "held" : "gone";
+      }
       const saved = found === true;
       const was = red;
-      const shown = grow(box, from, { kind: saved ? "saved" : "failed", what: saved ? feedback.saved : found.known === false ? feedback.unknown : feedback.failed, why: found.why, next: found.next });
+      const titles = typeof feedback === "function" ? feedback() : feedback;
+      const shown = grow(box, from, { kind: saved ? "saved" : "failed", what: saved ? titles.saved : found.known === false ? titles.unknown : titles.failed, why: found.why, next: found.next, signin: Boolean(found.signin) });
       if (saved) {
         red = null;
         shown.out.focus({ preventScroll: true });
@@ -292,7 +316,7 @@ export async function outcome(box, button, { answer, feedback, send, busy }) {
         return box.isConnected ? "landed" : "gone";
       }
       red = shown;
-      const again = red.out.querySelector('[data-act="again"]');
+      const again = red.out.querySelector('[data-act="again"], [data-act="signin"]');
       again.focus({ preventScroll: true });
       await red.covered;
       if (was) {
@@ -304,7 +328,7 @@ export async function outcome(box, button, { answer, feedback, send, busy }) {
       }
       const picked = await new Promise((done) => {
         leave = () => done(false);
-        again.addEventListener("click", () => done(true));
+        again.addEventListener("click", () => (found.signin ? doc.documentElement.dispatchEvent(new Event("nereus-outcome-signin")) : done(true)));
         red.out.querySelector('[data-act="form"]').addEventListener("click", () => done(false));
       });
       leave = null;
@@ -313,6 +337,11 @@ export async function outcome(box, button, { answer, feedback, send, busy }) {
         if (found.check && box.isConnected) {
           again.disabled = true;
           tell = await busy(other, found.check).catch(() => null);
+          if (tell === true || (tell && tell.held)) {
+            found = tell;
+            from = other;
+            continue;
+          }
         }
         found = false;
         continue;

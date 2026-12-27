@@ -1,4 +1,4 @@
-# The NDS's navigation guideline (#3512, #3513): how a person moves between the portal's screens and out of an item, proposed for the
+# The NDS's navigation guideline (#3512, #3513, #4484): how a person moves between the portal's screens and out of an item, proposed for the
 # owner's approval on the published /nds/ page. Its rules are cited by id (NDS NV1) in code comments, allowlist reasons and
 # issues. Its journeys: are walked in the portal by docs/presentations/tests/test_back_journeys_browser.py: from start, the
 # clicks (selectors, in order), then Back once for each route of back; {names} are ids of the test's stand-in API.
@@ -12,16 +12,17 @@ since:
   NV3: 0.2.0
   NV4: 0.2.0
   NV5: 0.2.0
+  NV6: 0.3.0
 maturity: Alpha
-version: 0.2.0
+version: 0.3.0
 proposed:
-  by: carol
-  date: 2026-12-22
+  by: aruru
+  date: 2026-12-27
 summary: >-
   However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the
   back arrow returns where the person came from. Under 600 px the menu is a drawer behind the ☰ with more than five entries, and the bar
   at the bottom, with no ☰, with five or fewer; from 600 px it is pinned at the side or away behind its button, always at the
-  same place (#3787).
+  same place (#3787). A screen may take the whole window, by the person's choice, and the first back gives the bars again (#4484).
 rules:
   - id: NV1
     rule: "The main menu is reachable at every depth: a drawer's ☰ stays on the top row, left of the context, and the back arrow stays on the title row and never replaces the ☰."
@@ -38,6 +39,9 @@ rules:
   - id: NV5
     rule: "The chosen tab is scrolled whole into view, on a tap and on load."
     check: docs/presentations/tests/test_projects_browser.py
+  - id: NV6
+    rule: "Full screen is the person's choice, never on the first time: the button stands in the screen's own row, Escape and the button leave full screen alone, and back leaves full screen first, then the screen's own view (Live), then the screen."
+    check: docs/presentations/tests/test_portal_full_screen_browser.py
 journeys:
   - name: a team opened from a Project's Teams tab
     start: "#/projects"

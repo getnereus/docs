@@ -4556,6 +4556,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-whole-window-and-a-view-of-its-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The whole window and a view of its own
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-sheet-of-its-own-and-the-phones-back" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8828,6 +8839,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-whole-window-and-a-view-of-its-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The whole window and a view of its own
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-sheet-of-its-own-and-the-phones-back" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9007,7 +9029,7 @@
 </tr>
 <tr>
 <td>Outcome</td>
-<td><code>.nk-outcome</code> (#4461, the NDS's <code>outcome</code>), over the whole side sheet: <code>.nk-outcome-wash</code> and <code>.nk-outcome-fill</code> grow from the pressed button, with <code>data-kind</code> <code>saved</code> or <code>failed</code>, the <code>.nk-outcome-mark</code>, the <code>.nk-outcome-title</code>, and when it failed <code>.nk-outcome-why</code> and <code>.nk-outcome-ways</code> (Try again, Back to the form). Drawn by <code>sheet(anchor, options)</code> when given <code>feedback</code></td>
+<td><code>.nk-outcome</code> (#4461, the NDS's <code>outcome</code>), over the whole side sheet: <code>.nk-outcome-wash</code> and <code>.nk-outcome-fill</code> grow from the pressed button, with <code>data-kind</code> <code>saved</code> or <code>failed</code>, the <code>.nk-outcome-mark</code>, the <code>.nk-outcome-title</code>, and when it failed <code>.nk-outcome-why</code> and <code>.nk-outcome-ways</code> (Try again, Back to the form). In a <code>.nk-dialog</code> (#4470) too, with Back in the place of Back to the form. Drawn by <code>sheet(anchor, options)</code> and <code>confirm(anchor, spec)</code> when given <code>feedback</code>, and by <code>settle()</code> in a box of the screen's own</td>
 </tr>
 <tr>
 <td>Snackbar</td>
@@ -9148,6 +9170,7 @@
 <li><code>purge</code>: a Registry's button, and the card of what a purge deletes.</li>
 <li><code>deploy</code>: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.</li>
 <li><code>logs</code>: a Delivery's button, which opens what it prints.</li>
+<li><code>live</code>: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive.</li>
 </ul>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">pieces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">purge</span><span class="p p-Indicator">]</span>
 </code></pre></div>
@@ -9546,6 +9569,18 @@
 <td><code>element.arrange("start")</code>, <code>("reset")</code> and <code>("done")</code></td>
 </tr>
 <tr>
+<td><code>full</code></td>
+<td>for a screen that offers the whole window (#4484, NDS NV6): <code>"off"</code>, or <code>"on"</code> while it has it</td>
+<td>nothing: the button is the screen's; <code>"on"</code> takes the shell's bars away</td>
+<td><code>element.full(on)</code></td>
+</tr>
+<tr>
+<td><code>step</code></td>
+<td>the id of a view of its own that a phone's back leaves (a room's Live), or nothing</td>
+<td>nothing</td>
+<td><code>element.step(id)</code>, <code>""</code> when it was left</td>
+</tr>
+<tr>
 <td><code>live</code></td>
 <td><code>{on, every, updated, reading, failed, event}</code> (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (<code>true</code>, or <code>"ended"</code> when the sign-in ended). A screen that follows a stream adds <code>event</code>, when its last event came, and the chip reads "Live · event 4 s ago" (#4436)</td>
 <td>the refresh line, for an element that also gives its frame as <code>liveFrame</code>; else the status bar's chip, which stops saying Live after two missed beats of <code>every</code></td>
@@ -9554,6 +9589,17 @@
 </tbody>
 </table>
 <p>A field left out keeps what was declared; <code>null</code> clears it. The screen owns its state: after <code>tab(id)</code> it sends the event again with the new <code>tab</code>. The older <code>action: {id, label}</code> still reads as a list of one.</p>
+<h3 id="the-whole-window-and-a-view-of-its-own">The whole window and a view of its own<a class="headerlink" href="#the-whole-window-and-a-view-of-its-own" title="Permanent link">&para;</a></h3>
+<p>A screen offers full screen with <code>full: "off"</code> in its heading and the button of <code>element.fullKit</code> (<code>full.js</code>) in a row of its own, since the shell's bars go:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fullButton</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">fullKit</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">turn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fullButton</span><span class="p">(</span><span class="nb">document</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">lang</span><span class="o">:</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">lang</span><span class="p">,</span><span class="w"> </span><span class="nx">press</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">on</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">say</span><span class="p">({</span><span class="w"> </span><span class="nx">full</span><span class="o">:</span><span class="w"> </span><span class="nx">on</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"on"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"off"</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">});</span>
+<span class="k">this</span><span class="p">.</span><span class="nx">full</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">on</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">turn</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">on</span><span class="p">,</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">lang</span><span class="p">);</span><span class="w"> </span><span class="nx">say</span><span class="p">({</span><span class="w"> </span><span class="nx">full</span><span class="o">:</span><span class="w"> </span><span class="nx">on</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"on"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"off"</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="p">};</span>
+</code></pre></div>
+<p>The shell answers every change with <code>full(on)</code>: the press, the browser's back, Escape, and the choice kept on this device when the screen opens. The screen says it back in its heading.</p>
+<p>In full screen the top bar, the tabs' row, the status bar and a phone's menu go, and <code>--nereus-shell-bottom</code> is <code>0px</code>.</p>
+<p>The shell keeps the content clear of the phone's edges. From 600 px a pinned menu stays, and one put away goes with its button.</p>
+<p>A view of its own (<code>step: "live"</code>) is one more step of the browser's history, under full screen. Back leaves full screen, then the view with <code>step("")</code>, then the screen.</p>
+<p>A reload or the browser's forward asks for the view again with <code>step("live")</code>. The screen declares it once it shows, and never calls <code>pushState</code>.</p>
 <h3 id="a-sheet-of-its-own-and-the-phones-back">A sheet of its own and the phone's back<a class="headerlink" href="#a-sheet-of-its-own-and-the-phones-back" title="Permanent link">&para;</a></h3>
 <p>A screen that opens a sheet of its own (a <code>&lt;dialog class="nk-sheet"&gt;</code>, as the picker of Journeys, #4430) gives it a step of the browser's history. A phone's back then closes the sheet and leaves the screen where it is.</p>
 <p><code>layer</code> comes from <code>element.backKit</code> (<code>back.js</code>):</p>
@@ -9647,7 +9693,7 @@
 <span class="w">  </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nx">fields</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">save</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">send</span><span class="p">();</span><span class="w">                       </span><span class="c1">// the API's answer, never before it</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">.</span><span class="nx">held</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">                 </span><span class="c1">// the form stays, and says itself that it waits</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">.</span><span class="nx">held</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sayItWaits</span><span class="p">();</span><span class="w"> </span><span class="p">}</span><span class="w">     </span><span class="c1">// the form stays, and says that it waits</span>
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">.</span><span class="nx">late</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                                 </span><span class="c1">// nobody knows: read the item again before the form is back</span>
 <span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">known</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nx">why</span><span class="o">:</span><span class="w"> </span><span class="s2">"The API did not answer in time."</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="o">:</span><span class="w"> </span><span class="s2">"Check the team before you save again."</span><span class="p">,</span><span class="w"> </span><span class="nx">check</span><span class="o">:</span><span class="w"> </span><span class="nx">readAgain</span><span class="w"> </span><span class="p">};</span>
 <span class="w">    </span><span class="p">}</span>
@@ -9659,10 +9705,31 @@
 <ul>
 <li><strong>Green</strong>, on <code>true</code>: it stays about 1.9 s, or until a tap or a key, then the sheet closes and resolves <code>true</code>. Read the screen again as soon as the API answered, so the green goes onto the saved item.</li>
 <li><strong>Red</strong>, on <code>{ why, next }</code>: it stays until Try again or Back to the form, which keeps what was typed.</li>
-<li><strong>Neither</strong>, on <code>false</code>: the form stays. A <code>save</code> that returns <code>true</code> with no promise sent nothing, and just closes.</li>
+<li><strong>Signed out</strong>, on <code>signin: true</code> in a red: Sign in again takes the place of Try again and signs in where the person is, so <code>next</code> says to copy what was typed first.</li>
+<li><strong>Neither</strong>, on <code>false</code>: the form stays. A function in its place says why, called once no red covers the form. A <code>save</code> that returns <code>true</code> with no promise sent nothing, and just closes.</li>
 <li><strong>Unknown</strong>, on <code>known: false</code>: a red titled <code>unknown</code>, for an answer that never came. <code>check()</code> runs before the form is back, and may resolve to a function, called once it is, that says what it read. <code>save</code> then compares with it.</li>
-<li><strong>The browser's back</strong> keeps the form while the write runs, is Back to the form on a red, and leaves a green to end.</li>
+<li>
+<p><strong>The browser's back</strong> keeps the form while the write runs, is Back to the form on a red, and leaves a green to end.</p>
+</li>
+<li>
+<p><strong>Held</strong>, on <code>{ held: true }</code> (#4470): the sheet closes and resolves <code>"held"</code>, and the screen says that it waits.</p>
+</li>
 </ul>
+<p>A question ends the same way (#4470): <code>confirm</code> stays while the write runs, and the outcome fills the dialog, with Back in the place of Back to the form.</p>
+<p>It resolves <code>true</code> once the green went, <code>"held"</code> when an approval holds the write, <code>false</code> when the person left:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">ended</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">confirm</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">verb</span><span class="o">:</span><span class="w"> </span><span class="s2">"remove"</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"ana"</span><span class="p">,</span><span class="w"> </span><span class="nx">what</span><span class="o">:</span><span class="w"> </span><span class="s2">"ana leaves the team payments."</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">send</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">remove</span><span class="p">();</span>
+<span class="w">    </span><span class="c1">// A "check" that resolves true found it done after all: the red turns green.</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">ok</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">known</span><span class="o">:</span><span class="w"> </span><span class="o">!</span><span class="nx">answer</span><span class="p">.</span><span class="nx">late</span><span class="p">,</span><span class="w"> </span><span class="nx">why</span><span class="o">:</span><span class="w"> </span><span class="s2">"The API did not answer in time."</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="o">:</span><span class="w"> </span><span class="s2">"Check the list before you try again."</span><span class="p">,</span><span class="w"> </span><span class="nx">check</span><span class="o">:</span><span class="w"> </span><span class="nx">gone</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">feedback</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">saved</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="s2">"ana"</span><span class="p">,</span><span class="w"> </span><span class="s2">" removed from payments"</span><span class="p">],</span><span class="w"> </span><span class="nx">failed</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="s2">"ana"</span><span class="p">,</span><span class="w"> </span><span class="s2">" was not removed from payments"</span><span class="p">],</span><span class="w"> </span><span class="nx">unknown</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="s2">"ana"</span><span class="p">,</span><span class="w"> </span><span class="s2">" may not have been removed from payments"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>A <code>modal</code> of the screen's own calls <code>settle(box, close, button, { send, feedback, waits, back })</code> from its button; <code>waits</code> are its other controls and <code>back</code> takes the focus when the box is back.</p>
+<p><code>project-delete.js</code>'s <code>deleteDialog</code> does it when given <code>feedback</code>.</p>
+<p><code>feedback</code> may be a function, read when the outcome is drawn, for a title that follows what was typed.</p>
 <p>A title is its parts, before the name, the name and after it, so a name never breaks in two lines. A long reason scrolls, the two buttons stay in view.</p>
 <p>A small or repeated action keeps <code>snack</code>.</p>
 <p>A sheet that applies a YAML passes it too, and gets "Show YAML" beside the command's button (#3409); <code>words</code> holds the texts in the screen's language:</p>

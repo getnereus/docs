@@ -8,8 +8,8 @@
 // /v1/teams/teams/<name> {"spec": {"owner"}, "mustNotExist": true} (`nereus teams create <name> --owner project/<path>`),
 // then PUT /v1/authorization/bindings/<name>-developer {"spec": {"role": "developer", "team": <name>, "owner"},
 // "mustNotExist": true} (`nereus authorization binding create <name>-developer --role developer --team <name> --owner
-// project/<path>`). A refusal of the team stays in the sheet (AlreadyExists under the Name); a refused binding keeps the
-// team and is said with the command that gives it.
+// project/<path>`). It ends in the kit's outcome (#4470, outcome.js); AlreadyExists stays in the form, under the Name; a
+// refused binding keeps the team, so the green says it, then the message says what is missing with the command that gives it.
 //
 // Edit team (owner, 2026-12-19, on #3417): read-only for now. Name and Owner locked (a team is not renamed nor moved
 // through the API: #3545), Access read-only with a link to the team's Access tab, and Save writes what the API lets a
@@ -20,11 +20,11 @@
 // The screen offers either only to who may (can-i, fail closed): the callers ask it. The pure part runs in node; newTeam
 // and editTeam draw the sheet. Every text through textContent.
 
-import { asked, messageOf, nextOf, whyOf } from "./onboard.js";
+import { answered, asked, messageOf, nextOf, whyOf } from "./onboard.js";
 import { canIRequest, commandPathOf, readRequest, request } from "./organizations.js";
 import { lettersOf } from "./context.js";
 import { mark as marked } from "./actions.js";
-import { shellWord } from "./teams.js";
+import { HELD, shellWord } from "./teams.js";
 
 export const TEAMS = "/v1/teams/teams";
 export const BINDINGS = "/v1/authorization/bindings";
@@ -64,7 +64,9 @@ const TEXTS = {
     accessNone: "No binding names this team",
     accessTab: "Its Access tab",
     required: (label) => `${label} is required.`,
-    created: (name) => `Team ${name} created`,
+    created: (name) => ["Team ", name, " created"],
+    notCreated: (name) => ["Team ", name, " was not created"],
+    maybeCreated: (name) => ["Team ", name, " may not have been created"],
     unbound: (name) => `Team ${name} created, without its developer binding`,
     runYourself: "Run it where you are signed in to Nereus.",
     // The outcome's titles, each in its parts: before the name, the name, after it.
@@ -79,6 +81,13 @@ const TEXTS = {
     differs: (now) => (now ? `The team does not have your description. It has now: ${now}` : "The team does not have your description. It has none now."),
     unread: "The team could not be read, so it is not known whether it was saved.",
     waits: (name) => `Team ${name} waits for an approval: nothing changes before it is given.`,
+    // What the teams read again say of a create with no answer, in the form.
+    exists: (name) => `Team ${name} was created, without its developer binding: Create adds it.`,
+    missing: (name) => `Team ${name} does not exist yet.`,
+    others: (name) => `Another team ${name} is already there: pick another name.`,
+    existsHeld: (name) => `Team ${name} waits for an approval, without its developer binding: Create adds it.`,
+    unboundHeld: (name) => `Team ${name} waits for an approval, without its developer binding`,
+    unlisted: "The teams could not be read, so it is not known whether it was created.",
     // What comes next after a save that failed, by onboard.js's nextOf.
     next: {
       check: "Check the team before you save again.",
@@ -86,6 +95,12 @@ const TEXTS = {
       change: "What you typed is still in the form: change it there and save again.",
       ask: "What you typed is still in the form. Ask a tech-lead of the team, or an administrator.",
       signin: "What you typed is still in the form: copy it, then sign in again.",
+    },
+    // The same after a create, where it is not Edit's.
+    nextNew: {
+      check: "Check the teams before you create it again.",
+      change: "What you typed is still in the form: change it there and create again.",
+      ask: "What you typed is still in the form. Ask an administrator.",
     },
     cli: { show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close" },
     showCommand: "Show command",
@@ -118,7 +133,9 @@ const TEXTS = {
     accessNone: "Nenhum binding cita este time",
     accessTab: "A aba Acesso dele",
     required: (label) => `${label} é obrigatório.`,
-    created: (name) => `Time ${name} criado`,
+    created: (name) => ["Time ", name, " criado"],
+    notCreated: (name) => ["Time ", name, " não foi criado"],
+    maybeCreated: (name) => ["Time ", name, " talvez não tenha sido criado"],
     unbound: (name) => `Time ${name} criado, sem o binding de developer`,
     runYourself: "Rode onde você está conectado ao Nereus.",
     saved: (name) => ["Time ", name, " salvo"],
@@ -130,12 +147,23 @@ const TEXTS = {
     differs: (now) => (now ? `O time não tem a sua descrição. Agora tem: ${now}` : "O time não tem a sua descrição. Agora não tem nenhuma."),
     unread: "Não foi possível ler o time, então não se sabe se foi salvo.",
     waits: (name) => `O time ${name} espera uma aprovação: nada muda antes dela.`,
+    exists: (name) => `O time ${name} foi criado, sem o binding de developer: Criar o acrescenta.`,
+    missing: (name) => `O time ${name} ainda não existe.`,
+    others: (name) => `Já existe outro time ${name} lá: escolha outro nome.`,
+    existsHeld: (name) => `O time ${name} espera uma aprovação, sem o binding de developer: Criar o acrescenta.`,
+    unboundHeld: (name) => `O time ${name} espera uma aprovação, sem o binding de developer`,
+    unlisted: "Não foi possível ler os times, então não se sabe se foi criado.",
     next: {
       check: "Confira o time antes de salvar de novo.",
       again: "O que você digitou continua no formulário. Tente de novo daqui a pouco.",
       change: "O que você digitou continua no formulário: mude lá e salve de novo.",
       ask: "O que você digitou continua no formulário. Peça a um tech-lead do time, ou a um administrador.",
       signin: "O que você digitou continua no formulário: copie e entre de novo.",
+    },
+    nextNew: {
+      check: "Confira os times antes de criar de novo.",
+      change: "O que você digitou continua no formulário: mude lá e crie de novo.",
+      ask: "O que você digitou continua no formulário. Peça a um administrador.",
     },
     cli: { show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar" },
     showCommand: "Mostrar comando",
@@ -171,10 +199,6 @@ export function editRequest(team, description, accessToken) {
   const text = String(description || "").trim();
   return request("PUT", at(TEAMS, team.id), { spec: { owner: { kind: team.owner.kind, id: team.owner.id }, ...(text ? { description: text } : {}) }, mustNotExist: false }, accessToken);
 }
-
-// Whether the API said what became of a write: its own refusal or failure, never a silence, a dropped connection or a
-// gateway's page (#4461). What it did not say may still have been written.
-export const answered = (done) => Boolean(done.ok || done.message || done.code || (done.status >= 400 && done.status < 500));
 
 // The team of NAME name on owner among the teams listed, by its id; "" for none (the portal reads a team by its NAME
 // under its owner, as the CLI does).
@@ -235,6 +259,22 @@ export function lockField(doc, deps, box) {
   lock.append(deps.icon("lock"));
   box.querySelector("input").after(lock);
   box.classList.add("team-locked");
+}
+
+// What a form says over its fields until its next save (#4461): that an approval holds the write, neither saved nor failed, or
+// what was read after an answer that never came.
+function noticeLine(doc, deps) {
+  const h = maker(doc);
+  const notice = h("p", "nk-notice");
+  notice.setAttribute("role", "alert");
+  notice.hidden = true;
+  const say = (text, tone = "warning") => {
+    notice.dataset.tone = tone;
+    notice.replaceChildren(...(tone === "warning" ? [deps.icon("attention")] : []), h("span", "", text));
+    notice.hidden = false;
+    notice.scrollIntoView({ block: "nearest" });
+  };
+  return { notice, say };
 }
 
 // The Owner: the kit's field look around a button that opens the context panel (none when locked), the node's tile and
@@ -308,9 +348,12 @@ function accessBox(doc, words, { id, rows, link = null }) {
 // active Project's id or null), user() (the person's User, GET /v1/me's), pathOf(id) (a Project's NAMEs from the top, [] when unknown), tree() (the
 // context's Projects, [{id, name, parent}]), choose (context.js's
 // chooseOne, or null: the Owner stays as given). start: {owner: {kind, id} or null, name, path (its path when the tree
-// does not hold it), locked (the Serves card's: the team a Project misses, Name and Owner as given, #3417 review)}.
+// does not hold it), locked (the Serves card's: the team a Project misses, Name and Owner as given, #3417 review), done(made):
+// called as soon as the API answered, so the screen reads again under the green, and with null when a write with no answer
+// may have made the team}.
 // Create writes the team, then its binding, inside the sheet's save, so the sheet stays busy until both answered.
-// Resolves null when nothing was created, else {team: {id, name, owner}, bound, refusal, command}: bound false with the
+// Resolves null when nothing was created, else {team: {id, name, owner}, held, bound, refusal, command}: held for a team that
+// waits for an approval, bound false with the
 // API's refusal and the command that gives the binding.
 export async function newTeam(anchor, deps, start = {}) {
   const { doc, kit } = deps;
@@ -328,10 +371,7 @@ export async function newTeam(anchor, deps, start = {}) {
     busy: null,
   };
   const body = h("div", "team-form");
-  const refusal = h("p", "nk-notice");
-  refusal.dataset.tone = "error";
-  refusal.setAttribute("role", "alert");
-  refusal.hidden = true;
+  const { notice, say } = noticeLine(doc, deps);
   const locked = Boolean(start.locked && start.owner && start.name);
   const nameBox = kit.field(doc, { name: "name", label: words.name, value: start.name || "", required: !locked, readonly: locked, help: locked ? "" : words.nameHelp });
   const input = nameBox.querySelector("input");
@@ -345,7 +385,7 @@ export async function newTeam(anchor, deps, start = {}) {
   const owner = ownerField(doc, deps, { id: "team-new-owner", label: words.owner, locked });
   const access = accessBox(doc, words, { id: "team-new-access-box", rows: [] });
   access.list.id = "team-new-access";
-  body.append(kit.legend(doc), refusal, nameBox, owner.box, access.box);
+  body.append(kit.legend(doc), notice, nameBox, owner.box, access.box);
 
   const where = () => (!f.owner ? "" : kindOf(f.owner) === "organization" ? (org ? org.name : f.owner.id) : pathOf(f.owner.id).join("/"));
   // What a command names the owner by (#3693): never the path the screen says, which stops short of the Organization.
@@ -400,19 +440,28 @@ export async function newTeam(anchor, deps, start = {}) {
   // is not this Create's.
   let sentAt = 0;
   const SKEW_MS = 60_000;
+  // Whether that team, as read, waits for an approval.
+  let waiting = false;
   const keyOf = (name, target) => `${name}@${kindOf(target)}/${target.id}`;
   // Hardening: the team AlreadyExists names after a lost answer is taken as this Create's only when it sits on the same
   // owner, was made after the lost Create was sent and has no member but this person (the API records no creator); its
-  // id, else "".
+  // id, "" for none, null when it could not be read, false for somebody else's.
   const ours = async (name, target) => {
     const listed = await asked(deps.fetcher, readRequest(TEAMS, deps.token()), ACT_FOR);
-    const id = listed.ok ? teamIdOf(listed.body.items, name, target) : "";
+    if (!listed.ok) {
+      return null;
+    }
+    const id = teamIdOf(listed.body.items, name, target);
     if (!id) {
       return "";
     }
     const read = await asked(deps.fetcher, readRequest(at(TEAMS, id), deps.token()), ACT_FOR);
-    const made = Date.parse((read.ok && read.body.object && read.body.object.metadata && read.body.object.metadata.creationTimestamp) || "");
-    return read.ok && made >= sentAt - SKEW_MS && onlyMine(read.body.members, deps.user ? deps.user() : "") ? id : "";
+    if (!read.ok) {
+      return null;
+    }
+    waiting = Boolean((((read.body.object || {}).metadata || {}).annotations || {})[HELD]);
+    const made = Date.parse((read.body.object && read.body.object.metadata && read.body.object.metadata.creationTimestamp) || "");
+    return made >= sentAt - SKEW_MS && onlyMine(read.body.members, deps.user ? deps.user() : "") ? id : false;
   };
   const fill = (name, target) => {
     if (!name) {
@@ -424,8 +473,19 @@ export async function newTeam(anchor, deps, start = {}) {
     // Locked (the Serves card's), the Name is the team the Project misses: made whatever its length, its binding said.
     return !locked && kindOf(target) === "project" && name.length > PROJECT_NAME_MOST ? words.nameRoom : "";
   };
+  const theirs = { ...words.next, ...words.nextNew };
+  // The teams read again before the form is back, after an answer that never came: a team of the Organization is all there
+  // is to create; a Project's still wants its binding, which Create writes.
+  const check = async (name, target) => {
+    const [id] = await Promise.all([ours(name, target), start.done ? start.done(null) : null]);
+    if (id && kindOf(target) !== "project") {
+      made = { team: { id, name, owner: target }, held: waiting, bound: true, refusal: "", command: "" };
+      return waiting ? { held: true } : true;
+    }
+    return () => (id === null ? say(words.unlisted) : id ? say((waiting ? words.existsHeld : words.exists)(name), waiting ? "warning" : "neutral") : say((id === false ? words.others : words.missing)(name)));
+  };
   const save = () => {
-    refusal.hidden = true;
+    notice.hidden = true;
     const name = input.value.trim();
     const target = f.owner ? { ...f.owner } : null;
     const wrong = fill(name, target);
@@ -444,26 +504,32 @@ export async function newTeam(anchor, deps, start = {}) {
       const answer = await asked(deps.fetcher, createRequest(name, target, deps.token()), ACT_FOR);
       const again = answer.code === "AlreadyExists" && unsure === keyOf(name, target) ? await ours(name, target) : "";
       if (!answer.ok && !again) {
-        const said = messageOf(answer, words);
-        if (answer.status === undefined) {
+        if (!answered(answer)) {
           // The first lost Create of this name and owner counts: a team made during it is still this one.
           if (unsure !== keyOf(name, target)) {
             sentAt = startedAt;
           }
           unsure = keyOf(name, target);
+          return { known: false, why: answer.late ? words.silent : words.lost, next: theirs.check, check: () => check(name, target) };
         }
         if (answer.code === "AlreadyExists") {
-          marked(nameBox, said);
-          input.focus();
-        } else {
-          refusal.textContent = said;
-          refusal.hidden = false;
+          // The teams could not be read: it may be the one of the lost Create.
+          if (again === null) {
+            return { known: false, why: words.unlisted, next: theirs.check, check: () => check(name, target) };
+          }
+          return () => {
+            marked(nameBox, messageOf(answer, words));
+            input.focus();
+          };
         }
-        return false;
+        if (answer.code === "Held") {
+          return () => say(messageOf(answer, words));
+        }
+        return { signin: answer.status === 401, why: whyOf(answer, deps.lang()), next: theirs[nextOf(answer)], check: unsure === keyOf(name, target) ? () => check(name, target) : null };
       }
-      const body = answer.ok ? answer.body : { id: again };
+      const body = answer.ok ? answer.body : { id: again, held: waiting };
       const id = String(body.id || (body.object && body.object.metadata && body.object.metadata.name) || "");
-      made = { team: { id, name, owner: target }, bound: true, refusal: "", command: "" };
+      made = { team: { id, name, owner: target }, held: Boolean(body.held), bound: true, refusal: "", command: "" };
       if (kindOf(target) === "project" && name.length > PROJECT_NAME_MOST) {
         made.bound = false;
         made.refusal = words.bindingLong(name);
@@ -476,26 +542,33 @@ export async function newTeam(anchor, deps, start = {}) {
           made.command = bindingCommand(name, commanded());
         }
       }
-      return true;
+      if (start.done) {
+        start.done(made);
+      }
+      return made.held ? { held: true } : true;
     })().finally(() => {
       f.busy = null;
     });
     return f.busy;
   };
-  await kit.sheet(anchor, { title: words.newTeam, body, verb: words.create, command: () => createCommand(input.value.trim(), f.owner, commanded()), words: words.cli, save });
+  await kit.sheet(anchor, { title: words.newTeam, body, verb: words.create, command: () => createCommand(input.value.trim(), f.owner, commanded()), words: words.cli, save, feedback: () => {
+    const name = input.value.trim();
+    return { saved: words.created(name), failed: words.notCreated(name), unknown: words.maybeCreated(name) };
+  } });
   return made;
 }
 
-// What New team says once done (point 5): "Team <name> created", or, through the kit's refused (NDS M2), what
-// is missing, why and Show command. after: a text after the success (what the Serves card's bind did), never in the why of
-// what is missing. Resolves once it goes.
+// What is left to say once New team's green went (#4470): nothing of a team made whole, else that it waits for an approval, or,
+// through the kit's refused (NDS M2), what is missing, why and Show command. after: what the Serves card's bind did, never in
+// the why of what is missing. Resolves once it goes.
 export async function told(kit, anchor, made, lang, after = "") {
   const words = textOf(lang);
   if (made.bound) {
-    return kit.snack(anchor, [words.created(made.team.name), after].filter(Boolean).join("; "));
+    const left = [made.held ? words.waits(made.team.name) : "", after].filter(Boolean).join("; ");
+    return left ? kit.snack(anchor, left) : false;
   }
   return kit.refused(anchor, {
-    what: words.unbound(made.team.name), why: made.refusal,
+    what: (made.held ? words.unboundHeld : words.unbound)(made.team.name), why: made.refusal,
     // The person's own step: the dialog never says that the portal runs it.
     next: { label: words.showCommand, run: () => kit.commandModal(anchor, made.command, { ...words.cli, runs: words.runYourself, shows: words.runYourself }) },
   });
@@ -513,17 +586,7 @@ export async function editTeam(anchor, deps, { team, path, access, link, done = 
   const words = textOf(deps.lang());
   const h = maker(doc);
   const body = h("div", "team-form");
-  // What the form says over its fields until the next Save (#4461): that an approval holds the write, neither saved nor
-  // failed, or what the team holds after an answer that never came.
-  const notice = h("p", "nk-notice");
-  notice.setAttribute("role", "alert");
-  notice.hidden = true;
-  const say = (text, tone = "warning") => {
-    notice.dataset.tone = tone;
-    notice.replaceChildren(...(tone === "warning" ? [deps.icon("attention")] : []), h("span", "", text));
-    notice.hidden = false;
-    notice.scrollIntoView({ block: "nearest" });
-  };
+  const { notice, say } = noticeLine(doc, deps);
   const nameBox = kit.field(doc, { name: "name", label: words.name, value: team.name, readonly: true, help: words.nameLocked });
   lockField(doc, deps, nameBox);
   const owner = ownerField(doc, deps, { id: "team-edit-owner", label: words.owner, locked: true });
@@ -574,11 +637,10 @@ export async function editTeam(anchor, deps, { team, path, access, link, done = 
         return { known: false, why: answer.late ? words.silent : words.lost, next: words.next.check, check };
       }
       if (answer.code === "Held" || (answer.ok && answer.body.held)) {
-        say(answer.ok ? words.waits(team.name) : messageOf(answer, words));
-        return false;
+        return () => say(answer.ok ? words.waits(team.name) : messageOf(answer, words));
       }
       if (!answer.ok) {
-        return { why: whyOf(answer, deps.lang()), next: words.next[nextOf(answer)], check: sent === null ? null : check };
+        return { signin: answer.status === 401, why: whyOf(answer, deps.lang()), next: words.next[nextOf(answer)], check: sent === null ? null : check };
       }
       saved = true;
       held = text;

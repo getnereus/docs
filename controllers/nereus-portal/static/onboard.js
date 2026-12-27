@@ -278,6 +278,10 @@ export function whyOf(done, lang) {
   return messageOf(status && !done.message ? { message: silent } : done, words);
 }
 
+// Whether the API said what became of a write: its own refusal or failure, never a silence, a dropped connection or a
+// gateway's page (#4461). What it did not say may still have been done.
+export const answered = (done) => Boolean(done.ok || done.message || done.code || (done.status >= 400 && done.status < 500));
+
 // What can help after it (#3516): "signin" (the sign-in ended), "ask" (another person's right), "change" (the same
 // request would be refused again) or "again" (no answer, a failure of the API, or too many requests).
 export function nextOf(done) {

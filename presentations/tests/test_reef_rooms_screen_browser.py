@@ -123,7 +123,7 @@ class Api(deletes.Api):
     page.route(re.compile(r"/v1/rooms/(rooms|peers|roomsessions)(/[^/?]+)?(\?create=true)?$"), self.answer)
 
   def can_i(self, route):
-    """may: yes or no to a delete, or the one verb the person has."""
+    """may: yes or no to a delete, or the verbs the person has."""
     question = route.request.post_data_json
     # The portal's own screens ask of the bar's place too.
     if self.places is not None and question["verb"] == "create" and question["reef"] == "rooms":
@@ -132,7 +132,7 @@ class Api(deletes.Api):
     if not isinstance(self.may, str):
       return super().can_i(route)
     self.asked.append(route.request.post_data_json)
-    return route.fulfill(status=200, json={"allowed": self.asked[-1]["verb"] == self.may})
+    return route.fulfill(status=200, json={"allowed": self.asked[-1]["verb"] in self.may.split()})
 
   def allowed(self, route, answer):
     if answer == "wait":

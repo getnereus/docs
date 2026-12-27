@@ -195,3 +195,18 @@ def test_a_renewal_the_network_lost_is_tried_again(portal_page):
   page.clock.run_for(31000)
   waited(page, lambda: gate.seen[-1] == "Bearer new")
   expect(line.locator(".nk-refresh-text")).to_contain_text("Live, every 30 s")
+
+
+def test_a_reef_s_screen_starts_the_sign_in_once_with_what_it_asked_to_get_back(portal_page):
+  """The screen's own event bubbles through the whole page (Leagore's, the reference's): nothing else of the portal signs in for it."""
+  opened, expect = portal_page
+  page = navigation.home(opened([navigation.TIDE], script="window.__asked = [];"))
+  page.evaluate("() => { window.oidc.UserManager.prototype.signinRedirect = (asked) => { window.__asked.push(asked.state); return Promise.resolve(); }; }")
+  navigation.through_the_menu(page, "ideas")
+  screen = page.locator("nereus-tide")
+  expect(screen).to_be_visible()
+  resume = {"session": "platform-day", "step": 2}
+  screen.evaluate("(node, resume) => node.dispatchEvent(new CustomEvent('nereus-signin', { detail: { resume }, bubbles: true, composed: true }))", resume)
+  asked = page.evaluate("() => window.__asked")
+  assert [each.get("resume") for each in asked] == [resume], asked
+  assert "route" not in asked[0], asked

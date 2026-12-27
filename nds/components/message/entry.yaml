@@ -3,6 +3,26 @@
 name: message
 title: Message
 kind: component
+line: One message of a room, or an ask with the answers it got.
+since:
+  message: 0.1.0
+  ask: 0.1.0
+  thread: 0.1.0
+  claim: 0.1.0
+  release: 0.1.0
+  direct: 0.1.0
+  long: 0.1.0
+  new: 0.1.0
+  answer: 0.1.0
+  came: 0.1.0
+  left: 0.1.0
+  found: 0.1.0
+drawing: >-
+  <span class="nds-box nds-pad">
+  <span class="nds-row"><span class="nk-agent-mark" data-hue="6">ha</span><b>halia</b><span class="nds-quiet">14:24</span></span>
+  <span class="nds-bar nds-long"></span>
+  <span class="nds-row"><span class="nk-state-chip" data-tone="warning">Waits</span></span>
+  </span>
 maturity: Beta
 version: 0.1.0
 approved:
