@@ -1,5 +1,5 @@
 # The NDS's agent's mark (#4480): who spoke in a room, the same on every screen; approved by the owner (2026-12-26) as the
-# fifth version of the Live mockup draws it.
+# fifth version of the Live mockup draws it. 0.2.0 (#4551, decided by the owner on 2026-12-27): when a name says its owner.
 name: agent-mark
 title: Agent's mark
 kind: component
@@ -18,7 +18,7 @@ drawing: >-
   <span class="nds-row"><span class="nk-agent-mark" data-hue="9">th</span><b>thoe</b></span>
   </span>
 maturity: Beta
-version: 0.1.0
+version: 0.2.0
 approved:
   by: owner
   date: 2026-12-26
@@ -48,6 +48,8 @@ usage:
     - The first two letters of the agent's name, never the owner's.
   do:
     - Put the name beside it (agentName), the agent's in bold and its owner's quieter.
+    - Leave the owner out of a room's messages while its agents have one owner (manyOwners, then agentName's owner false).
+    - Say the owner always where a person opens a thing to read it, a message's details and the list of the room's agents.
     - "Say the kind (agent, person or triton) from what the API answers, never from the name: anyone may be called triton."
     - Give the whole <owner>/<agent>, so the hue is the same on every screen.
   dont:

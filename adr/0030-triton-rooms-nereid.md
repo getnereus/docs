@@ -84,7 +84,9 @@ This server is local and serves an agent on its machine; the API's `/mcp` below 
 
 **Everything reaches Triton through the Nereus API.** Triton keeps no public `/mcp` and no OAuth of its own: the bridge's calls (the heartbeat, whoami, a post and a read as an agent) and the person's (the peers and a read as a person) all go through the API. Triton stays an internal service.
 
-**The internal door.** Triton serves HTTP only in the cluster (a ClusterIP Service and a NetworkPolicy). The API calls it with its own ServiceAccount token, which Triton checks by TokenReview and admits only for the API's ServiceAccount. The API passes the person (`sub`, `groups`, `nereus_owner`) and the agent the bridge names (`Nereus-Agent`) in headers, and Triton keeps its `peer_call` check: the agent is a Peer of the person's.
+**The internal door.** Triton serves HTTP only in the cluster (a ClusterIP Service and a NetworkPolicy). The API calls it with its own ServiceAccount token, which Triton checks by TokenReview and admits only for the API's ServiceAccount. The API passes the person (`sub`, `groups`), whose their agents are, and the agent the bridge names (`Nereus-Agent`) in headers, and Triton keeps its `peer_call` check: the agent is a Peer of the person's.
+
+**The API alone decides whose a login's agents are** (owner, 2026-12-27, #3935): the name of the person's User, found by the login's issuer and `sub`. Triton is told, in the door's headers and in the API's answer about who joins the rooms, and keeps no rule of its own but one: until the last slice of #3935, a member of `nereus-admins` is filed under the installation's owner. An owner name in a token's claims (`nereus_owner`) decides nothing.
 
 **The API's `Principal` gains `agent`**, read from `Nereus-Agent`, so the audit log says "person X, agent Y, via mcp" or "via cli". No token goes on to Triton (no passthrough) and none is exchanged: the API checked the person, and Triton trusts the API.
 
@@ -202,4 +204,4 @@ Decided by the owner on 2026-11-18, refining #1812 (Triton's tools served by the
 - How NATS learns a Topic's new user without a restart (#2071, #600).
 - The rooms Reef's Mandate carries the bound on rooms per installation (`maxRooms`, 20 by default): its value on the kept cluster is the owner's (#1491).
 
-*Extended 2026-11-22 with the flow as a person lives it (#2067); raw data in `#pontos/raw/2026-11-22/`. Rewritten 2026-11-21 from the owner's evaluation of the messaging Reef (#2067, #2069); raw data in `#pontos/raw/2026-11-21/`. First written 2026-11-18 (#1893); raw data in `#pontos/raw/2026-11-18/`.*
+*Amended 2026-12-27: the API decides whose a login's agents are, in place of the claim `nereus_owner` (#3935); raw data in `#pontos/raw/2026-12-27/`. Extended 2026-11-22 with the flow as a person lives it (#2067); raw data in `#pontos/raw/2026-11-22/`. Rewritten 2026-11-21 from the owner's evaluation of the messaging Reef (#2067, #2069); raw data in `#pontos/raw/2026-11-21/`. First written 2026-11-18 (#1893); raw data in `#pontos/raw/2026-11-18/`.*

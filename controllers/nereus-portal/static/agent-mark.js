@@ -9,6 +9,8 @@ export const HUES = 12;
 // A name as the marks read it: trimmed, in one Unicode form; "" for what is no name.
 const clean = (ref) => (typeof ref === "string" ? ref.trim().normalize("NFC") : "");
 const agentOf = (ref) => ref.slice(ref.indexOf("/") + 1);
+// The owner of <owner>/<agent>; "" for a person, Triton and a missing name.
+export const ownerOf = (ref) => clean(ref).slice(0, Math.max(0, clean(ref).indexOf("/")));
 
 // The name a mark stands for: the agent's of <owner>/<agent>, a person's, or Triton; "" when there is none. `kind` is
 // "agent", "person" or "triton": the caller says it, never the name, which anyone may choose.
@@ -58,8 +60,13 @@ export function agentMark(doc, ref, { kind = "agent", size = "" } = {}) {
   return mark;
 }
 
-// The name that stands beside the mark: the agent's in bold, then its owner's, quieter; empty when there is none.
-export function agentName(doc, ref, { kind = "agent" } = {}) {
+// Whether the agents among `refs` have more than one owner (#4551): only then does a name in a list of theirs need its owner beside
+// it. A person, Triton and a missing name have none.
+export const manyOwners = (refs) => new Set(refs.map(ownerOf).filter(Boolean)).size > 1;
+
+// The name that stands beside the mark: the agent's in bold, then its owner's, quieter, unless `owner` is false (manyOwners);
+// empty when there is none.
+export function agentName(doc, ref, { kind = "agent", owner = true } = {}) {
   const box = doc.createDocumentFragment();
   const put = (className, text) => {
     if (text) {
@@ -71,8 +78,8 @@ export function agentName(doc, ref, { kind = "agent" } = {}) {
   };
   const name = nameOf(ref, kind);
   put("nk-agent-name", name);
-  if (kind === "agent" && name && clean(ref).includes("/")) {
-    put("nk-agent-owner", clean(ref).slice(0, clean(ref).indexOf("/")));
+  if (kind === "agent" && name && owner) {
+    put("nk-agent-owner", ownerOf(ref));
   }
   return box;
 }

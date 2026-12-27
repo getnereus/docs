@@ -387,7 +387,7 @@ def test_an_ask_older_than_the_page_waits_too_and_opens_whole(lists_page):
 def test_whether_a_direct_ask_reached_its_session_is_the_api_s_field(lists_page, receipt, said):
   sheet = Sheet(lists_page, [*HISTORY, UNREAD], [OLD, fact(UNREAD, "open", receipt=receipt)]).open("m-0140")
   sheet.expect(sheet.value("Reached doto's session")).to_have_text(said)
-  sheet.expect(sheet.value("To")).to_have_text("doto, direct")
+  sheet.expect(sheet.value("To")).to_have_text("doto, ana's agent, direct")
 
 
 def test_a_claim_leads_to_what_gave_it_back_and_the_release_to_its_claim(lists_page):

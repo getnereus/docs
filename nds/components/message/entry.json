@@ -10,6 +10,7 @@
   "claim": "0.1.0",
   "release": "0.1.0",
   "direct": "0.1.0",
+  "one-owner": "0.2.0",
   "long": "0.1.0",
   "new": "0.1.0",
   "answer": "0.1.0",
@@ -19,7 +20,7 @@
  },
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nk-agent-mark\" data-hue=\"6\">ha</span><b>halia</b><span class=\"nds-quiet\">14:24</span></span> <span class=\"nds-bar nds-long\"></span> <span class=\"nds-row\"><span class=\"nk-state-chip\" data-tone=\"warning\">Waits</span></span> </span>",
  "maturity": "Beta",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-26"
@@ -46,7 +47,8 @@
    "thread: an ask with its answers, a hairline between two.",
    "claim: what it holds, for how long, and whether it still does.",
    "release: what it gives back.",
-   "direct: only its two sides see it, on a stronger surface.",
+   "direct: the lock and whom it is to, on a stronger surface; the lock's title says who sees it.",
+   "one-owner: every agent of the room has the same owner, so no name says it.",
    "long: over seven lines, cut, with Show more.",
    "new: it has just come, with the primary's edge and a tint; with reduced motion, the word New.",
    "answer: a message whose ask is not on the same surface says whom it answers.",
@@ -55,16 +57,21 @@
    "found: the result the search stands on, its word marked."
   ],
   "content": [
-   "The mark, the name and its owner, the kind, the time; then what it holds, the text, the state.",
+   "The mark, the name, the kind, the time; then what it holds, the text, the state.",
+   "The owner beside the name only while the room's agents have more than one owner, to the eye and to a screen reader alike.",
+   "So do the other names: whom a direct message is to, whom one answers, and who came or left.",
+   "Who sees a direct message (seenBy) is said once: in its details, and as the title and the name of its lock.",
    "The kinds in English in both languages: Claim, Ask, OK, Wait, Note, Release, Decided."
   ],
   "do": [
    "Say who the sender is by its kind (who: agent, person or triton), never by its name.",
    "Put the messages in messageList, call watchMessages on it once, and fitMessages before reading its height.",
+   "Give owners false while the agents have one owner (manyOwners), and call showOwners on each surface once a second one comes; it never goes back.",
    "Change an ask's or a claim's state in place (setAsk, setClaim), so the focus stays.",
    "Call arrive once a message is in the list, with burst when many come at once, and settle once it was seen."
   ],
   "dont": [
+   "Repeat on every message what is the same for all of them.",
    "Turn a link in a text into one that opens, or read a text as markup.",
    "Give the list a live region, which would read the whole history aloud.",
    "Close a message as others arrive."

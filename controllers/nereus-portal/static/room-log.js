@@ -6,6 +6,7 @@
 // draws the messages of some, each with its whole thread, and counts the others'.
 // The reader may go up past the first one seen, page by page, to where the room begins (GET .../messages?before=, #4483), and a result of the search is
 // drawn with the page around it: what stands between that page and the rest is asked as the reader comes down.
+import { manyOwners } from "./agent-mark.js";
 
 export const DRAWN_MOST = 200;
 export const KEPT_MOST = 1000;
@@ -550,6 +551,11 @@ export function roomLog() {
     // The last sequence known of the room.
     newest: () => newest,
     size: () => entries.length + tail.length,
+    // Whether the agents here and those the messages drawn name have more than one owner (#4551): who sent each, whom a direct one is to, and who
+    // sent the one it says it answers.
+    manyOwners(rows = this.rows()) {
+      return manyOwners([...peers.keys(), ...rows.flatMap(({ entry, answers, of }) => [of?.from, ...[entry.message, ...answers].flatMap((each) => [each?.from, each?.to])])]);
+    },
     // The surfaces, in order: { key, entry, answers, of }, answers the messages on it; of the message it answers when that one is on no
     // surface it could join, null when it is not known.
     rows() {

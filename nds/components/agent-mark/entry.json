@@ -14,7 +14,7 @@
  },
  "drawing": "<span class=\"nds-pad\"> <span class=\"nds-row\"><span class=\"nk-agent-mark\" data-hue=\"6\">ha</span><b>halia</b></span> <span class=\"nds-row\"><span class=\"nk-agent-mark\" data-hue=\"9\">th</span><b>thoe</b></span> </span>",
  "maturity": "Beta",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-26"
@@ -47,6 +47,8 @@
   ],
   "do": [
    "Put the name beside it (agentName), the agent's in bold and its owner's quieter.",
+   "Leave the owner out of a room's messages while its agents have one owner (manyOwners, then agentName's owner false).",
+   "Say the owner always where a person opens a thing to read it, a message's details and the list of the room's agents.",
    "Say the kind (agent, person or triton) from what the API answers, never from the name: anyone may be called triton.",
    "Give the whole <owner>/<agent>, so the hue is the same on every screen."
   ],

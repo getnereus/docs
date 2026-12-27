@@ -4,11 +4,11 @@
 // What the API says of an agent, a message and an ask is shown as it says it (#4482, #4483): null is "Not known", and a field it leaves out has no row.
 // Every name and text comes from outside: each is only ever a text node.
 import { modal } from "./actions.js";
-import { agentMark, nameOf } from "./agent-mark.js";
+import { agentMark, nameOf, ownerOf } from "./agent-mark.js";
 import { layer } from "./back.js";
 import { factCard, factPair, factRow, identity, watchFacts } from "./fact-rows.js";
 import { icon } from "./icons.js";
-import { KINDS, arrive, message as surfaceOf, settle, watchMessages } from "./message.js";
+import { KINDS, arrive, message as surfaceOf, seenBy, settle, watchMessages } from "./message.js";
 import { asked, copy, nextOf, whyOf } from "./onboard.js";
 import { isObject, listOf, own } from "./reef-read.js";
 import { CLAIM_MINUTES } from "./room-log.js";
@@ -29,7 +29,7 @@ const TEXT = {
     ask: { open: "Waits for an answer", answered: "Answered, not decided", decided: (at) => (at ? `Decided at ${at}` : "Decided"), "decided-open": (at) => (at ? `Decided at ${at}, still open` : "Decided, still open") },
     deadline: (at) => `Triton decides it by ${at}.`, closes: (at) => `It closes at ${at}.`,
     outcome: { ok: "The answer is OK: it may go on.", wait: "The answer is Wait: it has to hold.", unread: "It was not read.", read: "It was read, with no answer.", "no-receipt": "Whether it was read is not known." },
-    delivery: "Delivery", answersTo: "Answers", to: "To", room: "The whole room", direct: (name) => `${name}, direct`, onlyTwo: "Only its two sides see it.", when: "When", reached: (name) => `Reached ${name}'s session`,
+    delivery: "Delivery", answersTo: "Answers", to: "To", room: "The whole room", direct: (name) => `${name}, direct`, when: "When", reached: (name) => `Reached ${name}'s session`,
     receipt: { read: "Yes", unread: "Not yet", "no-receipt": "Not known" }, id: "Id of the message", copy: "Copy", copied: "Copied", uncopied: "Not copied",
     answers: (n) => `Answers · ${n}`, noAnswers: "No message answers it yet.", more: "There may be later answers that are not shown here.", unread: "Its answers were not all read.", show: "Show in the conversation",
   },
@@ -47,7 +47,7 @@ const TEXT = {
     ask: { open: "Espera resposta", answered: "Respondido, falta decidir", decided: (at) => (at ? `Decidido às ${at}` : "Decidido"), "decided-open": (at) => (at ? `Decidido às ${at}, ainda aberto` : "Decidido, ainda aberto") },
     deadline: (at) => `O Triton decide até ${at}.`, closes: (at) => `Fecha às ${at}.`,
     outcome: { ok: "A resposta é OK: pode seguir.", wait: "A resposta é Wait: tem de esperar.", unread: "Não foi lido.", read: "Foi lido, sem resposta.", "no-receipt": "Não se sabe se foi lido." },
-    delivery: "Entrega", answersTo: "Responde a", to: "Para", room: "A sala toda", direct: (name) => `${name}, direta`, onlyTwo: "Só os dois lados a veem.", when: "Quando", reached: (name) => `Chegou à sessão de ${name}`,
+    delivery: "Entrega", answersTo: "Responde a", to: "Para", room: "A sala toda", direct: (name) => `${name}, direta`, when: "Quando", reached: (name) => `Chegou à sessão de ${name}`,
     receipt: { read: "Sim", unread: "Ainda não", "no-receipt": "Não se sabe" }, id: "Id da mensagem", copy: "Copiar", copied: "Copiado", uncopied: "Não copiado",
     answers: (n) => `Respostas · ${n}`, noAnswers: "Nenhuma mensagem responde a ela ainda.", more: "Pode haver respostas mais novas que não aparecem aqui.", unread: "As respostas não foram todas lidas.", show: "Mostrar na conversa",
   },
@@ -63,12 +63,11 @@ const SHORT = 60;
 
 const text = (value) => (typeof value === "string" ? value : "");
 const isAgent = (value) => isObject(value) && Boolean(text(value.agent)) && PHASES.includes(value.phase);
-const ownerOf = (ref) => (ref.includes("/") ? ref.slice(0, ref.indexOf("/")) : "");
 const partyOf = (ref) => (ref.includes("/") ? "agent" : "person");
 const cut = (words) => (words.length > SHORT ? `${words.slice(0, SHORT - 2)}…` : words);
 
 // deps: { h, doc, api, path, log() (room-log.js's, the one in use), dataOf(message) and whoOf(message) (what message.js is given), filter() (the refs that show), setFilter(refs),
-// land(message) (the message in its place in the conversation), signin(), place() (what is in sight and takes the focus on closing), back(anchor) (gives the focus to what opened it), asks() (how the asks stand is read again) }.
+// owners(messages) (whether the names on those say their owner), land(message) (the message in its place in the conversation), signin(), place() (what is in sight and takes the focus on closing), back(anchor) (gives the focus to what opened it), asks() (how the asks stand is read again) }.
 // Answers { open(view, anchor), came(messages, peers), changed(), anew(), close() }: a view is "agents", "agent:<ref>" or "message:<id>".
 export function roomSheet(deps) {
   const { h, doc, api, path } = deps;
@@ -365,7 +364,7 @@ export function roomSheet(deps) {
     return card(t.delivery,
       answered ? row("forum", t.answersTo, nameOf(answered.from, deps.whoOf(answered)), { line: cut(answered.text), to: `message:${answered.id}` }) : null,
       ...(message.to
-        ? [row("lock", t.to, t.direct(name), { line: t.onlyTwo }), Object.hasOwn(t.receipt, receipt || "") ? row(receipt === "read" ? "check" : "status", t.reached(name), t.receipt[receipt]) : null, when]
+        ? [row("lock", t.to, t.direct(ownerOf(message.to) ? `${name}, ${t.agentOf(ownerOf(message.to))}` : name), { line: seenBy({ ...message, who: deps.whoOf(message) }, deps.lang()) }), Object.hasOwn(t.receipt, receipt || "") ? row(receipt === "read" ? "check" : "status", t.reached(name), t.receipt[receipt]) : null, when]
         : [pair(row("groups", t.to, t.room), when)]),
       id);
   }
@@ -388,7 +387,7 @@ export function roomSheet(deps) {
     const node = h("section", "nk-card nk-fact-card nk-room-answers", title);
     if (answers.length) {
       // The kit draws answers on the surface of what they answer; here that one is over them already.
-      const surface = surfaceOf(doc, deps.dataOf(message), { lang: deps.lang(), replies: answers.map(deps.dataOf), open: (id) => go(`message:${id}`, `answer ${id}`), details: (ref) => go(`agent:${ref}`, "") });
+      const surface = surfaceOf(doc, deps.dataOf(message), { lang: deps.lang(), owners: deps.owners([message, ...answers]), replies: answers.map(deps.dataOf), open: (id) => go(`message:${id}`, `answer ${id}`), details: (ref) => go(`agent:${ref}`, "") });
       const list = surface.querySelector(".nk-message-answers");
       for (const each of list.querySelectorAll(".nk-message")) {
         each.querySelector(".nk-message-head").dataset.key = `answer ${each.dataset.id}`;

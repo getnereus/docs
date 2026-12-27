@@ -1,7 +1,7 @@
 // The NDS message (#4480, nds/components/message): one message of a room, or an ask with its answers, on a surface of its own.
 // The piece draws what it is given and says what was touched; it reads nothing and posts nothing. Every name and every text
 // comes from outside, so each is only ever a text node: no markup, and no link that opens by itself.
-import { agentMark, agentName, nameOf } from "./agent-mark.js";
+import { agentMark, agentName, nameOf, ownerOf } from "./agent-mark.js";
 import { icon } from "./icons.js";
 import { stateChip } from "./state.js";
 
@@ -11,14 +11,14 @@ export const KINDS = { claim: "Claim", ask: "Ask", ok: "OK", wait: "Wait", note:
 export const WORDS = {
   en: {
     open: (who, kind, when) => `Open: ${[who, kind, when].filter(Boolean).join(", ")}`, details: (who) => `Details of ${who}`, nobody: "No name", fresh: "New", more: "Show more", less: "Show less",
-    direct: "Direct to", only: "Only its two sides see it.", room: "To the whole room", answers: "Answers", answersTo: "Answers", came: "came", left: "left",
+    direct: "Direct to", room: "To the whole room", answers: "Answers", answersTo: "Answers", came: "came", left: "left",
     holds: "Holds", gives: "Gives back", issue: "the issue", forIssue: "for", minutes: (count) => `${count} min`,
     held: "Holding", givenBack: (when) => `Given back ${when}`.trim(), ended: (when) => `Ended ${when}`.trim(),
     ask: { open: "Waits for an answer", answered: "Answered, not decided", decided: "Decided", "decided-open": "Decided, still open" },
   },
   "pt-BR": {
     open: (who, kind, when) => `Abrir: ${[who, kind, when].filter(Boolean).join(", ")}`, details: (who) => `Detalhes de ${who}`, nobody: "Sem nome", fresh: "Nova", more: "Mostrar mais", less: "Mostrar menos",
-    direct: "Direta para", only: "Só os dois lados a veem.", room: "Para a sala toda", answers: "Respostas", answersTo: "Responde a", came: "chegou", left: "saiu",
+    direct: "Direta para", room: "Para a sala toda", answers: "Respostas", answersTo: "Responde a", came: "chegou", left: "saiu",
     holds: "Segura", gives: "Devolve", issue: "a issue", forIssue: "para", minutes: (count) => `${count} min`,
     held: "Segurando", givenBack: (when) => `Devolvido ${when}`.trim(), ended: (when) => `Terminou ${when}`.trim(),
     ask: { open: "Espera resposta", answered: "Respondido, falta decidir", decided: "Decidido", "decided-open": "Decidido, ainda aberto" },
@@ -28,8 +28,25 @@ export const WORDS = {
 const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : "");
 const wordsOf = (lang) => own(WORDS, lang) || WORDS.en;
 
-// What each surface was drawn with, for what changes in place later.
+// Who sees a direct message, by who sent it: an agent, a person with no agent, or Triton, whose decision goes to the asker alone, an agent or a person.
+const SEEN = {
+  en: { agent: ["the two agents", "their owners"], person: ["who sent it", "the agent", "its owner"], triton: ["the agent", "its owner"], asker: ["the person it is to"], admins: "the administrators",
+    say: (all) => `Only ${all.join(", ").replace(/, ([^,]*)$/, " and $1")} ${all.length > 1 ? "see" : "sees"} it.` },
+  "pt-BR": { agent: ["os dois agentes", "os donos deles"], person: ["quem a enviou", "o agente", "o dono dele"], triton: ["o agente", "o dono dele"], asker: ["a pessoa a quem foi enviada"], admins: "os administradores",
+    say: (all) => `Só ${all.join(", ").replace(/, ([^,]*)$/, " e $1")} a ${all.length > 1 ? "veem" : "vê"}.` },
+};
+// The installation's owner, a name nobody else may have: every administrator's agents are filed under it, and so is what an administrator posts with
+// no agent (owner_of, api/rooms_routes.py), and whoever has the owner's name of a side is given the message (visible, controllers/triton/rooms.py).
+const RESERVED = "nereus";
+export function seenBy({ from, who = "agent", to }, lang) {
+  const words = own(SEEN, lang) || SEEN.en;
+  const all = words[ownerOf(to) ? who : "asker"];
+  return words.say([from, to].some((ref) => textOf(ref).split("/")[0] === RESERVED) ? [...all, words.admins] : all);
+}
+
+// What each surface was drawn with, for what changes in place later; and what names the sender of each message again.
 const drawn = new WeakMap();
+const naming = new WeakMap();
 
 const piece = (doc, tag, className, text = "") => {
   const node = doc.createElement(tag);
@@ -55,6 +72,13 @@ function timeOf(doc, when, at) {
     time.dateTime = textOf(at);
   }
   return time;
+}
+
+// The owner of the agent `ref` after its name in a line of words, once: only where the agents have more than one.
+function sayOwner(name, ref) {
+  if (ownerOf(ref) && !name.parentNode.querySelector(".nk-agent-owner")) {
+    name.after(" ", piece(name.ownerDocument, "bdi", "nk-agent-owner", ownerOf(ref)));
+  }
 }
 
 const ownOf = (surface) => surface.querySelector(".nk-message");
@@ -214,18 +238,10 @@ function one(doc, data, options, reply) {
   const node = piece(doc, "div", "nk-message");
   node.dataset.id = textOf(data.id);
   node.dataset.kind = kind;
-  const named = agentName(doc, data.from, { kind: who });
-  // The owner is said too: two owners may each have an agent of one name.
-  const said = [...named.children].map((each) => each.textContent).join(", ") || words.nobody;
-  if (!named.firstChild) {
-    named.append(piece(doc, "span", "nk-agent-name", words.nobody));
-  }
-
   const face = piece(doc, "span", "nk-message-face");
   const mark = agentMark(doc, data.from, { kind: who, size: reply ? "small" : "" });
-  if (options.details && who === "agent" && nameOf(data.from, who)) {
-    const go = button(doc, "nk-message-agent");
-    go.setAttribute("aria-label", words.details(said));
+  const go = options.details && who === "agent" && nameOf(data.from, who) ? button(doc, "nk-message-agent") : null;
+  if (go) {
     go.append(mark);
     go.addEventListener("click", () => options.details(data.from, go));
     face.append(go);
@@ -235,21 +251,52 @@ function one(doc, data, options, reply) {
 
   const head = options.open ? button(doc, "nk-message-head") : piece(doc, "div", "nk-message-head");
   const time = timeOf(doc, data.when, data.at);
-  head.append(named, piece(doc, "span", "nk-message-kind", kindWord), piece(doc, "span", "nk-message-new", words.fresh), time);
+  head.append(piece(doc, "span", "nk-message-kind", kindWord), piece(doc, "span", "nk-message-new", words.fresh), time);
   node.append(face, head);
+  // The other names of its lines, each with who it is.
+  const others = [];
+  // The owner is said, to the eye and to a screen reader alike, only where two owners may each have an agent of one name (#4551).
+  const name = (owner) => {
+    others.filter(() => owner).forEach(([each, ref]) => sayOwner(each, ref));
+    const named = agentName(doc, data.from, { kind: who, owner });
+    const said = [...named.children].map((each) => each.textContent).join(", ") || words.nobody;
+    if (!named.firstChild) {
+      named.append(piece(doc, "span", "nk-agent-name", words.nobody));
+    }
+    head.querySelector(".nk-agent-name")?.remove();
+    head.prepend(named);
+    go?.setAttribute("aria-label", words.details(said));
+    if (options.open) {
+      head.setAttribute("aria-label", words.open(said, kindWord, textOf(data.when)));
+    }
+  };
 
   if (data.answers && !reply) {
     const { from, who: whose = "agent", text = "" } = data.answers;
     const ref = piece(doc, "p", "nk-message-ref", `${words.answersTo} `);
-    ref.append(apart(doc, nameOf(from, whose) || words.nobody), ...(text ? [": ", apart(doc, textOf(text))] : []));
+    const whom = apart(doc, nameOf(from, whose) || words.nobody);
+    others.push([whom, whose === "agent" ? from : ""]);
+    ref.append(whom, ...(text ? [": ", apart(doc, textOf(text))] : []));
     node.append(ref);
   }
   if (data.to) {
     node.dataset.direct = "";
     const to = piece(doc, "b", "nk-message-what", `${words.direct} `);
-    to.append(apart(doc, nameOf(data.to, data.toWho || "agent")));
-    node.append(noteLine(doc, "lock", to, words.only));
+    const whom = apart(doc, nameOf(data.to, data.toWho || "agent"));
+    others.push([whom, data.to]);
+    to.append(whom);
+    const line = noteLine(doc, "lock", to);
+    // Who sees it is the lock's to say, once: on every message it would only repeat.
+    const lock = piece(doc, "span", "nk-message-lock");
+    lock.setAttribute("role", "img");
+    lock.title = seenBy(data, options.lang);
+    lock.setAttribute("aria-label", lock.title);
+    lock.append(line.firstChild);
+    line.prepend(lock);
+    node.append(line);
   }
+  name(options.owners !== false);
+  naming.set(node, name);
   if (kind === "claim" || kind === "release") {
     const line = holding(doc, data, words);
     if (line) {
@@ -290,7 +337,6 @@ function one(doc, data, options, reply) {
   }
 
   if (options.open) {
-    head.setAttribute("aria-label", words.open(said, kindWord, textOf(data.when)));
     head.addEventListener("click", () => options.open(data.id, head));
     node.dataset.opens = "";
     // The whole surface opens the message, but a touch on a control inside it, or one that selected text.
@@ -323,7 +369,8 @@ export function messageList(doc, label) {
 //   answers       { from, who, text } of the message it answers, when that one is not on the same surface
 //   whole         its text is drawn whole
 // Options: `replies`, the answers of an ask, on its surface; open(id, anchor), a message was touched; details(ref, anchor),
-// an agent's mark was; onWhole(id, whole), Show more or Show less.
+// an agent's mark was; onWhole(id, whole), Show more or Show less; `owners` false, every agent of the room has one owner
+// (agent-mark.js's manyOwners), so no name says it until showOwners.
 export function message(doc, data, options = {}) {
   const surface = piece(doc, "li", "nk-message-surface");
   drawn.set(surface, options);
@@ -331,6 +378,15 @@ export function message(doc, data, options = {}) {
   mirror(surface);
   (options.replies || []).forEach((reply) => answer(surface, reply));
   return surface;
+}
+
+// A second owner came: each name on the surface, or on the line of who came or left, gains its owner's in place, and so does each answer after it.
+export function showOwners(surface) {
+  const options = drawn.get(surface);
+  if (options?.owners === false) {
+    drawn.set(surface, { ...options, owners: true });
+    [surface, ...surface.querySelectorAll(".nk-message")].forEach((node) => naming.get(node)?.(true));
+  }
 }
 
 // Puts one more answer under the message of `surface`, and answers its node.
@@ -352,13 +408,19 @@ export function answer(surface, data) {
 
 // An agent that came or left (`state` "came" or "left"), in the list among the messages: an event of the room, no message, so
 // no surface and nothing to touch. arrive and settle take it as they take a message.
-export function presence(doc, { id, from, state, when, at }, { lang } = {}) {
+export function presence(doc, { id, from, state, when, at }, { lang, owners = true } = {}) {
   const words = wordsOf(lang);
   const line = piece(doc, "li", "nk-message-event");
   line.dataset.id = textOf(id);
   const said = piece(doc, "span", "nk-message-said");
   const name = piece(doc, "b", "nk-message-what");
-  name.append(apart(doc, nameOf(from) || words.nobody));
+  const whom = apart(doc, nameOf(from) || words.nobody);
+  name.append(whom);
+  if (owners) {
+    sayOwner(whom, from);
+  }
+  drawn.set(line, { owners });
+  naming.set(line, () => sayOwner(whom, from));
   said.append(name, ` ${state === "left" ? words.left : words.came}`);
   line.append(agentMark(doc, from, { size: "small" }), said, piece(doc, "span", "nk-message-new", words.fresh), timeOf(doc, when, at));
   return line;

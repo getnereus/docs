@@ -12,11 +12,11 @@
 // comes, and a pill counts what came. On a result of the search nothing follows the end.
 //
 // The whole window (#4484, full.js) is the person's choice: the bar then holds the way back, the room's name and the search, which is in the shell's bar otherwise.
-import { agentMark, agentName, nameOf } from "./agent-mark.js";
+import { agentMark, agentName, manyOwners, nameOf } from "./agent-mark.js";
 import { fullButton } from "./full.js";
 import { icon } from "./icons.js";
 import { WORDS as BARS, filterBar, newDivider, newPill, news, searchBar, waitBar } from "./live-list.js";
-import { answer, arrive, findIn, fitMessages, message as surfaceOf, messageList, presence, setAsk, setClaim, settle, watchMessages } from "./message.js";
+import { answer, arrive, findIn, fitMessages, message as surfaceOf, messageList, presence, setAsk, setClaim, settle, showOwners, watchMessages } from "./message.js";
 import { asked, nextOf, whyOf } from "./onboard.js";
 import { isObject, listOf, own, valueAt } from "./reef-read.js";
 import { asksReader } from "./room-asks.js";
@@ -93,6 +93,8 @@ export function liveView(deps) {
   // The agents that show, none for all; and the message the reader was led to, which wears an edge until the next.
   let filter = [];
   let landed = "";
+  // Whether the names say their owner (#4551): once the room had agents of more than one, for as long as this view is open.
+  let owners = false;
   // A page of messages is "asked" of the API, or "failed" ("failed later" for one under what is drawn) and waits for a touch; pending is the one that is still wanted.
   // The texts the person cut, which the search opens no more until its words change or it leads there.
   const shutBy = new Set();
@@ -286,10 +288,10 @@ export function liveView(deps) {
     const { message, peer } = row.entry;
     if (message) {
       const of = row.of && { from: row.of.from, who: whoOf(row.of), text: row.of.text.slice(0, 200) };
-      return surfaceOf(doc, { ...dataOf(message), ...(of ? { answers: of } : {}) }, { lang, replies: row.answers.map(dataOf), onWhole, open: (id, from) => sheet.open(`message:${id}`, from), details: (ref, from) => sheet.open(`agent:${ref}`, from) });
+      return surfaceOf(doc, { ...dataOf(message), ...(of ? { answers: of } : {}) }, { lang, owners, replies: row.answers.map(dataOf), onWhole, open: (id, from) => sheet.open(`message:${id}`, from), details: (ref, from) => sheet.open(`agent:${ref}`, from) });
     }
     if (peer) {
-      return presence(doc, { id: row.key, from: peer.agent, state: peer.phase === "away" ? "left" : "came", when: time(peer.at), at: peer.at }, { lang });
+      return presence(doc, { id: row.key, from: peer.agent, state: peer.phase === "away" ? "left" : "came", when: time(peer.at), at: peer.at }, { lang, owners });
     }
     const line = h("li", "nk-room-gap", glyph("attention"), h("span", "", words.gap));
     line.dataset.id = row.key;
@@ -328,6 +330,10 @@ export function liveView(deps) {
   }
   function drawList() {
     const rows = log.rows();
+    if (!owners && log.manyOwners(rows)) {
+      owners = true;
+      drawn.forEach((each) => showOwners(each.node));
+    }
     const wanted = [];
     let day = "";
     let marked = false;
@@ -447,21 +453,26 @@ export function liveView(deps) {
   }
   const leftOf = ({ scrollHeight, scrollTop, clientHeight }) => scrollHeight - scrollTop - clientHeight;
   const atEnd = () => leftOf(parts.stream) < NEAR && log.whole();
+  // What stays where it is in a row: of one the top edge cuts, its text, for its name over it may take one line more.
+  const heldIn = (row, cut) => (cut && row.querySelector(":scope > .nk-message-text")) || row;
   // Changes what is drawn. At the end it stays at the end; elsewhere the first line in sight stays where it is.
   function keep(change) {
     const { stream: box } = parts;
     const edge = topOf(box);
-    const inSight = follows ? [] : rowsIn().filter((each) => each.getBoundingClientRect().bottom > edge).slice(0, 12).map((each) => [each.dataset.id, topOf(each)]);
+    const inSight = follows ? [] : rowsIn().filter((each) => each.getBoundingClientRect().bottom > edge).slice(0, 12).map((each) => {
+      const cut = topOf(each) < edge;
+      return [each.dataset.id, cut, topOf(heldIn(each, cut))];
+    });
     change();
     fit();
     if (follows) {
       toEnd();
       return;
     }
-    for (const [id, was] of inSight) {
+    for (const [id, cut, was] of inSight) {
       const now = rowOf(id);
       if (now) {
-        const moved = topOf(now) - was;
+        const moved = topOf(heldIn(now, cut)) - was;
         if (moved) {
           box.scrollTop += moved;
         }
@@ -992,7 +1003,7 @@ export function liveView(deps) {
     },
   });
   const sheet = roomSheet({
-    h, doc, api, path, dataOf, whoOf, setFilter, land: (message) => lead(message, false), lang: () => lang, clock: () => clock, log: () => log, filter: () => filter, asks: () => asks.due(), signin: () => deps.signin(),
+    h, doc, api, path, dataOf, whoOf, setFilter, owners: (messages) => owners || manyOwners([...log.present(), ...messages.flatMap((each) => [each.from, each.to])]), land: (message) => lead(message, false), lang: () => lang, clock: () => clock, log: () => log, filter: () => filter, asks: () => asks.due(), signin: () => deps.signin(),
     place: () => parts.stream,
     back(from) {
       // Drawn again meanwhile, it is found by what it opens; gone, or with no place on the screen, the conversation keeps the focus.

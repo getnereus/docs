@@ -670,7 +670,7 @@ def test_the_field_takes_the_focus_of_a_step_that_is_disabled(opened):
 
 def test_an_agent_that_comes_or_leaves_is_a_line_of_the_list_and_arrives_as_a_message_does(opened):
   from playwright.sync_api import expect
-  for lang, came, left in (("en", "doto came", "ione left"), ("pt-BR", "doto chegou", "ione saiu")):
+  for lang, came, left in (("en", "doto ana came", "ione carla left"), ("pt-BR", "doto ana chegou", "ione carla saiu")):
     page = opened("message", lang=lang, reduced_motion="reduce")
     for state, words in (("came", came), ("left", left)):
       line = page.locator(f'li.nk-message-event[data-nds-state="{state}"]')

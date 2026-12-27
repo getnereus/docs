@@ -6496,7 +6496,12 @@ button.nk-message-head,
   font: 400 13px/22px system-ui, sans-serif;
 }
 
-.nk-message-note > svg {
+.nk-message-lock {
+  display: flex;
+  flex: none;
+}
+
+:is(.nk-message-note, .nk-message-lock) > svg {
   flex: none;
   width: 16px;
   height: 16px;
