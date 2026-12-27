@@ -353,7 +353,7 @@ def test_delete_says_that_the_access_opens_nothing_more_and_the_data_stays(lists
   deletes.shot(page, f"delete-{name}", size)
   deletes.confirm(page, name)
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{name} deleted")
   expect(deletes.rows(page)).to_have_text([each for each in NAMES if each != name])
   assert stand.sent == [f"data/accesses/{name}"]
 
@@ -385,7 +385,7 @@ def test_who_may_delete_and_no_more_sees_delete(lists_page):
 @pytest.mark.parametrize("held, words", [
   (FORBIDDEN, "You may not delete live-view-checks: ask an administrator."),
   ((503, {"error": {"code": "ReefMissing", "message": "raw words"}}), "The API failed: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_is_refused_says_why_and_the_access_stays(lists_page, size, held, words):
   opened, expect = lists_page
@@ -393,10 +393,9 @@ def test_a_delete_that_is_refused_says_why_and_the_access_stays(lists_page, size
   deletes.press(page)
   deletes.confirm(page, "live-view-checks")
   box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(words)
-  expect(box).not_to_contain_text("raw words")
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "live-view-checks", held, words)
   deletes.shot(page, f"refused-{held if isinstance(held, str) else held[0]}", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("live-view-checks")
   assert len(stand.items["data/accesses"]) == len(NAMES)

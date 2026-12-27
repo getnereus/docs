@@ -1302,5 +1302,7 @@ def test_a_row_of_the_access_tab_removes_the_access_for_who_may(still_page, size
     expect(button).to_be_in_viewport(ratio=1)
   page.wait_for_function("() => document.scrollingElement.scrollWidth <= innerWidth")
   dialog.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("team-lead removed from tech-lead of payments")
+  # The outcome told it (#4535; test_roles_outcome_browser.py has the rest).
+  expect(page.locator(".nk-outcome-said[role=status]")).to_have_text("team-lead removed from tech-lead of payments")
+  expect(page.locator(".nk-snack")).to_have_count(0)
   attributes_are(expect, page.locator("#teams-rows [data-kind=binding]"), "data-id", ["example-administrators", "payments-developers"])

@@ -118,6 +118,7 @@ slides:
           options: ["--reef rooms"]
           output: |-
             ✓ core/nereids/triton created, Ready, pinned to sha256:<digest>: see 'nereus rooms --help'
+              core/mandates/triton created (reef: rooms, nereid: triton, default)
 
             Next steps:
 
@@ -126,7 +127,7 @@ slides:
     notes: |-
       **Triton requires the messaging Reef** (#2072): its image declares `requires=messaging`, as keycloak's declares `secrets`, so the command refuses a cluster without it and names the command that applies it. Triton looks after `rooms` only, and never answers for `Topic` or `Queue`.
 
-      **The Reef's default Mandate carries the bound on rooms** per installation, `maxRooms`, 20 by default (#1491). The output is the command's contract: the digest comes from the image the build gives.
+      **The command makes the Reef's default Mandate** when there is none (#4548), and keeps one that exists as it is. It carries the bound on rooms per installation, `maxRooms`, 20 by default (#1491). The output is the command's contract: the digest comes from the image the build gives.
     pt:
       topic: "Tritão"
       message: "A Nereid {nereid:triton} cuida de salas e pares"
@@ -134,7 +135,7 @@ slides:
       notes: |-
         **O Tritão exige o Reef messaging** (#2072): a sua imagem declara `requires=messaging`, como a do keycloak declara `secrets`, então o comando recusa um cluster sem ele e nomeia o comando que o aplica. O Tritão cuida só de `rooms`, e nunca responde por `Topic` ou `Queue`.
 
-        **O Mandate padrão do Reef leva o limite de salas** por instalação, `maxRooms`, 20 por padrão (#1491). A saída é o contrato do comando: o digest vem da imagem que o build entrega.
+        **O comando cria o Mandate padrão do Reef** quando não há nenhum (#4548), e mantém o que existe como está. Ele leva o limite de salas por instalação, `maxRooms`, 20 por padrão (#1491). A saída é o contrato do comando: o digest vem da imagem que o build entrega.
 
   - name: room-create
     act: room

@@ -57,6 +57,7 @@ nereus nereid apply triton \
 
 ``` { .text .output title="output" }
 ✓ core/nereids/triton created, Ready, pinned to sha256:<digest>: see 'nereus rooms --help'
+  core/mandates/triton created (reef: rooms, nereid: triton, default)
 
 Next steps:
 

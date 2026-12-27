@@ -73,7 +73,7 @@ def test_each_is_created_from_the_plus_and_opens(lists_page, size, plural, lang)
   expect(sheet).to_have_count(0)
   assert stand.sent == [(f"{plural}/case-0002", {"spec": SPEC, "mustNotExist": True})] and stand.marks == [True]
   assert {"verb": "create", "reef": "audit", "kinds": plural} in stand.asked
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("case-0002"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("case-0002"))
   expect(page).to_have_url(re.compile(f"#/audit/{plural}/case-0002$"))
 
 
@@ -125,7 +125,7 @@ def test_another_period_asks_for_the_name_and_says_what_goes(lists_page, plural,
   kinds.shows(page, expect, sheet, f"nereus audit {plural[:-1]} apply --from-file {name}.yaml", f"name: {name}", 'from: "2026-10-02"', 'to: "2026-11-30"')
   kinds.confirmed(page, expect, sheet, lang, name, CONFIRMS[(plural, lang)], f"confirm-{plural}-{lang}-{size[0]}")
   assert stand.sent == [(f"{plural}/{name}", {"spec": {**before, "from": "2026-10-02", "to": "2026-11-30"}, "mustNotExist": False})] and stand.marks == [False]
-  expect(page.locator(".nk-snack")).to_contain_text(said["saved"].format(name))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["saved"].format(name))
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd").first).to_have_text("2026-10-02")
 
 

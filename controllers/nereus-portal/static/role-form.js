@@ -5,10 +5,10 @@
 // The API decides: a refusal is one short sentence of this module, never the API's own message. Every text through textContent.
 
 import { deletion, mark, replacement } from "./actions.js";
-import { ACT_FOR, CHECK_FOR } from "./onboard.js";
+import { ACT_FOR, CHECK_FOR, answered } from "./onboard.js";
 import { readRequest } from "./organizations.js";
 import { deleteDialog } from "./project-delete.js";
-import { BINDINGS, KINDS, NAME, ROLES, VERBS, bindingsOf, cap, exact, HELD, kindName, reachOf, ruleRow, sameNode, whoOf } from "./role-rules.js";
+import { BINDINGS, KINDS, NAME, ROLES, VERBS, bindingsOf, cap, exact, HELD, kindName, madeOf, reachOf, ruleRow, sameNode, whoOf } from "./role-rules.js";
 import { lockField } from "./team-form.js";
 import { shellWord, textOf as teamWords } from "./teams.js";
 import { scalar, yamlLines } from "./yaml.js";
@@ -35,13 +35,27 @@ const TEXTS = {
     editReach: (n) => `It changes at once for the ${n} ${n === 1 ? "Binding" : "Bindings"} of this role.`, editReachSeen: (n) => `It changes at once for whoever has it, ${n} ${n === 1 ? "Binding" : "Bindings"} you can see.`,
     editNobody: "Nobody has this role yet.", editUnseen: "It changes at once for whoever has it.",
     changes: (added, removed) => [added && `${added} ${added === 1 ? "rule" : "rules"} added`, removed && `${removed} removed`].filter(Boolean).join(", "),
-    created: (name) => `Role ${name} created`, waits: (name) => `Role ${name} waits for approval`, saved: (name) => `Role ${name} saved`,
+    waits: (name) => `Role ${name} waits for approval`,
+    // What each write ends in (#4535, outcome.js): its titles, each in its parts, why nobody knows, and what comes next.
+    ends: {
+      create: (name) => ({ saved: ["Role ", name, " created"], failed: ["Role ", name, " was not created"], unknown: ["Role ", name, " may not have been created"] }),
+      save: (name) => ({ saved: ["Role ", name, " saved"], failed: ["Role ", name, " was not saved"], unknown: ["Role ", name, " may not have been saved"] }),
+      remove: (name) => ({ saved: ["Role ", name, " deleted"], failed: ["Role ", name, " was not deleted"], unknown: ["Role ", name, " may not have been deleted"], already: ["Role ", name, " was already deleted"], again: ["Role ", name, " was deleted, then created again"] }),
+      // A role the try before made, whose last choice was not written over it.
+      part: (name) => ({ saved: ["Role ", name, " created"], failed: ["Role ", name, " was created, without the last change"], unknown: ["Role ", name, " was created, but may not have the last change"] }),
+    },
+    broke: "The API failed before it said whether it was done.", silent: "The API did not answer in time.", lost: "The connection dropped before the API answered.",
+    unread: "It could not be read, so it is not known whether it was done.", notRead: "The role could not be read, so nothing changed.", notYet: "It is not saved yet.",
+    madeBefore: (name) => `Role ${name} was created by the try before this one. Save again to create this one too.`,
+    madeWaits: (name) => `Role ${name} was asked for by the try before this one, and waits for approval. Save again to create this one too.`,
+    waitsAsIs: (name) => `Role ${name} was asked for by the try before this one, and waits for approval as it was: it takes no change until then.`,
+    notChanged: (name) => `Role ${name} was created by the try before this one, without the last change.`,
+    after: { check: "Check the list before you try again.", kept: "What you typed is still in the form.", signin: "What you typed is still in the form: copy it, then sign in again.", again: "Try again in a moment." },
     deletion: {
       remove: "Delete", cancel: "Cancel", close: "Close", again: "Try again", checking: "Checking who has it…", list: "Who has it", goesList: "",
       title: (name) => `Delete ${name}?`, heldTitle: (name) => `${name} is still in use`, failedTitle: (name) => `${name} was not deleted`,
     },
     deleteText: "Nobody has it, so nobody loses access.", heldText: "Remove the access of these first.", heldUnseen: "Somebody you cannot see has it.",
-    deleted: (name) => `Role ${name} deleted`, gone: (name) => `${name} was already deleted`,
     reasons: {
       more: "It allows more than you have there: ask an administrator.", forbidden: "You may not do this: ask an administrator.", last: "The last administrator would lose access, so nothing changed.",
       builtIn: "The platform's administrator role never changes.", changed: "It changed meanwhile: close and open it again.", writing: "Another change was being written: try again.", held: "It is not approved, so it takes no change.", gone: "This role no longer exists.", place: "This place no longer exists.",
@@ -66,13 +80,25 @@ const TEXTS = {
     editReach: (n) => `Muda na hora para ${n === 1 ? "o 1 Binding" : `os ${n} Bindings`} deste papel.`, editReachSeen: (n) => `Muda na hora para quem o tem, ${n} ${n === 1 ? "Binding" : "Bindings"} que você pode ver.`,
     editNobody: "Ninguém tem este papel ainda.", editUnseen: "Muda na hora para quem o tem.",
     changes: (added, removed) => [added && `${added} ${added === 1 ? "regra nova" : "regras novas"}`, removed && `${removed} ${removed === 1 ? "tirada" : "tiradas"}`].filter(Boolean).join(", "),
-    created: (name) => `Papel ${name} criado`, waits: (name) => `Papel ${name} espera aprovação`, saved: (name) => `Papel ${name} salvo`,
+    waits: (name) => `Papel ${name} espera aprovação`,
+    ends: {
+      create: (name) => ({ saved: ["Papel ", name, " criado"], failed: ["Papel ", name, " não foi criado"], unknown: ["Papel ", name, " pode não ter sido criado"] }),
+      save: (name) => ({ saved: ["Papel ", name, " salvo"], failed: ["Papel ", name, " não foi salvo"], unknown: ["Papel ", name, " pode não ter sido salvo"] }),
+      remove: (name) => ({ saved: ["Papel ", name, " apagado"], failed: ["Papel ", name, " não foi apagado"], unknown: ["Papel ", name, " pode não ter sido apagado"], already: ["Papel ", name, " já tinha sido apagado"], again: ["Papel ", name, " foi apagado, e depois criado de novo"] }),
+      part: (name) => ({ saved: ["Papel ", name, " criado"], failed: ["Papel ", name, " foi criado, sem a última mudança"], unknown: ["Papel ", name, " foi criado, mas pode não ter a última mudança"] }),
+    },
+    broke: "A API falhou antes de dizer se foi feito.", silent: "A API não respondeu a tempo.", lost: "A conexão caiu antes de a API responder.",
+    unread: "Não foi possível lê-lo, então não se sabe se foi feito.", notRead: "Não foi possível ler o papel, então nada mudou.", notYet: "Ainda não foi salvo.",
+    madeBefore: (name) => `O papel ${name} foi criado pela tentativa anterior. Salve de novo para criar este também.`,
+    madeWaits: (name) => `O papel ${name} foi pedido pela tentativa anterior, e espera aprovação. Salve de novo para criar este também.`,
+    waitsAsIs: (name) => `O papel ${name} foi pedido pela tentativa anterior, e espera aprovação como estava: até lá, não muda.`,
+    notChanged: (name) => `O papel ${name} foi criado pela tentativa anterior, sem a última mudança.`,
+    after: { check: "Confira a lista antes de tentar de novo.", kept: "O que você digitou continua no formulário.", signin: "O que você digitou continua no formulário: copie e entre de novo.", again: "Tente de novo daqui a pouco." },
     deletion: {
       remove: "Apagar", cancel: "Cancelar", close: "Fechar", again: "Tentar de novo", checking: "Vendo quem o tem…", list: "Quem tem", goesList: "",
       title: (name) => `Apagar ${name}?`, heldTitle: (name) => `${name} ainda está em uso`, failedTitle: (name) => `${name} não foi apagado`,
     },
     deleteText: "Ninguém o tem, então ninguém perde acesso.", heldText: "Tire antes o acesso destes.", heldUnseen: "Alguém que você não pode ver o tem.",
-    deleted: (name) => `Papel ${name} apagado`, gone: (name) => `${name} já tinha sido apagado`,
     reasons: {
       more: "Ele permite mais do que você tem ali: peça a um administrador.", forbidden: "Você não pode fazer isto: peça a um administrador.", last: "O último administrador perderia o acesso, então nada mudou.",
       builtIn: "O papel de administrador da plataforma nunca muda.", changed: "Ele mudou nesse meio-tempo: feche e abra de novo.", writing: "Outra mudança estava sendo gravada: tente de novo.", held: "Ele não está aprovado, então não muda.", gone: "Este papel não existe mais.", place: "Este lugar não existe mais.",
@@ -105,10 +131,16 @@ export function sameSpec(one, other) {
 // sentence is what tells.
 export const givesMore = (found) => found.code === "Forbidden" && /never gives more than they have/.test(found.message || "");
 
+// A Refused that is not the last administrator's (api/last_administrator.py marks its own): the cluster's, in its own words.
+export const clusterRefused = (found) => found.code === "Refused" && !found.lastAdministrator;
+
 // Why nothing changed, in one short sentence.
 export function reasonOf(found, reasons) {
   if (givesMore(found)) {
     return reasons.more;
+  }
+  if (clusterRefused(found) && found.message) {
+    return found.message;
   }
   const byCode = { Refused: reasons.last, BuiltIn: reasons.builtIn, Conflict: reasons.writing, Held: reasons.held, NotFound: reasons.gone, OwnerNotFound: reasons.place };
   const byStatus = { 401: reasons.ended, 403: reasons.forbidden, 429: reasons.busy };
@@ -271,19 +303,135 @@ export function typing(input) {
   input.maxLength = 63;
 }
 
-// A write whose answer was lost: whether the API did it, read from the object itself.
-export async function sentOnce(ui, request, url, spec) {
-  const found = await ui.ask(request, ACT_FOR);
-  if (found.ok || found.status) {
-    return found;
+// ---- What a write ends in (#4535, outcome.js).
+// Whether an answer says for sure what became of a write. The API answers some 5xx once the write was sent, or done (a connection to
+// Kubernetes lost midway): only these two always come before anything is written (api/server.py, unaudited; api/authorization.py, down).
+// A failure of the cluster midway may be a 409 Refused too (api/server.py, failed), as the last administrator's, which has a mark.
+const BEFORE = new Set(["AuditUnavailable", "AuthorizationDown"]);
+export const sure = (found) => answered(found) && !clusterRefused(found) && (Boolean(found.ok) || found.status < 500 || BEFORE.has(found.code));
+
+// The red of a write that did not go through: why, in one short sentence, and what comes next; known: false when no answer of
+// the API's says whether it was done. typed: whether the box is a form, whose fields are kept.
+export function failureOf(found, words, { why = reasonOf(found, words.reasons), typed = true } = {}) {
+  if (!sure(found)) {
+    return { known: false, why: clusterRefused(found) && found.message ? found.message : found.status ? words.broke : found.late ? words.silent : words.lost, next: words.after.check };
   }
-  const now = await ui.ask(readRequest(url, ui.deps.token()));
-  const { spec: written, metadata } = (now.ok && now.body.object) || {};
-  return now.ok && sameSpec(written, spec) ? { ok: true, body: { object: now.body.object, held: ((metadata || {}).annotations || {})[HELD] } } : found;
+  const signin = found.status === 401;
+  return { signin, why, next: typed ? (signin ? words.after.signin : words.after.kept) : found.status >= 500 ? words.after.again : "" };
 }
 
-// ---- New role and Edit role. Resolves { name, held }, held when a Gate holds it until it is approved, or null.
-export async function roleSheet(ui, from, role = null, start = null) {
+// The same when what a lost write left could not be read (found: the read's answer): nothing is sent again before it is.
+export function unreadOf(found, words, { typed = true } = {}) {
+  const signin = found.status === 401;
+  return { known: false, signin, why: signin ? words.reasons.ended : words.unread, next: !signin ? words.after.check : typed ? words.after.signin : "" };
+}
+
+// What the API holds at a url now: { object, held }, { none: true } when its own answer says that there is none (a bare 404 is a
+// proxy's), or { unread }, the answer that says nothing.
+export async function stored(ui, url) {
+  const found = await ui.ask(readRequest(url, ui.deps.token()), CHECK_FOR);
+  if (found.ok && found.body && found.body.object) {
+    const { object } = found.body;
+    return { object, held: Boolean(((object.metadata || {}).annotations || {})[HELD]) };
+  }
+  return found.code === "NotFound" ? { none: true } : { unread: found.ok ? {} : found };
+}
+
+// The clocks of the browser and of the API may differ by this much.
+const SKEW_MS = 60_000;
+
+// The creates of one form, each sent once: after one whose answer never came the API is read before anything else is sent.
+// at(name): its url; create and apply(name, spec, token): its requests; listed(name): whether the lists had one before.
+// send({ name, spec, ... }) resolves { done, held }; { other, held }, what an earlier try made under another name, to be said before
+// this one goes; { unread }; or { found }, the API's refusal, or no sure answer. mine: an earlier try made this one with another
+// spec; held too: it waits for an approval as it was, and nothing was sent. settle(wanted): the same of what is there, sending nothing.
+export function creates(ui, { at, create, apply, listed }) {
+  const lost = new Map();
+  const left = async (each, wanted) => {
+    const now = await stored(ui, at(each.wanted.name));
+    if (now.unread || now.none) {
+      return now.unread ? now : {};
+    }
+    const own = !each.listed && each.specs.some((spec) => sameSpec(spec, now.object.spec));
+    // Only one made since is taken for this form's: somebody else's is never written over.
+    const since = own && Date.parse((now.object.metadata || {}).creationTimestamp || "") >= each.at - SKEW_MS;
+    if (each.wanted.name === wanted.name) {
+      return own && sameSpec(now.object.spec, wanted.spec) ? { done: true, held: now.held } : since ? { mine: true, held: now.held } : {};
+    }
+    lost.delete(each.wanted.name);
+    return since ? { other: each.wanted, held: now.held } : {};
+  };
+  const settle = async (wanted) => (lost.has(wanted.name) ? left(lost.get(wanted.name), wanted) : {});
+  const send = async (wanted) => {
+    for (const each of [...lost.values()].filter((one) => one.wanted.name !== wanted.name)) {
+      const now = await left(each, wanted);
+      if (now.unread || now.other) {
+        return now;
+      }
+    }
+    const before = await settle(wanted);
+    if (before.done || before.unread || (before.mine && before.held)) {
+      return before;
+    }
+    const { name, spec } = wanted;
+    const kept = lost.get(name) || { wanted, specs: [], at: Date.now(), listed: listed(name) };
+    // What the try before made is this form's: the last choice is written over it.
+    const found = await ui.ask((before.mine ? apply : create)(name, spec, ui.deps.token()), ACT_FOR);
+    if (found.ok) {
+      return { done: true, held: Boolean(found.body && found.body.held) };
+    }
+    const silent = !sure(found);
+    if (silent) {
+      kept.specs.push(spec);
+      lost.set(name, kept);
+    }
+    if (silent || (found.code === "AlreadyExists" && lost.has(name))) {
+      const now = await settle(wanted);
+      if (now.done || (now.unread && !silent)) {
+        return now;
+      }
+      if (now.mine && !silent) {
+        return send(wanted);
+      }
+    }
+    return { found, mine: Boolean(before.mine) };
+  };
+  return { send, settle, unsure: () => lost.size > 0 };
+}
+
+// A delete of the object made (role-rules.js's madeOf) at a url, for deleteDialog: after one whose answer never came the API is
+// read before anything else is sent, and one made again under the name is not the one asked about. request(dryRun): its request;
+// whyOf(answer): why it was refused. again(): whether another took its place, which stays.
+const GONE = { ok: false, status: 404, code: "NotFound" };
+export function deletes(ui, { url, made, request, words, whyOf }) {
+  let lost = false;
+  let unread = false;
+  let again = false;
+  const settled = async () => {
+    const now = await stored(ui, url);
+    again = Boolean(now.object) && madeOf(now.object) !== made;
+    return now.none || again ? GONE : now.unread || null;
+  };
+  return {
+    again: () => again,
+    check: async () => (lost && (await settled())) || ui.ask(request(true), CHECK_FOR),
+    send: async () => {
+      const now = lost ? await settled() : null;
+      unread = Boolean(now) && now !== GONE;
+      if (now) {
+        return now;
+      }
+      const found = await ui.ask(request(false), ACT_FOR);
+      lost = lost || !sure(found);
+      return found.ok && found.body && found.body.held ? { ok: false, status: 409, code: "Held" } : found;
+    },
+    fails: (found) => (unread ? unreadOf(found, words, { typed: false }) : failureOf(found, words, { why: whyOf(found), typed: false })),
+  };
+}
+
+// ---- New role and Edit role, which end in the outcome that fills the form (#4535). landed(name) is called as soon as it is saved, under
+// the green. Resolves { name, held }, held when a Gate holds it until it is approved, or null.
+export async function roleSheet(ui, from, { role = null, start = null, landed = () => {} } = {}) {
   const { h, kit, deps, doc, state } = ui;
   const lang = deps.lang();
   const words = textOf(lang);
@@ -311,6 +459,8 @@ export async function roleSheet(ui, from, role = null, start = null) {
   form.append(refusal.node, nameBox, place, h("p", "nk-field-label", words.rules), list, rulesError, add, editor);
   let say = () => {};
   let save = null;
+  // The rules of an edit whose answer never came.
+  const lost = [];
 
   const differs = () => {
     const now = rules.map(exact);
@@ -333,7 +483,8 @@ export async function roleSheet(ui, from, role = null, start = null) {
       say(role ? reach() : [words.newReach, first].filter(Boolean).join(" "), { small: changed });
     }
     if (save && role) {
-      save.disabled = !added && !removed;
+      // After a save with no answer the rules it opened with may be a change too.
+      save.disabled = !added && !removed && !lost.length;
     }
   };
   const paint = () => {
@@ -458,34 +609,109 @@ export async function roleSheet(ui, from, role = null, start = null) {
   // What the spec has besides its rules stays as it was.
   const spec = () => ({ ...(role ? role.spec : owner ? { owner: { kind: owner.kind, id: owner.id } } : {}), rules });
   let done = null;
-  const send = async () => {
-    const name = typed();
-    if (role) {
-      // The API keeps no version of a role to compare: what it is now is read right before the write.
-      const now = await ui.ask(readRequest(at(name), deps.token()));
-      const changed = now.ok && !sameSpec((now.body.object || {}).spec, role.spec);
-      if (!now.ok || changed) {
-        refusal.say(changed ? words.reasons.changed : reasonOf(now, words.reasons), now.status === 401);
-        return false;
-      }
+  const took = (name, held) => {
+    done = { name, held };
+    if (held) {
+      return { held: true };
     }
-    const found = await sentOnce(ui, (role ? applyRequest : createRequest)(name, spec(), deps.token()), at(name), spec());
-    if (found.ok) {
-      done = { name, held: Boolean(found.body.held) };
-      return true;
+    landed(name);
+    return true;
+  };
+  const tries = creates(ui, { at, create: createRequest, apply: applyRequest, listed: (name) => (state.roles || []).some((each) => each.name === name) });
+  // Before the form is back after an answer that never came: whether it was done after all.
+  const told = (now) => () => {
+    const { unread, mine, held } = now;
+    const made = mine ? words[held ? "waitsAsIs" : "notChanged"](typed()) : words.notYet;
+    refusal.say(unread ? unreadOf(unread, words).why : made, Boolean(unread) && unread.status === 401);
+  };
+  // Whether the try before made the role, whose last change is what this one's end tells.
+  let part = false;
+  const failed = (found, check) => (found.code === "Held" ? () => refusal.say(reasonOf(found, words.reasons)) : { ...failureOf(found, words), check });
+
+  const create = async (wanted) => {
+    const check = async () => {
+      const now = await tries.settle(wanted);
+      return now.done ? took(wanted.name, now.held) : told(now);
+    };
+    const { done: made, held, other, unread, mine, found } = await tries.send(wanted);
+    part = Boolean(mine);
+    if (made) {
+      return took(wanted.name, held);
+    }
+    if (other) {
+      ui.load();
+      return () => refusal.say(words[held ? "madeWaits" : "madeBefore"](other.name));
+    }
+    if (mine && held) {
+      return told({ mine, held });
+    }
+    if (unread) {
+      return { ...unreadOf(unread, words), check };
     }
     if (found.code === "AlreadyExists") {
-      mark(nameBox, words.nameTaken);
-      input.focus();
-      return false;
+      return () => {
+        mark(nameBox, words.nameTaken);
+        input.focus();
+      };
     }
-    refusal.say(reasonOf(found, words.reasons), found.status === 401);
-    return false;
+    return failed(found, tries.unsure() ? check : null);
+  };
+
+  const change = async ({ name, spec: wanted }) => {
+    const is = (now) => Boolean(now.object) && sameSpec(now.object.spec, wanted);
+    const check = async () => {
+      const now = await stored(ui, at(name));
+      return is(now) ? took(name, now.held) : told(now);
+    };
+    // The API keeps no version of a role to compare: what it is now is read right before the write.
+    const now = await stored(ui, at(name));
+    if (now.none) {
+      return { why: words.reasons.gone, next: "" };
+    }
+    if (now.unread) {
+      const { unread } = now;
+      if (lost.length) {
+        return { ...unreadOf(unread, words), check };
+      }
+      // With no answer lost before it, nothing was sent: it is known not to be saved.
+      const signin = unread.status === 401;
+      return { signin, why: [401, 403, 429].includes(unread.status) ? reasonOf(unread, words.reasons) : words.notRead, next: signin ? words.after.signin : words.after.kept };
+    }
+    // Done by the try before; not while another choice of this form's may still be on its way.
+    if (lost.length && is(now) && lost.every((each) => sameSpec(each, wanted))) {
+      return took(name, now.held);
+    }
+    if (!sameSpec(now.object.spec, role.spec) && !lost.some((each) => sameSpec(each, now.object.spec))) {
+      return { why: words.reasons.changed, next: words.after.kept };
+    }
+    const found = await ui.ask(applyRequest(name, wanted, deps.token()), ACT_FOR);
+    if (found.ok) {
+      return took(name, Boolean(found.body && found.body.held));
+    }
+    if (!sure(found)) {
+      lost.push(wanted);
+      const after = await stored(ui, at(name));
+      if (is(after)) {
+        return took(name, after.held);
+      }
+    }
+    return failed(found, lost.length ? check : null);
+  };
+
+  // What is sent stays what is shown until its answer is told.
+  const send = async () => {
+    form.inert = true;
+    try {
+      return await (role ? change : create)({ name: typed(), spec: spec() });
+    } finally {
+      form.inert = false;
+    }
   };
   const closed = kit.sheet(ui.anchor(from), {
     title: role ? words.editRole(role.name) : words.newRole, body: form, verb: words.save, words: { ...cli, cancel: words.cancel, close: words.close },
     command: () => (role ? `nereus authorization role apply --from-file ${role.name}.yaml` : createCommand(typed(), rules, owner)),
     yaml: () => ({ name: typed() || words.newRole, file: `${typed() || "role"}.yaml`, text: yamlOf("Role", typed(), spec()) }),
+    feedback: () => words.ends[role ? "save" : part ? "part" : "create"](typed()),
     save: () => {
       refusal.say("");
       const wrong = role ? "" : !typed() ? words.required(words.name) : !NAME.test(typed()) ? words.nameInvalid : "";
@@ -509,18 +735,25 @@ export async function roleSheet(ui, from, role = null, start = null) {
   save = form.closest(".nk-sheet").querySelector('[data-act="ok"]');
   paint();
   await closed;
+  if (!done && (lost.length || tries.unsure())) {
+    ui.load();
+  }
   return done;
 }
 
-// ---- Delete: a role somebody has is not deleted, and who has it is listed. Resolves { deleted }, or null.
+// ---- Delete: a role somebody has is not deleted, and who has it is listed. It ends in the outcome (#4535); landed() is called as
+// soon as it is gone, under the green. Resolves { deleted, said, again }, said once the green told it, again when another has its name, or null.
 // The API names the Bindings in its sentence alone, so those listed are the ones the person may read.
+// The titles of a delete: already when somebody else did it first, again when another took its place since.
+export const endsOf = (ends, already, again) => ({ ...ends, ...(again ? { saved: ends.again } : already ? { saved: ends.already } : {}) });
+
 export async function heldRows(ui, name) {
   const found = await ui.ask(readRequest(BINDINGS, ui.deps.token()), CHECK_FOR);
   const all = found.ok ? bindingsOf(found.body.items) : ui.state.bindings || [];
   return all.filter((each) => each.role === name).map((each) => ({ name: whoOf(each, ui.teamName, ui.deps.lang()).said, line: ui.placed(each.owner).line }));
 }
 
-export async function deleteRole(ui, from, role, unsure) {
+export async function deleteRole(ui, from, role, { unsure, landed }) {
   const { doc, kit, deps } = ui;
   const words = textOf(deps.lang());
   let rows = [];
@@ -536,15 +769,18 @@ export async function deleteRole(ui, from, role, unsure) {
     }
     return { state: "failed", lines: [reasonOf(found, words.reasons)], rows: [], tab: null, again: found.status !== 401 && found.status !== 403 && found.code !== "BuiltIn" };
   };
-  const send = async (dryRun, wait) => {
-    const found = await ui.ask(deleteRequest(role.name, deps.token(), dryRun), wait);
+  const { check, send, fails, again } = deletes(ui, { url: at(role.name), made: role.made, request: (dryRun) => deleteRequest(role.name, deps.token(), dryRun), words, whyOf: (found) => reasonOf(found, words.reasons) });
+  const holders = async (asked) => {
+    const found = await asked();
     if (found.code === "InUse") {
       rows = await heldRows(ui, role.name);
     }
     return found;
   };
-  return deleteDialog(ui.anchor(from), { doc, kit, lang: deps.lang(), icon: deps.icon }, {
+  const answer = await deleteDialog(ui.anchor(from), { doc, kit, lang: deps.lang(), icon: deps.icon }, {
     id: role.name, name: role.name, shown: role.name, typed: false, command: deleteCommand(role.name), heldCommand: `nereus authorization binding list --role ${shellWord(role.name)}`, cli: teamWords(deps.lang()).cli,
-    words: words.deletion, read, check: () => send(true, CHECK_FOR), send: () => send(false, ACT_FOR), unsure,
+    words: { ...words.deletion, waits: words.reasons.held }, read, check: () => holders(check), send: () => holders(send), fails, unsure, landed: () => again() || landed(),
+    feedback: (already) => endsOf(words.ends.remove(role.name), already, again()),
   });
+  return answer && { ...answer, again: again() };
 }

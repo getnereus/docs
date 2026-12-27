@@ -246,7 +246,7 @@ export function rolesScreen(deps) {
 
   // ---- Writing: the forms (role-form.js), then everything read again.
   const anchor = (from) => (from && from.isConnected && from.getClientRects().length ? from : [deps.anchor && deps.anchor()].find((each) => each && each.getClientRects().length) || section);
-  const ui = { doc, kit, deps, h, button, ask, may, holds, state, placed, heldBy, teamName, anchor, words: t };
+  const ui = { doc, kit, deps, h, button, ask, may, holds, state, placed, heldBy, teamName, anchor, words: t, load: () => load() };
   // One form at a time; closed, the focus is on what opened it, or on the one drawn in its place.
   const writing = async (from, run) => {
     if (state.writing) {
@@ -268,81 +268,142 @@ export function rolesScreen(deps) {
         next.focus({ preventScroll: true });
       }
     }
+    // Nothing of it is shown now: something of the screen that is.
+    if (doc.activeElement === doc.body) {
+      const near = !section.hidden && [...one.querySelectorAll("button:not(:disabled)")].find((each) => each.getClientRects().length);
+      if (near) {
+        near.focus({ preventScroll: true });
+      } else {
+        kit.focusShown(section);
+      }
+    }
   };
   const opened = (name) => {
     state.closed = false;
     go(hashOf(name));
   };
+  // Everything read again under the green (#4535), which then goes onto what was saved, opened; whoever left the screen meanwhile
+  // stays where they are.
+  const opening = () => {
+    const before = view.location.hash;
+    let reading = null;
+    const shows = (name) => load().then(() => {
+      if (view.location.hash === before && !section.hidden) {
+        opened(name);
+      }
+    });
+    return {
+      landed: (name) => {
+        reading = shows(name);
+      },
+      // After the form: what the green had no time for, or one that waits for an approval, which none told.
+      after: (name) => reading || shows(name),
+    };
+  };
   const newRole = (from) => writing(from, async () => {
     const [start = null] = startsFor("roles");
-    const made = await roleSheet(ui, from, null, start);
+    const { landed, after } = opening();
+    const made = await roleSheet(ui, from, { start, landed });
     if (made) {
-      await load();
-      opened(made.name);
-      const said = formWords(deps.lang());
-      kit.snack(anchor(null), (made.held ? said.waits : said.created)(made.name));
+      await after(made.name);
+      if (made.held) {
+        kit.snack(anchor(null), formWords(deps.lang()).waits(made.name));
+      }
     }
   });
   const editRole = (role, from) => writing(from, async () => {
-    if (await roleSheet(ui, from, role)) {
-      await load();
-      kit.snack(anchor(from), formWords(deps.lang()).saved(role.name));
+    let reading = null;
+    const saved = await roleSheet(ui, from, { role, landed: () => {
+      reading = load();
+    } });
+    if (saved) {
+      await (reading || load());
+      if (saved.held) {
+        kit.snack(anchor(from), formWords(deps.lang()).waits(role.name));
+      }
     }
   });
   const shownNames = () => groupsOf(state.roles || [], state.query, deps.lang()).flat().map((each) => each.name);
   const removeRole = (role, from) => writing(from, async () => {
     const before = { names: shownNames(), at: view.location.hash, chosen: Boolean(pick) && pick.name === role.name };
     let reread = null;
-    const answer = await deleteRole(ui, from, role, () => {
+    // Out of the list at once, its item closed, under the green; then everything read again.
+    let taken = false;
+    const landed = () => {
+      if (taken) {
+        return;
+      }
+      taken = true;
+      state.roles = (state.roles || []).filter((each) => each.name !== role.name);
+      if (!section.hidden) {
+        if (before.chosen && view.location.hash === before.at) {
+          state.role = null;
+          state.closed = !frame.two();
+          view.history.replaceState(view.history.state, "", hashOf(null));
+        }
+        draw();
+      }
+    };
+    const answer = await deleteRole(ui, from, role, { landed, unsure: () => {
       reread = load();
-    });
+    } });
     await reread;
     if (!answer) {
       return;
     }
-    // Out of the list at once, its item closed, the focus on the next row; then everything read again.
-    state.roles = (state.roles || []).filter((each) => each.name !== role.name);
-    if (!section.hidden) {
-      if (before.chosen && view.location.hash === before.at) {
-        state.role = null;
-        state.closed = !frame.two();
-        view.history.replaceState(view.history.state, "", hashOf(null));
-      }
-      draw();
+    if (!answer.again) {
+      landed();
+    }
+    if (!section.hidden && !answer.again) {
       const next = nextRow(before.names, role.name, shownNames());
       ((next && rows.querySelector(`[data-kind="role"][data-id="${next}"]`)) || filter).focus({ preventScroll: true });
     }
-    const said = formWords(deps.lang());
-    kit.snack(anchor(null), (answer.deleted ? said.deleted : said.gone)(role.name));
+    // Gone before anything was pressed: no green said it.
+    if (!answer.said) {
+      const ends = formWords(deps.lang()).ends.remove(role.name);
+      kit.snack(anchor(null), (answer.deleted ? ends.saved : ends.already).join(""));
+    }
     await load();
   });
   const newBinding = (role, from) => writing(from, async () => {
-    const given = await bindSheet(ui, from, role && mayBind(role) ? role : null, startsFor("bindings"), mayBind);
+    const { landed, after } = opening();
+    const given = await bindSheet(ui, from, role && mayBind(role) ? role : null, startsFor("bindings"), mayBind, landed);
     if (given) {
-      await load();
-      opened(given.role);
-      const said = bindWords(deps.lang());
-      kit.snack(anchor(null), (given.held ? said.waits : said.given)(given.role, given.who));
+      await after(given.role);
+      if (given.held) {
+        kit.snack(anchor(null), bindWords(deps.lang()).waits(given.role, given.who));
+      }
     }
   });
   const unbind = (binding, from) => writing(from, async () => {
     let reread = null;
-    const answer = await removeBinding(ui, from, binding, () => {
+    const index = [...one.querySelectorAll(".role-more")].indexOf(from);
+    // Out of the card at once, under the green; then everything read again.
+    let taken = false;
+    const landed = () => {
+      if (!taken) {
+        taken = true;
+        state.bindings = (state.bindings || []).filter((each) => each.name !== binding.name);
+        draw();
+      }
+    };
+    const answer = await removeBinding(ui, from, binding, { landed, unsure: () => {
       reread = load();
-    });
+    } });
     await reread;
     if (answer) {
-      // Out of the card at once, the focus on the next row's button; then everything read again.
-      const buttons = [...one.querySelectorAll(".role-more")];
-      const index = buttons.indexOf(from);
-      state.bindings = (state.bindings || []).filter((each) => each.name !== binding.name);
-      draw();
+      if (!answer.again) {
+        landed();
+      }
+      // The focus on the next row's button.
       const rest = [...one.querySelectorAll(".role-more")];
       const next = rest[Math.min(Math.max(index, 0), rest.length - 1)];
       if (next) {
         next.focus({ preventScroll: true });
       }
-      kit.snack(anchor(null), answer.said);
+      if (!answer.said) {
+        kit.snack(anchor(null), answer.line);
+      }
       await load();
     }
   });

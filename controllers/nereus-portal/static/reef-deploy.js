@@ -6,9 +6,9 @@
 // asks for both rights and refuses in its own words. Each deploy is asked with dryRun first, and the confirmation says that
 // answer. A deploy with no answer may have been done, so the next try looks for it before it sends another. Lists and answers
 // are untrusted: every value reaches the page through textContent.
-import { whyOf } from "./onboard.js";
-import { blamed, boxes, flag, formWords, noticeIn } from "./reef-form.js";
-import { isObject, listOf, matches, own, sentenceOf, valueAt } from "./reef-read.js";
+import { nextOf } from "./onboard.js";
+import { blamed, boxes, flag, formWords, noticeIn, redOf } from "./reef-form.js";
+import { isHeld, isObject, listOf, matches, own, sentenceOf, valueAt } from "./reef-read.js";
 import { shellWord } from "./teams.js";
 
 const TEXTS = {
@@ -17,8 +17,8 @@ const TEXTS = {
     wrong: "It takes an image with a tag or a digest.", any: "An image", anyLine: "Any image, with its tag or digest.", newest: "The newest",
     ask: (name) => `Deploy ${name}?`, creates: (name, where) => `It creates ${name} in ${where}.`, runs: (image) => `It runs ${image} now.`, unseen: "It changes what runs there now.",
     again: "It has this image already: its tag is read again.", will: (image) => `It will run ${image}.`, held: "Nothing runs until its Approval.", doubt: "The last try had no answer: this may deploy it twice.",
-    done: (name) => `Deploy of ${name} requested`, taken: (name) => `The deploy of ${name} was already requested`, waits: (name) => `${name} waits for its Approval`,
-    lost: "The API did not answer: it may have deployed it.", unchecked: "The API could not check it: try again.", refused: "The API refused it.", forbidden: "You may not deploy there: ask an administrator.",
+    ends: (name) => ({ saved: ["Deploy of ", name, " requested"], failed: ["Deploy of ", name, " was not requested"], unknown: ["Deploy of ", name, " may not have been requested"] }),
+    waits: (name) => `${name} waits for its Approval`, notYet: "It was not requested yet.", before: "The deploy before this one was requested; this one was not.", unchecked: "The API could not check it: try again.", refused: "The API refused it.", forbidden: "You may not deploy there: ask an administrator.",
     changed: "It changed meanwhile: deploy again to see how.", going: (name) => `${name} is being deleted: wait until it is gone.`, other: (name) => `${name} already runs it there: deploy from that one.`,
   },
   "pt-BR": {
@@ -26,8 +26,8 @@ const TEXTS = {
     wrong: "Este campo leva uma imagem com uma tag ou um digest.", any: "Uma imagem", anyLine: "Qualquer imagem, com a tag ou o digest.", newest: "O mais novo",
     ask: (name) => `Fazer deploy de ${name}?`, creates: (name, where) => `Isto cria ${name} em ${where}.`, runs: (image) => `Agora roda ${image}.`, unseen: "Isto muda o que roda lá agora.",
     again: "A imagem já é esta: a tag é lida de novo.", will: (image) => `Vai rodar ${image}.`, held: "Nada roda até a Approval.", doubt: "A última tentativa ficou sem resposta: isto pode fazer o deploy duas vezes.",
-    done: (name) => `Deploy pedido: ${name}`, taken: (name) => `O deploy de ${name} já tinha sido pedido`, waits: (name) => `${name} aguarda a Approval`,
-    lost: "A API não respondeu: o deploy pode ter sido feito.", unchecked: "A API não conseguiu verificar: tente de novo.", refused: "A API recusou.", forbidden: "Você não pode fazer deploy ali: peça a um administrador.",
+    ends: (name) => ({ saved: ["Deploy pedido: ", name, ""], failed: ["Deploy não pedido: ", name, ""], unknown: ["Deploy talvez não pedido: ", name, ""] }),
+    waits: (name) => `${name} aguarda a Approval`, notYet: "Ainda não foi pedido.", before: "O deploy anterior foi pedido; este não.", unchecked: "A API não conseguiu verificar: tente de novo.", refused: "A API recusou.", forbidden: "Você não pode fazer deploy ali: peça a um administrador.",
     changed: "Houve uma mudança nesse meio-tempo: faça o deploy de novo para ver qual.", going: (name) => `${name} está sendo apagada: espere terminar.`, other: (name) => `${name} já roda isto lá: faça o deploy por ela.`,
   },
 };
@@ -35,7 +35,6 @@ const textsOf = (lang) => (Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en);
 
 const NAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
-const HOLD = /^authorization\.[a-z0-9.-]+\/approval$/;
 // The choice that is no Build: a Build's own starts with "build/".
 const IMAGE = "image";
 // A refusal of a deploy names both rights, or what an Environment serves: longer than a form's.
@@ -46,9 +45,6 @@ const textAt = (object, path) => {
   return typeof value === "string" ? value : "";
 };
 const nameOf = (object) => textAt(object, ".metadata.name");
-
-// Whether a Gate holds a Delivery (ADR 0031, gates and approvals): a deploy of one is written, and nothing runs until then.
-export const isHeld = (object) => Object.entries(valueAt(object, ".metadata.annotations") || {}).some(([key, value]) => HOLD.test(key) && Boolean(value));
 
 // The Builds of a Workload a deploy takes, those that pushed an image, the newest first.
 export const buildsOf = (items, workload) => listOf(items)
@@ -129,9 +125,10 @@ export const deploy = {
   //   choices(entry): the objects of the kind entry.to names, as options (reef-form.js formSheet)
   //   list(path): { state: "read" | "failed" | "refused", items }
   //   send(body, dryRun): the deploy, a promise of the API's answer (onboard.js asked)
-  //   unsure(): the deploy may have been done: nobody answered
+  //   unsure(): the deploy may have been done: nobody answered, or the API failed
   //   time(value): a time as a person reads it
-  // Resolves { name, object, said }, said the words of what came of it; null when closed with nothing deployed.
+  // It ends in the outcome that fills the sheet (#4473, NDS AF5): green says that the API took the deploy, never that it runs.
+  // Resolves { name, object, said }, said the words of one an approval holds, else null; null when closed with nothing deployed.
   async make(anchor, { doc, kit, lang }, { path, object, cli, choices, list, send, unsure, time }) {
     const [words, own_] = [textsOf(lang), formWords(lang)];
     const { h, typed, pick, locked } = boxes(doc, kit, own_, lang);
@@ -182,19 +179,31 @@ export const deploy = {
         ...(run === IMAGE ? { image: image.get().trim() } : run ? { build: run.slice("build/".length) } : {}),
       };
     };
+    // lost: the deploy whose answer never came, { name, image, stamp, asked }, kept until it is seen: the Delivery is read before another is sent.
+    let [result, lost, called] = [null, null, object ? nameOf(object) : ""];
+    const red = (answer, line = "") => {
+      // A refusal of another deploy than the lost one is sure: that one was never sent.
+      const same = Boolean(lost) && stillAsks();
+      const found = redOf(answer, own_, lang, { known: !same, line, check: lost ? check : null });
+      return !lost && line && nextOf(answer) === "change" ? { ...found, check: async () => () => refuse(line) } : found;
+    };
     const refused = (answer) => {
+      if (answer.code === "Held") {
+        return () => refuse(words.waits(called));
+      }
       if (answer.status === 401) {
-        return refuse(whyOf(answer, lang));
+        return red(answer);
       }
       const at = blamed(answer.message, [entry("image")], lang);
       if (at && at.id === "image" && image.element.isConnected) {
-        // The API speaks English: what it says of the image's shape is said in the page's language.
-        image.say(lang !== "en" && answer.message.startsWith("--image takes ") ? words.wrong : sentenceOf(at.text, words.refused, REFUSAL_MOST));
-        image.focus();
-        return false;
+        return () => {
+          // The API speaks English: what it says of the image's shape is said in the page's language.
+          image.say(lang !== "en" && answer.message.startsWith("--image takes ") ? words.wrong : sentenceOf(at.text, words.refused, REFUSAL_MOST));
+          image.focus();
+        };
       }
       const ours = answer.status === 403 ? words.forbidden : !answer.status || answer.status >= 500 ? words.unchecked : words.refused;
-      return refuse(sentenceOf(answer.message, ours, REFUSAL_MOST));
+      return red(answer, sentenceOf(answer.message, ours, REFUSAL_MOST));
     };
     // The Delivery of a name now, null when the list has none, undefined when it was not read.
     const latest = async (name) => {
@@ -202,8 +211,34 @@ export const deploy = {
       return state === "read" ? items.find((each) => nameOf(each) === name) || null : undefined;
     };
 
-    let [result, lost] = [null, null];
-    const save = async () => {
+    const done = (name, found, held = false) => {
+      const waits = held || isHeld(found);
+      called = name;
+      result = { name, object: found, said: waits ? words.waits(name) : null };
+      return waits ? { held: true } : true;
+    };
+    // Whether the Delivery holds the deploy with no answer: it changed since, and runs what was asked.
+    const landed = (now) => Boolean(now) && stampOf(now) !== lost.stamp && textAt(now, ".spec.image") === lost.image;
+    // Before the form is back from a red.
+    const stillAsks = () => JSON.stringify(asked()) === lost.asked;
+    const check = async () => {
+      const now = await latest(lost.name);
+      if (now === undefined) {
+        return () => refuse(own_.unknown);
+      }
+      if (!landed(now)) {
+        return () => refuse(words.notYet);
+      }
+      // Green is for what the form asks for: something else was chosen since.
+      if (!stillAsks()) {
+        lost = null;
+        return () => refuse(words.before);
+      }
+      return done(lost.name, now);
+    };
+    // What was agreed to, as the question said it: Try again asks no more while it would say the same.
+    let agreed = "";
+    const save = () => {
       clear();
       const all = [["workload", workload], ["environment", environment], ["what", what], ["image", what && what.get() === IMAGE ? image : null]].filter(([, box]) => box);
       all.forEach(([, box]) => box.say(""));
@@ -213,8 +248,12 @@ export const deploy = {
         empty[0][1].focus();
         return false;
       }
+      return write();
+    };
+    const write = async () => {
       const { workload: runs, environment: where, ...source } = asked();
       const deployment = { target: `${runs}@${where}`, ...source };
+      called = object ? called : runs;
       const dry = await send(deployment, true);
       if (!dry.ok) {
         return refused(dry);
@@ -222,57 +261,58 @@ export const deploy = {
       const [name, next] = [own(dry.body, "name"), textAt(dry.body, ".spec.image")];
       const before = matches(NAME, name) && next ? await latest(name) : undefined;
       if (before === undefined) {
-        return refuse(words.unchecked);
+        return red({}, words.unchecked);
       }
       if (object && name !== nameOf(object)) {
-        return refuse(words.other(name));
+        return red({ status: 409 }, words.other(name));
       }
+      called = name;
       if (valueAt(before, ".metadata.deletionTimestamp")) {
-        return refuse(words.going(name));
+        return red({ status: 409 }, words.going(name));
       }
       const doubt = lost && lost.name === name;
       const now = textAt(before, ".spec.image");
-      if (doubt && before && stampOf(before) !== lost.stamp && lost.image === next && now === next) {
-        result = { name, object: before, said: isHeld(before) ? words.waits(name) : words.taken(name) };
-        return true;
+      if (doubt && lost.image === next && landed(before)) {
+        return done(name, before);
       }
       const held = isObject(own(dry.body, "held")) || isHeld(before);
-      const yes = await kit.confirm(doc.activeElement && body.contains(doc.activeElement) ? doc.activeElement : body, {
+      const what = [
+        before ? (now === next ? words.again : words.runs(imageShown(now))) : own(dry.body, "exists") === true ? words.unseen : words.creates(name, where),
+        words.will(imageShown(next)), held ? words.held : "", doubt ? words.doubt : "",
+      ].filter(Boolean);
+      const question = JSON.stringify([name, stampOf(before), what]);
+      const yes = question === agreed || await kit.confirm(doc.activeElement && body.contains(doc.activeElement) ? doc.activeElement : body, {
         verb: "deploy", name, title: words.ask(name), button: words.act, cancel: own_.cancel, icon: "rocket-launch", tone: "primary",
-        what: [
-          before ? (now === next ? words.again : words.runs(imageShown(now))) : own(dry.body, "exists") === true ? words.unseen : words.creates(name, where),
-          words.will(imageShown(next)), held ? words.held : "", doubt ? words.doubt : "",
-        ].filter(Boolean),
+        what,
       });
       if (!yes) {
         return false;
       }
+      agreed = question;
       const after = await latest(name);
       if (after === undefined) {
-        return refuse(words.unchecked);
+        return red({}, words.unchecked);
       }
       if (stampOf(after) !== stampOf(before)) {
-        return refuse(words.changed);
+        return () => refuse(words.changed);
       }
-      const done = await send(deployment, false);
-      if (!done.ok && (!done.status || done.status >= 500)) {
-        lost = { name, image: next, stamp: stampOf(before) };
+      const answer = await send(deployment, false);
+      if (!answer.ok && (!answer.status || answer.status >= 500)) {
+        lost = { name, image: next, stamp: stampOf(before), asked: JSON.stringify(asked()) };
         unsure();
-        return refuse(words.lost);
+        return red(answer);
       }
-      if (!done.ok) {
-        return refused(done);
+      if (!answer.ok) {
+        return refused(answer);
       }
-      const written = own(done.body, "object");
+      const written = own(answer.body, "object");
       const found = nameOf(written) ? written : null;
-      const made = found ? nameOf(found) : name;
-      result = { name: made, object: found, said: isObject(own(done.body, "held")) || isHeld(found) ? words.waits(made) : words.done(made) };
-      return true;
+      return done(found ? nameOf(found) : name, found, isObject(own(answer.body, "held")));
     };
 
     await kit.sheet(anchor, {
       title: object ? words.title(nameOf(object)) : words.fresh, body, verb: words.act, words: { ...cli, cancel: own_.cancel, close: own_.close },
-      command: () => deployCommand(asked()), save,
+      command: () => deployCommand(asked()), save, feedback: () => words.ends(called),
     });
     return result;
   },

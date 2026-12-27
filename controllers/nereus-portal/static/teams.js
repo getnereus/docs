@@ -3118,17 +3118,13 @@ export function teamsScreen(deps) {
     const places = placesOf([{ metadata: { name: org }, spec: { name: orgName() } }], nodes);
     let reread = null;
     let answer = null;
-    try {
-      answer = await removeBinding({
-        doc, kit, deps: { lang: deps.lang, icon: deps.icon, token }, ask, anchor, placed: (owner) => placeWords(places, owner, deps.lang()), teamName: (id) => (teamById(id) || { name: id }).name,
-      }, from, raw, () => {
-        reread = load();
-      });
-      await reread;
-    } finally {
-      state.removing = false;
-    }
-    if (answer && state.org === org) {
+    let taken = false;
+    // Off the list as soon as the API answered, under the green (#4535).
+    const landed = () => {
+      if (taken || state.org !== org) {
+        return;
+      }
+      taken = true;
       state.data.bindings = (state.data.bindings || []).filter((each) => idOf(each) !== binding.name);
       if (!section.hidden) {
         if (before.chosen && view.location.hash === before.at) {
@@ -3137,7 +3133,25 @@ export function teamsScreen(deps) {
         }
         draw();
       }
-      kit.snack(anchor(null), answer.said);
+    };
+    try {
+      answer = await removeBinding({
+        doc, kit, deps: { lang: deps.lang, icon: deps.icon, token }, ask, anchor, placed: (owner) => placeWords(places, owner, deps.lang()), teamName: (id) => (teamById(id) || { name: id }).name,
+      }, from, raw, { landed, unsure: () => {
+        reread = load();
+      } });
+      await reread;
+    } finally {
+      state.removing = false;
+    }
+    if (answer && state.org === org) {
+      if (!answer.again) {
+        landed();
+      }
+      // Gone before anything was pressed: no green said it.
+      if (!answer.said) {
+        kit.snack(anchor(null), answer.line);
+      }
     }
     focusLeft(binding.name, before.ids, answer ? null : from);
     if (answer && state.org === org) {

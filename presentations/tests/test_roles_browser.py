@@ -43,18 +43,42 @@ LAST = ("authorization/bindings/platform-admin: no other User that is not disabl
 LONG = "a-role-whose-name-is-as-long-as-the-platform-lets-a-name-be-ok1"
 
 
+def green(page, expect, said):
+  """The outcome told it over the form or the question, which then went (#4535; test_roles_outcome_browser.py has the rest), and no snack does."""
+  expect(page.locator(".nk-outcome-said[role=status]")).to_have_text(said)
+  expect(page.locator(".nk-snack")).to_have_count(0)
+
+
+def red_of(page, expect, title, *lines):
+  """The red over the form or the question: what was not done, why and what comes next."""
+  red = page.locator('dialog .nk-outcome[data-kind="failed"]')
+  expect(red).to_have_accessible_name(title)
+  expect(red.locator("p")).to_have_text(list(lines))
+  return red
+
+
+class Reads(dict):
+  """The reads of a stand: a role or a Binding nobody made is the API's own NotFound, as api/authorization_routes.py answers it."""
+
+  def __contains__(self, path):
+    return super().__contains__(path) or path.startswith((f"{ROLES}/", f"{BINDINGS}/"))
+
+  def __missing__(self, path):
+    return refused(404, "NotFound", f"{path} does not exist")
+
+
 def rules(*texts):
   return [{"reef": reef, "kinds": kinds.split(","), "verbs": verbs.split(",")} for reef, kinds, verbs in (text.split(":") for text in texts)]
 
 
 def role(name, *texts, owner=None, **annotations):
   marks = {f"{ANNOTATIONS}/{key.replace('_', '-')}": value for key, value in annotations.items()}
-  return {"metadata": {"name": name, "annotations": marks}, "spec": {"rules": rules(*texts), **({"owner": owner} if owner else {})}}
+  return {"metadata": {"name": name, "uid": f"uid-{name}", "annotations": marks}, "spec": {"rules": rules(*texts), **({"owner": owner} if owner else {})}}
 
 
 def binding(name, role_name, owner=None, held=False, **subject):
   marks = {f"{ANNOTATIONS}/approval": "apr-1"} if held else {}
-  return {"metadata": {"name": name, "annotations": marks}, "spec": {"role": role_name, **subject, **({"owner": owner} if owner else {})}}
+  return {"metadata": {"name": name, "uid": f"uid-{name}", "annotations": marks}, "spec": {"role": role_name, **subject, **({"owner": owner} if owner else {})}}
 
 
 def node(kind, name):
@@ -74,6 +98,7 @@ def roles_stand(me=users.ADMIN, own=OWN, platform=PLATFORM):
   """users_stand with the roles and the Bindings, as api/authorization_routes.py lists them: release-manager is a team's, a
   position's and a person's, and one Binding of it waits for its approval."""
   stand = users.users_stand(me=me)
+  stand.reads = Reads(stand.reads)
   stand.roles = copy.deepcopy([*own, *platform])
   stand.bindings = [
     binding("platform-admin", "administrator", user="dora-lima"), binding("payments-developer", "developer", node("project", org.PAY), team=users.PAYMENTS),
@@ -106,7 +131,7 @@ def roles_stand(me=users.ADMIN, own=OWN, platform=PLATFORM):
       if found:
         found["spec"] = body["spec"]
         return 200, {"result": "configured", "existed": True, "object": found}
-      items.append({"metadata": {"name": name}, "spec": body["spec"]})
+      items.append({"metadata": {"name": name, "uid": f"uid-{name}-{len(stand.requests)}", "creationTimestamp": org.NOW}, "spec": body["spec"]})
       return 200, {"result": "created", "existed": False, "object": items[-1]}
     if found is None:
       return refused(404, "NotFound")
@@ -430,7 +455,7 @@ def test_a_role_is_made_of_what_the_instance_offers_and_opens(still_page, size):
   page.keyboard.press("Escape")
   page.locator(f'{SHEET} [data-act="ok"]').click()
   expect(page.locator(SHEET)).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("Role shipper created")
+  green(page, expect, "Role shipper created")
   expect(page.locator("#roles-allows .role-rule-exact")).to_have_text(["environment:environments:list,get", "release:releases:list,get,create"])
   assert users.writes(stand) == [("PUT", f"{ROLES}/shipper", {"spec": {"rules": rules("environment:environments:list,get", "release:releases:list,get,create")}, "mustNotExist": True})]
 
@@ -478,7 +503,7 @@ def test_edit_says_how_many_bindings_a_change_reaches_and_marks_what_is_new(stil
   expect(page.locator(".nk-cli .nk-term").last).to_contain_text("kind: Role")
   page.keyboard.press("Escape")
   ok.click()
-  expect(page.locator(".nk-snack")).to_contain_text("Role release-manager saved")
+  green(page, expect, "Role release-manager saved")
   assert users.writes(stand) == [("PUT", f"{ROLES}/release-manager", {"spec": {"owner": node("project", org.PAY), "rules": rules("release:releases:list,get,create,apply,delete", "*:*:*")}, "mustNotExist": False})]
 
 
@@ -491,16 +516,19 @@ def test_a_role_another_person_changed_meanwhile_is_not_written_over(still_page)
   stand.roles[0]["spec"] = {"rules": rules("teams:teams:list")}
   stand.publish()
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  expect(page.locator(f"{SHEET} .role-form > .nk-notice")).to_have_text("It changed meanwhile: close and open it again.")
+  red_of(page, expect, "Role auditor was not saved", "It changed meanwhile: close and open it again.", KEPT)
   assert users.writes(stand) == []
+
+
+KEPT = "What you typed is still in the form."
+COPY = "What you typed is still in the form: copy it, then sign in again."
 
 
 @pytest.mark.parametrize("status, code, message, said", [
   (403, "Forbidden", MORE, "It allows more than you have there: ask an administrator."), (403, "Forbidden", "you may not apply roles", "You may not do this: ask an administrator."),
   (503, "AuthorizationDown", "openfga is down", "The platform could not check it, so nothing changed."),
   (409, "Conflict", "another change of who may do what is being written: run it again. Nothing was changed.", "Another change was being written: try again."),
-  (401, "Unauthorized", "the token expired", "Your session ended: sign in again.Sign in again"),
-  (409, "Held", "authorization/roles/shipper takes no change before it is approved", "It is not approved, so it takes no change."),
+  (401, "Unauthorized", "the token expired", "Your session ended: sign in again."),
 ])
 def test_a_refused_role_says_why_in_one_sentence_and_keeps_the_form(still_page, status, code, message, said):
   opened, expect = still_page
@@ -511,9 +539,9 @@ def test_a_refused_role_says_why_in_one_sentence_and_keeps_the_form(still_page, 
   page.locator(f'{SHEET} input[name="name"]').fill("shipper")
   add_rule(page, "build", ["builds"], ["see"])
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  alert = page.locator(f"{SHEET} .role-form > .nk-notice")
-  expect(alert).to_have_text(said)
-  expect(alert).to_be_in_viewport()
+  red = red_of(page, expect, "Role shipper was not created", said, COPY if status == 401 else KEPT)
+  red.locator('[data-act="form"]').click()
+  expect(red).to_have_count(0)
   expect(page.locator(f"{SHEET} .role-rule-exact")).to_have_text("build:builds:list,get")
 
 
@@ -545,7 +573,7 @@ def test_a_rule_still_in_the_editor_stops_the_save(still_page, size):
   page.locator(f'{SHEET} [data-act="add-rule"]').click()
   chip(page, "reef", "release").wait_for()
   save.click()
-  expect(page.locator(".nk-snack")).to_contain_text("Role shipper created")
+  green(page, expect, "Role shipper created")
   assert users.writes(stand)[0][2]["spec"]["rules"] == rules("build:builds:list,get", "release:releases:create")
 
 
@@ -662,7 +690,7 @@ def test_a_role_nobody_has_is_deleted_in_two_presses_with_its_buttons_in_view(st
   in_view(page, expect, ".project-delete button")
   users.shot(page, "role-delete", size)
   dialog.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("Role auditor deleted")
+  green(page, expect, "Role auditor deleted")
   names_are(page, expect, ["release-manager", "administrator", "developer", "environment-deployer", "team-lead"])
   assert [each[:2] for each in users.writes(stand)] == [("DELETE", f"{ROLES}/auditor?dryRun=true"), ("DELETE", f"{ROLES}/auditor")]
 
@@ -742,7 +770,7 @@ def test_a_role_is_given_to_a_team_and_the_foot_says_it_before_the_button(still_
     expect(told).to_contain_text(part)
   page.keyboard.press("Escape")
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("release-manager given: payments-oncall")
+  green(page, expect, "release-manager given to payments-oncall")
   expect(page.locator("#roles-holders .nk-row")).to_have_count(5)
   [(method, path, body)] = users.writes(stand)
   assert method == "PUT" and path.startswith(f"{BINDINGS}/payments-oncall-release-manager-")
@@ -766,7 +794,7 @@ def test_a_role_that_gives_everything_warns_and_a_position_or_a_person_may_have_
   page.locator(f'{SHEET} input[name="user"]').fill("eli")
   expect(gives).to_have_text("eli will have administrator in the whole installation.")
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("administrator given: eli")
+  green(page, expect, "administrator given to eli")
   assert users.writes(stand)[0][2]["spec"] == {"role": "administrator", "user": "eli"}
 
 
@@ -783,13 +811,13 @@ def test_the_same_access_given_twice_is_said_by_the_api(still_page):
       expect(page.locator(SHEET)).to_have_count(0)
       page.locator("#app-back").click()
   # The API says it, from what it holds: the screen's own list may be old.
-  expect(page.locator(f"{SHEET} .role-form > .nk-notice")).to_have_text("They have this role there already.")
+  red_of(page, expect, "release-manager was not given to eli", "They have this role there already.", KEPT)
   assert len(users.writes(stand)) == 2
 
 
 @pytest.mark.parametrize("status, code, message, said", [
   (403, "Forbidden", MORE, "It allows more than you have in Project payments: choose another role, or ask an administrator."), (422, "SubjectNotFound", "core/users/zoe does not exist", "Nobody has this handle."),
-  (403, "Forbidden", "only an administrator may", "You may not do this: ask an administrator."), (401, "Unauthorized", "the token expired", "Your session ended: sign in again.Sign in again"),
+  (403, "Forbidden", "only an administrator may", "You may not do this: ask an administrator."), (401, "Unauthorized", "the token expired", "Your session ended: sign in again."),
   (409, "Conflict", "another change of who may do what is being written: run it again. Nothing was changed.", "Another change was being written: try again."),
 ])
 def test_what_the_api_refuses_to_give_is_said_in_the_screen_s_words(still_page, status, code, message, said):
@@ -802,9 +830,7 @@ def test_what_the_api_refuses_to_give_is_said_in_the_screen_s_words(still_page, 
   page.locator(f'{SHEET} [data-id="user"]').click()
   page.locator(f'{SHEET} input[name="user"]').fill("zoe")
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  alert = page.locator(f"{SHEET} .role-form > .nk-notice")
-  expect(alert).to_have_text(said)
-  expect(alert).to_be_in_viewport()
+  red_of(page, expect, "release-manager was not given to zoe", said, COPY if status == 401 else KEPT)
 
 
 def test_a_held_binding_says_that_it_waits(still_page):
@@ -835,7 +861,7 @@ def test_an_access_is_removed_from_its_row_with_what_is_lost_said_first(still_pa
   in_view(page, expect, ".project-delete button")
   users.shot(page, "role-unbind", size)
   dialog.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("release-manager removed from payments")
+  green(page, expect, "release-manager removed from payments")
   expect(page.locator("#roles-holders .nk-row")).to_have_count(3)
   assert [each[:2] for each in users.writes(stand)] == [("DELETE", f"{BINDINGS}/rm-payments?dryRun=true"), ("DELETE", f"{BINDINGS}/rm-payments")]
 
@@ -844,7 +870,7 @@ def test_an_access_is_removed_from_its_row_with_what_is_lost_said_first(still_pa
 def test_the_last_administrator_stays_and_the_dialog_says_so_plainly(still_page, size):
   opened, expect = still_page
   stand = roles_stand()
-  stand.answers[("DELETE", f"{BINDINGS}/platform-admin?dryRun=true")] = refused(409, "Refused", LAST)
+  stand.answers[("DELETE", f"{BINDINGS}/platform-admin?dryRun=true")] = (409, {"error": {"code": "Refused", "message": LAST, "lastAdministrator": "only"}})
   page = opened_on(opened, stand, size, "#/roles/administrator")
   page.get_by_role("button", name="More: dora-lima").click()
   page.locator('.nk-menu [role="menuitem"]', has_text="Remove access").click()

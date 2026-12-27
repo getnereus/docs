@@ -5,9 +5,8 @@
 // screen says its refusal in its own words, and never guesses it before. Every text through textContent.
 
 import { deletion, mark, replacement } from "./actions.js";
-import { ACT_FOR, CHECK_FOR } from "./onboard.js";
 import { deleteDialog } from "./project-delete.js";
-import { chipsOf, foot, givesMore, holdOf, pickField, placeField, reasonOf, refusalLine, sentOnce, textOf as roleWords, typing, yamlOf } from "./role-form.js";
+import { chipsOf, clusterRefused, creates, deletes, endsOf, failureOf, foot, givesMore, holdOf, pickField, placeField, reasonOf, refusalLine, textOf as roleWords, typing, unreadOf, yamlOf } from "./role-form.js";
 import { BINDINGS, NAME, TECH_LEAD, everything, ruleWords, sameNode, whoOf } from "./role-rules.js";
 import { shellWord, textOf as teamWords } from "./teams.js";
 
@@ -21,7 +20,13 @@ const TEXTS = {
     user: "Person", userHelp: "A handle, such as ana. Prefer a team when you can.", userMissing: "Nobody has this handle.",
     where: "Where", whereHelp: "It holds there and in everything under it.", whereOut: (below) => `This role can only be given ${below}.`,
     give: "Give access", incomplete: "Choose a role, and who gets it.", gives: (who, role, where) => `${who} will have ${role} ${where}.`,
-    given: (role, who) => `${role} given: ${who}`, waits: (role, who) => `${role} waits for approval: ${who}`, already: "They have this role there already.",
+    ends: {
+      give: (role, who) => ({ saved: ["", role, ` given to ${who}`], failed: ["", role, ` was not given to ${who}`], unknown: ["", role, ` may not have been given to ${who}`] }),
+      remove: (role, who) => ({ saved: ["", role, ` removed from ${who}`], failed: ["", role, ` was not removed from ${who}`], unknown: ["", role, ` may not have been removed from ${who}`], already: ["", role, ` was already removed from ${who}`], again: ["", role, ` was removed from ${who}, then given again`] }),
+    },
+    notYet: "It is not given yet.", givenBefore: (role, who) => `${role} was given to ${who} by the try before this one. Give again to give this one too.`,
+    givenWaits: (role, who) => `${role} was asked for ${who} by the try before this one, and waits for approval. Give again to give this one too.`,
+    waits: (role, who) => `${role} waits for approval: ${who}`, already: "They have this role there already.",
     more: (at) => `It allows more than you have ${at}: choose another role, or ask an administrator.`,
     reasons: { subject: { team: "This team no longer exists.", user: "Nobody has this handle." }, role: "This role no longer exists.", reach: "This role cannot be given there.", last: "The last administrator stays: make somebody else one first." },
     removeAccess: "Remove access",
@@ -32,7 +37,6 @@ const TEXTS = {
       machine: (where) => `The machine loses this role ${where}.`,
     },
     lostWaiting: "It still waits for approval, so nobody loses access.",
-    removed: (role, who) => `${role} removed from ${who}`,
   },
   "pt-BR": {
     newBinding: "Novo binding", role: "Papel", chooseRole: "Escolha um papel", allows: (first, more) => (more ? `${first} E mais ${more}.` : first),
@@ -41,7 +45,13 @@ const TEXTS = {
     user: "Pessoa", userHelp: "Um handle, como ana. Prefira um time quando puder.", userMissing: "Ninguém tem este handle.",
     where: "Onde", whereHelp: "Vale ali e em tudo abaixo.", whereOut: (below) => `Este papel só pode ser dado ${below}.`,
     give: "Dar acesso", incomplete: "Escolha um papel, e quem o recebe.", gives: (who, role, where) => `${who} terá ${role} ${where}.`,
-    given: (role, who) => `${role} dado: ${who}`, waits: (role, who) => `${role} espera aprovação: ${who}`, already: "Já tem este papel ali.",
+    ends: {
+      give: (role, who) => ({ saved: ["", role, ` dado a ${who}`], failed: ["", role, ` não foi dado a ${who}`], unknown: ["", role, ` pode não ter sido dado a ${who}`] }),
+      remove: (role, who) => ({ saved: ["", role, ` tirado de ${who}`], failed: ["", role, ` não foi tirado de ${who}`], unknown: ["", role, ` pode não ter sido tirado de ${who}`], already: ["", role, ` já tinha sido tirado de ${who}`], again: ["", role, ` foi tirado de ${who}, e depois dado de novo`] }),
+    },
+    notYet: "Ainda não foi dado.", givenBefore: (role, who) => `${role} foi dado a ${who} pela tentativa anterior. Dê de novo para dar este também.`,
+    givenWaits: (role, who) => `${role} foi pedido para ${who} pela tentativa anterior, e espera aprovação. Dê de novo para dar este também.`,
+    waits: (role, who) => `${role} espera aprovação: ${who}`, already: "Já tem este papel ali.",
     more: (at) => `Ele permite mais do que você tem ${at}: escolha outro papel, ou peça a um administrador.`,
     reasons: { subject: { team: "Este time não existe mais.", user: "Ninguém tem este handle." }, role: "Este papel não existe mais.", reach: "Este papel não pode ser dado ali.", last: "O último administrador fica: antes, faça de outra pessoa um." },
     removeAccess: "Tirar o acesso",
@@ -52,7 +62,6 @@ const TEXTS = {
       machine: (where) => `A máquina perde este papel ${where}.`,
     },
     lostWaiting: "Ele ainda espera aprovação, então ninguém perde acesso.",
-    removed: (role, who) => `${role} tirado de ${who}`,
   },
 };
 
@@ -61,6 +70,7 @@ export const textOf = (lang) => (Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXT
 // ---- The requests, as the CLI sends them.
 const at = (name) => `${BINDINGS}/${encodeURIComponent(name)}`;
 export const createRequest = (name, spec, accessToken) => replacement(at(name), { spec, mustNotExist: true }, accessToken);
+export const applyRequest = (name, spec, accessToken) => replacement(at(name), { spec, mustNotExist: false }, accessToken);
 export const deleteRequest = (name, accessToken, dryRun) => deletion(`${at(name)}${dryRun ? "?dryRun=true" : ""}`, accessToken);
 export const deleteCommand = (name) => `nereus authorization binding delete ${shellWord(name)}`;
 
@@ -93,6 +103,9 @@ export function bindReason(found, { kind, where }, words, reasons) {
   if (givesMore(found)) {
     return words.more(where);
   }
+  if (clusterRefused(found)) {
+    return reasonOf(found, reasons);
+  }
   const byCode = { RoleNotFound: words.reasons.role, SubjectNotFound: words.reasons.subject[kind], RoleOutOfReach: words.reasons.reach, Refused: words.reasons.last };
   return Object.hasOwn(byCode, found.code) ? byCode[found.code] : reasonOf(found, reasons);
 }
@@ -101,12 +114,14 @@ export function bindReason(found, { kind, where }, words, reasons) {
 export const within = (role, owner, pathOf) => !role || !role.owner || (Boolean(owner) && pathOf(owner).some((each) => sameNode(each, role.owner)));
 
 // ---- New binding. ui: the Roles screen's (role-form.js); role: the one it starts with, or null; starts:
-// where the person may give one; mayGive(role): whether it can be given at any of them. Resolves { role, who, held }, or null.
-export async function bindSheet(ui, from, start, starts, mayGive) {
+// where the person may give one; mayGive(role): whether it can be given at any of them; landed(role): called as soon as it is given,
+// under the green it ends in (#4535). Resolves { role, who, held }, or null.
+export async function bindSheet(ui, from, start, starts, mayGive, landed = () => {}) {
   const { h, kit, deps, doc, state } = ui;
   const lang = deps.lang();
   const words = textOf(lang);
-  const { reasons, cancel, close, waitsFirst } = roleWords(lang);
+  const said = roleWords(lang);
+  const { reasons, cancel, close, waitsFirst } = said;
   const pathOf = (owner) => state.places.pathOf(owner);
   const narrowest = (role) => [...starts].reverse().find((node) => within(role, node, pathOf));
   let role = start;
@@ -148,9 +163,9 @@ export async function bindSheet(ui, from, start, starts, mayGive) {
   // A choice made: the form drawn again, the focus on the same field.
   const paint = (name = "") => {
     refusal.say("");
-    const said = role ? role.rules.map((rule) => ruleWords(rule, lang)) : [];
+    const allows = role ? role.rules.map((rule) => ruleWords(rule, lang)) : [];
     roleSlot.replaceChildren(pickField(ui, {
-      name: "role", label: words.role, value: role ? role.name : words.chooseRole, tile: role && role.locked ? "lock" : role && role.platform ? "verified-user" : "key", help: said.length ? words.allows(said[0], said.length - 1) : "",
+      name: "role", label: words.role, value: role ? role.name : words.chooseRole, tile: role && role.locked ? "lock" : role && role.platform ? "verified-user" : "key", help: allows.length ? words.allows(allows[0], allows.length - 1) : "",
       open: (button) => choose(button, (state.roles || []).filter(mayGive).map((each) => ({ id: each.name, label: each.name })), role && role.name, (picked) => {
         role = (state.roles || []).find((each) => each.name === picked) || role;
         // A role of a node is given only there and under it.
@@ -198,20 +213,41 @@ export async function bindSheet(ui, from, start, starts, mayGive) {
   }
 
   let done = null;
+  const tries = creates(ui, { at, create: createRequest, apply: applyRequest, listed: (name) => (state.bindings || []).some((each) => each.name === name) });
   const send = async (now) => {
     const spec = specOf(now);
-    const name = nameOf(spec, now.user || ui.teamName(now.team));
-    const found = await sentOnce(ui, createRequest(name, spec, deps.token()), at(name), spec);
-    if (found.ok) {
-      done = { role: now.role, who: who(now).named, held: Boolean(found.body.held) };
+    const wanted = { name: nameOf(spec, now.user || ui.teamName(now.team)), spec, role: now.role, who: who(now).named };
+    const took = (held) => {
+      done = { role: wanted.role, who: wanted.who, held };
+      if (held) {
+        return { held: true };
+      }
+      landed(wanted.role);
       return true;
+    };
+    // Before the form is back after an answer that never came: whether it was done after all.
+    const check = async () => {
+      const left = await tries.settle(wanted);
+      return left.done ? took(left.held) : () => refusal.say(!left.unread ? words.notYet : unreadOf(left.unread, said).why, Boolean(left.unread) && left.unread.status === 401);
+    };
+    const { done: given, held, other, unread, found } = await tries.send(wanted);
+    if (given) {
+      return took(held);
     }
-    refusal.say(found.code === "AlreadyExists" ? words.already : bindReason(found, { kind: now.user ? "user" : "team", where: ui.placed(now.owner).at }, words, reasons), found.status === 401);
-    return false;
+    if (other) {
+      ui.load();
+      return () => refusal.say(words[held ? "givenWaits" : "givenBefore"](other.role, other.who));
+    }
+    if (unread) {
+      return { ...unreadOf(unread, said), check };
+    }
+    const why = found.code === "AlreadyExists" ? words.already : bindReason(found, { kind: now.user ? "user" : "team", where: ui.placed(now.owner).at }, words, reasons);
+    return found.code === "Held" ? () => refusal.say(why) : { ...failureOf(found, said, { why }), check: tries.unsure() ? check : null };
   };
   const closed = kit.sheet(ui.anchor(from), {
     title: words.newBinding, body: form, verb: words.give, words: { ...teamWords(lang).cli, cancel, close },
     command: () => createCommand(named(), specOf(made())), yaml: () => ({ name: named() === "<name>" ? words.newBinding : named(), file: "binding.yaml", text: yamlOf("Binding", named(), specOf(made())) }),
+    feedback: () => words.ends.give(made().role, who(made()).named),
     save: () => {
       const now = made();
       const missing = roleWords(lang).required;
@@ -227,22 +263,32 @@ export async function bindSheet(ui, from, start, starts, mayGive) {
         input.focus();
         return false;
       }
-      return send(now);
+      // What is sent stays what is shown until its answer is told.
+      form.inert = true;
+      return send(now).finally(() => {
+        form.inert = false;
+      });
     },
   });
   say = foot(ui, form);
   paint();
   form.querySelector(`[data-pick="${role ? "team" : "role"}"]`).focus();
   await closed;
+  if (!done && tries.unsure()) {
+    ui.load();
+  }
   return done;
 }
 
-// ---- Remove access. binding: role-rules.js's; ui: { doc, kit, deps, ask, placed, teamName, anchor }. Resolves { deleted }, or null.
-export async function removeBinding(ui, from, binding, unsure) {
+// ---- Remove access. binding: role-rules.js's; ui: { doc, kit, deps, ask, placed, teamName, anchor }.
+// It ends in the outcome (#4535); landed() is called as soon as it is gone, under the green. Resolves { deleted, said, line, again }:
+// said once the green told it, line what is left to say when none did, again when it was given again since, and stays; or null.
+export async function removeBinding(ui, from, binding, { unsure, landed }) {
   const { doc, kit, deps } = ui;
   const lang = deps.lang();
   const words = textOf(lang);
-  const { reasons } = roleWords(lang);
+  const said = roleWords(lang);
+  const { reasons } = said;
   const { kind, named } = whoOf(binding, ui.teamName, lang);
   const lost = binding.held ? words.lostWaiting : words.lost[kind](ui.placed(binding.owner).inPlace);
   const read = (found) => {
@@ -252,14 +298,16 @@ export async function removeBinding(ui, from, binding, unsure) {
     if (found.code === "NotFound") {
       return { state: "gone", lines: [], rows: [] };
     }
-    const last = found.code === "Refused";
-    return { state: "failed", lines: [last ? words.reasons.last : reasonOf(found, reasons)], rows: [], tab: null, again: !last && found.status !== 401 && found.status !== 403 };
+    const last = found.code === "Refused" && !clusterRefused(found);
+    return { state: "failed", lines: [whyOf(found)], rows: [], tab: null, again: !last && found.status !== 401 && found.status !== 403 };
   };
-  const send = (dryRun, wait) => ui.ask(deleteRequest(binding.name, deps.token(), dryRun), wait);
+  const whyOf = (found) => (found.code === "Refused" && !clusterRefused(found) ? words.reasons.last : reasonOf(found, reasons));
+  const ends = words.ends.remove(binding.role, named);
+  const { again, ...asks } = deletes(ui, { url: at(binding.name), made: binding.made, request: (dryRun) => deleteRequest(binding.name, deps.token(), dryRun), words: said, whyOf });
   const answer = await deleteDialog(ui.anchor(from), { doc, kit, lang, icon: deps.icon }, {
     id: binding.name, name: binding.name, shown: binding.name, typed: false, command: deleteCommand(binding.name), heldCommand: deleteCommand(binding.name), cli: teamWords(lang).cli,
-    words: { ...words.deletion, title: () => words.title(binding.role, named), heldTitle: () => words.failed(binding.role, named), failedTitle: () => words.failed(binding.role, named) },
-    read, check: () => send(true, CHECK_FOR), send: () => send(false, ACT_FOR), unsure,
+    words: { ...words.deletion, waits: reasons.held, title: () => words.title(binding.role, named), heldTitle: () => words.failed(binding.role, named), failedTitle: () => words.failed(binding.role, named) },
+    read, unsure, landed: () => again() || landed(), feedback: (already) => endsOf(ends, already, again()), ...asks,
   });
-  return answer && { ...answer, said: words.removed(binding.role, named) };
+  return answer && { ...answer, said: answer.said === true, again: again(), line: (answer.deleted ? ends.saved : ends.already).join("") };
 }

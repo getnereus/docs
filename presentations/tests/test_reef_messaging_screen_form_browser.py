@@ -69,7 +69,7 @@ def test_a_queue_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   expect(sheet).to_have_count(0)
   spec = {"owner": SHOP, "engine": "nats", "access": "owner", "deletionPolicy": "delete", "mandate": "nats"}
   assert stand.sent == [("queues/invoices", {"spec": spec, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("invoices"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("invoices"))
   expect(page).to_have_url(re.compile("#/messaging/queues/invoices$"))
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd")).to_have_text(["project/acme/shop", words["owner-only"], words["deleted"]])
 
@@ -133,7 +133,7 @@ def test_an_edit_changes_what_a_delete_does_and_keeps_what_the_form_does_not_ask
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("queues/jobs", {"spec": {**before, "deletionPolicy": "delete"}, "mustNotExist": False})] and stand.marks == [False]
-  expect(page.locator(".nk-snack")).to_contain_text(said["saved"].format("jobs"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["saved"].format("jobs"))
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd").last).to_have_text(words["deleted"])
 
 

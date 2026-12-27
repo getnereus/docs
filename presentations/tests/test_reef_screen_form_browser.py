@@ -163,6 +163,29 @@ def save(sheet):
   sheet.locator('.nk-sheet-actions [data-act="ok"]').click()
 
 
+def red(expect, sheet, title, why=None):
+  """The outcome that fills the sheet when a write was not done, or nobody knows (#4473)."""
+  found = sheet.locator('.nk-outcome[data-kind="failed"]:not([data-growing])')
+  expect(found).to_have_accessible_name(title)
+  if why:
+    expect(found.locator(".nk-outcome-why p").first).to_have_text(why)
+  return found
+
+
+def back(expect, found):
+  found.locator('[data-act="form"]').click()
+  expect(found).to_have_count(0)
+
+
+def told(expect, sheet, words):
+  """Why the red says that nothing was done, the form back after it."""
+  found = sheet.locator('.nk-outcome[data-kind="failed"]:not([data-growing])')
+  why = found.locator(".nk-outcome-why p").first
+  expect(why).to_contain_text(words, ignore_case=True)
+  expect(why).to_be_in_viewport()
+  back(expect, found)
+
+
 def error_of(sheet, name):
   return sheet.locator(".nk-field", has=sheet.page.locator(f'[name="{name}"]')).locator(".nk-field-error")
 
@@ -210,7 +233,7 @@ def test_a_mirror_is_created_from_the_plus_and_opens(lists_page, size):
   expect(sheet).to_have_count(0)
   assert stand.sent == [("mirrors/checkout", {"spec": {"from": SOURCE}, "mustNotExist": True})]
   assert stand.marks == [(True, True)]
-  expect(page.locator(".nk-snack")).to_contain_text("checkout created")
+  expect(page.locator(".nk-outcome-said")).to_contain_text("checkout created")
   expect(page.locator("nereus-reef-screen .nk-item-title")).to_contain_text("checkout")
   expect(page).to_have_url(re.compile("#/scm/mirrors/checkout$"))
   assert {"verb": "create", "reef": "scm", "kinds": "mirrors"} in stand.asked
@@ -233,7 +256,7 @@ def test_an_edit_sends_the_spec_with_what_the_form_does_not_show(lists_page, siz
   expect(sheet).to_have_count(0)
   assert stand.sent == [("mirrors/billing", {"spec": {"from": "https://git.example.com/acme/billing.git", "interval": "1h", "mandate": "forgejo", "later": {"depth": [1, 2]}}, "mustNotExist": False})]
   assert stand.marks == [(False, False)]
-  expect(page.locator(".nk-snack")).to_contain_text("billing saved")
+  expect(page.locator(".nk-outcome-said")).to_contain_text("billing saved")
   expect(page.locator("nereus-reef-screen .nk-about dd").nth(2)).to_have_text("1h")
 
 
@@ -340,7 +363,7 @@ def test_a_refusal_sits_at_the_field_it_names_and_keeps_what_was_typed(lists_pag
   (refusal(422, "Odd", "The namespace nereus-scm refused it."), "The API refused it."),
   (refusal(503, "Unavailable", "the cluster did not answer"), "The API failed."),
 ])
-def test_a_refusal_that_names_no_field_is_said_over_the_form(lists_page, answer, words):
+def test_a_refusal_that_names_no_field_is_the_red_of_the_form(lists_page, answer, words):
   opened, expect = lists_page
   page, stand = opened_at(opened, SHORT, "#/scm/connections", held=[answer])
   sheet = create(page)
@@ -348,11 +371,10 @@ def test_a_refusal_that_names_no_field_is_said_over_the_form(lists_page, answer,
   sheet.locator('[name="org"]').fill("example-labs")
   sheet.get_by_role("radio", name="Yes").click()
   save(sheet)
-  expect(sheet.locator('[role="alert"]')).to_have_text(words)
-  expect(sheet.locator('[role="alert"]')).to_be_in_viewport()
-  expect(sheet.locator('[role="alert"]')).to_have_css("padding", "8px 12px")
-  expect(sheet.locator('[role="alert"]')).to_have_css("margin-bottom", "16px")
+  # A failure of the API's own may have been taken.
+  found = red(expect, sheet, "labs-two may not have been created" if answer[0] == 503 else "labs-two was not created", words)
   shot(page, "refusal")
+  back(expect, found)
   expect(sheet.locator('[name="org"]')).to_have_value("example-labs")
   expect(sheet.get_by_role("radio", name="Yes")).to_have_attribute("aria-checked", "true")
   assert stand.sent == [("connections/labs-two", {"spec": {"org": "example-labs", "default": True}, "mustNotExist": True})]
@@ -395,7 +417,7 @@ def test_a_form_goes_on_after_the_api_kept_a_value(lists_page):
   sheet.locator('[name="org"]').fill("example-labs")
   save(sheet)
   expect(sheet).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("example saved")
+  expect(page.locator(".nk-outcome-said")).to_contain_text("example saved")
   assert [each["spec"]["org"] for _, each in stand.sent] == [stand.sent[0][1]["spec"]["org"], "example-labs"]
 
 
@@ -430,8 +452,7 @@ def test_after_a_lost_answer_an_object_the_list_had_is_not_taken_for_the_one_sen
   sheet.locator('[name="name"]').fill("billing")
   sheet.locator('[name="from"]').fill(stand.named("mirrors", "billing")["spec"]["from"])
   save(sheet)
-  expect(sheet.locator('[role="alert"]')).to_be_visible()
-  save(sheet)
+  red(expect, sheet, "billing may not have been created").locator('[data-act="again"]').click()
   expect(error_of(sheet, "name")).to_have_text("This name is taken: choose another.")
   assert len(stand.sent) == 2
 
@@ -444,11 +465,11 @@ def test_a_create_with_no_answer_is_never_made_twice(lists_page, held, sent):
   sheet.locator('[name="name"]').fill("checkout")
   sheet.locator('[name="from"]').fill(SOURCE)
   save(sheet)
-  expect(sheet.locator('[role="alert"]')).to_have_text("The API could not be reached: check the connection.")
+  found = red(expect, sheet, "checkout may not have been created", "The API could not be reached: check the connection.")
   expect(sheet.locator('[name="from"]')).to_have_value(SOURCE)
-  save(sheet)
+  found.locator('[data-act="again"]').click()
   expect(sheet).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("checkout created")
+  expect(page.locator(".nk-outcome-said")).to_contain_text("checkout created")
   assert len(stand.sent) == sent
 
 
@@ -497,7 +518,7 @@ def test_an_object_gone_meanwhile_is_not_made_by_an_edit(lists_page, how):
   else:
     stand.lists["mirrors"] = refusal(503, "Unavailable", "no")
   save(sheet)
-  expect(sheet.locator('[role="alert"]')).to_have_text("The API could not check it: try again." if how == "unread" else "billing was deleted meanwhile.")
+  back(expect, red(expect, sheet, "billing was not saved", "The API could not check it: try again." if how == "unread" else "billing was deleted meanwhile."))
   expect(sheet.locator('[name="interval"]')).to_have_value("1h")
   assert stand.sent == []
 

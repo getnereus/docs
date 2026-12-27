@@ -89,7 +89,7 @@ def test_each_kind_is_created_from_the_plus_and_opens(lists_page, size, plural, 
   name = values["name"]
   assert stand.sent == [(f"{plural}/{name}", {"spec": spec, "mustNotExist": True})]
   assert {"verb": "create", "reef": "edge", "kinds": plural} in stand.asked
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} created")
+  expect(page.locator(".nk-outcome-said")).to_contain_text(f"{name} created")
   expect(page).to_have_url(re.compile(f"#/edge/{plural}/{re.escape(name)}$"))
 
 
@@ -183,9 +183,11 @@ def test_a_refusal_is_said_as_the_api_says_it_and_keeps_what_was_typed(lists_pag
   sheet = forms.create(page)
   fill(sheet, **values)
   forms.save(sheet)
-  said = forms.error_of(sheet, field) if field else sheet.locator('[role="alert"]')
-  expect(said).to_contain_text(words, ignore_case=True)
-  expect(said).to_be_in_viewport()
+  if field:
+    expect(forms.error_of(sheet, field)).to_contain_text(words, ignore_case=True)
+    expect(forms.error_of(sheet, field)).to_be_in_viewport()
+  else:
+    forms.told(expect, sheet, words)
   forms.shot(page, f"refused-{plural}-{field or 'form'}")
   for name, value in values.items():
     expect(sheet.locator(f'[name="{name.replace("_", "-")}"]')).to_have_value(value)
@@ -202,6 +204,8 @@ def test_an_edit_with_both_boxes_filled_is_refused_and_nothing_is_written(lists_
   asks = page.locator(DIALOG)
   asks.locator("input").fill("example.com")
   asks.locator('[data-act="ok"]').click()
+  forms.told(expect, sheet, ONE_SOURCE)
+  # What says how to change it is on the form too.
   expect(sheet.locator('[role="alert"]')).to_contain_text(ONE_SOURCE, ignore_case=True)
   expect(sheet.locator('[name="nameservers-from"]')).to_have_value("zone/example.com")
   expect(sheet.locator('[name="nameservers"]')).to_have_value("\n".join(edge.HAND))

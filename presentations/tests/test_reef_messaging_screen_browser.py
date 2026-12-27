@@ -273,7 +273,7 @@ def test_delete_says_whether_the_messages_stay(lists_page, size, plural, name, o
   deletes.shot(page, f"delete-{plural}-{name}", size)
   deletes.confirm(page, CALLED[name])
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{CALLED[name]} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{CALLED[name]} deleted")
   expect(deletes.rows(page)).to_have_text([each for each in SHOWN[plural] if each != CALLED[name]])
   assert stand.sent == [f"{plural}/{name}"]
 
@@ -306,8 +306,8 @@ def test_one_that_is_still_used_is_not_deleted_and_names_what_uses_it(lists_page
   ((409, {"error": {"code": "AuditHeld", "message": HELD}}), "The audit of this instance rests on it, so it stays."),
   ((403, reefs.FORBIDDEN), "You may not delete audit: ask an administrator."),
   # The Writers could not be read, so the API does not know what uses it.
-  ((503, {"error": {"code": "Unavailable", "message": "raw words"}}), "The API could not check it: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ((503, {"error": {"code": "Unavailable", "message": "raw words"}}), "The API failed before it confirmed."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_is_refused_says_why_and_the_queue_stays(lists_page, size, held, words):
   opened, expect = lists_page
@@ -315,9 +315,9 @@ def test_a_delete_that_is_refused_says_why_and_the_queue_stays(lists_page, size,
   deletes.press(page)
   deletes.confirm(page, "audit")
   box = page.locator(deletes.DIALOG)
-  expect(box.locator(".project-delete-refusal")).to_have_text(words)
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "audit", held, words)
   deletes.shot(page, f"refused-{held if isinstance(held, str) else held[0]}", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("audit")
   assert len(stand.items["queues"]) == len(QUEUES)

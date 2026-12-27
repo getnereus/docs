@@ -65,7 +65,7 @@ def test_a_database_is_created_at_the_project_of_the_bar(lists_page, size, lang)
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("databases/orders", {"spec": {"owner": SHOP, "engine": "postgres", "roleAdmin": True}, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("orders"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("orders"))
   expect(page).to_have_url(re.compile("#/database/databases/orders$"))
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd")).to_have_text(["project/acme/shop", "postgres", words["yes"]])
 
@@ -146,7 +146,7 @@ def test_an_edit_takes_the_right_to_manage_roles_back_and_keeps_the_rest(lists_p
   kinds.shows(page, expect, sheet, "nereus database apply --from-file checks.yaml", "kind: Database", "roleAdmin: false")
   kinds.confirmed(page, expect, sheet, lang, "checks", words["stops"], f"confirm-database-{lang}-{size[0]}")
   assert stand.sent == [("databases/checks", {"spec": {**before, "roleAdmin": False}, "mustNotExist": False})] and stand.marks == [False]
-  expect(page.locator(".nk-snack")).to_contain_text(said["saved"].format("checks"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["saved"].format("checks"))
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd").last).to_have_text(words["no"])
 
 

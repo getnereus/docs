@@ -269,7 +269,7 @@ def test_delete_says_what_stops_and_which_nereid_makes_it_again(lists_page, size
   deletes.shot(page, f"delete-{plural}-{name}", size)
   deletes.confirm(page, name)
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{name} deleted")
   assert stand.sent == [place]
 
 
@@ -278,16 +278,20 @@ def test_delete_says_what_stops_and_which_nereid_makes_it_again(lists_page, size
   ((403, reefs.FORBIDDEN), "You may not delete grafana: ask an administrator."),
   # The API's own refusal (release_service.delete): it names who uses it, as it says it.
   ((409, {"error": {"code": "InUse", "message": "source grafana is used by release grafana.\n  Delete it first: nereus release delete grafana"}}), "source grafana is used by release grafana."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_is_refused_says_why_and_the_source_stays(lists_page, size, held, words):
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "sources/grafana", held=held)
   deletes.press(page)
   deletes.confirm(page, "grafana")
-  box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(words)
-  deletes.fits(page, expect, box)
+  if held == "abort" or held[0] == 403:
+    deletes.refusal(page, expect, "grafana", held, words)
+  else:
+    # What uses it is the dialog's own page, with no red over it.
+    box = page.locator(deletes.DIALOG)
+    expect(box).to_contain_text(words)
+    deletes.fits(page, expect, box)
   deletes.shot(page, f"refused-{held if isinstance(held, str) else held[0]}", size)
   assert len(stand.items["sources"]) == len(NAMES["sources"])
 

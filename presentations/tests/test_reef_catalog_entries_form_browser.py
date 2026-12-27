@@ -114,7 +114,7 @@ def test_a_workload_is_created_at_the_project_of_the_bar(lists_page, size, lang)
   expect(sheet).to_have_count(0)
   spec = {"owner": SHOP, "type": "service", "audience": ["programs", "people"], "source": {"repository": f"{GIT}/orders", "ref": {"branch": "main"}, "path": "api/"}}
   assert stand.sent == [("workloads/orders", {"spec": spec, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("orders"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("orders"))
   expect(page).to_have_url(re.compile("#/catalog/workloads/orders$"))
 
 
@@ -189,7 +189,7 @@ def test_an_edit_of_a_workload_keeps_what_the_form_does_not_ask(lists_page, size
   hinted(page, expect, sheet, CHANGES[lang])
   kinds.confirmed(page, expect, sheet, lang, "notices", MIXED[lang], f"confirm-workload-{lang}-{size[0]}")
   assert stand.sent == [("workloads/notices", {"spec": {**before, "audience": [], "source": {**before["source"], "path": "api/"}}, "mustNotExist": False})] and stand.marks == [False]
-  expect(page.locator(".nk-snack")).to_contain_text(said["saved"].format("notices"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["saved"].format("notices"))
 
 
 @pytest.mark.parametrize("at, warned", [("workloads/hello", MIXED), ("packages/shop-cli", UNPUBLISHED)])
@@ -273,9 +273,11 @@ def test_a_refusal_is_said_where_it_belongs_and_keeps_what_was_pressed(lists_pag
   pick(sheet, "service")
   chip(sheet, "").click()
   forms.save(sheet)
-  said = forms.error_of(sheet, field) if field else sheet.locator('[role="alert"]')
-  expect(said).to_contain_text(words)
-  expect(said).to_be_in_viewport()
+  if field:
+    expect(forms.error_of(sheet, field)).to_contain_text(words)
+    expect(forms.error_of(sheet, field)).to_be_in_viewport()
+  else:
+    forms.told(expect, sheet, words)
   expect(pressed(sheet)).to_have_text(["Nobody"])
   assert len(stand.sent) == 1
 

@@ -235,7 +235,7 @@ def test_the_form_of_a_new_topic_and_the_command_it_shows(lists_page, size, lang
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("POST", "topics", {"name": "orders", "spec": {"owner": SHOP, "access": "owner", "maxAge": "30d", "maxBytes": "16M"}})]
-  expect(page.locator(".nk-snack")).to_contain_text(words["made"])
+  expect(page.locator(".nk-outcome-said")).to_contain_text(words["made"])
 
 
 @pytest.mark.parametrize("lang", sorted(WORDS))
@@ -299,8 +299,7 @@ def test_after_a_lost_answer_only_the_topic_sent_is_taken_for_it(lists_page, hel
   sheet = forms.create(page)
   sheet.locator('[name="name"]').fill("orders")
   forms.save(sheet)
-  expect(sheet.locator('[role="alert"]')).to_be_visible()
-  forms.save(sheet)
+  forms.red(expect, sheet, "orders may not have been created").locator('[data-act="again"]').click()
   if before and before[0]["spec"]["owner"] == SHOP:
     expect(forms.error_of(sheet, "name")).to_have_text("This name is taken: choose another.")
   else:
@@ -316,7 +315,7 @@ def test_an_edit_of_a_topic_deleted_meanwhile_never_reaches_the_other_of_its_nam
   sheet.locator('[name="max-age"]').fill("7d")
   stand.items["topics"] = stand.items["topics"][1:]
   rooms.saved(page, sheet, "orders")
-  expect(sheet.locator('[role="alert"]')).to_have_text("orders was deleted meanwhile.")
+  forms.told(expect, sheet, "orders was deleted meanwhile.")
   assert stand.sent == []
 
 
@@ -346,7 +345,7 @@ def test_a_write_the_api_refuses_says_so_and_changes_nothing(lists_page):
   sheet = forms.edit(page)
   sheet.locator('[name="max-age"]').fill("7d")
   rooms.saved(page, sheet, "orders")
-  expect(sheet.locator('[role="alert"]')).to_have_text("You may not do this: ask an administrator.")
+  forms.told(expect, sheet, "You may not do this: ask an administrator.")
   expect(sheet.locator('[name="max-age"]')).to_have_value("7d")
   assert stand.items["topics"][0]["spec"]["maxAge"] == "30d"
 

@@ -336,9 +336,9 @@ def test_a_connected_peer_is_refused_in_the_api_s_sentence_and_stays(lists_page,
   deletes.press(page)
   deletes.confirm(page, "ana.doto")
   box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(CONNECTED)
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "ana.doto", refused, CONNECTED)
   deletes.shot(page, "refused-peer", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(deletes.rows(page)).to_have_text(PEER_NAMES)
 
@@ -379,7 +379,7 @@ def test_delete_says_what_becomes_of_the_agents_the_sessions_and_the_messages(li
   deletes.shot(page, f"delete-{name}", size)
   deletes.confirm(page, name)
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{name} deleted")
   expect(deletes.rows(page)).to_have_text([each for each in NAMES if each != name])
   assert stand.sent == [f"rooms/{name}"]
 
@@ -490,7 +490,7 @@ def test_a_room_is_edited_and_keeps_its_owner_and_its_protocol(lists_page, size,
   saved(page, sheet)
   expect(sheet).to_have_count(0)
   assert stand.put == [("rooms/rooms/billing", {"spec": {"owner": BILLING, "deletionPolicy": "delete", "protocol": PROTOCOL, "maxAge": "7d", "maxBytes": "16M"}, "mustNotExist": False})]
-  expect(page.locator(".nk-snack")).to_contain_text(words["saved"])
+  expect(page.locator(".nk-outcome-said")).to_contain_text(words["saved"])
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd")).to_have_text(["project/prj-3c8v5n0w6d", "7d", "16M"])
   deletes.shot(page, f"edited-{lang}", size)
 
@@ -568,7 +568,7 @@ def test_a_room_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.put == [("rooms/rooms/support?create=true", {"spec": {"owner": SHOP, "description": "Who helps whom", "maxAge": "30d"}, "mustNotExist": True})]
-  expect(page.locator(".nk-snack")).to_contain_text(words["made"])
+  expect(page.locator(".nk-outcome-said")).to_contain_text(words["made"])
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("support")
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd").first).to_have_text("project/acme/shop")
   deletes.shot(page, f"created-{lang}", size)
@@ -766,11 +766,11 @@ def test_after_a_lost_answer_only_the_room_sent_is_taken_for_it(lists_page, name
   sheet = forms.create(page)
   sheet.locator('[name="name"]').fill(name)
   forms.save(sheet)
-  expect(sheet.locator('[role="alert"]')).to_be_visible()
+  found = forms.red(expect, sheet, f"{name} may not have been created")
   if whose == "another owner's":
     stand.items["rooms"].append(opened_room(name, BILLING, "2026-12-24T11:59:30Z"))
   stand.held = (409, {"error": {"code": "AlreadyExists", "message": f"rooms/rooms/{name} exists"}})
-  forms.save(sheet)
+  found.locator('[data-act="again"]').click()
   if whose == "mine":
     expect(sheet).to_have_count(0)
     assert len(stand.put) == 1
@@ -863,7 +863,7 @@ def test_a_room_made_again_under_its_name_is_not_the_one_opened(lists_page):
   sheet.locator('[name="max-age"]').fill("7d")
   next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "billing")["metadata"]["uid"] = "uid-other"
   saved(page, sheet)
-  expect(sheet.locator('[role="alert"]')).to_have_text("billing was deleted meanwhile.")
+  forms.told(expect, sheet, "billing was deleted meanwhile.")
   assert stand.put == []
 
 
@@ -877,7 +877,7 @@ def test_an_edit_that_is_refused_says_why_and_keeps_what_was_typed(lists_page, h
   page, stand, sheet = edited(opened, PHONE, held=held)
   sheet.locator('[name="max-age"]').fill("a week")
   saved(page, sheet)
-  expect(sheet.locator('[role="alert"]')).to_contain_text(words)
+  forms.told(expect, sheet, words)
   expect(sheet.locator('[name="max-age"]')).to_have_value("a week")
   assert next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "billing")["spec"]["maxAge"] == "30d"
 
@@ -888,7 +888,7 @@ def test_an_edit_that_is_refused_says_why_and_keeps_what_was_typed(lists_page, h
   # The API has no rule of its own that refuses one (rooms_service.room_delete), so a 409 is the cluster's no, in its words.
   ((409, {"error": {"code": "Refused", "message": "admission refused the room"}}), "admission refused the room"),
   ((503, {"error": {"code": "ReefMissing", "message": "raw words"}}), "The API failed: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_is_refused_says_why_and_the_room_stays(lists_page, size, held, words):
   opened, expect = lists_page
@@ -896,10 +896,9 @@ def test_a_delete_that_is_refused_says_why_and_the_room_stays(lists_page, size, 
   deletes.press(page)
   deletes.confirm(page, "ops")
   box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(words)
-  expect(box).not_to_contain_text("raw words")
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "ops", held, words)
   deletes.shot(page, f"refused-{held if isinstance(held, str) else held[0]}", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("ops")
   assert len(stand.items["rooms"]) == len(NAMES)

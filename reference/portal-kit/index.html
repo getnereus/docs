@@ -9734,7 +9734,7 @@
 <span class="p">});</span>
 </code></pre></div>
 <p>A <code>modal</code> of the screen's own calls <code>settle(box, close, button, { send, feedback, waits, back })</code> from its button; <code>waits</code> are its other controls and <code>back</code> takes the focus when the box is back.</p>
-<p><code>project-delete.js</code>'s <code>deleteDialog</code> does it when given <code>feedback</code>.</p>
+<p><code>project-delete.js</code>'s <code>deleteDialog</code> does it when given <code>feedback</code>. <code>fails(answer)</code> gives the red's words when they are the screen's own (#4535).</p>
 <p><code>feedback</code> may be a function, read when the outcome is drawn, for a title that follows what was typed.</p>
 <p>A title is its parts, before the name, the name and after it, so a name never breaks in two lines. A long reason scrolls, the two buttons stay in view.</p>
 <p>A small or repeated action keeps <code>snack</code>.</p>

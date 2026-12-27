@@ -432,7 +432,7 @@ def test_delete_says_what_happens_to_the_images_and_the_list_comes_back_without_
   deletes.fits(page, expect, box)
   deletes.shot(page, f"delete-{name}", size)
   deletes.confirm(page, name)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{name} deleted")
   expect(deletes.rows(page)).to_have_text(left)
   assert stand.sent == [f"{plural}/{name}"] and stand.purged == []
 

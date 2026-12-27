@@ -251,9 +251,10 @@ def test_a_deck_s_menu_downloads_its_page_and_deletes_it_after_a_confirmation(de
   page.locator(".nk-menu .nk-menu-item", has_text="Delete").click()
   expect(page.locator(".nk-dialog .nk-dialog-title")).to_have_text("Delete storytelling?")
   page.locator(".nk-dialog [data-act=ok]").click()
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("storytelling deleted.")
+  expect(page.locator("nereus-presentations-decks .nk-outcome-said")).to_have_text("storytelling deleted")
+  expect(page.locator(".nk-dialog")).to_have_count(0)
   expect(page.locator("[data-role=deck] .nk-pane-row-name")).to_have_text(["nereus-overview"])
-  assert stand.calls[-1] == ("DELETE", "/v1/presentations/presentations/storytelling", None)
+  assert ("DELETE", "/v1/presentations/presentations/storytelling", None) in stand.calls
 
 
 def test_a_deck_starts_a_new_session_from_present_and_its_menu(decks_page):

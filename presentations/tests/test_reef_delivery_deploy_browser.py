@@ -101,6 +101,16 @@ class Api(shown.Api):
     return [body for dry, body in self.deploys if not dry]
 
 
+def red(page, expect, sheet, title, why=None):
+  panel = sheet.locator('.nk-outcome[data-kind="failed"]')
+  expect(panel.locator(".nk-outcome-title")).to_have_text(title)
+  if why:
+    expect(panel.locator(".nk-outcome-why")).to_contain_text(why)
+  for act in ("again", "form"):
+    expect(panel.locator(f'[data-act="{act}"]')).to_be_in_viewport(ratio=1)
+  return panel
+
+
 def everything(question):
   return question["verb"] == "deploy"
 
@@ -207,7 +217,7 @@ def test_a_person_deploys_an_image_from_the_plus(lists_page, size, lang):
   confirm(page)
   expect(sheet).to_have_count(0)
   assert stand.written == [{"target": "hello@test", "image": IMAGE}]
-  expect(page.locator(".nk-snack")).to_contain_text(words["done"])
+  expect(page.locator(".nk-outcome-said")).to_have_text(words["done"])
   # It opens, and the list has it.
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("hello-test")
   expect(page.locator(f'{SCREEN_AT} .nk-pane-row[data-id="hello-test"]')).to_have_count(1)
@@ -261,12 +271,14 @@ def test_a_refusal_is_said_in_the_api_s_words_and_keeps_the_sheet(lists_page, si
   forms.save(sheet)
   if not dry:
     confirm(page)
-  expect(sheet.locator(".reef-form-refusal")).to_have_text(words)
+  red(page, expect, sheet, "Deploy of hello was not requested" if dry else "Deploy of hello-test was not requested", words)
+  deletes.shot(page, f"deploy-refused-{answer[0]}-{dry}", size)
+  sheet.locator('.nk-outcome [data-act="form"]').click()
+  expect(sheet.locator(".nk-outcome")).to_have_count(0)
   expect(page.locator(DIALOG)).to_have_count(0)
   expect(sheet.locator('[role="radio"][data-value="test"]')).to_have_attribute("aria-checked", "true")
   assert len(stand.written) == (0 if dry else 1)
   assert not any(each["metadata"]["name"] == "hello-test" for each in stand.items["deliveries"])
-  deletes.shot(page, f"deploy-refused-{answer[0]}-{dry}", size)
 
 
 def test_a_refused_image_is_said_at_its_box_and_an_empty_one_is_not_sent(lists_page):
@@ -356,12 +368,12 @@ def test_a_deploy_with_no_answer_is_not_sent_again_in_silence(lists_page, happen
   sheet = fresh(page)
   forms.save(sheet)
   confirm(page)
-  expect(sheet.locator(".reef-form-refusal")).to_have_text("The API did not answer: it may have deployed it.")
+  panel = red(page, expect, sheet, "Deploy of hello-test may not have been requested")
   assert len(stand.written) == 1
-  forms.save(sheet)
+  panel.locator('[data-act="again"]').click()
   if happened == "taken":
     expect(sheet).to_have_count(0)
-    expect(page.locator(".nk-snack")).to_contain_text("The deploy of hello-test was already requested")
+    expect(page.locator(".nk-outcome-said")).to_have_text("Deploy of hello-test requested")
     assert len(stand.written) == 1
     return
   expect(lines(page).last).to_have_text("The last try had no answer: this may deploy it twice.")
@@ -382,9 +394,70 @@ def test_the_same_image_deployed_again_with_no_answer_is_told_from_the_one_befor
   forms.save(sheet)
   expect(lines(page)).to_have_text(["It has this image already: its tag is read again.", f"It will run {NOW}."])
   confirm(page)
-  expect(sheet.locator(".reef-form-refusal")).to_be_visible()
+  red(page, expect, sheet, "Deploy of hello-dev may not have been requested").locator('[data-act="form"]').click()
+  expect(sheet.locator(".reef-form-refusal")).to_have_text("It was not requested yet.")
   forms.save(sheet)
   expect(lines(page).last).to_have_text("The last try had no answer: this may deploy it twice.")
+
+
+def test_a_lost_deploy_that_landed_is_no_green_for_the_next_one(lists_page):
+  """Another image was chosen since: going back says that the first was deployed, and that this one was not."""
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP)
+  stand.refused[False] = "abort"
+  sheet = fresh(page)
+  forms.save(sheet)
+  confirm(page)
+  panel = red(page, expect, sheet, "Deploy of hello-test may not have been requested")
+  panel.locator('[data-act="form"]').click()
+  expect(sheet.locator(".reef-form-refusal")).to_have_text("It was not requested yet.")
+  # It lands late, and the next image is refused before it is sent.
+  first = stand.written[-1]
+  stand.items["deliveries"].append({"kind": "Delivery", "metadata": {"name": "hello-test", "uid": "uid-hello-test", "creationTimestamp": "2026-12-24T12:00:00Z", "generation": 1},
+    "spec": {"workload": "hello", "environment": "test", "image": first.get("image") or BUILT, "requestedAt": "2026-12-24T12:00:09Z"}, "status": {}})
+  choose(sheet, "image")
+  sheet.locator('[name="image"]').fill("registry.example.com/hello:3.0")
+  stand.refused[True] = refusal(403, "Forbidden", DENIED)
+  forms.save(sheet)
+  red(page, expect, sheet, "Deploy of hello was not requested").locator('[data-act="form"]').click()
+  expect(sheet.locator(".nk-outcome")).to_have_count(0)
+  expect(sheet).to_be_visible()
+  expect(sheet.locator(".reef-form-refusal")).to_have_text("The deploy before this one was requested; this one was not.")
+  expect(sheet.locator('[name="image"]')).to_have_value("registry.example.com/hello:3.0")
+  assert len(stand.written) == 1
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_deploy_of_somebody_else_after_a_lost_answer_is_shown_before_another_is_sent(lists_page, size):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, "hello-dev")
+  sheet = press(page)
+  expect(sheet.locator('[role="radio"][data-value="build/hello-new"]')).to_have_attribute("aria-checked", "true")
+  stand.refused[False] = (503, {"error": {"code": "Unavailable", "message": "try again"}})
+  forms.save(sheet)
+  confirm(page)
+  panel = red(page, expect, sheet, "Deploy of hello-dev may not have been requested")
+  stand.named("deliveries", "hello-dev")["spec"]["image"] = f"{PULL}/hello:other"
+  panel.locator('[data-act="again"]').click()
+  expect(lines(page).first).to_have_text(f"It runs {PULL}/hello:other now.")
+  page.locator(f'{DIALOG} [data-act="cancel"]').click()
+  expect(sheet.locator(".nk-outcome")).to_have_count(0)
+  expect(sheet).to_be_visible()
+  assert len(stand.written) == 1
+
+
+def test_try_again_after_a_refusal_asks_no_second_time_for_what_was_agreed(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP)
+  stand.refused[False] = refusal(403, "Forbidden", DENIED)
+  sheet = fresh(page)
+  forms.save(sheet)
+  confirm(page)
+  red(page, expect, sheet, "Deploy of hello-test was not requested").locator('[data-act="again"]').click()
+  expect(sheet).to_have_count(0)
+  expect(page.locator(".nk-outcome-said")).to_have_text("Deploy of hello-test requested")
+  expect(page.locator(".nk-snack")).to_have_count(0)
+  assert len(stand.written) == 2
 
 
 def test_a_delivery_changed_under_the_confirmation_gets_no_deploy(lists_page):

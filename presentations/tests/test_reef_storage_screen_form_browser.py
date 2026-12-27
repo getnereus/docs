@@ -78,7 +78,7 @@ def test_a_locked_bucket_is_created_at_the_project_of_the_bar(lists_page, size, 
   expect(sheet).to_have_count(0)
   spec = {"owner": SHOP, "objectLock": {"mode": "governance", "retention": "7d"}, "mandate": "versity"}
   assert stand.sent == [("buckets/invoices", {"spec": spec, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("invoices"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("invoices"))
   expect(page).to_have_url(re.compile("#/storage/buckets/invoices$"))
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd").last).to_have_text("Governance")
 
@@ -104,7 +104,8 @@ def test_a_locked_bucket_the_default_mandate_cannot_hold_is_made_with_the_one_th
   pick(sheet, "Object lock", "Compliance")
   sheet.locator('[name="retention"]').fill("7d")
   forms.save(sheet)
-  expect(sheet).to_contain_text(UNABLE)
+  forms.told(expect, sheet, UNABLE)
+  expect(sheet.locator(".reef-form-refusal")).to_have_text(UNABLE)
   pick(sheet, "Mandate", "versity")
   forms.save(sheet)
   expect(sheet).to_have_count(0)
@@ -134,6 +135,8 @@ def test_what_the_api_refuses_is_said_in_its_sentence_and_nothing_is_lost(lists_
   pick(sheet, "Object lock", "Compliance")
   sheet.locator('[name="retention"]').fill("soon")
   forms.save(sheet)
+  if not at:
+    forms.told(expect, sheet, words)
   expect(forms.error_of(sheet, at) if at else sheet.locator(".reef-form-refusal")).to_have_text(words)
   expect(sheet.locator('[name="name"]')).to_have_value("invoices")
   assert len(stand.items["buckets"]) == len(buckets.NAMES)
@@ -181,7 +184,7 @@ def test_an_edit_keeps_every_version_and_what_the_form_does_not_ask(lists_page, 
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("buckets/nereus-backups", {"spec": {**before, "versioning": True}, "mustNotExist": False})] and stand.marks == [False]
-  expect(page.locator(".nk-snack")).to_contain_text(said["saved"].format("nereus-backups"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["saved"].format("nereus-backups"))
   expect(page.locator(f"{SCREEN_AT} .nk-facts dd").nth(1)).to_have_text(words["on"])
 
 
@@ -194,7 +197,7 @@ def test_a_locked_bucket_keeps_its_versions_and_the_form_says_why(lists_page):
   expect(sheet.locator('input[name="retention"]')).to_have_value("7d")
   pick(sheet, "Versioning", "Off")
   forms.save(sheet)
-  expect(sheet.locator(".reef-form-refusal")).to_have_text(why)
+  forms.told(expect, sheet, why)
   assert stand.named("buckets", "trail")["spec"]["versioning"] is True
 
 

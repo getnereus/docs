@@ -874,12 +874,14 @@ slides:
           options: ["--publish mcp"]
           output: |-
             ✓ core/nereids/triton unchanged, Ready
+              core/mandates/triton unchanged (reef: rooms, nereid: triton, default)
             ✓ core/nereids/triton configured (publishes: mcp)
         - comment: "Take the grant away"
           run: "nereus nereid apply triton"
           options: ["--publish \"\""]
           output: |-
             ✓ core/nereids/triton unchanged, Ready
+              core/mandates/triton unchanged (reef: rooms, nereid: triton, default)
             ✓ core/nereids/triton configured (publishes nothing)
     dependsOn: [nereid-apply]
     notes: |-

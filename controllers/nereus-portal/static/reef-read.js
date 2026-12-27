@@ -35,3 +35,7 @@ export function sentenceOf(message, ours, most = LINE_MOST) {
   const [first] = SENTENCE.exec(line) || [line];
   return first && first.length <= most && !/namespace/i.test(first) ? first : ours;
 }
+
+const HOLD = /^authorization\.[a-z0-9.-]+\/approval$/;
+// Whether a Gate holds an object (ADR 0031, gates and approvals): its create is written, and nothing runs until then.
+export const isHeld = (object) => Object.entries(valueAt(object, ".metadata.annotations") || {}).some(([key, value]) => HOLD.test(key) && Boolean(value));

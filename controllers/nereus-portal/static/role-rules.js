@@ -92,6 +92,9 @@ export function ownerOf(ref) {
 }
 
 // Each role by name: spec as it is stored, locked (the API never changes it), platform (the platform made it), held (a Gate holds it).
+// Which object of the name it is: one deleted and made again is another.
+export const madeOf = (item) => String((item && item.metadata && (item.metadata.uid || item.metadata.creationTimestamp)) || "");
+
 export function rolesOf(items) {
   return (Array.isArray(items) ? items : []).filter(idOf).map((item) => {
     const spec = item.spec || {};
@@ -99,7 +102,7 @@ export function rolesOf(items) {
     const owner = ownerOf(spec.owner);
     const locked = annotations(item)[BUILT_IN] === "true";
     return {
-      name, spec, owner, locked, platform: locked || (SHIPPED.includes(name) && !owner), held: Boolean(annotations(item)[HELD]),
+      name, spec, made: madeOf(item), owner, locked, platform: locked || (SHIPPED.includes(name) && !owner), held: Boolean(annotations(item)[HELD]),
       rules: (Array.isArray(spec.rules) ? spec.rules : []).map((rule) => ({ reef: String((rule && rule.reef) || ""), kinds: listOf(rule && rule.kinds), verbs: listOf(rule && rule.verbs) })),
     };
   }).sort((a, b) => byText(a.name, b.name));
@@ -109,7 +112,7 @@ export function bindingsOf(items) {
   return (Array.isArray(items) ? items : []).filter(idOf).map((item) => {
     const { role, owner, team, position, user, machine } = item.spec || {};
     return {
-      name: idOf(item), role: String(role || ""), owner: ownerOf(owner), team: String(team || ""), position: String(position || ""), user: String(user || ""), machine: String(machine || ""),
+      name: idOf(item), made: madeOf(item), role: String(role || ""), owner: ownerOf(owner), team: String(team || ""), position: String(position || ""), user: String(user || ""), machine: String(machine || ""),
       held: Boolean(annotations(item)[HELD]), uid: String(annotations(item)[ENVIRONMENT_UID] || ""),
     };
   }).sort((a, b) => byText(a.name, b.name));

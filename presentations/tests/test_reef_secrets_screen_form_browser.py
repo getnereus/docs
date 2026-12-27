@@ -52,7 +52,7 @@ def test_a_vault_is_created_by_its_name_and_never_edited(lists_page, size, lang)
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("vaults/team-b", {"spec": {}, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("team-b"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("team-b"))
   expect(page).to_have_url(re.compile("#/secrets/vaults/team-b$"))
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
   expect(page.locator(f"{SCREEN_AT} .nk-card-foot")).to_have_text([FIXED[lang]])

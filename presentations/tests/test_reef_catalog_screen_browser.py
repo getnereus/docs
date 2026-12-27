@@ -375,7 +375,7 @@ def test_delete_says_what_goes_and_the_list_comes_back_without_it(lists_page, si
   deletes.shot(page, f"delete-{plural}", size)
   deletes.confirm(page, own)
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{own} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{own} deleted")
   expect(deletes.rows(page)).to_have_text([each for each in NAMES[plural] if each != own])
   assert stand.sent == [name]
 
@@ -421,7 +421,7 @@ def test_a_delete_of_what_is_in_use_lists_what_uses_it_and_each_opens(lists_page
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("held, words", [
   (FORBIDDEN, "You may not delete nightly: ask an administrator."), ((503, {"error": {"code": "ReefMissing", "message": "raw words"}}), "The API failed: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_fails_says_why_and_the_entry_stays(lists_page, size, held, words):
   opened, expect = lists_page
@@ -429,9 +429,9 @@ def test_a_delete_that_fails_says_why_and_the_entry_stays(lists_page, size, held
   deletes.press(page)
   deletes.confirm(page, "nightly")
   box = page.locator(deletes.DIALOG)
-  expect(box.locator(".project-delete-refusal")).to_have_text(words)
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "nightly", held, words)
   deletes.shot(page, f"refused-{held if isinstance(held, str) else held[0]}", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("nightly")
   assert len(stand.items["workloads"]) == 7

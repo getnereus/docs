@@ -74,7 +74,7 @@ def test_a_build_of_a_branch_starts_with_no_name_and_opens(lists_page, size, lan
   expect(sheet).to_have_count(0)
   # The spec alone: the API refuses any other key beside it.
   assert stand.sent == [("builds", {"spec": {"workload": "hello", "branch": "fix/health"}})]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("hello-77aa88b"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("hello-77aa88b"))
   expect(page).to_have_url(re.compile("#/build/builds/hello-77aa88b$"))
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("hello-77aa88b")
   forms.shot(page, f"created-build-{lang}-{size[0]}")
@@ -103,7 +103,7 @@ def test_a_trigger_is_made_of_a_workload_of_the_list_and_opens(lists_page, size,
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("triggers/nightly", {"spec": {"workload": "reports"}, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("nightly"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("nightly"))
   expect(page).to_have_url(re.compile("#/build/triggers/nightly$"))
 
 
@@ -143,7 +143,10 @@ def test_a_refused_build_says_why_and_keeps_what_was_typed(lists_page, answer, f
   choose(sheet, "hello")
   sheet.locator(f'[name="{field or "branch"}"]').fill("a1")
   forms.save(sheet)
-  expect(forms.error_of(sheet, field) if field else sheet.locator('[role="alert"]')).to_have_text(words)
+  if field:
+    expect(forms.error_of(sheet, field)).to_have_text(words)
+  else:
+    forms.told(expect, sheet, words)
   expect(sheet.locator(f'[name="{field or "branch"}"]')).to_have_value("a1")
   assert len(stand.sent) == 1 and len(stand.items["builds"]) == len(build.BUILDS)
 
@@ -156,10 +159,9 @@ def test_a_build_with_no_name_and_no_answer_is_never_started_twice(lists_page, h
   sheet = forms.create(page)
   choose(sheet, "hello")
   forms.save(sheet)
-  expect(sheet.locator('[role="alert"]')).to_have_text(UNREACHED)
-  forms.save(sheet)
+  forms.red(expect, sheet, "build may not have been created", UNREACHED).locator('[data-act="again"]').click()
   expect(sheet).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("hello-77aa88b created")
+  expect(page.locator(".nk-outcome-said")).to_contain_text("hello-77aa88b created")
   expect(page).to_have_url(re.compile("#/build/builds/hello-77aa88b$"))
   assert len(stand.sent) == sent
 
@@ -170,9 +172,14 @@ def test_a_name_typed_after_a_lost_answer_starts_no_second_build(lists_page):
   sheet = forms.create(page)
   choose(sheet, "hello")
   forms.save(sheet)
-  expect(sheet.locator('[role="alert"]')).to_have_text(UNREACHED)
+  found = forms.red(expect, sheet, "build may not have been created", UNREACHED)
+  page.route("**/v1/build/builds", lambda route: route.abort())
+  forms.back(expect, found)
+  page.unroute("**/v1/build/builds")
   sheet.locator('[name="name"]').fill("mine")
   forms.save(sheet)
+  # The one there is not called as typed.
+  expect(sheet.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("hello-77aa88b created")
   expect(page).to_have_url(re.compile("#/build/builds/hello-77aa88b$"))
   assert len(stand.sent) == 1
 

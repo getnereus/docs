@@ -126,7 +126,7 @@ def test_delete_says_that_only_a_table_with_no_rows_goes(lists_page, size):
   deletes.shot(page, "delete-table", size)
   deletes.confirm(page, "check-steps")
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("check-steps deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("check-steps deleted")
   expect(deletes.rows(page)).to_have_text([each for each in NAMES if each != "check-steps"])
   # The name typed is the portal's own question: the API is never told that the rows may go.
   assert stand.sent == ["tables/tables/check-steps"]
@@ -137,8 +137,8 @@ def test_delete_says_that_only_a_table_with_no_rows_goes(lists_page, size):
   (not_empty(HAS_ROWS, 1204), HAS_ROWS),
   (not_empty(UNCOUNTED, None), UNCOUNTED),
   (data.FORBIDDEN, "You may not delete check-runs: ask an administrator."),
-  ((503, {"error": {"code": "NereidUnavailable", "message": "raw words"}}), "The API failed: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ((503, {"error": {"code": "NereidUnavailable", "message": "raw words"}}), "The API failed before it confirmed."),
+  ("abort", "The connection dropped before the API answered."),
 ], ids=["rows", "uncounted", "forbidden", "failed", "unreachable"])
 def test_a_delete_that_is_refused_says_why_and_the_table_stays(lists_page, request, size, held, words):
   opened, expect = lists_page
@@ -146,10 +146,9 @@ def test_a_delete_that_is_refused_says_why_and_the_table_stays(lists_page, reque
   deletes.press(page)
   deletes.confirm(page, "check-runs")
   box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(words)
-  expect(box).not_to_contain_text("raw words")
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "check-runs", held, words)
   deletes.shot(page, f"refused-{request.node.callspec.id.split('-')[0]}", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("check-runs")
   assert len(stand.items[AT]) == len(NAMES)

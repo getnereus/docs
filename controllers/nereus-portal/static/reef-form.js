@@ -9,8 +9,8 @@
 // untouched box means.
 //
 // The first half is pure, so node runs it (test_reef_form.mjs). Every text through textContent.
-import { whyOf } from "./onboard.js";
-import { isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
+import { nextOf, whyOf } from "./onboard.js";
+import { isHeld, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { shellWord } from "./teams.js";
 import { yamlLines } from "./yaml.js";
 
@@ -28,6 +28,16 @@ const TEXT = {
     kept: (labels) => `The API kept its own value of ${labels}.`, madeWith: (labels) => `The API created it with its own value of ${labels}.`,
     ask: (name) => `Change ${name}?`, typeName: (name) => `Type ${name} to confirm`,
     yamlHint: "The file the command takes.", yamlReplaces: "The file the command takes: it replaces one of the same name.", replaces: "This command replaces one of the same name.", copyRuns: "Run it in your terminal: the portal never asks for the value.",
+    ends: {
+      create: (name) => ({ saved: ["", name, " created"], failed: ["", name, " was not created"], unknown: ["", name, " may not have been created"] }),
+      save: (name) => ({ saved: ["", name, " saved"], failed: ["", name, " was not saved"], unknown: ["", name, " may not have been saved"] }),
+    },
+    after: {
+      check: "Check the list before you try again.", change: "What you typed is still in the form.", again: "What you typed is still in the form.", ask: "What you typed is still in the form.",
+      signin: "What you typed is still in the form: copy it, then sign in again.",
+    },
+    unknown: "The list could not be read, so it is not known whether it was done.", notYet: "It is not saved yet.", notMade: (name) => `${name} does not exist yet.`,
+    other: (name) => `${name} exists now with other values: close this and edit it.`, waits: (name) => `${name} waits for an approval: nothing changes before it is given.`,
   },
   // A contract's words come with no gender, so no sentence here agrees with one.
   "pt-BR": {
@@ -43,6 +53,16 @@ const TEXT = {
     kept: (labels) => `A API manteve o valor dela em ${labels}.`, madeWith: (labels) => `A API criou com o valor dela em ${labels}.`,
     ask: (name) => `Alterar ${name}?`, typeName: (name) => `Digite ${name} para confirmar`,
     yamlHint: "O arquivo que o comando recebe.", yamlReplaces: "O arquivo que o comando recebe: ele substitui um item de mesmo nome.", replaces: "Este comando substitui um item de mesmo nome.", copyRuns: "Rode no seu terminal: o portal nunca pede o valor.",
+    ends: {
+      create: (name) => ({ saved: ["Item criado: ", name, ""], failed: ["Item não criado: ", name, ""], unknown: ["Item talvez não criado: ", name, ""] }),
+      save: (name) => ({ saved: ["Item salvo: ", name, ""], failed: ["Item não salvo: ", name, ""], unknown: ["Item talvez não salvo: ", name, ""] }),
+    },
+    after: {
+      check: "Confira a lista antes de tentar de novo.", change: "O que você digitou continua no formulário.", again: "O que você digitou continua no formulário.", ask: "O que você digitou continua no formulário.",
+      signin: "O que você digitou continua no formulário: copie e entre de novo.",
+    },
+    unknown: "Não foi possível ler a lista, então não se sabe se foi feito.", notYet: "Ainda não foi salvo.", notMade: (name) => `${name} ainda não existe.`,
+    other: (name) => `${name} já existe com outros valores: feche e edite o item.`, waits: (name) => `${name} espera uma aprovação: nada muda antes dela.`,
   },
 };
 export const formWords = (lang) => TEXT[lang] || TEXT.en;
@@ -574,6 +594,44 @@ export function noticeIn(h) {
   return { element, refuse, clear: () => { element.hidden = true; } };
 }
 
+// The tries of a write whose answer never came: { name, spec }, the spec each one sent. What of it a person took back since is a
+// difference as much as what they typed, so an object that holds it is not the one of the form.
+export function leftOf(object, { spec, changed }, tries, entries) {
+  return entries.filter((entry) => !changed.includes(entry) && tries.some((each) => {
+    const [sent, has, wanted] = [valueAt({ spec: each.spec }, entry.path), valueAt(object, entry.path), valueAt({ spec }, entry.path)];
+    return sent !== undefined && same(has, sent) && !same(sent, wanted) && !(wanted === undefined && same(sent, entry.type.default));
+  }));
+}
+
+// The entries that tries before may have changed from base.
+export const triedOf = (base, tries, entries) => entries.filter(({ path }) => tries.some((each) => !same(valueAt({ spec: each.spec }, path), valueAt({ spec: base }, path))));
+
+// Whether what makes spec differ from base is those tries' own: each of their entries holds what was there or what one of them
+// sent, and nothing else changed. A value nobody here sent is somebody else's, on the same field too.
+export function ownChange(spec, base, tries, entries) {
+  const tried = triedOf(base, tries, entries);
+  const bare = (from) => {
+    const left = structuredClone(from);
+    tried.forEach((entry) => put(left, entry.path, undefined));
+    return left;
+  };
+  return tried.length > 0 && same(bare(spec), bare(base))
+    && tried.every(({ path, type }) => {
+      const [has, sent] = [valueAt({ spec }, path), tries.map((each) => valueAt({ spec: each.spec }, path))];
+      // An emptied one lands with the default of its type.
+      return [valueAt({ spec: base }, path), ...sent, ...(sent.includes(undefined) ? [type.default] : [])].some((each) => same(each, has));
+    });
+}
+
+// The red of a write that was not done, or of a read before it (#4473, NDS AF5): why in the API's words, and what comes next.
+// known: whether what was sent is known not to be there. line: its own reason, when it has one.
+export function redOf(answer, words, lang, { known = true, line = "", check = null } = {}) {
+  const ended = answer.status === 401;
+  const refusal = answer.status >= 400 && answer.status < 500 && !ended;
+  const why = line || (answer.status === 403 ? words.forbidden : refusal ? sentenceOf(answer.message, words.refused) : whyOf({ ...answer, message: null }, lang));
+  return { known, signin: ended, why, next: known || ended ? words.after[nextOf(answer)] : words.after.check, check };
+}
+
 // Whether a Create was told that its own name does not exist: the API's answer for an object the person may not see (ADR 0039), and for
 // a name they may not create. Its sentence starts with the kind's own word, the last of its command: any other names another object.
 export const unusable = (answer, { command }, name) => answer.code === "NotFound" && Boolean(name) && String(answer.message || "").startsWith(`${command.split(" ").pop()} ${name} does not exist`);
@@ -589,8 +647,10 @@ export const unusable = (answer, { command }, name) => answer.code === "NotFound
 //   had(object): whether the list had it when the form opened
 //   send(name, body): the write, a promise of the API's answer (onboard.js asked); name is the object's own, or a new one's as typed, none for a kind the API names: a create
 //   unsure(): the write may have been taken: nobody answered
-// Resolves { name, called, object, changed, kept }, name the object's own ("" when it is an id the answer did not give), object the one written, null when the answer has none, kept when the form said that the
-// API kept a value of its own, so nobody says "saved" after it; null when closed with nothing written.
+// The write ends in the outcome that fills the sheet (#4473, NDS AF5), but for an edit that changes nothing, a write that an approval
+// holds and a value the API kept.
+// Resolves { name, called, object, changed, kept, held }, name the object's own ("" when it is an id the answer did not give), object the one written, null when the answer has none, kept when the form said that the
+// API kept a value of its own, so nobody says "saved" after it, held when an approval holds it; null when closed with nothing written.
 export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object, cli, owner = "", place = null, start = {}, shown, choices, read, is, called, had, send, unsure }) {
   const words = formWords(lang);
   const { form } = kind;
@@ -650,40 +710,44 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
   const entries = asked.map(({ entry }) => entry);
   const boxNamed = (id) => (id === "name" ? named : asked.find(({ entry }) => entry.id === id)?.box);
   let result = null;
-  let lost = false;
-  let lostNameless = false;
+  // The writes whose answer never came, { name, spec }: what is there is read before anything is sent again, or said to be done.
+  let tries = [];
+  const check = () => looked();
   // given: what the API named one created with no name.
-  const written = (found, given = "") => ({ name: found ? nameOf(found) : object ? nameOf(object) : kind.identified ? "" : name() || given, called: name() || (found ? called(found) : given), object: found });
-  const done = (found, changed = true, given = "") => {
-    result = { ...written(found, given), changed, kept: false };
-    return true;
+  const written = (found, given = "") => ({ name: found ? nameOf(found) : object ? nameOf(object) : kind.identified ? "" : name() || given, called: found ? called(found) : name() || given, object: found });
+  const done = (found, changed = true, given = "", held = false) => {
+    const waits = !object && (held || isHeld(found));
+    result = { ...written(found, given), changed, kept: false, held: waits };
+    return waits ? { held: true } : true;
   };
   // The API took the write and holds another value than one asked for: the sheet stays, says so and shows the object as it is.
   const settled = (found, entriesKept) => {
     const [creating, labels] = [!object, entriesKept.map((entry) => said(entry.label, lang)).join(", ")];
-    result = { ...written(found), changed: true, kept: true };
-    object = found;
-    base = found.spec || {};
-    if (creating) {
-      // It is made, so nothing here writes any more: a change of it is its own Edit.
-      named.element.replaceWith(locked("name", words.name, name(), ""));
-      for (const { entry, box } of asked.splice(0)) {
-        box.element.replaceWith(locked(entry.id, said(entry.label, lang), shown(entry, found) || "", ""));
+    result = { ...written(found), changed: true, kept: true, held: false };
+    tries = [];
+    return () => {
+      if (creating) {
+        // It is made, so nothing here writes any more: a change of it is its own Edit.
+        named.element.replaceWith(locked("name", words.name, name(), ""));
+        for (const { entry, box } of asked.splice(0)) {
+          box.element.replaceWith(locked(entry.id, said(entry.label, lang), shown(entry, found) || "", ""));
+        }
+        legend && legend.remove();
+        const buttons = body.closest("dialog").querySelector(".nk-sheet-actions");
+        buttons.querySelector('[data-act="ok"]').textContent = words.close;
+        buttons.querySelector('[data-act="cancel"]').remove();
       }
-      legend && legend.remove();
-      const buttons = body.closest("dialog").querySelector(".nk-sheet-actions");
-      buttons.querySelector('[data-act="ok"]').textContent = words.close;
-      buttons.querySelector('[data-act="cancel"]').remove();
-      return refuse(words.madeWith(labels));
-    }
-    for (const each of asked) {
-      const held = boxOf(each.entry, base);
-      if (held !== null) {
-        each.box.set(held);
+      object = found;
+      base = found.spec || {};
+      for (const each of asked) {
+        const held = boxOf(each.entry, base);
+        if (held !== null) {
+          each.box.set(held);
+        }
+        each.first = each.box.get();
       }
-      each.first = each.box.get();
-    }
-    return refuse(words.kept(labels));
+      return refuse(creating ? words.madeWith(labels) : words.kept(labels));
+    };
   };
   const wrong = (faults) => {
     for (const { id, error } of faults) {
@@ -693,118 +757,168 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
     boxNamed(faults[0].id).focus();
     return false;
   };
+  const at = (box, line) => () => {
+    box.say(line);
+    box.focus();
+  };
+  // A refusal of what was typed says how to change it: its reason is on the form too once that is back.
+  const red = (answer, more) => {
+    const found = redOf(answer, words, lang, { check: tries.length ? check : null, ...more });
+    return !found.check && nextOf(answer) === "change" ? { ...found, check: async () => () => refuse(found.why) } : found;
+  };
   const answered = (answer, wanted) => {
     if (answer.ok) {
       const given = own(answer.body, "object");
       const made = name() ? "" : String(nameOf(given) || own(answer.body, "name") || "");
       const found = isObject(given) && (name() ? itself(given) : nameOf(given) === made) ? given : null;
-      const others = found ? keptIn(found, wanted) : [];
-      return others.length ? settled(found, others) : done(found, true, made);
+      const held = Boolean(own(answer.body, "held"));
+      const others = found && !held ? keptIn(found, wanted) : [];
+      return others.length ? settled(found, others) : done(found, true, made, held);
+    }
+    if (answer.code === "Held") {
+      return () => refuse(words.waits(name()));
     }
     if (named && (answer.code === "AlreadyExists" || unusable(answer, kind, name()))) {
-      named.say(answer.code === "AlreadyExists" ? words.taken : words.unusable);
-      named.focus();
-      return false;
+      return at(named, answer.code === "AlreadyExists" ? words.taken : words.unusable);
     }
     if (answer.code === "OwnerNotFound" && whose) {
       // Not the API's own sentence: it names an id, and says how to write the place in a command.
-      whose.say(words.unplaced);
-      whose.focus();
-      return false;
+      return at(whose, words.unplaced);
     }
     if (!answer.status || answer.status >= 500) {
-      // No answer, or one of a gateway in between: the API may have taken it.
-      lost = true;
-      lostNameless = lostNameless || !name();
+      // No answer, one of a gateway in between, or a failure of the API's own, with a code too: it may have been taken.
+      tries.push({ name: name(), spec: wanted.spec });
       unsure();
-      return refuse(whyOf({ ...answer, message: null }, lang));
+      return red(answer, { known: false });
     }
-    if (answer.status === 401 || answer.status === 403) {
-      return refuse(answer.status === 403 ? words.forbidden : whyOf(answer, lang));
-    }
-    const at = blamed(answer.message, entries, lang);
-    const box = at && boxNamed(at.id);
-    if (box) {
-      box.say(sentenceOf(at.text, words.refused));
-      box.focus();
-      return false;
-    }
-    return refuse(sentenceOf(answer.message, words.refused));
+    const place = answer.status === 401 || answer.status === 403 ? null : blamed(answer.message, entries, lang);
+    const box = place && boxNamed(place.id);
+    return box ? at(box, sentenceOf(place.text, words.refused)) : red(answer);
   };
-  // The kind's objects of this name now: { one }, null when there is none, or { line } when that cannot be told.
+  // What the form says of a read that failed: nothing was sent now, and what a write before did stays unknown.
+  const unread = (answer) => red(answer, tries.length ? { known: false, line: answer.status === 401 ? "" : words.unknown } : { line: answer.status === 401 || answer.status === 403 ? "" : words.unchecked });
+  // The kind's objects of this name now: { one }, null when there is none, or { red } when that cannot be told.
   const latest = async () => {
-    const { items } = await read();
+    const { items, answer } = await read();
     const all = listOf(items).filter(itself);
-    return !items ? { line: words.unchecked } : all.length > 1 ? { line: words.several } : { one: all[0] || null };
+    return !items ? { red: unread(answer || {}) } : all.length > 1 ? { red: red({}, { line: words.several }) } : { one: all[0] || null };
   };
-  // Whether an object already holds what the form asks for.
-  const holds = (one, wanted) => !keptIn(one, wanted).length;
+  // Whether an object already holds what the form asks for, and nothing of a try before that the person took back.
+  const holds = (one, wanted) => !keptIn(one, wanted).length && !leftOf(one, wanted, tries, entries).length;
 
-  const create = async (wanted) => {
-    if (lost && (lostNameless || !name())) {
+  // What became of a create whose answer never came: what to answer, or null when it is not there and may be sent.
+  const lookedNew = async (wanted) => {
+    if (!name() || tries.some((each) => !each.name)) {
       // Nobody knows the name it would have: one made since the form opened that holds what was asked is the one sent.
-      const { items } = await read();
+      const { items, answer } = await read();
       if (!items) {
-        return refuse(words.unchecked);
+        return unread(answer || {});
       }
       const one = items.find((each) => !had(each) && holds(each, wanted));
       if (one) {
         return done(one);
       }
-    } else if (lost) {
-      const { one, line } = await latest();
-      if (line) {
-        return refuse(line);
-      }
-      // One that was there before is another's, whatever it holds: sent again, the API says that the name is taken.
-      if (one && !had(one) && holds(one, wanted) && (!whose || same(valueAt(one, ".spec.owner"), wanted.spec.owner))) {
-        return done(one);
-      }
     }
-    return answered(await send(name(), { spec: wanted.spec, mustNotExist: true }), wanted);
+    if (!name() || !tries.some((each) => each.name === name())) {
+      return null;
+    }
+    const found = await latest();
+    if (found.red) {
+      return found.red;
+    }
+    // One that was there before, or of another owner, is another's, whatever it holds: sent again, the API says that the name is taken.
+    if (!found.one || had(found.one) || (whose && !same(valueAt(found.one, ".spec.owner"), wanted.spec.owner))) {
+      return null;
+    }
+    return holds(found.one, wanted) ? done(found.one) : () => refuse(words.other(name()));
+  };
+  const create = async (wanted) => {
+    const before = tries.length ? await lookedNew(wanted) : null;
+    if (before) {
+      return before;
+    }
+    const answer = await send(name(), { spec: wanted.spec, mustNotExist: true });
+    // One of a try before that landed after the list was read is still this form's.
+    const late = answer.code === "AlreadyExists" && tries.length ? await lookedNew(wanted) : null;
+    return late || answered(answer, wanted);
   };
   const misnamed = () => named && !NAME.test(name()) && (name() || !form.nameless);
-  const edit = async (wanted) => {
-    const asking = wanted.changed.filter((entry) => entry.confirm);
-    if (asking.length) {
-      const input = boxNamed(asking[0].id);
-      const yes = await kit.confirm(doc.activeElement && body.contains(doc.activeElement) ? doc.activeElement : body, {
-        verb: "save", name: name(), title: words.ask(name()), what: [...new Set(asking.map((entry) => said(entry.confirm, lang)))], button: words.save, cancel: words.cancel,
-        typeName: true, typeLabel: words.typeName(name()), icon: "edit", tone: "primary",
-      });
-      if (!yes) {
-        input.focus();
-        return false;
-      }
-    }
-    const { one, line } = await latest();
-    if (line) {
-      return refuse(line);
+  // The changes confirmed by the object's name, which Try again asks for no more.
+  let agreed = "";
+  // The object as it is now against what the form opened with: what to answer, or null when the form may be sent.
+  const lookedOld = async () => {
+    const { one, red: unknown } = await latest();
+    if (unknown) {
+      return unknown;
     }
     if (!one || !is(one, object) || valueAt(one, ".metadata.deletionTimestamp")) {
-      return refuse(words.gone(name()));
+      return { why: words.gone(name()), next: "" };
     }
-    const spec = one.spec || {};
-    if (!same(spec, base)) {
-      if (holds(one, wanted)) {
-        return done(one);
+    const [spec, wanted] = [one.spec || {}, now()];
+    if (same(spec, base)) {
+      return tries.length && !wanted.changed.length ? done(one) : null;
+    }
+    if (holds(one, wanted)) {
+      return done(one);
+    }
+    // What a try before of this form's own may have changed: there the person's choice stands, whatever the box began with.
+    const ours = triedOf(base, tries, entries);
+    const mine = ownChange(spec, base, tries, entries);
+    base = spec;
+    for (const each of asked) {
+      const [held, box] = [boxOf(each.entry, spec), each.box];
+      const touched = ours.includes(each.entry) || !sameText(each.first, box.get());
+      each.first = held === null ? each.first : held;
+      if (!touched && held !== null) {
+        box.set(held);
       }
-      // Another's change: what this form did not touch shows it, what the person typed stays, and nothing is sent yet.
-      base = spec;
-      for (const each of asked) {
-        const [held, box] = [boxOf(each.entry, spec), each.box];
-        const touched = !sameText(each.first, box.get());
-        each.first = held === null ? each.first : held;
-        if (!touched && held !== null) {
-          box.set(held);
-        }
-      }
-      return refuse(words.changed);
+    }
+    if (mine) {
+      return null;
+    }
+    // Another's change: what this form did not touch shows it, what the person typed stays, and nothing is sent yet. What was
+    // confirmed was a change of the object as it was.
+    agreed = "";
+    return () => refuse(words.changed);
+  };
+  const agrees = async (wanted) => {
+    const asking = wanted.changed.filter((entry) => entry.confirm);
+    const key = JSON.stringify(asking.map((entry) => [entry.id, valueAt({ spec: wanted.spec }, entry.path)]));
+    if (!asking.length || key === agreed) {
+      return true;
+    }
+    const yes = await kit.confirm(doc.activeElement && body.contains(doc.activeElement) ? doc.activeElement : body, {
+      verb: "save", name: name(), title: words.ask(name()), what: [...new Set(asking.map((entry) => said(entry.confirm, lang)))], button: words.save, cancel: words.cancel,
+      typeName: true, typeLabel: words.typeName(name()), icon: "edit", tone: "primary",
+    });
+    agreed = yes ? key : agreed;
+    return Boolean(yes) || (() => boxNamed(asking[0].id).focus());
+  };
+  const edit = async (wanted) => {
+    const yes = await agrees(wanted);
+    if (yes !== true) {
+      return yes;
+    }
+    const before = await lookedOld();
+    if (before) {
+      return before;
+    }
+    const still = now();
+    const again = await agrees(still);
+    if (again !== true) {
+      return again;
     }
     // Said, not left out: a route may take a body that says nothing for a create.
-    return answered(await send(nameOf(object), { spec: wanted.spec, mustNotExist: false }), wanted);
+    return answered(await send(nameOf(object), { spec: still.spec, mustNotExist: false }), still);
+  };
+  // Before the form is back from a red: what is there now, said on it when it is no news.
+  const looked = async () => {
+    const found = await (object ? lookedOld() : lookedNew(now()));
+    return found === true || (found && found.held) || typeof found === "function" ? found : () => refuse(found ? found.why : object || !name() ? words.notYet : words.notMade(name()));
   };
 
+  // A Create stays one in its words, also once the API kept a value of its own.
+  const fresh = !object;
   const over = replaces(kind, Boolean(object));
   await kit.sheet(anchor, {
     title: object ? words.edit(name()) : words.create(said(kind.one, lang)), body, verb: object ? words.save : words.make, words: { ...cli, ...(over ? { runs: words.replaces } : {}), cancel: words.cancel, close: words.close },
@@ -821,8 +935,9 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
       if (faults.length) {
         return wrong(faults);
       }
-      return !object ? create(wanted) : wanted.changed.length ? edit(wanted) : result ? true : done(object, false);
+      return !object ? create(wanted) : wanted.changed.length || tries.length ? edit(wanted) : result ? true : done(object, false);
     },
+    feedback: () => (fresh ? words.ends.create : words.ends.save)((result && result.called) || name() || said(kind.one, lang)),
   });
   return result;
 }

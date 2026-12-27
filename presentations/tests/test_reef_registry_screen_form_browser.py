@@ -66,7 +66,7 @@ def test_a_registry_is_created_at_the_project_of_the_bar(lists_page, size, lang)
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("registries/images", {"spec": {"owner": SHOP, "purge": {"unusedAfter": "168h"}}, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("images"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("images"))
   expect(page).to_have_url(re.compile("#/registry/registries/images$"))
 
 
@@ -95,7 +95,7 @@ def test_another_time_asks_for_the_name_and_keeps_the_rest(lists_page, size, lan
   asks.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
   assert stand.sent == [("registries/main", {"spec": {**before, "purge": {"unusedAfter": "24h", "requestedAt": ASKED_AT}}, "mustNotExist": False})] and stand.marks == [False]
-  expect(page.locator(".nk-snack")).to_contain_text(words["saved"])
+  expect(page.locator(".nk-outcome-said")).to_contain_text(words["saved"])
 
 
 @pytest.mark.parametrize("by_hand", [False, True])
@@ -143,7 +143,7 @@ def test_a_repository_is_created_in_a_registry_of_the_list_and_never_edited(list
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("repositories/worker", {"spec": {"owner": SHOP, "registry": "main"}, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("worker"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("worker"))
   expect(page).to_have_url(re.compile("#/registry/repositories/worker$"))
   expect(page.locator(f'{SCREEN_AT} [data-act="delete"]')).to_have_count(1)
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)

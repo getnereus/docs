@@ -5,6 +5,8 @@ asks with the kit's confirmation, then deletes, and says the API's refusal while
 Session's End session asks, then deletes it; neither screen draws a FAB of its own. Skips when there is no browser."""
 import pathlib
 
+import pytest
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 
@@ -69,7 +71,9 @@ def test_delete_asks_then_deletes_and_says_so(screen):
   expect(page.locator(".nk-cli")).to_have_count(0)
   assert ("DELETE", "/v1/presentations/presentations/idp-direction") not in stand.calls
   dialog.locator("[data-act=ok]").click()
-  expect(page.locator(f"{DECKS} .nk-snack .nk-snack-text")).to_have_text("idp-direction deleted.")
+  expect(page.locator(f"{DECKS} .nk-outcome-said")).to_have_text("idp-direction deleted")
+  expect(dialog).to_have_count(0)
+  expect(page.locator(f"{DECKS} .nk-snack")).to_have_count(0)
   assert ("DELETE", "/v1/presentations/presentations/idp-direction") in stand.calls
 
 
@@ -82,9 +86,31 @@ def test_delete_says_the_refusal_while_a_session_shows_the_deck(screen):
   dialog = page.locator(f"{DECKS} .nk-dialog")
   expect(dialog).to_contain_text("Sessions show it (platform-day, storytelling-rehearsal): the API refuses until they are deleted.")
   dialog.locator("[data-act=ok]").click()
-  expect(page.locator(f"{DECKS} [data-role=error-line]")).to_contain_text("a Session shows it — delete the Session first")
+  red = dialog.locator('.nk-outcome[data-kind="failed"]')
+  expect(red.locator(".nk-outcome-title")).to_have_text("storytelling was not deleted")
+  expect(red.locator(".nk-outcome-why")).to_contain_text("a Session shows it")
+  expect(red.locator(".nk-outcome-why")).to_contain_text("delete the Session first")
   assert ("DELETE", path) in stand.calls
   expect(page.locator(f"{DECKS} .nk-snack")).to_have_count(0)
+
+
+@pytest.mark.parametrize("gone", [True, False])
+def test_a_delete_with_no_answer_is_read_before_it_is_sent_again(screen, gone):
+  stand, page, expect = decks(screen)
+  path = "/v1/presentations/presentations/idp-direction"
+  stand.refusals[path] = (503, {"error": {"code": "Unavailable", "message": "try again"}})
+  page.locator(f'{DECKS} .nk-pane-row-wrap:has([data-name="idp-direction"]) [data-role=row-more]').click()
+  page.locator(f"{DECKS} .nk-menu .nk-menu-item", has_text="Delete").click()
+  dialog = page.locator(f"{DECKS} .nk-dialog")
+  dialog.locator("[data-act=ok]").click()
+  red = dialog.locator('.nk-outcome[data-kind="failed"]')
+  expect(red.locator(".nk-outcome-title")).to_have_text("idp-direction may not have been deleted")
+  del stand.refusals[path]
+  if gone:
+    page.route("**/v1/presentations/presentations", lambda route: route.fulfill(status=200, json={"items": []}))
+  red.locator('[data-act="again"]').click()
+  expect(page.locator(f"{DECKS} .nk-outcome-said")).to_have_text("idp-direction deleted")
+  assert stand.calls.count(("DELETE", path)) == (1 if gone else 2)
 
 
 def test_end_session_asks_then_deletes_the_session(screen):

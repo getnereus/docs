@@ -770,6 +770,15 @@ def test_a_sheet_that_closes_with_the_tap_that_enters_or_leaves_ends_in_one_plac
     search.expect(search.screen.locator(".nk-room-live")).to_have_count(1)
 
 
+def test_a_scroll_told_after_the_room_was_left_does_nothing(lists_page):
+  """The browser tells of a scroll a frame later, when back may have left the room already (#4568): the fixture finds the error."""
+  search = Search(lists_page)
+  stream = search.screen.locator(".nk-room-live .nk-room-stream").element_handle()
+  search.back()
+  search.expect(search.screen.locator(".nk-room-live")).to_have_count(0)
+  stream.dispatch_event("scroll")
+
+
 def test_a_reload_in_full_screen_and_live_opens_both_again_and_back_leaves_each(lists_page):
   search = Search(lists_page)
   search.turn.click()

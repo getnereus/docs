@@ -156,7 +156,7 @@ def made(page, stand, expect, size, lang, plural, case):
   assert stand.sent == [(f"{plural}/{name}", {"spec": asked["spec"], "mustNotExist": True})]
   assert stand.marks == [(True, True)]
   assert {"verb": "create", "reef": stand.reef, "kinds": plural} in stand.asked
-  expect(page.locator(".nk-snack")).to_contain_text(words["created"].format(name))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(words["created"].format(name))
   expect(page).to_have_url(re.compile(f"#/{stand.reef}/{plural}/{name}$"))
 
 
@@ -183,7 +183,7 @@ def changed(page, stand, expect, size, lang, plural, case):
   expect(sheet).to_have_count(0)
   assert stand.sent == [(f"{plural}/{name}", {"spec": wanted, "mustNotExist": False})]
   assert stand.marks == [(False, False)]
-  expect(page.locator(".nk-snack")).to_contain_text(words["saved"].format(name))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(words["saved"].format(name))
 
 
 def confirmed(page, stand, expect, title, says, name, shot):
@@ -294,9 +294,11 @@ def test_a_refusal_is_said_where_it_belongs_and_keeps_what_was_typed(lists_page,
   sheet.locator('[name="name"]').fill(asked["name"])
   given(sheet, CASES[plural]["labels"]["en"], asked)
   forms.save(sheet)
-  said = forms.error_of(sheet, field) if field else sheet.locator('[role="alert"]')
-  expect(said).to_contain_text(words)
-  expect(said).to_be_in_viewport()
+  if field:
+    expect(forms.error_of(sheet, field)).to_contain_text(words)
+    expect(forms.error_of(sheet, field)).to_be_in_viewport()
+  else:
+    forms.told(expect, sheet, words)
   for name, value in asked.get("fill", {}).items():
     expect(sheet.locator(f'[name="{name}"]')).to_have_value(value)
   expect(sheet.locator('[role="radio"][aria-checked="true"]')).to_have_count(len(asked["pick"]))

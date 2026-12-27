@@ -470,6 +470,10 @@ export function liveView(deps) {
     }
   }
   function scrolled() {
+    // The browser tells of a scroll a frame later, when the room may have been left.
+    if (!parts) {
+      return;
+    }
     const { stream: box } = parts;
     // On a result of the search the reader is there: nothing follows the end.
     follows = atEnd() && !search.at();

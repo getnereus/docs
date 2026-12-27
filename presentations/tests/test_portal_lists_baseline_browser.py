@@ -78,7 +78,7 @@ def lists_page():
     yield opened, sync_api.expect
     for page, errors, outside in checks:
       assert page.evaluate("window.__csp") == []
-      assert errors == [] and outside == []
+      assert errors == [] and outside == [], f"the page threw {errors} and asked {outside}"
     browser.close()
   for stand in stands:
     stand.close()

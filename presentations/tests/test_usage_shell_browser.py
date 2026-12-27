@@ -353,7 +353,7 @@ def test_a_dated_day_off_changes_its_reason_and_its_delete_asks_first(usage_shel
   assert len(page.stand.writes) == 1
   screen.locator(".nk-item-bar [data-act=delete]").click()
   screen.locator('.nk-dialog [data-act="ok"]').click()
-  expect(screen.locator(".nk-snack")).to_contain_text("Day off deleted")
+  deleted(screen, expect)
   assert page.stand.writes == [
     ["PUT", "/v1/usage/dayoffs/2026-12-25", {"reason": "Holiday", "account": "aaa111"}],
     ["DELETE", "/v1/usage/dayoffs/2026-12-25?account=aaa111", None],
@@ -371,12 +371,30 @@ def test_a_day_of_every_week_changes_the_work_week_s_reason_and_its_delete_asks_
   screen.locator(".nk-item-bar [data-act=delete]").click()
   expect(screen.locator(".nk-dialog")).to_contain_text("Saturday is a work day every week from today on.")
   screen.locator('.nk-dialog [data-act="ok"]').click()
-  expect(screen.locator(".nk-snack")).to_contain_text("Day off deleted")
+  deleted(screen, expect)
   week = {"off": [{"weekday": "sat", "reason": "Rest"}, {"weekday": "sun", "reason": "Weekend"}], "account": "aaa111"}
   assert page.stand.writes == [
     ["PUT", "/v1/usage/workweek", week],
     ["PUT", "/v1/usage/workweek", {"off": [{"weekday": "sun", "reason": "Weekend"}], "account": "aaa111"}],
   ]
+
+
+def deleted(screen, expect):
+  """The green over the dialog closed (#4473), and no message says it a second time."""
+  expect(screen.locator(".nk-outcome-said")).to_contain_text("deleted")
+  expect(screen.locator(".nk-dialog")).to_have_count(0)
+  expect(screen.locator(".nk-snack")).to_have_count(0)
+
+
+def red(screen, expect, says, way="form"):
+  """The red over a form or a dialog, and the way out of it."""
+  panel = screen.locator('.nk-outcome[data-kind="failed"]')
+  expect(panel.locator(".nk-outcome-why")).to_contain_text(says)
+  for act in ("again", "form"):
+    expect(panel.locator(f'[data-act="{act}"]')).to_be_in_viewport(ratio=1)
+  if way:
+    panel.locator(f'[data-act="{way}"]').click()
+    expect(panel).to_have_count(0)
 
 
 def add(page, which):
@@ -442,7 +460,7 @@ def test_a_row_s_delete_on_hover_asks_first_and_sends_the_day_off_s_delete(usage
   screen.locator(".nk-swipe[data-key='date:2026-12-25'] .nk-swipe-act[data-id=delete]").click()
   expect(screen.locator(".nk-dialog")).to_be_visible()
   screen.locator('.nk-dialog [data-act="ok"]').click()
-  expect(screen.locator(".nk-snack")).to_contain_text("Day off deleted")
+  deleted(screen, expect)
   assert page.stand.writes == [["DELETE", "/v1/usage/dayoffs/2026-12-25?account=aaa111", None]]
 
 
@@ -683,6 +701,7 @@ def test_a_dated_day_off_is_worked_from_its_day_and_a_refusal_is_said_in_the_she
   expect(screen.locator(".sheet #date")).to_have_value("2026-11-24")
   page.stand.refuse = (409, {"error": {"code": "Refused", "message": "usage/workdays/2026-11-24 is still being deleted: try again in a few seconds"}})
   screen.locator("#work-go").click()
+  red(screen, expect, "is still being deleted")
   expect(screen.locator(".sheet .refused")).to_have_text("usage/workdays/2026-11-24 is still being deleted: try again in a few seconds")
   page.stand.refuse = None
   screen.locator("#work-go").click()
@@ -700,6 +719,7 @@ def test_a_day_off_on_a_work_day_and_a_failed_undo_are_refused_on_the_screen(usa
   screen.locator("#off-date").fill("2026-11-28")
   screen.locator("#off-reason").fill("Sick")
   screen.locator("[data-action=off-mark]").click()
+  red(screen, expect, says)
   expect(screen.locator("#item .refused")).to_have_text(says)
   expect(screen.locator("#off-date")).to_have_value("2026-11-28")
   screen.locator("[data-action=off-cancel]").click()
@@ -885,6 +905,7 @@ def test_the_focus_stays_on_the_control_used_in_a_sheet(usage_shell):
   soon(page, lambda: focused(page), "work-pick 2026-12-05")
   page.stand.refuse = (400, {"error": {"code": "Invalid", "message": "no"}})
   screen.locator("#work-go").click()
+  red(screen, expect, "no")
   expect(screen.locator(".sheet .refused")).to_be_visible()
   soon(page, lambda: focused(page), "work-go")
   page.keyboard.press("Escape")
@@ -1018,7 +1039,8 @@ def test_a_rule_s_delete_is_built_after_its_confirmation_and_a_refusal_midway_re
   page.stand.answers["/v1/usage/workweek"]["off"][2]["reason"] = "Family"
   page.evaluate(READ_AGAIN)
   screen.locator('.nk-dialog [data-act="ok"]').click()
-  expect(screen.locator(".nk-snack")).to_contain_text("try again")
+  red(screen, expect, "The API failed: it may have done it.")
+  screen.locator('.nk-dialog [data-act="cancel"]').click()
   expect(screen.locator("#rows .nk-pane-row-name")).to_have_text(["Monday", "Saturday", "Sunday", "Mon 23 Nov", "Tue 24 Nov", "Fri 25 Dec"])
   left = {"off": [{"weekday": "sat", "reason": "Weekend"}, {"weekday": "sun", "reason": "Family"}], "account": "aaa111"}
   assert page.stand.writes == [["PUT", "/v1/usage/dayoffs/2026-11-23", {"reason": "Study", "account": "aaa111"}], ["PUT", "/v1/usage/workweek", left]]
@@ -1064,6 +1086,7 @@ def test_a_sheet_s_buttons_and_its_refusal_are_in_view_on_a_short_phone(usage_sh
   says = "usage/workdays/2026-11-24 is still being deleted: try again in a few seconds"
   page.stand.refuse = (409, {"error": {"code": "Refused", "message": says}})
   screen.locator(".sheet .filled").click()
+  red(screen, expect, says)
   expect(screen.locator(".sheet .refused")).to_have_text(says)
   in_view(page)
 

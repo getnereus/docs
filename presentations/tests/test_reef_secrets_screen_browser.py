@@ -327,7 +327,7 @@ def test_delete_a_secret_asks_for_its_vault_and_name(lists_page, size):
   deletes.shot(page, "delete-secret", size)
   deletes.confirm(page, "default/google-oauth")
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("default/google-oauth deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("default/google-oauth deleted")
   expect(deletes.rows(page)).to_have_text([each for each in SECRET_NAMES if each != "default/google-oauth"])
   assert stand.sent == ["secrets/default.google-oauth"]
 
@@ -344,7 +344,7 @@ def test_delete_an_empty_vault(lists_page, size):
   deletes.fits(page, expect, box)
   deletes.shot(page, "delete-vault", size)
   deletes.confirm(page, "payments")
-  expect(page.locator(".nk-snack")).to_contain_text("payments deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text("payments deleted")
   expect(deletes.rows(page)).to_have_text(["default", "new", "team-a"])
   assert stand.sent == ["vaults/payments"]
 
@@ -374,7 +374,7 @@ def test_a_delete_of_what_is_in_use_names_what_uses_it(lists_page, size, at, nam
 @pytest.mark.parametrize("held, words", [
   ((403, reefs.FORBIDDEN), "You may not delete default/github-app: ask an administrator."),
   ((503, {"error": {"code": "ReefMissing", "message": "raw words"}}), "The API failed: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_fails_says_why_and_the_secret_stays(lists_page, size, held, words):
   opened, expect = lists_page
@@ -382,9 +382,8 @@ def test_a_delete_that_fails_says_why_and_the_secret_stays(lists_page, size, hel
   deletes.press(page)
   deletes.confirm(page, "default/github-app")
   box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(words)
-  expect(box).not_to_contain_text("raw words")
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "default/github-app", held, words)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("default/github-app")
   assert len(stand.items["secrets"]) == len(SECRETS)

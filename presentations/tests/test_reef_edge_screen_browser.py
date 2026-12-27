@@ -347,7 +347,7 @@ def test_delete_says_what_goes_and_what_stays(lists_page, size, start, words):
   deletes.shot(page, f"delete-{plural}-{name}", size)
   deletes.confirm(page, name)
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{name} deleted")
   expect(deletes.rows(page)).to_have_text([each for each in NAMES[plural] if each != name])
   assert stand.sent == [start]
 
@@ -423,8 +423,8 @@ def test_a_zone_many_domains_use_names_the_first_ones_and_counts_the_others(list
 @pytest.mark.parametrize("held, words", [
   ((403, reefs.FORBIDDEN), "You may not delete example.com: ask an administrator."),
   # The API reads the Domains before it deletes a Zone, and refuses when it cannot.
-  ((503, {"error": {"code": "Unavailable", "message": "could not read the domains that may use zone/example.com: raw words"}}), "The API could not check it: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ((503, {"error": {"code": "Unavailable", "message": "could not read the domains that may use zone/example.com: raw words"}}), "The API failed before it confirmed."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_is_refused_says_why_and_the_zone_stays(lists_page, size, held, words):
   opened, expect = lists_page
@@ -432,10 +432,9 @@ def test_a_delete_that_is_refused_says_why_and_the_zone_stays(lists_page, size, 
   deletes.press(page)
   deletes.confirm(page, "example.com")
   box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(words)
-  expect(box).not_to_contain_text("raw words")
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "example.com", held, words)
   deletes.shot(page, f"refused-{held if isinstance(held, str) else held[0]}", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("example.com")
   assert len(stand.items["zones"]) == len(ZONES)

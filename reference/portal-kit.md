@@ -624,7 +624,7 @@ const ended = await confirm(more, {
 
 A `modal` of the screen's own calls `settle(box, close, button, { send, feedback, waits, back })` from its button; `waits` are its other controls and `back` takes the focus when the box is back.
 
-`project-delete.js`'s `deleteDialog` does it when given `feedback`.
+`project-delete.js`'s `deleteDialog` does it when given `feedback`. `fails(answer)` gives the red's words when they are the screen's own (#4535).
 
 `feedback` may be a function, read when the outcome is drawn, for a title that follows what was typed.
 

@@ -189,7 +189,7 @@ export function reasonOf(answer, name, words) {
 // say it, and known: false when no answer says whether it was deleted.
 export function failureOf(answer, name, words) {
   if (!answered(answer)) {
-    return { known: false, why: answer.late ? words.silent : words.lost, next: words.look };
+    return { known: false, why: answer.late ? words.silent : (answer.status && words.broke) || words.lost, next: words.look };
   }
   return { why: reasonOf(answer, name, words), next: answer.status === 403 ? words.ask : "", signin: answer.status === 401 };
 }
@@ -372,8 +372,9 @@ export function nextRow(before, id, now) {
 // feedback (#4470, NDS AF5): the delete ends in the outcome that fills this dialog, by kit.settle: feedback(already) gives its
 // titles { saved, failed, unknown }, already when somebody else deleted it first, and landed() is called once, as soon as it
 // is known to be gone, so the green goes onto the list without it. The answer then has said: true. What holds it, and an
-// approval that holds the delete, are said by the dialog itself, neither green nor red.
-export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", typed: named = true, feedback = null, landed = () => {}, words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind) }) {
+// approval that holds the delete, are said by the dialog itself, neither green nor red. fails(answer): the red of a delete that
+// was not done, in the caller's own words (#4535), in the place of failureOf.
+export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", typed: named = true, feedback = null, landed = () => {}, words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind), fails = null }) {
   const view = doc.defaultView;
   // The delete on its way: its answer counts even when the dialog was taken away meanwhile.
   let sending = null;
@@ -535,15 +536,20 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
       if (next.state !== "failed") {
         return () => show(next);
       }
-      lost = lost || !answered(done);
+      const red = fails ? fails(done) : failureOf(done, name, words);
+      lost = lost || !answered(done) || red.known === false;
       if (lost || done.status >= 500 || done.code === "Incomplete") {
         unsure();
       }
-      return { ...failureOf(done, name, words), check: lost ? readAgain : null };
+      // The reader's own words, when it has some and the screen gave no red of its own (fails); and while an answer is missing, no
+      // refusal says that nothing was deleted.
+      const why = !fails && answered(done) && next.lines.length ? { why: next.lines[0] } : {};
+      return { ...red, ...why, ...(lost ? { known: false } : {}), check: lost ? readAgain : null };
     };
     const write = (ok, waits) => kit.settle(box, (done) => close(done ? { deleted: !already, said: true } : null), ok, {
       send: sendOnce, feedback: () => feedback(already), waits,
-      back: { focus: () => (box.querySelector('[data-act="name"]') || box.querySelector(".cancel")).focus() },
+      // With no name to type, what was pressed.
+      back: { focus: () => ((named ? box.querySelector('[data-act="name"]') : box.querySelector('[data-act="ok"]')) || box.querySelector(".cancel")).focus() },
     });
 
     const ready = (found) => {

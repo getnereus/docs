@@ -82,7 +82,7 @@ def test_an_access_is_asked_for_from_the_plus_with_no_mandate(lists_page, size, 
   expect(sheet).to_have_count(0)
   assert stand.sent == [("accesses/sales-report", {"spec": {"product": "shop-orders", "reason": WHY, "expires": "4h"}, "mustNotExist": True})] and stand.marks == [True]
   assert "data/accesses" in stand.listed and "create" not in {each["verb"] for each in stand.asked}
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("sales-report"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("sales-report"))
   expect(page).to_have_url(re.compile("#/data/accesses/sales-report$"))
 
 
@@ -132,7 +132,7 @@ def test_a_table_is_made_of_a_product_from_the_plus(lists_page, size, lang):
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert stand.sent == [("tables/steps", {"spec": {"product": "nereus-checks", "table": "check_steps"}, "mustNotExist": True})] and stand.marks == [True]
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("steps"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("steps"))
   expect(page).to_have_url(re.compile("#/tables/tables/steps$"))
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
 
@@ -148,6 +148,7 @@ def test_a_table_the_product_has_already_is_said_in_the_api_s_words_and_never_as
   pick(sheet, "Product", "nereus-checks")
   sheet.locator('[name="table"]').fill("check_steps")
   forms.save(sheet)
+  forms.told(expect, sheet, words)
   refusal = sheet.locator(".reef-form-refusal")
   expect(refusal).to_have_text(words)
   expect(refusal).to_be_in_viewport()
@@ -294,7 +295,7 @@ def test_a_product_is_made_by_pasting_its_contract(lists_page, size, lang):
   forms.save(sheet)
   expect(sheet).to_have_count(0)
   assert contracts.sent == [("POST", None, {"contract": PASTED})] and contracts.dry == [] and contracts.asked == 1
-  expect(page.locator(".nk-snack")).to_contain_text(said["made"].format("billing-invoices"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("billing-invoices"))
   expect(page).to_have_url(re.compile("#/data/products/billing-invoices$"))
   expect(page.locator("body[data-ran]")).to_have_count(0)
 
@@ -346,7 +347,7 @@ def test_a_contract_with_no_answer_or_no_right_is_said_over_the_form(lists_page,
   sheet = forms.create(page)
   box_of(sheet).fill(PASTED)
   forms.save(sheet)
-  expect(sheet.locator(".reef-form-refusal")).to_have_text(words)
+  forms.told(expect, sheet, words)
   expect(box_of(sheet)).to_have_value(PASTED)
 
 
@@ -378,7 +379,7 @@ def test_an_edit_starts_from_the_stored_contract_and_sends_the_whole_text(lists_
   expect(sheet).to_have_count(0)
   body = {"contract": text, "mustNotExist": False}
   assert contracts.dry == [body] and contracts.sent == [("PUT", "nereus-checks", body)]
-  expect(page.locator(".nk-snack")).to_contain_text(SAID[lang]["saved"].format("nereus-checks"))
+  expect(page.locator(".nk-outcome-said")).to_contain_text(SAID[lang]["saved"].format("nereus-checks"))
 
 
 def test_an_edit_that_changes_nothing_sends_nothing_and_one_the_api_calls_unchanged_says_so(lists_page):
@@ -427,7 +428,7 @@ def test_an_edit_is_never_written_over_another_s(lists_page):
     expect(sheet.locator(".reef-form-refusal")).to_have_text("It changed meanwhile: copy your text, close this and edit it again.")
   contracts.text = forms.refusal(404, "NotFound", "raw words")
   forms.save(sheet)
-  expect(sheet.locator(".reef-form-refusal")).to_have_text("nereus-checks was deleted meanwhile.")
+  forms.told(expect, sheet, "nereus-checks was deleted meanwhile.")
   expect(box_of(sheet)).to_have_value(STORED + "status: draft")
   assert contracts.sent == [] and contracts.dry == []
 

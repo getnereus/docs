@@ -127,6 +127,41 @@ def confirm(page, name="billing"):
   page.locator(f'{DIALOG} [data-act="ok"]').click()
 
 
+def told(page, expect, words):
+  """The green's words, said again once it closed; no message says them too."""
+  expect(page.locator(".nk-outcome-said")).to_have_text(words)
+  expect(page.locator(DIALOG)).to_have_count(0)
+
+
+def red(page, expect, title, why=None):
+  """The red over the dialog, with its ways out in view."""
+  panel = page.locator(f'{DIALOG} .nk-outcome[data-kind="failed"]')
+  expect(panel.locator(".nk-outcome-title")).to_have_text(title)
+  if why:
+    expect(panel.locator(".nk-outcome-why")).to_contain_text(why)
+  for act in ("again", "form"):
+    expect(panel.locator(f'[data-act="{act}"]')).to_be_in_viewport(ratio=1)
+  return panel
+
+
+# The codes of a 503 that say what became of the delete; any other failure of the API may have done it.
+SURE = ("ReefMissing", "Incomplete")
+
+
+def refusal(page, expect, name, held, words):
+  """The red a delete ends in, for what the stand answered it: held as Api takes it. None of the API's raw words."""
+  unknown = held == "abort" or (held[0] >= 500 and held[1].get("error", {}).get("code") not in SURE)
+  panel = red(page, expect, f"{name} may not have been deleted" if unknown else f"{name} was not deleted", words)
+  expect(panel).not_to_contain_text("raw words")
+  return panel
+
+
+def go_back(expect, panel):
+  """From the red to the dialog, as it was."""
+  panel.locator('[data-act="form"]').click()
+  expect(panel).to_have_count(0)
+
+
 def fits(page, expect, box):
   """In the window, its buttons in view with no scroll, and two short sentences at most."""
   for button in box.locator(".nk-dialog-actions button").all():
@@ -176,7 +211,7 @@ def test_delete_says_the_declared_lines_asks_the_name_and_the_list_comes_back_wi
   assert stand.sent == []
   ok.click()
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("billing deleted")
+  told(page, expect, "billing deleted")
   expect(rows(page)).to_have_text(["legacy", "reports", "storefront"])
   assert stand.sent == ["mirrors/billing"]
   expect(page).to_have_url(re.compile("#/scm/mirrors$"))
@@ -291,23 +326,22 @@ def test_a_long_list_scrolls_inside_and_the_buttons_stay(lists_page, size):
 
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("held, words", [
-  ((403, reefs.FORBIDDEN), "You may not delete billing: ask an administrator."), ((500, {}), "The API failed: try again."),
+  ((403, reefs.FORBIDDEN), "You may not delete billing: ask an administrator."), ((500, {}), "The API failed before it confirmed."),
   ((422, {"error": {"code": "Invalid", "message": "raw words"}}), "The API refused it: ask an administrator."),
   ((409, {"error": {"code": "Refused", "message": "acme/billing still has 2 <b>tags</b>: delete them first. Then try again.\n  Nothing was changed."}}), "acme/billing still has 2 <b>tags</b>: delete them first."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ("abort", "The connection dropped before the API answered."),
 ])
-def test_any_other_failure_is_one_sentence_and_the_dialog_stays(lists_page, size, held, words):
+def test_any_other_failure_is_said_with_its_reason_and_the_dialog_stays(lists_page, size, held, words):
   opened, expect = lists_page
   page, stand = opened_at(opened, size, held=held)
   press(page)
   confirm(page)
-  box = dialog_in(page, expect)
-  expect(box.locator(".project-delete-refusal")).to_have_text(words)
-  fits(page, expect, box)
+  unknown = held == "abort" or held[0] == 500
+  panel = red(page, expect, "billing may not have been deleted" if unknown else "billing was not deleted", words)
   shot(page, f"failed-{held if held == 'abort' else held[0]}", size)
   stand.held = None
-  box.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("billing deleted")
+  panel.locator('[data-act="again"]').click()
+  told(page, expect, "billing deleted")
   assert stand.sent == ["mirrors/billing"] * 2
 
 
@@ -316,7 +350,8 @@ def test_a_403_asks_the_right_again(lists_page):
   page, stand = opened_at(opened, DESKTOP, held=(403, reefs.FORBIDDEN))
   press(page)
   confirm(page)
-  expect(page.locator(".project-delete-refusal")).to_be_visible()
+  red(page, expect, "billing was not deleted").locator('[data-act="form"]').click()
+  expect(page.locator(f"{DIALOG} .nk-outcome")).to_have_count(0)
   stand.may = False
   page.keyboard.press("Escape")
   expect(page.locator('nereus-reef-screen [data-act="delete"]')).to_have_count(0)
@@ -329,7 +364,7 @@ def test_what_still_goes_is_shown_as_being_deleted_until_it_is_gone(lists_page, 
   press(page)
   confirm(page)
   view = page.locator("nereus-reef-screen:visible")
-  expect(page.locator(".nk-snack")).to_contain_text("Deleting billing")
+  told(page, expect, "Deleting billing")
   expect(view.locator(".nk-item-title .nk-state-chip")).to_have_text("Deleting")
   expect(view.locator('[data-act="delete"]')).to_have_count(0)
   expect(view.locator(".nk-item-head .nk-notice")).to_be_hidden()
@@ -357,7 +392,7 @@ def test_one_delete_is_sent_however_often_it_is_pressed_and_nothing_closes_the_d
   expect(box.locator('[data-act="cancel"]')).to_be_disabled()
   assert stand.sent == ["mirrors/billing"]
   stand.deleted(stand.waiting[0], "mirrors", "billing")
-  expect(page.locator(".nk-snack")).to_contain_text("billing deleted")
+  told(page, expect, "billing deleted")
   assert stand.sent == ["mirrors/billing"]
 
 
@@ -372,7 +407,7 @@ def test_a_mirror_gone_under_the_open_dialog_keeps_it_and_sends_no_delete(lists_
   expect(rows(page)).to_have_text(["legacy", "reports", "storefront"])
   expect(box).to_be_visible()
   confirm(page)
-  expect(page.locator(".nk-snack")).to_contain_text("billing was already deleted")
+  told(page, expect, "billing was already deleted")
   assert stand.sent == []
 
 
@@ -382,12 +417,11 @@ def test_a_lost_answer_tried_again_reads_the_list_first(lists_page):
   page, stand = opened_at(opened, SHORT, held="abort")
   press(page)
   confirm(page)
-  box = dialog_in(page, expect)
-  expect(box.locator(".project-delete-refusal")).to_be_visible()
+  panel = red(page, expect, "billing may not have been deleted")
   stand.items["mirrors"].remove(stand.named("mirrors", "billing"))
   stand.held = None
-  box.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("billing was already deleted")
+  panel.locator('[data-act="again"]').click()
+  told(page, expect, "billing deleted")
   expect(rows(page)).to_have_text(["legacy", "reports", "storefront"])
   assert stand.sent == ["mirrors/billing"]
 
@@ -402,9 +436,7 @@ def test_two_items_of_one_name_send_no_delete(lists_page, size):
   page.locator('nereus-reef-screen .nk-pane-row[data-id="billing"]').nth(1).click()
   press(page)
   confirm(page)
-  box = dialog_in(page, expect)
-  expect(box.locator(".project-delete-refusal")).to_have_text("More than one item has this name: ask an administrator.")
-  fits(page, expect, box)
+  red(page, expect, "billing was not deleted", "More than one item has this name: ask an administrator.")
   assert stand.sent == []
 
 
@@ -420,10 +452,10 @@ def test_a_404_of_the_delete_with_the_item_still_listed_is_a_refusal(lists_page,
   }""")
   press(page)
   confirm(page)
-  message = page.locator(".nk-snack")
-  expect(message).to_contain_text("billing was not deleted")
-  expect(message).to_contain_text("The API refused it.")
-  expect(message).to_contain_text("Ask an administrator.")
+  panel = red(page, expect, "billing was not deleted", "The API refused it: ask an administrator.")
+  panel.locator('[data-act="form"]').click()
+  expect(panel).to_have_count(0)
+  page.locator(f'{DIALOG} [data-act="cancel"]').click()
   view = page.locator("nereus-reef-screen:visible")
   expect(view.locator(".nk-item-title")).to_contain_text("billing")
   expect(view.locator('[data-act="delete"]')).to_have_count(1)
@@ -437,7 +469,7 @@ def test_a_mirror_gone_meanwhile_sends_no_delete_and_is_said(lists_page):
   press(page)
   stand.items["mirrors"].remove(stand.named("mirrors", "billing"))
   confirm(page)
-  expect(page.locator(".nk-snack")).to_contain_text("billing was already deleted")
+  told(page, expect, "billing was already deleted")
   expect(rows(page)).to_have_count(3)
   assert stand.sent == []
 
@@ -464,7 +496,7 @@ def test_a_mirror_changed_meanwhile_is_not_deleted_and_the_step_opens_it_as_it_i
   if change == "another-copy":
     expect(box.locator(".project-delete-text")).to_contain_text("acme/other")
   confirm(page)
-  expect(page.locator(".nk-snack")).to_contain_text("billing deleted")
+  told(page, expect, "billing deleted")
   assert stand.sent == ["mirrors/billing"]
 
 
@@ -507,7 +539,7 @@ def test_an_answer_after_back_is_said_and_moves_nobody(lists_page):
   expect(page).to_have_url(re.compile("#/build/triggers$"))
   stand.deleted(stand.waiting[0], "mirrors", "billing")
   expect(page.locator(DIALOG)).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("billing deleted")
+  told(page, expect, "billing deleted")
   expect(page).to_have_url(re.compile("#/build/triggers$"))
   expect(page.locator("nereus-reef-screen:visible .nk-pane-row-name")).to_have_text(["hello"])
 
@@ -577,4 +609,104 @@ def test_the_dialog_in_portuguese(lists_page, size):
   stand.held = None
   press(page)
   confirm(page)
-  expect(page.locator(".nk-snack")).to_contain_text("Item apagado: billing")
+  told(page, expect, "Item apagado: billing")
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+@pytest.mark.parametrize("answer", ["abort", (503, {"error": {"code": "Unavailable", "message": "try again"}})])
+def test_a_delete_with_no_answer_may_have_been_done_and_try_again_reads_first(lists_page, size, answer):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, held=answer)
+  press(page)
+  confirm(page)
+  panel = red(page, expect, "billing may not have been deleted", "Check the list before you delete again.")
+  shot(page, "unknown", size)
+  stand.items["mirrors"].remove(stand.named("mirrors", "billing"))
+  panel.locator('[data-act="again"]').click()
+  told(page, expect, "billing deleted")
+  expect(rows(page)).to_have_text(["legacy", "reports", "storefront"])
+  expect(page.locator(".nk-snack")).to_have_count(0)
+  assert stand.sent == ["mirrors/billing"]
+
+
+def test_one_made_again_under_the_name_after_a_lost_answer_is_not_deleted(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP, held="abort")
+  press(page)
+  confirm(page)
+  panel = red(page, expect, "billing may not have been deleted")
+  stand.named("mirrors", "billing")["metadata"]["uid"] = "uid-of-another"
+  stand.held = None
+  panel.locator('[data-act="again"]').click()
+  told(page, expect, "billing deleted")
+  expect(rows(page)).to_have_text(["billing", "legacy", "reports", "storefront"])
+  assert stand.sent == ["mirrors/billing"]
+
+
+def test_back_after_a_lost_answer_reads_and_a_delete_not_done_keeps_the_name_typed(lists_page):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, PHONE, held="abort")
+  press(page)
+  confirm(page)
+  red(page, expect, "billing may not have been deleted").locator('[data-act="form"]').click()
+  box = page.locator(DIALOG)
+  expect(box.locator(".nk-outcome")).to_have_count(0)
+  expect(box.locator('input[name="confirm-name"]')).to_have_value("billing")
+  stand.held = None
+  box.locator('[data-act="ok"]').click()
+  told(page, expect, "billing deleted")
+  assert stand.sent == ["mirrors/billing"] * 2
+
+
+def test_a_delete_with_the_sign_in_ended_asks_to_sign_in_again(lists_page):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, DESKTOP, held=(401, {"error": {"code": "Unauthenticated", "message": "no token"}}))
+  press(page)
+  confirm(page)
+  panel = page.locator(f'{DIALOG} .nk-outcome[data-kind="failed"]')
+  expect(panel.locator(".nk-outcome-title")).to_have_text("billing was not deleted")
+  expect(panel.locator('[data-act="signin"]')).to_be_visible()
+
+
+def test_a_delete_an_approval_holds_says_that_it_waits(lists_page):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, DESKTOP, held=(409, {"error": {"code": "Held", "message": "waits for its Approval"}}))
+  press(page)
+  confirm(page)
+  # Neither green nor red: the dialog says it, as a Project's does.
+  expect(page.locator(f"{DIALOG} .nk-notice")).to_have_text("billing waits for an approval: nothing changes before it is given.")
+  expect(page.locator(".nk-outcome")).to_have_count(0)
+  page.keyboard.press("Escape")
+  expect(page.locator(DIALOG)).to_have_count(0)
+  expect(page.locator("nereus-reef-screen:visible .nk-item-title")).to_contain_text("billing")
+
+
+def test_a_delete_the_api_failed_says_so_in_portuguese(lists_page):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, DESKTOP, held=(503, {"error": {"code": "Unavailable", "message": "raw words"}}))
+  page.evaluate("() => { document.querySelector('nereus-reef-screen').lang = 'pt-BR'; }")
+  press(page)
+  confirm(page)
+  panel = red(page, expect, "Item talvez não apagado: billing", "A API falhou antes de confirmar.")
+  expect(panel).not_to_contain_text("conexão")
+
+
+@pytest.mark.parametrize("when", ["first", "again"])
+def test_a_list_the_api_does_not_find_is_no_deleted_item(lists_page, when):
+  """A 404 of the list says nothing of the item: nothing is said to be gone, and no delete is sent on it."""
+  opened, expect = lists_page
+  page, stand = opened_at(opened, DESKTOP, held="abort" if when == "again" else None)
+  press(page)
+  if when == "again":
+    confirm(page)
+    panel = red(page, expect, "billing may not have been deleted")
+  page.route(re.compile(r"/v1/scm/mirrors$"), lambda route: route.fulfill(status=404, json={"error": {"code": "NotFound", "message": "no such path"}}))
+  if when == "again":
+    panel.locator('[data-act="again"]').click()
+  else:
+    confirm(page)
+  # The second red grows over the first, which then goes.
+  expect(page.locator(f"{DIALOG} .nk-outcome-why", has_text="The API could not check it: try again.")).to_be_visible()
+  expect(page.locator(f"{DIALOG} .nk-outcome")).to_have_count(1)
+  red(page, expect, "billing may not have been deleted" if when == "again" else "billing was not deleted")
+  assert stand.sent == (["mirrors/billing"] if when == "again" else [])

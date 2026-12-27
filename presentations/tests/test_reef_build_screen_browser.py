@@ -227,7 +227,7 @@ def test_delete_says_what_stays_and_the_list_comes_back_without_it(lists_page, s
   deletes.shot(page, f"delete-{name}", size)
   deletes.confirm(page, name)
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{name} deleted")
   expect(deletes.rows(page)).to_have_text(left)
   assert stand.sent == [f"{plural}/{name}"]
 
@@ -280,7 +280,7 @@ def test_a_failed_read_says_so_and_who_may_not_list_is_told(lists_page, size):
 @pytest.mark.parametrize("held, words", [
   ((403, reefs.FORBIDDEN), "You may not delete hello: ask an administrator."),
   ((503, {"error": {"code": "ReefMissing", "message": "raw words"}}), "The API failed: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_is_refused_says_why_and_the_trigger_stays(lists_page, size, held, words):
   opened, expect = lists_page
@@ -288,10 +288,9 @@ def test_a_delete_that_is_refused_says_why_and_the_trigger_stays(lists_page, siz
   deletes.press(page)
   deletes.confirm(page, "hello")
   box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(words)
-  expect(box).not_to_contain_text("raw words")
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "hello", held, words)
   deletes.shot(page, f"refused-{held if isinstance(held, str) else held[0]}", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("hello")
   assert len(stand.items["triggers"]) == 3

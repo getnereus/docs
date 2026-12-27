@@ -243,7 +243,7 @@ def test_delete_says_what_stops_and_that_it_leaves_the_image(lists_page, size, n
   deletes.shot(page, f"delete-{name}", size)
   deletes.confirm(page, name)
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text(f"{name} deleted")
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{name} deleted")
   expect(deletes.rows(page)).to_have_text([each for each in NAMES if each != name])
   assert stand.sent == [name]
 
@@ -421,7 +421,7 @@ def test_a_failed_read_says_so_and_who_may_not_list_is_told(lists_page, size):
   # A Delivery is never in use, so a 409 is the cluster's own no, in its words (api/test_delivery_routes.py).
   ((409, {"error": {"code": "Refused", "message": "admission refused the delivery"}}), "admission refused the delivery"),
   ((503, {"error": {"code": "ReefMissing", "message": "raw words"}}), "The API failed: try again."),
-  ("abort", "The API could not be reached: check the connection and try again."),
+  ("abort", "The connection dropped before the API answered."),
 ])
 def test_a_delete_that_is_refused_says_why_and_the_delivery_stays(lists_page, size, held, words):
   opened, expect = lists_page
@@ -429,10 +429,9 @@ def test_a_delete_that_is_refused_says_why_and_the_delivery_stays(lists_page, si
   deletes.press(page)
   deletes.confirm(page, "hello-dev")
   box = page.locator(deletes.DIALOG)
-  expect(box).to_contain_text(words)
-  expect(box).not_to_contain_text("raw words")
-  deletes.fits(page, expect, box)
+  panel = deletes.refusal(page, expect, "hello-dev", held, words)
   deletes.shot(page, f"refused-{held if isinstance(held, str) else held[0]}", size)
+  deletes.go_back(expect, panel)
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("hello-dev")
   assert len(stand.items["deliveries"]) == 5

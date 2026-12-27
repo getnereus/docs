@@ -9,7 +9,7 @@
 // Reef's name and the kind's plural. Reading degrades: what is not understood is left out, never half-shown.
 //
 // The first half is pure, so node runs it (test_reef_screen.mjs); the element after it draws.
-import { askBy, busy, commandButton, commandModal, confirm, createBy, deleteBy, field, legend, menu, modal, putBy, questionBy, refused, sheet, snack } from "./actions.js";
+import { askBy, busy, commandButton, commandModal, confirm, createBy, deleteBy, field, legend, menu, modal, putBy, questionBy, refused, settle as settled, sheet, snack } from "./actions.js";
 import { icon } from "./icons.js";
 import { itemHeader } from "./item-header.js";
 import { factsFold, released } from "./listrow.js";
@@ -53,7 +53,7 @@ const TEXT = {
       show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command",
       showYaml: "Show YAML", asCode: "{name} as code", view: "What to show", yamlView: "YAML", cliView: "CLI", yaml: "The YAML", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close",
     },
-    write: { made: (name) => `${name} created`, saved: (name) => `${name} saved`, same: "Nothing changed" },
+    write: { same: "Nothing changed" },
     bare: "This Reef has no screen yet: use it with the CLI.", help: "Every command of this Reef.",
     // Over a Project's (project-delete.js), whose other words serve any object.
     delete: {
@@ -64,7 +64,10 @@ const TEXT = {
       forbidden: (name) => `You may not delete ${name}: ask an administrator.`, refused: "The API refused it: ask an administrator.", refusedWhy: "The API refused it.", ask: "Ask an administrator.",
       several: "More than one item has this name: ask an administrator.", unread: "The API could not check it: try again.",
       heldTitle: (name) => `${name} cannot be deleted yet`, failedTitle: (name) => `${name} was not deleted`, conflict: "It changed meanwhile: try again.",
-      done: (name) => `${name} deleted`, already: (name) => `${name} was already deleted`, partly: "Only a part of it was deleted: try again to finish.",
+      done: (name) => `${name} deleted`, already: (name) => `${name} was already deleted`,
+      broke: "The API failed before it confirmed.",
+      ends: (name) => ({ saved: ["", name, " deleted"], failed: ["", name, " was not deleted"], unknown: ["", name, " may not have been deleted"], already: ["", name, " was already deleted"], going: ["Deleting ", name, ""] }),
+      partly: "Only a part of it was deleted: try again to finish.",
     },
   },
   // A contract's words come with no gender, so no sentence here agrees with one.
@@ -84,7 +87,7 @@ const TEXT = {
     gone: (one, name) => `${name} não existe mais na lista`,
     fields: "Campos", used: "Usado por", unreadUse: "Não foi possível ler o que usa este item.", unreadRest: "Não foi possível ler o resto.", readsUse: "Lendo o que usa este item…", readsRest: "Lendo o resto…", points: "Aponta para", looks: "A Nereid responsável", more: (n) => `E mais ${n}.`, back: (many) => `Voltar a ${many}`, close: "Fechar", widen: "Esconder a lista", narrow: "Mostrar a lista",
     yaml: "Mostrar o YAML", yamlHint: "O objeto como a API o entrega.",
-    write: { made: (name) => `Item criado: ${name}`, saved: (name) => `Item salvo: ${name}`, same: "Nada mudou" },
+    write: { same: "Nada mudou" },
     bare: "Este Reef ainda não tem tela: use pela CLI.", help: "Todos os comandos deste Reef.",
     command: {
       show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando",
@@ -98,7 +101,10 @@ const TEXT = {
       forbidden: (name) => `Você não pode apagar ${name}: peça a um administrador.`, refused: "A API recusou: peça a um administrador.", refusedWhy: "A API recusou.", ask: "Peça a um administrador.",
       several: "Há mais de um item com este nome: peça a um administrador.", unread: "A API não conseguiu verificar: tente de novo.",
       heldTitle: (name) => `Ainda não dá para apagar ${name}`, failedTitle: (name) => `Não foi possível apagar ${name}`, conflict: "Houve uma mudança nesse meio-tempo: tente de novo.",
-      done: (name) => `Item apagado: ${name}`, already: (name) => `${name} já não existia`, partly: "Só uma parte foi apagada: tente de novo para terminar.",
+      done: (name) => `Item apagado: ${name}`, already: (name) => `${name} já não existia`,
+      broke: "A API falhou antes de confirmar.",
+      ends: (name) => ({ saved: ["Item apagado: ", name, ""], failed: ["Item não apagado: ", name, ""], unknown: ["Item talvez não apagado: ", name, ""], already: ["", name, " já não existia"], going: ["Apagando ", name, ""] }),
+      partly: "Só uma parte foi apagada: tente de novo para terminar.",
     },
   },
 };
@@ -567,12 +573,17 @@ function userOf(path, reefs, lang) {
 
 // Why a delete failed. A 409 the portal has no words for says what the API says (#3786's amendment).
 function failureOf(answer, name, words) {
-  if (answer.code === "Several") {
-    return words.several;
+  if (answer.code === "Several" || answer.code === "Unread") {
+    return answer.code === "Several" ? words.several : words.unread;
   }
   const why = reasonOf(answer, name, words);
   return answer.status === 409 && why === words.refused ? sentenceOf(answer.message, why) : why;
 }
+
+// What the API answers to a delete it may have done: a failure of its own says no more than a silence, but for the two that say
+// what became of it.
+const SURE = new Set(["ReefMissing", "Incomplete"]);
+const unsureOf = (answer) => !answer.ok && (!answer.status || answer.status >= 500) && !SURE.has(answer.code);
 
 const DELETION_STATES = new Map([["NotFound", "gone"], ["Changed", "changed"], ["InUse", "held"]]);
 
@@ -1542,6 +1553,11 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const [doc, lang, path] = [this.ownerDocument, this.lang, addressOf(this.reef, kind)];
     let context = this.#context();
     const names = new Set((this.#lists.get(kind.plural)?.items || []).map(metaName));
+    const had = (each) => names.has(metaName(each));
+    const read = async () => {
+      const list = await asked(() => this.api.get(path), { url: path }, CHECK_FOR);
+      return list.ok && Array.isArray(list.body.items) ? { items: itemsIn(list) } : { answer: list };
+    };
     let saved = null;
     try {
       if (object) {
@@ -1550,17 +1566,13 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
           return;
         }
       }
-      saved = kind.form.document ? await this.#document(kind, object, from) : await formSheet(from.isConnected ? from : this.#barButton("edit") || this.#parts.pane, { doc, kit: { confirm, field, legend, sheet }, lang }, {
+      saved = kind.form.document ? await this.#document(kind, object, from, { read, had }) : await formSheet(from.isConnected ? from : this.#barButton("edit") || this.#parts.pane, { doc, kit: { confirm, field, legend, sheet }, lang }, {
         reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "", place, start,
         shown: (entry, of) => named(of, kind, entry.id, { ...context, whole: true }),
         choices: (entry) => this.#choices(entry, object ? null : kind),
-        read: async () => {
-          const list = await asked(() => this.api.get(path), { url: path }, CHECK_FOR);
-          return list.ok && Array.isArray(list.body.items) ? { items: itemsIn(list) } : { answer: list };
-        },
+        read, had,
         is: sameObject,
         called: (each) => nameShown(each, kind),
-        had: (each) => names.has(metaName(each)),
         send: async (name, body) => {
           // The API gives the id of a kind that has one, and refuses a NAME its owner has (ADR 0039). Else both marks of a create: a route reads one alone, some the address's, and would take a create with the other for an apply,
           // which writes over the object of that name (api/test_screen_forms.py).
@@ -1591,8 +1603,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       return;
     }
     const words = wordsOf(lang).write;
-    if (!saved.kept) {
-      snack(this, !saved.changed ? words.same : object ? words.saved(nameShown(object, kind)) : words.made(saved.called));
+    if (saved.held || (!saved.kept && !saved.changed)) {
+      snack(this, saved.held ? formWords(lang).waits(saved.called || said(kind.one, lang)) : words.same);
     }
     await this.#land(kind, saved, !object);
     if (object) {
@@ -1604,7 +1616,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   }
 
   // The form of a kind the API makes from a document. An Edit starts from the text the API gives of it, read before the sheet opens.
-  async #document(kind, object, from) {
+  async #document(kind, object, from, { read: list, had }) {
     const [lang, path, { id }] = [this.lang, addressOf(this.reef, kind), kind.form.document];
     const at = object ? `${path}/${metaName(object)}/${id}` : "";
     const read = () => asked(() => this.api.get(at), { url: at }, CHECK_FOR);
@@ -1618,9 +1630,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       return null;
     }
     return documentSheet(from.isConnected ? from : this.#barButton("edit") || this.#parts.pane, { doc: this.ownerDocument, kit: { confirm, field, legend, sheet }, lang }, {
-      reef: this.reef, kind, object, cli: wordsOf(lang).command, read, ...(text ? { text: text.body.text } : {}),
+      reef: this.reef, kind, object, cli: wordsOf(lang).command, read, list, had, is: sameObject, ...(text ? { text: text.body.text } : {}),
       send: async (name, body, dryRun = false) => {
-        const done = await asked(() => (name ? putBy(this.api, `${path}/${name}${dryRun ? "?dryRun=true" : ""}`, body) : askBy(this.api, path, body)), {}, ACT_FOR);
+        const done = await asked(() => (name ? putBy(this.api, `${path}/${name}${dryRun ? "?dryRun=true" : ""}`, body) : askBy(this.api, `${path}${dryRun ? "?dryRun=true" : ""}`, body)), {}, ACT_FOR);
         if (done.status === 403) {
           this.#askAgain(() => true);
         }
@@ -1682,7 +1694,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       this.#giveBack(from, piece.id);
       return;
     }
-    snack(this, done.said);
+    if (done.said) {
+      snack(this, done.said);
+    }
     this.#asked.set(`${piece.id} ${kind.plural}/${done.name}`, { piece, kind, name: done.name, left: FOLLOWS_MOST });
     await this.#land(kind, done, !object);
     if (object) {
@@ -1700,7 +1714,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const name = metaName(object);
     const list = await asked(() => this.api.get(path), { url: path }, CHECK_FOR);
     if (!list.ok || !Array.isArray(list.body.items)) {
-      return list.ok ? { ok: false, status: 502, code: "", message: null } : list;
+      // Whatever the list's code, it says nothing of the object: its NotFound is a path the API does not have.
+      return list.ok ? { ok: false, status: 502, code: "", message: null } : { ...list, code: list.code === "NotFound" ? "" : list.code };
     }
     const [now, ...others] = itemsIn(list).filter((each) => metaName(each) === name);
     if (others.length) {
@@ -1725,7 +1740,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // The dialog of a delete or of what a piece asks (id, the button's in the bar), one at a time, up to its answer: { deleted },
   // true when the API did it, false when the object was gone already; null when there is nothing more to do here. What changed
   // meanwhile is said, with run(object, from) as its next step while offered(object), the button's own rule. unsure() hears of an ask with no answer, which may have been done.
-  async #confirmed(kind, object, from, { id, words, command, heldCommand, glyph, lines, act, going, run, offered = () => true, unsure = () => {} }) {
+  // ends: { send(lines), check(), feedback, landed }, a delete that ends in the outcome that fills the dialog (#4473, NDS AF5).
+  async #confirmed(kind, object, from, { id, words, command, heldCommand, glyph, lines, act, going, run, offered = () => true, unsure = () => {}, ends = null }) {
     if (this.#asking) {
       return null;
     }
@@ -1740,11 +1756,12 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       }
       const told = (each) => lines(each, owners);
       const said = told(object);
-      answer = await deleteDialog(from.isConnected ? from : this.#barButton(id) || this.#parts.pane, { doc, kit: { busy, commandButton, field, modal }, lang, icon: (each) => icon(doc, each) }, {
+      answer = await deleteDialog(from.isConnected ? from : this.#barButton(id) || this.#parts.pane, { doc, kit: { busy, commandButton, field, modal, settle: settled }, lang, icon: (each) => icon(doc, each) }, {
         name, shown: name, command, heldCommand, cli: wordsOf(lang).command, words, exact: true, glyph,
         known: { lines: said.length ? said : [words.final], rows: [] },
         read: (done) => deletionRead(done, name, { lang, reefs: this.#around().reefs, words }),
-        send: () => this.#send(kind, object, { lines: told, act, going }),
+        send: () => (ends ? ends.send(told) : this.#send(kind, object, { lines: told, act, going })),
+        ...(ends ? { check: ends.check, feedback: ends.feedback, landed: ends.landed } : {}),
         unsure: () => {
           doubt = true;
           unsure();
@@ -1781,30 +1798,105 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     return null;
   }
 
+  // Whether the object a delete is about is there: "there", "going" (being deleted), "gone" (also one made again under its name), or the API's
+  // answer when the list was not read.
+  async #standing(kind, object) {
+    const path = addressOf(this.reef, kind);
+    const list = await asked(() => this.api.get(path), { url: path }, CHECK_FOR);
+    if (!list.ok || !Array.isArray(list.body.items)) {
+      return list.ok ? { ok: false, status: 0 } : list;
+    }
+    const now = itemsIn(list).find((each) => metaName(each) === metaName(object));
+    return !now || !sameObject(now, object) ? "gone" : valueAt(now, ".metadata.deletionTimestamp") ? "going" : "there";
+  }
+
   async #delete(kind, object, from) {
     const [doc, name] = [this.ownerDocument, nameShown(object, kind)];
     const command = commandFor(kind, "delete", object);
     const rows = this.#rowsNow();
+    const own = deletionWords(this.lang);
+    const titles = own.ends(name);
+    // lost: an answer of the delete never came, so what is there is read before another is sent. still: whether its Nereid works on it yet.
+    let [lost, still, entry, read] = [false, false, null, null];
+    const gone = { ok: false, status: 404, code: "NotFound", message: null };
+    const unread = (answer) => (answer.status === 401 ? answer : { ok: false, status: 409, code: "Unread", message: null });
+    const send = async (lines) => {
+      if (lost) {
+        const now = await this.#standing(kind, object);
+        if (typeof now !== "string") {
+          return unread(now);
+        }
+        // Another made under its name since is not touched: the one the person deleted is gone.
+        if (now !== "there") {
+          still = now === "going";
+          return gone;
+        }
+      }
+      let asks = false;
+      const done = await this.#send(kind, object, { lines, going: { ok: true, body: {} }, act: (path) => {
+        asks = true;
+        return deleteBy(this.api, path);
+      } });
+      if (!asks) {
+        still = done.ok;
+        return done.ok || ["NotFound", "Changed", "Several"].includes(done.code) ? done : unread(done);
+      }
+      if (unsureOf(done)) {
+        lost = true;
+        return { ok: false, status: done.status, late: done.late, message: null };
+      }
+      if (!done.ok && done.code !== "NotFound") {
+        return done;
+      }
+      const now = await this.#standing(kind, object);
+      still = now !== "gone";
+      // The list held it a moment before: what the API did not find is the address, and nothing was deleted.
+      return !done.ok && now === "there" ? { ok: false, status: 409, code: "Refused", message: null } : done;
+    };
+    const follow = (already, said) => {
+      // Being deleted until a read no longer holds it; one the API did not find is not drawn so, since the read may hold it still.
+      entry = { kind, name: metaName(object), shown: name, object, rows, already, told: said, quiet: said && !still, left: FOLLOWS_MOST };
+      this.#going.set(`${kind.plural}/${metaName(object)}`, entry);
+      const held = this.#lists.get(kind.plural);
+      if (!already && held?.items) {
+        const metadata = { ...object.metadata, deletionTimestamp: new Date().toISOString() };
+        this.#lists.set(kind.plural, { ...held, items: held.items.map((each) => (metaName(each) === metaName(object) && sameObject(each, object) ? { ...each, metadata } : each)) });
+      }
+    };
     const answer = await this.#confirmed(kind, object, from, {
-      id: "delete", words: deletionWords(this.lang), command, heldCommand: `${command} --dry-run`,
-      lines: (each, owners) => deletionLines(each, kind, { ...this.#context(), owners }), act: (path) => deleteBy(this.api, path), going: { ok: true, body: {} }, run: (now, button) => this.#delete(kind, now, button),
+      id: "delete", words: { ...own, look: deleteTextOf(this.lang).look, waits: formWords(this.lang).waits(name) }, command, heldCommand: `${command} --dry-run`,
+      lines: (each, owners) => deletionLines(each, kind, { ...this.#context(), owners }), run: (now, button) => this.#delete(kind, now, button),
+      ends: {
+        send,
+        check: async () => {
+          const now = await this.#standing(kind, object);
+          still = now === "going";
+          return now === "gone" || now === "going" ? gone : { ok: false, status: 409, code: "Unread", message: null };
+        },
+        feedback: (byOther) => ({ ...titles, saved: still ? titles.going : byOther ? titles.already : titles.saved }),
+        landed: () => {
+          follow(false, true);
+          read = this.refresh();
+        },
+      },
     });
     if (!answer) {
       return;
     }
-    // Being deleted until a read no longer holds it; one the API did not find is not drawn so, since the read may hold it still.
-    this.#going.set(`${kind.plural}/${metaName(object)}`, { kind, name: metaName(object), shown: name, object, rows, already: !answer.deleted, told: false, left: FOLLOWS_MOST });
-    const held = this.#lists.get(kind.plural);
-    if (answer.deleted && held?.items) {
-      const metadata = { ...object.metadata, deletionTimestamp: new Date().toISOString() };
-      this.#lists.set(kind.plural, { ...held, items: held.items.map((each) => (metaName(each) === metaName(object) ? { ...each, metadata } : each)) });
+    if (!entry) {
+      // The dialog was taken away before its answer: a message says it.
+      follow(!answer.deleted, false);
     }
     const inBar = this.#parts.head.bar.contains(doc.activeElement) || doc.activeElement === doc.body;
     this.#draw();
     if (inBar && !this.#parts.head.head.hidden) {
       this.#parts.pane.focus({ preventScroll: true });
     }
-    await this.refresh();
+    await (read || this.refresh());
+    // Under the green nothing takes the focus: the row in its place has it once the dialog is gone.
+    if (read && this.#going.get(`${kind.plural}/${metaName(object)}`) !== entry && this.#seen()) {
+      this.#focusAfter(entry);
+    }
   }
 
   // What a piece that only reads opens of the object. The button may be drawn again meanwhile.
@@ -1847,7 +1939,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       const now = (items || []).find((one) => metaName(one) === each.name);
       if (items && !failed && !(now && sameObject(now, each.object))) {
         this.#going.delete(key);
-        snack(this, each.already ? words.already(each.shown) : words.done(each.shown));
+        // Said by the green already, but for one that was still going then.
+        if (!each.quiet) {
+          snack(this, each.already ? words.already(each.shown) : words.done(each.shown));
+        }
         if (this.#ui.tab === each.kind.plural) {
           left = each;
           if (this.#ui.name === each.name) {
